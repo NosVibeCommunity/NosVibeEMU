@@ -756,3 +756,85 @@ fn a_recording_with_running_buffs_replays() {
     assert_eq!(read, recording);
     replay(&read, content).unwrap();
 }
+
+/// Companions in a recording (format 12): a hero whose team stands on the map and whose send back bar runs when the
+/// recording starts, another entering with its companions while it records; their orders, the send back and a map
+/// change replay, through the file too.
+#[test]
+fn a_recording_with_companions_replays() {
+    use world::{Companion, CompanionRef};
+    let content: Arc<Content> = synthetic_content();
+    let registry = Arc::new(testkit::replay::server_registry().unwrap());
+    let mut sim = Simulator::new(Arc::clone(&content), registry, &SimConfig::default());
+    let mate = |at, vnum, name: Option<&str>, in_team| {
+        let vnum = ids::MonsterVnum::new(vnum);
+        Companion::new(at, vnum, 1, 0, 1000, (100, 50), name.map(Into::into), in_team, 0)
+    };
+    let team = || {
+        vec![
+            mate(CompanionRef::partner(0), 30, None, true),
+            mate(CompanionRef::pet(0), 1, Some("Rex"), true),
+            mate(CompanionRef::pet(3), 1, None, false),
+        ]
+    };
+    for (n, x) in [(1, 5), (2, 9)] {
+        let mut hero = character(n, 1, x, 5);
+        hero.level = 10;
+        hero.progress.companions = team();
+        sim.store_mut().insert(hero);
+    }
+    let one = sim.enter(login(1)).unwrap();
+    let world = sim.shard_of(CH1).unwrap().world();
+    let pet = world
+        .player(world.player_by_character(CharacterId::new(1)).unwrap())
+        .and_then(|p| p.companions()?.get(CompanionRef::pet(0))?.mate())
+        .and_then(|key| world.mate(key))
+        .map(|mate| mate.client_id().get())
+        .unwrap();
+    sim.send(one, &[&format!("n_run 4 5 3 {pet}")]).unwrap();
+    sim.advance(1_000).unwrap();
+
+    sim.start_recording(CH1).unwrap().unwrap();
+    let _two = sim.enter(login(2)).unwrap();
+    sim.send(one, &[&format!("ptctl 1 1 {pet} 7 7"), &format!("rest 1 2 {pet}")])
+        .unwrap();
+    sim.advance(2_000).unwrap();
+    sim.send(one, &[&format!("n_run 4 6 3 {pet}")]).unwrap();
+    let operator = shard::CommandCaller::Operator;
+    sim.command(CH1, "player.teleport", "map=2 x=14 y=8 player=Hero1", operator)
+        .unwrap()
+        .unwrap();
+    sim.advance(1_000).unwrap();
+    let recording = sim.stop_recording(CH1).unwrap().unwrap();
+    let hero = recording.snapshot.players.first().expect("Hero1");
+    // HP and MP aside: a team member below its maxima regenerates (task 6.6).
+    let shape = |all: &[game_api::Companion]| {
+        all.iter()
+            .map(|c| {
+                (
+                    c.at(),
+                    c.vnum,
+                    c.level,
+                    c.xp,
+                    c.loyalty,
+                    c.name.clone(),
+                    c.in_team,
+                    c.skin,
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(shape(&hero.companions), shape(&team()));
+    assert!(hero.team_delay.is_some(), "the bar runs");
+    let mates: usize = recording
+        .snapshot
+        .instances
+        .iter()
+        .map(|instance| instance.population.mates.len())
+        .sum();
+    assert_eq!(mates, 2);
+    let read = Recording::from_text(&recording.to_text()).unwrap();
+    assert_eq!(read, recording);
+    let replayed = replay(&read, content).unwrap();
+    assert!(replayed.packets > 10, "{} packets", replayed.packets);
+}

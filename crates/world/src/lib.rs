@@ -6,19 +6,25 @@
 //! means. Deterministic (`AGENTS.md` §1.6): time and randomness come from outside ([`GameTime`], [`Rng`]), every
 //! collection has a fixed order, and nothing here reads a clock, a file or the network.
 //!
-//! Each map instance holds its monsters, NPCs and ground items ([`Monster`], [`Npc`], [`GroundItem`]), the client ID
+//! A player's pets and partners are records on it ([`Companions`]); a team member stands on its owner's instance as a
+//! [`Mate`] (`docs/spec/companions/entities.md`).
+//!
+//! Each map instance holds its monsters, NPCs, ground items and mates ([`Monster`], [`Npc`], [`GroundItem`], [`Mate`]), the client ID
 //! counter they are numbered from, the respawns due and a spatial index of everything on it, players included
 //! ([`World::within`]); monsters of one kind share one stat sheet ([`MonsterSheets`]) (`docs/spec/monsters/entities.md`).
 //! Paths on the grid ([`path`]) search with scratch space the world keeps for its shard ([`World::search_path`]).
 
 mod attackers;
 mod cells;
+mod companions;
 mod effects;
 mod entity;
 mod fight;
 mod ground;
 mod instance;
 pub mod items;
+mod mate_content;
+mod mates;
 mod monsters;
 mod npcs;
 mod output;
@@ -30,6 +36,7 @@ mod rng;
 mod sheets;
 mod slab;
 mod spatial;
+mod specialist;
 mod time;
 mod timers;
 mod world;
@@ -38,11 +45,17 @@ pub use attackers::{ATTACKERS, Attacker, Attackers};
 pub use cells::{
     LANDING_RADIUS, first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell, random_walkable_cell,
 };
+pub use companions::{
+    AutoRevive, COMPANION_SKILLS, Companion, CompanionBar, CompanionError, CompanionKind, CompanionLive, CompanionRef,
+    Companions, MateLimits, MateRevival, TeamDelay,
+};
 pub use effects::{Buff, BuffEffect, Effects, MS_PER_INTERVAL};
-pub use entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, MonsterKey, NpcKey};
+pub use entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, MateKey, MonsterKey, NpcKey};
 pub use fight::{Aim, Cast, Cooldown, Fight, HitLog, TRACE_HITS};
 pub use ground::{GroundItem, NewGroundItem};
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
+pub use mate_content::MateContent;
+pub use mates::{Mate, MateFight, NewMate};
 pub use monsters::{Ai, AiState, Monster, MonsterCast, NewMonster};
 pub use npcs::{NewNpc, Npc};
 pub use output::{Audience, Flushed, OUTPUT_KEEP, OUTPUT_LIMIT, OUTPUT_SHRINKS_PER_FLUSH};
@@ -51,12 +64,16 @@ pub use player::{
     SaveState, SessionId, Walk,
 };
 pub use population::{PopulationLayout, Respawn};
-pub use progress::{BuffRecord, Earned, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, SavedBuff};
+pub use progress::{
+    BuffRecord, Earned, MAX_ADDITIONAL_POINTS, MAX_NORMAL_POINTS, PointPool, Progress, ProgressRecord, QUICK_BARS,
+    QUICK_SLOTS, QuickEntry, SavedBuff,
+};
 pub use rng::Rng;
 pub use rules::stats::MonsterSheet;
 pub use sheets::MonsterSheets;
 pub use slab::{Slab, SlabKey, SlabLayoutError};
 pub use spatial::BUCKET;
+pub use specialist::{CARD_SKILLS, CardSkills, Transformation};
 pub use time::GameTime;
 pub use timers::{TimerKey, Timers};
 pub use world::{Joined, Left, World, WorldError};

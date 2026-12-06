@@ -8,8 +8,7 @@
 use crate::Reads;
 use content::{MapAttributesRef, View};
 use game_api::{Ctx, Location, Player, PlayerKey};
-use packets::entity::EntityRef;
-use packets::world::{CharacterInfo, CharacterMode, ClientMap, MapArrival};
+use packets::world::{CharacterInfo, ClientMap, MapArrival};
 
 /// The size a character is drawn at unless something changed it (reference server: player entity's default size).
 pub const DEFAULT_SIZE: u8 = 100;
@@ -29,6 +28,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey) {
         let Some(p) = world.player(player) else {
             return;
         };
+        let form = crate::look::form(p);
         out.packet(&CharacterInfo {
             name: &p.name,
             unknown_1: "-",
@@ -43,35 +43,24 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey) {
             class: p.appearance.class,
             reputation_icon: REPUTATION_ICON,
             compliment: 0,
-            morph: 0,
+            morph: u32::from(form.morph),
             invisible: p.flags.invisible,
             family_level: 0,
-            specialist_upgrade: 0,
-            morph_upgrade: 0,
+            specialist_upgrade: form.upgrade,
+            morph_upgrade: form.upgrade,
             arena_winner: 0,
         });
     });
 }
 
-/// `c_mode`: the form the character is drawn as, its own.
+/// `c_mode`: the form the character is drawn as ([`crate::look::mode`]).
 ///
 /// Source: reference server, `c_mode` generation.
 pub fn send_mode(ctx: &mut Ctx<'_>, player: PlayerKey) {
-    let Some(character) = ctx.player(player).map(|p| p.character()) else {
+    let Some(packet) = ctx.player(player).map(crate::look::mode) else {
         return;
     };
-    ctx.send(
-        player,
-        &CharacterMode {
-            entity: EntityRef::player(character),
-            morph: 0,
-            morph_upgrade: 0,
-            morph_upgrade_2: 0,
-            arena_winner: 0,
-            size: DEFAULT_SIZE,
-            wings_morph: 0,
-        },
-    );
+    ctx.send(player, &packet);
 }
 
 /// `at`: the map to load (the client map it is drawn as) and the cell the character stands on.

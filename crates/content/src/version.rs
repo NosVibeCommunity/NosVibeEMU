@@ -6,6 +6,7 @@ use crate::digest::{self, TableDigests};
 use crate::index::{PortalsByMap, PortalsOn};
 use crate::kinds::card::CardDef;
 use crate::kinds::class::Classes;
+use crate::kinds::companion::Companions;
 use crate::kinds::drop::{MapDrops, MonsterDrops};
 use crate::kinds::formula::Formula;
 use crate::kinds::item::ItemDef;
@@ -15,6 +16,7 @@ use crate::kinds::portal::PortalDef;
 use crate::kinds::progression::Progression;
 use crate::kinds::skill::SkillDef;
 use crate::kinds::spawn::Spawns;
+use crate::kinds::specialist::Specialists;
 use crate::kinds::text::Texts;
 use crate::kinds::upgrade::{Cellons, Runes, Shells, TattooEffects, Tattoos};
 use crate::kinds::world::WorldSettings;
@@ -158,6 +160,8 @@ impl Content {
                 drops: Arc::clone(&self.data.drops),
                 map_drops: Arc::clone(&self.data.map_drops),
                 progression: Arc::clone(&self.data.progression),
+                specialists: Arc::clone(&self.data.specialists),
+                companions: Arc::clone(&self.data.companions),
                 coverage: Arc::clone(&self.data.coverage),
                 tattoo_effects: Arc::clone(&self.data.tattoo_effects),
                 gaps: Arc::clone(&self.data.gaps),
@@ -344,6 +348,18 @@ impl Content {
         &self.data.progression
     }
 
+    /// The specialist cards' rules and tables (empty when the content has no `specialists.toml`).
+    #[must_use]
+    pub fn specialists(&self) -> &Specialists {
+        &self.data.specialists
+    }
+
+    /// The companions' rules and tables (empty when the content has no `companions.toml`).
+    #[must_use]
+    pub fn companions(&self) -> &Companions {
+        &self.data.companions
+    }
+
     /// The damage pipeline's constants and switches (the defaults when the content has no `formula.toml`).
     #[must_use]
     pub fn formula(&self) -> &Formula {
@@ -399,6 +415,8 @@ impl Content {
                     && Arc::ptr_eq(&self.data.map_drops, &other.data.map_drops)
             }
             ContentKind::Progression => Arc::ptr_eq(&self.data.progression, &other.data.progression),
+            ContentKind::Specialists => Arc::ptr_eq(&self.data.specialists, &other.data.specialists),
+            ContentKind::Companions => Arc::ptr_eq(&self.data.companions, &other.data.companions),
             ContentKind::Formula => Arc::ptr_eq(&self.data.formula, &other.data.formula),
         }
     }

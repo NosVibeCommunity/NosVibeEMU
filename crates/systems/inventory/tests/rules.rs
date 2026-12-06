@@ -2,6 +2,7 @@
 //! handler: `system_inventory::equip::check` on the synthetic content's items.
 
 use crate::support::{item, stats, vnum};
+use content::{Element, Specialist};
 use ids::{CharacterId, Class, EquipSlot, Gender, Rarity};
 use system_inventory::equip::{Allowed, Refusal, Wearer, check};
 
@@ -13,6 +14,7 @@ const ADVENTURER: Wearer = Wearer {
     level: 1,
     job_level: 1,
     hero_level: 0,
+    transformed: None,
 };
 
 fn allowed(slot: EquipSlot, bind: bool) -> Result<Allowed, Refusal> {
@@ -169,6 +171,44 @@ fn a_specialist_card_of_rarity_minus_2_is_destroyed() {
         check(&swordsman, &card, Some(stats(vnum::CARD)), false),
         Err(Refusal::CardDestroyed)
     );
+}
+
+/// D113 and the reference server's equip handler: no card is put on while transformed (silently), and a fairy must
+/// fit the element of the card the wearer is transformed with.
+#[test]
+fn transformed_no_card_is_worn_and_a_fairy_must_fit_the_cards_element() {
+    let swordsman = Wearer {
+        class: Class::Swordsman,
+        level: 20,
+        job_level: 10,
+        transformed: Some(Specialist::default()),
+        ..ADVENTURER
+    };
+    let card = item(1, vnum::CARD, 1);
+    assert_eq!(
+        check(&swordsman, &card, Some(stats(vnum::CARD)), false),
+        Err(Refusal::Silent)
+    );
+    // The synthetic fairy is of fire: a neutral card takes it, a water card does not, a fire card does.
+    let fairy = item(2, vnum::FAIRY, 1);
+    assert!(check(&swordsman, &fairy, Some(stats(vnum::FAIRY)), false).is_ok());
+    let card = |element| Specialist {
+        element,
+        ..Specialist::default()
+    };
+    let water = Wearer {
+        transformed: Some(card(Element::Water)),
+        ..swordsman
+    };
+    assert_eq!(
+        check(&water, &fairy, Some(stats(vnum::FAIRY)), false),
+        Err(Refusal::FairyElement)
+    );
+    let fire = Wearer {
+        transformed: Some(card(Element::Fire)),
+        ..swordsman
+    };
+    assert!(check(&fire, &fairy, Some(stats(vnum::FAIRY)), false).is_ok());
 }
 
 #[test]

@@ -10,6 +10,7 @@ use crate::character::{Character, CharacterSnapshot, NewCharacter};
 use crate::error::{CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError};
 use crate::item::{IdRun, ItemEventKind, NewItemEvent, StoredItem, StoredItemEvent};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken, StoredLauncherToken};
+use crate::mate::StoredMate;
 use crate::repository::{
     AccountRepository, CharacterRepository, ItemRepository, ReplaceAccount, Replaced, RepoFuture, Repositories,
     check_binding, check_replacements,
@@ -42,6 +43,8 @@ struct State {
     events: Vec<StoredItemEvent>,
     /// The events' keys: (character, save version, order).
     event_keys: BTreeSet<(CharacterId, u64, u32)>,
+    /// Every companion, by character then kind and slot (the `mates` rows).
+    mates: BTreeMap<CharacterId, Vec<StoredMate>>,
 }
 
 #[derive(Debug)]
@@ -304,9 +307,10 @@ impl CharacterRepository for MemoryStore {
 
     fn character_in_slot(&self, account: AccountId, slot: CharacterSlot) -> RepoFuture<'_, Option<Character>> {
         let state = self.state();
-        ready(Ok(state
-            .live_in_slot(account, slot)
-            .map(|c| state.with_items(c, false))))
+        ready(Ok(state.live_in_slot(account, slot).map(|c| Character {
+            mates: state.mates.get(&c.id).cloned().unwrap_or_default(),
+            ..state.with_items(c, false)
+        })))
     }
 
     fn create_character(&self, character: NewCharacter) -> RepoFuture<'_, Character, CreateCharacterError> {
@@ -383,11 +387,24 @@ impl CharacterRepository for MemoryStore {
             }
         }
         let CharacterSnapshot {
-            stats, items, events, ..
+            stats,
+            items,
+            events,
+            mates,
+            looks,
+            ..
         } = snapshot;
+        if let Some(mut mates) = mates {
+            mates.sort_by_key(|mate| (mate.kind, mate.slot));
+            state.mates.insert(id, mates);
+        }
         if let Some(stored) = state.live_character_mut(id) {
             stored.stats = stats;
             stored.save_version = version;
+            if let Some(looks) = looks {
+                stored.class = looks.class;
+                stored.hair_style = looks.hair_style;
+            }
         }
         if let Some(items) = items {
             state.items.retain(|_, (owner, _)| *owner != id);

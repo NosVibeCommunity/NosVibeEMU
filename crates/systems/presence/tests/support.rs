@@ -38,7 +38,16 @@ pub fn character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
         map,
         cell,
         items: Default::default(),
-        progress: Default::default(),
+        // Played before: its specialist points full (the synthetic content's 1,000) and refilled today, so its entry
+        // changes nothing to save.
+        progress: Box::new(game_api::ProgressRecord {
+            points: game_api::PointPool {
+                normal: 1000,
+                additional: 0,
+                refilled_day: testkit::sim::FIRST_DAY,
+            },
+            ..game_api::ProgressRecord::default()
+        }),
         save_version: 1,
     }
 }

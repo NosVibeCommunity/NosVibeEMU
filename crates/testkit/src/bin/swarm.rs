@@ -58,6 +58,8 @@ usage: swarm --token-file <server config> [options]
   --rarity <n> --upgrade <n>                          gear rarity and upgrade (default 7 and 10)
   --buff <card>           a buff card, repeatable (default 116 and 72)
   --skill <vnum:cast:cooldown[:cast time]>  a skill of the rotation, repeatable, the basic attack first
+  --sp <vnum> --sp-upgrade <n>   a specialist card each bot wears and transforms with (default none; upgrade 0)
+  --partner <vnum> --pet <vnum>  a partner and a pet each bot gets in its team; they attack the target (`suctl`)
                           (default 200:0:6:2 202:2:100:4 205:5:150:4); vnums of 200 and 201 need no learning
   --csv <file>            the measurements as CSV
   --ramp <duration>       wait between two bots' logins (default 50ms)
@@ -87,6 +89,11 @@ struct Args {
     gear: Gear,
     buffs: Vec<u32>,
     skills: Vec<FightSkill>,
+    /// A specialist card to wear and transform with, and its upgrade.
+    sp: Option<(u32, u32)>,
+    /// Companions to give each bot: a partner's and a pet's monster.
+    partner: Option<u32>,
+    pet: Option<u32>,
     csv: Option<PathBuf>,
     ramp: Duration,
     own_address: bool,
@@ -130,6 +137,7 @@ fn parse() -> Result<Args, String> {
         upgrade: 10,
     };
     let (mut buffs, mut skills) = (Vec::new(), Vec::new());
+    let (mut sp, mut sp_upgrade, mut partner, mut pet) = (None, 0, None, None);
     let (mut csv, mut ramp, mut own_address, mut reset_metrics) = (None, Duration::from_millis(50), true, true);
     while let Some(flag) = args.next() {
         let mut value = || args.next().ok_or_else(|| format!("{flag} needs a value"));
@@ -158,6 +166,10 @@ fn parse() -> Result<Args, String> {
             "--upgrade" => gear.upgrade = u32::try_from(number(value()?)?).map_err(|e| e.to_string())?,
             "--buff" => buffs.push(u32::try_from(number(value()?)?).map_err(|e| e.to_string())?),
             "--skill" => skills.push(FightSkill::parse(&value()?)?),
+            "--sp" => sp = Some(u32::try_from(number(value()?)?).map_err(|e| e.to_string())?),
+            "--sp-upgrade" => sp_upgrade = u32::try_from(number(value()?)?).map_err(|e| e.to_string())?,
+            "--partner" => partner = Some(u32::try_from(number(value()?)?).map_err(|e| e.to_string())?),
+            "--pet" => pet = Some(u32::try_from(number(value()?)?).map_err(|e| e.to_string())?),
             "--csv" => csv = Some(PathBuf::from(value()?)),
             "--ramp" => ramp = duration(&value()?)?,
             "--same-address" => own_address = false,
@@ -216,6 +228,9 @@ fn parse() -> Result<Args, String> {
         gear,
         buffs,
         skills,
+        sp: sp.map(|vnum| (vnum, sp_upgrade)),
+        partner,
+        pet,
         csv,
         ramp,
         own_address,
@@ -241,6 +256,8 @@ struct Counters {
     failed: AtomicU64,
     lost: AtomicU64,
     hits_sent: AtomicU64,
+    /// The `suctl` orders the bots sent their mates.
+    mate_orders: AtomicU64,
     received: AtomicU64,
     landed: AtomicU64,
     damage: AtomicU64,
@@ -354,6 +371,8 @@ struct Bot {
     map: u16,
     cell: (u16, u16),
     speed: u8,
+    /// Its team members on its map, by client ID (read from their `in 2`; cleared at each map join).
+    mates: Vec<u64>,
 }
 
 /// Logs a bot in and puts it in the world.
@@ -424,6 +443,7 @@ async fn enter(shared: &Shared, number: usize, account: &str) -> Result<Bot, Str
         map: narrow(map),
         cell: (narrow(x), narrow(y)),
         speed,
+        mates: Vec::new(),
     })
 }
 
@@ -535,6 +555,65 @@ async fn setup(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
             warn(e);
         }
     }
+    drain(shared, bot).await.map_err(|e| e.to_string())?;
+    if let Some((vnum, upgrade)) = args.sp
+        && let Err(e) = transform(shared, bot, vnum, upgrade).await
+    {
+        warn(e);
+    }
+    // A bot of an earlier run keeps its team: a kind already there is not asked again.
+    let team: Vec<String> = match shared.call("mate.list", json!({ "player": bot.name })).await {
+        Ok(list) => list
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter(|mate| mate["in_team"] == true)
+            .filter_map(|mate| mate["kind"].as_str().map(str::to_owned))
+            .collect(),
+        Err(e) => {
+            warn(e);
+            Vec::new()
+        }
+    };
+    for (vnum, kind) in [(args.partner, "partner"), (args.pet, "pet")] {
+        let Some(vnum) = vnum else {
+            continue;
+        };
+        if team.iter().any(|k| k == kind) {
+            continue;
+        }
+        let call = json!({ "vnum": vnum, "kind": kind, "where": "team", "player": bot.name });
+        if let Err(e) = shared.call("mate.add", call).await {
+            warn(e);
+        }
+    }
+    drain(shared, bot).await.map_err(|e| e.to_string())
+}
+
+/// A bot wears a specialist card made at `upgrade` and transforms with it: `wear`, `sl 0`, the bar, `sl 1`.
+async fn transform(shared: &Arc<Shared>, bot: &mut Bot, vnum: u32, upgrade: u32) -> Result<(), String> {
+    let made = shared
+        .call(
+            "item.create",
+            json!({ "vnum": vnum, "upgrade": upgrade, "player": bot.name }),
+        )
+        .await?;
+    let slot = made["slot"]
+        .as_u64()
+        .ok_or(format!("card {vnum}: no pocket slot in the answer"))?;
+    bot.client
+        .send(&format!("wear {slot} 0"))
+        .await
+        .map_err(|e| format!("wear: {e}"))?;
+    drain(shared, bot).await.map_err(|e| e.to_string())?;
+    bot.client.send("sl 0").await.map_err(|e| format!("sl 0: {e}"))?;
+    // The bar (2 s by the reference's rule; `specialists.toml`), read meanwhile.
+    let bar = Instant::now();
+    while bar.elapsed() < Duration::from_millis(2_100) {
+        drain(shared, bot).await.map_err(|e| e.to_string())?;
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    bot.client.send("sl 1").await.map_err(|e| format!("sl 1: {e}"))?;
     drain(shared, bot).await.map_err(|e| e.to_string())
 }
 
@@ -591,8 +670,26 @@ fn observe(shared: &Shared, bot: &mut Bot, line: &str) {
         {
             bot.map = u16::try_from(map).unwrap_or(bot.map);
             bot.cell = (u16::try_from(x).unwrap_or(0), u16::try_from(y).unwrap_or(0));
+            bot.mates.clear();
         }
         return;
+    }
+    // Its own mates: `in 2 <vnum> <id> … 3 <owner> …` (owner kind 3 in the 11th field); gone with `out 2 <id>`.
+    let words: Vec<&str> = line.split(' ').collect();
+    match words[..] {
+        ["in", "2", _, id, _, _, _, _, _, _, _, "3", owner, ..] if owner.parse() == Ok(bot.character) => {
+            if let Ok(id) = id.parse()
+                && !bot.mates.contains(&id)
+            {
+                bot.mates.push(id);
+            }
+        }
+        ["out", "2", id] => {
+            if let Ok(id) = id.parse::<u64>() {
+                bot.mates.retain(|&mate| mate != id);
+            }
+        }
+        _ => {}
     }
     match fight::read_line(line) {
         Seen::At { entity, x, y } => {
@@ -667,6 +764,9 @@ async fn fight_loop(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
     let mut dead = false;
     let mut placed_on: Option<u64> = None;
     let mut fighting = false;
+    // The mates are ordered next to the target once per placement, then attack every second.
+    let mut mates_placed = false;
+    let mut mates_next = Duration::ZERO;
     let set_fighting = |on: bool, fighting: &mut bool| {
         if on != *fighting {
             *fighting = on;
@@ -713,6 +813,7 @@ async fn fight_loop(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
             set_fighting(false, &mut fighting);
             if approach(shared, bot).await {
                 placed_on = Some(target.id);
+                mates_placed = false;
             } else {
                 tokio::time::sleep(Duration::from_millis(500)).await;
             }
@@ -724,6 +825,25 @@ async fn fight_loop(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
             bot.cell = (x, y);
         }
         set_fighting(true, &mut fighting);
+        if !bot.mates.is_empty() && clock.elapsed() >= mates_next {
+            if !mates_placed {
+                let mut line = format!("ptctl {} {}", bot.map, bot.mates.len());
+                for (n, mate) in bot.mates.iter().enumerate() {
+                    let (x, y) = fight::around(target.x, target.y, bot.number + 11 * (n + 1), 1);
+                    line.push_str(&format!(" {mate} {x} {y}"));
+                }
+                bot.client.send(&line).await.map_err(|e| e.to_string())?;
+                mates_placed = true;
+            }
+            for mate in bot.mates.clone() {
+                bot.client
+                    .send(&format!("suctl 0 1 {mate} 3 {}", target.id))
+                    .await
+                    .map_err(|e| e.to_string())?;
+                counters.mate_orders.fetch_add(1, Ordering::Relaxed);
+            }
+            mates_next = clock.elapsed() + Duration::from_secs(1);
+        }
         if let Some(skill) = rotation.next(clock.elapsed()) {
             bot.client
                 .send(&format!("u_s {} 3 {}", skill.cast, target.id))
@@ -1027,7 +1147,7 @@ async fn run(args: Args) -> Result<(), String> {
     let c = &shared.counters;
     println!(
         "# summary: {:.0} s, {} bot(s) entered ({} at most at once), {} failed to enter, {} lost; {} hits sent, {} \
-         landed, {} refused, {} damage; {} bot deaths; {} kill(s) of the target; server CPU mean {:.1} % (max {:.1} %), \
+         landed, {} refused, {} damage; {} mate orders; {} bot deaths; {} kill(s) of the target; server CPU mean {:.1} % (max {:.1} %), \
          resident at most {:.1} MB, step p99 at most {:.1} µs",
         shared.started.elapsed().as_secs_f64(),
         c.entered.load(Ordering::Relaxed),
@@ -1038,6 +1158,7 @@ async fn run(args: Args) -> Result<(), String> {
         c.landed.load(Ordering::Relaxed),
         c.refused.load(Ordering::Relaxed),
         c.damage.load(Ordering::Relaxed),
+        c.mate_orders.load(Ordering::Relaxed),
         c.bot_deaths.load(Ordering::Relaxed),
         c.kills.load(Ordering::Relaxed),
         totals.cpu_sum / totals.seconds.max(1) as f64,

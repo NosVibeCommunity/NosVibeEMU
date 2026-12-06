@@ -52,7 +52,7 @@ the order is the same.
 server: player entity, whose direction starts at 2*), `2` for a game master, gender, hair, class, nothing
 worn, HP and MP in percent of the stat sheet's maxima (`⌊current × 100 / maximum⌋`, `0` at none, at least `1` while any
 is left, at most `100`; `100` while the sheet is not built: council P4B Y7, *reference server: `in`'s percentages*), sitting, no group,
-fairy, form, family or title, level and hero level, size `100` (*reference server: player `in` generation*).
+fairy, form (task 6.2: the morph, the card's upgrade and the wings' design while transformed: [`../specialists/transformation.md`](../specialists/transformation.md) §4), family or title, level and hero level, size `100` (*reference server: player `in` generation*).
 
 ## 3. Leaving
 
@@ -92,7 +92,9 @@ A game master can be invisible (`PlayerFlags::invisible`), set by the command `p
 - Turning invisible, it is sent its `eq` (mode `6`) and everyone else on the map its `out`; turning visible again, its
   `eq` (mode `2`) and every session of the map, itself included, its `in` with the appearing effect (field `0`). Asked
   for the state it already has, nothing is sent. A player who is not a game master is refused. *Reference server: the
-  game master's `invisible` command (a toggle; here `on` and `off` too, so a script knows the outcome).*
+  game master's `invisible` command (a toggle; here `on` and `off` too, so a script knows the outcome).* Then
+  `VisibilityChanged`: what it brings with it is taken off or drawn again the same way (its mates, `out 2` and `in 2`
+  to the others of its map: `docs/spec/companions/entities.md` §3).
 
 **For every system:** a packet that shows what an invisible game master does (`mv`, `say`, `rest`, `dir`, ...) is not
 broadcast; the test is `!player.flags.invisible` (presence: `is_seen`). *Here: the reference server keeps its
@@ -110,6 +112,8 @@ invisible game masters out of every audience its handlers build; one rule, writt
    on the live rung. Its showing `in` also reaches the game master itself, as here; what the client does with its own
    `in` is unchecked.
 3. **What the reference server also sends with `in`.** Per player present: its family (`gidx`), its title (`tit`),
-   its constant effects, its shop, its mates' `in`. Each comes with its system.
+   its constant effects, its shop, its mates' `in`. Each comes with its system; the mates' `in 2` came with task 6.4
+   (after each player's `in`, both ways: [`../companions/entities.md`](../companions/entities.md) §3), an invisible
+   game master's mates are not shown to the others.
 4. **Anonymous players on faction maps.** On Act 4 maps the reference server sends players of the other faction
    under a fixed name and without family; with the faction phase.

@@ -167,3 +167,17 @@ fn texts_that_read_the_same_are_equal() {
     assert_eq!(line, "say a b");
     assert_eq!(channel_packet::<Say<'_>>(&line), Ok(say));
 }
+
+#[test]
+fn a_guri_emote_and_a_longer_guri() {
+    use packets::chat::Guri;
+    let emote = channel_packet::<Guri<'_>>("guri 10 1 3 984").unwrap();
+    assert_eq!(
+        (emote.kind, emote.argument, emote.user, emote.data, emote.value),
+        (Guri::EMOTE, Some(1), Some(3), Some(984), None)
+    );
+    let bar = channel_packet::<Guri<'_>>("guri 5 1 3 50 3").unwrap();
+    assert_eq!((bar.kind, bar.data, bar.value.map(|v| v.0)), (5, Some(50), Some("3")));
+    let bare = channel_packet::<Guri<'_>>("guri 2").unwrap();
+    assert_eq!((bare.kind, bare.argument, bare.user), (2, None, None));
+}

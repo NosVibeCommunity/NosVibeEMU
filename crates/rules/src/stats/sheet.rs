@@ -1,11 +1,11 @@
 //! [`StatSheet`] and what it holds (`docs/spec/stats/sheet.md` §1, §3).
 
-use content::{AttackKind, Element};
+use content::{AttackKind, Element, PointKind};
 use effects::{
     Activation, Bucket, Condition, Effect, EffectKind, Inert, Op, RawBCard, SpecialId, Stacking, StatId, StateFlag,
     Verification,
 };
-use ids::{CardId, Class, EquipSlot, ItemInstanceId, ItemVnum, SkillVnum, TextKey};
+use ids::{CardId, Class, EquipSlot, ItemInstanceId, ItemVnum, MonsterVnum, SkillVnum, TextKey};
 
 use super::base::{ClassKinds, HitKind, class_kinds};
 use super::caps::{bucket_bounds, stat_bounds};
@@ -62,10 +62,70 @@ pub enum Source {
         /// Which of the card's slots (the effects, then the side effects; from 0).
         effect: u8,
     },
+    /// The worn specialist card while transformed (task 6.3, D110; `docs/spec/stats/sheet.md` §3.7).
+    Specialist {
+        /// The card's instance.
+        instance: ItemInstanceId,
+        /// Its definition.
+        vnum: ItemVnum,
+        /// Which part of it.
+        part: SpecialistPart,
+    },
+    /// A companion's base: its monster's numbers at its level (task 6.5, `docs/spec/companions/stats.md`).
+    CompanionBase {
+        /// Its monster.
+        vnum: MonsterVnum,
+        /// Its level.
+        level: u8,
+    },
+}
+
+/// Which part of a transformed player's specialist card gave a contribution (D110).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SpecialistPart {
+    /// The definition's own numbers: its resistances and its speed.
+    Definition,
+    /// One of the definition's effect slots (from 0).
+    Effect {
+        /// The slot.
+        index: u8,
+    },
+    /// The free points its level gives (`specialist.free_points`).
+    Level,
+    /// The free points its upgrade gives (`specialist.free_points`).
+    Upgrade,
+    /// What the effective level of a point kind gives by its effect table (attack's damage, defence's defences,
+    /// element's rate, HP and MP's percent).
+    Points {
+        /// The kind.
+        kind: PointKind,
+    },
+    /// A fixed bonus a point kind gives from an effective level on (`specialists.toml` `[bonuses]`).
+    Bonus {
+        /// The kind.
+        kind: PointKind,
+        /// The level the bonus starts at.
+        level: u8,
+    },
+}
+
+impl SpecialistPart {
+    /// The stable name (the stats API).
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::Definition => "definition",
+            Self::Effect { .. } => "effect",
+            Self::Level => "level",
+            Self::Upgrade => "upgrade",
+            Self::Points { .. } => "points",
+            Self::Bonus { .. } => "bonus",
+        }
+    }
 }
 
 impl Source {
-    /// The stable name of its kind (the stats API): `base`, `item`, `tattoo`, `passive`, `buff`.
+    /// The stable name of its kind (the stats API): `base`, `item`, `tattoo`, `passive`, `buff`, `specialist`, `companion`.
     #[must_use]
     pub const fn kind_name(self) -> &'static str {
         match self {
@@ -74,6 +134,8 @@ impl Source {
             Self::Tattoo { .. } => "tattoo",
             Self::Passive { .. } => "passive",
             Self::Buff { .. } => "buff",
+            Self::Specialist { .. } => "specialist",
+            Self::CompanionBase { .. } => "companion",
         }
     }
 
@@ -82,7 +144,12 @@ impl Source {
     pub const fn slot(self) -> Option<EquipSlot> {
         match self {
             Self::Item { slot, .. } => Some(slot),
-            Self::Base { .. } | Self::Tattoo { .. } | Self::Passive { .. } | Self::Buff { .. } => None,
+            Self::Base { .. }
+            | Self::Tattoo { .. }
+            | Self::Passive { .. }
+            | Self::Buff { .. }
+            | Self::Specialist { .. }
+            | Self::CompanionBase { .. } => None,
         }
     }
 }
@@ -212,8 +279,28 @@ profile_fields! {
     HpBase = "hp.base",
     /// The MP base of the class and level.
     MpBase = "mp.base",
-    /// The class's base speed.
+    /// The class's base speed (a companion's: its monster's).
     SpeedBase = "speed.base",
+    /// A transformed player's HP percent from its card's HP and MP level (applied to the HP base first).
+    HpSpecialistPct = "hp.specialist_pct",
+    /// A transformed player's HP from its card's bonuses (added after its percent, before the other percents).
+    HpSpecialist = "hp.specialist",
+    /// A transformed player's MP percent from its card's HP and MP level (applied to the MP base first).
+    MpSpecialistPct = "mp.specialist_pct",
+    /// A transformed player's MP from its card's bonuses (added after its percent, before the other percents).
+    MpSpecialist = "mp.specialist",
+    /// The points a transformed player's card has to spend (before what it spent): its level's and its upgrade's.
+    SpecialistFreePoints = "specialist.free_points",
+    /// A companion's least damage before its weapon (its only attack: the main one).
+    CompanionMin = "companion.min",
+    /// A companion's most damage before its weapon.
+    CompanionMax = "companion.max",
+    /// A companion's hit rate before its weapon.
+    CompanionHit = "companion.hit",
+    /// A companion's critical chance before its weapon.
+    CompanionCritChance = "companion.crit_chance",
+    /// A companion's critical damage before its weapon.
+    CompanionCritDamage = "companion.crit_damage",
 }
 
 /// What a contribution adds to.
@@ -474,6 +561,26 @@ pub struct Vitals {
     pub speed: u8,
 }
 
+/// A transformed player's card as its sheet holds it (D110): the card, its element, the points spent and the effective
+/// level of each kind (after the sheet's `sp_points.*` stats and the cap).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct SpecialistProfile {
+    /// The card's instance.
+    pub instance: ItemInstanceId,
+    /// Its definition.
+    pub vnum: ItemVnum,
+    /// Its element (the content's `specialist.element`).
+    pub element: Element,
+    /// The points spent, by kind (`PointKind::ALL` order).
+    pub spent: [u16; 4],
+    /// What the sheet's `sp_points.*` stats add to each kind's level.
+    pub added: [i32; 4],
+    /// The effective level of each kind: spent points turned into a level, plus `added`, within 0 and the cap.
+    pub levels: [u16; 4],
+    /// The highest effective level (by the card's upgrade).
+    pub cap: u8,
+}
+
 /// The worn fairy's element and rate.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct FairyProfile {
@@ -533,6 +640,9 @@ pub struct StatSheet {
     pub(super) weapons: [Option<(ItemInstanceId, ItemVnum)>; 2],
     pub(super) armour: Option<(ItemInstanceId, ItemVnum, [i32; 4])>,
     pub(super) fairy: Option<Element>,
+    pub(super) specialist: Option<SpecialistProfile>,
+    /// Its two attacks' kinds: the class's, or a companion's one kind twice.
+    pub(super) kinds: ClassKinds,
     main: AttackProfile,
     secondary: AttackProfile,
     defence: DefenceProfile,
@@ -588,6 +698,8 @@ impl StatSheet {
             weapons: [None; 2],
             armour: None,
             fairy: None,
+            specialist: None,
+            kinds,
             main: empty_attack(kinds.main, kinds.main_hit, kinds.main_code),
             secondary: empty_attack(kinds.secondary, kinds.secondary_hit, kinds.secondary_code),
             defence: DefenceProfile::default(),
@@ -728,6 +840,30 @@ impl StatSheet {
         })
     }
 
+    /// The card of a transformed player (D110); `None` untransformed.
+    #[must_use]
+    pub const fn specialist(&self) -> Option<&SpecialistProfile> {
+        self.specialist.as_ref()
+    }
+
+    /// The element the holder attacks with and its rate (`element.fairy`'s total: the fairy's, the card's element
+    /// level and bonuses). Transformed with a card of an element, the card's (D110: a fairy worn with it is of the
+    /// same element or none, D113); else the fairy's; neutral without either.
+    ///
+    /// Source: reference server, the attacker's element (the fairy's) and rate (the fairy's, plus the card's element
+    /// level and its bonuses while transformed); the card's element without a fairy is ours (plan D110).
+    #[must_use]
+    pub fn attack_element(&self) -> (Element, i32) {
+        let card = self
+            .specialist
+            .map(|card| card.element)
+            .filter(|element| *element != Element::Neutral);
+        match card.or(self.fairy) {
+            Some(element) => (element, self.total(StatId::ElementFairy)),
+            None => (Element::Neutral, self.total(StatId::ElementFairy)),
+        }
+    }
+
     /// The bytes it holds on the heap (its lists' capacities).
     #[must_use]
     pub fn heap_bytes(&self) -> usize {
@@ -759,6 +895,8 @@ impl StatSheet {
         self.weapons = [None; 2];
         self.armour = None;
         self.fairy = None;
+        self.specialist = None;
+        self.kinds = kinds;
         self.main = empty_attack(kinds.main, kinds.main_hit, kinds.main_code);
         self.secondary = empty_attack(kinds.secondary, kinds.secondary_hit, kinds.secondary_code);
         self.defence = DefenceProfile::default();
@@ -980,7 +1118,7 @@ impl StatSheet {
 
     /// Computes the profiles from the totals and profile numbers (`docs/spec/stats/sheet.md` §4).
     pub(super) fn finish(&mut self) {
-        let kinds = class_kinds(self.holder.class);
+        let kinds = self.kinds;
         self.main = self.attack(&kinds, 0);
         self.secondary = self.attack(&kinds, 1);
         let total = |stat| self.total(stat);
@@ -1020,9 +1158,25 @@ impl StatSheet {
                 .saturating_add(total(StatId::MoveSpeedFlat)),
         ) * (100 + i64::from(total(StatId::MoveSpeedPct)))
             / 100;
+        // Reference server: while transformed, the base times (1 + the card's percent), floored, plus the card's
+        // bonuses, before the other percents.
+        let card = |base: i32, pct: ProfileField, flat: ProfileField| {
+            let base = i64::from(base) * (100 + i64::from(self.profile(pct))) / 100;
+            i32::try_from(base.saturating_add(i64::from(self.profile(flat)))).unwrap_or(i32::MAX)
+        };
+        let hp_base = card(
+            self.profile(ProfileField::HpBase),
+            ProfileField::HpSpecialistPct,
+            ProfileField::HpSpecialist,
+        );
+        let mp_base = card(
+            self.profile(ProfileField::MpBase),
+            ProfileField::MpSpecialistPct,
+            ProfileField::MpSpecialist,
+        );
         let vitals = Vitals {
-            hp_max: scaled(self.profile(ProfileField::HpBase), StatId::HpMaxPct, StatId::HpMaxFlat),
-            mp_max: scaled(self.profile(ProfileField::MpBase), StatId::MpMaxPct, StatId::MpMaxFlat),
+            hp_max: scaled(hp_base, StatId::HpMaxPct, StatId::HpMaxFlat),
+            mp_max: scaled(mp_base, StatId::MpMaxPct, StatId::MpMaxFlat),
             speed: u8::try_from(speed.clamp(0, i64::from(MAX_SPEED))).unwrap_or(MAX_SPEED),
         };
         self.defence = defence;
@@ -1080,14 +1234,20 @@ impl StatSheet {
             HitKind::Ranged => total(StatId::HitFlatRanged),
             HitKind::Concentration => total(StatId::ConcentrationFlat),
         });
+        // A companion's base numbers count for its one attack, the main one (0 for a character).
+        let companion = |field: P| if which == 0 { self.profile(field) } else { 0 };
         let crits = hit_kind != HitKind::Concentration;
         let crit_chance_total = if crits {
-            crit_chance.saturating_add(shared(total(StatId::CritChance), 1))
+            crit_chance
+                .saturating_add(companion(P::CompanionCritChance))
+                .saturating_add(shared(total(StatId::CritChance), 1))
         } else {
             0
         };
         let crit_damage_total = if crits {
-            crit_damage.saturating_add(shared(self.bucket(Bucket::PhysicalCritDamage), 2))
+            crit_damage
+                .saturating_add(companion(P::CompanionCritDamage))
+                .saturating_add(shared(self.bucket(Bucket::PhysicalCritDamage), 2))
         } else {
             0
         };
@@ -1095,9 +1255,9 @@ impl StatSheet {
             kind,
             hit_kind,
             code,
-            min: min.saturating_add(attack),
-            max: max.saturating_add(attack),
-            hit: hit.saturating_add(hit_bonus),
+            min: min.saturating_add(companion(P::CompanionMin)).saturating_add(attack),
+            max: max.saturating_add(companion(P::CompanionMax)).saturating_add(attack),
+            hit: hit.saturating_add(companion(P::CompanionHit)).saturating_add(hit_bonus),
             crit_chance: crit_chance_total,
             crit_damage: crit_damage_total,
             upgrade: upgrade(upgrade_field),

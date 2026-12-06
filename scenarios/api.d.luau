@@ -40,8 +40,8 @@ type InPlayerPacket = Packet & { kind: number, name: string, unknown_2: string, 
 -- `in`: A monster is on the map (`in 3`): its definition, client ID, cell and HP and MP in percent.
 type InMonsterPacket = Packet & { kind: number, vnum: number, id: number, x: number, y: number, direction: number, hp_percent: number, mp_percent: number, unknown_8: number, unknown_9: number, unknown_10: number, unknown_11: number, no_entry_effect: boolean, unknown_13: number, morph: number, unknown_15: string, unknown_16: number, unknown_17: number, unknown_18: number, unknown_19: number, unknown_20: number, unknown_21: number, unknown_22: number, unknown_23: number, unknown_24: number, invisible: boolean }
 
--- `in`: An NPC is on the map (`in 2`): its definition, client ID, cell, HP and MP in percent and dialog.
-type InNpcPacket = Packet & { kind: number, vnum: number, id: number, x: number, y: number, direction: number, hp_percent: number, mp_percent: number, dialog: number, faction: number, owner_kind: number, owner: number, no_entry_effect: boolean, sitting: boolean, morph: number, name: string, unknown_16: number, unknown_17: number, unknown_18: number, unknown_19: number, unknown_20: number, unknown_21: number, unknown_22: number, unknown_23: number, unknown_24: number, unknown_25: number, unknown_26: number, time_space_owner: string, unknown_28: number }
+-- `in`: An NPC is on the map (`in 2`): its definition, client ID, cell, HP and MP in percent and dialog; a mate too, a transformed partner in its card's form (its look, the card's name, then its skills in `tail`).
+type InNpcPacket = Packet & { kind: number, vnum: number, id: number, x: number, y: number, direction: number, hp_percent: number, mp_percent: number, dialog: number, faction: number, owner_kind: number, owner: number, no_entry_effect: boolean, sitting: boolean, morph: number, name: string, unknown_16: number, unknown_17: number, unknown_18: number, tail: string }
 
 -- `out`: An entity left the map or is no longer seen.
 type OutPacket = Packet & { kind: number, id: number }
@@ -101,6 +101,7 @@ declare class Client
     function follow(self: Client, options: Wait?): Client
     function stats(self: Client, stat: string?): Json
     function items(self: Client): Json
+    function mate(self: Client, kind: string): Json?
     function leave(self: Client)
 end
 

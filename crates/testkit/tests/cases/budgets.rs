@@ -9,8 +9,8 @@ use ids::{AccountId, ChannelId, CharacterId, MapId};
 use rules::stats::{Holder, StatSheet};
 use std::sync::Arc;
 use testkit::budgets::{
-    BENCH_MV, BENCH_REARM, SKILL_ON_TARGET, StepBench, WALK_BACK, WALK_EAST, WALK_TOO_FAR, WEAR_SWAP, bench_character,
-    check, report,
+    BENCH_MATE_REARM, BENCH_MV, BENCH_REARM, BENCH_SP_REARM, SKILL_ON_TARGET, StepBench, WALK_BACK, WALK_EAST,
+    WALK_TOO_FAR, WEAR_SWAP, bench_character, check, report,
 };
 use testkit::harness::synthetic_content;
 use testkit::sim::{Login, Region, Role, SimConfig, Simulator};
@@ -301,9 +301,45 @@ fn bench_walk_dispatch() {
     check("walk_dispatch_ns", per_walk.round()).unwrap();
 }
 
+/// The full synthetic gear, transformed with its card (card 50 at level 10, +0, every kind's points spent): the sheet's
+/// heaviest rebuild (task 6.3).
+struct TransformedGear<'a>(&'a world::items::Inventory);
+
+impl rules::stats::Gear for TransformedGear<'_> {
+    fn worn(&self, slot: ids::EquipSlot) -> Option<rules::stats::WornItem> {
+        rules::stats::Gear::worn(self.0, slot)
+    }
+    fn shell_line(&self, slot: ids::EquipSlot, index: usize) -> Option<(ids::ShellOptionId, i32)> {
+        self.0.shell_line(slot, index)
+    }
+    fn rune_line(&self, slot: ids::EquipSlot, index: usize) -> Option<(ids::RuneId, u8)> {
+        self.0.rune_line(slot, index)
+    }
+    fn cellon_line(&self, slot: ids::EquipSlot, index: usize) -> Option<(ids::CellonOptionId, i32)> {
+        self.0.cellon_line(slot, index)
+    }
+    fn visit_worn(&self, visit: &mut dyn FnMut(ids::EquipSlot, rules::stats::WornItem, &dyn rules::stats::WornLines)) {
+        self.0.visit_worn(visit);
+    }
+    fn tattoo(&self, index: usize) -> Option<(ids::SkillVnum, u8)> {
+        self.0.tattoo(index)
+    }
+    fn transformed(&self) -> Option<rules::stats::Transformed> {
+        let card = rules::stats::Gear::worn(self.0, ids::EquipSlot::Specialist)?;
+        Some(rules::stats::Transformed {
+            instance: card.instance,
+            vnum: card.vnum,
+            upgrade: card.upgrade,
+            level: 10,
+            points: [5, 5, 5, 5],
+        })
+    }
+}
+
 /// The players' sheet, rebuilt (plan D62, D71): once its buffers have grown to the gear, a rebuild of a full set
 /// allocates nothing (`stat_recompute_allocations`); the sheet on a player, inline and on the heap with that gear
-/// (`stat_sheet_bytes`: measured apart from `player_entity_bytes`, `docs/spec/stats/api.md` §1).
+/// (`stat_sheet_bytes`: measured apart from `player_entity_bytes`, `docs/spec/stats/api.md` §1), and transformed with
+/// its card (`stat_sheet_transformed_bytes`).
 #[test]
 fn a_stat_recompute_allocates_nothing_once_warm() {
     let content = synthetic_content();
@@ -318,6 +354,15 @@ fn a_stat_recompute_allocates_nothing_once_warm() {
     check("stat_recompute_allocations", per_rebuild).unwrap();
     let bytes = size_of::<CharacterStats>() + stats.heap_bytes();
     check("stat_sheet_bytes", bytes as f64).unwrap();
+    // Transformed (task 6.3): the card's contributions grow the buffers once, then nothing allocates; the transformed
+    // sheet has its own gate (`stat_sheet_transformed_bytes`, council P6A: `docs/spec/toolkit/budgets.md` question 6).
+    let transformed = TransformedGear(&inventory);
+    stats.sheet.rebuild(holder, &transformed, &*content);
+    assert!(stats.sheet.specialist().is_some(), "transformed");
+    let per_rebuild = per_round(10, 1000, |_| stats.sheet.rebuild(holder, &transformed, &*content));
+    check("stat_recompute_allocations", per_rebuild).unwrap();
+    let bytes = size_of::<CharacterStats>() + stats.heap_bytes();
+    check("stat_sheet_transformed_bytes", bytes as f64).unwrap();
 }
 
 /// One `wear` with a swap (D71): the equip rules, the move, the item events, the `Equipped` event, the sheet's rebuild
@@ -333,7 +378,8 @@ fn an_equip_swap_allocates_nothing_after_warm_up() {
     check("equip_allocations", per_wear).unwrap();
 }
 
-/// The time of one rebuild of a full set, warm, optimised (`stat_recompute_ns`, D71). Nightly, `xtask bench`.
+/// The time of one rebuild of a full set, warm, optimised, transformed with its card (`stat_recompute_ns`, D71; the
+/// card's points and levels since task 6.3). Nightly, `xtask bench`.
 #[test]
 #[ignore = "a timing: run optimised, with `xtask bench`"]
 fn bench_stat_recompute() {
@@ -343,6 +389,7 @@ fn bench_stat_recompute() {
         class: Class::Swordsman,
         level: 50,
     };
+    let inventory = TransformedGear(&inventory);
     let mut sheet = StatSheet::new();
     for _ in 0..10_000 {
         sheet.rebuild(holder, &inventory, &*content);
@@ -353,6 +400,7 @@ fn bench_stat_recompute() {
         sheet.rebuild(std::hint::black_box(holder), &inventory, &*content);
     }
     let per_rebuild = started.elapsed().as_nanos() as f64 / f64::from(rounds);
+    println!("stat_recompute_ns transformed: {per_rebuild:.0}");
     check("stat_recompute_ns", per_rebuild.round()).unwrap();
 }
 
@@ -476,8 +524,10 @@ fn every_map_of_the_full_content_with_its_monsters() {
 
 /// The map tick of a busy map (plan "Budgets", D102): `players` players stand on `cells` of `map` (each its own, in
 /// turn) and walk three cells east and back every second, so the monsters keep chasing; the ticks after a warm-up are timed alone
-/// ([`StepBench::tick`]). With `horde`, that many monsters of kind 1 are put on the map first. The 99th percentile of
-/// the tick, in nanoseconds, how many monsters the map held and how many were engaged at the end.
+/// ([`StepBench::tick`]). With `horde`, that many monsters of kind 1 are put on the map first, and each player has a
+/// pet of the synthetic monster 1 in its team, standing where it entered (`StepBench::with_pets`: the monsters take
+/// the companions of the players they notice as targets too, task 6.6). The 99th percentile of the tick, in
+/// nanoseconds, how many monsters the map held and how many were engaged at the end.
 fn busy_map_tick_p99_ns(
     content: Arc<Content>,
     map: MapId,
@@ -487,7 +537,11 @@ fn busy_map_tick_p99_ns(
 ) -> (f64, usize, usize) {
     use testkit::budgets::BENCH_HORDE;
     assert!(cells.len() > 8, "room on the map");
-    let mut bench = StepBench::new(Arc::clone(&content), players, map, cells[0]).unwrap();
+    let mut bench = if horde.is_some() {
+        StepBench::with_pets(Arc::clone(&content), players, map, cells[0]).unwrap()
+    } else {
+        StepBench::new(Arc::clone(&content), players, map, cells[0]).unwrap()
+    };
     // Each player walks between its cell and one three cells east (when walkable), as a player fighting walks back
     // and forth: its chasers follow it without crossing the map.
     let grid = content::View::<testkit::budgets::BenchReads>::new(&content)
@@ -529,9 +583,17 @@ fn busy_map_tick_p99_ns(
         .filter(|(_, m)| m.ai.target().is_some())
         .count();
     let monsters = world.monsters(instance).count();
+    let on_mates = world
+        .monsters(instance)
+        .filter(|(_, m)| matches!(m.ai.target(), Some(world::Entity::Mate(_))))
+        .count();
     assert!(world.path_stats().searches > 0);
+    if horde.is_some() {
+        assert!(on_mates > 0, "the monsters take the companions as targets too");
+    }
     println!(
-        "map {map}: {monsters} monsters, {engaged} engaged at the end, {} path searches, {} deferred",
+        "map {map}: {monsters} monsters, {engaged} engaged at the end ({on_mates} on companions), {} path searches, \
+         {} deferred",
         world.path_stats().searches,
         world.path_stats().deferred
     );
@@ -541,7 +603,7 @@ fn busy_map_tick_p99_ns(
 }
 
 /// The AI's tick on one instance with 200 monsters and 100 players, chasing (plan "Budgets": `ai_tick_ns`, plan §11's
-/// 2 ms): the synthetic field with 200 hostile monsters of kind 1, gated; with `NOSVIBE_FULL_CONTENT`, also the full
+/// 2 ms): the synthetic field with 200 hostile monsters of kind 1 and a pet for each player (task 6.6), gated; with `NOSVIBE_FULL_CONTENT`, also the full
 /// content's busiest map with its own placements and 100 players among them, reported. Nightly, `xtask bench`.
 #[test]
 #[ignore = "a timing: run optimised, with `xtask bench`"]
@@ -636,8 +698,8 @@ fn bench_path_search() {
 }
 
 /// The AI's map tick allocates nothing once warm (plan "AI and pathfinding": scratch owned by the shard, D84's query
-/// through a callback): 100 players walking back and forth among 200 chasing monsters on the synthetic field; after a
-/// warm-up of a minute, the next ten seconds of ticks.
+/// through a callback): 100 players, each with a pet (task 6.6), walking back and forth among 200 chasing monsters on
+/// the synthetic field; after a warm-up of a minute, the next ten seconds of ticks.
 #[test]
 fn an_ai_tick_allocates_nothing_once_warm() {
     use testkit::budgets::BENCH_HORDE;
@@ -650,7 +712,7 @@ fn an_ai_tick_allocates_nothing_once_warm() {
         .flat_map(|y| (0..grid.width()).map(move |x| CellPos::new(x, y)))
         .filter(|&cell| grid.is_open(cell))
         .collect();
-    let mut bench = StepBench::new(Arc::clone(&content), 100, field, open[0]).unwrap();
+    let mut bench = StepBench::with_pets(Arc::clone(&content), 100, field, open[0]).unwrap();
     let lines: Vec<[String; 2]> = (0..100usize)
         .map(|n| {
             let home = open[(n * 37) % open.len()];
@@ -718,6 +780,26 @@ fn a_skill_use_allocates_nothing_once_warm() {
     check("skill_dispatch_allocations", per_use).unwrap();
 }
 
+/// One `sl 1` (phase 6 D128): the refusals, the transformation, `sp`, `c_mode` to the map, the sheet rebuilt with the
+/// card, the card's skill set taken, `ski` and the quick bars, `lev`, the end of the dancing and the effect; then `sl 0`
+/// turns back (its cooldown dropped by `bench_sp_rearm` before the next round). The transformation's box is the one
+/// allocation a round may make (`transform_allocations`: what a round allocates beyond it). The synthetic card 50 (item
+/// morph 1) has three skills.
+#[test]
+fn a_transform_allocates_nothing_beyond_its_box() {
+    let content = synthetic_content();
+    let card = ids::ItemVnum::new(50);
+    let mut bench = StepBench::transformers(content, 1, TOWN, SQUARE, card).unwrap();
+    let transformed = |bench: &StepBench| bench.shard().world().players().any(|(_, p)| p.specialist.is_some());
+    let per_round = per_round(50, 500, |_| {
+        bench.send(1, &[BENCH_SP_REARM, "sl 1"]);
+        bench.send(1, &["sl 0"]);
+    });
+    bench.send(1, &[BENCH_SP_REARM, "sl 1"]);
+    assert!(transformed(&bench), "sl 1 transforms");
+    check("transform_allocations", per_round - 1.0).unwrap();
+}
+
 /// The time of one `u_s` on a monster through the shard, its rearm line included, optimised (`skill_dispatch_ns`,
 /// D102). Nightly, `xtask bench`.
 #[test]
@@ -735,6 +817,60 @@ fn bench_skill_dispatch() {
     let per_use = started.elapsed().as_nanos() as f64 / f64::from(rounds);
     assert!(landed(&bench));
     check("skill_dispatch_ns", per_use.round()).unwrap();
+}
+
+/// A companion bench: one player with a pet in its team, a monster of kind 1 east of it that never dies, and the
+/// pet's `suctl` on it.
+fn mate_bench() -> (StepBench, String) {
+    let mut bench = StepBench::with_pets(synthetic_content(), 1, TOWN, SQUARE).unwrap();
+    bench.send(1, &["bench_target 1"]);
+    let line = bench.mate_attack_line(1).expect("a pet on the map and a monster");
+    (bench, line)
+}
+
+/// Whether the last order landed: the pet's basic attack or skill is cooling down (`bench_mate_rearm` dropped both).
+fn mate_attacked(bench: &StepBench) -> bool {
+    let world = bench.shard().world();
+    world.players().any(|(_, p)| {
+        p.companions()
+            .into_iter()
+            .flat_map(|c| c.team_members())
+            .filter_map(game_api::Companion::mate)
+            .filter_map(|key| world.mate(key))
+            .any(|m| m.fight.basic_ready > world::GameTime::ZERO || m.fight.skill_ready > world::GameTime::ZERO)
+    })
+}
+
+/// One `suctl` on a monster (task 6.6, D120): the companions' checks (its owner, the pet, the target, its reach,
+/// the basic attack or the pet's skill by its rate), `eff` and `pst` to the owner, `Event::MateAttacks`, then
+/// combat's pipeline, the damage path and `su` to the instance; after `bench_mate_rearm` (its cooldowns dropped, its
+/// HP and MP full), so every order lands. No allocation once warm (`mate_attack_allocations`).
+#[test]
+fn a_mate_attack_allocates_nothing_once_warm() {
+    let (mut bench, line) = mate_bench();
+    let per_order = per_round(100, 1000, |_| bench.send(1, &[BENCH_MATE_REARM, &line]));
+    assert!(mate_attacked(&bench), "the pet's attack landed");
+    assert_eq!(bench.shard().stats().refused_packets, 0);
+    check("mate_attack_allocations", per_order).unwrap();
+}
+
+/// The time of one `suctl` on a monster through the shard, its rearm line included, optimised (`mate_attack_ns`,
+/// task 6.6). Nightly, `xtask bench`.
+#[test]
+#[ignore = "a timing: run optimised, with `xtask bench`"]
+fn bench_mate_attack() {
+    let (mut bench, line) = mate_bench();
+    for _ in 0..10_000 {
+        bench.send(1, &[BENCH_MATE_REARM, &line]);
+    }
+    let rounds = 100_000u32;
+    let started = std::time::Instant::now();
+    for _ in 0..rounds {
+        bench.send(1, &[BENCH_MATE_REARM, &line]);
+    }
+    let per_order = started.elapsed().as_nanos() as f64 / f64::from(rounds);
+    assert!(mate_attacked(&bench));
+    check("mate_attack_ns", per_order.round()).unwrap();
 }
 
 /// A buffs bench: one player of the town with card 4 running.
@@ -782,4 +918,66 @@ fn bench_buff_cycle() {
     let per_cycle = started.elapsed().as_nanos() as f64 / f64::from(rounds);
     assert!(buffed(&bench));
     check("buff_cycle_ns", per_cycle.round()).unwrap();
+}
+
+/// A mate on its owner's map (plan D128): its row, which holds its record's key and points to it (no copy of the
+/// saved values), its buffs and its sheet boxed (the sheet measured apart, `mate_sheet_bytes`, task 6.5).
+#[test]
+fn a_mate_fits_its_budget() {
+    let mate = size_of::<world::Mate>();
+    check("mate_entity_bytes", mate as f64).unwrap();
+}
+
+/// A partner's sheet (task 6.5, D119), inline and on the heap after a rebuild: a level 50 partner wearing a weapon
+/// with shell and rune lines, armour, gloves, boots and its card, transformed (`mate_sheet_bytes`). A rebuild of it,
+/// once warm, allocates nothing (`stat_recompute_allocations`).
+#[test]
+fn a_partner_sheet_fits_its_budget() {
+    use game_api::items::{ItemInstance, ItemPlace, MateGear};
+    use ids::{ItemInstanceId, ItemVnum, MonsterVnum, PartnerPart};
+    use rules::stats::CompanionHolder;
+
+    let content = synthetic_content();
+    let gear = super::sheet::synthetic_gear();
+    let mut items = world::items::Inventory::new();
+    let worn = |slot| gear.get(ItemPlace::Worn(slot)).cloned().unwrap();
+    let parts = [
+        (PartnerPart::Weapon, worn(ids::EquipSlot::MainWeapon)),
+        (PartnerPart::Armor, worn(ids::EquipSlot::Armor)),
+        (
+            PartnerPart::Gloves,
+            ItemInstance::new(ItemInstanceId::new(90), ItemVnum::new(62), 1),
+        ),
+        (
+            PartnerPart::Boots,
+            ItemInstance::new(ItemInstanceId::new(91), ItemVnum::new(63), 1),
+        ),
+        (
+            PartnerPart::Specialist,
+            ItemInstance::new(ItemInstanceId::new(92), ItemVnum::new(1055), 1),
+        ),
+    ];
+    for (part, item) in parts {
+        items.insert(ItemPlace::Partner { mate: 0, part }, item).unwrap();
+    }
+    let vnum = MonsterVnum::new(1);
+    let holder = CompanionHolder {
+        vnum,
+        def: content.monster(vnum).unwrap(),
+        rules: content.companions(),
+        partner: true,
+        level: 50,
+        transformed: true,
+    };
+    let gear = MateGear {
+        partner: Some((&items, 0)),
+        buffs: None,
+    };
+    let mut sheet = StatSheet::new();
+    sheet.rebuild_companion(&holder, &gear, &*content);
+    assert!(sheet.fairy().is_some(), "the card's element");
+    let per_rebuild = per_round(10, 1000, |_| sheet.rebuild_companion(&holder, &gear, &*content));
+    check("stat_recompute_allocations", per_rebuild).unwrap();
+    let bytes = size_of::<StatSheet>() + sheet.heap_bytes();
+    check("mate_sheet_bytes", bytes as f64).unwrap();
 }

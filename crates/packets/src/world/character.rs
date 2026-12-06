@@ -137,6 +137,43 @@ pub struct Vitals {
     pub options: u32,
 }
 
+impl Vitals {
+    /// The option bit of a pet's automatic revival turned off.
+    ///
+    /// Source: reference server, the `stat` generator (`!IsPetAutoRelive ? 64`).
+    pub const PET_AUTO_REVIVE_OFF: u32 = 64;
+
+    /// The option bit of a partner's automatic revival turned off.
+    ///
+    /// Source: reference server, the `stat` generator (`!IsPartnerAutoRelive ? 128`).
+    pub const PARTNER_AUTO_REVIVE_OFF: u32 = 128;
+
+    /// The option bits of the automatic revivals of pets and partners (`true`: on).
+    #[must_use]
+    pub const fn auto_revive_bits(pets: bool, partners: bool) -> u32 {
+        (if pets { 0 } else { Self::PET_AUTO_REVIVE_OFF }) | (if partners { 0 } else { Self::PARTNER_AUTO_REVIVE_OFF })
+    }
+}
+
+/// `gop <option> <on>`, client to server: an option of the game's option menu turned on (`1`) or off (`0`).
+///
+/// Source: reference server, the character option packet and its option numbers.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "gop")]
+pub struct OptionToggle {
+    /// The option ([`OptionToggle::PET_AUTO_REVIVE`], ...).
+    pub option: u8,
+    /// On.
+    pub on: bool,
+}
+
+impl OptionToggle {
+    /// A fallen pet revived by a saver.
+    pub const PET_AUTO_REVIVE: u8 = 6;
+    /// A fallen partner revived by a saver.
+    pub const PARTNER_AUTO_REVIVE: u8 = 7;
+}
+
 /// `sc`, server to client: the fighting statistics of the character window.
 #[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
 #[packet(header = "sc")]

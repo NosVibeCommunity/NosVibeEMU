@@ -57,16 +57,25 @@ for _, packet in b:received() do
 end
 assert_eq(landed ~= nil and landed.words[5], "203", "it landed")
 
--- Skill 202 is aimed at the brawler and hits the enemies within 3 cells: the monster, in an area's hit mode.
+-- Skill 202 is aimed at the brawler and hits the enemies within 3 cells: it shows on the brawler first (no damage,
+-- mode -2), then on the monster, in an area's hit mode.
 b:received()
 b:send("u_s 2 1 " .. b.id)
-for _, packet in b:read_until("su") do
-    if packet.header == "su" and packet.words[1] == "1" then
-        assert_eq(packet.words[4], tostring(foe), "the monster")
-        local mode = tonumber(packet.words[14])
-        assert_eq(mode == 4 or mode == 5 or mode == 6, true, "an area's hit mode")
+-- (Live, the monster's own hits may come in between.)
+local own, struck = nil, nil
+for _ = 1, 10 do
+    local packet = b:expect("su")
+    if packet.words[1] == "1" and packet.words[3] == "1" then
+        own = own or packet
+    elseif packet.words[1] == "1" and packet.words[3] == "3" then
+        struck = packet
+        break
     end
 end
+assert_eq({ own.words[4], own.words[13], own.words[14] }, { tostring(b.id), "0", "-2" }, "on itself first")
+assert_eq(struck.words[4], tostring(foe), "the monster")
+local mode = tonumber(struck.words[14])
+assert_eq(mode == 4 or mode == 5 or mode == 6, true, "an area's hit mode")
 
 -- `$kill` takes the monsters' HP through the damage path: `die`, then they leave.
 local killed = world.command("monster.kill", { radius = 5, player = "Brawler" }).killed

@@ -11,6 +11,7 @@ pub mod channel;
 pub mod character_screen;
 pub mod chat;
 pub mod combat;
+pub mod companions;
 pub mod entity;
 pub mod handshake;
 pub mod items;
@@ -18,6 +19,7 @@ pub mod login;
 pub mod monsters;
 pub mod movement;
 pub mod rewards;
+pub mod specialists;
 pub mod ui;
 pub mod world;
 

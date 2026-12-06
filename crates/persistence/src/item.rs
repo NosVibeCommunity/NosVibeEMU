@@ -3,24 +3,40 @@
 
 use crate::error::RepoError;
 use crate::time::Timestamp;
-use ids::{CharacterId, EquipSlot, ItemInstanceId, ItemVnum, Pocket, Rarity};
+use ids::{CharacterId, EquipSlot, ItemInstanceId, ItemVnum, PartnerPart, Pocket, Rarity};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
 /// How many slots a pocket has in the schema (0 to 47).
 pub const POCKET_SLOTS: u8 = 48;
 
-/// Where an item is: a slot of a pocket, or worn in an equipment slot.
+/// How many partner slots the schema has (0 to 31): a partner's places are `200 + slot × 8 + part`.
+pub const PARTNER_SLOTS: u8 = 32;
+
+/// Where an item is: a slot of a pocket, worn in an equipment slot, or worn by a partner.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ItemPlace {
     /// A slot of a pocket, below [`POCKET_SLOTS`].
     Pocket(Pocket, u8),
     /// Worn.
     Worn(EquipSlot),
+    /// Worn by the partner in slot `mate` (below [`PARTNER_SLOTS`]), in `part` (migration 0005).
+    Partner {
+        /// The partner's slot.
+        mate: u8,
+        /// The part.
+        part: PartnerPart,
+    },
 }
 
 /// The `place` code of a worn slot: 100 + the slot's code.
 const WORN: i16 = 100;
+
+/// The `place` code of a partner's place: 200 + the partner's slot × [`PARTNER_STRIDE`] + the part's code.
+const PARTNER: i16 = 200;
+
+/// The codes one partner's places take.
+const PARTNER_STRIDE: i16 = 8;
 
 impl ItemPlace {
     /// The `place` and `slot` columns.
@@ -29,12 +45,21 @@ impl ItemPlace {
         match self {
             Self::Pocket(pocket, slot) => (i16::from(pocket.code()), i16::from(slot)),
             Self::Worn(slot) => (WORN + i16::from(slot.code()), 0),
+            Self::Partner { mate, part } => (PARTNER + i16::from(mate) * PARTNER_STRIDE + i16::from(part.code()), 0),
         }
     }
 
     /// The place of the `place` and `slot` columns, if they name one.
     #[must_use]
     pub fn from_columns(place: i16, slot: i16) -> Option<Self> {
+        if place >= PARTNER {
+            let code = place - PARTNER;
+            let mate = u8::try_from(code / PARTNER_STRIDE)
+                .ok()
+                .filter(|mate| *mate < PARTNER_SLOTS)?;
+            let part = PartnerPart::from_code(u8::try_from(code % PARTNER_STRIDE).ok()?)?;
+            return (slot == 0).then_some(Self::Partner { mate, part });
+        }
         if place >= WORN {
             let code = u8::try_from(place - WORN).ok()?;
             return (slot == 0).then_some(Self::Worn(EquipSlot::from_code(code)?));
@@ -44,18 +69,20 @@ impl ItemPlace {
         Some(Self::Pocket(pocket, slot))
     }
 
-    /// Whether it is worn.
+    /// Whether it is worn by the character itself.
     #[must_use]
     pub const fn is_worn(self) -> bool {
         matches!(self, Self::Worn(_))
     }
 
-    /// Whether the schema has it: a pocket slot below [`POCKET_SLOTS`], or any worn slot.
+    /// Whether the schema has it: a pocket slot below [`POCKET_SLOTS`], any worn slot, a partner slot below
+    /// [`PARTNER_SLOTS`].
     #[must_use]
     pub const fn exists(self) -> bool {
         match self {
             Self::Pocket(_, slot) => slot < POCKET_SLOTS,
             Self::Worn(_) => true,
+            Self::Partner { mate, .. } => mate < PARTNER_SLOTS,
         }
     }
 }
@@ -118,8 +145,9 @@ pub struct NewItem {
 /// The `lines` column: an item's values that are never queried, versioned (`lines_version`). Empty for most items,
 /// then stored as `NULL`.
 ///
-/// Version 1. As for `characters.extra`, every change of the fields raises [`ItemLines::VERSION`], and a row with a
-/// newer version is refused as [`RepoError::Corrupt`], never read without what it does not know.
+/// Version 2 (version 1 had no specialist card progress: it reads as a card at level 1 with nothing spent, D106). As
+/// for `characters.extra`, every change of the fields raises [`ItemLines::VERSION`], and a row with a newer version is
+/// refused as [`RepoError::Corrupt`], never read without what it does not know.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ItemLines {
@@ -138,17 +166,68 @@ pub struct ItemLines {
     /// A fairy's element rate beyond its definition's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub fairy_rate: Option<u16>,
+    /// A player's specialist card's progress (version 2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub specialist: Option<StoredSpecialist>,
+    /// A partner's specialist card's progress (version 2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub partner: Option<StoredPartner>,
 }
 
 impl ItemLines {
     /// The version written with these fields.
-    pub const VERSION: i16 = 1;
+    pub const VERSION: i16 = 2;
+
+    /// Whether a row of `version` reads as these fields: this version and version 1 (no card progress).
+    #[must_use]
+    pub const fn reads(version: i16) -> bool {
+        matches!(version, 1 | Self::VERSION)
+    }
 
     /// Whether it holds nothing (stored as `NULL`).
     #[must_use]
     pub fn is_empty(&self) -> bool {
         *self == Self::default()
     }
+}
+
+/// A player's specialist card's progress (`docs/spec/specialists/cards.md` §1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoredSpecialist {
+    /// Its level, 1 to 99.
+    pub level: u8,
+    /// Its experience towards the next level.
+    #[serde(default)]
+    pub xp: u64,
+    /// The points spent on attack, defence, element and HP and MP.
+    #[serde(default)]
+    pub points: [u16; 4],
+    /// Its wings' design; 0 for none.
+    #[serde(default)]
+    pub wings: u8,
+}
+
+/// A partner's specialist card's progress.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoredPartner {
+    /// Its agility, 0 to 100.
+    #[serde(default)]
+    pub agility: u8,
+    /// The skill learned in each of its three slots: the skill's number and its rank, 1 to 7.
+    #[serde(default)]
+    pub skills: [Option<StoredPartnerSkill>; 3],
+}
+
+/// A skill a partner card learned.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StoredPartnerSkill {
+    /// The skill (`ids::SkillVnum`).
+    pub skill: u16,
+    /// Its rank, 1 to 7.
+    pub rank: u8,
 }
 
 /// What an item's rarity added (`ItemLines::bonus`).
@@ -423,7 +502,7 @@ pub(crate) fn lines_column(lines: &ItemLines) -> Result<Option<String>, RepoErro
 pub(crate) fn lines_of(text: Option<&str>, version: Option<i16>) -> Result<ItemLines, RepoError> {
     match (text, version) {
         (None, None) => Ok(ItemLines::default()),
-        (Some(text), Some(ItemLines::VERSION)) => {
+        (Some(text), Some(version)) if ItemLines::reads(version) => {
             serde_json::from_str(text).map_err(|_| RepoError::Corrupt { column: "items.lines" })
         }
         _ => Err(RepoError::Corrupt { column: "items.lines" }),

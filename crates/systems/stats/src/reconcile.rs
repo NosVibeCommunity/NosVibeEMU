@@ -17,7 +17,7 @@ use ids::{EquipSlot, SkillVnum};
 use rules::stats::{Gear, StatSheet, window};
 
 /// Every part the sheet derives from, with its reconciler (the registry asks one per part declared `Reconcile`).
-pub const RECONCILERS: [(ContentPart, Reconciler); 8] = [
+pub const RECONCILERS: [(ContentPart, Reconciler); 9] = [
     (ContentPart::ItemStats, |ctx, diff, instance| {
         run(ctx, diff, instance, ContentPart::ItemStats);
     }),
@@ -41,6 +41,9 @@ pub const RECONCILERS: [(ContentPart, Reconciler); 8] = [
     }),
     (ContentPart::BaseSpeed, |ctx, diff, instance| {
         run(ctx, diff, instance, ContentPart::BaseSpeed);
+    }),
+    (ContentPart::SpecialistRules, |ctx, diff, instance| {
+        run(ctx, diff, instance, ContentPart::SpecialistRules);
     }),
 ];
 
@@ -76,7 +79,8 @@ fn run(ctx: &mut Ctx<'_>, diff: &Diff, instance: MapInstanceId, part: ContentPar
 /// - `ItemStats`: an item it wears was added (an inert item comes back), removed or changed;
 /// - `Shells`, `Runes`, `Cellons`: a shell option, rune or cellon option on a line of an item it wears;
 /// - `Skills`: a skill of one of its tattoos, or one it learned (a passive one's effects are on its sheet); `Tattoos`: the design of one of its tattoo skills, before or after;
-/// - `BaseStats`, `BaseSpeed`: its class.
+/// - `BaseStats`, `BaseSpeed`: its class;
+/// - `SpecialistRules` (the free points, the cost and effect tables, the bonuses: D126): it is transformed.
 #[must_use]
 pub fn reaches(
     part: ContentPart,
@@ -128,6 +132,7 @@ pub fn reaches(
         }),
         ContentPart::BaseStats => diff.base_stats().contains(&class),
         ContentPart::BaseSpeed => diff.base_speed().contains(&class),
+        ContentPart::SpecialistRules => diff.specialists() && player.specialist.is_some(),
         _ => false,
     }
 }

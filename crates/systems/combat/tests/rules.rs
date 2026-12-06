@@ -100,3 +100,38 @@ fn reviving_in_place_is_free_up_to_the_level_then_costs_the_item() {
         "Do you want to revive? It will cost you 10 Seeds of Power"
     );
 }
+
+/// D123: a ranked partner skill's amounts are scaled (rounded down), its chances are not.
+///
+/// Source: reference server, a partner skill's BCards scaled by its rank.
+#[test]
+fn a_ranked_skill_scales_its_amounts_only() {
+    use content::Decimal;
+    use effects::{Activation, Arg, Args, Bucket, EffectKind, Op, Origin, Stacking, Value, Verification};
+    let effect = effects::Effect {
+        what: EffectKind::Damage {
+            bucket: Bucket::TotalCommon,
+            op: Op::Add,
+            value: Value::Flat(15),
+        },
+        when: Activation::Passive,
+        condition: effects::Condition::None,
+        stacking: Stacking::Sum,
+        status: Verification::Assumed,
+        args: Args {
+            first: Arg::Amount(Value::PerLevel(-7)),
+            second: Arg::Chance(Value::Flat(40)),
+        },
+        origin: Origin::Shell {
+            option: effects::ShellOption::DamagePct,
+            value: 15,
+        },
+    };
+    let scaled = system_combat::hit::scaled(effect, Decimal::from_ten_thousandths(15_000));
+    let EffectKind::Damage { value, .. } = scaled.what else {
+        panic!("a damage effect");
+    };
+    assert_eq!(value, Value::Flat(22));
+    assert_eq!(scaled.args.first, Arg::Amount(Value::PerLevel(-11)));
+    assert_eq!(scaled.args.second, Arg::Chance(Value::Flat(40)));
+}

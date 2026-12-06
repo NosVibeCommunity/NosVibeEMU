@@ -157,6 +157,13 @@ fn full_item(id: ItemInstanceId, bound_to: CharacterId) -> StoredItem {
                 }),
                 cellons: vec![StoredOptionLine { option: 0, value: 400 }],
                 fairy_rate: Some(9),
+                specialist: Some(persistence::StoredSpecialist {
+                    level: 99,
+                    xp: 7,
+                    points: [410, 0, 1, 2],
+                    wings: 12,
+                }),
+                partner: None,
             },
         },
     }
@@ -646,4 +653,42 @@ async fn two_saves_carrying_one_new_number_never_both_commit(repos: Repositories
         let retry = CharacterSnapshot::of_stats(lost.id, stored.stats.clone());
         repos.characters.save_character(retry, round + 1).await.unwrap();
     }
+}
+
+/// A partner's places are `200 + slot × 8 + part` with `slot` 0 (migration 0005); every code of the schema reads back
+/// as the place it was written from, and the codes between parts or beyond the last partner name none.
+#[test]
+fn partner_places_round_trip_through_their_columns() {
+    use ids::PartnerPart;
+    for mate in [0, 1, 31] {
+        for &part in PartnerPart::ALL {
+            let place = ItemPlace::Partner { mate, part };
+            let (code, slot) = place.columns();
+            assert_eq!(code, 200 + i16::from(mate) * 8 + i16::from(part.code()));
+            assert_eq!(slot, 0);
+            assert_eq!(ItemPlace::from_columns(code, slot), Some(place));
+            assert!(place.exists());
+        }
+    }
+    assert_eq!(ItemPlace::from_columns(205, 0), None, "part 5 is none");
+    assert_eq!(ItemPlace::from_columns(200, 1), None, "a partner place has slot 0");
+    assert_eq!(
+        ItemPlace::from_columns(200 + 32 * 8, 0),
+        None,
+        "beyond the last partner slot"
+    );
+    assert!(
+        !ItemPlace::Partner {
+            mate: 32,
+            part: PartnerPart::Weapon
+        }
+        .exists()
+    );
+    assert!(
+        ItemPlace::Worn(EquipSlot::MiniPet)
+            < ItemPlace::Partner {
+                mate: 0,
+                part: PartnerPart::Weapon
+            }
+    );
 }

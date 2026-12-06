@@ -93,7 +93,7 @@ Core columns, for what is queried or shown on the character list (plan §9):
 | `position` | `MapId` and x, y, 0 to 65535 | | ref |
 | `save_version` | 0 for a new character | raised by every save; an older save is refused | plan §9 |
 
-**`extra`** (`jsonb`, `extra_version` = 3): dignity (a finite float: NaN and the infinities have no JSON form and are
+**`extra`** (`jsonb`, `extra_version` = 4): dignity (a finite float: NaN and the infinities have no JSON form and are
 refused as `Unstorable` by both backends), specialist points and additional points, miniland
 points, most pets and partners, the options quick get-up, "UI blocked", pet and partner auto-revive, hide hat,
 (version 2, task 4.4) the two **tattoos** (each null or a tattoo skill and its level, 0 to 9; *plan phase 4, D67*),
@@ -101,7 +101,13 @@ and (version 3, task 5.6) the **learned skills** (`skills`: skill numbers), the 
 that hold something, each `bar` 0–1, `slot` 0–29, `kind` 0 item or 1 skill, `group` the pocket or skill tab, `value`
 the slot, cast ID or emote number: [`../combat/skills.md`](../combat/skills.md) §2) and the **saved buffs** (`buffs`:
 each `card`, the `level` it was applied at and `remaining_ms`, the time it has left; the running cards marked `saved`,
-kept by the buffs system: [`../combat/buffs.md`](../combat/buffs.md) §5; *plan phase 5, D89, D97*).
+kept by the buffs system: [`../combat/buffs.md`](../combat/buffs.md) §5; *plan phase 5, D89, D97*), and (version
+4, task 6.2) `sp_refilled_day` (the day the daily points were last refilled, 0 never) and each quick bar slot's
+`morph` (the specialist form whose bar it is, left out for 0: the bar without a card); the point pools are now kept
+by the world and written by every save ([`../specialists/points.md`](../specialists/points.md); *plan phase 6, D109*).
+Version 3 still reads (refilled never, every slot of form 0). The most pets and partners become the world's
+`Progress::mate_limits` (task 6.4); the companions themselves are rows of `mates` (migration 0005,
+[`../companions/entities.md`](../companions/entities.md) §2), read with the character and written by its save.
 Every change of these fields raises the version; a row with a newer version than the server knows is refused
 (`Corrupt`), never read without its new fields; an older version reads with the new fields at their defaults (a
 version-1 row has no tattoos, a version-2 row no skills, quick bar or buffs). *ours.*
@@ -194,7 +200,7 @@ write-behind saves, `docs/spec/world/saves.md`).
 
 | Rule | Source |
 |---|---|
-| A snapshot (`CharacterSnapshot`) is the character's ID and every core column that changes in play (levels and their experience, HP, MP, gold, reputation, position) plus `extra`; ID, account, slot, name, class, gender and hair are not written. Later phases add their columns to the snapshot | plan §9; ours (class changes and renames come with their systems) |
+| A snapshot (`CharacterSnapshot`) is the character's ID and every core column that changes in play (levels and their experience, HP, MP, gold, reputation, position) plus `extra`; ID, account, slot, name, gender and hair colour are not written. The class and hair style are written when the snapshot carries them (`CharacterSnapshot::looks`, `None` leaves them): the world's saves always do, since a game master may change the class (`player.class`, which resets an adventurer's hair style). Later phases add their columns to the snapshot | plan §9; ours (renames come with their system); `player.class` (owner's play test, 2026-12-06) |
 | Task 4.4: the snapshot also holds the character's item rows (`items`: every row, or none to leave the rows alone) and item events (`events`, each with its key). The save replaces the rows (deletes those not in the snapshot, upserts the rest) and appends the events, each key once, **in the same transaction as the core columns, after the version check**: a stale save or a save of a deleted character returns before any item write and rolls back, so it writes no row and no event. Items another character owns, or values that do not fit, refuse the whole save (`Unstorable`) | plan phase 4, D67; [`../items/instances.md`](../items/instances.md) §6 |
 | The save is written only when `version` is above the stored `save_version`, which then becomes `version`, in one atomic step; versions may skip numbers | plan §9 ("a save version stops a late periodic save from overwriting a newer transactional one") |
 | A save whose version is the stored one or lower writes nothing and answers `Stale` (the newer save is already stored, so the caller treats its save as done); a new character's version 0 is never above | plan §9 |

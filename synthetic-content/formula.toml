@@ -84,3 +84,4 @@ element_taken = "element"
 pct_max_hp = "replace"
 pvp_display = "halved"
 monster_plus15 = true
+mate_hidden_defence = true

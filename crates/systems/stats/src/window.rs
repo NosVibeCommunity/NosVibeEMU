@@ -90,7 +90,10 @@ pub fn on_source_changed(ctx: &mut Ctx<'_>, event: &Event) {
         | Event::TakenOff { player, .. }
         | Event::TattooChanged { player }
         | Event::LevelChanged { player }
+        | Event::ClassChanged { player }
         | Event::SkillsChanged { player }
+        | Event::Transformed { player }
+        | Event::TurnedBack { player }
         | Event::BuffsChanged {
             entity: game_api::Entity::Player(player),
         } => player,
@@ -132,13 +135,16 @@ fn send_vitals_packet(ctx: &mut Ctx<'_>, player: PlayerKey) {
         return;
     };
     let vitals = p.stats.sheet.vitals();
+    let auto = p.progress().auto_revive;
     let packet = Vitals {
         hp: p.hp,
         hp_max: u32::try_from(vitals.hp_max).unwrap_or(0),
         mp: p.mp,
         mp_max: u32::try_from(vitals.mp_max).unwrap_or(0),
         transformed: false,
-        options: 0,
+        // Source: reference server, the `stat` generator (the automatic revivals turned off; the other options are not
+        // kept yet).
+        options: Vitals::auto_revive_bits(auto.pets, auto.partners),
     };
     ctx.send(player, &packet);
 }

@@ -13,11 +13,12 @@ pub fn register(r: &mut Registrar<'_>) {
     r.command(APPLY);
 }
 
-const USAGE: &str = "buff.apply <card>|clear [<level>] [<monster>] [<player>]";
+const USAGE: &str = "buff.apply <card>|clear [<level>] [<monster>|<mate>] [<player>]";
 
 /// `buff.apply <card> [<level>] [<monster>] [<player>]`: puts a card on a player as if it cast it on itself (its
-/// level, or the one given), or with `monster` on that monster of its map (its client ID), cast by the player;
-/// `buff.apply clear` ends every buff of the player (or the monster). Answers what became of it.
+/// level, or the one given), or with `monster` on that monster of its map (its client ID), or with `mate` on its team
+/// member of that kind standing on its map, cast by the player; `buff.apply clear` ends every buff of the player (or
+/// the monster, or the mate). Answers what became of it.
 ///
 /// Source: plan (`docs/plan/phase-5.md`, "GM commands").
 pub const APPLY: CommandSpec = CommandSpec {
@@ -37,6 +38,11 @@ pub const APPLY: CommandSpec = CommandSpec {
                 ParamKind::Integer,
                 "a monster's client ID on the player's map",
             ),
+            Param::optional(
+                "mate",
+                ParamKind::Choice(&["pet", "partner"]),
+                "the player's team pet or partner on its map",
+            ),
             Param::optional("player", ParamKind::Player, "who (in game: yourself)"),
         ]
     },
@@ -53,7 +59,16 @@ fn apply(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
     let args = call.args();
     let name = args.required("player").map_err(usage)?;
     let player = by_name(ctx, name).ok_or(CommandError::NotFound("player"))?;
+    let mate = args.get("mate").and_then(game_api::CompanionKind::from_name);
     let holder = match args.number::<u32>("monster").map_err(usage)? {
+        None if args.get("mate").is_some() => {
+            let p = ctx.player(player).ok_or(CommandError::NotFound("player"))?;
+            let key = mate
+                .and_then(|kind| p.companions()?.team(kind)?.mate())
+                .filter(|&key| ctx.mate(key).is_some())
+                .ok_or(CommandError::NotFound("mate"))?;
+            Entity::Mate(key)
+        }
         None => Entity::Player(player),
         Some(id) => {
             let instance = ctx

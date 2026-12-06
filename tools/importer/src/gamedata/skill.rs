@@ -12,6 +12,73 @@ use std::collections::BTreeMap;
 /// The file.
 pub const FILE: &str = "Skill.dat";
 
+/// The first specialist class code (above it, the client's classes are specialist cards').
+pub const FIRST_SPECIALIST_CLASS: u8 = 32;
+
+/// The card level of a specialist skill by its place among its class's skills in file order (the first eleven: places
+/// 0–5 open at once, then 4, 8, 12, 16, 20); server-side data, the reference server's rule (decision D111 of
+/// `docs/plan/phase-6.md`).
+const BY_PLACE: [u8; 11] = [0, 0, 0, 0, 0, 0, 4, 8, 12, 16, 20];
+
+/// The specialist skills whose card level is not the order rule's: server-side data, the reference server's overrides
+/// (the angler's fishing skills, the draconic fist's, the renegade's stances).
+pub const SPECIALIST_LEVELS: [(u16, u8); 22] = [
+    (967, 3),
+    (968, 5),
+    (970, 10),
+    (971, 15),
+    (1006, 20),
+    (1007, 25),
+    (1008, 25),
+    (1009, 45),
+    (1583, 4),
+    (1585, 8),
+    (1586, 7),
+    (1587, 7),
+    (1588, 7),
+    (1589, 7),
+    (1590, 7),
+    (1591, 7),
+    (1592, 7),
+    (1593, 7),
+    (1594, 7),
+    (2010, 8),
+    (2011, 16),
+    (2012, 20),
+];
+
+/// The order rule's state over `Skill.dat` in file order: per specialist class, its first skill and how many came.
+#[derive(Debug, Default)]
+pub struct SpecialistLevels {
+    classes: BTreeMap<u8, (u16, usize)>,
+}
+
+impl SpecialistLevels {
+    /// Writes `specialist_level` on a player skill of a specialist class (`import.md` §6): by its place when it is
+    /// among the first eleven numbers of its class (its number at most the first's + 10), else its own `level`; then
+    /// the overrides. Every skill of a specialist class counts for the places, whatever its kind.
+    pub fn apply(&mut self, doc: &mut SkillDoc) {
+        if doc.class < FIRST_SPECIALIST_CLASS {
+            return;
+        }
+        let (first, count) = self.classes.entry(doc.class).or_insert((doc.id, 0));
+        let place = *count;
+        *count += 1;
+        let level = if doc.id <= first.saturating_add(10) {
+            BY_PLACE.get(place).copied().unwrap_or(0)
+        } else {
+            doc.level
+        };
+        let level = SPECIALIST_LEVELS
+            .iter()
+            .find(|&&(skill, _)| skill == doc.id)
+            .map_or(level, |&(_, level)| level);
+        if doc.kind == SkillKind::Player {
+            doc.specialist_level = level;
+        }
+    }
+}
+
 /// A skill's document from its block.
 ///
 /// # Errors
@@ -129,6 +196,7 @@ pub fn skill(mut block: Block<'_>, notes: &mut Notes) -> Result<SkillDoc, DataEr
         secondary_weapon: false,
         upgrade_of: None,
         upgrade_type: data.int(1),
+        specialist_level: 0,
         passive_bonus: 0,
         dash_speed: data.int(9),
         special_cost: cost.int(2),
@@ -293,4 +361,47 @@ fn effects(basic: &mut Take, width: usize) -> Vec<EffectDoc> {
         }
     }
     effects
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{FIRST_SPECIALIST_CLASS, SpecialistLevels};
+    use content::{SkillDoc, SkillKind};
+
+    fn skill(id: u16, class: u8, kind: SkillKind, level: u8) -> SkillDoc {
+        let text = format!("id = {id}\nname = 1\nclass = {class}\nlevel = {level}\n");
+        let mut doc: SkillDoc = toml::from_str(&text).unwrap();
+        doc.kind = kind;
+        doc
+    }
+
+    /// The order rule: places 0–5 at once, then 4, 8, 12, 16, 20; past the first's number + 10 the skill's own level;
+    /// the overrides; every kind counts for the places, only player skills are written.
+    #[test]
+    fn specialist_levels_follow_the_order_and_the_overrides() {
+        let mut levels = SpecialistLevels::default();
+        let class = FIRST_SPECIALIST_CLASS;
+        let mut written = Vec::new();
+        for id in 100..=110 {
+            let kind = if id == 101 {
+                SkillKind::Passive
+            } else {
+                SkillKind::Player
+            };
+            let mut doc = skill(id, class, kind, 7);
+            levels.apply(&mut doc);
+            written.push(doc.specialist_level);
+        }
+        assert_eq!(written, [0, 0, 0, 0, 0, 0, 4, 8, 12, 16, 20]);
+        let mut late = skill(111, class, SkillKind::Player, 7);
+        levels.apply(&mut late);
+        assert_eq!(late.specialist_level, 7);
+        // Another class counts from its own first skill; an override wins.
+        let mut first = skill(967, class + 1, SkillKind::Player, 0);
+        levels.apply(&mut first);
+        assert_eq!(first.specialist_level, 3);
+        let mut player = skill(5, 3, SkillKind::Player, 9);
+        levels.apply(&mut player);
+        assert_eq!(player.specialist_level, 0);
+    }
 }

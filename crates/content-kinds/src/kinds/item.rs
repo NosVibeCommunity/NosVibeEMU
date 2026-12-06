@@ -272,6 +272,11 @@ pub enum Element {
     Shadow,
 }
 
+impl Element {
+    /// Every element, by code.
+    pub const ALL: [Self; 5] = [Self::Neutral, Self::Fire, Self::Water, Self::Light, Self::Shadow];
+}
+
 /// A weapon's critical hits.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq, Hash)]
 #[serde(deny_unknown_fields)]
@@ -369,6 +374,100 @@ pub struct Specialist {
     /// A partner specialist's partner class.
     #[serde(default)]
     pub partner_class: u8,
+    /// The experience table its levels follow (server data; decision D112 of `docs/plan/phase-6.md`).
+    #[serde(default, skip_serializing_if = "XpTable::is_normal")]
+    pub xp_table: XpTable,
+    /// The fairy elements it may be worn with besides none; empty: its own element only (server data, the reference
+    /// server's one exception; decision D113).
+    #[serde(default, skip_serializing_if = "Elements::is_empty")]
+    pub fairy_elements: Elements,
+}
+
+impl Specialist {
+    /// Whether a fairy of `fairy` may be worn with it while transformed (D113): any with a neutral card, else one of
+    /// `fairy_elements`, else its own element. Wearing no fairy is always allowed (the caller's case).
+    #[must_use]
+    pub const fn accepts_fairy(&self, fairy: Element) -> bool {
+        if !self.fairy_elements.is_empty() {
+            return self.fairy_elements.contains(fairy);
+        }
+        matches!(self.element, Element::Neutral) || self.element as u8 == fairy as u8
+    }
+}
+
+/// The experience table of a specialist card (`specialists.toml` `[experience]`). Source: reference server, the
+/// specialist experience tables (normal cards, the fun cards, the side-job cards).
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
+#[serde(rename_all = "snake_case")]
+pub enum XpTable {
+    /// Most cards.
+    #[default]
+    Normal,
+    /// The fun cards (costume-like cards with a short table).
+    Fun,
+    /// The side-job cards.
+    SideJob,
+}
+
+impl XpTable {
+    /// Every table, in document order.
+    pub const ALL: [Self; 3] = [Self::Normal, Self::Fun, Self::SideJob];
+
+    /// Whether it is [`XpTable::Normal`] (not written).
+    #[must_use]
+    pub const fn is_normal(&self) -> bool {
+        matches!(self, Self::Normal)
+    }
+}
+
+/// A set of elements, written as a list (`["fire", "light"]`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Elements(u8);
+
+impl Elements {
+    /// The empty set.
+    pub const EMPTY: Self = Self(0);
+
+    /// The set with `element` added.
+    #[must_use]
+    pub const fn with(self, element: Element) -> Self {
+        Self(self.0 | 1 << element as u8)
+    }
+
+    /// Whether it holds `element`.
+    #[must_use]
+    pub const fn contains(self, element: Element) -> bool {
+        self.0 & 1 << element as u8 != 0
+    }
+
+    /// Whether it holds none.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.0 == 0
+    }
+
+    /// Its elements, in element order.
+    pub fn iter(self) -> impl Iterator<Item = Element> {
+        Element::ALL.into_iter().filter(move |&element| self.contains(element))
+    }
+}
+
+impl FromIterator<Element> for Elements {
+    fn from_iter<I: IntoIterator<Item = Element>>(iter: I) -> Self {
+        iter.into_iter().fold(Self::EMPTY, Self::with)
+    }
+}
+
+impl Serialize for Elements {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.collect_seq(self.iter())
+    }
+}
+
+impl<'de> Deserialize<'de> for Elements {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        Ok(Vec::<Element>::deserialize(deserializer)?.into_iter().collect())
+    }
 }
 
 /// What a shell item carries. Source: reference server, shell type enum (its armour shells are the weapon types

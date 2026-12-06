@@ -40,9 +40,10 @@ level 1 with no offsets, gives 60 and 120.*
 | Hero experience is given only to a hero (hero level above 0) | reference server: the final experience (none at hero level 0) |
 | `not_owner_divisor`: 3 | reference server: the experience generation (`experience /= 3`) |
 
-Not applied (their systems do not exist yet): experience buffs and shells, partners and pets, specialists' job
-experience, the map kinds the reference server gives none or a tenth (raids, events), hero experience only on maps
-flagged for it (question 2), dignity regained by a kill of a higher monster (question 3).
+Not applied (their systems do not exist yet): experience buffs and shells, partners and pets (task 6.6), the map
+kinds the reference server gives none or a tenth (raids, events), hero experience only on maps
+flagged for it (question 2), dignity regained by a kill of a higher monster (question 3). A transformed player's job
+experience goes to its card (§6).
 
 ## 3. Adding up
 
@@ -69,18 +70,46 @@ Levels, experience and gold are saved with the character ([`../world/saves.md`](
 
 `player.level <level> [<job level>] [<player>]` (`$level`) sets the levels (1 to the highest of each), the experience
 towards the next level 0 (and the job's when a job level is given), then as a level up: `LevelChanged`, full HP and
-MP, `lev`. `player.xp <amount> [level|job|hero] [<player>]` (`$xp`) gives experience of one kind without rate,
-penalty or multiplier, levelling up as a kill does; refused for the dead. *Plan, "GM commands".*
+MP, `lev`. `player.xp <amount> [level|job|hero|card] [<player>]` (`$xp`) gives experience of one kind without rate,
+penalty or multiplier, levelling up as a kill does (`card`: the card it is transformed with, §6); refused for the
+dead. *Plan, "GM commands".*
 
-## 6. Tests
+## 6. A transformed player's card (task 6.3, D112)
+
+| Rule | Source |
+|---|---|
+| Transformed (the card the transformation names still worn), a kill feeds the card: the monster's job experience × the job rate × the job penalty (§2) × the card's low-level multiplier (`specialists.toml` `[experience] low_level`: ×10 up to card level 9, ×5 up to 17, else 1), divided for a non-owner like the rest | ref: the experience generation (the card's job experience with its own multiplier, `LowJobSp`) |
+| The character keeps `character_job_percent` (50 %) of its own job experience from card level `character_job_from_level` (20), none below. `Assumed`: question 9 | ref: the transformed player's job rate (halved from card level 20, 0 below) |
+| The card climbs by its table (`specialist.xp_table`: normal, fun or side job), the rest carried over, nothing at the highest card level (`max_level` 99, its experience then 0) | ref: the specialist's experience and level up |
+| A card level up: `ItemChanged` (the sheet's free points, `slinfo`, the card's skills: `ski` and "You learned a new skill!" when one opens: [`../specialists/skills.md`](../specialists/skills.md) §1), `msg 0 Specialist level increased!`, `eff 1 <character> 8` to the map; then `lev` | ref: the specialist level-up handler (`SPECIALIST_SHOUTMESSAGE_LEVELUP`, the job level-up effect, the card's skills learned again; `lev` after) |
+| `lev`'s job fields are the card's while transformed: its level, its experience, what its level needs; `lev` follows `Transformed` and `TurnedBack` | ref: the `lev` generator (`UseSp`: the card's level and experience) |
+| `player.xp <amount> card` gives the card experience (§5); refused for a player not transformed with a card (the same lookup as a kill's), nothing given | ours (a game master's test) |
+| Quest job experience into the card waits for quests (Phase 9) | plan D112, D130 |
+
+## 6a. Companions (task 6.6, D121)
+
+The rules are [`../companions/combat.md`](../companions/combat.md) §6 (`crates/systems/rewards/src/companions.rs`);
+here what changes for the player:
+
+| Rule | Source |
+|---|---|
+| A companion's kill is its owner's: the owner is the killer (and the first damager when the companion dealt the first damage), so §1 applies to the owner | plan D120; ref: a mate's kill credited to its owner |
+| The monster's experience a player starts from (the level and hero experience, which both start from it; not the job experience) is `⌈xp × the team's multiplier⌉` before rates and penalty, the multiplier by the state of its pet and partner in the team (alive, dead, absent; `companions.toml` `[experience] owner`; 1 without a team) | ref: the experience generation (`Math.Ceiling(monsterXp × mates)` for the level and hero experience) |
+| After the killer's (and the owner's) experience, the owner's living team members get their share (`companions.rs::give`), then the partner's card its agility | ref: the experience generation's mate part; the partner kill bonus |
+
+## 7. Tests
 
 `crates/systems/rewards/tests/rules.rs`: the amounts against the synthetic tables (penalty steps, floors, the low-level
 multiplier, the cap at the highest level, the division of a non-owner, hero experience), adding up (several levels,
 the highest level, an adventurer's job table, the refill's tenths). `play.rs`: a kill's `lev` and refill; a level up's
 packets and full HP; `player.level`. Scenario `scenarios/rewards/experience` (both modes): a kill, a level up, a job
-level up, the penalty, a relog keeps all.
+level up, the penalty, a relog keeps all. The card's share: `rules.rs`
+(`a_kill_while_transformed_feeds_the_card_and_shares_the_job_experience_by_its_level`), scenario
+`scenarios/specialists/sheet` (a card level up opening a skill, `lev`). Companions: `tests/companions.rs` (the gain
+and the share), `crates/systems/companions/tests/fight.rs` (a pet's kill, its share and level up, the owner's
+multiplied experience).
 
-## 7. Open questions
+## 8. Open questions
 
 1. **One level per gain.** The reference server raises one level per gain and keeps the rest; here as many as the
    experience covers (only a game master's `player.xp` or a huge kill differs).
@@ -100,3 +129,7 @@ level up, the penalty, a relog keeps all.
    once an adventurer reaches its highest job level (a need above 0 for a job level that can no longer rise); here the
    table is chosen by the class, so the need is 0 as at every other highest level (PR #14 review). What the official
    client shows is to check.
+9. **The character's job share while transformed.** The reference halves the character's job rate from card level 20
+   (`Assumed`, `specialists.toml`); here the character's job experience, with its own low-level multiplier, is
+   halved after the floors, which can differ by one from the reference's order. Whether the official game shares it
+   so is for the owner's checks.

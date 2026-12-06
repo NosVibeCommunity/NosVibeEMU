@@ -4,9 +4,9 @@
 use std::borrow::Cow;
 
 use packets::combat::{
-    Cancel, CastStart, Died, QUICK_CELLS, QuickBar, QuickCell, QuickCells, QuickSet, QuickSetCell, QuickSetKind,
-    QuickSlot, Revival, Revive, SkillEntries, SkillHit, SkillList, SkillReady, Status, StatusBuff, StatusBuffs,
-    TargetInfo, UseAreaSkill, UseSkill,
+    Cancel, CastOnCell, CastStart, Died, Pushed, QUICK_CELLS, QuickBar, QuickCell, QuickCells, QuickSet, QuickSetCell,
+    QuickSetKind, QuickSlot, Revival, Revive, SkillEntries, SkillHit, SkillList, SkillOnCell, SkillReady, Status,
+    StatusBuff, StatusBuffs, TargetInfo, UseAreaSkill, UseSkill,
 };
 use packets::entity::EntityRef;
 
@@ -68,6 +68,33 @@ fn the_server_lines() {
         CastStart::new(player(42), EntityRef::monster(17), 220, 0, 4006),
         "ct 1 42 3 17 -1 4006 220",
         CastStart
+    );
+    wire!(
+        Pushed::new(EntityRef::monster(17), 12, 4, 8),
+        "guri 3 3 17 12 4 3 8 2 -1 0",
+        Pushed
+    );
+    // A skill on a cell: its cast (stored values as they are), then where it lands.
+    wire!(
+        CastOnCell::new(player(42), 233, 0, 4400),
+        "ct_n 1 42 3 -1 0 4400 233",
+        CastOnCell
+    );
+    wire!(
+        SkillOnCell {
+            caster: player(42),
+            x: 31,
+            y: 58,
+            skill: 233,
+            cooldown: 40,
+            animation: 12,
+            effect: 4401,
+            unknown_8: 0,
+            unknown_9: 0,
+            unknown_10: 1,
+        },
+        "bs 1 42 31 58 233 40 12 4401 0 0 1",
+        SkillOnCell
     );
     wire!(
         SkillHit {

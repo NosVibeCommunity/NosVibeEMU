@@ -158,3 +158,52 @@ fn a_cell_is_within_reach_on_each_axis() {
         u16::MAX - 1
     ));
 }
+
+/// A pull ends `cells` from the caster on the line to the target (the coordinates truncated), only when the whole
+/// line from the target is walkable and the target stands further than that.
+///
+/// Source: reference server, the "draws enemies" effect (40.2).
+#[test]
+fn a_pull_ends_next_to_the_caster_along_a_clear_line() {
+    use rules::position::pulled_to;
+    let open = |_: CellPos| true;
+    let at = |x, y| CellPos::new(x, y);
+    assert_eq!(pulled_to(at(10, 10), at(10, 18), 1, open), Some(at(10, 11)));
+    // Octile distance 7: x 12 / 7 = 1, y 6 / 7 = 0, truncated.
+    assert_eq!(pulled_to(at(0, 0), at(6, 3), 2, open), Some(at(1, 0)));
+    assert_eq!(
+        pulled_to(at(10, 10), at(10, 11), 1, open),
+        None,
+        "within the cells: it stays"
+    );
+    let wall = |cell: CellPos| cell != at(10, 14);
+    assert_eq!(
+        pulled_to(at(10, 10), at(10, 18), 1, wall),
+        None,
+        "a blocked line cancels it"
+    );
+    let under = |cell: CellPos| cell != at(10, 18);
+    assert_eq!(
+        pulled_to(at(10, 10), at(10, 18), 1, under),
+        None,
+        "its own cell blocked too"
+    );
+}
+
+/// A push ends `cells` further from the caster on the line through both, on the last walkable cell before a blocked
+/// one or the grid's edge; nothing when the two share a cell.
+///
+/// Source: reference server, the push away from the sender (40.1).
+#[test]
+fn a_push_stops_before_a_wall_or_the_edge() {
+    use rules::position::pushed_to;
+    let open = |_: CellPos| true;
+    let at = |x, y| CellPos::new(x, y);
+    assert_eq!(pushed_to(at(10, 10), at(10, 12), 3, open), Some(at(10, 15)));
+    let wall = |cell: CellPos| cell != at(10, 14);
+    assert_eq!(pushed_to(at(10, 10), at(10, 12), 3, wall), Some(at(10, 13)));
+    assert_eq!(pushed_to(at(0, 5), at(0, 2), 4, open), Some(at(0, 0)), "the edge");
+    assert_eq!(pushed_to(at(4, 4), at(4, 4), 3, open), None);
+    let stuck = |cell: CellPos| cell != at(10, 13);
+    assert_eq!(pushed_to(at(10, 10), at(10, 12), 3, stuck), None, "it cannot move");
+}

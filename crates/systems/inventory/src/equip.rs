@@ -5,7 +5,7 @@
 //! client redraws and emit the event the stats system and presence follow.
 
 use crate::{Reads, listing, messages};
-use content::{ItemAttributes, ItemStats, Sex};
+use content::{ItemAttributes, ItemStats, Sex, Specialist, View};
 use game_api::items::{ItemEvent, ItemEventKind, ItemInstance, ItemPlace, MoveError};
 use game_api::{Ctx, Event, PacketError, Player, PlayerKey};
 use ids::{CharacterId, Class, EquipSlot, Gender, ItemKind, Pocket, Rarity};
@@ -26,12 +26,18 @@ pub struct Wearer {
     pub job_level: u8,
     /// Its hero level.
     pub hero_level: u8,
+    /// The card it is transformed with (D113: its element and the fairy elements it accepts); `None` untransformed.
+    pub transformed: Option<Specialist>,
 }
 
 impl Wearer {
-    /// The wearer a player is.
+    /// The wearer a player is, its transformation's card element read from `view`.
     #[must_use]
-    pub const fn of(player: &Player) -> Self {
+    pub fn of(player: &Player, view: View<'_, Reads>) -> Self {
+        let transformed = player
+            .specialist
+            .as_deref()
+            .map(|t| view.item(t.vnum).and_then(|stats| stats.specialist).unwrap_or_default());
         Self {
             character: player.character(),
             class: player.appearance.class,
@@ -39,6 +45,7 @@ impl Wearer {
             level: player.levels.level,
             job_level: player.levels.job,
             hero_level: player.levels.hero,
+            transformed,
         }
     }
 }
@@ -46,9 +53,11 @@ impl Wearer {
 /// Why a `wear` does not put the item on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
-    /// Refused without a word: not something worn, a partner's specialist card, or an answer to the bind question
-    /// for an item already bound.
+    /// Refused without a word: not something worn, a partner's specialist card (a partner's own: `wear_pc`), a
+    /// specialist card while transformed, or an answer to the bind question for an item already bound.
     Silent,
+    /// A fairy whose element does not fit the card the wearer is transformed with (D113).
+    FairyElement,
     /// "You can't wear this item.": an inert item, the level, the sex, the class, or bound to another character.
     CantWear,
     /// A destroyed specialist card (rarity −2).
@@ -83,10 +92,11 @@ const BINDING_FAIRY_RATES: [u16; 2] = [70, 80];
 /// server's order:
 ///
 /// 1. an inert item (its definition removed) is refused (ours: D67);
-/// 2. an item that is not worn is refused silently; so is a partner's specialist card; a destroyed specialist card
-///    (rarity −2) is refused with its message;
+/// 2. an item that is not worn is refused silently; so is a partner's specialist card, and a specialist card while
+///    transformed; a destroyed specialist card (rarity −2) is refused with its message;
 /// 3. the level (the hero level for a heroic item) must reach the item's, and the sex must fit;
 /// 4. the class must be one of the item's, except for jewellery, gloves and boots;
+///    while transformed, a fairy must fit the card's element (`content::Specialist::accepts_fairy`, D113);
 /// 5. an item bound to another character is refused (the reference server checks it for weapons and armour; ours for
 ///    every item: a bound item never changes owner, so this is a guard);
 /// 6. the job level must reach the item's;
@@ -107,7 +117,7 @@ pub fn check(
     let (stats, attributes) = definition.ok_or(Refusal::CantWear)?;
     let slot = stats.slot.filter(|_| stats.kind.is_wearable()).ok_or(Refusal::Silent)?;
     if stats.kind == ItemKind::Specialist {
-        if stats.specialist.is_some_and(|card| card.partner) {
+        if stats.specialist.is_some_and(|card| card.partner) || wearer.transformed.is_some() {
             return Err(Refusal::Silent);
         }
         if item.rarity == Rarity::MIN {
@@ -121,6 +131,13 @@ pub fn check(
     let class_free = stats.kind == ItemKind::Jewelry || matches!(slot, EquipSlot::Gloves | EquipSlot::Boots);
     if !class_free && !stats.classes.contains(&wearer.class) {
         return Err(Refusal::CantWear);
+    }
+    if slot == EquipSlot::Fairy
+        && let Some(card) = wearer.transformed
+        && let Some(fairy) = stats.element
+        && !card.accepts_fairy(fairy.element)
+    {
+        return Err(Refusal::FairyElement);
     }
     if item.bound.is_some_and(|owner| owner != wearer.character) {
         return Err(Refusal::CantWear);
@@ -175,12 +192,12 @@ const fn sex_fits(sex: Option<Sex>, gender: Gender) -> bool {
 /// after it).
 ///
 /// # Errors
-/// [`PacketError::Malformed`] when the line is not a `wear`; [`PacketError::NotNow`] for a partner (`pet` ≠ 0, Phase
-/// 7), a player on no map, an empty slot, and every refusal.
+/// [`PacketError::Malformed`] when the line is not a `wear`; [`PacketError::NotNow`] for a player on no map, an empty
+/// slot, and every refusal. A partner's number (`pet` ≠ 0) is a partner's `wear` ([`crate::partner::wear`]).
 pub fn wear(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: Wear = game_api::decode(line)?;
     if packet.pet != 0 {
-        return Err(PacketError::NotNow);
+        return crate::partner::wear(ctx, player, &packet);
     }
     let place = ItemPlace::Pocket(Pocket::Equipment, packet.slot);
     let view = ctx.view::<Reads>();
@@ -188,7 +205,7 @@ pub fn wear(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
     p.location().ok_or(PacketError::NotNow)?;
     let item = p.items().get(place).ok_or(PacketError::NotNow)?;
     let definition = view.item(item.vnum).zip(view.item_attributes(item.vnum));
-    let allowed = match check(&Wearer::of(p), item, definition, packet.bind == Some(true)) {
+    let allowed = match check(&Wearer::of(p, view), item, definition, packet.bind == Some(true)) {
         Ok(allowed) => allowed,
         Err(refusal) => {
             refuse(ctx, player, packet.slot, refusal);
@@ -240,6 +257,7 @@ fn refuse(ctx: &mut Ctx<'_>, player: PlayerKey, slot: u8, refusal: Refusal) {
         Refusal::Silent => {}
         Refusal::CantWear => messages::say(ctx, player, messages::CANT_WEAR),
         Refusal::CardDestroyed => messages::middle(ctx, player, messages::CARD_DESTROYED),
+        Refusal::FairyElement => messages::middle(ctx, player, messages::FAIRY_ELEMENT),
         Refusal::LowJob => messages::say(ctx, player, messages::LOW_JOB),
         Refusal::AskBind => messages::ask(ctx, player, "wear", &[i64::from(slot), 0, 1], messages::ASK_BIND),
     }
@@ -251,22 +269,30 @@ fn refuse(ctx: &mut Ctx<'_>, player: PlayerKey, slot: u8, refusal: Refusal) {
 /// A full pocket refuses, with "Not enough space in inventory!" in the middle of the screen and in the chat. Taken
 /// off: the client gets `equip` and the pocket slot's `ivn`, and [`Event::TakenOff`] is emitted.
 ///
+/// The specialist card is not taken off while transformed: "You can't change Specialist Card now!" in the chat (D107;
+/// the reference server turns the player back first, `docs/spec/specialists/transformation.md` question 4).
+///
 /// Source: reference server, `remove` handler and take-off handler (the room check, then `equip`, then the item's
 /// `ivn`).
 ///
 /// # Errors
-/// [`PacketError::Malformed`] when the line is not a `remove`; [`PacketError::NotNow`] for a partner (`pet` ≠ 0), a
-/// slot code no slot has, a player on no map, nothing worn there, and a full pocket.
+/// [`PacketError::Malformed`] when the line is not a `remove`; [`PacketError::NotNow`] for a slot code no slot has, a
+/// player on no map, nothing worn there, and a full pocket. A partner's number (`pet` ≠ 0) is a partner's `remove`
+/// ([`crate::partner::take_off`]).
 pub fn take_off(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: TakeOff = game_api::decode(line)?;
     if packet.pet != 0 {
-        return Err(PacketError::NotNow);
+        return crate::partner::take_off(ctx, player, &packet);
     }
     let slot = EquipSlot::from_code(packet.slot).ok_or(PacketError::NotNow)?;
     let view = ctx.view::<Reads>();
     let p = ctx.player(player).ok_or(PacketError::NotNow)?;
     p.location().ok_or(PacketError::NotNow)?;
     let item = p.items().worn_in(slot).ok_or(PacketError::NotNow)?;
+    if slot == EquipSlot::Specialist && p.specialist.is_some() {
+        messages::say(ctx, player, messages::CARD_BLOCKED);
+        return Err(PacketError::NotNow);
+    }
     let pocket = view
         .item_attributes(item.vnum)
         .map_or(Pocket::Equipment, |attributes| attributes.pocket);

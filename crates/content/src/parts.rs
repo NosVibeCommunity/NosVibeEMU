@@ -74,6 +74,10 @@ parts!(
     Drops,
     /// [`ContentPart::Progression`].
     Progression,
+    /// [`ContentPart::SpecialistRules`].
+    SpecialistRules,
+    /// [`ContentPart::CompanionRules`].
+    CompanionRules,
 );
 
 /// A reader's declaration of what it reads, as a type ([`crate::declare_reads!`]).

@@ -57,7 +57,8 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_monsters::NAME, "MapGrid", "Reconcile"),
         (system_monsters::NAME, "Progression", "ReadAtUse"),
         (system_monsters::NAME, "Skills", "ReadAtUse"),
-        (system_combat::NAME, "Skills", "ReadAtUse"),
+        (system_combat::NAME, "Skills", "Reconcile"),
+        (system_combat::NAME, "ItemAttributes", "Reconcile"),
         (system_combat::NAME, "Monsters", "ReadAtUse"),
         (system_combat::NAME, "Formula", "ReadAtUse"),
         (system_combat::NAME, "Progression", "ReadAtUse"),
@@ -65,13 +66,35 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_combat::NAME, "MapGrid", "ReadAtUse"),
         (system_combat::NAME, "Texts", "ReadAtUse"),
         (system_combat::NAME, "Cards", "ReadAtUse"),
+        (system_combat::NAME, "CompanionRules", "ReadAtUse"), // a ranked partner card skill (council P6B T6)
         (system_rewards::NAME, "Progression", "ReadAtUse"),
         (system_rewards::NAME, "Monsters", "ReadAtUse"),
         (system_rewards::NAME, "Drops", "ReadAtUse"),
         (system_rewards::NAME, "MapAttributes", "ReadAtUse"),
         (system_rewards::NAME, "MapGrid", "ReadAtUse"),
+        (system_rewards::NAME, "SpecialistRules", "ReadAtUse"),
+        (system_rewards::NAME, "ItemStats", "ReadAtUse"),
+        (system_rewards::NAME, "CompanionRules", "ReadAtUse"),
         (system_buffs::NAME, "Cards", "ReadAtUse"),
         (system_buffs::NAME, "Monsters", "ReadAtUse"),
+        (system_buffs::NAME, "SpecialistRules", "ReadAtUse"),
+        (system_inventory::NAME, "Skills", "ReadAtUse"),
+        (system_inventory::NAME, "SpecialistRules", "ReadAtUse"),
+        (system_inventory::NAME, "Monsters", "ReadAtUse"), // a partner's attack kind (task 6.5)
+        (system_inventory::NAME, "CompanionRules", "ReadAtUse"), // the partner gear lists (task 6.5)
+        (system_specialists::NAME, "ItemStats", "Reconcile"),
+        (system_specialists::NAME, "ItemAttributes", "Reconcile"),
+        (system_specialists::NAME, "SpecialistRules", "ReadAtUse"),
+        (system_companions::NAME, "Monsters", "Reconcile"),
+        (system_companions::NAME, "CompanionRules", "Reconcile"),
+        (system_companions::NAME, "ItemStats", "Reconcile"),
+        (system_companions::NAME, "Shells", "Reconcile"),
+        (system_companions::NAME, "Runes", "Reconcile"),
+        (system_companions::NAME, "MapGrid", "ReadAtUse"),
+        (system_companions::NAME, "Texts", "ReadAtUse"),
+        (system_companions::NAME, "ItemAttributes", "ReadAtUse"), // a partner card's look (task 6.5)
+        (system_companions::NAME, "Skills", "ReadAtUse"),         // card and pet skills (task 6.5)
+        (system_stats::NAME, "SpecialistRules", "Reconcile"),
     ]
     .into_iter()
     .map(|(reader, part, policy)| (reader, part.to_owned(), policy.to_owned()))

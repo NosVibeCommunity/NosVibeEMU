@@ -26,9 +26,10 @@ fn entering_lists_every_pocket_and_the_equipment() {
     let lines = sim.received(session).unwrap();
     // After the skill list (`ski`, the first slot of the world entry).
     assert_eq!(
-        lines[1..8],
+        lines[1..9],
         [
             "exts 0 48 48 48 0",
+            "sc_p_stc 0 0",
             // A specialist card's line has no rune part.
             "inv 0 0.12.0.0.0.0 3.50.0.0.0",
             "inv 1 0.1001.5.0",
@@ -404,9 +405,15 @@ fn eqinfo_answers_the_form_of_each_kind() {
     assert_eq!(exchange(&mut sim, session, "eqinfo 1 5"), ["e_info 4 69 0 3 0 0 0"]);
     // An archer's bow is the ranged form.
     assert!(exchange(&mut sim, session, "eqinfo 1 6")[0].starts_with("e_info 1 67 "));
+    // `slinfo` shows the card's item morph (1), not `specialist.morph`; at level 1: the 100 experience it needs, its
+    // skills but the basic attack that card level 1 opens (the dash 303; 301 opens at 4), its transport number (its
+    // instance), no free points, the levels its spent points buy (reference server: `slinfo` generation;
+    // `docs/spec/items/packets.md` §3.2, `docs/spec/specialists/cards.md` §2).
     assert_eq!(
         exchange(&mut sim, session, "eqinfo 10 0"),
-        ["slinfo 0 50 1 1 10 0 0 2 0 0 0 0 0 5 5 0 0 3 0 0 -1 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"]
+        [
+            "slinfo 0 50 1 1 10 0 0 2 0 0 0 0 0 5 5 0 0 3 0 100 303 100009 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+        ]
     );
     assert!(
         exchange(&mut sim, session, "eqinfo 1 7").is_empty(),

@@ -42,6 +42,7 @@ content::declare_reads!(
         Portals: ReadAtUse,
         WorldSettings: ReadAtUse,
         BaseSpeed: ReadAtUse,
+        SpecialistRules: ReadAtUse,
     }
 );
 

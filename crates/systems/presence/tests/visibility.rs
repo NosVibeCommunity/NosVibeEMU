@@ -13,18 +13,18 @@ fn hero_in(n: u64, x: u16, y: u16, effect: u8) -> String {
     )
 }
 
-/// The lines after the world entry's skill list, pockets, gold and quick bars, the map join's eleven and the town's two portals (`gp`, the portals
+/// The lines after the world entry's skill list, mate slots, pockets, gold, specialist points and quick bars, the map join's eleven and the town's two portals (`gp`, the portals
 /// system), without the monsters' and NPCs' `in` (the monsters system: `in 3`, `in 2`).
 fn after_join(sim: &mut Simulator, session: testkit::sim::SessionId) -> Vec<String> {
     let lines = sim.received(session).unwrap();
     assert_eq!(
-        headers(&lines)[..24],
+        headers(&lines)[..26],
         [
-            "ski", "exts", "inv", "inv", "inv", "inv", "inv", "inv", "gold", "qslot", "qslot", "c_info", "c_mode",
-            "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc", "pairy", "gp", "gp"
+            "ski", "exts", "sc_p_stc", "inv", "inv", "inv", "inv", "inv", "inv", "gold", "sp", "qslot", "qslot",
+            "c_info", "c_mode", "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc", "pairy", "gp", "gp"
         ]
     );
-    lines[24..]
+    lines[26..]
         .iter()
         .filter(|line| !line.starts_with("in 2 ") && !line.starts_with("in 3 "))
         .cloned()
@@ -245,14 +245,14 @@ fn the_players_of_linked_maps_see_each_other_both_ways() {
     let sea = sim.enter(login(5)).unwrap();
     let lines = sim.received(sea).unwrap();
     assert_eq!(
-        headers(&lines)[..22],
+        headers(&lines)[..24],
         [
-            "ski", "exts", "inv", "inv", "inv", "inv", "inv", "inv", "gold", "qslot", "qslot", "c_info", "c_mode",
-            "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc", "pairy"
+            "ski", "exts", "sc_p_stc", "inv", "inv", "inv", "inv", "inv", "inv", "gold", "sp", "qslot", "qslot",
+            "c_info", "c_mode", "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc", "pairy"
         ],
         "no gp: the twin has no portals, and the town's are not sent across"
     );
-    assert_eq!(lines[22..], [hero_in(1, 11, 6, 0), "cl 1 1 0".to_owned()], "{lines:#?}");
+    assert_eq!(lines[24..], [hero_in(1, 11, 6, 0), "cl 1 1 0".to_owned()], "{lines:#?}");
     // Across the link the joiner's `in` shows the effect (field `0`), as the joiner gets theirs (council B R10).
     assert_eq!(
         sim.received(town).unwrap(),

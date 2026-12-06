@@ -34,7 +34,12 @@ cut morale.
 | `constants.rs` | `Constants` = `content::Formula` |
 
 **Direction.** Player → monster (§2, hidden defence), monster → player (§2.17, the monster's level bonus after
-everything; no hidden defence), player → player (PvP: §2.15; no level correction), monster → monster (none). PvP is
+everything; no hidden defence), player → player (PvP: §2.15; no level correction), monster → monster (none).
+Companions (task 6.6, D120): companion → monster (`MateToMonster`) runs the player → monster stages with the
+companion's side (its morale is its level, as a player's: reference), the hidden defence behind the switch
+`mate_hidden_defence` (`Assumed`); monster → companion (`MonsterToMate`) runs the monster → player stages, the
+monster's level bonus included. A companion and a player never hit each other (a pair of them would be PvP's).
+Condition `Mates` (BCard 104.4) holds for a companion holder only. PvP is
 written and tested; no map allows it in Phase 5 (owner question 3, D91).
 
 **What the context holds.** `Attack.own` and `.hit`, `.crit_chance`, `.crit_damage` and `Defence` hold every
@@ -123,6 +128,7 @@ Each default is the owner's decision where one exists, else the research's most 
 | `element_mismatch` | `nothing` (was `energies_only`) | `energies_only`, `everything` | **calculator** (§8.2). For energies kept: the reference server, S4 | Q-new-4 |
 | `element_taken` | `element` | `total` | a guess (the client text: "element damage taken") | catalogue `98.x` |
 | `pct_max_hp` | `replace` | `add` | the reference server | Q-new-12 |
+| `mate_hidden_defence` (task 6.6) | `true` | `false` | plan D120 (`Assumed`: as for a player; the reference server's mate → monster hit takes the player's path) | [`../companions/combat.md`](../companions/combat.md) question 1 |
 | `pvp_display` | `halved` | `full` | the reference server | §6.2 |
 | `monster_plus15` | `true` | `false` | the reference server | — |
 
@@ -178,7 +184,11 @@ our own series (additions, multiplications, divisions), so every platform gives 
 4. **Concentration** (`stats/sheet.md` question 2): no source gives it a role in the hit; unused.
 5. **The flat attack from a weapon's percent** (2.5a) takes the whole roll as its base: no source says which part.
 6. **Conditions the hit cannot see** (§3) hold nowhere yet: areas (tasks of later phases), hidden and ambush states,
-   factions, mates, specialist bars. Their effects never count until the context carries them.
+   factions, mates. Their effects never count until the context carries them. *Specialist bars (task 6.3):* a
+   transformed player's fighter carries its bar; `by.rage` holds and scales by it, the heat, fuel, token and
+   gravitation bars wait for their cards' rules ([`../specialists/skills.md`](../specialists/skills.md) §4). A
+   transformed defender's element and defence levels' cuts of the damage (the reference's) are not stages yet
+   ([`../specialists/points.md`](../specialists/points.md) question 5).
 7. **States that end a hit before the formula** (invulnerable, "cannot die", "monster takes no damage") are the combat
    system's (task 5.6, `hits.md`), not the pipeline's.
 8. **Charge, combo bonus, mana shield, absorb pools**: specials (task 5.7); the pipeline gives no place for stored

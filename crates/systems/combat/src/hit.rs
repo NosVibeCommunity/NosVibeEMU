@@ -27,8 +27,31 @@ pub const MAX_SKILL_EFFECTS: usize = 10;
 pub enum Weapon {
     /// A skill.
     Skill(SkillVnum),
+    /// A partner card's skill at its rank: its effects' amounts scaled (D123, `companions.toml` `[partner_cards]
+    /// ranks`), rounded down, its ranked buffs at the rank ([`content::Companions::ranked_card`]).
+    Ranked(SkillVnum, Ranked),
     /// A monster's basic attack (its sheet's kind and element).
     Basic,
+}
+
+/// A partner card skill's rank (1 to 7) and the scale of its effects' amounts at it (D123).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Ranked {
+    /// The rank.
+    pub rank: u8,
+    /// Its amounts' scale.
+    pub scale: content::Decimal,
+}
+
+impl Weapon {
+    /// The rank of a ranked skill.
+    #[must_use]
+    pub const fn ranked(self) -> Option<Ranked> {
+        match self {
+            Self::Ranked(_, ranked) => Some(ranked),
+            Self::Skill(_) | Self::Basic => None,
+        }
+    }
 }
 
 /// How a hit's rolls are drawn.
@@ -70,9 +93,10 @@ pub fn strike(
     // A copy of the generator: the context borrows the world; the copy goes back once the hit ran.
     let mut rng = Rng::from_state(ctx.rng().state());
     let view = ctx.view::<Reads>();
-    let skill = match weapon {
-        Weapon::Skill(skill) => Some(view.skill(skill)?),
-        Weapon::Basic => None,
+    let (skill, scale) = match weapon {
+        Weapon::Skill(skill) => (Some(view.skill(skill)?), None),
+        Weapon::Ranked(skill, ranked) => (Some(view.skill(skill)?), Some(ranked.scale)),
+        Weapon::Basic => (None, None),
     };
     let mut buffer = [None::<Effect>; MAX_SKILL_EFFECTS];
     let mut count = 0;
@@ -81,7 +105,7 @@ pub fn strike(
         .flat_map(|def| def.effects.iter().flat_map(|slot| slot.decoded.effects()))
     {
         if let Some(cell) = buffer.get_mut(count) {
-            *cell = Some(*effect);
+            *cell = Some(scale.map_or(*effect, |scale| scaled(*effect, scale)));
             count += 1;
         }
     }
@@ -93,9 +117,11 @@ pub fn strike(
     let a = fighter(world, attacker, attacker_sheet.as_ref(), skill)?;
     let t = fighter(world, target, target_sheet.as_ref(), None)?;
     let (from, to) = (cell_of(world, attacker)?, cell_of(world, target)?);
-    let (kind, element) = match skill {
-        Some(def) => (attack_kind(def, a.kind_of_main), def.element),
-        None => (
+    let (kind, element) = match (skill, attacker) {
+        (Some(def), _) => (attack_kind(def, a.kind_of_main), def.element),
+        // A companion's basic attack: its one attack's kind and its element (a transformed partner's card's).
+        (None, Entity::Mate(_)) => (a.kind_of_main, a.fighter.element),
+        (None, _) => (
             attacker_sheet
                 .and_then(|sheet| sheet.attack)
                 .unwrap_or(AttackKind::Melee),
@@ -138,6 +164,33 @@ pub fn strike(
     })
 }
 
+/// An effect with its amounts × `scale`, rounded down (a ranked partner skill's, D123): a stat's or damage bucket's
+/// value and the `Amount` arguments; chances, cards and the rest as they are.
+///
+/// Source: reference server, a partner skill's BCards scaled by its rank (the amounts only).
+#[must_use]
+pub fn scaled(mut effect: Effect, scale: content::Decimal) -> Effect {
+    let times = |value: effects::Value| match value {
+        effects::Value::Flat(v) => effects::Value::Flat(times(scale, v)),
+        effects::Value::PerLevel(v) => effects::Value::PerLevel(times(scale, v)),
+        other @ effects::Value::LevelDiv(_) => other,
+    };
+    match &mut effect.what {
+        effects::EffectKind::Stat { value, .. } | effects::EffectKind::Damage { value, .. } => *value = times(*value),
+        _ => {}
+    }
+    for arg in [&mut effect.args.first, &mut effect.args.second] {
+        if let effects::Arg::Amount(value) = *arg {
+            *arg = effects::Arg::Amount(times(value));
+        }
+    }
+    effect
+}
+
+fn times(scale: content::Decimal, value: i32) -> i32 {
+    i32::try_from(scale.times(i64::from(value))).unwrap_or(if value < 0 { i32::MIN } else { i32::MAX })
+}
+
 /// The shared sheet of a monster side (a copy: the sheets live in the world, which the hit context borrows).
 fn monster_sheet(ctx: &mut Ctx<'_>, entity: Entity) -> Option<MonsterSheet> {
     let Entity::Monster(key) = entity else {
@@ -155,7 +208,9 @@ struct Side<'w> {
 }
 
 /// The fighter of `entity`: a player from its sheet (its main attack, or the secondary for a skill of the secondary
-/// weapon), a monster from its kind's shared sheet. `None` for anything else, or one that is gone.
+/// weapon), a monster from its kind's shared sheet, a companion from its own sheet and record (D120: its one attack,
+/// its level as its morale's, its HP the record's). `None` for anything else, or one that is gone (a mate without a
+/// sheet yet).
 fn fighter<'w>(
     world: &'w game_api::World,
     entity: Entity,
@@ -171,6 +226,8 @@ fn fighter<'w>(
             let hp = i32::try_from(p.hp).unwrap_or(i32::MAX);
             let mut fighter = Fighter::player(stats, profile, hp);
             fighter.weapon = Some(u8::from(secondary));
+            // D115: a transformed player's bar, for the `by.<bar>` conditions.
+            fighter.bar = p.specialist.as_deref().map(|t| t.bar);
             if let Some(effects) = p.effects.as_deref() {
                 (fighter.buffs, fighter.debuffs) = effects.counts();
             }
@@ -190,6 +247,19 @@ fn fighter<'w>(
             Some(Side {
                 fighter,
                 kind_of_main: kind,
+            })
+        }
+        Entity::Mate(key) => {
+            let (mate, record) = world.mate_record(key)?;
+            let sheet = mate.sheet.as_deref()?;
+            let hp = i32::try_from(record.hp).unwrap_or(i32::MAX);
+            let mut fighter = Fighter::mate(sheet, record.level, hp);
+            if let Some(effects) = mate.effects.as_deref() {
+                (fighter.buffs, fighter.debuffs) = effects.counts();
+            }
+            Some(Side {
+                fighter,
+                kind_of_main: sheet.main().kind,
             })
         }
         Entity::Npc(_) | Entity::Ground(_) => None,
@@ -237,6 +307,7 @@ pub fn monster_fighter(sheet: &MonsterSheet, hp: u32) -> Fighter<'static> {
         states: rules::stats::StateSet::default(),
         layers: [None, None],
         weapon: None,
+        bar: None,
     }
 }
 
@@ -311,6 +382,7 @@ pub fn cell_of(world: &game_api::World, entity: Entity) -> Option<content::CellP
         Entity::Player(key) => world.player(key)?.location().map(|at| at.cell),
         Entity::Monster(key) => Some(world.monster(key)?.cell()),
         Entity::Npc(key) => Some(world.npc(key)?.cell()),
+        Entity::Mate(key) => Some(world.mate(key)?.cell()),
         Entity::Ground(_) => None,
     }
 }
@@ -336,9 +408,10 @@ impl Taken {
     }
 }
 
-/// The damage path, first half: `amount` HP off a living player or monster (at most what it has). A monster's
-/// attacker record keeps the damage of a player who dealt it (`hits.md` §5); `Damaged` is raised when someone dealt
-/// it. `None` for an entity gone or already dead. [`after_damage`] finishes it.
+/// The damage path, first half: `amount` HP off a living player, monster or companion (at most what it has; a
+/// companion's HP is its record's). A monster's attacker record keeps the damage of a player who dealt it, or of the
+/// owner of a companion who did (`hits.md` §5, D120); `Damaged` is raised when someone dealt it. `None` for an entity
+/// gone or already dead. [`after_damage`] finishes it.
 ///
 /// Source: reference server, a battle entity's damage (HP lowered, the damager's damage added to the monster's list,
 /// kept with its target list); plan D90.
@@ -382,8 +455,36 @@ pub fn take_hp(ctx: &mut Ctx<'_>, target: Entity, attacker: Option<Entity>, amou
             }
             taken
         }
+        Entity::Mate(key) => {
+            let states = ctx.effects(target).map(game_api::Effects::states).unwrap_or_default();
+            let hp_max = crate::mate::maxima(ctx, key)?.0;
+            let (owner, at) = crate::mate::owner_of(ctx, key)?;
+            let record = ctx.player_mut(owner)?.companions_mut().get_mut(at)?;
+            if record.hp == 0 {
+                return None;
+            }
+            let lost = amount.min(most_lost(record.hp, states));
+            record.hp -= lost;
+            let hp = record.hp;
+            if let Some(m) = ctx.mate_mut(key) {
+                m.fight.hurt_at = Some(now);
+            }
+            Taken {
+                lost,
+                hp,
+                hp_max,
+                killed: hp == 0,
+            }
+        }
         Entity::Npc(_) | Entity::Ground(_) => return None,
     };
+    // A companion's damage counts as its owner's (D120: the first damager and the experience are the owner's); the
+    // monster's AI adds the companion itself on `Damaged`.
+    if let (Entity::Monster(key), Some(Entity::Mate(mate))) = (target, attacker)
+        && let Some((owner, _)) = crate::mate::owner_of(ctx, mate)
+    {
+        let _ = ctx.note_damage(key, Entity::Player(owner), u64::from(taken.lost));
+    }
     if let Some(attacker) = attacker {
         ctx.emit(Event::Damaged {
             target,
@@ -405,7 +506,8 @@ fn most_lost(hp: u32, states: rules::stats::StateSet) -> u32 {
     }
 }
 
-/// The damage path, second half: a player is told its `stat` and regenerates again later; at 0 HP the entity dies.
+/// The damage path, second half: a player is told its `stat` and regenerates again later, a companion's owner its
+/// `pst`; at 0 HP the entity dies.
 pub fn after_damage(ctx: &mut Ctx<'_>, target: Entity, attacker: Option<Entity>, taken: Taken) {
     match target {
         Entity::Player(key) => {
@@ -417,6 +519,12 @@ pub fn after_damage(ctx: &mut Ctx<'_>, target: Entity, attacker: Option<Entity>,
             send_vitals(ctx, key);
         }
         Entity::Monster(key) if taken.killed => death::monster_died(ctx, key, attacker),
+        Entity::Mate(key) => {
+            crate::mate::send_gauges(ctx, key);
+            if taken.killed {
+                crate::mate::died(ctx, key, attacker);
+            }
+        }
         _ => {}
     }
 }
@@ -447,8 +555,8 @@ pub fn on_heal_requested(ctx: &mut Ctx<'_>, event: &Event) {
     }
 }
 
-/// The heal path: `hp` and `mp` given to a living player or monster, at most up to its maxima; a player is told its
-/// `stat`. Nothing for the dead (a revival is not a heal).
+/// The heal path: `hp` and `mp` given to a living player, monster or companion, at most up to its maxima; a player
+/// is told its `stat`, a companion's owner its `pst`. Nothing for the dead (a revival is not a heal).
 ///
 /// Source: plan D90 (one heal path); reference server, a battle entity's heal (clamped to the maxima, not on the dead).
 pub fn heal(ctx: &mut Ctx<'_>, target: Entity, hp: u32, mp: u32) {
@@ -476,6 +584,24 @@ pub fn heal(ctx: &mut Ctx<'_>, target: Entity, hp: u32, mp: u32) {
                 m.hp = m.hp.saturating_add(hp).min(hp_max);
                 m.mp = m.mp.saturating_add(mp).min(mp_max);
             }
+        }
+        Entity::Mate(key) => {
+            let Some((hp_max, mp_max)) = crate::mate::maxima(ctx, key) else {
+                return;
+            };
+            let Some((owner, at)) = crate::mate::owner_of(ctx, key) else {
+                return;
+            };
+            let Some(record) = ctx
+                .player_mut(owner)
+                .and_then(|p| p.companions_mut().get_mut(at))
+                .filter(|record| record.is_alive())
+            else {
+                return;
+            };
+            record.hp = record.hp.saturating_add(hp).min(hp_max);
+            record.mp = record.mp.saturating_add(mp).min(mp_max);
+            crate::mate::send_gauges(ctx, key);
         }
         Entity::Npc(_) | Entity::Ground(_) => {}
     }
@@ -505,13 +631,14 @@ pub fn send_vitals(ctx: &mut Ctx<'_>, key: PlayerKey) {
     let Some(p) = ctx.player(key) else {
         return;
     };
+    let auto = p.progress().auto_revive;
     let packet = Vitals {
         hp: p.hp,
         hp_max,
         mp: p.mp,
         mp_max,
         transformed: false,
-        options: 0,
+        options: Vitals::auto_revive_bits(auto.pets, auto.partners),
     };
     ctx.send(key, &packet);
 }

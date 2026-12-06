@@ -160,7 +160,8 @@ const DRAWING_EXTENSION: &str = "txt";
 /// remove it. Paths are those of the content folder (`content.toml`, `world.toml`, `maps/<name>.toml`,
 /// `portals/<name>.toml`, the game data: `items/`, `cards/`, `skills/` and `monsters/<nn>.toml`, the files of
 /// `upgrades/`, `classes.toml`, `formula.toml`, `bcards.toml`, `texts/<lang>/<table>.txt`, the server data: `spawns/<map>.toml`,
-/// `drops/maps.toml`, `drops/monsters/<nn>.toml`, `progression.toml`); a grid is sent as a drawing,
+/// `drops/maps.toml`, `drops/monsters/<nn>.toml`, `progression.toml`,
+/// `specialists.toml`, `companions.toml`); a grid is sent as a drawing,
 /// `grids/<n>.txt` (`.` walkable, `#` blocked, one line per row:
 /// `docs/spec/content/format.md`, "Grid drawings"), which becomes the grid file `grids/<n>.bin`.
 ///
@@ -215,8 +216,8 @@ fn overlay_file(path: &str, value: &Value) -> Result<(String, Option<Vec<u8>>), 
         return Err(
             "not a content file: content.toml, world.toml, maps/<name>.toml, portals/<name>.toml, grids/<n>.txt, \
              items|cards|skills|monsters/<nn>.toml, upgrades/<file>.toml, classes.toml, formula.toml, bcards.toml, \
-             texts/<lang>/<table>.txt, spawns/<map>.toml, drops/maps.toml, drops/monsters/<nn>.toml or \
-             progression.toml"
+             texts/<lang>/<table>.txt, spawns/<map>.toml, drops/maps.toml, drops/monsters/<nn>.toml, \
+             progression.toml, specialists.toml or companions.toml"
                 .to_owned(),
         );
     }
@@ -238,6 +239,8 @@ fn is_document_path(path: &str) -> bool {
         TATTOOS_FILE,
         MAP_DROPS_FILE,
         PROGRESSION_FILE,
+        content::SPECIALISTS_FILE,
+        content::COMPANIONS_FILE,
     ]
     .contains(&path)
     {
@@ -541,7 +544,7 @@ mod tests {
     fn folder(name: &str) -> Scratch {
         let scratch = Scratch::new(name);
         scratch
-            .write("content.toml", "format = 3\n")
+            .write("content.toml", "format = 4\n")
             .write("maps/a.toml", MAP)
             .write("grids/1.bin", [1, 0, 1, 0, 0]);
         for file in ["content.toml", "maps/a.toml", "grids/1.bin"] {

@@ -84,8 +84,9 @@ fn a_newer_extra_version_is_refused_not_misread() {
     });
 }
 
-/// `extra` version 1 (Phase 1 to 3) reads as version 3 without tattoos, skills, quick bar or buffs; version 2 (Phase 4)
-/// without skills, quick bar or buffs; `lines` of a newer version is refused.
+/// `extra` version 1 (Phase 1 to 3) reads as version 4 without tattoos, skills, quick bar or buffs; version 2 (Phase 4)
+/// without skills, quick bar or buffs; version 3 (Phase 5) without the refill day; `lines` version 1 reads as version 2
+/// (no card progress); `lines` of a newer version is refused.
 #[test]
 fn older_extra_reads_and_newer_lines_are_refused() {
     with_scratch(|scratch| {
@@ -122,6 +123,12 @@ fn older_extra_reads_and_newer_lines_are_refused() {
                 },
             );
             let created = repos.characters.create_character(new).await.unwrap();
+            sqlx::query("UPDATE characters SET extra_version = 3, extra = extra - 'sp_refilled_day'")
+                .execute(&mut connection)
+                .await
+                .unwrap();
+            let read = repos.characters.list_characters(account.id).await.unwrap();
+            assert_eq!(read[0].stats, created.stats, "version 3");
             sqlx::query("UPDATE characters SET extra_version = 2, extra = extra - 'skills' - 'quick_bar' - 'buffs'")
                 .execute(&mut connection)
                 .await
@@ -135,7 +142,13 @@ fn older_extra_reads_and_newer_lines_are_refused() {
             let read = repos.characters.list_characters(account.id).await.unwrap();
             assert_eq!(read[0].stats, created.stats, "version 1");
 
-            sqlx::query("UPDATE items SET lines = '{\"future\": 1}', lines_version = 2 WHERE place = 100")
+            sqlx::query("UPDATE items SET lines = '{\"fairy_rate\": 3}', lines_version = 1 WHERE place = 100")
+                .execute(&mut connection)
+                .await
+                .unwrap();
+            let read = repos.characters.list_characters(account.id).await.unwrap();
+            assert_eq!(read[0].items[0].values.lines.fairy_rate, Some(3), "lines version 1");
+            sqlx::query("UPDATE items SET lines = '{\"future\": 1}', lines_version = 3 WHERE place = 100")
                 .execute(&mut connection)
                 .await
                 .unwrap();

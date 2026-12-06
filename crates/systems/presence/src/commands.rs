@@ -86,6 +86,10 @@ fn invisible(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Command
                 crate::visibility::mark_across_the_link(ctx, instance, key);
             }
         }
+        ctx.emit(game_api::Event::VisibilityChanged {
+            player: key,
+            invisible: now,
+        });
     }
     let name = ctx.player(key).map_or("", |p| &*p.name);
     // Names hold only letters, digits, `_`, `*` and `-` (`persistence`), nothing JSON escapes.

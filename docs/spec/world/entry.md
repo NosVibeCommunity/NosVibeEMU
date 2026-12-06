@@ -37,8 +37,8 @@ same), the monsters and NPCs come after them.
 
 | Slot | Packet | Values | Source |
 |---|---|---|---|
-| character info | `c_info` | name, `-`, group `-1`, family `-1`, `-`, character, authority `3` for a game master else `0`, gender, hair style, hair colour, class, reputation icon `0`, compliment `0`, form `0`, invisible (an invisible game master), `0`, `0`, `0`, `0` | reference server: `c_info` generation |
-| character mode | `c_mode` | the player, form `0`, `0`, `0`, arena `0`, size `100`, wings `0` | reference server: `c_mode` generation |
+| character info | `c_info` | name, `-`, group `-1`, family `-1`, `-`, character, authority `3` for a game master else `0`, gender, hair style, hair colour, class, reputation icon `0`, compliment `0`, form (morph, card upgrade ×2 while transformed, else `0`: [`../specialists/transformation.md`](../specialists/transformation.md) §4), invisible (an invisible game master), `0`, `0`, `0`, `0` | reference server: `c_info` generation |
+| character mode | `c_mode` | the player, form (morph, card upgrade, wings design while transformed, else `0`, `0`, `0`), arena `0`, size `100`, wings costume `0` | reference server: `c_mode` generation |
 | equipment (inventory) | `equip` | the main weapon's and armour's marks, then each worn item ([`../items/packets.md`](../items/packets.md) §2); `equip 0 0` with nothing worn | reference server: "refresh equipment" |
 | level | `lev` | level, its experience, job level, its job experience, the experience the level and the job level need (`progression.toml`), reputation `0`, skill points `0`, hero experience, hero level, what the hero level needs, `0` | the rewards system ([`../rewards/experience.md`](../rewards/experience.md) §4); reference server: "refresh level" |
 | stats | `stat` | stored HP and MP as current (cut to the maxima at later rebuilds: [`../stats/api.md`](../stats/api.md) §1), the stat sheet's maxima, `0`, options `0` (sent by the stats system: [`../stats/api.md`](../stats/api.md) §2) | reference server: "refresh stat"; plan D62 |
@@ -50,6 +50,7 @@ same), the monsters and NPCs come after them.
 | fairy | `pairy` | `pairy 1 <character> 0 0 0 0` without a fairy; with one `4`, element, rate, look ([`../items/packets.md`](../items/packets.md) §2); sent on every join, with or without a fairy | reference server: map join (its fairy refresh) |
 | portals | `gp` each | the portal's cell, destination map, type, number and disabled mark, in the content's order ([`portals.md`](portals.md) §1) | reference server: map join (the map's entities packets start with its portals) |
 | players | `in` each | [`visibility.md`](visibility.md); each player's worn items, marks and fairy ([`../items/packets.md`](../items/packets.md) §2) | reference server: map join |
+| mates (companions) | `in 2` each, then the joiner's `ctl`, `cond`, its windows again when one was placed, `pinit`, `pst` | the joiner's living team placed next to it, then every mate of the instance in table order ([`../companions/entities.md`](../companions/entities.md) §3) | reference server: map join's party information |
 | monsters (monsters) | `in 3` each | every monster of the instance in table order, without the appearing effect ([`../monsters/entities.md`](../monsters/entities.md) §6) | reference server: map join (the map's entity packets: portals, monsters, drops, NPCs, after the players present) |
 | ground items (rewards) | `in 9` each | every item on the instance's ground in table order ([`../rewards/drops.md`](../rewards/drops.md) §3) | the same |
 | NPCs (monsters) | `in 2` each | every NPC of the instance in table order, with its placement's dialog | the same |
@@ -87,6 +88,10 @@ faction, the message under the chat, mate and partner lists (`scp`, `scn`, twice
 rankings, four `skyinit`, `tbf`, specialist points, `rage`, `rank_cool`, `evtb`, empty mate skills, the battle pass
 when enabled, the family packets for a member, and the quick list; after the map join, `scr` and the fish packet.
 
+**Filled in task 6.4:** the mate slot counts and windows (`sc_p_stc`, each pet's `sc_p`, each partner's `sc_n`), by
+the companions system, once (the reference sends both lists twice; the second adds nothing) and before the
+inventory ([`../companions/entities.md`](../companions/entities.md) §5).
+
 **Filled in Phase 4:** inventory extensions (`exts 0 48 48 48 0`) and inventory (one `inv` per pocket, in the
 reference server's order, empty pockets too), by the inventory system ([`../items/inventory.md`](../items/inventory.md)
 §1; *reference server: the startup inventory, inventory extensions packet*).
@@ -97,6 +102,10 @@ the quick list (`qslot 0` and `qslot 1`, thirty slots each) ([`../combat/skills.
 
 And (task 5.8, the rewards system) the gold (`gold <gold> 0`: no bank yet) ([`../rewards/drops.md`](../rewards/drops.md) §5;
 *reference server: the gold packet at character load*).
+
+And (task 6.2, the specialists system) the specialist points (`sp <additional> <max> <normal> <max>`, after the daily
+refill when due) ([`../specialists/points.md`](../specialists/points.md) §1, §3; *reference server: the specialist
+point packet at character load*).
 
 **Settled in Phase 2:** every other world entry slot is left out, not sent empty. Reasons: each of these packets has
 its own handler in the client (*client notes: handler table*), and none was found reading state another of them sets;

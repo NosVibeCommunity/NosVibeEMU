@@ -11,8 +11,8 @@ use packets::world::MapClear;
 use proto::Codepage;
 use world::items::Inventory;
 use world::{
-    Appearance, Audience, LANDING_RADIUS, Levels, MapInstanceId, NewPlayer, Player, PlayerKey, Progress, Rng, Role,
-    SessionId, first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell,
+    Appearance, Audience, Companions, LANDING_RADIUS, Levels, MapInstanceId, NewPlayer, Player, PlayerKey, Progress,
+    Rng, Role, SessionId, first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell,
 };
 
 /// A character entering, as [`crate::Inbound::Enter`] gives it.
@@ -88,6 +88,7 @@ impl Shard {
             speed: self.env.view().base_speed(character.class),
             items,
             progress: Progress::restore(&character.progress, self.state.now),
+            companions: Companions::restore(character.progress.companions.iter().cloned()),
             save_version: character.save_version.max(save_floor),
         };
         let Ok(player) = self.state.world.insert_player(Player::new(new)) else {
@@ -441,6 +442,7 @@ impl Shard {
         // Items, tattoos, skills, the quick bar, saved buffs, HP and MP are saved wherever the player stands.
         let vitals = (saving.hp, saving.mp);
         let levels = saving.levels;
+        let looks = (saving.appearance.class, saving.appearance.hair_style);
         // A running saved buff's time left shrinks: every save writes it (council P5B, W19).
         let saved_buffs = saving.progress().buffs.iter().any(|buff| buff.ends > self.state.now);
         let items_changed =
@@ -509,6 +511,8 @@ impl Shard {
                 levels,
                 items,
                 progress,
+                class: looks.0,
+                hair_style: looks.1,
             },
             version,
         });

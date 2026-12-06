@@ -1,0 +1,88 @@
+# Synthetic companion rules and tables (docs/spec/content/format.md §2, `companions.toml`): invented values of the
+# same shape as the real ones, which live in the content repository only. Small tables: companion level 10.
+
+[limits]
+max_level = 10
+max_loyalty = 1000
+level_up_loyalty = 100
+order_distance = 20
+
+[[stats]]
+race = 0
+hp = { a = 0, b = 2, c = 100 }
+mp = { d = 4.5, a = 0, g = 0, z = 0 }
+attack = { melee = [30, 0], ranged = [25, 0], magic = [20, 0] }
+hit_rate = { melee = [20, 0], ranged = [25, 0] }
+dodge = [20, 0]
+defence_base = { melee = 15, ranged = 12.5, magic = 10 }
+defence_growth = { melee = 50, ranged = 50, magic = 50 }
+
+[[stats]]
+race = 3
+hp = { a = 0, b = 0, c = 200 }
+mp = { d = 50.25, a = 0, g = 4, z = 0 }
+attack = { melee = [33, 0], ranged = [33, 0], magic = [33, 0] }
+hit_rate = { melee = [25, 0], ranged = [34, 0] }
+dodge = [29, 0]
+defence_base = { melee = 15, ranged = 15, magic = 15 }
+defence_growth = { melee = 50, ranged = 50, magic = 50 }
+
+[experience]
+level = [100, 250, 500, 900, 1500, 2400, 3600, 5200, 7500]
+pet_factor = 0.05
+partner_factor = 0.2
+owner = { pet_alive = 1.04, pet_dead = 0.95, partner_alive = 1.06, partner_dead = 0.85, both_alive = 1.08, pet_alive_partner_dead = 0.9, pet_dead_partner_alive = 1, both_dead = 0.8 }
+share = { partner = 0.2, partner_with_pet = 0.25, pet = 0.05, pet_with_partner = 0.0625 }
+
+[revival]
+pet_savers = [1082]
+partner_savers = [1082]
+saver_amount = 1
+instant_delay_ms = 1500
+instant_percent = 100
+delayed_saver = 1083
+delayed_saver_amount = 2
+delayed_delay_ms = 60000
+delayed_percent = 50
+kennel_hp = 1
+
+[regeneration]
+interval_ms = 2000
+sitting_interval_ms = 1500
+after_damage_ms = 4000
+after_skill_ms = 2000
+standing = 20
+sitting = 50
+
+[partner_gear]
+weapons = [1080, 1084]
+armours = [1081, 1085]
+heroic_level = 8
+
+[partner_cards]
+bar_ms = 5000
+cooldown_ms = 30000
+learn_bar_ms = 5000
+learn_level = 3
+max_agility = 100
+agility = [{ within = 5, gain = 2 }, { within = 10, gain = 1 }]
+ranks = [
+    { rank = 1, chance = 10, scale = 0.3 },
+    { rank = 2, chance = 15, scale = 0.5 },
+    { rank = 3, chance = 30, scale = 0.8 },
+    { rank = 4, chance = 20, scale = 1 },
+    { rank = 5, chance = 10, scale = 1.2 },
+    { rank = 6, chance = 5, scale = 1.5 },
+    { rank = 7, chance = 2, scale = 2.5 },
+]
+ranked_buffs_from = 2000
+
+# Keyed by the card's look (item `morph`, 7), not its skills' upgrade type (`specialist.morph`, 5).
+[[partner_card]]
+morph = 7
+buff = 21
+attack_effect = 4000
+
+[[pet_buffs]]
+pet = 40
+cards = [21]

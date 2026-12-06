@@ -2,6 +2,7 @@
 
 pub mod card;
 pub mod class;
+pub mod companion;
 pub mod drop;
 pub mod effect;
 pub mod format;
@@ -14,6 +15,7 @@ pub mod portal;
 pub mod progression;
 pub mod skill;
 pub mod spawn;
+pub mod specialist;
 pub mod text;
 pub mod upgrade;
 pub mod world;

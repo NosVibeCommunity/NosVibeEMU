@@ -7,7 +7,8 @@ use crate::sim::{CharacterRecord, CommandCaller, Login, Region, Role, SessionId,
 use content::probe::Focus;
 use content::{CellPos, Content, View};
 use game_api::items::{
-    CellonLine, ItemInstance, ItemPlace, ItemsSnapshot, Lines, RuneLine, RuneLines, ShellLine, ShellLines, Tattoo,
+    CellonLine, ItemInstance, ItemPlace, ItemsSnapshot, Lines, PartnerProgress, PartnerSkill, RuneLine, RuneLines,
+    ShellLine, ShellLines, Tattoo,
 };
 use game_api::{Ctx, PacketError, PinKey, PlayerKey, Register, Registrar, Registry, RegistryErrors};
 use ids::{
@@ -291,8 +292,19 @@ impl ProbeWorld {
             mp: 60,
             map,
             cell,
-            items: Box::new(gear(&self.current, n)),
-            progress: Default::default(),
+            items: Box::new(if role == "standing" {
+                partner_gear(&self.current, gear(&self.current, n), n)
+            } else {
+                gear(&self.current, n)
+            }),
+            progress: Box::new(game_api::ProgressRecord {
+                companions: if role == "standing" {
+                    team(&self.current)
+                } else {
+                    Vec::new()
+                },
+                ..Default::default()
+            }),
             save_version: u64::from(place.is_some()),
         });
         let login = Login {
@@ -449,6 +461,35 @@ impl ProbeWorld {
             if let Some(slot) = worn_probe_slot(&content) {
                 self.send(index, &[&format!("eqinfo 0 {}", slot.code())])?;
             }
+            // The worn specialist card: its window (its skills) and its bar (its definition and look); the partner's
+            // card bar (task 6.5) and the partner's `wear` of the pocket's first item (its rules: the partner's monster
+            // and the companion tables).
+            self.send(
+                index,
+                &[
+                    &format!("eqinfo 0 {}", EquipSlot::Specialist.code()),
+                    "sl 0",
+                    "psl 0",
+                    "wear 0 1",
+                ],
+            )?;
+        }
+        // The bar over, every client transforms (task 6.3): the sheet reads the card's tables, combat its skills, the
+        // rewards its level (`lev`); the rest of the activity runs transformed, and the channel change ends it.
+        // The partner's bar over too, the standing player's partner transforms with its card (its look: the item
+        // attributes).
+        if view.specialists().is_present() {
+            self.advance(u64::from(view.specialists().transform().bar_ms) + 100)?;
+            for &index in &open {
+                self.send(index, &["sl 1"])?;
+            }
+        }
+        let partner_bar = u64::from(content.companions().doc().partner_cards.bar_ms);
+        if content.companions().is_present() {
+            self.advance(partner_bar + 100)?;
+            for &index in &open {
+                self.send(index, &["psl 1"])?;
+            }
         }
 
         // The game masters' commands and the stats API on the first client: what the item commands read (shells,
@@ -463,6 +504,15 @@ impl ProbeWorld {
         // combat answers its attacks; then the client dies and revives at its save point.
         if let Some(&index) = open.first() {
             self.encounter(index)?;
+        }
+
+        // The standing client's team fights (task 6.6): its mates attack a monster put next to them (`suctl`: the
+        // companions' read of the pet's monster skills, combat's mate hits), then its pet falls (`mate.kill`: the
+        // companions' read of the delayed saver's name, the kennel).
+        if let Ok(index) = self.client("standing")
+            && open.contains(&index)
+        {
+            self.mates_fight(index)?;
         }
 
         // Onto an open portal of the focus map, then through it once the cooldown is over.
@@ -600,6 +650,19 @@ impl ProbeWorld {
                 format!("skill={} level={} player={name}", tattoo.skill.get(), tattoo.level),
             ));
         }
+        // The card the player is transformed with, its wings' design set again as it is: its `ItemChanged` (the
+        // buffs system reads the design's buffs, the look, `lev`).
+        if let Some(t) = player.specialist.as_deref()
+            && let Some(card) = player
+                .items()
+                .worn_in(ids::EquipSlot::Specialist)
+                .filter(|card| card.id == t.card)
+        {
+            calls.push((
+                "sp.set",
+                format!("what=wings value={} player={name}", card.specialist().wings),
+            ));
+        }
         calls.push(("stats.get", format!("player={name}")));
         calls.push(("stats.show", format!("player={name}")));
         if let Some(monster) = content.monsters().iter().next() {
@@ -668,6 +731,72 @@ impl ProbeWorld {
             .map_err(|e| ProbeFailure::setup(format!("player.kill {args}: {e}")))?;
         let forced = content.progression().revive().forced_delay_ms;
         self.advance(u64::from(forced) + 500)
+    }
+
+    /// Client `index`'s team members on its map attack a hostile monster put next to it, then its pet falls (see
+    /// [`ProbeWorld::activity`]). Nothing when the content has no hostile kind or the client no team on its map.
+    fn mates_fight(&mut self, index: usize) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let hostile = content.monsters().iter().find(|monster| {
+            monster
+                .ai
+                .iter()
+                .any(|(row, value)| &**row == "hostility" && *value == 1)
+        });
+        let (Some(monster), Some(client)) = (hostile, self.clients.get(index)) else {
+            return Ok(());
+        };
+        let (channel, name, session) = (client.channel, client.name.clone(), client.session);
+        let spawn = format!("vnum={} moves=no player={name}", monster.id.get());
+        let spawned = self
+            .command(channel, "monster.spawn", &spawn)
+            .map_err(|e| ProbeFailure::setup(format!("monster.spawn {spawn}: {e}")))?;
+        let mates: Vec<u32> = self
+            .shard_of(index)
+            .and_then(|shard| {
+                let world = shard.world();
+                let player = world.player(world.player_by_session(session)?)?;
+                Some(
+                    player
+                        .companions()?
+                        .team_members()
+                        .filter_map(game_api::Companion::mate)
+                        .filter_map(|mate| world.mate(mate).map(|m| m.client_id().get()))
+                        .collect(),
+                )
+            })
+            .unwrap_or_default();
+        let (map, owner_cell) = self
+            .shard_of(index)
+            .and_then(|shard| {
+                let world = shard.world();
+                let at = world.player(world.player_by_session(session)?)?.location()?;
+                Some((at.map.get(), Some(at.cell)))
+            })
+            .unwrap_or((0, None));
+        if let Some(target) = first_id(&spawned) {
+            // The partner's card skill first (its first slot, `partner_gear`): a ranked debuff (combat's read of the
+            // companion rules), cast from its owner's cell (`ptctl`: the monster stands within 3 of it) before the
+            // mates' hits can kill the monster.
+            if let Some(partner) = mates.first() {
+                if let Some(cell) = owner_cell {
+                    self.send(index, &[&format!("ptctl {map} 1 {partner} {} {}", cell.x, cell.y)])?;
+                }
+                self.send(index, &[&format!("u_ps {partner} 3 {target} 0 0 0")])?;
+            }
+            for mate in &mates {
+                self.send(index, &[&format!("suctl 0 1 {mate} 3 {target}")])?;
+            }
+        }
+        self.pump()?;
+        if !mates.is_empty() {
+            let args = format!("kind=pet player={name}");
+            // Refused when the pet fell already (the monster's hits): its death ran anyway.
+            let _ = self.command(channel, "mate.kill", &args);
+        }
+        let kill = format!("radius=3 player={name}");
+        let _ = self.command(channel, "monster.kill", &kill);
+        self.pump().map(drop)
     }
 
     /// Client `index` kills monsters of `vnum` spawned next to it (at most [`LOOT_KILLS`]) until an item other than
@@ -755,6 +884,84 @@ impl ProbeFailure {
 pub const LOOT_KILLS: usize = 40;
 
 /// The slot the probe players wear the probe item in (`content::probe::probe_item`), if it is worn at all.
+/// The standing player's team: a partner and a pet of the content's first monster, whose level the `Monsters`
+/// mutation changes (a companion's definition changed while it stands on the map, `docs/plan/phase-6.md`).
+fn team(content: &Content) -> Vec<game_api::Companion> {
+    let Some(monster) = content.monsters().iter().next() else {
+        return Vec::new();
+    };
+    [game_api::CompanionRef::partner(0), game_api::CompanionRef::pet(0)]
+        .into_iter()
+        .map(|at| game_api::Companion::new(at, monster.id, 1, 0, 1000, (1, 1), None, true, 0))
+        .collect()
+}
+
+/// The standing player's partner wears a copy of its owner's armour with the same shell and rune lines and the
+/// content's first partner card, and a second copy of the armour waits in the equipment pocket's first slot: a
+/// partner's sheet reads the item, shell and rune parts, its card's look the item attributes, and the partner's
+/// `wear` the monsters and the companion tables (`docs/spec/companions/stats.md`). Their numbers are the armour's
+/// plus 13 to 15.
+fn partner_gear(content: &Content, mut items: ItemsSnapshot, character: u64) -> ItemsSnapshot {
+    let id = |k: u64| ItemInstanceId::new(1_000_000 + character * 16 + k);
+    let armour = items
+        .items
+        .iter()
+        .find(|(place, _)| *place == ItemPlace::Worn(EquipSlot::Armor))
+        .map(|(_, item)| item.clone());
+    if let Some(armour) = armour {
+        let mut worn = armour.clone();
+        worn.id = id(15);
+        let place = ItemPlace::Partner {
+            mate: 0,
+            part: ids::PartnerPart::Armor,
+        };
+        items.items.push((place, worn));
+        let mut spare = armour;
+        spare.id = id(14);
+        let pocket = ItemPlace::Pocket(ids::Pocket::Equipment, 0);
+        if items.items.iter().all(|(place, _)| *place != pocket) {
+            items.items.push((pocket, spare));
+        }
+    }
+    let card = content.items().iter().find(|item| {
+        item.stats().slot == Some(EquipSlot::Specialist) && item.stats().specialist.is_some_and(|card| card.partner)
+    });
+    if let Some(card) = card {
+        let place = ItemPlace::Partner {
+            mate: 0,
+            part: ids::PartnerPart::Specialist,
+        };
+        let mut instance = ItemInstance::new(id(13), card.id(), 1);
+        if let Some(skill) = ranked_debuff(content, card.stats().specialist.map_or(0, |card| card.morph)) {
+            instance.set_partner(PartnerProgress {
+                agility: 0,
+                skills: [
+                    Some(PartnerSkill {
+                        skill: skill.id,
+                        rank: 1,
+                    }),
+                    None,
+                    None,
+                ],
+            });
+        }
+        items.items.push((place, instance));
+    }
+    items.items.sort_by_key(|(place, _)| *place);
+    items
+}
+
+/// The content's first partner skill of the card skills `upgrade_type` that debuffs its enemies: the card learns it
+/// in its first slot at rank 1, and the partner casts it at the monster of [`ProbeWorld::mates_fight`], so combat
+/// reads the ranked card its debuff lands as (`CompanionRules`, council P6B T6).
+fn ranked_debuff(content: &Content, upgrade_type: u16) -> Option<&content::SkillDef> {
+    content.skills().iter().find(|skill| {
+        skill.kind == content::SkillKind::Partner
+            && skill.upgrade_type == upgrade_type
+            && skill.affects == content::SkillAffects::DebuffForEnemies
+    })
+}
+
 fn worn_probe_slot(content: &Content) -> Option<EquipSlot> {
     let item = content::probe::probe_item(content)?;
     content.item(item)?.stats().slot
@@ -860,6 +1067,14 @@ pub fn gear(content: &Content, character: u64) -> ItemsSnapshot {
     }
     if let Some((slot, vnum, _)) = first(&[EquipSlot::Fairy]) {
         put(slot, vnum, Lines::default());
+    }
+    // A player's specialist card: the specialists system reads its definition at `sl`, the inventory its skills at
+    // `slinfo`.
+    let card = content.items().iter().find(|item| {
+        item.stats().slot == Some(EquipSlot::Specialist) && item.stats().specialist.is_some_and(|card| !card.partner)
+    });
+    if let Some(card) = card {
+        put(EquipSlot::Specialist, card.id(), Lines::default());
     }
     let mut tattoos = [None; 2];
     let skills = content

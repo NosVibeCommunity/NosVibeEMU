@@ -120,14 +120,16 @@ let line = rules::stats::explain(&sheet.contributions()[i], &view, lang);  // AP
 
 `StatSheet::rebuild(holder, &gear, &content)` clears the sheet's own buffers and refills them in a fixed order: the
 base, then the worn slots by slot code (`EquipSlot::ALL`: main weapon 0 … mini pet 17), then the tattoos 0 and 1, the
-learned passive skills (task 5.6) and the running buffs (task 5.7); then it computes the profiles (§4). Within an item: the definition's numbers, the rarity bonus, the upgrade, the
+learned passive skills (task 5.6) and the running buffs (task 5.7), then a transformed player's card (task 6.3, §3.6:
+last, as it reads the others' `sp_points.*` totals); then it computes the profiles (§4). Within an item: the definition's numbers, the rarity bonus, the upgrade, the
 resistances, the effect slots in order, the shell lines, the rune lines, the cellon lines, the fairy. A rebuild is a
 pure function of its inputs (test `a_rebuild_is_deterministic_and_reuses_its_buffers`). *Plan D62.*
 
 **When to rebuild** (the stats system): entering the world, equipping or taking off, a command changing a worn item or
 a tattoo, a level change, a learned or forgotten skill, a change of the running buffs (`BuffsChanged`), a reconciler's
 call (a changed item, shell option, rune, cellon option, tattoo skill, class
-constant or base speed). Never per hit or per packet. *Plan D62.*
+constant or base speed, and for a transformed player the specialist tables), transforming and turning back, the worn
+card's points spent or level or upgrade changed (`ItemChanged`). Never per hit or per packet. *Plan D62, D110.*
 
 ### 3.2 The sources (`sources/`, one file each)
 
@@ -151,10 +153,11 @@ constant or base speed). Never per hit or per packet. *Plan D62.*
   option or rune (or tier) is gone; a tattoo whose skill no design names (plan, "A removed tattoo design, shell
   option, rune or cellon option ... makes that line inert"). Tests `an_item_without_a_definition_is_inert`,
   `rune_lines_add_at_their_tier`, `cellon_lines_add_by_their_option`, `a_tattoo_adds_its_skills_effects`.
-- **A specialist card adds nothing** in Phase 4, neither numbers nor effects (D76). Test
-  `a_specialist_card_adds_nothing`.
-- **Dormant stats** (fishing, cooking, pet trainer, specialist points, raid and miniland gains; D61) are summed like
-  every other stat: the sheet collects every decoded stat whether a system reads it or not.
+- **A specialist card adds nothing untransformed** (D76), neither numbers nor effects; transformed, the `specialist`
+  source adds it (§3.6). Test `a_specialist_card_adds_nothing_untransformed`.
+- **Dormant stats** (fishing, cooking, pet trainer, raid and miniland gains; D61) are summed like every other stat: the
+  sheet collects every decoded stat whether a system reads it or not. The specialist points (`sp_points.*`) are read
+  since task 6.3 (§3.6).
 
 ### 3.3 Folding an effect (stacking, catalogue §2.1)
 
@@ -206,6 +209,40 @@ Every other always-on value of a weapon's shell lines (S-%, damage against a rac
 the weapon it is not made with (`Fighter::weapon`, the pipeline's attacker sums: [`../combat/damage.md`](../combat/damage.md)).
 *Council P5B (W11); same rule as above.* Test `a_weapon_shell_counts_for_its_own_weapon_only`.
 
+### 3.6 A transformed player's card (`sources/specialist.rs`, task 6.3, D110)
+
+Only while transformed (`Gear::transformed`: the worn card the transformation names, its level, upgrade and spent
+points); `Source::Specialist { instance, vnum, part }`. Tables: `specialists.toml` (`StatsContent::specialists`).
+Rules: [`../specialists/points.md`](../specialists/points.md) §4–§6.
+
+| Part | Adds | Source of the rule |
+|---|---|---|
+| `definition` | the card's resistances to `resistance.<element>`; its `specialist.speed` to `move.speed.flat` | ref: resistances and speed while transformed |
+| `effect` | each effect slot of the card's definition (its BCards), decoded for the slot | ref: the card's BCards join while transformed |
+| `level`, `upgrade` | the free points of the card's level and upgrade to the profile number `specialist.free_points` | ref: a card's points (level, then upgrade) |
+| `points` (by kind) | the effective level's value by the kind's effect table: attack to `attack.flat.all`, defence to `defence.flat.all`, element to `element.fairy`, HP and MP to `hp.specialist_pct` and `mp.specialist_pct` | ref: the attack's tiered damage, the defence's tiered defence, the element's rate, the HP and MP percent |
+| `bonus` (by kind and level) | each fixed bonus at or below the kind's effective level: damage to `attack.flat.all`, hit rate to `hit.flat.melee` and `hit.flat.ranged` (not a mage's concentration), critical chance to `crit.chance`, critical damage to `dmg.physical.crit_damage`, dodge to `dodge.flat.all`, defence to `defence.flat.all`, magic defence to `defence.flat.magic`, resistances to `resistance.all`, element rate to `element.fairy`, HP and MP to `hp.specialist` and `mp.specialist`; the critical dodge is left out (points.md question 2) | ref: the specialist statistics' level bonuses |
+
+- **Effective level** of a kind: the points spent turned into a level by its cost table, plus `sp_points.<kind>` and
+  `sp_points.all` (shells, BCards, buffs), within 0 and the upgrade's cap (100 up to +15). Kept on the sheet
+  (`StatSheet::specialist()`: element, spent, added, levels, cap) for the stats API.
+- **The attacker's element** (`StatSheet::attack_element`): a transformed player's card's element when it has one,
+  else the fairy's; the rate is `element.fairy`'s total. *Ref: the fairy's element and rate, plus the card's element
+  level and bonuses; the card's element without a fairy is the plan's (D110).*
+- Untransformed the source does not run; an inert card (its definition gone) adds nothing (D67).
+- Tests: `crates/rules/tests/stats/specialist.rs` (each table's boundaries, the cap, the sheet's points, HP and MP,
+  the element).
+
+### 3.7 A companion's base (`sources/companion.rs`, task 6.5, D119)
+
+`StatSheet::rebuild_companion(&CompanionHolder, &dyn Gear, &dyn StatsContent)`: a team companion's own sheet, on its
+mate. `Source::CompanionBase { vnum, level }` (kind `companion`) adds its monster's numbers at its level (pet and
+partner branches, HP and MP curves) to the profile fields `companion.min`, `companion.max`, `companion.hit`,
+`companion.crit_chance`, `companion.crit_damage` (folded into the main attack) and to defences, dodge, resistances,
+HP, MP and speed; both attacks are its monster's one kind (`StatSheet::kinds`). A partner's worn items are
+`Source::Item` as a player's; a transformed partner's card gives its element (the fairy slot) and its effects. Rules,
+formulas and sources: [`../companions/stats.md`](../companions/stats.md). Tests: `crates/rules/tests/stats/companion.rs`.
+
 ## 4. Profiles: what the window shows and the pipeline reads
 
 ### 4.1 Attacks
@@ -233,10 +270,13 @@ and own numbers (the upgrade lead raises the armour's defence only, research §4
 
 ### 4.3 HP, MP, speed
 
-- Maximum HP = `⌊hp.base × (100 + hp.max.pct) / 100⌋ + hp.max.flat` (cellons add to `hp.max.flat`), at least 0; MP
-  the same. *Ref: maximum HP and MP (the base times the percent, then the flat values and the cellons).*
-- Speed = `(speed.base + move.speed.flat) × (100 + move.speed.pct) / 100`, cut toward zero, within 0 to 59. *Ref:
-  speed.* Vehicles, a worn specialist's speed (Phase 7), costume sets and map bonuses are later sources.
+- Maximum HP = `⌊B × (100 + hp.max.pct) / 100⌋ + hp.max.flat` (cellons add to `hp.max.flat`), at least 0, where
+  `B = ⌊hp.base × (100 + hp.specialist_pct) / 100⌋ + hp.specialist` (a transformed player's card first; untransformed
+  both are 0); MP the same. *Ref: maximum HP and MP (while transformed the base times the card's percent plus its
+  bonuses, then the other percents, the flat values and the cellons).*
+- Speed = `(speed.base + move.speed.flat) × (100 + move.speed.pct) / 100`, cut toward zero, within 0 to 59; a
+  transformed player's card's speed is in `move.speed.flat` (§3.6). *Ref: speed.* Vehicles, costume sets and map
+  bonuses are later sources.
 
 ### 4.4 What Phase 5's pipeline reads
 
@@ -342,3 +382,6 @@ No change to `effects`, `content`, `ids`, `game-api`, `packets` or migrations.
     API writes `race <code>` and `raid <n>`.
 12. **Placeholder mismatches between languages** (14 keys, catalogue §5): extra `%s` stay empty, extra values are
     dropped; the uk template is not used instead.
+13. **A transformed player's passive HP and MP.** The reference server adds the passive skills' HP before the card's
+    percent; the sheet adds them (`hp.max.flat`) after it, as before transforming. The difference is the percent of
+    the passive HP (task 6.3).

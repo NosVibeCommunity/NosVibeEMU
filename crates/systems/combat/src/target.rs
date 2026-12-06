@@ -51,7 +51,7 @@ pub fn target_info(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(
                 (m.mp, mp_max),
             )
         }
-        Entity::Player(_) | Entity::Npc(_) | Entity::Ground(_) => return Err(PacketError::NotNow),
+        Entity::Player(_) | Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => return Err(PacketError::NotNow),
     };
     let buffs: Vec<StatusBuff> = ctx
         .effects(entity)

@@ -5,17 +5,23 @@
 //! - [`character`]: the map join slots that draw the joiner's own character and its map (`c_info`, `c_mode`,
 //!   `at`, `c_map`); `stat`, `cond` and `sc` are the stats system's (the character window, from the stat sheet).
 //! - [`look`]: how a character looks from what it wears: `eq` and `pairy` at the map join, again to the map when the
-//!   inventory system says a worn item changed (`Equipped`, `TakenOff`), and the worn items and fairy of `in`.
+//!   inventory system says a worn item changed (`Equipped`, `TakenOff`), and the worn items and fairy of `in`; the
+//!   form a transformed character is drawn as (`c_mode`, the form fields of `c_info` and `in`), to the map when the
+//!   specialists system says it changed (`Transformed`, `TurnedBack`).
 //! - [`visibility`]: who sees whom. The joiner gets an `in` for every player present, every player present gets the
 //!   joiner's; leaving, the leaver gets `c_map` and `mapout` and everyone left an `out`; a link a reload makes draws
 //!   each side to the other. Invisible game masters are left out of all.
 //! - [`commands`]: `player.invisible`, a game master hiding from the players of its map and showing again.
+//! - [`class`]: `player.class`, a game master changing a character's class and drawing its new look.
+//! - [`emote`]: `guri`: an emote's effect (kind 10) to the map; the other kinds are ignored.
 //!
 //! The equipment window (`equip`) and the world entry's inventory are the inventory system's; the other world entry
 //! slots (skills, gold, ...) stay empty: their systems come with later phases (`entry.md` §3).
 
 pub mod character;
+pub mod class;
 pub mod commands;
+pub mod emote;
 pub mod look;
 pub mod placement;
 pub mod visibility;
@@ -56,6 +62,12 @@ pub fn register(r: &mut Registrar<'_>) {
     r.on(EventKind::Linked, visibility::draw_across_a_new_link);
     r.on(EventKind::Equipped, look::show_change);
     r.on(EventKind::TakenOff, look::show_change);
+    r.on(EventKind::Transformed, look::show_form);
+    r.on(EventKind::TurnedBack, look::show_form);
+    r.on(EventKind::ItemChanged, look::show_card_change);
+
+    r.packet("guri", emote::request);
 
     commands::register(r);
+    class::register(r);
 }

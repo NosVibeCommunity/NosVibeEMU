@@ -62,6 +62,10 @@ pub struct CardDoc {
     /// Survives its holder's death (server data: the reference server's buffs kept at death; every `saved` card is).
     #[serde(default, skip_serializing_if = "is_false")]
     pub kept_on_death: bool,
+    /// Survives a specialist change, transforming or turning back (server data: the reference server's buffs kept
+    /// then; decision D114 of `docs/plan/phase-6.md`); every `saved` and `kept_on_death` card does too.
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub kept_on_specialist_change: bool,
     /// The delay before its side effects start, as the client stores it.
     #[serde(default)]
     pub side_effects_delay: u32,
@@ -163,6 +167,8 @@ pub struct CardDef {
     pub saved: bool,
     /// Survives a death.
     pub kept_on_death: bool,
+    /// Survives a specialist change (so does every saved or kept-on-death card).
+    pub kept_on_specialist_change: bool,
     /// The delay of its side effects, as stored.
     pub side_effects_delay: u32,
     /// The card it applies when it expires.
@@ -238,6 +244,7 @@ impl CardDef {
             constant: doc.constant,
             saved: doc.saved,
             kept_on_death: doc.kept_on_death || doc.saved,
+            kept_on_specialist_change: doc.kept_on_specialist_change || doc.kept_on_death || doc.saved,
             side_effects_delay: doc.side_effects_delay,
             on_expiry: doc.on_expiry.map(|expiry| (CardId::new(expiry.card), expiry.chance)),
             effects: effects.into(),

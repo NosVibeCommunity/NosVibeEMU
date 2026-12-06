@@ -1,5 +1,6 @@
 //! `importer reference-data`: the reference server's placements of monsters and NPCs and its map drops into
-//! `spawns/<map>.toml` and `drops/maps.toml` (decision D80 of `docs/plan/phase-5.md`: server data the client does not
+//! `spawns/<map>.toml` and `drops/maps.toml`, and its specialist and companion lists into `specialists.toml` and
+//! `companions.toml` (`crate::tables`, Phase 6) (decision D80 of `docs/plan/phase-5.md`: server data the client does not
 //! hold, converted once (D69's rule), then ours; `docs/spec/content/import.md` §15). The monsters' own drop lists are
 //! the client's (owner, 2026-12-06: `importer game-data` writes `drops/monsters/`); the reference server's per-monster
 //! lists are only compared with them, in the report.
@@ -140,6 +141,14 @@ pub fn convert(files: &dyn Files, content: &Content) -> Result<Converted, Vec<St
         return Err(errors);
     }
     let mut notes = Notes::default();
+    // The specialist and companion lists (Phase 6, `crate::tables`).
+    let tables = match crate::tables::convert(files, content) {
+        Ok(tables) => Some(tables),
+        Err(mut problems) => {
+            errors.append(&mut problems);
+            None
+        }
+    };
     let spawns = placements(files, content, &mut notes, &mut errors);
     let raw_drops = monster_drops(files, &mut errors);
     let map_drops = map_drops(files, content, &mut notes, &mut errors);
@@ -205,6 +214,10 @@ pub fn convert(files: &dyn Files, content: &Content) -> Result<Converted, Vec<St
     }
     for ((what, key), count) in &notes.fields {
         let _ = writeln!(report, "not converted, {what}: {key} ({count})");
+    }
+    if let Some(tables) = tables {
+        report.push_str(&tables.report);
+        converted.files.extend(tables.files);
     }
     converted.report = report;
     Ok(converted)

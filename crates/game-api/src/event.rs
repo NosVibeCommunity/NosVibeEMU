@@ -1,7 +1,7 @@
 //! [`Event`]: what happened, for the systems that subscribed to it.
 
 use ids::{CardId, EquipSlot, ItemInstanceId, SkillVnum};
-use world::{Entity, Location, MapInstanceId, MonsterKey, PlayerKey};
+use world::{CompanionRef, Entity, Location, MapInstanceId, MateKey, MonsterKey, PlayerKey};
 
 /// Something that happened in a shard. The engine raises the lifecycle events at fixed points of its sequences
 /// (`docs/spec/world/runtime.md`, "Sequences") and runs their subscribers there and then; an event a system emits
@@ -92,7 +92,8 @@ pub enum Event {
     },
     /// An entity took damage from another (a hit, a reflection, a periodic effect with a caster). Raised by combat's
     /// damage path after the HP changed (`docs/spec/combat/hits.md` §2), also for a hit that killed (then followed by
-    /// [`Event::Died`]); the monsters system reads it for a monster's attention: whoever hits a monster becomes or
+    /// [`Event::Died`]); also, with 0 HP, for a monster pulled by a skill (`docs/spec/combat/buffs.md` §6: the puller
+    /// becomes its target). The monsters system reads it for a monster's attention: whoever hits a monster becomes or
     /// stays its target for the attention window (`docs/spec/monsters/ai.md` §3).
     Damaged {
         /// Who took it.
@@ -163,6 +164,22 @@ pub enum Event {
         caster: Option<Entity>,
         /// The level its values resolve with: the caster's.
         level: u8,
+        /// It lasts while its target stays transformed, not for the card's duration: no end, kept on death, ended
+        /// on turning back (a card's wings, D114). Only for a transformed player; `false` for every other card.
+        while_transformed: bool,
+        /// It lasts while the companion that grants it stays (a team pet's owner buffs, a transformed partner's card
+        /// buff): no end, kept on death and on a specialist change, ended by the companions system. Only for a
+        /// player; `false` for every other card.
+        while_companion: bool,
+    },
+    /// Asks the buffs system to end a card's buff on an entity (a partner turning back ends its owner's card buff, a
+    /// pet leaving the team ends its owner's buffs: task 6.5): `bf` with time 0, [`Event::BuffsChanged`]; nothing when
+    /// it holds none. Raised by any system; the buffs system answers it.
+    CardEndRequested {
+        /// Whose.
+        target: Entity,
+        /// The card.
+        card: CardId,
     },
     /// An entity's running buffs changed (one applied, refreshed, replaced, ended or removed): a player's sheet has a
     /// new `buff` source (the stats system rebuilds it), a monster's overlay was rebuilt. Raised by the buffs system
@@ -170,6 +187,104 @@ pub enum Event {
     BuffsChanged {
         /// Whose.
         entity: Entity,
+    },
+    /// A player transformed with its worn specialist card: [`world::Player::specialist`] holds the transformation. The
+    /// specialists system raises it after its own packets (`docs/spec/specialists/transformation.md` §3); presence
+    /// shows the look to the instance, the stats system rebuilds the sheet with the card, combat swaps the skill list.
+    Transformed {
+        /// The player.
+        player: PlayerKey,
+    },
+    /// A player turned back from its specialist card: [`world::Player::specialist`] is `None` again (`sl 0`, both
+    /// point pools empty, the card taken off, an abort action, a reload). Raised by the specialists system, followed
+    /// as [`Event::Transformed`] is. Not raised when a player leaves the world transformed: it is dropped silently.
+    TurnedBack {
+        /// The player.
+        player: PlayerKey,
+    },
+    /// Asks the specialists system to turn a transformed player back (an effect's `AbortTransformation`, a game
+    /// master): nothing for one not transformed. Raised by any system; the specialists system answers it.
+    TurnBackRequested {
+        /// The player.
+        player: PlayerKey,
+    },
+    /// A companion stands on its owner's map instance as `mate`: it came along with its owner's map join, joined
+    /// the team there, or came back. Raised by the companions system after the instance was told (`in 2`); the stats
+    /// system builds its sheet (task 6.5). Its record is [`world::World::mate_record`]'s.
+    MateJoined {
+        /// The mate.
+        mate: MateKey,
+    },
+    /// A companion's record changed in what its sheet or its windows show (its level, its definition, its team
+    /// mark), or it was added or removed (`companion` then names no record): the stats system rebuilds a mate's sheet
+    /// (task 6.5); the companions system sends the windows. Raised by what changed it.
+    CompanionChanged {
+        /// The owner.
+        player: PlayerKey,
+        /// The companion.
+        companion: CompanionRef,
+    },
+    /// Asks combat to land a companion's attack or skill (`docs/spec/companions/combat.md` §2): the system that took
+    /// the client's order checked it (`suctl`, `u_pet`, `u_ps`: its mate alive and its owner's, the target an enemy,
+    /// or an ally for a skill that buffs allies, within reach, cooldowns and costs; a dash moved the mate); combat
+    /// lands it by what the skill affects (one path for every caster, D120): a hit through the pipeline, a debuff
+    /// without damage, a buff on the ally; `su` to the instance. The target is checked again (alive, on the mate's
+    /// instance).
+    MateAttacks {
+        /// The attacker.
+        mate: MateKey,
+        /// Whom.
+        target: Entity,
+        /// The skill, `None` for its basic attack.
+        skill: Option<SkillVnum>,
+        /// A partner card skill's rank (1 to 7, D123), 0 for any other attack.
+        rank: u8,
+        /// The scale of the skill's effect amounts at that rank (`companions.toml` `[partner_cards].ranks`; 1 for
+        /// any other attack): combat applies it to the skill's amounts for this hit.
+        scale: content::Decimal,
+        /// The hit effect a basic attack shows instead of its monster's (a transformed partner's card's, D123);
+        /// `None`: its monster's.
+        effect: Option<i32>,
+        /// The cell a dash landed the mate on (its `su` names it); `None` for any other attack.
+        dash: Option<content::CellPos>,
+    },
+    /// A companion's progress changed in play (task 6.6): its experience by a kill (`levels` gained, its level and
+    /// loyalty raised already), or a partner card's agility. Raised by the rewards system after it changed the record;
+    /// the companions system shows it: its window again, and for a level up its sheet rebuilt, its HP and MP full,
+    /// its skills' cooldowns reset, the level-up effects and message (`docs/spec/companions/combat.md` §3).
+    CompanionProgressed {
+        /// The owner.
+        player: PlayerKey,
+        /// The companion.
+        companion: CompanionRef,
+        /// The levels it gained (0: its experience or agility only).
+        levels: u8,
+    },
+    /// A partner put on or took off an item (`wear`, `wear_pc` or `remove` with its number): its places in its
+    /// owner's inventory changed. The inventory system raises it after its own packets
+    /// (`docs/spec/items/equipment.md` §6); the companions system rebuilds the partner's sheet when it stands on a map
+    /// and sends its window (task 6.5).
+    PartnerGearChanged {
+        /// The owner.
+        player: PlayerKey,
+        /// The partner.
+        partner: CompanionRef,
+    },
+    /// A game master turned invisible or visible again (`player.invisible`): the presence system already took it off
+    /// or drew it again for the others of its map; the systems that draw what it brings with it (its mates) do the same
+    /// (`docs/spec/world/visibility.md` §4).
+    VisibilityChanged {
+        /// The player.
+        player: PlayerKey,
+        /// Whether it is invisible now.
+        invisible: bool,
+    },
+    /// A game master changed a player's class (`player.class`): its class, and its job level and hair style when it
+    /// became an adventurer, are set. The stats system rebuilds the sheet, combat resets the skills and quick bar,
+    /// presence draws the new look (`docs/spec/toolkit/commands.md`, `player.class`).
+    ClassChanged {
+        /// The player.
+        player: PlayerKey,
     },
     /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
     /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
@@ -199,6 +314,7 @@ impl Event {
             Self::LevelChanged { .. } => EventKind::LevelChanged,
             Self::InstanceOpened { .. } => EventKind::InstanceOpened,
             Self::MonsterAttacks { .. } => EventKind::MonsterAttacks,
+            Self::MateAttacks { .. } => EventKind::MateAttacks,
             Self::Damaged { .. } => EventKind::Damaged,
             Self::DespawnMonster { .. } => EventKind::DespawnMonster,
             Self::Died { .. } => EventKind::Died,
@@ -207,7 +323,17 @@ impl Event {
             Self::HealRequested { .. } => EventKind::HealRequested,
             Self::DamageRequested { .. } => EventKind::DamageRequested,
             Self::CardApplied { .. } => EventKind::CardApplied,
+            Self::CardEndRequested { .. } => EventKind::CardEndRequested,
             Self::BuffsChanged { .. } => EventKind::BuffsChanged,
+            Self::Transformed { .. } => EventKind::Transformed,
+            Self::TurnedBack { .. } => EventKind::TurnedBack,
+            Self::TurnBackRequested { .. } => EventKind::TurnBackRequested,
+            Self::MateJoined { .. } => EventKind::MateJoined,
+            Self::CompanionChanged { .. } => EventKind::CompanionChanged,
+            Self::CompanionProgressed { .. } => EventKind::CompanionProgressed,
+            Self::PartnerGearChanged { .. } => EventKind::PartnerGearChanged,
+            Self::VisibilityChanged { .. } => EventKind::VisibilityChanged,
+            Self::ClassChanged { .. } => EventKind::ClassChanged,
         }
     }
 }
@@ -239,6 +365,8 @@ pub enum EventKind {
     InstanceOpened,
     /// [`Event::MonsterAttacks`].
     MonsterAttacks,
+    /// [`Event::MateAttacks`].
+    MateAttacks,
     /// [`Event::Damaged`].
     Damaged,
     /// [`Event::DespawnMonster`].
@@ -255,13 +383,33 @@ pub enum EventKind {
     DamageRequested,
     /// [`Event::CardApplied`].
     CardApplied,
+    /// [`Event::CardEndRequested`].
+    CardEndRequested,
     /// [`Event::BuffsChanged`].
     BuffsChanged,
+    /// [`Event::Transformed`].
+    Transformed,
+    /// [`Event::TurnedBack`].
+    TurnedBack,
+    /// [`Event::TurnBackRequested`].
+    TurnBackRequested,
+    /// [`Event::MateJoined`].
+    MateJoined,
+    /// [`Event::CompanionChanged`].
+    CompanionChanged,
+    /// [`Event::CompanionProgressed`].
+    CompanionProgressed,
+    /// [`Event::PartnerGearChanged`].
+    PartnerGearChanged,
+    /// [`Event::VisibilityChanged`].
+    VisibilityChanged,
+    /// [`Event::ClassChanged`].
+    ClassChanged,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 32] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -274,6 +422,7 @@ impl EventKind {
         Self::LevelChanged,
         Self::InstanceOpened,
         Self::MonsterAttacks,
+        Self::MateAttacks,
         Self::Damaged,
         Self::DespawnMonster,
         Self::Died,
@@ -282,7 +431,17 @@ impl EventKind {
         Self::HealRequested,
         Self::DamageRequested,
         Self::CardApplied,
+        Self::CardEndRequested,
         Self::BuffsChanged,
+        Self::Transformed,
+        Self::TurnedBack,
+        Self::TurnBackRequested,
+        Self::MateJoined,
+        Self::CompanionChanged,
+        Self::CompanionProgressed,
+        Self::PartnerGearChanged,
+        Self::VisibilityChanged,
+        Self::ClassChanged,
     ];
 
     /// Its position in [`EventKind::ALL`].

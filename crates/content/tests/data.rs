@@ -48,11 +48,11 @@ fn refused(
 #[test]
 fn the_synthetic_content_holds_every_kind() {
     let content = synthetic();
-    assert_eq!(content.items().len(), 28);
+    assert_eq!(content.items().len(), 37);
     assert_eq!(content.items().thousands().collect::<Vec<_>>(), [0, 1]);
-    assert_eq!(content.cards().len(), 14);
-    assert_eq!(content.skills().len(), 17);
-    assert_eq!(content.monsters().len(), 6);
+    assert_eq!(content.cards().len(), 18);
+    assert_eq!(content.skills().len(), 31);
+    assert_eq!(content.monsters().len(), 8);
     assert_eq!(content.shells().options().len(), 3);
     assert_eq!(content.runes().runes().len(), 4);
     assert_eq!(content.cellons().options().len(), 3);
@@ -95,7 +95,7 @@ fn every_effect_slot_of_the_synthetic_content_decodes() {
             .flat_map(|monster| monster.effects.iter().map(|effect| &effect.effect)),
     );
     slots.extend(content.runes().runes().iter().flat_map(|rune| rune.tiers.iter()));
-    assert_eq!(slots.len(), 42);
+    assert_eq!(slots.len(), 56);
     for slot in &slots {
         assert_ne!(slot.decoded.status(), Verification::Unknown, "{slot:?}");
     }
@@ -111,9 +111,9 @@ fn every_effect_slot_of_the_synthetic_content_decodes() {
     // The coverage report counts each slot once per server id; a rune counts once, whatever its tiers.
     let coverage = content.coverage();
     let proc = content::effects::ServerId::new(BCardId::new(25, 1).unwrap(), Sign::X1);
-    assert_eq!(coverage.uses(proc), 7);
-    // 34 slots, and the three tattoo skills' slots again as tattoos.
-    assert_eq!(coverage.entries().map(|entry| entry.uses).sum::<u32>(), 37);
+    assert_eq!(coverage.uses(proc), 11);
+    // 48 slots, and the three tattoo skills' slots again as tattoos.
+    assert_eq!(coverage.entries().map(|entry| entry.uses).sum::<u32>(), 51);
     // A tattoo skill's slots as a tattoo are passive while held, not the skill's per-cast effects (effects.md §3.2).
     let skill = content.skill(SkillVnum::new(700)).unwrap();
     assert_eq!(
@@ -475,7 +475,7 @@ fn a_change_cannot_open_a_gap_but_the_clients_own_gaps_load() {
 }
 
 /// Copies a folder and everything under it.
-fn copy_folder(from: &std::path::Path, to: &std::path::Path) {
+pub(crate) fn copy_folder(from: &std::path::Path, to: &std::path::Path) {
     for entry in std::fs::read_dir(from).unwrap() {
         let entry = entry.unwrap();
         let target = to.join(entry.file_name());

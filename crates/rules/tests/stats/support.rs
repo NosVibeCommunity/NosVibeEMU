@@ -2,7 +2,7 @@
 
 use content::{ChangeSet, Content};
 use ids::{CellonOptionId, Class, EquipSlot, ItemInstanceId, ItemVnum, RuneId, ShellOptionId, SkillVnum};
-use rules::stats::{Bonus, Gear, Holder, StatSheet, WornItem};
+use rules::stats::{Bonus, Gear, Holder, StatSheet, Transformed, WornItem};
 use std::path::Path;
 use std::sync::OnceLock;
 
@@ -106,6 +106,8 @@ impl Worn {
 pub struct TestGear {
     pub worn: Vec<Worn>,
     pub tattoos: [Option<(SkillVnum, u8)>; 2],
+    /// The worn card, transformed with (D110).
+    pub transformed: Option<Transformed>,
 }
 
 impl TestGear {
@@ -113,7 +115,21 @@ impl TestGear {
         Self {
             worn: worn.into_iter().collect(),
             tattoos: [None, None],
+            transformed: None,
         }
+    }
+
+    /// Transformed with the worn card of the specialist slot, at card `level` with `points` spent.
+    pub fn transformed(mut self, level: u8, points: [u16; 4]) -> Self {
+        let card = self.find(EquipSlot::Specialist).expect("a card worn").item;
+        self.transformed = Some(Transformed {
+            instance: card.instance,
+            vnum: card.vnum,
+            upgrade: card.upgrade,
+            level,
+            points,
+        });
+        self
     }
 
     pub fn tattoo(mut self, index: usize, skill: u16, level: u8) -> Self {
@@ -145,6 +161,10 @@ impl Gear for TestGear {
 
     fn tattoo(&self, index: usize) -> Option<(SkillVnum, u8)> {
         self.tattoos.get(index).copied().flatten()
+    }
+
+    fn transformed(&self) -> Option<Transformed> {
+        self.transformed
     }
 }
 

@@ -2,7 +2,7 @@
 //! (`docs/spec/items/instances.md`).
 
 use content::ShellGrade;
-use ids::{CellonOptionId, CharacterId, ItemInstanceId, ItemVnum, Rarity, RuneId, ShellOptionId};
+use ids::{CellonOptionId, CharacterId, ItemInstanceId, ItemVnum, Rarity, RuneId, ShellOptionId, SkillVnum};
 
 /// The highest upgrade of equipment (weapons and armour): +13, as the official game has it since Act 10.
 ///
@@ -68,6 +68,36 @@ impl ItemInstance {
             && self.expires_at == other.expires_at
             && self.lines.is_none()
             && other.lines.is_none()
+    }
+
+    /// A specialist card's progress: its lines' (`docs/spec/specialists/cards.md` §1), or a new card's when it has
+    /// none (a card made by `$item`, the fixtures or the starting items, and every card stored before `items.lines`
+    /// version 2). Whether the item is a card is the content's to say: this is only what it carries.
+    #[must_use]
+    pub fn specialist(&self) -> SpecialistProgress {
+        self.lines
+            .as_deref()
+            .and_then(|lines| lines.specialist)
+            .unwrap_or(SpecialistProgress::NEW)
+    }
+
+    /// Sets a specialist card's progress (lines are made when it has none).
+    pub fn set_specialist(&mut self, progress: SpecialistProgress) {
+        self.lines.get_or_insert_with(Box::default).specialist = Some(progress);
+    }
+
+    /// A partner card's progress, or a new card's when it has none.
+    #[must_use]
+    pub fn partner(&self) -> PartnerProgress {
+        self.lines
+            .as_deref()
+            .and_then(|lines| lines.partner)
+            .unwrap_or(PartnerProgress::NEW)
+    }
+
+    /// Sets a partner card's progress (lines are made when it has none).
+    pub fn set_partner(&mut self, progress: PartnerProgress) {
+        self.lines.get_or_insert_with(Box::default).partner = Some(progress);
     }
 
     /// The bytes it holds on the heap: its lines.
@@ -139,13 +169,22 @@ pub struct Lines {
     pub cellons: Box<[CellonLine]>,
     /// A fairy's element rate beyond its definition's, in percent.
     pub fairy_rate: Option<u16>,
+    /// A player's specialist card's progress; `None` reads as [`SpecialistProgress::NEW`] (D106).
+    pub specialist: Option<SpecialistProgress>,
+    /// A partner's specialist card's progress; `None` reads as [`PartnerProgress::NEW`] (D106).
+    pub partner: Option<PartnerProgress>,
 }
 
 impl Lines {
     /// Whether it holds nothing.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.shell.is_none() && self.runes.is_none() && self.cellons.is_empty() && self.fairy_rate.is_none()
+        self.shell.is_none()
+            && self.runes.is_none()
+            && self.cellons.is_empty()
+            && self.fairy_rate.is_none()
+            && self.specialist.is_none()
+            && self.partner.is_none()
     }
 
     /// The bytes it holds on the heap.
@@ -203,4 +242,122 @@ pub struct CellonLine {
     pub option: CellonOptionId,
     /// Its value.
     pub value: i32,
+}
+
+/// The lowest specialist card level: a new card's (the client shows no level 0).
+///
+/// Source: reference server, specialist card instance (its level starts at 1).
+pub const MIN_SPECIALIST_LEVEL: u8 = 1;
+
+/// The highest specialist card level.
+///
+/// Source: reference server, specialist experience (no experience is added at level 99).
+pub const MAX_SPECIALIST_LEVEL: u8 = 99;
+
+/// The kinds of specialist points, in the order of `sl 10` and `slinfo`.
+///
+/// Source: reference server, specialist point packet (`sl 10 <type> <unknown> <slot> <attack> <defence> <element>
+/// <HP and MP>`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum PointKind {
+    /// Attack.
+    Attack = 0,
+    /// Defence.
+    Defence = 1,
+    /// Element.
+    Element = 2,
+    /// HP and MP.
+    HpMp = 3,
+}
+
+impl PointKind {
+    /// Every kind, in order.
+    pub const ALL: [Self; 4] = [Self::Attack, Self::Defence, Self::Element, Self::HpMp];
+}
+
+/// A player's specialist card's progress (D106): its level and experience, the points spent on each kind and its
+/// wings. Phase 7 adds stones and perfection here.
+///
+/// The points are `u16`, not `u8`: one kind may take every free point a card has (up to 79 × 3 for the level and 173
+/// for +15, 410 in all: `docs/spec/specialists/cards.md` §1).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct SpecialistProgress {
+    /// Its level, [`MIN_SPECIALIST_LEVEL`] to [`MAX_SPECIALIST_LEVEL`].
+    pub level: u8,
+    /// Its experience towards the next level.
+    pub xp: u64,
+    /// The points spent, by [`PointKind`].
+    pub points: [u16; 4],
+    /// Its wings' design; 0 for none.
+    pub wings: u8,
+}
+
+impl SpecialistProgress {
+    /// A new card: level 1, nothing spent, no wings.
+    pub const NEW: Self = Self {
+        level: MIN_SPECIALIST_LEVEL,
+        xp: 0,
+        points: [0; 4],
+        wings: 0,
+    };
+
+    /// The points spent on `kind`.
+    #[must_use]
+    pub const fn spent(&self, kind: PointKind) -> u16 {
+        self.points[kind as usize]
+    }
+
+    /// The points spent on every kind together.
+    #[must_use]
+    pub fn spent_total(&self) -> u32 {
+        self.points.iter().map(|&points| u32::from(points)).sum()
+    }
+}
+
+impl Default for SpecialistProgress {
+    fn default() -> Self {
+        Self::NEW
+    }
+}
+
+/// The most skills a partner card learns.
+///
+/// Source: reference server, partner card skills (three slots).
+pub const PARTNER_SKILL_SLOTS: usize = 3;
+
+/// The highest agility of a partner card: a skill can be learned at it.
+///
+/// Source: reference server, partner skill learning (agility 100 needed).
+pub const MAX_AGILITY: u8 = 100;
+
+/// A skill a partner card learned, with its rank.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct PartnerSkill {
+    /// The skill.
+    pub skill: SkillVnum,
+    /// Its rank, 1 (F) to 7 (S).
+    pub rank: u8,
+}
+
+/// A partner's specialist card's progress (D106): its agility and the skills learned in each slot.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct PartnerProgress {
+    /// Its agility, 0 to [`MAX_AGILITY`].
+    pub agility: u8,
+    /// The skill learned in each slot.
+    pub skills: [Option<PartnerSkill>; PARTNER_SKILL_SLOTS],
+}
+
+impl PartnerProgress {
+    /// A new card: no agility, no skills.
+    pub const NEW: Self = Self {
+        agility: 0,
+        skills: [None; PARTNER_SKILL_SLOTS],
+    };
+}
+
+impl Default for PartnerProgress {
+    fn default() -> Self {
+        Self::NEW
+    }
 }

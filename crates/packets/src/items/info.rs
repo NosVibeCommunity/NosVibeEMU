@@ -543,7 +543,7 @@ pub struct SpecialistCardInfo<'a> {
     pub transport: u64,
     /// Points not spent.
     pub free_points: i32,
-    /// Points spent on attack, defence, element, HP and MP.
+    /// The level the points spent on attack, defence, element, HP and MP buy (each kind's cost table).
     pub spent: Numbers<4>,
     /// Its upgrade.
     pub upgrade: u8,
@@ -567,4 +567,40 @@ pub struct SpecialistCardInfo<'a> {
     pub wings_look: u32,
     /// Whether the wings' look may be reset.
     pub wings_resettable: bool,
+}
+
+/// `pslinfo`, server to client: a partner card's information window (`eqinfo` of a card a partner wears, or one in a
+/// pocket).
+///
+/// Source: reference server, the partner specialist information packet and its generator (the card, its element and
+/// rate, the level it needs, its speed and resistances, its three skills as `<skill>.<rank>` with `0.0` for an empty
+/// slot, then its stone upgrade and the eight stone bonuses a partner card never has).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "pslinfo")]
+pub struct PartnerCardInfo {
+    /// The card.
+    #[packet(as = u32)]
+    pub item: ItemVnum,
+    /// Its element's code.
+    pub element: u8,
+    /// Its element's rate.
+    pub element_rate: i32,
+    /// The level it needs.
+    pub level: u8,
+    /// The speed it gives.
+    pub speed: u8,
+    /// Fire resistance.
+    pub fire: i32,
+    /// Water resistance.
+    pub water: i32,
+    /// Light resistance.
+    pub light: i32,
+    /// Shadow resistance.
+    pub shadow: i32,
+    /// Its learned skills by slot.
+    pub skills: crate::companions::PartnerSkillMarks,
+    /// Its stone upgrade (`0`).
+    pub stone_upgrade: u8,
+    /// Its stone bonuses (`0`): attack, defence, critical defence, HP, fire, water, light, shadow.
+    pub stones: Numbers<8>,
 }

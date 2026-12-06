@@ -246,7 +246,7 @@ fn client(scratch: &Scratch) {
 
 /// The client, and a content folder the client can be imported into: the synthetic content without what names its
 /// items, skills, cards and monsters (the tattoo designs, the carved runes, whose powers name cards, the starting
-/// items, the placements, the map drops and the progression's revive item).
+/// items, the placements, the map drops, the progression's revive item and the specialist and companion tables).
 fn prepared(scratch: &Scratch) {
     client(scratch);
     scratch.copy(synthetic(), "content");
@@ -255,6 +255,8 @@ fn prepared(scratch: &Scratch) {
     std::fs::remove_dir_all(scratch.path("content/spawns")).unwrap();
     std::fs::remove_file(scratch.path("content/drops/maps.toml")).unwrap();
     std::fs::remove_file(scratch.path("content/progression.toml")).unwrap();
+    std::fs::remove_file(scratch.path("content/specialists.toml")).unwrap();
+    std::fs::remove_file(scratch.path("content/companions.toml")).unwrap();
     let world = std::fs::read_to_string(scratch.path("content/world.toml")).unwrap();
     let (start, rest) = world.split_once("[[start.items]]").unwrap();
     let safe = rest.find("[safe]").unwrap();
@@ -668,7 +670,7 @@ fn a_refused_import_replaces_nothing() {
     ];
     assert_eq!(run(&args), ExitCode::FAILURE);
     assert_eq!(std::fs::read(scratch.path("content/items/00.toml")).unwrap(), items);
-    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 28);
+    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 37);
     assert!(!scratch.path("content/.import-staging").exists());
 }
 

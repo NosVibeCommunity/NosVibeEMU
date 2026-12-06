@@ -14,6 +14,23 @@ pub const CANT_WEAR: &str = "You can't wear this item.";
 /// A `wear` of a destroyed specialist card (`ITEM_SHOUTMESSAGE_CANT_WEAR_SP_DESTROYED`), in the middle of the screen.
 pub const CARD_DESTROYED: &str = "You can't wear destroyed Specialist Card.";
 
+/// A fairy of another element than the card worn transformed (`ITEM_SHOUTMESSAGE_FAIRY_WRONG_ELEMENT`), in the middle
+/// of the screen.
+pub const FAIRY_ELEMENT: &str = "The fairy element is different than the SP element!";
+
+/// Taking the specialist card off while transformed (`SPECIALIST_CHATMESSAGE_SP_BLOCKED`), in the chat in yellow.
+pub const CARD_BLOCKED: &str = "You can't change Specialist Card now!";
+
+/// A partner's refused `wear` (`ITEM_MESSAGE_CANT_WEAR_PARTNER`), in the chat in yellow.
+pub const PARTNER_CANT_WEAR: &str = "Your partner can't wear this item.";
+
+/// A partner's card in its cooldown after turning back (`PARTNER_SHOUTMESSAGE_SP_IN_COOLDOWN`), in the middle of the
+/// screen.
+#[must_use]
+pub fn partner_card_cooldown(seconds: u64) -> String {
+    format!("Partner Specialist Card is in cooldown - {seconds} sec.")
+}
+
 /// A `wear` below the item's job level (`INFORMATION_MESSAGE_LOW_JOB`), in the chat in yellow.
 pub const LOW_JOB: &str = "Your job level is too low!";
 
@@ -46,6 +63,15 @@ pub fn say(ctx: &mut Ctx<'_>, player: PlayerKey, text: &'static str) {
 
 /// A message in the middle of the screen (`msg 0`).
 pub fn middle(ctx: &mut Ctx<'_>, player: PlayerKey, text: &'static str) {
+    let line = ScreenMessage {
+        kind: MessageKind::Middle,
+        message: ChatText::new(text),
+    };
+    ctx.send(player, &line);
+}
+
+/// A message of the moment in the middle of the screen (`msg 0`).
+pub fn middle_text(ctx: &mut Ctx<'_>, player: PlayerKey, text: &str) {
     let line = ScreenMessage {
         kind: MessageKind::Middle,
         message: ChatText::new(text),

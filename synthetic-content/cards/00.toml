@@ -141,3 +141,23 @@ group = 6
 duration = 36000
 saved = true
 effects = [{ bcard = "33.1", first = 50 }]
+
+# Council P6B: a ward (every bad card resisted up to card level 99, 5 s) and a water blessing (attack +1, only on a
+# holder of water, 5 s).
+
+[[card]]
+id = 26
+name = 1
+level = 1
+group = 26
+duration = 50
+effects = [{ bcard = "45.1", first = -99, second = 100 }]
+
+[[card]]
+id = 27
+name = 1
+level = 1
+group = 27
+duration = 50
+element = "water"
+effects = [{ bcard = "3.1", first = 1 }]

@@ -28,7 +28,7 @@ definition.
 | `upgrade: u8` | 0 to the definition's maximum, at most **+13 for equipment** (`MAX_EQUIPMENT_UPGRADE`) | game: +11 adds 220 % (the official item window, owner 2026-12-06; the Act 10 patch notes said 225 %), +12 and +13 245 % and 300 % (Act 10 patch notes); the reference server stops at +10, the official game wins (plan, Sources) |
 | `bonus: RarityBonus` | what its rarity added when it was made: minimum and maximum damage, hit rate, melee, ranged and magic defence, dodge (seven signed numbers; `NONE` is all 0) | ref: rarity points of weapons and armour |
 | `bound: Option<CharacterId>` | the character it is bound to | ref: bound character of an item |
-| `lines: Option<Box<Lines>>` | the values few items have, boxed so an item without them costs one pointer: shell (level, lines of grade, option and value), carved runes (level, lines of rune and tier), cellon lines (option, value), a fairy's element rate beyond its definition's | ref: shell, rune and cellon options of an item, fairy element rate |
+| `lines: Option<Box<Lines>>` | the values few items have, boxed so an item without them costs one pointer: shell (level, lines of grade, option and value), carved runes (level, lines of rune and tier), cellon lines (option, value), a fairy's element rate beyond its definition's, a specialist card's progress (level, experience, points spent on attack, defence, element and HP/MP, wings design) and a partner card's (agility, three skills with their rank) (task 6.2, [`../specialists/cards.md`](../specialists/cards.md)) | ref: shell, rune and cellon options of an item, fairy element rate, specialist card values; plan D106 |
 | `expires_at: Option<WallTime>` | when it expires, microseconds since the Unix epoch; stored and kept, never acted on (expiry is Phase 6, D78) | ref: item deletion date; ours for the type (below) |
 
 - **What checks the values.** The instance does not check its values against its definition: that needs the content,
@@ -96,7 +96,7 @@ Contract: migrations (D67). PostgreSQL is the store; the memory backend keeps th
 |---|---|---|---|
 | `id` | `bigint` primary key, default `nextval('item_ids')` | > 0 | plan D66 |
 | `character_id` | `bigint` → `characters` | the owner | plan D67 |
-| `place` | `smallint` | the pocket's code (0, 1, 2, 3, 6, 7), or 100 + the worn slot's code (100 to 117) | plan D67 |
+| `place` | `smallint` | the pocket's code (0, 1, 2, 3, 6, 7), or 100 + the worn slot's code (100 to 117), or (migration 0005) a partner's place 200 + its slot × 8 + the part (weapon 0, armour 1, gloves 2, boots 3, specialist card 4; slots 0 to 31): `ItemPlace::Partner` | plan D67; D118 |
 | `slot` | `smallint` | 0 to 47 in a pocket; 0 when worn | plan D67; ours for the 0 |
 | `vnum` | `bigint` | 0 to 2³² − 1 | ref |
 | `amount` | `integer` | 1 to 65,535 | ref |
@@ -113,7 +113,9 @@ Contract: migrations (D67). PostgreSQL is the store; the memory backend keeps th
   content dry run's count of saved instances per removed definition (*plan D67*).
 - **`lines`** (version 1, `persistence::ItemLines`): `bonus` (the seven rarity numbers), `shell` (`level`, `lines` of
   `grade` (`c` `b` `a` `s` `pvp`), `option` and `value`: each line its own grade, council P4B Y4), `runes` (`level`, `lines` of `rune` and `tier`),
-  `cellons`, `fairy_rate`. Null when there is nothing in them: an item without bonus and lines stores none. A row with
+  `cellons`, `fairy_rate`, and (version 2, task 6.2) `specialist` (`level`, `xp`, `points` ×4, `wings`) and `partner`
+  (`agility`, `skills`: three entries, each null or `skill` and `rank`). Version 1 still reads (no progress); a version
+  above 2 is refused. Null when there is nothing in them: an item without bonus and lines stores none. A row with
   a newer `lines_version` than the server knows is refused (`Corrupt`), never read without its new fields, as
   `characters.extra` is. *Ours.* Lines with nothing in them read back as no lines (open question 5).
 

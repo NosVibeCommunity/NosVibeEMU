@@ -283,6 +283,118 @@ impl CastStart {
     }
 }
 
+/// `ct_n`, server to the map: a player starts using a skill on a cell (a ground area: the cast animation).
+///
+/// Source: reference server, the cast on a position packet and its generator (the caster, `3 -1` in place of a
+/// target, the skill's stored cast animation and effect as they are, the skill).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "ct_n")]
+pub struct CastOnCell {
+    /// Who casts.
+    pub caster: EntityRef,
+    /// Always `3`.
+    pub unknown_2: u8,
+    /// Always `-1`.
+    pub unknown_3: i8,
+    /// The cast animation.
+    pub animation: i32,
+    /// The cast effect.
+    pub effect: i32,
+    /// The skill.
+    pub skill: u16,
+}
+
+impl CastOnCell {
+    /// A cast on a cell with the skill's stored animation and effect.
+    #[must_use]
+    pub const fn new(caster: EntityRef, skill: u16, animation: i32, effect: i32) -> Self {
+        Self {
+            caster,
+            unknown_2: 3,
+            unknown_3: -1,
+            animation,
+            effect,
+            skill,
+        }
+    }
+}
+
+/// `bs`, server to the map: a skill used on a cell lands there (the client draws its hit animation and effect on the
+/// cell; each entity hit gets its own `su`).
+///
+/// Source: reference server, the skill on a position packet and its generator (the caster, the cell, the skill, its
+/// cooldown in tenths, its hit animation and effect, `0 0 1`), sent once per cast: before the first target's `su`,
+/// or alone when the area holds no one.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "bs")]
+pub struct SkillOnCell {
+    /// Who used it.
+    pub caster: EntityRef,
+    /// The column.
+    pub x: u16,
+    /// The row.
+    pub y: u16,
+    /// The skill.
+    pub skill: i32,
+    /// Its cooldown in tenths of a second.
+    pub cooldown: u16,
+    /// The hit animation.
+    pub animation: i32,
+    /// The hit effect.
+    pub effect: i32,
+    /// Always `0`.
+    pub unknown_8: i32,
+    /// Always `0`.
+    pub unknown_9: i32,
+    /// Always `1`.
+    pub unknown_10: u8,
+}
+
+/// `guri 3`, server to the map: an entity is pushed or pulled to a cell (the client slides it there).
+///
+/// Source: reference server, the push packet and its generator (`guri 3 <type> <id> <x> <y> 3 <speed> 2 -1 0`; the
+/// speed is the moving effect's second value).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "guri")]
+pub struct Pushed {
+    /// Always `3`.
+    pub kind: u8,
+    /// Who moves.
+    pub entity: EntityRef,
+    /// The column it ends on.
+    pub x: u16,
+    /// The row.
+    pub y: u16,
+    /// Always `3`.
+    pub unknown_5: u8,
+    /// How fast it slides.
+    pub speed: i32,
+    /// Always `2`.
+    pub unknown_7: u8,
+    /// Always `-1`.
+    pub unknown_8: i8,
+    /// Always `0`.
+    pub unknown_9: u8,
+}
+
+impl Pushed {
+    /// `entity` slid to `(x, y)` at `speed`.
+    #[must_use]
+    pub const fn new(entity: EntityRef, x: u16, y: u16, speed: i32) -> Self {
+        Self {
+            kind: 3,
+            entity,
+            x,
+            y,
+            unknown_5: 3,
+            speed,
+            unknown_7: 2,
+            unknown_8: -1,
+            unknown_9: 0,
+        }
+    }
+}
+
 /// `su`, server to the map: a skill hit an entity.
 ///
 /// Source: reference server, the skill hit packet and its generator (caster, target, the skill (`-1` for a reflection),

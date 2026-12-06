@@ -97,7 +97,7 @@ slot, `-1` as empty in its writers). Tests: `tests/gamedata.rs`.
 | fairy | 0 `element`, 1 rate; `max_rate` from the reference server's table (by item and rate: server-side data) |
 | mini pet | 0 `level`; 2 ≥ 1000: 11 seconds → `duration` (kept: the count kind) |
 | other jewels | 0 `level`, 1 cellon level, 2 cellon slots → `cellons` |
-| specialist | 3 speed, 11 points, 12 morph (a partner's + 1), 13–16 `resistances`; a partner's (sub-type 4): 1–2 element and rate, 17 partner class, 18 `level`; a player's: 18 `job_level`, 19 `reputation_level` |
+| specialist | 3 speed, 11 points, 12 morph (a partner's + 1), 13–16 `resistances`; a partner's (sub-type 4): 1–2 element and rate, 17 partner class, 18 `level`; a player's: 18 `job_level`, 19 `reputation_level`; and the server data of format 4 (§17): a player's `element` (its highest resistance or a forced element), `xp_table`, `fairy_elements` |
 | shell | 1–2 levels, 3 kind (0 half, 1 full, 2 special, 3 pvp, 4 perfect), sub-type 1 an armour shell |
 | box | 0–1 `usage`, 2 `level`; a speed booster (sub-type 7): 2 hours → `duration` too |
 | food, potion, snack | 0 `heal.hp`, 2 `heal.mp` |
@@ -121,7 +121,7 @@ What the reference server derives or overrides by item number is not imported (�
 | `TIME` | 0 `duration` (tenths of a second: question 7 of format.md), 1 `side_effects_delay` |
 | `1ST`, `2ST` | 3 and 2 slots of (type, sub-type, chance, interval, first, second) → `effects`, `side_effects` |
 | `LAST` | 0 the card on expiry, 1 its chance → `on_expiry` |
-| (server data) | `saved` for cards 121, 122, 131, 146, 340, 393; `kept_on_death` for card 684 (`importer::gamedata::card::SAVED`, `KEPT_ON_DEATH`) |
+| (server data) | `saved` for cards 121, 122, 131, 146, 340, 393; `kept_on_death` for card 684 (`importer::gamedata::card::SAVED`, `KEPT_ON_DEATH`); `kept_on_specialist_change` for cards 4310–4316 (`KEPT_ON_SPECIALIST_CHANGE`, format 4, §17) |
 
 *Source:* reference server (its card codec and adapter; the two marks: the buffs its item handlers give with the
 flags "keep on logout" (one-hour item buffs: Ancelloan's blessing, guardian angel, fairy booster, soulstone blessing,
@@ -144,6 +144,7 @@ with "keep on logout", a card that is a freeze in the client: left out (`../comb
 | `FCOMBO` | 0 whether it uses combos, then five steps of (hit, animation, effect) → `combos` (trailing empty steps left out) |
 | `CELL` | 0–1 width and height (kept when set), cells 0–29 as (x, y, flag) → `cells` with `COST`'s cells 30–39 (trailing empty cells left out), 92 one more value (kept) |
 | `Z_DESC` | 0 the line count; the text lines after it → `description` (a count other than the keys' keeps the row) |
+| (server data) | `specialist_level` of a specialist class's player skills, by their order and the reference server's overrides (format 4, §17) |
 
 *Source:* reference server (its skill codec and adapter; the client reads `COST`'s and `CELL`'s cells as one table of
 40). The five `BASIC` rows are read as one row `basic` for `unknown`: each row padded to the widest of the five (at least
@@ -316,9 +317,9 @@ The client import was compared with the reference server's own converted content
 - **Not imported, the reference server's own overrides** (in its code, not its data: each is an open question, §14,
   question 2): items 4101–4105 get a forced equipment slot; amulets 4503 and 4504 forced effect values; the effects and
   values of special items set by item number; the effect values of upgrade scrolls by item number; fairies' class
-  forced to 15; specialists 901, 903, 906, 909 forced elements (a player specialist's element is otherwise its highest
-  resistance: derived, not stored); skills of a specialist given least levels by their order; skill 1316's extra
-  summons; posture skills normalised; monsters' drops read from 19 of the 20 slots; combos read for 4 of the 5 steps.
+  forced to 15; skill 1316's extra summons; posture skills normalised; monsters' drops read from 19 of the 20 slots;
+  combos read for 4 of the 5 steps. (The specialists' forced elements and the specialist skills' levels by order are
+  imported since format 4: §17.)
 
 ## 14. Open questions
 
@@ -417,3 +418,83 @@ the revive choices (its revival configuration), ground items (its map items) and
 pathfinding", which task 5.3 checks). Rates are 1 (the official game; the reference server runs its own). No importer
 command: values in code are not a data file to convert, and the tables are short. The synthetic content's file holds
 invented values of the same shape.
+
+## 17. `specialists.toml` and `companions.toml` (format 4)
+
+Server data the client does not hold (D125 of [`../../plan/phase-6.md`](../../plan/phase-6.md)), converted **once**
+from the reference server (D69's rule), then ours and edited by hand. Each file has two kinds of section:
+
+- **The tables in its code**, written **by hand once** (as `progression.toml`, §16), each value from the method the
+  table below names. No importer command: values in code are not a data file to convert.
+- **The lists in its data**, converted by `importer reference-data` (`tools/importer/src/tables.rs`) into the
+  destination's existing file: it replaces those sections and keeps the hand-written ones (a destination without the
+  file is not written, and the report says so). The content repository ran it once into a scratch copy and took the
+  two files from it (its `spawns/` and `drops/maps.toml` are ours and not converted again).
+
+| Section | From | Reference |
+|---|---|---|
+| `specialists.toml` `[transform]` | code | its delay manager (the 2 s bar), its transform handler (refused within 2 s of a skill; turning back within 3 s), its turn-back handler (10 s: owner question 3, the official game waits 30 s) |
+| `[points]` drain and `sp` timings, `no_drain_cards` | code | its character system's point drain (every 1 s while a skill was used within 15 s; `sp` every 5 s; buff 115, the rainbow energy, stops it: the only one) |
+| `[points]` `max_normal`, `max_additional` | data | `game_min_max_configuration.yaml` (`max_sp_base_points`, `max_sp_additional_points`) |
+| `[free_points]` | code | its specialist point algorithm (`(level − 20) × 3` above level 20, the upgrade's bonus +1 … +20; the level cap 100 to +15, then 105 … 120) |
+| `[costs]`, `[effects]` | code | its point-to-level tables per kind and its damage, defence, element and HP/MP getters, row by row (format.md question 20) |
+| `[bonuses]` | code | its specialist stats component (the bonuses at levels per kind) |
+| `[experience]` tables, `low_level`, `character_job_*` | code | its character algorithm's specialist experience (normal, fun, side job: `5,000 + level × 10,000`), its experience extension (×10 to card level 9, ×5 to 17; the character's job experience 0 below card level 20, half from it) |
+| `[experience]` `max_level` | data | `game_min_max_configuration.yaml` `max_sp_level` |
+| `[[wings]]` | data | `sp_wing_info.yaml` (design → buffs, every one permanent) |
+| `companions.toml` `[limits]` `max_level`, `max_loyalty` | data | `game_min_max_configuration.yaml` (`max_mate_level` 110, `max_mate_loyalty` 1,000) |
+| `[limits]` the rest | code | its level-up handler (+100 loyalty), its `ptctl` handler (20 cells) |
+| `[[stats]]` | code | its battle-entity algorithm's per-race tables (HP, MP, attack, hit rate, dodge, defence; the objects' race 8 fixed HP 7 and MP 4) |
+| `[experience]` | code | its character algorithm (the level table to 109, × 0.05 for pets, × 0.2 for partners), its experience extension (the owner's multipliers), its experience handler (the shares) |
+| `[revival]` savers, amounts, `delayed_delay_ms` | data | `game_revival_configuration.yaml` `mate_revival_configuration` |
+| `[revival]` the rest | code | its mate system (instant revival after 1.5 s with full HP and MP), its revive handler (half HP and MP), its death handler |
+| `[regeneration]` | code | its mate system (every 2 s, 1.5 s resting; out of combat 4 s after a hit, 2 s after a skill; +20 standing, +50 resting) |
+| `[partner_gear]` | code | its partner equip handler (the six weapons and six armours; heroic items need level 80) |
+| `[partner_cards]` bars, cooldown, learning, agility, scales, `ranked_buffs_from` | code | its delay manager (5 s), its partner turn-back handler (30 s), its skill-learning handler (level 30, agility 100), its kill bonus handler (+2 within 15 levels, +1 within 30), its rank scales (0.3 … 2.5), its buff handlers (cards from 2,000 ranked) |
+| `[partner_cards]` rank chances | data | `partner_specialist_skill_roll_configuration.yaml` |
+| `[[partner_card]]` | data | `sp_partner.yaml` (`buff_id`) and `partner_specialist_basic_configuration.yaml` (`attack`), by morph |
+| `[[pet_buffs]]` | data | `mates_buffs.yaml` |
+
+- **Every input is required** (the seven files of `systems/` above): a missing file, a key missing or out of range
+  fails the command, nothing written. A wings or pet buff card, a pet or a saver the destination lacks is left out and
+  listed; a wings design or a pet left without a card too; a partner card with neither a buff nor an attack effect is
+  not written.
+- **Not converted:** the partner cards' names (`sp_partner.yaml` `name`, the reference's own keys), the loyalty lost at
+  a companion's death (`loyalty_death_penalization_*`: disabled in the reference's code, D122), the +18 to +20 upgrade
+  buffs and the +20 blessing (Phase 7).
+
+**Run on the owner's data (2026-12-06, content `ecd6d5f`):** written: pools 10,000 and 1,000,000, card level 99,
+41 wings designs, mate level 110 and loyalty 1,000, the 7 rank chances, 22 partner cards (buffs and basic-attack
+effects), 40 pets with buffs, the savers 10016, 2089 (pets) and 10050, 2329 (partners), 5 × 1012 delayed. Left out
+(cards, pets the client lacks: the reference's own or newer cards): 62 wings cards, so 42 designs without a card
+(the angel, demon, fire and ice wings 1–4 among them: cards 4514–4521), 4 partner card buffs (4693, 4700, 4707,
+4714), 19 pet buff cards (their 19 pets then without a buff), 7 pets (10000–10006). Not converted: 37 partner card
+names, the loyalty lost at death (2 keys). `game-data` then wrote 227 specialist skills' card levels, 7 xp tables, 7
+kept-on-change cards and the renegade's fairy elements; `importer check` accepts the folder. Keyed by the item `morph`
+(below) no specialist skill is of no card (0 gaps; 30 when 6.1 keyed them by `specialist.morph`).
+
+**Which morph ties a skill to its card: the item `morph`** (`INDEX` 5; task 6.3, checked on the full content
+2026-12-06). A player card's item `morph` is its `specialist.morph` (`DATA` 12) + 1, and a card's skills have the item
+morph as `upgrade_type` and 31 + it as class: card 900 (item morph 1, `specialist.morph` 0) has skills 800–810 of
+`upgrade_type` 1, class 32; card 901 (item morph 2) has 811–821 of `upgrade_type` 2, class 33 (the reference server
+picks a card's skills by its item `Morph`). Keyed so, every one of the client's player specialist skills (class above
+31) is a card's: the 30 skills of `upgrade_type` 29, 35, 42, 49, 58 that 6.1's key by `specialist.morph` left without
+a card (the angler's, the chef's) are the angler 4562 and 8429's and the chef 4580, 4486, 8569, 8580, 8892's.
+
+### The new fields of `game-data` (format 4)
+
+`importer game-data` writes them with the client's rows (a re-import keeps them):
+
+- item `specialist.element` of a player card: its highest resistance (the first of fire, water, light, shadow on a
+  tie; neutral when none is above 0), or the reference server's forced element (901 fire, 903 water, 906 and 909
+  light: `gamedata::item::FORCED_ELEMENTS`); a partner card's is its row's.
+- item `specialist.xp_table`: `fun` for 900, 907, 4099, `side_job` for 4562, 4575, 8429, 8438 (the reference server's
+  card lists), else `normal`.
+- item `specialist.fairy_elements`: light and shadow for the renegade card 4489 (the reference server's one exception).
+- skill `specialist_level` (player skills of a class above 31): by the place among its class's skills in file order
+  when its number is at most the first's + 10 (places 0–5: 0, then 4, 8, 12, 16, 20), else its own `level`; then the
+  reference server's overrides (the angler's, the draconic fist's and the renegade's skills:
+  `gamedata::skill::SPECIALIST_LEVELS`). Every skill of the class counts for the places, whatever its kind.
+- card `kept_on_specialist_change`: cards 4310–4316 (the Act 10 owner-only equipment buffs, the reference's only
+  "not removed on specialist change" flag); every `saved` and `kept_on_death` card survives a change as well (the
+  reference keeps its "big" buffs), so the definition derives it from them.

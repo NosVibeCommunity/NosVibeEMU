@@ -1,7 +1,7 @@
 //! Reading a content folder (`docs/spec/content/format.md` §1).
 //!
 //! ```text
-//! <root>/content.toml      the format: `format = 3`
+//! <root>/content.toml      the format: `format = 4`
 //! <root>/world.toml        the world settings
 //! <root>/maps/*.toml       map documents, any number of [[map]] per file
 //! <root>/portals/*.toml    portal documents, any number of [[portal]] per file
@@ -15,6 +15,8 @@
 //! <root>/drops/maps.toml   the map drops
 //! <root>/drops/monsters/<nn>.toml   the drop lists of monsters of thousands nn
 //! <root>/progression.toml  the progression tables and constants
+//! <root>/specialists.toml  the specialist cards' rules and tables
+//! <root>/companions.toml   the companions' rules and tables
 //! ```
 //!
 //! Other entries of the root are not read; names starting with `.` are skipped; a grid no map uses is not read.
@@ -25,9 +27,10 @@ use crate::prepare::load_content;
 use crate::problem::Located;
 use crate::problem::{Location, Problem, Reason, Refused};
 use crate::source::{
-    CARDS_FOLDER, CLASSES_FILE, ChangeSet, DROPS_FOLDER, FORMAT_FILE, FORMULA_FILE, FileKind, GRIDS_FOLDER,
-    ITEMS_FOLDER, MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, Parsed,
-    SKILLS_FOLDER, SPAWNS_FOLDER, Source, SourceFile, TEMPLATES_FILE, TEXTS_FOLDER, UPGRADES_FOLDER, WORLD_FILE,
+    CARDS_FOLDER, CLASSES_FILE, COMPANIONS_FILE, ChangeSet, DROPS_FOLDER, FORMAT_FILE, FORMULA_FILE, FileKind,
+    GRIDS_FOLDER, ITEMS_FOLDER, MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE,
+    Parsed, SKILLS_FOLDER, SPAWNS_FOLDER, SPECIALISTS_FILE, Source, SourceFile, TEMPLATES_FILE, TEXTS_FOLDER,
+    UPGRADES_FOLDER, WORLD_FILE,
 };
 use crate::version::{Content, ContentVersion};
 use ids::MapId;
@@ -117,6 +120,8 @@ pub fn read_folder_with(
         FORMULA_FILE,
         TEMPLATES_FILE,
         PROGRESSION_FILE,
+        SPECIALISTS_FILE,
+        COMPANIONS_FILE,
     ] {
         match read(&root.join(file)) {
             Ok(bytes) => {

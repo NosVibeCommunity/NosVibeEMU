@@ -54,6 +54,9 @@ pub struct SimConfig {
     pub tick_ms: u32,
 }
 
+/// The day the simulator's shards start on: day 1 (any day above 0, "never refilled", refills a new character once).
+pub const FIRST_DAY: u32 = 1;
+
 impl Default for SimConfig {
     /// One channel on one shard, seed 1.
     fn default() -> Self {
@@ -309,12 +312,20 @@ impl Simulator {
         .with_first_item_blocks()
     }
 
-    /// Each shard's first block of item numbers, as the host sends it at the start.
+    /// Each shard's first block of item numbers and its day, as the host sends them at the start.
     fn with_first_item_blocks(mut self) -> Self {
         for index in 0..self.shards.len() {
             self.grant_item_ids(index, world::items::ITEM_ID_BLOCK);
+            self.push(index, Inbound::DayChanged { day: FIRST_DAY });
         }
         self
+    }
+
+    /// A new day begins on every shard (`Inbound::DayChanged`): what the host sends at `[world] day_starts_at`.
+    pub fn change_day(&mut self, day: u32) {
+        for index in 0..self.shards.len() {
+            self.push(index, Inbound::DayChanged { day });
+        }
     }
 
     /// The next item number the simulator would hand out (fixtures number their items from it).

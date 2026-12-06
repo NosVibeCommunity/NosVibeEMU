@@ -27,6 +27,8 @@ settles open questions 1 and 2 of [`../content/format.md`](../content/format.md)
 | `shards` | one per channel, at most 2 | shard threads; 1 to the number of channels (a shard owns whole channels) | plan D18 |
 | `seed` | a new one per start (from the clock, logged at `info`) | the seed of every shard's generator | plan, "Determinism" |
 | `clock` | `real` | `real`: game time follows the machine's monotonic clock from the start; `manual`: it stands still until told to move (development, agents). `manual` is refused when the configuration is read unless `server.mode` is `development`, and the clock commands (`time.freeze`, `time.advance`) exist in development only ([`../toolkit/commands.md`](../toolkit/commands.md) §4) | plan 2.5; owner, 2026-12-04: the manual clock is refused in production |
+| `day_starts_at` | `00:01` | when a game day begins (`HH:MM`, the zone below): each shard gets `DayChanged` then, and the specialist points refill once per day ([`../specialists/points.md`](../specialists/points.md) §3) | reference server (its refill at 00:01); plan D109 |
+| `utc_offset_minutes` | 0 | the server's time zone, minutes east of UTC, −720 to 840; fixed (summer time is not followed: points question 2) | ours (the standard library has no time zones) |
 
 `[content]` (all optional; unknown keys are refused): the content's live reload,
 [`../content/reload.md`](../content/reload.md) §8. The folder stays `world.content`.
@@ -93,11 +95,20 @@ changed it through `Player::progress_mut`), or a saved buff runs (its time left 
 wherever the player stands, a base map or not; a failed save marks the progress changed again. A saved buff is kept in the world with the time it ends and saved with the time it
 has left at the snapshot; an entry starts it again from that time. *Ours; plan phase 5, D97.*
 
+**Companions in saves** (task 6.4, [`../companions/entities.md`](../companions/entities.md) §2). The records are
+progress: a change through `Player::companions_mut` marks the progress changed, and every snapshot sent carries them
+all (`CharacterSnapshot::mates`), written in the versioned save like the items (every row replaced; a stale save
+writes none). The mates' cells are not saved. *Plan D117.*
+
 **Levels, experience and gold** (task 5.8). The levels (`SaveSnapshot::levels`), the experience towards each next
 level and the gold (`Earned` on the player's progress) are written to their columns (`level`, `job_level`,
 `hero_level`, `level_xp`, `job_level_xp`, `hero_xp`, `gold`). The rewards system and the pickup change them through
 `Player::progress_mut` (a level change goes with an experience change), so they are saved like the rest of the
 progress. *Plan D97 ("experience and gold columns written").*
+
+**Class and hair style in saves** (`player.class`). Every snapshot carries the player's class and hair style
+(`SaveSnapshot::class`, `hair_style`), written with the core columns; a takeover enters with the handed-over
+snapshot's. The class change also changes the progress (the skills it resets), so it is saved as progress is. *Ours.*
 
 **Items in saves** (task 4.4, [`../items/instances.md`](../items/instances.md) §6). *Ours.*
 

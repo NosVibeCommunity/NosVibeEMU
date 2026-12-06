@@ -5,6 +5,7 @@
 
 mod events;
 mod gear;
+pub use gear::MateGear;
 mod ids;
 mod instance;
 mod inventory;
@@ -12,8 +13,9 @@ mod inventory;
 pub use events::{ItemEvent, ItemEventKind, PendingEvent};
 pub use ids::{ITEM_ID_BLOCK, IdRun, ItemBlock, ItemIds, NoItemId};
 pub use instance::{
-    CellonLine, ItemInstance, Lines, MAX_EQUIPMENT_UPGRADE, RarityBonus, RuneLine, RuneLines, ShellLine, ShellLines,
-    WallTime,
+    CellonLine, ItemInstance, Lines, MAX_AGILITY, MAX_EQUIPMENT_UPGRADE, MAX_SPECIALIST_LEVEL, MIN_SPECIALIST_LEVEL,
+    PARTNER_SKILL_SLOTS, PartnerProgress, PartnerSkill, PointKind, RarityBonus, RuneLine, RuneLines, ShellLine,
+    ShellLines, SpecialistProgress, WallTime,
 };
 pub use inventory::{
     Added, Inventory, ItemPlace, ItemsSnapshot, Merged, MoveError, Moved, POCKET_SLOTS, PlaceError, TATTOO_SLOTS,

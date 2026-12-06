@@ -233,3 +233,30 @@ impl<'a> Fields<'a> for CommandLine<'a> {
         Ok(Self { name, arguments })
     }
 }
+
+/// `guri <kind> [<argument> [<user> [<data> [<value>…]]]]`, client to server: one of the client's "guri" actions,
+/// told apart by `kind`. An emote is kind [`Guri::EMOTE`]: `guri 10 1 <user> <emote>`, `user` the player itself or one
+/// of its mates, `emote` the emote's number.
+///
+/// Source: reference server, the client's guri packet (type, argument, user, data, then the rest of the line) and
+/// its emote handler (type 10); the owner's play test 6 (2026-12-06: `guri 10 1 3 984`).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "guri")]
+pub struct Guri<'a> {
+    /// Which action.
+    pub kind: u16,
+    /// Its argument (an emote's: `1`).
+    pub argument: Option<i32>,
+    /// Who does it: a character or a mate, by its client ID.
+    pub user: Option<u64>,
+    /// Its data (an emote's number).
+    pub data: Option<i64>,
+    /// The rest of the line, kept as text.
+    #[packet(rest)]
+    pub value: Option<Rest<'a>>,
+}
+
+impl Guri<'_> {
+    /// An emote.
+    pub const EMOTE: u16 = 10;
+}

@@ -21,7 +21,8 @@ struct Victim {
     cell: CellPos,
 }
 
-/// On `Died` of a monster with a player as its killer: experience (killer, then owner), gold, then items, in the
+/// On `Died` of a monster with a player or a player's companion as its killer (the companion's owner then: D120):
+/// experience (killer, then owner, each with its companions' part), a partner's agility, gold, then items, in the
 /// reference server's order. A monster killed by nobody, or whose definition the version no longer has, gives
 /// nothing.
 ///
@@ -29,11 +30,20 @@ struct Victim {
 pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::Died {
         entity: Entity::Monster(monster),
-        killer: Some(Entity::Player(killer)),
+        killer: Some(killer),
         first_damager,
     } = *event
     else {
         return;
+    };
+    // A companion's kill is its owner's (D120).
+    let killer = match killer {
+        Entity::Player(player) => player,
+        Entity::Mate(mate) => match ctx.mate(mate) {
+            Some(m) => m.owner(),
+            None => return,
+        },
+        _ => return,
     };
     let view = ctx.view::<Reads>();
     let Some(m) = ctx.monster(monster) else {
@@ -57,6 +67,7 @@ pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
     };
     let owner = owner(ctx, instance, killer, first_damager);
     reward_experience(ctx, &victim, killer, owner);
+    crate::companions::agility(ctx, killer, victim.level);
     drop_gold(ctx, &victim, owner);
     drop_items(ctx, &victim, killer, owner);
 }
@@ -74,10 +85,10 @@ pub fn owner(ctx: &Ctx<'_>, instance: MapInstanceId, killer: PlayerKey, first_da
 }
 
 /// The killer's experience (divided when it is not the owner, with a chat line), then the owner's (divided) when the
-/// owner is someone else. A dead killer gets none.
+/// owner is someone else, each followed by its companions' shares (never divided). A dead killer gets none.
 ///
 /// Source: reference server, the experience generation (the killer's, then "give experience to the monster's owner",
-/// both decreased when they differ).
+/// both decreased when they differ; the mates' experience is sent before the decrease).
 fn reward_experience(ctx: &mut Ctx<'_>, victim: &Victim, killer: PlayerKey, owner: PlayerKey) {
     let progression = ctx.view::<Reads>().progression();
     let shared = killer != owner;
@@ -85,6 +96,7 @@ fn reward_experience(ctx: &mut Ctx<'_>, victim: &Victim, killer: PlayerKey, owne
     if alive {
         let gained = of(ctx, progression, killer, victim, shared);
         experience::give(ctx, killer, gained);
+        crate::companions::give(ctx, progression, killer, victim.level, victim.xp);
         if shared {
             experience::tell_not_first(ctx, killer);
         }
@@ -92,17 +104,21 @@ fn reward_experience(ctx: &mut Ctx<'_>, victim: &Victim, killer: PlayerKey, owne
     if shared {
         let gained = of(ctx, progression, owner, victim, true);
         experience::give(ctx, owner, gained);
+        crate::companions::give(ctx, progression, owner, victim.level, victim.xp);
     }
 }
 
 fn of(ctx: &Ctx<'_>, progression: &Progression, player: PlayerKey, victim: &Victim, shared: bool) -> Experience {
+    let view = ctx.view::<Reads>();
     ctx.player(player).map_or_else(Experience::default, |p| {
         experience::kill_experience(
             progression,
+            view.specialists(),
             p.levels.level,
             p.levels.hero,
+            experience::card_level(view, p),
             victim.level,
-            victim.xp,
+            crate::companions::team_xp(view.companions(), p, victim.xp),
             victim.job_xp,
             shared,
         )

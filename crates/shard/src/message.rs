@@ -170,6 +170,14 @@ pub enum Inbound {
         /// The items.
         vnums: Box<[ItemVnum]>,
     },
+    /// A new day began at the configured time (`[world] day_starts_at`, in the zone of `[world] utc_offset_minutes`), or
+    /// the shard started: the day's number (days since 1970-01-01 in that zone, counted from that time). The specialist points
+    /// refill once per day on it (D109, `docs/spec/specialists/points.md` §3). Game code has no wall clock (`AGENTS.md`
+    /// §1.6): this message is its only source of the day, and a recording keeps it.
+    DayChanged {
+        /// The day.
+        day: u32,
+    },
     /// The reload of this generation was refused or abandoned before its commit: its block is lifted, unless a later
     /// reload's block holds now (PR #12 Q1).
     ItemLift {
@@ -197,6 +205,10 @@ pub struct SaveSnapshot {
     pub items: ItemsSnapshot,
     /// The learned skills, the quick bar, the saved buffs with the time each has left.
     pub progress: ProgressRecord,
+    /// Its class (a game master may change it: `player.class`).
+    pub class: Class,
+    /// Its hair style (a change to adventurer resets it).
+    pub hair_style: HairStyle,
 }
 
 /// A fault contained by the shard: a handler (or the engine) panicked (`docs/spec/world/runtime.md`, "Faults").

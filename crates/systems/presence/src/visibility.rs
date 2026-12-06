@@ -199,6 +199,7 @@ fn visible(player: Option<&Player>) -> Option<(&Player, Location)> {
 pub fn player_in<'p>(view: View<'_, Reads>, player: &'p Player, at: Location, no_entry_effect: bool) -> PlayerIn<'p> {
     let items = player.items();
     let fairy = fairy(view, items);
+    let form = crate::look::form(player);
     PlayerIn {
         kind: PlayerTag,
         name: &player.name,
@@ -222,7 +223,7 @@ pub fn player_in<'p>(view: View<'_, Reads>, player: &'p Player, at: Location, no
         fairy_boosted: false,
         fairy_morph: u32::from(fairy.morph),
         no_entry_effect,
-        morph: 0,
+        morph: u32::from(form.morph),
         main_weapon: marks(items, EquipSlot::MainWeapon),
         armor: marks(items, EquipSlot::Armor),
         family: Default::default(),
@@ -231,9 +232,9 @@ pub fn player_in<'p>(view: View<'_, Reads>, player: &'p Player, at: Location, no
         // The reference server's `in` carries the non-game-master invisibility only (a skill's); a game master's is
         // never sent.
         invisible: false,
-        morph_upgrade: 0,
+        morph_upgrade: form.upgrade,
         faction: 0,
-        morph_upgrade_2: 0,
+        morph_upgrade_2: form.wings,
         level: player.levels.level,
         family_level: 0,
         unknown_33: "0|0|0",

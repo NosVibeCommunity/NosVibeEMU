@@ -2,6 +2,7 @@
 
 use super::Database;
 use super::items;
+use super::mates;
 use super::rows::{self, Violation, database, db_id, ts_param};
 use crate::character::{
     CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterSnapshot, CharacterStats, NewCharacter,
@@ -106,6 +107,7 @@ fn character_from_row(row: &PgRow) -> Result<Character, RepoError> {
             extra,
         },
         items: Vec::new(),
+        mates: Vec::new(),
         save_version: rows::value::<i64, u64>(row, "save_version", "characters.save_version")?,
     })
 }
@@ -185,6 +187,13 @@ impl CharacterRepository for Database {
                 return Ok(None);
             };
             with_items(&mut tx, core::slice::from_mut(&mut character), false).await?;
+            if let Some(id) = db_id(character.id.get()) {
+                character.mates = mates::mates_of(&mut tx, &[id])
+                    .await?
+                    .into_iter()
+                    .map(|(_, mate)| mate)
+                    .collect();
+            }
             tx.commit().await.map_err(database("reading a character slot"))?;
             Ok(Some(character))
         })
@@ -280,7 +289,8 @@ impl CharacterRepository for Database {
                 "FROM characters WHERE id = $1 FOR UPDATE), ",
                 "saved AS (UPDATE characters SET level = $2, level_xp = $3, job_level = $4, job_level_xp = $5, ",
                 "hero_level = $6, hero_xp = $7, hp = $8, mp = $9, gold = $10, reputation = $11, map_id = $12, ",
-                "map_x = $13, map_y = $14, extra = $15::jsonb, extra_version = $16, save_version = $17 ",
+                "map_x = $13, map_y = $14, extra = $15::jsonb, extra_version = $16, save_version = $17, ",
+                "class = COALESCE($18, characters.class), hair_style = COALESCE($19, characters.hair_style) ",
                 "FROM target WHERE characters.id = target.id AND target.live AND target.newer ",
                 "RETURNING characters.id) ",
                 "SELECT EXISTS (SELECT 1 FROM saved) AS saved, ",
@@ -318,6 +328,8 @@ impl CharacterRepository for Database {
                 .bind(extra)
                 .bind(CharacterExtra::VERSION)
                 .bind(version)
+                .bind(snapshot.looks.map(|looks| i16::from(looks.class.code())))
+                .bind(snapshot.looks.map(|looks| i16::from(looks.hair_style.code())))
                 .fetch_one(&mut *tx)
                 .await
                 .map_err(database("saving a character"))?;
@@ -330,6 +342,9 @@ impl CharacterRepository for Database {
             }
             if let Some(items) = &snapshot.items {
                 items::replace(&mut tx, id, items).await?;
+            }
+            if let Some(mates) = &snapshot.mates {
+                mates::replace(&mut tx, id, mates).await?;
             }
             items::log(&mut tx, id, &snapshot.events).await?;
             tx.commit().await.map_err(|e| match rows::violation(&e) {

@@ -389,6 +389,7 @@ mod tests {
                 next_pin: game_api::PinKey::new(1),
                 item_ids: world::items::ItemIds::new(),
                 item_block: world::items::ItemBlock::default(),
+                day: 0,
             },
             events: Vec::new(),
             truncated: false,

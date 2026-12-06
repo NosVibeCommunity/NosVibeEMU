@@ -37,6 +37,8 @@ fn one(ctx: &mut Ctx<'_>, holder: Entity, caster: Option<Entity>, order: Order, 
                 card,
                 caster: Some(holder),
                 level,
+                while_transformed: false,
+                while_companion: false,
             });
             true
         }
@@ -77,6 +79,26 @@ fn one(ctx: &mut Ctx<'_>, holder: Entity, caster: Option<Entity>, order: Order, 
             }
             true
         }
+        Order::TurnBack { to } => match whom(to) {
+            Some(Entity::Player(player)) => {
+                ctx.emit(Event::TurnBackRequested { player });
+                true
+            }
+            _ => false,
+        },
+        // D115: a buff's tick fills or spends its transformed holder's bar, never below 0.
+        Order::Bar { amount, .. } => {
+            let Entity::Player(player) = holder else {
+                return false;
+            };
+            let Some(t) = ctx.player_mut(player).and_then(|p| p.specialist.as_deref_mut()) else {
+                return false;
+            };
+            t.bar = t.bar.saturating_add(amount).max(0);
+            true
+        }
+        // A buff's tick moves no one (a pull or push is a skill's, carried by combat).
+        Order::Move { .. } => false,
     }
 }
 
@@ -104,6 +126,19 @@ pub fn pools(ctx: &mut Ctx<'_>, entity: Entity) -> Pools {
                     mp_max: sheet.max_mp,
                 })
         }
+        // A mate's maxima come with its sheet (task 6.5); its points are its record's.
+        Entity::Mate(key) => ctx
+            .world()
+            .mate_record(key)
+            .map_or_else(Pools::default, |(mate, record)| {
+                let vitals = mate.sheet.as_ref().map(|sheet| sheet.vitals());
+                Pools {
+                    hp: record.hp,
+                    hp_max: vitals.map_or(0, |v| u32::try_from(v.hp_max).unwrap_or(0)),
+                    mp: record.mp,
+                    mp_max: vitals.map_or(0, |v| u32::try_from(v.mp_max).unwrap_or(0)),
+                }
+            }),
         Entity::Npc(_) | Entity::Ground(_) => Pools::default(),
     }
 }

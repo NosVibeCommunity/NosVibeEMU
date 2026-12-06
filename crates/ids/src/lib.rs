@@ -32,7 +32,7 @@ pub use channel::ChannelId;
 pub use character::CharacterId;
 pub use character_slot::CharacterSlot;
 pub use class::Class;
-pub use inventory::{EquipSlot, ItemKind, Pocket, Rarity};
+pub use inventory::{EquipSlot, ItemKind, PartnerPart, Pocket, Rarity};
 pub use item::{ItemInstanceId, ItemVnum};
 pub use map::MapId;
 pub use monster::MonsterVnum;

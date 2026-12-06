@@ -122,3 +122,89 @@ const fn between(from: u16, to: u16, elapsed: u64, duration: u64) -> u16 {
     // A weighted mean of two `u16`s, so at most `u16::MAX`, rounded up at most to the larger of the two.
     (whole + up as u128) as u16
 }
+
+/// Where a pull moves `target`: to the cell `cells` cells from `caster` on the way to it (each coordinate
+/// `caster − cells × (caster − target) / distance`, the octile distance, the division truncated), when every cell of
+/// the line from the target to it is walkable. `None` when the target stands within `cells` already, or the line is
+/// blocked.
+///
+/// Source: reference server, the "draws enemies" effect (40.2: a target within the cells stays; the line walked with
+/// Bresenham's steps from the target, any blocked cell cancelling the pull).
+#[must_use]
+pub fn pulled_to(caster: CellPos, target: CellPos, cells: u32, walkable: impl Fn(CellPos) -> bool) -> Option<CellPos> {
+    let distance = octile_distance(caster, target);
+    if distance <= cells {
+        return None;
+    }
+    let end = towards(caster, target, i64::from(cells), distance);
+    let mut clear = true;
+    let last = line(target, end, |cell| {
+        clear = cell.is_some_and(&walkable);
+        clear
+    });
+    clear.then_some(last).flatten()
+}
+
+/// Where a push moves `target`: away from `caster`, `cells` cells further on the line through both (each coordinate
+/// `caster − (distance + cells) × (caster − target) / distance`), stopping at the last walkable cell. `None` when the
+/// two share a cell (the reference turns to the caster's facing then: not modelled) or the target cannot move.
+///
+/// Source: reference server, the push away from the sender (40.1: the line walked with Bresenham's steps from the
+/// target, a blocked cell stopping it on the one before).
+#[must_use]
+pub fn pushed_to(caster: CellPos, target: CellPos, cells: u32, walkable: impl Fn(CellPos) -> bool) -> Option<CellPos> {
+    let distance = octile_distance(caster, target);
+    if distance == 0 {
+        return None;
+    }
+    let end = towards(caster, target, i64::from(distance) + i64::from(cells), distance);
+    let mut reached = None;
+    line(target, end, |cell| match cell.filter(|&cell| walkable(cell)) {
+        Some(cell) => {
+            reached = Some(cell);
+            true
+        }
+        None => false,
+    });
+    reached.filter(|&cell| cell != target)
+}
+
+/// The point `caster − k × (caster − target) / distance` on each axis, the division truncated toward 0, as signed
+/// numbers (it may leave the grid): `k = cells` is a pull's end, `k = distance + cells` a push's.
+fn towards(caster: CellPos, target: CellPos, k: i64, distance: u32) -> (i64, i64) {
+    let distance = i64::from(distance.max(1));
+    let along = |from: u16, to: u16| i64::from(from) - k * (i64::from(from) - i64::from(to)) / distance;
+    (along(caster.x, target.x), along(caster.y, target.y))
+}
+
+/// Walks Bresenham's line from `start` to `end`, calling `step` on each cell (`None` for a point off the grid) until
+/// it returns `false` or the end is reached; the last cell `step` accepted.
+fn line(start: CellPos, end: (i64, i64), mut step: impl FnMut(Option<CellPos>) -> bool) -> Option<CellPos> {
+    let (mut x, mut y) = (i64::from(start.x), i64::from(start.y));
+    let (dx, sx) = ((end.0 - x).abs(), if x < end.0 { 1 } else { -1 });
+    let (dy, sy) = (-(end.1 - y).abs(), if y < end.1 { 1 } else { -1 });
+    let mut err = dx + dy;
+    let mut last = None;
+    loop {
+        let cell = match (u16::try_from(x), u16::try_from(y)) {
+            (Ok(x), Ok(y)) => Some(CellPos::new(x, y)),
+            _ => None,
+        };
+        if !step(cell) {
+            return last;
+        }
+        last = cell;
+        if (x, y) == end {
+            return last;
+        }
+        let e2 = 2 * err;
+        if e2 >= dy {
+            err += dy;
+            x += sx;
+        }
+        if e2 <= dx {
+            err += dx;
+            y += sy;
+        }
+    }
+}

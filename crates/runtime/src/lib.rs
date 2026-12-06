@@ -29,8 +29,8 @@ pub use commands::{
     CLOCK_BUSY, CLOCK_RUNS, HostReads, MAX_ADVANCE_MS, UNSETTLED, WORLD_COMMANDS, register_world_commands,
 };
 pub use config::{
-    ClockMode, ContentConfig, ContentWaits, DEFAULT_INBOX_LIMIT, DEFAULT_RECORDINGS, RuntimeConfig, SavePolicy,
-    default_shards,
+    ClockMode, ContentConfig, ContentWaits, DEFAULT_INBOX_LIMIT, DEFAULT_RECORDINGS, DayConfig, RuntimeConfig,
+    SavePolicy, default_shards,
 };
 pub use content::{DEFAULT_LOG, DEFAULT_WATCH_MS};
 

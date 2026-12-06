@@ -164,7 +164,7 @@ fn show_entity(ctx: &mut Ctx<'_>, entity: Entity, show: Show, fixed: bool) {
             let packet = npc_in(ctx, &npc, no_effect);
             ctx.broadcast(Audience::Instance(key.instance()), &packet);
         }
-        Entity::Player(_) | Entity::Ground(_) => {}
+        Entity::Player(_) | Entity::Ground(_) | Entity::Mate(_) => {}
     }
 }
 

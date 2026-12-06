@@ -2,7 +2,7 @@
 //! cast like a player's (`ct`, its cast time, then its targets by its kinds), and the monsters' MP regeneration.
 
 use crate::Reads;
-use crate::cast::{self, NO_DAMAGE, Shown, TENTH_MS};
+use crate::cast::{self, NO_DAMAGE, Shown, Spot, TENTH_MS};
 use crate::hit::{self, Weapon};
 use crate::procs;
 use content::{SkillAffects, SkillDef, SkillHit, SkillTarget};
@@ -39,8 +39,8 @@ const MAX_TARGETS: usize = cast::MAX_TARGETS;
 /// On `MonsterAttacks`: the monster attacks its target with the skill its AI chose, or with its basic attack when the
 /// skill is cooling down, costs more MP than it has, or is not in the version (`docs/spec/monsters/ai.md` question
 /// 4, settled). A skill used costs its MP and starts the monster's skill cooldown, and is cast like a player's
-/// ([`begin`]). The target must be a living player on the monster's instance, not an invisible game master; the AI
-/// checked the reach. A monster casting a skill does not attack meanwhile.
+/// ([`begin`]). The target must be a living player or companion on the monster's instance, not an invisible game
+/// master's; the AI checked the reach. A monster casting a skill does not attack meanwhile.
 ///
 /// Source: reference server, monster fight (a drawn skill that cannot be used now is replaced by the basic attack in
 /// the same think; the basic attack: number 0, hit animation 11, the monster's attack effect, its attack kind and
@@ -49,7 +49,7 @@ pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::MonsterAttacks { monster, target, skill } = *event else {
         return;
     };
-    let Entity::Player(_) = target else {
+    let (Entity::Player(_) | Entity::Mate(_)) = target else {
         return;
     };
     let Some(m) = ctx.monster(monster).copied() else {
@@ -62,10 +62,10 @@ pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
         return;
     }
     match choose(ctx, monster, skill) {
-        (Weapon::Skill(skill), _) => begin(ctx, monster, skill, target),
+        (Weapon::Skill(skill) | Weapon::Ranked(skill, _), _) => begin(ctx, monster, skill, target),
         (weapon @ Weapon::Basic, shown) => {
             if in_basic_reach(ctx, monster, target) {
-                cast::deliver(ctx, Entity::Monster(monster), target, weapon, shown, false);
+                cast::deliver(ctx, Entity::Monster(monster), target, weapon, shown, Spot::Main);
             }
         }
     }
@@ -91,13 +91,21 @@ fn in_basic_reach(ctx: &Ctx<'_>, monster: MonsterKey, target: Entity) -> bool {
     }
 }
 
-/// Whether `target` is a player the monster may hit: living, on its instance, not an invisible game master.
+/// Whether `target` is a player or a companion the monster may hit: living, on its instance, not an invisible game
+/// master (nor the companion of one).
 fn seen(ctx: &Ctx<'_>, monster: MonsterKey, target: Entity) -> bool {
-    let Entity::Player(player) = target else {
-        return false;
-    };
-    ctx.player(player)
-        .is_some_and(|p| !p.fight.is_dead() && !p.flags.invisible && p.instance() == Some(monster.instance()))
+    match target {
+        Entity::Player(player) => ctx
+            .player(player)
+            .is_some_and(|p| !p.fight.is_dead() && !p.flags.invisible && p.instance() == Some(monster.instance())),
+        Entity::Mate(mate) => {
+            mate.instance() == monster.instance()
+                && ctx.world().mate_record(mate).is_some_and(|(m, record)| {
+                    record.is_alive() && ctx.player(m.owner()).is_some_and(|p| !p.flags.invisible)
+                })
+        }
+        _ => false,
+    }
 }
 
 /// The weapon of the attack and what `su` shows of it: the skill when it can be used now (paid, its cooldown
@@ -131,6 +139,7 @@ fn shown(def: &SkillDef) -> Shown {
         cooldown: def.cooldown,
         animation: def.hit_animation,
         effect: def.hit_effect,
+        dash: None,
     }
 }
 
@@ -147,6 +156,7 @@ fn basic(ctx: &Ctx<'_>, monster: MonsterKey) -> (Weapon, Shown) {
             cooldown: 0,
             animation: BASIC_ANIMATION,
             effect,
+            dash: None,
         },
     )
 }
@@ -218,12 +228,18 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
     let shown = shown(def);
     let weapon = Weapon::Skill(cast.skill);
     let mut hits = 0;
+    // An area around the monster shows on it first (`su` on itself, no damage, mode -2), as a player's does
+    // (`cast.rs`).
+    let around_me = def.target == SkillTarget::User && def.hit == SkillHit::EnemiesInArea;
     match def.affects {
         SkillAffects::Enemies => {
+            if around_me {
+                cast::show(ctx, me, me, shown, cast::NO_DAMAGE_FAIL);
+            }
             let first = (!cast.on_self).then_some(aimed);
             let go_on = match (def.hit, first) {
                 (SkillHit::TargetOnly | SkillHit::SpecialArea, Some(first)) => {
-                    match cast::deliver(ctx, me, first, weapon, shown, false) {
+                    match cast::deliver(ctx, me, first, weapon, shown, Spot::Main) {
                         Some(landing) => {
                             hits += 1;
                             def.hit == SkillHit::SpecialArea && landing != Landing::Miss
@@ -231,9 +247,10 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
                         None => false,
                     }
                 }
-                // Aimed at a player: the area is around it and takes it in, as a player's area skill does (`cast.rs`).
+                // Aimed at a player: the area is around it and takes it in, the player hit first as a single target,
+                // as a player's area skill does (`cast.rs`).
                 (SkillHit::EnemiesInArea, Some(first)) => {
-                    if cast::deliver(ctx, me, first, weapon, shown, true).is_some() {
+                    if cast::deliver(ctx, me, first, weapon, shown, Spot::Main).is_some() {
                         hits += 1;
                     }
                     true
@@ -246,7 +263,7 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
                     .into_iter()
                     .flatten()
                 {
-                    if cast::deliver(ctx, me, player, weapon, shown, true).is_some() {
+                    if cast::deliver(ctx, me, player, weapon, shown, Spot::Around).is_some() {
                         hits += 1;
                     }
                 }
@@ -254,9 +271,14 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
         }
         SkillAffects::DebuffForEnemies => {
             let first = (!cast.on_self).then_some(aimed);
+            // On itself: `su` of the monster on itself first (no damage, mode -2), as a player's debuff (`cast.rs`).
+            if first.is_none() {
+                cast::show(ctx, me, me, shown, cast::NO_DAMAGE_FAIL);
+                hits += 1;
+            }
             if let Some(first) = first {
                 cast::show(ctx, me, first, shown, NO_DAMAGE);
-                procs::on_target(ctx, me, def, first);
+                procs::on_target(ctx, me, def, first, None);
                 hits += 1;
             }
             if def.hit == SkillHit::EnemiesInArea && def.area > 0 {
@@ -265,26 +287,26 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
                     .flatten()
                 {
                     cast::show(ctx, me, player, shown, AREA_HIT);
-                    procs::on_target(ctx, me, def, player);
+                    procs::on_target(ctx, me, def, player, None);
                     hits += 1;
                 }
             }
         }
         SkillAffects::BuffForAllies | SkillAffects::None => {}
     }
-    if hits == 0 && cast.on_self {
+    if hits == 0 && cast.on_self && !(around_me && def.affects == SkillAffects::Enemies) {
         cast::show(ctx, me, me, shown, NO_DAMAGE);
     }
-    procs::on_cast(ctx, me, def, def.affects == SkillAffects::BuffForAllies);
+    procs::on_cast(ctx, me, def, def.affects == SkillAffects::BuffForAllies, None);
 }
 
 /// The `su` hit mode of an entity reached in an area without damage.
 ///
 /// Source: reference server, `su` hit modes (`5`, attacked in an area).
-const AREA_HIT: i8 = 5;
+pub(crate) const AREA_HIT: i8 = 5;
 
-/// The living, visible players within `area` cells of `centre`'s cell on the monster's instance, but `except`,
-/// [`MAX_TARGETS`] at most, in the spatial index's order.
+/// The living, visible players and companions within `area` cells of `centre`'s cell on the monster's instance, but
+/// `except`, [`MAX_TARGETS`] at most, in the spatial index's order.
 fn players_around(
     ctx: &Ctx<'_>,
     monster: MonsterKey,
@@ -297,7 +319,8 @@ fn players_around(
         return found;
     };
     let mut count = 0;
-    ctx.for_each_within(monster.instance(), at, area, EntityKinds::PLAYERS, |entity, cell| {
+    let kinds = EntityKinds::PLAYERS.with(EntityKinds::MATES);
+    ctx.for_each_within(monster.instance(), at, area, kinds, |entity, cell| {
         if Some(entity) != except
             && octile_distance(at, cell) <= u32::from(area)
             && let Some(slot) = found.get_mut(count)

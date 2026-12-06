@@ -131,8 +131,10 @@ No vehicles exist in this phase; the margin is applied to nobody (open question 
 
 `rest <count> <kind> <id> ...` (C→S). For each **player** entry of the line, whatever the count says and whatever ID
 the entry names, the player's sitting state toggles, the time of the rest is kept (§2.3), and the whole map, the
-player included, gets `rest 1 <id> <1|0>`. Two player entries sit it down and stand it up again, two lines. Mate
-entries do nothing (no mates in this phase). A line that does not read (a broken pair, more than three pairs, an
+player included, gets `rest 1 <id> <1|0>`. Two player entries sit it down and stand it up again, two lines. A mate
+entry (`2 <id>`) naming one of the player's own mates on its map sits it as the player when a player entry came
+before it on the line, else toggles it; the map gets `rest 2 <id> <1|0>` (task 6.4; *reference server: sit handler,
+mate rest event*). A line that does not read (a broken pair, more than three pairs, an
 unknown kind) is dropped and counted. An invisible game master's `rest` goes to itself only (*owner, 2026-12-04*; the
 reference server sends it to the map).
 
@@ -150,8 +152,9 @@ or in a form (with a chat line); those come with combat and vehicles.
 
 `dir <direction> <kind> <id>` (C→S). The player faces the direction and the whole map, the player included, gets
 `dir 1 <id> <direction>`; a newcomer sees it facing that way (`in` field 7). Dropped and counted: a direction of 8 or
-more (the reference server tells its game masters), an entry naming another player, a mate (none yet), a monster or
-an object. An invisible game master does not turn at all, not even for itself (as the reference server).
+more (the reference server tells its game masters), an entry naming another player, an NPC entry naming none of the
+player's mates, a monster or an object. An NPC entry naming one of its own mates turns the mate, `dir 2 <id>
+<direction>` to the map (task 6.4; *reference server: direction handler*). An invisible game master does not turn at all, not even for itself (as the reference server).
 
 ## 5. Position rules shared with portals
 

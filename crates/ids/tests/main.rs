@@ -1,6 +1,6 @@
 //! The game codes of `ids` are wire and storage formats: these tests pin them.
 
-use ids::{Class, EquipSlot, Gender, HairColor, HairStyle, ItemKind, Pocket, Rarity, UnknownCode};
+use ids::{Class, EquipSlot, Gender, HairColor, HairStyle, ItemKind, PartnerPart, Pocket, Rarity, UnknownCode};
 
 /// Source: reference server, class enum (the client's numbers).
 #[test]
@@ -148,4 +148,21 @@ fn text_table_names_read_back() {
     assert_eq!(ids::TextTable::from_name("Item"), None);
     let key = ids::TextKey::new(ids::TextTable::Item, 3);
     assert_eq!(key.to_string(), "item:zts3e");
+}
+
+/// The partner places are stored as their codes (`items.place`, migration 0005); each has the equipment slot the
+/// client names it by, and a secondary weapon is worn as the weapon (reference server, partner equipment).
+#[test]
+fn partner_parts_map_to_equipment_slots() {
+    for (index, &part) in PartnerPart::ALL.iter().enumerate() {
+        assert_eq!(usize::from(part.code()), index);
+        assert_eq!(PartnerPart::of_slot(part.slot()), Some(part));
+    }
+    assert_eq!(PartnerPart::ALL.len(), PartnerPart::COUNT);
+    assert_eq!(
+        PartnerPart::of_slot(EquipSlot::SecondaryWeapon),
+        Some(PartnerPart::Weapon)
+    );
+    assert_eq!(PartnerPart::of_slot(EquipSlot::Hat), None);
+    assert_eq!(PartnerPart::of_slot(EquipSlot::Fairy), None);
 }

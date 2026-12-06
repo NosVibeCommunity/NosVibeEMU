@@ -76,6 +76,7 @@ impl StartingValues {
             dignity: 100.0,
             sp_points: 10_000,
             sp_additional_points: 0,
+            sp_refilled_day: 0,
             miniland_points: 2000,
             max_pets: 10,
             max_partners: 3,

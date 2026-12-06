@@ -14,6 +14,8 @@ mod chat;
 mod client;
 #[path = "cases/combat.rs"]
 mod combat;
+#[path = "cases/companions.rs"]
+mod companions;
 #[path = "cases/derive.rs"]
 mod derive;
 #[path = "cases/hostile.rs"]

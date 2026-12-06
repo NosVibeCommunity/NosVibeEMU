@@ -2,11 +2,13 @@
 //! keep them in step. Data and operations only: what happens when is the shard's (`shard`), what it means the systems'.
 
 use crate::attackers::Attacker;
+use crate::companions::Companion;
 use crate::effects::Effects;
-use crate::entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, Local, MonsterKey, NpcKey};
+use crate::entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, Local, MateKey, MonsterKey, NpcKey};
 use crate::ground::{GroundItem, NewGroundItem};
 use crate::instance::{MapInstance, MapInstanceId};
 use crate::items::{ItemBlock, ItemIds, ItemsSnapshot, NoItemId};
+use crate::mates::{Mate, NewMate};
 use crate::monsters::{Monster, NewMonster};
 use crate::npcs::{NewNpc, Npc};
 use crate::output::{Audience, CODEPAGES, Flushed, OUTPUT_SHRINKS_PER_FLUSH, Output, codepage_index};
@@ -21,6 +23,7 @@ use content::{CellPos, Content, Grid};
 use core::fmt;
 use ids::{ChannelId, CharacterId, ItemInstanceId, ItemVnum, MapId, SpawnId};
 use proto::channel::encode_server_packet;
+use smallvec::SmallVec;
 use std::collections::BTreeMap;
 
 /// Why a world operation was refused. Each is a bug in the caller (the shard checks before), reported instead of
@@ -39,8 +42,10 @@ pub enum WorldError {
     AlreadyPlaced(PlayerKey),
     /// The player stands on no map.
     NotPlaced(PlayerKey),
-    /// No such monster, NPC or ground item (it is gone, or the key is stale).
+    /// No such monster, NPC, ground item or mate (it is gone, or the key is stale).
     NoEntity(Entity),
+    /// The player has no such companion, or it stands on a map already.
+    NoCompanion(PlayerKey),
     /// The instance gave its last client ID: it takes no further monster, NPC or ground item.
     ClientIdsExhausted(MapInstanceId),
 }
@@ -55,6 +60,7 @@ impl fmt::Display for WorldError {
             Self::AlreadyPlaced(player) => write!(f, "{player} already stands on a map"),
             Self::NotPlaced(player) => write!(f, "{player} stands on no map"),
             Self::NoEntity(entity) => write!(f, "no {entity}"),
+            Self::NoCompanion(player) => write!(f, "{player} has no such companion off its map"),
             Self::ClientIdsExhausted(instance) => write!(f, "{instance} has no client ID left"),
         }
     }
@@ -140,6 +146,9 @@ pub struct World {
     /// The items no new instance may be made of now: a content change that removes them is being committed (D67, PR
     /// #12 P3), with the generation of the reload that set it (Q1).
     item_block: ItemBlock,
+    /// The day number the host last sent (`DayChanged`): the day the specialist points refill on (D109); 0 until the
+    /// host sent one.
+    day: u32,
     /// The monster sheets of the content version, one per kind in use (D88).
     monster_sheets: MonsterSheets,
     /// Respawns listed again because they could not come back ([`World::retry_respawn`]).
@@ -199,6 +208,7 @@ impl World {
             Err(WorldError::NotPlaced(_)) => None,
             Err(error) => return Err(error),
         };
+        self.remove_mates_of(key);
         let entry = self.players.remove(key.0).ok_or(WorldError::NoPlayer(key))?;
         self.by_session.remove(&entry.player.session);
         self.by_character.remove(&entry.player.character);
@@ -221,6 +231,17 @@ impl World {
     #[must_use]
     pub fn save_state_mut(&mut self, key: PlayerKey) -> Option<&mut SaveState> {
         self.players.get_mut(key.0).map(|entry| &mut entry.player.save)
+    }
+
+    /// The current day number (`docs/spec/specialists/points.md` §3); 0 until the host sent one.
+    #[must_use]
+    pub const fn day(&self) -> u32 {
+        self.day
+    }
+
+    /// Sets the current day: the engine's, on the host's `DayChanged`.
+    pub const fn set_day(&mut self, day: u32) {
+        self.day = day;
     }
 
     // Item numbers.
@@ -248,7 +269,9 @@ impl World {
     pub fn take_progress_snapshot(&mut self, key: PlayerKey, now: GameTime) -> Option<ProgressRecord> {
         let player = &mut self.players.get_mut(key.0)?.player;
         player.progress_changed = false;
-        Some(player.progress.record(now))
+        let mut record = player.progress.record(now);
+        record.companions = player.companions.as_ref().map(|c| c.records()).unwrap_or_default();
+        Some(record)
     }
 
     /// For the engine's save: the newest snapshot of a player sent is stored, so are the events it carried.
@@ -667,6 +690,7 @@ impl World {
         match entity {
             Entity::Player(key) => self.player(key)?.effects.as_deref(),
             Entity::Monster(key) => self.instances.get(key.instance.0)?.population.effects(key.slot),
+            Entity::Mate(key) => self.mate(key)?.effects.as_deref(),
             Entity::Npc(_) | Entity::Ground(_) => None,
         }
     }
@@ -677,6 +701,7 @@ impl World {
         match entity {
             Entity::Player(key) => Some(&mut **self.player_mut(key)?.effects.get_or_insert_with(Box::default)),
             Entity::Monster(key) => self.instances.get_mut(key.instance.0)?.population.effects_mut(key.slot),
+            Entity::Mate(key) => Some(&mut **self.mate_mut(key)?.effects.get_or_insert_with(Box::default)),
             Entity::Npc(_) | Entity::Ground(_) => None,
         }
     }
@@ -690,6 +715,7 @@ impl World {
                 .get_mut(key.instance.0)?
                 .population
                 .take_effects(key.slot),
+            Entity::Mate(key) => self.mate_mut(key)?.effects.take(),
             Entity::Npc(_) | Entity::Ground(_) => None,
         }
     }
@@ -702,6 +728,13 @@ impl World {
             .unwrap_or_default()
             .iter()
             .map(move |(slot, effects)| (MonsterKey { instance, slot: *slot }, &**effects))
+    }
+
+    /// The mates of an instance with running buffs, in table order (the buffs system's tick visits them): no list kept,
+    /// the instance's mates are few (at most two per player).
+    pub fn buffed_mates(&self, instance: MapInstanceId) -> impl Iterator<Item = (MateKey, &Effects)> {
+        self.mates(instance)
+            .filter_map(|(key, mate)| mate.effects.as_deref().filter(|e| !e.is_empty()).map(|e| (key, e)))
     }
 
     /// Takes a monster off its instance.
@@ -947,6 +980,209 @@ impl World {
             .map_or_else(Vec::new, |map| map.population.ground.free_slots())
     }
 
+    // Mates (`docs/spec/companions/entities.md` §2). A mate's cell changes only here; its record's link to it too.
+
+    /// Puts a team member of `new.owner` on the owner's map instance with the instance's next client ID, and links its
+    /// record to it. The caller checks the cell against the grid.
+    ///
+    /// # Errors
+    /// [`WorldError::NoPlayer`]; [`WorldError::NotPlaced`] when the owner stands on no map;
+    /// [`WorldError::NoEntity`] when it has no such companion or it stands on a map already;
+    /// [`WorldError::ClientIdsExhausted`].
+    pub fn spawn_mate(&mut self, new: NewMate) -> Result<MateKey, WorldError> {
+        let player = self.player(new.owner).ok_or(WorldError::NoPlayer(new.owner))?;
+        let instance = player.instance().ok_or(WorldError::NotPlaced(new.owner))?;
+        let companion = player.companions().and_then(|c| c.get(new.companion));
+        if companion.is_none_or(|c| c.mate().is_some_and(|mate| self.mate(mate).is_some())) {
+            return Err(WorldError::NoCompanion(new.owner));
+        }
+        let map = self
+            .instances
+            .get_mut(instance.0)
+            .ok_or(WorldError::NoInstance(instance))?;
+        let Some(slot) = map.population.add_mate(new) else {
+            if map.population.first_refusal() {
+                self.exhausted.push(instance);
+            }
+            return Err(WorldError::ClientIdsExhausted(instance));
+        };
+        let key = MateKey { instance, slot };
+        if let Some(companions) = self
+            .players
+            .get_mut(new.owner.0)
+            .and_then(|e| e.player.companions.as_mut())
+        {
+            companions.set_mate(new.companion, Some(key));
+        }
+        Ok(key)
+    }
+
+    /// Puts a mate back as a recording holds it (its client ID, cell and state), and links its owner's record to it:
+    /// for a restore after [`World::prepare_population`], never in play.
+    ///
+    /// # Errors
+    /// [`WorldError::NoInstance`].
+    pub fn restore_mate(&mut self, instance: MapInstanceId, mate: Mate) -> Result<MateKey, WorldError> {
+        let (owner, companion) = (mate.owner(), mate.companion());
+        let map = self
+            .instances
+            .get_mut(instance.0)
+            .ok_or(WorldError::NoInstance(instance))?;
+        let slot = map.population.insert_mate(mate);
+        let key = MateKey { instance, slot };
+        if let Some(companions) = self.players.get_mut(owner.0).and_then(|e| e.player.companions.as_mut()) {
+            companions.set_mate(companion, Some(key));
+        }
+        Ok(key)
+    }
+
+    /// Takes a mate off its instance and unlinks its owner's record.
+    pub fn remove_mate(&mut self, key: MateKey) -> Option<Mate> {
+        let mate = self
+            .instances
+            .get_mut(key.instance.0)?
+            .population
+            .remove_mate(key.slot)?;
+        if let Some(companions) = self
+            .players
+            .get_mut(mate.owner().0)
+            .and_then(|e| e.player.companions.as_mut())
+            .filter(|c| c.get(mate.companion()).is_some_and(|r| r.mate() == Some(key)))
+        {
+            companions.set_mate(mate.companion(), None);
+        }
+        Some(mate)
+    }
+
+    /// Takes every mate of `owner` off its instance (none sent: what the caller tells the clients is its own).
+    fn remove_mates_of(&mut self, owner: PlayerKey) {
+        let keys = self
+            .player(owner)
+            .and_then(Player::companions)
+            .map(|c| {
+                c.team_members()
+                    .filter_map(Companion::mate)
+                    .collect::<SmallVec<[MateKey; 2]>>()
+            })
+            .unwrap_or_default();
+        for key in keys {
+            self.remove_mate(key);
+        }
+    }
+
+    /// A mate.
+    #[must_use]
+    pub fn mate(&self, key: MateKey) -> Option<&Mate> {
+        self.instances.get(key.instance.0)?.population.mates.get(key.slot)
+    }
+
+    /// A mate, to change (its cell through [`World::move_mate`]).
+    #[must_use]
+    pub fn mate_mut(&mut self, key: MateKey) -> Option<&mut Mate> {
+        self.instances
+            .get_mut(key.instance.0)?
+            .population
+            .mates
+            .get_mut(key.slot)
+    }
+
+    /// A mate and its record on its owner.
+    #[must_use]
+    pub fn mate_record(&self, key: MateKey) -> Option<(&Mate, &Companion)> {
+        let mate = self.mate(key)?;
+        let record = self.player(mate.owner())?.companions()?.get(mate.companion())?;
+        (record.mate() == Some(key)).then_some((mate, record))
+    }
+
+    /// Rebuilds a mate's stat sheet (task 6.5, D119): its monster `def` at its record's level with `rules`' tables, a
+    /// partner's worn items and card (when transformed), its running buffs; `content` reads the items. The sheet is
+    /// boxed on its first build and keeps its buffers after. Whether the mate (and its record) exists.
+    pub fn rebuild_mate_sheet(
+        &mut self,
+        key: MateKey,
+        def: &content::MonsterDef,
+        rules: &content::Companions,
+        content: &dyn rules::stats::StatsContent,
+    ) -> bool {
+        let Some(mate) = self
+            .instances
+            .get_mut(key.instance.0)
+            .and_then(|map| map.population.mates.get_mut(key.slot))
+        else {
+            return false;
+        };
+        let Some(owner) = self.players.get(mate.owner().0).map(|entry| &entry.player) else {
+            return false;
+        };
+        let Some(record) = owner
+            .companions()
+            .and_then(|c| c.get(mate.companion()))
+            .filter(|record| record.mate() == Some(key))
+        else {
+            return false;
+        };
+        let partner = record.is_partner();
+        let holder = rules::stats::CompanionHolder {
+            vnum: record.vnum,
+            def,
+            rules,
+            partner,
+            level: record.level,
+            transformed: record.live.transformed,
+        };
+        let gear = crate::items::MateGear {
+            partner: partner.then(|| (owner.items(), record.at().slot)),
+            buffs: mate.effects.as_deref(),
+        };
+        let sheet = mate.sheet.get_or_insert_with(Box::default);
+        sheet.rebuild_companion(&holder, &gear, content);
+        true
+    }
+
+    /// A mate's stat sheet, once built ([`World::rebuild_mate_sheet`]): what combat reads of a mate.
+    #[must_use]
+    pub fn mate_sheet(&self, key: MateKey) -> Option<&rules::stats::StatSheet> {
+        self.mate(key)?.sheet.as_deref()
+    }
+
+    /// Moves a mate to another cell of its instance. The caller checks the cell against the grid.
+    ///
+    /// # Errors
+    /// [`WorldError::NoEntity`].
+    pub fn move_mate(&mut self, key: MateKey, cell: CellPos) -> Result<(), WorldError> {
+        let moved = self
+            .instances
+            .get_mut(key.instance.0)
+            .is_some_and(|map| map.population.move_mate(key.slot, cell));
+        moved.then_some(()).ok_or(WorldError::NoEntity(Entity::Mate(key)))
+    }
+
+    /// The mates of an instance, in table order.
+    pub fn mates(&self, instance: MapInstanceId) -> impl Iterator<Item = (MateKey, &Mate)> {
+        self.instances.get(instance.0).into_iter().flat_map(move |map| {
+            map.population
+                .mates
+                .iter()
+                .map(move |(slot, mate)| (MateKey { instance, slot }, mate))
+        })
+    }
+
+    /// The first mate of an instance after `after` in table order ([`World::next_monster`]).
+    #[must_use]
+    pub fn next_mate(&self, instance: MapInstanceId, after: Option<MateKey>) -> Option<(MateKey, &Mate)> {
+        let map = self.instances.get(instance.0)?;
+        let (slot, mate) = map.population.mates.next_after(after.map(|key| key.slot))?;
+        Some((MateKey { instance, slot }, mate))
+    }
+
+    /// The mates table's free slots of an instance, in free-list order.
+    #[must_use]
+    pub fn free_mate_slots(&self, instance: MapInstanceId) -> Vec<SlabKey> {
+        self.instances
+            .get(instance.0)
+            .map_or_else(Vec::new, |map| map.population.mates.free_slots())
+    }
+
     /// Lays out an instance's empty entity tables as a recorded instance's were, with its client ID counter
     /// ([`Slab::prepare_layout`]): call it right after the instance is opened, before anything stands on it.
     ///
@@ -1012,6 +1248,7 @@ impl World {
                 Local::Monster(slot) => population.monsters.get(slot).map(Monster::cell),
                 Local::Npc(slot) => population.npcs.get(slot).map(Npc::cell),
                 Local::Ground(slot) => population.ground.get(slot).map(GroundItem::cell),
+                Local::Mate(slot) => population.mates.get(slot).map(Mate::cell),
             };
             if let Some(at) = at.filter(|&at| near(at)) {
                 found(local.on(instance), at);

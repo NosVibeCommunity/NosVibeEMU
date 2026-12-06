@@ -3,7 +3,8 @@
 //! - [`apply`]: `CardApplied` answered: the card's element and the debuff resistance first, then its group (R1): the
 //!   same card again starts over, a higher level of the group stays, any other card of the group is replaced, other
 //!   groups stack. Its start effects run once; `bf` to a player holder.
-//! - [`end`]: a buff ends (its time ran out, a death, a game master): `bf` with time 0, the card that may follow it.
+//! - [`end`]: a buff ends (its time ran out, a death, a specialist change, a game master): `bf` with time 0, the card
+//!   that may follow it.
 //! - [`tick`]: the map tick runs every buff deadline of the instance's players and monsters (an end, side effects that
 //!   start, a periodic effect's tick): deadlines are data on the entity ([`game_api::Effects`]), as combat's are, so a
 //!   recording keeps them.
@@ -37,8 +38,9 @@ content::declare_reads!(
     /// What the buffs system reads. A card is read when it lands: its slots are copied onto the entity and read from
     /// there until it ends, so a running buff keeps the version it started with (D51, `buffs.md` §1).
     pub struct Reads {
-        Cards: ReadAtUse,    // a card's group, level, duration, slots, marks, the card on expiry
-        Monsters: ReadAtUse, // a monster's level and element (its overlay, a card's element)
+        Cards: ReadAtUse,           // a card's group, level, duration, slots, marks, the card on expiry
+        Monsters: ReadAtUse,        // a monster's level and element (its overlay, a card's element)
+        SpecialistRules: ReadAtUse, // the wings' buffs of a design (a transformed player's design changed)
     }
 );
 
@@ -46,7 +48,11 @@ content::declare_reads!(
 pub fn register(r: &mut Registrar<'_>) {
     r.reads::<Reads>();
     r.on(EventKind::CardApplied, apply::on_card_applied);
+    r.on(EventKind::CardEndRequested, end::on_end_requested);
     r.on(EventKind::Died, end::on_died);
+    r.on(EventKind::Transformed, end::on_specialist_change);
+    r.on(EventKind::TurnedBack, end::on_specialist_change);
+    r.on(EventKind::ItemChanged, end::on_card_changed);
     r.on(EventKind::EnteredWorld, saved::on_entered);
     r.tick(tick::tick);
     commands::register(r);
@@ -85,6 +91,10 @@ pub fn alive(ctx: &Ctx<'_>, entity: Entity) -> bool {
             .player(key)
             .is_some_and(|p| !p.fight.is_dead() && p.location().is_some()),
         Entity::Monster(key) => ctx.monster(key).is_some_and(|m| m.hp > 0),
+        Entity::Mate(key) => ctx
+            .world()
+            .mate_record(key)
+            .is_some_and(|(_, record)| record.is_alive()),
         Entity::Npc(_) | Entity::Ground(_) => false,
     }
 }
@@ -104,6 +114,8 @@ pub fn changed(ctx: &mut Ctx<'_>, entity: Entity) {
             }
         }
         Entity::Player(player) => saved::sync(ctx, player),
+        // A mate's buffs are never saved; its sheet follows `BuffsChanged` (task 6.5).
+        Entity::Mate(_) => {}
         Entity::Npc(_) | Entity::Ground(_) => return,
     }
     ctx.emit(game_api::Event::BuffsChanged { entity });

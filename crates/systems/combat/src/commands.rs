@@ -1,5 +1,6 @@
 //! The combat system's commands (`docs/spec/toolkit/commands.md`; plan, "GM commands"): `skill.learn` (`$skill`),
-//! `player.heal` (`$heal`), `monster.kill` (`$kill`), `combat.trace` (`$trace`), `combat.explain`.
+//! `player.heal` (`$heal`), `player.kill`, `mate.kill`, `monster.kill` (`$kill`), `combat.trace` (`$trace`),
+//! `combat.explain`.
 
 use crate::hit::{self, Draw, Weapon};
 use crate::{Reads, skills, trace};
@@ -18,6 +19,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.command(LEARN);
     r.command(HEAL);
     r.command(DIE);
+    r.command(MATE_KILL);
     r.command(KILL);
     r.command(TRACE);
     r.command(EXPLAIN);
@@ -166,6 +168,46 @@ fn die(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError>
     Ok("{\"dead\":true}".to_owned())
 }
 
+const MATE_KILL_USAGE: &str = "mate.kill <pet|partner> [<player>]";
+
+/// `mate.kill <pet|partner> [<player>]`: takes all of a player's living team member's HP of that kind through the
+/// damage path, without a dealer: it dies and its fate follows as after any death (a saver or the kennel; for testing
+/// deaths and revivals: scenarios, the probe).
+///
+/// Source: ours (not in the plan's list: `player.kill`'s counterpart for companions, D122).
+pub const MATE_KILL: CommandSpec = CommandSpec {
+    name: "mate.kill",
+    aliases: &[],
+    summary: "Kills a player's pet or partner through the damage path (for testing its death and revival).",
+    params: const {
+        &[
+            Param::required("kind", ParamKind::Choice(&["pet", "partner"]), "the team member's kind"),
+            Param::optional("player", ParamKind::Player, "whose (in game: yourself)"),
+        ]
+    },
+    access: GM,
+    reach: Reach::Find,
+    handler: mate_kill,
+};
+
+fn mate_kill(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
+    let usage = |_| CommandError::Usage(MATE_KILL_USAGE);
+    let args = call.args();
+    let player = target_player(ctx, args.required("player").map_err(usage)?)?;
+    let kind = game_api::CompanionKind::from_name(args.required("kind").map_err(usage)?)
+        .ok_or(CommandError::Usage(MATE_KILL_USAGE))?;
+    let (mate, hp) = ctx
+        .player(player)
+        .and_then(game_api::Player::companions)
+        .and_then(|c| c.team(kind))
+        .filter(|record| record.is_alive())
+        .and_then(|record| Some((record.mate()?, record.hp)))
+        .filter(|&(mate, _)| ctx.mate(mate).is_some())
+        .ok_or(CommandError::Refused("no living team member of that kind on the map"))?;
+    hit::damage(ctx, Entity::Mate(mate), None, hp.max(1));
+    Ok("{\"dead\":true}".to_owned())
+}
+
 const KILL_USAGE: &str = "monster.kill [<radius>] [<player>]";
 
 /// The widest `monster.kill`, in cells.
@@ -292,13 +334,14 @@ fn trace_command(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Com
     }
 }
 
-const EXPLAIN_USAGE: &str = "combat.explain <attacker> <target> <skill> [<rolls>]";
+const EXPLAIN_USAGE: &str = "combat.explain <attacker> <target> <skill> [<rolls>] [<mate>]";
 
 /// `combat.explain <attacker> <target> <skill> [<rolls>]`: one hit of a player on a monster of its instance (`target`:
 /// its client ID) or on another player (`target`: a name), with a skill it may or may not know, run on the live world
 /// without changing it, answered as JSON (`"schema": 1`: the outcome, the named values, every stage, modifier and
 /// roll). `rolls`: `expected` (default: lands, no crit, no procs, the middle of every range), `min`, `max`, `crit`
-/// (expected with a crit), `seeded` (drawn from a copy of the shard's generator).
+/// (expected with a crit), `seeded` (drawn from a copy of the shard's generator). `mate` (`pet` or `partner`): the
+/// attacker's team member of that kind on its map hits instead (D120; skill `0`: its basic attack), a monster only.
 ///
 /// Source: plan D93.
 pub const EXPLAIN: CommandSpec = CommandSpec {
@@ -318,6 +361,11 @@ pub const EXPLAIN: CommandSpec = CommandSpec {
                 "rolls",
                 ParamKind::Choice(&["expected", "min", "max", "crit", "seeded"]),
                 "how the rolls go (default expected)",
+            ),
+            Param::optional(
+                "mate",
+                ParamKind::Choice(&["pet", "partner"]),
+                "the attacker's companion of this kind hits instead (skill 0: its basic attack)",
             ),
         ]
     },
@@ -346,9 +394,28 @@ fn explain(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandEr
         Err(_) => Entity::Player(by_name(ctx, named).ok_or(CommandError::NotFound("target"))?),
     };
     let skill = SkillVnum::new(args.required_number::<u16>("skill").map_err(usage)?);
-    if ctx.view::<Reads>().skill(skill).is_none() {
+    let hitter = match args.get("mate") {
+        Some(kind) => {
+            let kind = game_api::CompanionKind::from_name(kind).ok_or(CommandError::Usage(EXPLAIN_USAGE))?;
+            let mate = ctx
+                .player(attacker)
+                .and_then(game_api::Player::companions)
+                .and_then(|c| c.team(kind))
+                .and_then(game_api::Companion::mate)
+                .filter(|&mate| ctx.mate(mate).is_some())
+                .ok_or(CommandError::NotFound("mate"))?;
+            if !matches!(target, Entity::Monster(_)) {
+                return Err(CommandError::Refused("a companion hits monsters only"));
+            }
+            Entity::Mate(mate)
+        }
+        None => Entity::Player(attacker),
+    };
+    let basic = matches!(hitter, Entity::Mate(_)) && skill.get() == 0;
+    if !basic && ctx.view::<Reads>().skill(skill).is_none() {
         return Err(CommandError::NotFound("skill"));
     }
+    let weapon = if basic { Weapon::Basic } else { Weapon::Skill(skill) };
     let rolls = args.get("rolls").unwrap_or("expected");
     let draw = match rolls {
         "min" => Draw::Forced(Forced::MIN),
@@ -360,19 +427,19 @@ fn explain(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandEr
         "seeded" => Draw::Copy,
         _ => Draw::Forced(Forced::EXPECTED),
     };
-    let struck = hit::strike(ctx, Entity::Player(attacker), target, Weapon::Skill(skill), draw, true)
+    let struck = hit::strike(ctx, hitter, target, weapon, draw, true)
         .ok_or(CommandError::Refused("no hit between these two"))?;
     let outcome = struck.outcome;
     let names = format!(
         "{} -> {}",
-        trace::name(ctx.world(), Entity::Player(attacker)),
+        trace::name(ctx.world(), hitter),
         trace::name(ctx.world(), target)
     );
     let sources = trace::Sources {
         ctx,
-        attacker: Entity::Player(attacker),
+        attacker: hitter,
         target,
-        skill: Some(skill),
+        skill: (!basic).then_some(skill),
     };
     let v = outcome.values;
     let mut out = String::from("{\"schema\":1,\"hit\":");

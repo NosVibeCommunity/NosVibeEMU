@@ -232,6 +232,10 @@ pub struct SideSpec {
     /// Its modifiers, as the client stores them.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub effects: Vec<EffectSpec>,
+    /// A transformed player's specialist bar (rage, ...: D115), read by the `by.<bar>` conditions; none for anyone
+    /// else. A transformed attacker's card is in its numbers (its sheet's attack, element and rate) and this.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bar: Option<i32>,
 }
 
 /// The skill used.
@@ -526,5 +530,6 @@ fn fighter<'a>(side: &SideSpec, layer: &'a Plain) -> Fighter<'a> {
         states: StateSet::default(),
         layers: [Some(layer), None],
         weapon: None,
+        bar: side.bar,
     }
 }

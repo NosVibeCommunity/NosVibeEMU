@@ -1,7 +1,8 @@
 //! Skills, hits, deaths and regeneration in the simulator (`docs/spec/combat/`). The hero stands on (14, 8) of the
 //! field, next to monster 1; its far more HP than its maximum let it outlive the monster's attacks.
 
-use crate::support::{FIELD, TOWN, command, enter, game, hero, player, with};
+use crate::support::{CH1, FIELD, TOWN, command, enter, game, hero, player, with};
+use ids::{Class, HairStyle};
 
 /// A hero next to monster 1 with HP to spare.
 fn fighter(sim: &mut testkit::sim::Simulator) -> testkit::sim::SessionId {
@@ -62,17 +63,78 @@ fn a_cast_time_holds_the_hit_back() {
     assert_eq!(with(&lines, "su 1 1 3 1 203 ").len(), 1, "{lines:?}");
 }
 
-/// Skill 202 is aimed at its caster and hits the enemies within 3 cells: monster 1, in an area's hit modes.
+/// The `su` hit mode of a line.
+fn mode(line: &str) -> i8 {
+    line.split(' ').nth(14).unwrap().parse().unwrap()
+}
+
+/// Skill 202 is aimed at its caster and hits the enemies within 3 cells: it shows on the caster first (`su` on
+/// itself, no damage, mode -2: the client draws the area's hit there), then monster 1 in an area's hit modes.
+///
+/// Source: reference server, the hit's processing (a skill aimed at its user hitting the enemies around: `su` of the
+/// caster on itself, "no damage, fail", before the first target; every target in an area's modes).
 #[test]
 fn an_area_skill_hits_the_enemies_around() {
     let mut sim = game();
     let hero = fighter(&mut sim);
     sim.send(hero, &["u_s 2 1 1"]).unwrap();
     let lines = sim.received(hero).unwrap();
-    let hits = with(&lines, "su 1 1 3 1 202 ");
+    let all = with(&lines, "su 1 1 ");
+    assert_eq!(all.len(), 2, "{lines:?}");
+    assert!(all[0].starts_with("su 1 1 1 1 202 "), "on the caster first: {all:?}");
+    assert_eq!((mode(&all[0]), all[0].split(' ').nth(13)), (-2, Some("0")), "{all:?}");
+    assert!(all[1].starts_with("su 1 1 3 1 202 "), "{all:?}");
+    assert!([4, 5, 6].contains(&mode(&all[1])), "{all:?}");
+}
+
+/// Skill 212 hits the enemies within 6 cells of the monster aimed at: monster 1 first, in a single hit's modes (the
+/// client draws the skill's hit on it), then monster 3 in an area's.
+///
+/// Source: reference server, the hit's processing (the main target put first among the enemies in range; the first
+/// target's hit modes 0, 1, 3, the others' 5, 4, 6).
+#[test]
+fn an_area_skill_aimed_at_a_monster_hits_it_first() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    command(&mut sim, "skill.learn", "skill=212 player=Hero1");
+    sim.received(hero).unwrap();
+    sim.send(hero, &["u_s 7 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "ct "), ["ct 1 1 3 1 -1 -1 212"], "{lines:?}");
+    let hits = with(&lines, "su 1 1 ");
+    assert_eq!(hits.len(), 2, "{lines:?}");
+    assert!(hits[0].starts_with("su 1 1 3 1 212 10 21 4018 0 0 "), "{hits:?}");
+    assert!([0, 1, 3].contains(&mode(&hits[0])), "{hits:?}");
+    assert!(hits[1].starts_with("su 1 1 3 3 212 "), "{hits:?}");
+    assert!([4, 5, 6].contains(&mode(&hits[1])), "{hits:?}");
+}
+
+/// Skill 213 is used on a cell (`u_as`): `ct_n` with its cast animation and effect, `bs` with its hit animation and
+/// effect on the cell, then `su` on monster 3 (within 2 cells), the first target of a skill on a cell (5 a hit, 1 a
+/// miss, 3 a crit). On an empty cell, `bs` alone.
+///
+/// Source: reference server, a skill used on a position (`ct_n`; on its first target `bs`, alone without targets;
+/// the first target's hit modes).
+#[test]
+fn a_skill_on_a_cell_lands_there() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    command(&mut sim, "skill.learn", "skill=213 player=Hero1");
+    sim.received(hero).unwrap();
+    sim.send(hero, &["u_as 8 12 4"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "ct_n "), ["ct_n 1 1 3 -1 22 4019 213"], "{lines:?}");
+    assert_eq!(with(&lines, "bs "), ["bs 1 1 12 4 213 10 23 4020 0 0 1"], "{lines:?}");
+    let hits = with(&lines, "su 1 1 ");
     assert_eq!(hits.len(), 1, "{lines:?}");
-    let mode: u8 = hits[0].split(' ').nth(14).unwrap().parse().unwrap();
-    assert!([4, 5, 6].contains(&mode), "{hits:?}");
+    assert!(hits[0].starts_with("su 1 1 3 3 213 10 23 4020 0 0 "), "{hits:?}");
+    assert!([5, 1, 3].contains(&mode(&hits[0])), "{hits:?}");
+    sim.advance(1_000).unwrap();
+    sim.received(hero).unwrap();
+    sim.send(hero, &["u_as 8 18 8"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "bs "), ["bs 1 1 18 8 213 10 23 4020 0 0 1"], "{lines:?}");
+    assert!(with(&lines, "su 1 1 ").is_empty(), "{lines:?}");
 }
 
 /// `monster.kill` takes its HP through the damage path: `die` to the map, its attacker record kept the damage
@@ -253,9 +315,9 @@ fn a_self_or_target_skill_cast_on_its_caster_buffs_it() {
     assert_eq!(with(&lines, "bf 1 1 0.4."), ["bf 1 1 0.4.50 1"], "{lines:?}");
 }
 
-/// A skill aimed at its user that hits no one shows on its caster with the "no damage, success" mode (-1).
+/// An area around its user that hits no one shows on its caster once, with the "no damage, fail" mode (-2).
 ///
-/// Source: reference server, `su` hit modes (a skill on its caster: -1).
+/// Source: reference server, a hit without targets (`su` of the caster on itself, mode -2).
 #[test]
 fn a_self_skill_that_hits_no_one_shows_without_damage() {
     let mut sim = game();
@@ -264,7 +326,7 @@ fn a_self_skill_that_hits_no_one_shows_without_damage() {
     let lines = sim.received(hero).unwrap();
     let hits = with(&lines, "su 1 1 1 1 202 ");
     assert_eq!(hits.len(), 1, "{lines:?}");
-    assert_eq!(hits[0].split(' ').nth(14), Some("-1"), "{hits:?}");
+    assert_eq!(hits[0].split(' ').nth(14), Some("-2"), "{hits:?}");
 }
 
 /// A cast in progress is cancelled when its caster is stunned before it lands (card 7, cannot attack): `cancel`, no
@@ -650,6 +712,10 @@ fn a_monster_area_skill_aimed_at_a_player_hits_it_and_those_around() {
         }
     }
     assert_eq!(hits.len(), 1, "a lone target is hit: {hits:?}");
+    assert!(
+        [0, 1, 3].contains(&mode(&hits[0])),
+        "the target in a single hit's modes: {hits:?}"
+    );
     let (second, _) = enter(&mut sim, crate::support::hero(2, 1, 1_000_000, TOWN, (12, 6)));
     sim.received(hero).unwrap();
     sim.received(second).unwrap();
@@ -688,4 +754,179 @@ fn the_target_window_hides_an_invisible_game_master() {
     sim.received(asker).unwrap();
     sim.send(asker, &["ncif 1 2"]).unwrap();
     assert_eq!(with(&sim.received(asker).unwrap(), "st 1 2 ").len(), 1);
+}
+
+/// `player.class 1` (`$class 1`): Hero1 becomes a swordsman. Its skills become the swordsman's three class change
+/// skills (220, 221 and 235; the passive 204 needs no level of the class and goes), its own quick bar is emptied; it
+/// gets `eq`, the effects and the message, `c_mode`, `ski`, `qslot`, `stat` and `lev`, never `c_info`, at full HP of
+/// the new sheet; Hero2 beside it sees its new `in` and the effects.
+///
+/// Source: reference server, the class change (`eq`, effects 8 and 196 around the message, `c_mode`, `in` to the
+/// others, effects 6 and 198, the skills and quick list, no `c_info`); the owner's play test 6 (2026-12-06: `c_info`
+/// put the view at cell 1×1 and emptied the map).
+#[test]
+fn a_game_master_changes_a_class() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, 10, 100, TOWN, (12, 6)));
+    let (other, _) = enter(&mut sim, hero(2, 10, 100, TOWN, (12, 7)));
+    sim.send(one, &["qset 1 0 3 1 0"]).unwrap();
+    assert_eq!(player(&sim, 1).progress().quick_of(0).len(), 1);
+    let max_before = player(&sim, 1).stats.sheet.vitals().hp_max;
+    sim.received(one).unwrap();
+    sim.received(other).unwrap();
+
+    let answer = command(&mut sim, "player.class", "class=1 player=Hero1");
+    assert_eq!(
+        answer,
+        "{\"player\":\"Hero1\",\"class\":\"swordsman\",\"code\":1,\"from\":\"adventurer\",\"job\":1}"
+    );
+    let p = player(&sim, 1);
+    assert_eq!(p.appearance.class, Class::Swordsman);
+    let skills: Vec<u16> = p.progress().skills().iter().map(|s| s.get()).collect();
+    assert_eq!(skills, [220, 221, 235]);
+    assert!(p.progress().quick_of(0).is_empty(), "its quick bar is emptied");
+    let max = p.stats.sheet.vitals().hp_max;
+    assert_ne!(max, max_before, "the sheet is the swordsman's");
+    assert_eq!(i64::from(p.hp), i64::from(max), "full HP after the new maxima");
+
+    let lines = sim.received(one).unwrap();
+    // No `c_info`: the client takes it for a map entry and resets its map (play test 6).
+    assert!(with(&lines, "c_info ").is_empty(), "{lines:?}");
+    assert_eq!(
+        with(&lines, "msg "),
+        ["msg 0 Your class has been changed."],
+        "{lines:?}"
+    );
+    assert_eq!(
+        with(&lines, "eff "),
+        ["eff 1 1 8", "eff 1 1 196", "eff 1 1 6", "eff 1 1 198"],
+        "{lines:?}"
+    );
+    let at = |prefix: &str| lines.iter().position(|line| line.starts_with(prefix)).unwrap();
+    assert!(at("eq ") < at("eff 1 1 8") && at("eff 1 1 196") < at("c_mode ") && at("c_mode ") < at("eff 1 1 6"));
+    // The synthetic content has none of the swordsman's skills: `ski` names the base skills alone.
+    assert_eq!(with(&lines, "ski "), ["ski 0 220 221"], "{lines:?}");
+    assert_eq!(with(&lines, "qslot ").len(), 2, "{lines:?}");
+    for prefix in ["stat ", "lev ", "eq ", "c_mode "] {
+        assert!(!with(&lines, prefix).is_empty(), "{prefix}: {lines:?}");
+    }
+    let others = sim.received(other).unwrap();
+    assert_eq!(with(&others, "eff 1 1 ").len(), 4, "{others:?}");
+    let seen = with(&others, "in 1 Hero1 ");
+    assert_eq!(seen.len(), 1, "{seen:?}");
+    // `in 1 <name> - <id> <x> <y> <dir> <gm> <gender> <hair> <colour> <class> …`
+    assert_eq!(seen[0].split(' ').nth(12), Some("1"), "{seen:?}");
+}
+
+/// A change to adventurer by name caps the job level at 20 and resets a hair style above 1; an unknown class is a
+/// usage error.
+///
+/// Source: reference server, the class change (the adventurer's job level and hair style).
+#[test]
+fn a_change_to_adventurer_caps_the_job_level_and_hair() {
+    let mut sim = game();
+    let mut record = hero(1, 30, 100, TOWN, (12, 6));
+    record.class = Class::Mage;
+    record.job_level = 35;
+    record.hair_style = HairStyle::new(4);
+    let (session, _) = enter(&mut sim, record);
+    let answer = command(&mut sim, "player.class", "class=adventurer player=Hero1");
+    assert_eq!(
+        answer,
+        "{\"player\":\"Hero1\",\"class\":\"adventurer\",\"code\":0,\"from\":\"mage\",\"job\":20}"
+    );
+    let p = player(&sim, 1);
+    assert_eq!((p.levels.job, p.appearance.hair_style), (20, HairStyle::new(0)));
+    let skills: Vec<u16> = p.progress().skills().iter().map(|s| s.get()).collect();
+    assert_eq!(skills, [200, 201, 209]);
+    let refused = sim
+        .command(
+            CH1,
+            "player.class",
+            "class=7 player=Hero1",
+            testkit::sim::CommandCaller::Operator,
+        )
+        .unwrap();
+    assert!(refused.is_err(), "{refused:?}");
+    // The final save writes the class and hair style.
+    sim.disconnect(session).unwrap();
+    let stored = sim.store_mut().get(ids::CharacterId::new(1)).unwrap();
+    assert_eq!(
+        (stored.class, stored.hair_style, stored.job_level),
+        (Class::Adventurer, HairStyle::new(0), 20)
+    );
+}
+
+/// Skill 214, a debuff around its caster within 8 cells (a taunt's shape), deals no damage: `su` of the caster on
+/// itself (mode -2), then `su` without damage on each enemy (mode 5) with card 1, card 4 on the caster; monster 3,
+/// 5 cells away, is drawn to 1 cell of the hero (`guri 3`, the push smoke) and takes the hero as a target (`eff 3 3
+/// 5000`).
+///
+/// Source: reference server, the debuff path (no damage; `su` -2 on the caster of a skill aimed at its user, 5 on
+/// each target; the BCards on each target) and the "draws enemies" effect (40.2: the cell 1 from the caster on the
+/// line, `guri 3`, the push smoke 212, the puller among the monster's targets with its "targeted" effect); owner's
+/// play test 6 (2026-12-06: the taunt dealt damage and drew no one).
+#[test]
+fn a_taunt_draws_the_enemies_around_without_damage() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    command(&mut sim, "skill.learn", "skill=214 player=Hero1");
+    sim.received(hero).unwrap();
+    let full = monster_of(&sim, 3).1.hp;
+    sim.send(hero, &["u_s 10 1 1"]).unwrap();
+    sim.advance(200).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let shown = with(&lines, "su 1 1 ");
+    assert!(
+        shown.first().is_some_and(|line| line.starts_with("su 1 1 1 1 214 ")),
+        "{lines:?}"
+    );
+    assert_eq!(mode(&shown[0]), -2, "{shown:?}");
+    assert!(
+        shown.iter().all(|line| line.split(' ').nth(13) == Some("0")),
+        "no damage: {shown:?}"
+    );
+    let on_three: Vec<_> = shown
+        .iter()
+        .filter(|line| line.starts_with("su 1 1 3 3 214 "))
+        .collect();
+    assert_eq!(on_three.len(), 1, "{shown:?}");
+    assert_eq!(mode(on_three[0]), 5, "{shown:?}");
+    assert_eq!(with(&lines, "guri 3 3 3 "), ["guri 3 3 3 14 7 3 8 2 -1 0"], "{lines:?}");
+    assert_eq!(with(&lines, "eff 3 3 "), ["eff 3 3 5000", "eff 3 3 212"], "{lines:?}");
+    let (key, m) = monster_of(&sim, 3);
+    assert_eq!((m.cell().x, m.cell().y), (14, 7));
+    assert_eq!(m.hp, full, "no damage");
+    let world = sim.shard(0).expect("one shard").world();
+    let cards: Vec<u16> = world
+        .effects(game_api::Entity::Monster(key))
+        .expect("its buffs")
+        .buffs()
+        .iter()
+        .map(|buff| buff.card.get())
+        .collect();
+    assert_eq!(cards, [1], "card 1 on the target");
+    assert!(
+        world
+            .attackers(key)
+            .iter()
+            .any(|a| matches!(a.entity, game_api::Entity::Player(_))),
+        "the hero is its target"
+    );
+    assert_eq!(
+        with(&lines, "bf 1 1 0.4."),
+        ["bf 1 1 0.4.50 1"],
+        "card 4 on the caster: {lines:?}"
+    );
+}
+
+/// The monster of a client ID on the field.
+fn monster_of(sim: &testkit::sim::Simulator, id: u32) -> (game_api::MonsterKey, game_api::Monster) {
+    let world = sim.shard(0).expect("one shard").world();
+    world
+        .instances()
+        .flat_map(|(instance, _)| world.monsters(instance))
+        .find(|(_, m)| m.client_id().get() == id)
+        .map(|(key, m)| (key, *m))
+        .expect("the monster")
 }

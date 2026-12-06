@@ -84,6 +84,24 @@ pub(crate) fn check(data: &Data, base: Option<&Gaps>, problems: &mut Vec<Problem
         let at = Location::file(crate::source::PROGRESSION_FILE).field("revive.item");
         refs.exists(Reference::Item(item), at);
     }
+    if data.specialists.is_present() {
+        let at = Location::file(crate::source::SPECIALISTS_FILE);
+        for wings in data.specialists.all_wings() {
+            for card in data.specialists.wings(wings.design) {
+                refs.exists(Reference::Card(card), at.field("wings.cards"));
+            }
+        }
+        for &card in &data.specialists.points().no_drain_cards {
+            refs.exists(
+                Reference::Card(ids::CardId::new(card)),
+                at.field("points.no_drain_cards"),
+            );
+        }
+    }
+    if data.companions.is_present() {
+        companions(&mut refs, &data.companions);
+    }
+    let cardless_skills = specialist_skills(&mut refs, base);
     for option in data.shells.options() {
         refs.text(
             TextTable::Client,
@@ -131,12 +149,91 @@ pub(crate) fn check(data: &Data, base: Option<&Gaps>, problems: &mut Vec<Problem
         }
     }
     Gaps {
+        cardless_skills,
         texts: texts.into_iter().collect(),
         definitions: definitions
             .into_iter()
             .map(|((kind, id), (uses, _))| (kind, id, uses))
             .collect(),
     }
+}
+
+/// The items, cards and monsters `companions.toml` names.
+fn companions(refs: &mut Refs<'_>, companions: &crate::kinds::companion::Companions) {
+    use crate::source::COMPANIONS_FILE;
+    let at = Location::file(COMPANIONS_FILE);
+    let revival = companions.revival();
+    for (field, items) in [
+        ("revival.pet_savers", &revival.pet_savers),
+        ("revival.partner_savers", &revival.partner_savers),
+        ("partner_gear.weapons", &companions.partner_gear().weapons),
+        ("partner_gear.armours", &companions.partner_gear().armours),
+    ] {
+        for &item in items {
+            refs.exists(Reference::Item(ids::ItemVnum::new(item)), at.field(field));
+        }
+    }
+    let saver = ids::ItemVnum::new(revival.delayed_saver);
+    refs.exists(Reference::Item(saver), at.field("revival.delayed_saver"));
+    for card in &companions.doc().partner_card {
+        if let Some(buff) = card.buff {
+            refs.exists(Reference::Card(ids::CardId::new(buff)), at.field("partner_card.buff"));
+        }
+    }
+    for row in &companions.doc().pet_buffs {
+        let pet = ids::MonsterVnum::new(row.pet);
+        refs.exists(Reference::Monster(pet), at.field("pet_buffs.pet"));
+        for card in companions.pet_buffs(pet) {
+            refs.exists(Reference::Card(card), at.field("pet_buffs.cards"));
+        }
+    }
+}
+
+/// A player specialist skill (a `specialist_level` above 0) whose `upgrade_type` is no player card's item `morph` (the
+/// tie of a card's skills: card 900, item morph 1, has skills 800–810 of `upgrade_type` 1; task 6.3), and a partner
+/// skill with an `upgrade_type` that is no partner card's (`format.md` §3, D111): the
+/// client's own data has some, so, as the effect slots' missing definitions (D67), each is a gap while the version the
+/// candidate is made from had it, and refused when a change makes a new one. Returns the gaps, sorted.
+fn specialist_skills(refs: &mut Refs<'_>, base: Option<&Gaps>) -> Box<[ids::SkillVnum]> {
+    use crate::kinds::skill::SkillKind;
+    let mut player = std::collections::BTreeSet::new();
+    let mut partner = std::collections::BTreeSet::new();
+    for item in refs.data.items.iter() {
+        if let Some(card) = item.stats().specialist {
+            if card.partner {
+                partner.insert(card.morph);
+            } else if let Ok(morph) = u16::try_from(item.attributes().morph) {
+                player.insert(morph);
+            }
+        }
+    }
+    let mut missing = Vec::new();
+    let mut gaps = Vec::new();
+    each(&refs.data.skills, |skill, at| {
+        let named = match skill.kind {
+            SkillKind::Player if skill.specialist_level > 0 => Some(&player),
+            SkillKind::Partner if skill.upgrade_type != 0 => Some(&partner),
+            _ => None,
+        };
+        if let Some(morphs) = named
+            && !morphs.contains(&skill.upgrade_type)
+        {
+            let known = base.is_none_or(|base| base.cardless_skills.binary_search(&skill.id).is_ok());
+            if known {
+                gaps.push(skill.id);
+                return;
+            }
+            missing.push(Problem::new(
+                at("upgrade_type"),
+                Reason::NoCard {
+                    morph: skill.upgrade_type,
+                },
+            ));
+        }
+    });
+    refs.problems.extend(missing);
+    gaps.sort_unstable();
+    gaps.into()
 }
 
 /// The checks' state: the candidate and where problems go.

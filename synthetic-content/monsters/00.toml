@@ -71,6 +71,34 @@ defence = { level = 3 }
 skills = [{ skill = 211, chance = 100 }]
 ai = { notice_range = 6, hostility = 1, basic_hit_chance = 5, basic_cast_time = 2 }
 
+# Phase 6 (task 6.1): a pet with its own skill (320) and a partner, placed nowhere (`mate.add` gives them); their
+# growth factors are `ai.hp_factor`, `ai.ranged_dodge_factor`, `ai.mp_factor` (the client's PETINFO).
+
+[[monster]]
+id = 40
+name = 1
+level = 1
+race = { race = 3 }
+hp = 60
+mp = 20
+speed = 12
+attack = { kind = "melee", level = 1, damage = [3, 6], hit_rate = 8, range = 1, cooldown = 10 }
+defence = { level = 1, added = { melee = 3, ranged = 3, magic = 2, dodge = 2 } }
+skills = [{ skill = 320, chance = 20 }]
+ai = { hp_factor = 2, ranged_dodge_factor = 1, mp_factor = 1 }
+
+[[monster]]
+id = 41
+name = 1
+level = 1
+race = { race = 0 }
+hp = 80
+mp = 40
+speed = 12
+attack = { kind = "melee", level = 1, damage = [5, 9], hit_rate = 10, range = 1, cooldown = 10 }
+defence = { level = 1, added = { melee = 5, ranged = 4, magic = 3, dodge = 3 } }
+ai = { hp_factor = 3, ranged_dodge_factor = 2, mp_factor = 1 }
+
 [[monster]]
 id = 2
 name = 2
@@ -81,3 +109,4 @@ xp = -60
 job_xp = -120
 speed = 4
 ai = { notice_range = 0 }
+

@@ -190,6 +190,8 @@ pub enum FighterKind {
     Player,
     /// A monster (or an NPC that fights).
     Monster,
+    /// A player's companion on a map: a pet or a partner (D120). It fights monsters only.
+    Mate,
 }
 
 /// A monster's race and sub-race, the client's codes (`content::Race`; catalogue §4.6: race × 10 + sub-race).
@@ -380,22 +382,26 @@ pub struct Fighter<'a> {
     /// The weapon a player hits with (0 main, 1 secondary): its layers' values from the other weapon's shell are left
     /// out of its attacks. `None`: nothing is left out (a monster).
     pub weapon: Option<u8>,
+    /// A transformed player's specialist bar (rage, heat, ...: D115); `None` for anyone else. The `by.<bar>`
+    /// conditions read it.
+    pub bar: Option<i32>,
 }
 
 impl<'a> Fighter<'a> {
     /// A player from its sheet, attacking with `attack` (the sheet's main or secondary profile), at `hp` of `hp_max`.
-    /// Element and rate are the worn fairy's; counts of effects and running states are left empty. It hits with its
-    /// main weapon (`weapon`: set 1 for the secondary profile).
+    /// Element and rate are the sheet's ([`StatSheet::attack_element`]: the worn fairy's, a transformed player's
+    /// card's); counts of effects and running states are left empty. It hits with its main weapon (`weapon`: set 1
+    /// for the secondary profile).
     #[must_use]
     pub fn player(sheet: &'a StatSheet, attack: &AttackProfile, hp: i32) -> Self {
-        let fairy = sheet.fairy();
+        let (element, element_rate) = sheet.attack_element();
         Self {
             kind: FighterKind::Player,
             level: sheet.holder().level,
             race: None,
             boss: false,
-            element: fairy.map_or(Element::Neutral, |fairy| fairy.element),
-            element_rate: fairy.map_or(0, |fairy| fairy.rate),
+            element,
+            element_rate,
             attack: Attack::from_profile(attack),
             defence: Defence::from_profile(sheet.defence()),
             hp,
@@ -405,6 +411,20 @@ impl<'a> Fighter<'a> {
             states: StateSet::default(),
             layers: [Some(sheet), None],
             weapon: Some(0),
+            bar: None,
+        }
+    }
+
+    /// A companion from its sheet (D120): its one attack (`main`, its monster's kind), its defences, its element and
+    /// rate ([`StatSheet::attack_element`]: a transformed partner's card's, else its monster's), its level (its
+    /// morale's level: reference server), at `hp` of the sheet's maximum. Not a monster for the race and boss
+    /// conditions (`race` `None`).
+    #[must_use]
+    pub fn mate(sheet: &'a StatSheet, level: u8, hp: i32) -> Self {
+        Self {
+            kind: FighterKind::Mate,
+            level,
+            ..Self::player(sheet, sheet.main(), hp)
         }
     }
 
@@ -467,6 +487,11 @@ pub enum Direction {
     PlayerToPlayer,
     /// A monster hits a monster: no level correction.
     MonsterToMonster,
+    /// A companion hits a monster: the player → monster stages with the companion's numbers, its morale its level;
+    /// the hidden defence when the `mate_hidden_defence` switch holds (D120, `Assumed`).
+    MateToMonster,
+    /// A monster hits a companion: the monster → player stages, the monster's level bonus included (D120).
+    MonsterToMate,
 }
 
 /// Everything one hit reads.
@@ -489,8 +514,13 @@ impl HitContext<'_> {
         match (self.attacker.kind, self.target.kind) {
             (FighterKind::Player, FighterKind::Monster) => Direction::PlayerToMonster,
             (FighterKind::Monster, FighterKind::Player) => Direction::MonsterToPlayer,
-            (FighterKind::Player, FighterKind::Player) => Direction::PlayerToPlayer,
             (FighterKind::Monster, FighterKind::Monster) => Direction::MonsterToMonster,
+            (FighterKind::Mate, FighterKind::Monster) => Direction::MateToMonster,
+            (FighterKind::Monster, FighterKind::Mate) => Direction::MonsterToMate,
+            // Players and companions never fight each other (D120: no PvP); were they to, the PvP stages apply.
+            (FighterKind::Player | FighterKind::Mate, FighterKind::Player | FighterKind::Mate) => {
+                Direction::PlayerToPlayer
+            }
         }
     }
 

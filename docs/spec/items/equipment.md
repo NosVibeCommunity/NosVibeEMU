@@ -52,9 +52,13 @@ names it as the source of the rules).
 The question is `qna #wear^<slot>^0^1 Do you want to wear that item? It will bind this item to your character and make
 it unavailable for trading.`; Yes sends `wear <slot> 0 1`, and the rules run again (the item may have moved).
 
-**Not modelled now**: partner equipment (`pet` ≠ 0) is refused without an answer (Phase 7); a specialist card is worn
-and adds nothing until Phase 7's transformation; the fairy-element rules against a worn specialist card are Phase 7
-(plan).
+**While transformed** (task 6.2, [`../specialists/transformation.md`](../specialists/transformation.md) §5): a
+specialist card is refused without an answer (rule 3; ref: the equip handler); a fairy whose element the card does not
+accept (`content::Specialist::accepts_fairy`: a neutral card any, else its own element or its `fairy_elements`) is
+refused with `msg 0 The fairy element is different than the SP element!` (after rule 9; ref: equip handler; plan
+D113). Untransformed, any fairy is worn.
+
+**Not modelled now**: partner equipment (`pet` ≠ 0) is refused without an answer (Phase 7).
 
 ## 2. Wear
 
@@ -77,6 +81,8 @@ pocket for an inert item). The client gets `equip`, then that pocket slot's `ivn
 A full pocket refuses: `msg 0 Not enough space in inventory!` and the same as an information line, nothing moves.
 Refused without an answer: `pet` ≠ 0, a code no slot has, nothing worn there, a player on no map. *Ref: `remove`
 handler and take-off handler (the room check, then `equip`, then the item's `ivn`; its message in both places).*
+The specialist card is not taken off while transformed: `say … 10 You can't change Specialist Card now!` (plan D107;
+the reference turns back first: [`../specialists/transformation.md`](../specialists/transformation.md) question 4).
 
 ## 4. What others see
 
@@ -99,7 +105,8 @@ show the same fairy otherwise). *Ours.*
 | `LevelChanged { player }` | what changes a level (4.7's GM commands, experience later) | | stats |
 
 This task emits `Equipped` and `TakenOff`. A wear that binds emits `Equipped` only: the item changed with its place,
-and `Equipped` already names the slot. No other handler of this task changes a worn item's values. *Plan, "Events".*
+and `Equipped` already names the slot. A partner's equipment (§8) emits `PartnerGearChanged { player, partner }`
+instead (contract, task 6.5): the companions system rebuilds the partner's sheet and sends its window. No other handler of this task changes a worn item's values. *Plan, "Events".*
 A player's event runs in the fault scope of the instance it stands on (`docs/spec/world/runtime.md` §4).
 
 ## 6. Messages
@@ -107,7 +114,9 @@ A player's event runs in the fault scope of the instance it stands on (`docs/spe
 English, from the reference server's game dialog texts (the key in brackets): "You can't wear this item."
 (`ITEM_MESSAGE_CANT_WEAR`), "You can't wear destroyed Specialist Card." (`ITEM_SHOUTMESSAGE_CANT_WEAR_SP_DESTROYED`),
 "Your job level is too low!" (`INFORMATION_MESSAGE_LOW_JOB`), the bind question (`ITEM_DIALOG_ASK_BIND`), "Not enough
-space in inventory!" (`INTERACTION_MESSAGE_NOT_ENOUGH_PLACE`). Other languages come with the server's translations
+space in inventory!" (`INTERACTION_MESSAGE_NOT_ENOUGH_PLACE`); for a partner (§8) "Your partner can't wear this item."
+(`PARTNER_CANT_WEAR`), "Partner Specialist Card is in cooldown - n sec." in the middle, "You can't change Specialist
+Card now!". Other languages come with the server's translations
 (`docs/spec/world/portals.md`).
 
 ## 7. Open questions
@@ -120,3 +129,28 @@ space in inventory!" (`INTERACTION_MESSAGE_NOT_ENOUGH_PLACE`). Other languages c
    stats system after the event (task 4.7). Whether the client minds is for the live test.
 4. **The bound-to-another check on every item** (rule 8) is ours; the reference server checks weapons and armour.
 5. **The equip allocation budget**: a binding allocates (its event); the budgets of the equip path are task 4.7's.
+6. **Taking off a transformed partner's card**: the reference server turns the partner back first; ours refuses
+   ("You can't change Specialist Card now!") so the transformation ends only by `psl`.
+7. **The partner item kind rule** (rule 4 of §8): every synthetic item a partner can reach is of an allowed kind, so
+   the rule has no test item; it is kept for the content's sake.
+8. **A secondary weapon on a partner** needs no partner list (the reference checks only the main weapon and armour
+   lists) and is worn as its weapon: whether the client shows it is for the live test.
+
+## 8. A partner's equipment (task 6.5, D118)
+
+`wear <slot> <partner>`, `wear_pc <slot> <partner>` and `remove <slot> <partner>` with `partner` the partner's slot
+plus one (any of the owner's partners, in the team or the kennel). The items go to the owner's inventory places
+`ItemPlace::Partner { mate, part }` (weapon, armour, gloves, boots, specialist card: D118); an item it wore there goes
+to the freed pocket slot. Code: `crates/systems/inventory/src/partner.rs` (`check`, one pure function); tests
+`crates/systems/inventory/tests/partner.rs` (each refusal), `crates/systems/companions/tests/gear.rs`.
+
+| Rule (in the reference's order) | Source |
+|---|---|
+| 1. An item of a slot a partner has not (anything but weapon, armour, gloves, boots and a card) is refused: "Your partner can't wear this item." | ref: the partner equip handler |
+| 2. A main weapon must be one of `[partner_gear].weapons`, an armour one of `armours` (`companions.toml`); a secondary weapon, gloves and boots need no list (a secondary weapon is worn as the weapon) | ref: the mate's wear checks |
+| 3. A card: not a partner's card, or the partner transformed, is refused silently; its `partner_class` (0 melee, 1 ranged, 2 magic) must be the partner's attack kind; not while its cooldown after turning back runs ("Partner Specialist Card is in cooldown - n sec." in the middle) | ref: the partner card wear handler |
+| 4. The item's kind must be a weapon, armour, fashion item or card | ref: the mate's wear checks (question 7) |
+| 5. A heroic item needs the owner's hero level and a partner of `heroic_level`; another item the partner's level | ref: the mate's wear checks |
+| 6. A weapon's or armour's classes must name the partner's attack kind (none or swordsman: melee; archer: ranged; mage: magic; any other set fits no partner); gloves, boots and a secondary weapon: any | ref: the mate extensions (an item's class to a partner's kind) |
+| `remove`: the card is not taken off while the partner is transformed ("You can't change Specialist Card now!") or while its cooldown runs; a full pocket refuses as for the character | ref: the partner take-off handler (question 6) |
+| `eqinfo 7 <slot> <partner>` shows a partner's worn item | ref: the `eqinfo` handler |

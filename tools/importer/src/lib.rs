@@ -10,5 +10,6 @@ pub mod maps;
 pub mod portals;
 pub mod publish;
 pub mod reference;
+pub mod tables;
 pub mod text_archive;
 pub mod upgrades;

@@ -22,6 +22,13 @@ The combat system (`crates/systems/combat/src/death.rs`, task 5.6).
 | The death penalty (dignity lost above level 20: the level, at most 50) is not applied (question 1) | reference server: base map death |
 | Its buffs end, but those kept at death (the buffs system on `Died`: [`buffs.md`](buffs.md) §5) | reference server: base map death (buffs removed) |
 
+## 2a. A companion's death (task 6.6, D122)
+
+At 0 HP: `die 2 <id> <killer type> <killer id>` to its instance, its owner's `MateDeath` effects (and
+`AllMatesDown`'s when no team member of the owner lives any more), then `Died { entity: Mate, … }`; the companions
+system decides its fate (a saver or the kennel). `mate.kill <pet|partner> [player]` kills one through the damage path
+without a dealer. A player's death does not touch its companions. Every rule: [`../companions/combat.md`](../companions/combat.md) §7.
+
 ## 3. Revival
 
 A death's revival depends on the kind of the instance: a **revival policy** (`death::RevivePolicy`) chosen by
