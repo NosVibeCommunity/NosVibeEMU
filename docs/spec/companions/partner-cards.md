@@ -23,7 +23,7 @@ buffs, the hit's seam), `look.rs` (the card's form); the card's wearing is the i
 | `psl 0` with the partner untransformed starts the bar: `pdelay <bar_ms> 3 #psl^1` to the owner, `guri 2 2 <mate>` (the partner dances) to the map; `bar_ms` is content (`[partner_cards]`) | ref: the `psl` handler |
 | Refused, in order: no partner in the team (nothing); no card ("Your partner is not wearing a Specialist Card." in the middle); dead (nothing); the card's cooldown ("Partner Specialist Card is in cooldown - n sec.") | ref: the `psl` handler |
 | `psl 1` once the bar is over transforms it: its skill cooldowns reset, its sheet rebuilt with the card, `cond`, `c_mode 2 <mate> <look> 0 0` to the map, `pski` with the learned skills, its window, `out 2` and `in 2` again in the card's form, the party list; its owner gets the card's buff. `psl 1` without a bar that is over does nothing | ref: the mate specialist transform event (that order) |
-| **The owner buff**: the `[[partner_card]]` row's card at `card + average rank − 1`, the average of the three slots' ranks (an empty slot counts 0) at least 1, at the owner's level | ref: the transform event |
+| **The owner buff**: the `[[partner_card]]` row's card at `card + average rank − 1`, the average of the three slots' ranks (an empty slot counts 0) at least 1, at the owner's level; it lasts while the partner stays transformed (no end, never saved; ended when it turns back, leaves the team or falls) | ref: the transform event (`BuffFlag.PARTNER`: no duration); council P6B |
 | `psl 0` while transformed **turns it back**: the owner buff ends (`CardEndRequested`), the cooldown starts (`psd <s>`, `cooldown_ms` content), "Partner Specialist transformation in cooldown: n sec." in red in the chat, `cond`, `c_mode 2 <mate> -1 0 0`, `dpski 0`, its window, `out 2`/`in 2`, the party list | ref: the untransform event |
 | `in 2` of a transformed partner uses its card form: the look, the card's name, its learned skills with their rank markers | ref: the mate's `in` while using its card |
 
@@ -52,7 +52,7 @@ buffs, the hit's seam), `look.rs` (the card's form); the card's wearing is the i
 | Rule | Source |
 |---|---|
 | On the owner's join and when a pet joins the team, a team pet's skill: `petski <skill> -1 -1` (`petski -2` without one), then `pet_cool2  <tenths> 0 0` with its cooldown left; a pet leaving the team (sent back, removed, fallen to the kennel): `petski -2`, `pet_cool2  0 0 0` | ref: the pet skill packets, the mate join and leave team events |
-| A pet standing in the team gives its owner its `[[pet_buffs]]` cards at the owner's level; they end when it leaves the team | ref: the mate's owner buffs |
+| A living pet in the team gives its owner its `[[pet_buffs]]` cards at the owner's level, for as long as it stays (no end, kept on the owner's death and specialist change, never saved; granted again when it is placed); they end when it leaves the team or falls; a reload of the companion tables swaps them | ref: the mate's owner buffs (`BuffFlag.PET`: no duration); council P6B |
 
 ## 6. Open questions
 

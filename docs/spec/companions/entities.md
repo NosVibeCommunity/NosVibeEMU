@@ -84,7 +84,7 @@ S markers 4237–4239) is in `packets` already; task 6.5 sends it.
 | Packet | Fields | Source |
 |---|---|---|
 | `ctl 2 <id> 3 0` | the client drives the mate | ref: the mate control packet (visual type 2, `3`, `0`) |
-| `cond 2 <id> <cannot attack> <cannot move> <speed>` | `0 0 <its monster's speed>` | ref: the mate's `cond` (the battle entity's) |
+| `cond 2 <id> <cannot attack> <cannot move> <speed>` | its sheet's `cannot_attack` and `cannot_move` states (its buffs) and speed (its monster's, a transformed partner's card's, its buffs') | ref: the mate's `cond` (the battle entity's `CanAttack`, `CanMove`, speed); council P6B |
 | `pst 2 <id> <kind> <hp%> <mp%> <hp> <mp> 0 0 0 <buffs>` | kind: partner 0, pet 1; each running buff `card.level` followed by a space (none: the line ends with the space before the field; buffs on mates are task 6.6's) | ref: the mate `pst` and its template |
 | `pinit <n> <entry>…` | entry `2\|<id>\|<kind>\|<level>\|<name>\|-1\|<vnum>\|1\|0\|1\|0`; the name `^` for every space (its own, else its monster's text in English); partner first; groups come in Phase 8 | ref: the party list (`pinit`, the mate sub-packet) |
 | `p_clear` | empties the mate windows | ref (`p_clear`, then `sc_p`, `sc_n`) |
@@ -119,7 +119,7 @@ sheet (`Ctx::monster_sheet`), so the window is never blank. A new companion has 
 
 | Order | Rule | Source |
 |---|---|---|
-| `ptctl <map> <n> {<id> <x> <y>}` | for each triple naming one of the player's mates on its map: skipped when dead; the owner gets its `cond`; skipped when the cell is not walkable or more than `order_distance` (20) cells (octile, rounded down) from the mate; else it moves and the others get `mv 2`. Triples to the end of the line, at most 4; another ID is skipped | ref: `ptctl` handler (alive, may move, the cell not blocked, distance at most 20, `cond` first); plan D116 |
+| `ptctl <map> <n> {<id> <x> <y>}` | for each triple naming one of the player's mates on its map: skipped when dead; the owner gets its `cond`; skipped when it may not move (its `cannot_move` state), the cell is not walkable or more than `order_distance` (20) cells (octile, rounded down) from the mate; else it moves and the others get `mv 2` at its sheet's speed. Triples to the end of the line, at most 4; another ID is skipped | ref: `ptctl` handler (alive, may move, the cell not blocked, distance at most 20, `cond` first); plan D116 |
 | `say_p <id> <text>` | one of the player's mates says its first 60 characters to the map, the player included; nothing for an empty line or another ID | ref: `say_p` handler (cut at 60) |
 | `rest <n> {<kind> <id>}` | a mate entry naming the player's own mate sits it as the player when a player entry came before it on the line, else toggles; the map gets `rest 2` (an invisible owner: itself) | ref: sit handler and mate rest event |
 | `dir <dir> 2 <id>` | the player's own mate faces the direction; the map gets `dir 2`. Another ID: `NotNow` | ref: direction handler |

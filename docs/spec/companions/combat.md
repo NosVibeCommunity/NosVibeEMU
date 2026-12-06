@@ -30,12 +30,12 @@ ignored (no answer), in the reference's order:
 | Rule | Source |
 |---|---|
 | The owner stands on a map, alive, not an invisible game master | ref: the `suctl` handler |
-| The mate is the owner's own, on its map (`look::own_mate`), alive, not resting; a pet with loyalty 0 does not attack | ref: the `suctl` handler (loyalty, the rest) |
+| The mate is the owner's own, on its map (`look::own_mate`), alive, not resting, not held from attacking (its sheet's `cannot_attack`: then its `cond 2`, so the client knows); a pet with loyalty 0 does not attack | ref: the `suctl` handler (loyalty, the rest, `CanAttack`); council P6B |
 | The target is a living monster (kind 3) of the instance, not of the fixed race (8: objects); never a player or an NPC | ref: the `suctl` handler; plan D120 |
 | A **pet** draws its monster's first skill of the monster kind by its rate (rate 0: always) and uses it when its skill is ready and its MP suffices; else (and always for a **partner**) its basic attack, when ready | ref: the `suctl` handler (the skill by its rate, pets only) |
 | Reach: the attack's range (a skill of range 0: its area; the basic attack: its monster's `attack.range`) + 3 + the target's cell size, by the reference distance | ref: the `suctl` handler |
 | Accepted: the skill's MP taken from the record; the cooldown starts (`fight.skill_ready` or `fight.basic_ready`, `cooldown × 100` ms; the basic attack's monster cooldown cut to 10 tenths); `eff 2 <mate> 5005` and `pst 2 …` to the owner; then `Event::MateAttacks` | ref: the `suctl` handler (the cooldown cut, the effect, the life packet) |
-| A transformed partner's basic attack shows its card's attack effect (`companions.toml` `[[partner_card]] attack_effect` by the card's morph), carried by the event (`effect`) | ref: the `suctl` handler |
+| A transformed partner's basic attack shows its card's attack effect (`companions.toml` `[[partner_card]] attack_effect` by the card's look, its item `morph`), carried by the event (`effect`) | ref: the `suctl` handler (the card item's morph); council P6B |
 
 ## 3. `u_ps` and `u_pet`: their hit (the seam of task 6.5)
 
@@ -43,18 +43,20 @@ ignored (no answer), in the reference's order:
 
 | Rule | Source |
 |---|---|
-| The skill's MP is taken from the record; a companion without it casts nothing | ref: the skill handler (MP after the checks) |
-| Aim at a monster: that monster; aim at its user: the companion itself; a dash: the companion moves to the cell (`mv 2` to the map) and the skill lands around it | ref: the skill handler |
-| `pst` to the owner, then `Event::MateAttacks { rank, scale }` | ours (one hit path, D120) |
+| Every check comes before anything is paid, in the reference's order (`u_ps`: a slot of three; the mate the owner's partner, transformed; `u_pet`: the owner's pet): the owner alive and visible, the mate alive, not resting, not held from attacking (then its `cond 2`); a pet's loyalty; the skill learned (its definition known), its cooldown over, its MP; the aim | ref: the `u_ps` and `u_pet` handlers (their checks, the MP paid once accepted); council P6B |
+| The aim: a skill aimed at its user: the companion itself; a skill that **buffs allies** (`affects = "buff_for_allies"`) aimed at a target: the ally named (kind 1: its owner; kind 2: a living mate of its owner) within range + 3; else a living monster (kind 3) of the instance, not of the fixed race, within range + 3 + its cell size; a **dash** also names its walkable cell within range + 2, carried with the monster | ref: the `u_ps` and `u_pet` handlers (the target always named and checked; an ally for a skill that buffs a selected ally; a dash's cell); council P6B |
+| Accepted: the cooldown starts, the skill's MP is taken from the record; a dash moves the companion to its cell (`mv 2` to the map at its sheet's speed); `pst` to the owner, then `Event::MateAttacks { rank, scale, dash }` | ref: a mate's skill execution (moved first, then the hit on its target); ours (one hit path, D120) |
 
 ## 4. The hit landed (`Event::MateAttacks`, combat)
 
 | Rule | Source |
 |---|---|
-| Nothing for a dead or gone companion, or a target that is neither a living monster of its instance nor itself (checked again) | ours (an event may come after a change) |
+| Nothing for a dead or gone companion, or a target that is not what the skill affects: a living monster of its instance (enemies, debuffs), an ally (its owner or its owner's mate, buffs for allies), or itself (checked again) | ours (an event may come after a change) |
+| By what the skill affects, as a monster's skill ([`../combat/buffs.md`](../combat/buffs.md)): **enemies** (and the basic attack): the hit below; a **debuff**: no damage, `su` without damage on its target (mode −1) and on each enemy of its area (`enemies_in_area`, mode 5), its per-target effects on each; a **buff for allies**: `su` without damage on the ally and its per-target effects there (on itself: as a skill aimed at its user); then its per-cast effects on itself | ref: a skill's execution (damage, debuff for enemies, buff for allies); council P6B |
+| A dash's `su` names its target and the cell it landed on (the two numbers after the effect) | ref: the `su` of a dash |
 | `su 2 <mate> 3 <monster> <skill> <cooldown> <animation> <effect> …` to the instance; the basic attack shows skill 0, the cooldown of §2, animation 11 and its monster's `attack_effect` (or the card's) | ref: a mate's basic skill (`HitAnimation = 11`) |
 | The pipeline, the damage path and the procs as any caster's ([`../combat/hits.md`](../combat/hits.md)); an area skill hits the enemies around its target (or itself); a skill aimed at itself that hits nobody shows on it without damage; its per-cast effects run once, the companion their caster | ref: the skill's execution (its area by the hit kind, the BCards on cast) |
-| A partner card skill of rank above 0 (`Weapon::Ranked`): its effects' values and amounts × the rank's scale (`hit::scaled`), chances untouched | plan D123 |
+| A partner card skill of rank above 0 (`Weapon::Ranked`): its effects' values and amounts × the rank's scale (`hit::scaled`), chances untouched, in a hit, a debuff and its per-cast effects; a buff it applies from `ranked_buffs_from` (2000) on lands as the card + rank − 1 (`Companions::ranked_card`) | plan D123; ref: a partner skill's buff BCard (its rank); council P6B |
 | Its last attack's time is kept (`fight.attacked_at`: regeneration waits after it) | ref: the mate's last skill use |
 
 ## 5. Monsters and companions
@@ -81,7 +83,7 @@ ignored (no answer), in the reference's order:
 | Rule | Source |
 |---|---|
 | At 0 HP: `die 2 <mate> …` to the instance; the owner's `MateDeath` effects, and `AllMatesDown`'s when no team member of the owner lives; `Died`. It stays on the map, fallen, until its fate | ref: a mate's death (the BCard events on the owner) |
-| With the owner's auto-revive on for its kind (extra options `pet_auto_revive`, `partner_auto_revive`; `Progress::auto_revive`, saved) and an **instant saver** in the main or etc pocket (`[revival] pet_savers`/`partner_savers`, `saver_amount` taken): `msg` "NosMate revived by NosMate Guardian Angel." (or "Partner …"), back after `instant_delay_ms` (1.5 s) with **full HP and MP** (`instant_percent` 100) | ref: the mate death event (the guardian angels first; full HP and MP). D122 settled: only the delayed saver revives at half |
+| With the owner's auto-revive on for its kind (extra options `pet_auto_revive`, `partner_auto_revive`; `Progress::auto_revive`, saved; set by the client's `gop 6 <0|1>` and `gop 7 <0|1>` with "After death your NosMate will be revived by Seeds of Power." / "… will return to Miniland." (or "your partner") in the middle; `stat`'s options carry 64 and 128 for each turned off: council P6B) and an **instant saver** in the main or etc pocket (`[revival] pet_savers`/`partner_savers`, `saver_amount` taken): `msg` "NosMate revived by NosMate Guardian Angel." (or "Partner …"), back after `instant_delay_ms` (1.5 s) with **full HP and MP** (`instant_percent` 100) | ref: the mate death event (the guardian angels first; full HP and MP). D122 settled: only the delayed saver revives at half |
 | Else with the **delayed saver** (`delayed_saver`, `delayed_saver_amount`): "NosMate will be back in 3 minutes.", back after `delayed_delay_ms` with **half HP and MP** (`delayed_percent` 50) | ref: the mate death event |
 | Else: "Not enough items - {amount}x {the delayed saver's name}.", then to the **kennel**: out of the team, off the map (`out 2`), HP and MP `kennel_hp` (1), "NosMate went back to Miniland." | ref: the mate death event (back to the Miniland with 1 HP and 1 MP) |
 | A saver's use is logged (`changed`/`destroyed`, source `mate revival`) and its slot sent (`ivn`) | ours (the inventory's log) |
@@ -94,6 +96,8 @@ ignored (no answer), in the reference's order:
 
 | Rule | Source |
 |---|---|
+| A mate's buffs tick and run out on the map tick as a player's; a change of its buffs rebuilds its sheet (`BuffsChanged`), cuts its HP and MP to the new maxima, sends `pst` (its buffs listed: `<card>.<caster level>` each) and, when what the sheet shows changed, its window and `cond 2` (its sheet's speed and its `cannot_move`/`cannot_attack` states); a card meets its sheet's element and debuff resistance, a skill's restore its record's HP and MP | ref: a mate's buffs (the battle entity's), its `pst` generator, its `cond`; council P6B |
+| A team pet's owner buffs and a transformed partner's card buff last while the companion grants them (no end, kept on the owner's death and specialist change, never saved): ended when it leaves the team, falls or turns back, granted again when it is placed (an entry, a summon, a revival) or transforms; a reload of the companion tables swaps them | ref: the pet and partner buffs (`BuffFlag.PET`, `BuffFlag.PARTNER`: no duration); council P6B |
 | A living mate below its maxima gets `standing` HP and MP every `interval_ms` (sitting: `sitting` every `sitting_interval_ms`), at most its maxima; none within `after_damage_ms` of a hit taken or `after_skill_ms` of an attack; `pst` when something changed | ref: the mate's regeneration (`companions.toml` `[regeneration]`) |
 
 ## 9. `combat.explain mate=…`

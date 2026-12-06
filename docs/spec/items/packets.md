@@ -76,6 +76,7 @@ use) plus the instance's: rarity bonus, upgrade, lines.
 | fairy | `4` | form, vnum, element, rate (definition + instance), `0`, xp `0`, price, trade (`0`; for a fairy of 70, 80 or 90 %: `1`, `2` when bound), state (`1` at its highest rate, else `2` when bound, else `0`), monsters left `0`, bound, runes downgraded `0`, fixed `0`, `0` |
 | necklace, ring, bracelet | `4` | form, vnum, level, max cellon level, max cellons, cellon count, price, then each cellon line `<option> <level> <value>` (nothing when none) |
 | specialist card | `slinfo 0 ...` | §3.2 |
+| partner card (`specialist.partner`) | `pslinfo ...` | §3.3 |
 
 The weapon form is picked by the item's class mask compared whole (*ref: `e_info` generator*: 4 archer, 8 mage; 1, 2
 adventurer, swordsman), so a weapon of two classes is form `0`. Hours left (costumes): the definition's duration in
@@ -111,6 +112,14 @@ morph is the item's `morph`; level, xp, the skills (the card's, by its morph), t
 from the card's progress (task 6.2, [`../specialists/cards.md`](../specialists/cards.md) §2); xp needed, free points,
 stones and the shell points `0` (task 6.3 and later). Re-sent when a worn card's instance changes.
 *Ref: specialist card information packet.*
+
+### 3.3 `pslinfo`
+
+`pslinfo <vnum> <element> <element rate> <level> <speed> <fire> <water> <light> <shadow> <skill.rank ×3> <stone
+upgrade> <stones ×8>`: a partner card, worn by a partner (`eqinfo 7`) or in a pocket. Element, rate, level, speed and
+resistances are the definition's; the three skills are the card's progress by slot (`<skill>.<rank>`, `0.0` for an
+empty slot); the stone upgrade and stones `0` (a partner card has none). *Ref: the partner specialist information
+packet and its generator; council P6B.*
 
 ## 4. Questions
 
