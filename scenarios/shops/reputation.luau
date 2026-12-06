@@ -5,10 +5,11 @@ local ada = quick_login("ada")
 ada:received()
 world.teleport("Ada", nil, 18, 3)
 ada:expect("tp")
-world.command("player.reputation", { value = 120, player = "Ada" })
-assert_eq(ada:expect("fd").line, "fd 120 0 0 1")
+-- The dignity first: a new character's is the store's default (the simulator's fixture 0, the database 100).
 world.command("player.dignity", { value = -400, player = "Ada" })
 ada:expect("fd")
+world.command("player.reputation", { value = 120, player = "Ada" })
+assert_eq(ada:expect("fd").line, "fd 120 0 -400 4")
 
 ada:send("shopping 2 0 2 1")
 assert_eq(ada:expect("n_inv").line, "n_inv 2 1 0 120 1.3.1243.-1.100 0.4.75.0.0.50.0.0", "no tax on reputation")
