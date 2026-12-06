@@ -412,7 +412,7 @@ mod tests {
         let coverage = coverage(&content);
         let ids = coverage["ids"].as_array().unwrap();
         let proc = ids.iter().find(|entry| entry["id"] == "25.11").unwrap();
-        assert_eq!(proc["uses"], 7);
+        assert_eq!(proc["uses"], 9);
         assert_eq!(coverage["totals"]["unknown"]["ids"], 0);
         let texts = texts(&content);
         assert_eq!(texts["fallbacks"]["de"], 4);
