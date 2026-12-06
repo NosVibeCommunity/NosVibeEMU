@@ -60,6 +60,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.on(EventKind::TakenOff, look::show_change);
     r.on(EventKind::Transformed, look::show_form);
     r.on(EventKind::TurnedBack, look::show_form);
+    r.on(EventKind::ItemChanged, look::show_card_change);
 
     commands::register(r);
 }

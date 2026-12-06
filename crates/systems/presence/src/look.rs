@@ -95,6 +95,26 @@ pub fn show_form(ctx: &mut Ctx<'_>, event: &Event) {
     ctx.broadcast(audience, &packet);
 }
 
+/// On [`Event::ItemChanged`] of the card a player is transformed with (`sp.set`, a level up, points spent): the
+/// form again (its upgrade or wings' design may have changed).
+pub fn show_card_change(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::ItemChanged { player, instance } = *event else {
+        return;
+    };
+    let Some(p) = ctx.player(player) else {
+        return;
+    };
+    if p.specialist.as_deref().is_none_or(|t| t.card != instance) {
+        return;
+    }
+    let audience = match p.instance() {
+        Some(at) if is_seen(p) => Audience::Map(at),
+        _ => Audience::Player(player),
+    };
+    let packet = mode(p);
+    ctx.broadcast(audience, &packet);
+}
+
 /// The fairy a character shows.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Fairy {

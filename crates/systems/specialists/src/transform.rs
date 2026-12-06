@@ -455,6 +455,54 @@ pub fn on_transformed(ctx: &mut Ctx<'_>, event: &Event) {
     }
 }
 
+/// On [`Event::ItemChanged`] of the card a player is transformed with (`sp.set wings`): the buffs of its wings'
+/// design that do not run yet land, lasting while transformed; the buffs system ends those of a design it no longer
+/// has.
+pub fn on_card_changed_progress(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::ItemChanged { player, instance } = *event else {
+        return;
+    };
+    let view = ctx.view::<Reads>();
+    let Some(p) = ctx.player(player) else {
+        return;
+    };
+    if p.specialist.as_deref().is_none_or(|t| t.card != instance) {
+        return;
+    }
+    let Some(wings) = p
+        .items()
+        .worn_in(EquipSlot::Specialist)
+        .filter(|card| card.id == instance)
+        .map(|card| card.specialist().wings)
+    else {
+        return;
+    };
+    let level = p.levels.level;
+    let me = Entity::Player(player);
+    let running = |card| {
+        ctx.effects(me)
+            .is_some_and(|effects| effects.buffs().iter().any(|b| b.card == card && b.while_transformed))
+    };
+    let missing = view.specialists().wings(wings).filter(|&card| !running(card));
+    // At most a handful of cards per design: collected on the stack before emitting.
+    let mut cards = [None; WINGS_CARDS];
+    for (slot, card) in cards.iter_mut().zip(missing) {
+        *slot = Some(card);
+    }
+    for card in cards.into_iter().flatten() {
+        ctx.emit(Event::CardApplied {
+            target: me,
+            card,
+            caster: Some(me),
+            level,
+            while_transformed: true,
+        });
+    }
+}
+
+/// The most buffs one wings design gives that a change of design lands at once.
+const WINGS_CARDS: usize = 8;
+
 /// On [`Event::TurnedBack`]: the end of the dancing to the map, then the cooldown's chat line and `sd`.
 ///
 /// Source: reference server, the untransform handler (its `guri 6` is sent for entity 0 of kind 0, which animates

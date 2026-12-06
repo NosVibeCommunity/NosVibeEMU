@@ -253,11 +253,32 @@ pub fn give(ctx: &mut Ctx<'_>, player: PlayerKey, gained: Experience) {
     let gains = add(progression, adventurer, &mut levels, &mut earned, gained);
     p.levels = levels;
     p.progress_mut().earned = earned;
-    if let Some((instance, _)) = give_card(view, p, gained.card).filter(|&(_, levels)| levels > 0) {
+    let card_up = give_card(view, p, gained.card).filter(|&(_, levels)| levels > 0);
+    if let Some((instance, _)) = card_up {
         announce_card(ctx, player, instance);
+        // `lev` follows from the card's `ItemChanged` ([`on_card_changed`]), after its skills.
+        announce_gains(ctx, player, gains);
+    } else {
+        // `lev` follows (it shows the card's experience while transformed).
+        announce(ctx, player, gains);
     }
-    // `lev` follows (it shows the card's experience while transformed).
-    announce(ctx, player, gains);
+}
+
+/// On [`Event::ItemChanged`] of the card a player is transformed with (a level up, `sp.set`, points spent): `lev`,
+/// whose job fields show the card.
+///
+/// Source: reference server, the specialist level-up handler (`lev` after the card's skills).
+pub fn on_card_changed(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::ItemChanged { player, instance } = *event else {
+        return;
+    };
+    let ours = ctx
+        .player(player)
+        .and_then(|p| p.specialist.as_deref())
+        .is_some_and(|t| t.card == instance);
+    if ours {
+        send_levels(ctx, player);
+    }
 }
 
 /// The level of the card `player` is transformed with, if it still wears it (a kill feeds it: D112).
@@ -337,6 +358,12 @@ fn announce_card(ctx: &mut Ctx<'_>, player: PlayerKey, instance: ItemInstanceId)
 /// Source: reference server, the final experience (refill: `stat`, effect 5) and the level-up handler (full HP and
 /// MP after the new maxima, `levelup`, the message in the middle, the effects to the map; `lev` after).
 pub fn announce(ctx: &mut Ctx<'_>, player: PlayerKey, gains: Gains) {
+    announce_gains(ctx, player, gains);
+    send_levels(ctx, player);
+}
+
+/// [`announce`] without `lev`.
+fn announce_gains(ctx: &mut Ctx<'_>, player: PlayerKey, gains: Gains) {
     let Some((character, instance)) = ctx.player(player).map(|p| (p.character(), p.instance())) else {
         return;
     };
@@ -388,7 +415,6 @@ pub fn announce(ctx: &mut Ctx<'_>, player: PlayerKey, gains: Gains) {
             }
         }
     }
-    send_levels(ctx, player);
 }
 
 /// Tells a killer that is not the owner it got a part of the experience: a chat line in yellow.

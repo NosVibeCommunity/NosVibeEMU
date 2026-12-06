@@ -346,6 +346,34 @@ fn sp_set_changes_the_worn_cards_progress() {
     assert_eq!((card.level, card.wings), (45, 4));
 }
 
+/// `sp.set` on a transformed player's card shows at once: `wings` redraws the look (`c_mode` with the new design) and
+/// swaps the wings' buffs (design 1: card 21; design 2: cards 4 and 21); `level` resends `lev` with the card's level.
+#[test]
+fn sp_set_on_a_transformed_card_refreshes_the_look_the_wings_and_lev() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
+    command(&mut sim, "sp.set", "what=wings value=1 player=Hero1");
+    transform(&mut sim, one);
+    assert_eq!(cards(&sim, 1), [21]);
+
+    command(&mut sim, "sp.set", "what=wings value=2 player=Hero1");
+    let lines = sim.received(one).unwrap();
+    assert_eq!(with(&lines, "c_mode"), ["c_mode 1 1 2 0 2 0 100 0"], "{lines:?}");
+    let mut during = cards(&sim, 1);
+    during.sort_unstable();
+    assert_eq!(during, [4, 21], "design 2's buffs");
+
+    command(&mut sim, "sp.set", "what=wings value=0 player=Hero1");
+    sim.received(one).unwrap();
+    assert!(cards(&sim, 1).is_empty(), "no wings, no buffs");
+
+    command(&mut sim, "sp.set", "what=level value=7 player=Hero1");
+    let lines = sim.received(one).unwrap();
+    let lev = with(&lines, "lev ");
+    assert_eq!(lev.len(), 1, "{lines:?}");
+    assert_eq!(lev[0].split(' ').nth(3), Some("7"), "the card's level in the job fields");
+}
+
 /// The buffs of a hero, by card.
 fn cards(sim: &testkit::sim::Simulator, n: u64) -> Vec<u16> {
     player(sim, n)

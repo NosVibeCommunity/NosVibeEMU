@@ -70,6 +70,47 @@ pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
     }
 }
 
+/// On `ItemChanged` of the card a player is transformed with (`sp.set wings`): the buffs lasting while transformed
+/// that its wings' design no longer gives end (the specialists system lands the new design's).
+pub fn on_card_changed(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::ItemChanged { player, instance } = *event else {
+        return;
+    };
+    let view = ctx.view::<crate::Reads>();
+    let Some(p) = ctx.player(player) else {
+        return;
+    };
+    if p.specialist.as_deref().is_none_or(|t| t.card != instance) {
+        return;
+    }
+    let wings = p
+        .items()
+        .worn_in(ids::EquipSlot::Specialist)
+        .filter(|card| card.id == instance)
+        .map_or(0, |card| card.specialist().wings);
+    let entity = Entity::Player(player);
+    let mut ended = false;
+    loop {
+        let stale = ctx
+            .effects(entity)
+            .and_then(|effects| {
+                effects
+                    .buffs()
+                    .iter()
+                    .find(|buff| buff.while_transformed && !view.specialists().wings(wings).any(|c| c == buff.card))
+            })
+            .map(|buff| buff.card);
+        let Some(card) = stale else {
+            break;
+        };
+        end_quietly(ctx, entity, card);
+        ended = true;
+    }
+    if ended {
+        changed(ctx, entity);
+    }
+}
+
 /// On `Transformed` and `TurnedBack`: every buff of the player ends but the cards kept on a specialist change
 /// (`kept_on_specialist_change`, D114: the content's mark, every `kept_on_death` and `saved` card included); a buff
 /// lasting while transformed ends whatever its card's marks. The wings' buffs of a transformation land after it (the

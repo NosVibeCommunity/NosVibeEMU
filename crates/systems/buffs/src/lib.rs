@@ -40,6 +40,7 @@ content::declare_reads!(
     pub struct Reads {
         Cards: ReadAtUse,    // a card's group, level, duration, slots, marks, the card on expiry
         Monsters: ReadAtUse, // a monster's level and element (its overlay, a card's element)
+        SpecialistRules: ReadAtUse, // the wings' buffs of a design (a transformed player's design changed)
     }
 );
 
@@ -50,6 +51,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.on(EventKind::Died, end::on_died);
     r.on(EventKind::Transformed, end::on_specialist_change);
     r.on(EventKind::TurnedBack, end::on_specialist_change);
+    r.on(EventKind::ItemChanged, end::on_card_changed);
     r.on(EventKind::EnteredWorld, saved::on_entered);
     r.tick(tick::tick);
     commands::register(r);
