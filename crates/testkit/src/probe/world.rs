@@ -449,6 +449,8 @@ impl ProbeWorld {
             if let Some(slot) = worn_probe_slot(&content) {
                 self.send(index, &[&format!("eqinfo 0 {}", slot.code())])?;
             }
+            // The worn specialist card: its window (its skills) and its bar (its definition and look).
+            self.send(index, &[&format!("eqinfo 0 {}", EquipSlot::Specialist.code()), "sl 0"])?;
         }
 
         // The game masters' commands and the stats API on the first client: what the item commands read (shells,
@@ -860,6 +862,14 @@ pub fn gear(content: &Content, character: u64) -> ItemsSnapshot {
     }
     if let Some((slot, vnum, _)) = first(&[EquipSlot::Fairy]) {
         put(slot, vnum, Lines::default());
+    }
+    // A player's specialist card: the specialists system reads its definition at `sl`, the inventory its skills at
+    // `slinfo`.
+    let card = content.items().iter().find(|item| {
+        item.stats().slot == Some(EquipSlot::Specialist) && item.stats().specialist.is_some_and(|card| !card.partner)
+    });
+    if let Some(card) = card {
+        put(EquipSlot::Specialist, card.id(), Lines::default());
     }
     let mut tattoos = [None; 2];
     let skills = content
