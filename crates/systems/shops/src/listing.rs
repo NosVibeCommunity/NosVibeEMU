@@ -1,0 +1,137 @@
+//! `shopping`: a shop's tab (D135; `docs/spec/shops/shops.md` §2).
+
+use crate::{Reads, price};
+use content::{ItemFlag, ShopDef};
+use game_api::{Ctx, NpcKey, OpenWindow, PacketError, PlayerKey, WindowKind};
+use ids::Pocket;
+use packets::monsters::NpcTag;
+use packets::shops::{NumberList, ShopItems, ShopRequest, ShopRow, ShopRows, ShopSkills};
+use std::borrow::Cow;
+
+/// The entity kind of an NPC in the shop packets (`shopping <tab> 0 2 <npc>`, `buy 2 …`, `sell 2 …`).
+pub const NPC_ENTITY: u8 = 2;
+
+/// `shopping <tab> 0 2 <npc>`: an NPC of the player's map within reach (`Ctx::npc_at_hand`) whose dialog has the button
+/// `shopping <tab>` (`Ctx::npc_dialog`) and whose placement has a shop: the tab is listed ([`list`]). Anything else:
+/// nothing.
+///
+/// Source: reference server, the `shopping` handler (the NPC of the map with a shop, then its listing); the reach and
+/// the dialog check are ours (D131, D132: the reference checks neither).
+///
+/// # Errors
+/// [`PacketError::Malformed`] when the line is not a `shopping`; [`PacketError::NotNow`] for an entity that is not an
+/// NPC at hand, a tab its dialog lacks, an NPC without a shop.
+pub fn shopping(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let packet: ShopRequest = game_api::decode(line)?;
+    if packet.entity_kind != NPC_ENTITY {
+        return Err(PacketError::NotNow);
+    }
+    let npc = ctx.npc_at_hand(player, packet.npc).map_err(|_| PacketError::NotNow)?;
+    let offered = ctx
+        .npc_dialog(player, npc)
+        .is_some_and(|dialog| dialog.offers_shopping(packet.tab));
+    if !offered {
+        return Err(PacketError::NotNow);
+    }
+    list(ctx, player, npc, packet.tab)
+}
+
+/// The shop of `npc`'s placement in the version the step reads.
+fn shop_of<'c>(ctx: &Ctx<'c>, npc: NpcKey) -> Option<&'c ShopDef> {
+    let spawn = ctx.npc(npc)?.spawn()?;
+    ctx.view::<Reads>().shops().get(spawn).map(|(_, shop)| shop)
+}
+
+/// Lists `tab` of `npc`'s shop and records the shop window on the player (D133), with the content version listed: an
+/// item shop's rows (`n_inv 2 <npc> 0 <tax> <rows>`), or a skill shop's skills (`n_inv 2 <npc> 0 <class tab>
+/// <skills>`). A shop that is only a sign lists nothing.
+///
+/// Rows: equipment `0.<slot>.<item>.<rarity>.<upgrade>.<price>.0.0` (a dyeable item's design for its upgrade), every
+/// other pocket `<pocket>.<slot>.<item>.-1.<price>`; the price the row's own or the item's, with the dignity tax
+/// (`[economy] tax`), or in reputation for an item priced in it (no tax). A row whose item the content lacks is left
+/// out. Skills: a class tab (any tab but 0) lists only the player's class's skills.
+///
+/// Source: reference server, the NPC shop listing (its shop types 100, 110, 120, 150 by dignity icon outside Act 4;
+/// both row forms; the class tab of a skill shop).
+///
+/// # Errors
+/// [`PacketError::NotNow`] for an NPC without a shop or a player not in the world.
+pub fn list(ctx: &mut Ctx<'_>, player: PlayerKey, npc: NpcKey, tab: u8) -> Result<(), PacketError> {
+    let view = ctx.view::<Reads>();
+    let shop = shop_of(ctx, npc).ok_or(PacketError::NotNow)?;
+    if shop.items.is_empty() && shop.skills.is_empty() {
+        return Err(PacketError::NotNow);
+    }
+    let id = ctx.npc(npc).ok_or(PacketError::NotNow)?.client_id().get();
+    let p = ctx.player_mut(player).ok_or(PacketError::NotNow)?;
+    p.open_window(OpenWindow {
+        window: WindowKind::Shop { tab },
+        npc: Some(npc),
+        version: view.version(),
+    });
+    let class = p.appearance.class.code();
+    if shop.is_skill_shop() {
+        let skills: Vec<i32> = shop
+            .skills_on(tab)
+            .filter(|row| tab == 0 || view.skill(row.skill).is_some_and(|def| def.class == class))
+            .map(|row| i32::from(row.skill.get()))
+            .collect();
+        let class_tab = u8::from(tab != 0 && shop.skills_on(tab).next().is_some());
+        ctx.send(
+            player,
+            &ShopSkills {
+                kind: NpcTag,
+                npc: id,
+                unknown_2: 0,
+                class_tab,
+                skills: (!skills.is_empty()).then_some(NumberList(Cow::Owned(skills))),
+            },
+        );
+        return Ok(());
+    }
+    let dignity = ctx.player(player).map_or(0, |p| p.progress().standing().dignity);
+    let tax = view.world().economy().tax_percent(dignity);
+    let rows: Vec<ShopRow> = shop
+        .items_on(tab)
+        .filter_map(|row| {
+            let attributes = view.item_attributes(row.item)?;
+            let unit = price::unit(row.price, attributes.price);
+            let price = if attributes.flags.contains(&ItemFlag::PriceInReputation) {
+                unit
+            } else {
+                price::taxed(unit, tax)
+            };
+            Some(if attributes.pocket == Pocket::Equipment {
+                ShopRow::Gear {
+                    slot: row.slot,
+                    item: row.item.get(),
+                    rarity: row.rarity,
+                    upgrade: if attributes.flags.contains(&ItemFlag::Colorable) {
+                        row.design
+                    } else {
+                        row.upgrade
+                    },
+                    price,
+                }
+            } else {
+                ShopRow::Stack {
+                    pocket: attributes.pocket.code(),
+                    slot: row.slot,
+                    item: row.item.get(),
+                    price,
+                }
+            })
+        })
+        .collect();
+    ctx.send(
+        player,
+        &ShopItems {
+            kind: NpcTag,
+            npc: id,
+            unknown_2: 0,
+            tax,
+            rows: (!rows.is_empty()).then_some(ShopRows(Cow::Owned(rows))),
+        },
+    );
+    Ok(())
+}

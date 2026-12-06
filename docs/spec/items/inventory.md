@@ -102,6 +102,13 @@ case.*
 Gold is ordinary progress: it changes `Earned::gold` on the player's progress, saved with the character's `gold`
 column ([`../world/saves.md`](../world/saves.md)).
 
+## 6a. Slots another system changes
+
+A system other than the inventory that changes a pocket slot (the shops' purchases and sales, crafting: task 7.4)
+logs its own item events and raises `Event::PocketSlotChanged { player, pocket, slot }`; the inventory answers it with
+the slot's `ivn` as it is then ([`../shops/shops.md`](../shops/shops.md)). *Ours: systems cannot call each other, and
+one place writes the slot's form.*
+
 ## 7. Allocation
 
 `mvi` (move, swap, merge), `mve`, `wear` with a swap and `remove` allocate nothing once warm: pocket entries are

@@ -68,26 +68,26 @@ fn shop_rows_are_numbered_across_tabs_and_found_by_placement() {
         .iter()
         .map(|row| (row.tab, row.slot, row.item.get()))
         .collect();
-    assert_eq!(slots, [(1, 0, 1), (1, 1, 1200), (1, 2, 12), (2, 3, 1243)]);
-    assert_eq!(shop.items_on(2).count(), 1);
+    assert_eq!(slots, [(1, 0, 1), (1, 1, 1200), (1, 2, 12), (2, 3, 1243), (2, 4, 75)]);
+    assert_eq!(shop.items_on(2).count(), 2);
     let weapon = shop.item_at(0).unwrap();
     assert_eq!((weapon.rarity, weapon.upgrade, weapon.price), (1, 2, None));
     assert_eq!(shop.item_at(2).unwrap().price, Some(120));
-    assert!(shop.item_at(4).is_none());
+    assert!(shop.item_at(5).is_none());
     assert!(shop.has_tab(2) && !shop.has_tab(0));
     let (map, teacher) = shops.get(SpawnId::npc(2)).unwrap();
     assert_eq!(map, MapId::new(2));
     assert!(teacher.is_skill_shop());
     assert_eq!(teacher.menu, 1);
-    assert_eq!(teacher.skill(SkillVnum::new(201)).unwrap().slot, 1);
-    assert!(teacher.skill(SkillVnum::new(202)).is_none());
+    assert_eq!(teacher.skill(SkillVnum::new(1800)).unwrap().slot, 1);
+    assert!(teacher.skill(SkillVnum::new(201)).is_none());
     assert!(shops.get(SpawnId::npc(3)).is_none());
     assert!(shops.get(SpawnId::monster(1)).is_none());
     // A shop without a tab is a sign only (the reference data has 50): accepted, with nothing to sell.
     let sign = edited(
         &content,
         "shops/2.toml",
-        "\n[[shop.tab]]\ntab = 0\nskills = [200, 201]\n",
+        "\n[[shop.tab]]\ntab = 0\nskills = [200, 1800, 1801, 1802, 1803]\n",
         "\n",
     )
     .unwrap_or_else(|refused| panic!("{refused}"));
@@ -307,7 +307,7 @@ fn what_the_economy_tables_name_must_exist() {
         [unknown(ContentKind::Item, 1999)]
     );
     assert_eq!(
-        refused(&content, "shops/2.toml", "skills = [200, 201]", "skills = [200, 299]"),
+        refused(&content, "shops/2.toml", "skills = [200, 1800,", "skills = [200, 299,"),
         [unknown(ContentKind::Skill, 299)]
     );
     // A shop stands on an NPC placement of its own map.

@@ -266,6 +266,13 @@ pub fn forget(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum) -> bool {
     forgotten
 }
 
+/// On `SkillsTaught` (another system learned or forgot skills: the skill shop): [`changed`].
+pub fn on_taught(ctx: &mut Ctx<'_>, event: &Event) {
+    if let Event::SkillsTaught { player } = *event {
+        changed(ctx, player);
+    }
+}
+
 /// The skills changed: `ski` and `SkillsChanged`.
 pub fn changed(ctx: &mut Ctx<'_>, player: PlayerKey) {
     send_skill_list(ctx, player);

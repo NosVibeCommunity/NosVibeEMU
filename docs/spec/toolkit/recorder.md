@@ -88,7 +88,8 @@ What decides the shard's next outputs, captured between two steps:
   `cell/<x>,<y>`) and its cooldowns (`cooldowns=<skill>.<cast id>.<ready>,…`). Combat keeps these as deadlines its
   map tick reads, not as timers, so a fight in progress is recorded (`docs/spec/combat/skills.md` §5); a game
   master's hit trace is not (it starts off on replay); and (format 10, task 5.8) its experience towards each level
-  and its gold (`earned=<level xp>,<job xp>,<hero xp>,<gold>`), and for a ground item the monster that dropped it
+  and its gold (`earned=<level xp>,<job xp>,<hero xp>,<gold>`; format 13, task 7.4: then its reputation and dignity,
+  `…,<gold>,<reputation>,<dignity>`), and for a ground item the monster that dropped it
   (`by`, `-` for none). A ground item's lifetime and owner-only time are deadlines the rewards system's map tick and
   the pickup read from `dropped_at`, so they replay too (`docs/spec/rewards/drops.md`). And (format 10, task 5.7) its
   **running buffs** (`effects=<card>/<caster level>/<caster>/<started>/<ends>/<side effects' start>/<version>/<next
@@ -214,7 +215,7 @@ ground key=0#0 vnum=1012 amount=3 id=5 cell=14,9 owner=1 by=1 dropped_at=1100
 respawn due=6200 spawn=monster:3
 player key=0#0 session=1 account=1 role=player channel=1 codepage=1252 character=1 name=Hero1 class=0 gender=0
   hair_style=0 hair_color=0 level=1 job=1 hero=0 hp=221 mp=60 speed=11 direction=2 sitting=0 invisible=0
-  last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 saved_at=1,11,6 vitals=221,60 earned=40,12,0,96
+  last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 saved_at=1,11,6 vitals=221,60 earned=40,12,0,96,0,0
   points=1000,0,20430 skills=200,201,220 quick=0.0.0.1.1.0,2.0.2.1.1.0 buffs=- progress_changed=0 dead=- asked=0
   hurt=1250 skilled=1200 regen=3250 cast=- cooldowns=220.0.1700 sp_bar=- sp_ready=-
   transform=11.990.2.1000.0.-.0.990:993:994:995 effects=3/1/player:0#1/1000/11000/-/1/3000,21/1/player:0#1/1000/-/-/1/-/t

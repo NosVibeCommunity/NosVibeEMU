@@ -1,10 +1,10 @@
-//! The rarity bonus an item rolls when it is made (`docs/spec/items/commands.md` §2): the multipliers, the heroic item
-//! level, and the parts of each roll adding up to the rolled total.
+//! The rarity bonus an item rolls when it is made (`docs/spec/items/commands.md` §2; `rules::items::rarity`, which
+//! `$item` uses): the multipliers, the heroic item level, and the parts of each roll adding up to the rolled total.
 
 use crate::support::{stats, vnum};
 use game_api::Rng;
 use game_api::items::RarityBonus;
-use system_inventory::rarity::{item_level, multiplier, roll};
+use rules::items::rarity::{item_level, multiplier, roll};
 
 #[test]
 fn multipliers_follow_the_rarity_table() {

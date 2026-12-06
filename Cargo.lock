@@ -448,6 +448,7 @@ dependencies = [
  "system-portals",
  "system-presence",
  "system-rewards",
+ "system-shops",
  "system-specialists",
  "system-stats",
  "system-upgrades",
@@ -1602,6 +1603,7 @@ dependencies = [
  "game-api",
  "ids",
  "packets",
+ "rules",
  "testkit",
  "workspace-hack",
 ]
@@ -1677,6 +1679,19 @@ dependencies = [
  "game-api",
  "ids",
  "packets",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-shops"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "rules",
  "testkit",
  "workspace-hack",
 ]

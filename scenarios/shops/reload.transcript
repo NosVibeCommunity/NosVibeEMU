@@ -1,0 +1,44 @@
+# shops/reload: the simulator's transcript (`cargo run -p scenario -- run --bless` rewrites it)
+[    0.000] #1 < ski 0 200 201
+[    0.000] #1 < exts 0 48 48 48 0
+[    0.000] #1 < sc_p_stc 0 0
+[    0.000] #1 < inv 0
+[    0.000] #1 < inv 1
+[    0.000] #1 < inv 2
+[    0.000] #1 < inv 3
+[    0.000] #1 < inv 6
+[    0.000] #1 < inv 7
+[    0.000] #1 < gold 0 0
+[    0.000] #1 < sp 0 5000 1000 1000
+[    0.000] #1 < qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #1 < qslot 1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #1 < c_info Ada - -1 -1 - 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #1 < c_mode 1 1 0 0 0 0 100 0
+[    0.000] #1 < equip 0 0
+[    0.000] #1 < lev 1 0 1 0 100 40 0 0 0 0 10000 0
+[    0.000] #1 < stat 221 221 221 60 0 0
+[    0.000] #1 < at 1 1 12 6 2 0 1 -1
+[    0.000] #1 < cond 1 1 0 0 14
+[    0.000] #1 < eq 1 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #1 < c_map 0 1001 1
+[    0.000] #1 < sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0
+[    0.000] #1 < pairy 1 1 0 0 0 0
+[    0.000] #1 < gp 22 6 2 -1 1 0
+[    0.000] #1 < gp 1 6 3 -1 2 0
+[    0.000] #1 < in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #1 < shop 2 1 1 0 1 Synthetic Goods
+[    0.000] #1 < tp 1 1 18 3 0
+[    0.000] #1 < gold 500 0
+[    0.000] #1 > shopping 1 0 2 1
+[    0.000] #1 < n_inv 2 1 0 100 0.0.1.1.2.55.0.0 2.1.1200.-1.10 0.2.12.0.0.120.0.0
+[    0.000] content.overlay {"overlay":[{"bytes":256,"path":"shops/1.toml"}]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"shops":{"added":[],"changed":["npc 1"],"maps":[1],"removed":[]}},"text":"shops: added none; removed none; changed npc 1; on maps 1"},"digest":"ff846615b5d6cf71","files":[{"bytes":256,"path":"shops/1.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["shops"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"shops","readers":[{"policy":"reconcile","system":"monsters"},{"policy":"read_at_use","system":"npcs"},{"policy":"read_at_use","system":"shops"}],"reconcilers":["monsters"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"shops","queued":1,"ran":1,"system":"monsters"}],"runs":[{"channel":1,"map":1,"part":"shops","system":"monsters"}],"shard":0,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
+[    0.000] #1 < out 2 1
+[    0.000] #1 < in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #1 < shop 2 1 1 0 1 Synthetic Goods
+[    0.000] #1 > buy 2 1 1 1
+[    0.000] #1 < n_inv 2 1 0 100 0.0.1.1.2.55.0.0 2.1.1200.-1.25 0.2.12.0.0.120.0.0
+[    0.000] #1 > buy 2 1 1 1
+[    0.000] #1 < s_memo 1 You bought 1x River Pebble.
+[    0.000] #1 < gold 475 0
+[    0.000] #1 < ivn 2 0.1200.1.0

@@ -1,4 +1,5 @@
-# Synthetic shops of the field (map 2, format 5): NPC 2 teaches two adventurer skills.
+# Synthetic shops of the field (map 2, format 5): NPC 2 teaches a basic skill (known already), a skill, a passive
+# skill and two upgrades of one kind.
 
 [[shop]]
 npc = 2
@@ -8,4 +9,4 @@ sign = 2
 
 [[shop.tab]]
 tab = 0
-skills = [200, 201]
+skills = [200, 1800, 1801, 1802, 1803]

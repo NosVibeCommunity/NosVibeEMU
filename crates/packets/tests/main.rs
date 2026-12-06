@@ -2,7 +2,8 @@
 //! round trips of every packet, hostile input, and the derive's behaviour. Sign-in and the character screen are in
 //! `client`, `server` and `round_trip`; the world's packets in `world`, `movement`, `chat`, `channel` and
 //! `round_trip_world`; monsters and NPCs in `monsters`; the items' in `items`; skills, hits and death in `combat`; buffs in
-//! `buffs`; experience, drops and pickup in `rewards`.
+//! `buffs`; experience, drops and pickup in `rewards`; shops and crafting in
+//! `shops`.
 
 #[path = "cases/buffs.rs"]
 mod buffs;
@@ -36,6 +37,8 @@ mod round_trip_world;
 mod server;
 #[path = "cases/server_lists.rs"]
 mod server_lists;
+#[path = "cases/shops.rs"]
+mod shops;
 #[path = "cases/support.rs"]
 mod support;
 #[path = "cases/upgrades.rs"]
