@@ -687,3 +687,53 @@ fn a_reload_that_changes_a_partners_speed_sends_its_cond() {
         "{lines:?}"
     );
 }
+
+/// A partner card added by a reload (1056, the skills of 1055), before the item 1080 it replaces the header of.
+const ANOTHER_CARD: &str = "[[item]]
+id = 1056
+name = 8
+pocket = \"specialist\"
+kind = \"specialist\"
+sub_kind = 4
+slot = \"specialist\"
+level = 1
+specialist = { partner = true, morph = 5 }
+morph = 7
+
+[[item]]
+id = 1080
+";
+
+/// A reload that makes the card a transformed partner wears no partner card any more turns the partner back (its
+/// owner buff ends, `dpski 0`) and its card's skills are refused.
+///
+/// Source: reference server, the partner card taken off (the partner turned back); the `u_ps` handler (a skill only
+/// from the card it wears).
+#[test]
+fn a_reload_that_unmakes_a_worn_partner_card_turns_the_partner_back() {
+    let (mut sim, session, id) = carded(Some(learned([Some((310, 4)), None, None])), Role::GameMaster);
+    transform(&mut sim, session);
+    assert!(transformed(&sim));
+    assert_eq!(owner_cards(&sim), [(21, true)]);
+    sim.received(session).unwrap();
+    crate::support::reload(
+        &mut sim,
+        "items/01.toml",
+        &[
+            (
+                "specialist = { partner = true, morph = 5,",
+                "specialist = { partner = false, morph = 5,",
+            ),
+            // Another partner card keeps the card skills' upgrade type defined.
+            ("[[item]]\nid = 1080\n", ANOTHER_CARD),
+        ],
+    );
+    assert!(!transformed(&sim));
+    assert!(owner_cards(&sim).is_empty());
+    let lines = sim.received(session).unwrap();
+    assert!(lines.iter().any(|line| line == "dpski 0"), "{lines:?}");
+    let ready = record(&sim, 0, 1, CompanionRef::partner(0)).unwrap().live.skill_ready_at;
+    let (monster, _) = still_monster(&mut sim, 1);
+    send(&mut sim, session, &[&format!("u_ps {id} 3 {monster} 0 0 0")]);
+    assert_eq!(record(&sim, 0, 1, CompanionRef::partner(0)).unwrap().live.skill_ready_at, ready);
+}

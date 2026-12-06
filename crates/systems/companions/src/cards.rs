@@ -295,6 +295,31 @@ pub fn turn_back(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) {
     turn_back_with(ctx, player, at, true);
 }
 
+/// Turns `player`'s transformed partner `at` back ([`turn_back`]: its owner's buff ends, its card's skills leave the
+/// bar) when the card it wears is no longer a partner card (a reload changed or removed it). Whether it turned back.
+///
+/// Source: reference server, the partner card taken off (the partner turned back); D67 (live state follows a reload).
+pub fn turn_back_without_card(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) -> bool {
+    let transformed = ctx
+        .player(player)
+        .and_then(Player::companions)
+        .and_then(|c| c.get(at))
+        .is_some_and(|record| record.live.transformed);
+    if !transformed || wears_card(ctx, player, at) {
+        return false;
+    }
+    turn_back(ctx, player, at);
+    true
+}
+
+/// Whether `player`'s partner `at` wears a card the version defines as a partner card.
+#[must_use]
+pub fn wears_card(ctx: &Ctx<'_>, player: PlayerKey, at: CompanionRef) -> bool {
+    ctx.player(player)
+        .and_then(|p| p.items().get(card_place(at.slot)))
+        .is_some_and(|card| card_stats(ctx.view::<Reads>(), card.vnum).is_some())
+}
+
 /// [`turn_back`]; `redraw` false when the partner is leaving the team: neither its sheet, `cond`, `c_mode`, `out 2` and
 /// `in 2` nor its window and the party list (the leave sends its single `out 2`, the windows and the party list, so
 /// the partner does not flash back on the map before it goes).
@@ -459,7 +484,8 @@ pub fn write_progress(ctx: &mut Ctx<'_>, player: PlayerKey, slot: u8, progress: 
 /// Checked here before anything is paid (D116: the client's order, the server's state), in the reference server's
 /// order: a slot of the card's three; the mate is the player's own partner on its map, transformed; its owner alive
 /// and visible, the partner alive, not resting, no state keeping it from attacking (then its `cond 2`:
-/// [`crate::fight::may_attack`]); the slot holds a learned skill whose definition the content has; its cooldown is
+/// [`crate::fight::may_attack`]); the card it wears still a partner card, its slot holding a learned skill whose
+/// definition the content has; its cooldown is
 /// over; the partner has its MP; the aim ([`skills::aim`]: a living monster not of the fixed race within reach, with a
 /// dash's walkable cell; an ally for a skill that buffs allies). Accepted, the skill's cooldown starts and the hit
 /// goes to combat ([`skills::cast`]) with the rank's scale of its effect values.
@@ -488,9 +514,11 @@ pub fn use_skill(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(),
         .mate_record(mate)
         .map(|(_, record)| (record.live.skill_ready_at, record.mp))
         .ok_or(PacketError::NotNow)?;
+    // The card still a partner card (`live.transformed` alone is not trusted).
     let learned = ctx
         .player(player)
         .and_then(|p| p.items().get(card_place(at.slot)))
+        .filter(|card| card_stats(ctx.view::<Reads>(), card.vnum).is_some())
         .and_then(|card| card.partner().skills.get(slot).copied().flatten())
         .ok_or(PacketError::NotNow)?;
     let now = ctx.now();

@@ -55,16 +55,23 @@ pub fn reconcile(ctx: &mut Ctx<'_>, diff: &Diff, instance: MapInstanceId) {
 }
 
 /// After a commit that changed a part a companion's sheet derives from (its tables, a partner's items and their
-/// lines): every mate of `instance` gets its sheet rebuilt from the new version (its HP and MP within the new maxima),
-/// and its owner its window, gauges and `cond 2` again when what they show changed ([`crate::sheet::refresh`]). Rebuilding every mate of the instance is cheap (at most two per player) and
+/// lines): a transformed partner whose card is no longer a partner card turns back
+/// ([`crate::cards::turn_back_without_card`]); every other mate of `instance` gets its sheet rebuilt from the new
+/// version (its HP and MP within the new maxima), and its owner its window, gauges and `cond 2` again when what they
+/// show changed ([`crate::sheet::refresh`]). Rebuilding every mate of the instance is cheap (at most two per player) and
 /// needs no lookup of what each wears.
 ///
 /// Source: plan, the reload table (`CompanionRules`: companions' sheets dirty, `pst`, `sc_n`, `sc_p`); D126; the
 /// mate's `cond` after its statistics change (its speed, its states: PR #17).
 pub fn sheets(ctx: &mut Ctx<'_>, _: &Diff, instance: MapInstanceId) {
     let mut after = None;
-    while let Some((key, _)) = ctx.world().next_mate(instance, after) {
+    while let Some((key, mate)) = ctx.world().next_mate(instance, after) {
         after = Some(key);
+        let (owner, companion) = (mate.owner(), mate.companion());
+        // A partner whose card is no longer one turns back (its sheet rebuilt and shown there).
+        if crate::cards::turn_back_without_card(ctx, owner, companion) {
+            continue;
+        }
         crate::sheet::refresh(ctx, key);
     }
 }
@@ -118,11 +125,12 @@ pub fn check_rules(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
     }
 }
 
-/// The checker of the sheets: every mate's sheet is the one a rebuild from the version the shard runs on gives.
+/// The checker of the sheets: every mate's sheet is the one a rebuild from the version the shard runs on gives, and a
+/// transformed partner wears a partner card.
 pub fn check_sheets(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
     let view = ctx.view::<Reads>();
     let mut fresh = rules::stats::StatSheet::new();
-    for (_, player) in ctx.world().players() {
+    for (key, player) in ctx.world().players() {
         let Some(companions) = player.companions() else {
             continue;
         };
@@ -130,6 +138,13 @@ pub fn check_sheets(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
             let Some(mate) = record.mate().and_then(|mate| ctx.world().mate(mate)) else {
                 continue;
             };
+            if record.live.transformed && !crate::cards::wears_card(ctx, key, record.at()) {
+                violations.push(format!(
+                    "{}'s {} stays transformed without a partner card",
+                    player.name,
+                    record.at()
+                ));
+            }
             let Some(def) = view.monster(record.vnum) else {
                 continue;
             };
