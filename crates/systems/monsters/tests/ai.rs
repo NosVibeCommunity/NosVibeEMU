@@ -7,7 +7,7 @@
 //! chasing, batches of 5 and 6 cells), notice range 5, hostile, melee range 1, cooldown 10 and cast 2 tenths (an
 //! attack every 2.4 s), `basic_hit_chance` 5 (always), skill 1 at 10 %.
 
-use crate::support::{CH1, FIELD, commit, content, enter, game, with, world};
+use crate::support::{CH1, FIELD, blocked_grid, commit, commit_files, content, enter, game, with, world};
 use content::CellPos;
 use game_api::{AiState, Entity, MapInstanceId, Monster, MonsterKey};
 use system_monsters::ai::{Reach, attack_times, batch, distance, in_zone, reach_of};
@@ -232,6 +232,35 @@ fn a_chase_goes_around_a_wall() {
     assert!(
         distance(m.cell(), at(9, 5)) <= 1,
         "around the wall to the hero: {path:?}"
+    );
+}
+
+/// A chase batch that would end on the hero's cell ends on a cell one allowed step from it (D86: no corner cutting).
+/// The hero stands at (5, 5) with (6, 5) and (5, 6) blocked: (6, 6) is open but only through that corner, so no
+/// monster ends there. The other neighbours but (5, 4) are blocked too, so the redirect has one choice and the test
+/// does not rest on a draw.
+#[test]
+fn a_chaser_redirected_off_its_target_does_not_cut_a_corner() {
+    let mut sim = game();
+    let blocked = [(4, 4), (6, 4), (4, 5), (6, 5), (4, 6), (5, 6)];
+    let first = content();
+    commit_files(&mut sim, &first, vec![blocked_grid(&first, FIELD, &blocked)]);
+    let (hero, _) = enter(&mut sim, 1, FIELD, (5, 5));
+    sim.send(hero, &["place 1 5 1", "place 2 6 1"]).unwrap();
+    let lines = run(&mut sim, hero, 8_000);
+    for id in [1, 2] {
+        let path = moves(&lines, id);
+        assert!(!path.is_empty(), "monster {id} chases: {lines:?}");
+        assert!(
+            path.iter().all(|&(cell, _)| cell != at(6, 6) && cell != at(5, 5)),
+            "monster {id}: {path:?}"
+        );
+    }
+    let (_, m) = monster(&sim, 1);
+    assert_eq!(
+        m.cell(),
+        at(5, 4),
+        "beside the hero, on the one cell a step reaches it from"
     );
 }
 

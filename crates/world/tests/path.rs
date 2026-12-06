@@ -4,7 +4,8 @@
 use content::{CellPos, Grid};
 use world::GameTime;
 use world::path::{
-    MAX_NODES, PathFinder, ROUTE_STEPS, Route, SEARCHES_PER_TICK, Search, TICK_CELLS, octile_cost, straight_step, walk,
+    MAX_NODES, PathFinder, ROUTE_STEPS, Route, SEARCHES_PER_TICK, Search, TICK_CELLS, neighbours, octile_cost,
+    straight_step, walk,
 };
 
 /// A grid drawn as text: `#` blocked, anything else walkable.
@@ -212,6 +213,20 @@ fn a_route_keeps_the_first_steps_and_the_end() {
 
 /// Without a path the walker takes one step toward its goal: the diagonal when allowed, else along the longer axis,
 /// else the other.
+/// The cells one allowed step from a cell, in row order: (2, 2) open but only through the blocked corner (2, 1) and
+/// (1, 2) is left out, as is (2, 0) beside (2, 1) and (0, 2) beside (1, 2).
+#[test]
+fn neighbours_follow_the_corner_rule() {
+    let g = grid(&["...", "..#", ".#."]);
+    let cells: Vec<CellPos> = neighbours(&g, at(1, 1)).collect();
+    assert_eq!(cells, [at(0, 0), at(1, 0), at(0, 1)]);
+    let open = grid(&["...", "...", "..."]);
+    assert_eq!(
+        neighbours(&open, at(0, 0)).collect::<Vec<_>>(),
+        [at(1, 0), at(0, 1), at(1, 1)]
+    );
+}
+
 #[test]
 fn the_straight_step_goes_toward_the_goal() {
     let g = grid(&["....", "....", "...."]);

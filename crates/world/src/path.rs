@@ -81,6 +81,15 @@ fn step(grid: &Grid, from: CellPos, dir: usize) -> Option<CellPos> {
     Some(to)
 }
 
+/// The directions in row order (row, then column), the order [`neighbours`] gives its cells in.
+const ROW_ORDER: [usize; 8] = [7, 0, 4, 3, 1, 6, 2, 5];
+
+/// The cells one allowed step from `cell` takes to, under the path's rules (walkable, no corner cutting), in row
+/// order: where a walker may stand next to `cell` and reach it in one step.
+pub fn neighbours(grid: &Grid, cell: CellPos) -> impl Iterator<Item = CellPos> + '_ {
+    ROW_ORDER.into_iter().filter_map(move |dir| step(grid, cell, dir))
+}
+
 /// The direction of a step from `from` to `to`, when they are neighbours.
 fn direction_between(from: CellPos, to: CellPos) -> Option<usize> {
     let dx = i32::from(to.x) - i32::from(from.x);

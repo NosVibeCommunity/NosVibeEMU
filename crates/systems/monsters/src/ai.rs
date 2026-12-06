@@ -16,7 +16,7 @@
 use crate::Reads;
 use content::Ai as AiConstants;
 use content::{CellPos, Grid, MonsterDef, SkillAffects, SkillDef, SkillHit, SkillTarget};
-use game_api::path::{Route, Search, straight_step, walk};
+use game_api::path::{Route, Search, neighbours, straight_step, walk};
 use game_api::{
     ATTACKERS, AiState, Audience, Ctx, Entity, EntityKinds, Event, GameTime, MapInstance, MapInstanceId, MonsterKey,
     NpcKey, PlayerKey,
@@ -240,7 +240,7 @@ enum Walked {
 
 /// One step batch of a monster toward `goal` at `speed` (a chase keeps its route while `goal` stays within
 /// [`REPLAN_SLACK`] of its end; `fresh` searches again in any case). A batch that would end on `avoid` (its target's
-/// cell) ends on a random walkable neighbour of it instead. Sends `mv` to the instance.
+/// cell) ends on a random neighbour one allowed step from it instead (the path's rules: no corner cutting). Sends `mv` to the instance.
 ///
 /// Source: plan (D86: route kept, re-plan after 2 cells, a straight step when no path); reference server, monster
 /// movement (a batch of steps along the path, `mv` with the speed, a random free neighbour of the target instead of
@@ -296,35 +296,15 @@ fn walk_toward(
     Walked::Moved
 }
 
-/// A random walkable neighbour of `cell` (one of the eight, drawn among the walkable ones).
+/// A random neighbour of `cell` one allowed step away from it (the path's rules, D86: walkable, no corner cutting),
+/// drawn among them.
 fn free_neighbour(ctx: &mut Ctx<'_>, grid: &Grid, cell: CellPos) -> Option<CellPos> {
-    let neighbours = |n: u64| {
-        let mut seen = 0;
-        for dy in -1i16..=1 {
-            for dx in -1i16..=1 {
-                if (dx, dy) == (0, 0) {
-                    continue;
-                }
-                let (Some(x), Some(y)) = (cell.x.checked_add_signed(dx), cell.y.checked_add_signed(dy)) else {
-                    continue;
-                };
-                let near = CellPos::new(x, y);
-                if grid.is_walkable(near) {
-                    if seen == n {
-                        return (seen + 1, Some(near));
-                    }
-                    seen += 1;
-                }
-            }
-        }
-        (seen, None)
-    };
-    let (count, _) = neighbours(u64::MAX);
+    let count = neighbours(grid, cell).count() as u64;
     if count == 0 {
         return None;
     }
     let pick = ctx.rng().below(count);
-    neighbours(pick).1
+    neighbours(grid, cell).nth(usize::try_from(pick).ok()?)
 }
 
 /// A cell an idle walker at `spawn` goes to: up to `radius` cells away on each axis (each axis's reach drawn first),
