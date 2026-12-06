@@ -19,7 +19,7 @@ fn the_synthetic_formula_is_the_defaults() {
 }
 
 /// Every observation runs; every `game`, `video` and `wiki` observation is explained; the calculator observations
-/// the formula in use misses are the structure questions and the conflict of `damage.md` §8, no others.
+/// the formula in use misses are the conflict of `damage.md` §8.4 (the +11), no others.
 #[test]
 fn the_formula_in_use_explains_the_evidence() {
     let files = evidence_files(&root().join("evidence/combat")).expect("the evidence");
@@ -33,5 +33,5 @@ fn the_formula_in_use_explains_the_evidence() {
             missed.push(line.name.as_str());
         }
     }
-    assert_eq!(missed, ["self_cast_skill_effects_count", "upgrade_11"]);
+    assert_eq!(missed, ["upgrade_11"]);
 }

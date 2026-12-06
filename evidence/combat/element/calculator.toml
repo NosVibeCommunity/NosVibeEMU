@@ -33,7 +33,7 @@ observed = { min = 1008, max = 1008 }
 
 [[observation]]
 name = "self_cast_skill_effects_count"
-note = "Skill 262 (fireball) as the client stores it: 3.41 +200 magic attack and 7.11 +150 fire energy, cast 0 (on the caster). The calculator counts both (see magic_no_fairy, 1213); the pipeline reads only a skill's effects cast on the target or passive, so it misses this hit. A structure question (damage.md 8.3)."
+note = "Skill 262 (fireball) as the client stores it: 3.41 +200 magic attack and 7.11 +150 fire energy, cast 0 (on the caster). The calculator counts both (see magic_no_fairy, 1213); so does the pipeline since task 5.6 (damage.md question 10)."
 attacker = { kind = "player", class = 3, level = 1, own = [10, 10], weapon = [1001, 1001] }
 target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
 skill = { vnum = 262, kind = "magic", element = "fire", effects = [{ bcard = "3.41", first = 200 }, { bcard = "7.11", first = 150 }] }

@@ -62,14 +62,20 @@ impl FiredModifiers {
 }
 
 /// The value of a skill effect that adds to a stat or bucket for this hit (the attacker's level resolves it).
+///
+/// The skill's effects cast on the target, around, or both, its passive rows, and (`damage.md` question 10, settled)
+/// those cast on the caster: a skill's own attack it gives its caster counts for that hit. Source: calculator
+/// (`element/self_cast_skill_effects_count`: skill 262's 3.41 +200 magic attack and 7.11 +150 fire energy, both cast
+/// 0, counted: 1213; `range/calculator.toml`: skill 240's 3.31 +20 ranged attack, cast 0, counted).
 fn skill_value(effect: &Effect, target: Target, level: u16) -> Option<i32> {
-    // The skill's per-target effects: cast on the target, around, or both; and its passive rows.
-    let per_target = matches!(
+    let counted = matches!(
         effect.when,
         Activation::Passive
-            | Activation::Cast(CastTarget::Target | CastTarget::AllAround | CastTarget::TargetAndCaster)
+            | Activation::Cast(
+                CastTarget::Caster | CastTarget::Target | CastTarget::AllAround | CastTarget::TargetAndCaster
+            )
     );
-    if !per_target {
+    if !counted {
         return None;
     }
     match effect.what {

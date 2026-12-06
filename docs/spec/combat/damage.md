@@ -89,8 +89,9 @@ shadow → water 150; otherwise 100. *Every source agrees (research §3 row 25).
 
 - **A side's sum** of a stat or bucket for the hit: each layer's always-on total; its conditional entries with
   `Op::Add` whose condition holds (× their count for "per buff/debuff" conditions); the modifiers its procs gave this
-  hit; on the attacker's side, the skill's own `Stat`/`Damage` effects that are passive or cast on the target (the
-  attacker's level resolves them). Factors, setters and caps (`Op::Multiply`, `Set`, `Cap`) are read apart, from the
+  hit; on the attacker's side, the skill's own `Stat`/`Damage` effects that are passive, cast on the target, around,
+  or on the caster (question 10, settled by the calculator: a skill's own attack it gives its caster counts for that
+  hit; the attacker's level resolves them). Factors, setters and caps (`Op::Multiply`, `Set`, `Cap`) are read apart, from the
   layers' apart and conditional lists. Entries apart with `Op::Add` (per-source chances, thresholds: R3/R4) never add.
 - **Conditions** are read from the holder's side: "the target" is the other side of the hit. Implemented: attack kind,
   skill element, basic, combo, main or secondary weapon, PvE, PvP, the target's race code (race × 10 + sub-race), the
@@ -168,7 +169,9 @@ our own series (additions, multiplications, divisions), so every platform gives 
    (`base/attack_pct_and_soft_1001`, `_1014`: 1573 and 1593 seen, attack % first gives 1574 and 1594); V1 puts 103.x
    first. The pipeline follows the calculator (brain, 2026-12-06): soft damage is 2.5d, attack % 2.5e. Kept as the
    owner's in-game check 3 (§8.6).
-10. **A skill's own effects cast on the caster** (§8.3): the calculator counts them in the hit; the pipeline does not.
+10. *Settled (task 5.6):* **A skill's own effects cast on the caster** count for its hit (§3, §8.3 item 2): the
+    calculator counts them (`element/self_cast_skill_effects_count`, 1213), so the pipeline adds a skill's `Stat` and
+    `Damage` effects of cast type 0 to the attacker's sums. *Verified(calculator).*
 3. **Type A membership.** Which buckets form one kind (pet buffs and the common kind; family; the K5 race bonuses of
    runes and early weapons with the shell race %) is the decode table's (catalogue §3, `effects.md`); the pipeline
    multiplies the buckets it is given.
@@ -252,9 +255,9 @@ decided with the brain:
    observation) stay after attack %.
 2. **A skill's own effects cast on the caster count.** Skill 262 stores +200 magic attack (3.41) and +150 fire energy
    (7.11) with cast type 0 (on the caster); the calculator counts both (`element/self_cast_skill_effects_count`:
-   1213; the pipeline 1013), as it counts skill 240's +20 ranged attack (3.31). The pipeline reads only a skill's
-   effects cast on the target, around, or passive (§3). The other skill observations write those effects with cast
-   1 so the element questions stay readable.
+   1213), as it counts skill 240's +20 ranged attack (3.31). The pipeline counts them since task 5.6 (§3; question
+   10): the observation passes. The other skill observations write those effects with cast 1 so the element
+   questions stay readable.
 3. **S-% rounding** is not settled: where `B0 × (1 + S)` has a fraction the calculator answers both ends
    (`1210 ~ 1211` for 1213.2): `ceil` stays `Assumed`.
 
@@ -273,8 +276,9 @@ decided with the brain:
 
 ### 8.5 Counts
 
-58 observations (55 calculator, 2 video, 1 wiki); the formula in use explains 56: the two misses are a skill's
-self-cast effects (§8.3) and the +11 (§8.4). (54 before soft damage moved before attack %, §8.3.)
+58 observations (55 calculator, 2 video, 1 wiki); the formula in use explains 57: the one miss is the +11 (§8.4,
+the official 225 % kept). (56 before a skill's self-cast effects counted, task 5.6, §8.3; 54 before soft damage moved
+before attack %.)
 
 ### 8.6 In-game checks for the owner
 
