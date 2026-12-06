@@ -12,7 +12,12 @@ wait(1000)
 local mark = cy:expect("eff")
 assert_eq({ mark.kind, mark.id, mark.effect }, { 3, 1, 5000 }, "monster 1 noticed Cy")
 world.teleport("Cy", 2, 9, 5)
-wait(8000)
+-- The monster hits Cy once it reaches it (combat, task 5.6): Cy is healed every second so that it lives through the
+-- chase whatever the rolls (a dead Cy is no target).
+for _ = 1, 8 do
+    wait(1000)
+    world.command("player.heal", { player = "Cy" })
+end
 local function wall(x, y)
     return (x == 11 and y >= 3 and y <= 6) or (y == 3 and x >= 6 and x <= 11)
 end
