@@ -83,27 +83,50 @@ from its own files), moved by `mvi`, taken off into the equipment pocket, destro
 refusal is "You can't wear this item."), `mve` refuses it and `eqinfo` answers nothing. *Plan D67; ours for each
 case.*
 
-## 6. Allocation
+## 6. Picking up: `get`
+
+`get <picker type> <picker id> <id>` picks up an item of the player's instance's ground
+([`../rewards/drops.md`](../rewards/drops.md) §3). *Task 5.8; reference server: the pickup handler.*
+
+| Rule | Source |
+|---|---|
+| Nothing happens, and nothing is said, for a picker that is not the player itself (its pets: Phase 7), a dead player, an ID that is no item of its instance, or an item farther than 5 cells (octile distance, truncated) | reference server: the pickup handler (a player picks up within 5 cells; a pet by its own rules) |
+| Gold (`[gold] item`): before its owner-only time is over, another's is refused ("This item is not yours!", chat, yellow); gold that would pass 1,000,000,000 is refused ("Maximum amount of gold reached!", in the middle); else it is taken off the ground, `get 1 <character> <id> 0` to the instance, the gold added, "Acquired: Gold x{amount}" (chat, green) and `gold <gold> 0` | reference server: the pickup handler's gold, its limit (`MaxGold`), `INFORMATION_CHATMESSAGE_NOT_YOUR_ITEM`, `INFORMATION_MESSAGE_MAX_GOLD`, `INVENTORY_CHATMESSAGE_X_ITEM_ACQUIRED` |
+| An item: first the room (a free slot of its pocket, or a stack of it with room), else "Not enough space in inventory!" (chat, yellow, and in the middle); then the owner check as for gold | reference server: the pickup handler (the room checked before the owner) |
+| Then the item is made (a new item number, rarity 0, the definition's upgrade), added to its pocket as `item.create` adds (onto a stack, or the first free slot), `get` to the instance, `icon 1 <character> 1 <vnum>` to the player, the slot's `ivn`, "Acquired: {name} x{amount}" (chat, green; the item's English name) | reference server: the pickup handler (`get`, `icon`), adding to the inventory with its message |
+| An item event: `created` with the amount, or `changed` for a stack (`{"added":n,"amount":m}`), source `drop <monster vnum>` (`ground` for an item no monster dropped) | plan ("Drops and experience"); [`instances.md`](instances.md) item events |
+| A wearable is one item whatever amount its drop names | ours (question 5) |
+| The owner-only time is `[ground] owner_ms` from when it was dropped: a deadline read at the pickup, not a timer | plan D100 |
+
+Gold is ordinary progress: it changes `Earned::gold` on the player's progress, saved with the character's `gold`
+column ([`../world/saves.md`](../world/saves.md)).
+
+## 7. Allocation
 
 `mvi` (move, swap, merge), `mve`, `wear` with a swap and `remove` allocate nothing once warm: pocket entries are
 `Copy` values in arrays on the stack, lent to the packet. A split (a new item), a binding and the item events they log
 allocate (their events hold strings). The `inv` listing at world entry writes into one stack array. The allocation
 budgets of equip are task 4.7's (`docs/spec/toolkit/budgets.md`).
 
-## 7. Tests
+## 8. Tests
 
 `crates/systems/inventory/tests/handlers.rs`, through the simulator: the listing at entry; wearing into an empty slot
 and over a worn item; the refusals; the bind question; taking off and a full pocket; `mvi` (move, swap, split, merge);
 `mve` and its refusals; `b_i`'s steps; each `e_info` form on the synthetic items; inert items; what others see.
 `rules.rs`: the equip rules, one test each ([`equipment.md`](equipment.md) §1). Scenarios (`scenarios/items/`, both
 modes): `entry`, `wear_each_slot`, `refusals`, `bind_dialog`, `take_off_full`, `moves`, `destroy`, `item_info`,
-`others_see`, `definitions`.
+`others_see`, `definitions`; the pickup's in `crates/systems/rewards/tests/play.rs` and `scenarios/rewards/drops`.
 
-## 8. Open questions
+## 9. Open questions
 
-1. **Sorting and other moves**: `sortopen`, `repos`, dropping and picking up (`put`, `get`) are later (plan).
+1. **Sorting and other moves**: `sortopen`, `repos` and dropping one's own items (`put`, Phase 8) are later (plan).
 2. **`b_i` of a worn item and of the specialist card in use**: the reference server's handler reads a pocket only;
    worn items are refused here too.
 3. **Pocket sizes beyond 48**: backpacks (Phase 6) change `exts` and the slot limit.
 4. **What the client shows of an inert item**: it draws the number from its own files; whether a number the client
    does not know breaks its windows is for the live test.
+5. **A wearable dropped with an amount above 1.** The reference server makes an item instance with the drop's amount,
+   which a wearable ignores; here a wearable picked up is one item. Whether the official game drops several of a
+   wearable at once (several ground items?) is not known.
+6. **Rarity of a dropped item.** The reference server draws a weapon's or an armour's rarity at the pickup from its
+   drop rarity configuration, which is not imported; here a dropped item has rarity 0.

@@ -8,6 +8,7 @@
 //! - [`moves`]: `mvi` (move, swap, split, merge within a pocket) and `mve` (between the equipment, specialist and
 //!   costume pockets).
 //! - [`destroy`]: `b_i`, after the client's two questions.
+//! - [`pickup`]: `get`: an item or gold from the ground into the pocket (task 5.8, `docs/spec/items/inventory.md` §6).
 //! - [`info`]: `eqinfo` answered with the item's `e_info` form, or `slinfo` for a specialist card.
 //! - [`commands`]: the game masters' item commands (`$item`, `$shell`, `$runes`, `$cellon`, `$tattoo`), with
 //!   [`rarity`]'s bonus roll (`docs/spec/items/commands.md`).
@@ -26,6 +27,7 @@ pub mod info;
 pub mod listing;
 pub mod messages;
 pub mod moves;
+pub mod pickup;
 pub mod rarity;
 
 use game_api::{MapJoinSlot, Registrar, WorldEntrySlot};
@@ -44,6 +46,8 @@ content::declare_reads!(
         Shells: ReadAtUse,         // what `item.shell` draws and accepts
         Cellons: ReadAtUse,        // what `item.cellon` accepts
         Tattoos: ReadAtUse,        // which skills `player.tattoo` gives
+        Progression: ReadAtUse,    // the ground's owner-only time and the gold item (`get`)
+        Texts: ReadAtUse,          // an item's name in the "acquired" line of `get`
     }
 );
 
@@ -61,6 +65,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.packet("mve", moves::move_between_pockets);
     r.packet("b_i", destroy::destroy);
     r.packet("eqinfo", info::item_info);
+    r.packet("get", pickup::pick_up);
 
     commands::register(r);
 }

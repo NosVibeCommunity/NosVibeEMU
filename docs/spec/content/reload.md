@@ -292,7 +292,8 @@ The server data's parts (format 3, task 5.1): `monsters` (task 5.2) reconciles `
 | `Monsters` (every open instance) | a living one whose definition is gone leaves (only a game master's can: validation keeps placed definitions); one whose definition changed keeps its client ID, cell and share of HP and MP, rescaled to the new maxima, rounded up; the shared sheets of the version before are dropped at their first use on the new one (D88) | `out` for one gone; nothing else (the client draws a monster by its vnum; `st` shows the new numbers at the next selection) | each living one's definition exists, HP and MP within its sheet's maxima |
 | `MapGrid` | a monster or NPC whose cell is no longer walkable is put on the nearest walkable cell (`world::landing_cell`), as the engine does for players; on a removed map they stay until the instance winds down | `tp` | each stands on a walkable cell, and the spatial index finds it there |
 
-`Drops` and `Progression` are ReadAtUse by `rewards`, `combat` and `monsters` (tasks 5.3, 5.6, 5.8), no reconciler.
+`Drops` and `Progression` are ReadAtUse by `rewards`, `combat` and `monsters` (tasks 5.3, 5.6, 5.8), and `Progression` by
+`inventory` (the ground's owner-only time and the gold item at a pickup, task 5.8), no reconciler.
 
 The engine reconciles the grid (it keeps the players' cells) and the links (the clients draw players across them,
 *council P3A*); the base speeds are the stat sheet's since task 4.7 (D70: a player's speed is its sheet's); `portals`

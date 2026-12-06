@@ -80,7 +80,7 @@ before a channel move, at the stop; the position on a base map). The host writes
 
 | Rule | Source |
 |---|---|
-| A save writes the character as it entered (levels, experience, gold, `extra`, …) with what the world changed: its map and cell, (task 4.4) its tattoos, every item it owns and its item events waiting to be stored, and (task 5.6) its HP and MP, learned skills, quick bar and saved buffs (each with the time it has left), through `CharacterRepository::save_character(snapshot, version)`; the rows, the events and the core columns are one transaction under the version check, so a stale save writes none of them ([`../characters/data.md`](../characters/data.md), "Saving") | plan, "Persistence"; plan phase 4, D67 |
+| A save writes the character as it entered (levels, experience, gold, `extra`, …) with what the world changed: its map and cell, (task 4.4) its tattoos, every item it owns and its item events waiting to be stored, and (task 5.6) its HP and MP, learned skills, quick bar and saved buffs (each with the time it has left), and (task 5.8) its levels, experience and gold, through `CharacterRepository::save_character(snapshot, version)`; the rows, the events and the core columns are one transaction under the version check, so a stale save writes none of them ([`../characters/data.md`](../characters/data.md), "Saving") | plan, "Persistence"; plan phase 4, D67 |
 | The save worker runs on the network runtime (tokio). **One save in flight per character**; a snapshot arriving meanwhile waits, and a newer one replaces a waiting one (the older is answered *superseded*) | plan, "Persistence" (D28) |
 | A failure of the database is retried after 0.1, 0.2, 0.4, 0.8, 1.6, 2, 2 s (**8 attempts**, about 7 s of waits); after each wait the snapshot is judged again by the rule below. A value that does not fit its column or a corrupt row is not retried. When every attempt of a final save fails (the database down for more than about 7 s), the exit completes and the last changes are lost (at most one save interval of position) | ours: well inside the 30 s leave bound; reference server: its channel's save loop tries a character 4 times, then leaves it for the next loop; owner, 2026-12-04: the loss is accepted until Phase 5, when economic data is saved transactionally |
 | Each snapshot is answered: *durable* (with the version it is stored under), *superseded* (a newer snapshot of the same session waits and is written instead), *taken over* (not written: a later session claimed the character) or *failed* (every attempt failed, or the character is gone). The shard hears `SaveDone` Ok for the first two, and an error for the last two, which marks the player dirty again | plan, "Persistence"; runtime.md §6 |
@@ -92,6 +92,12 @@ snapshot held (the stored ones at entry), or the progress (skills, quick bar, sa
 changed it through `Player::progress_mut`), as for items: wherever the player stands, a base map or not; a failed save
 marks the progress changed again. A saved buff is kept in the world with the time it ends and saved with the time it
 has left at the snapshot; an entry starts it again from that time. *Ours; plan phase 5, D97.*
+
+**Levels, experience and gold** (task 5.8). The levels (`SaveSnapshot::levels`), the experience towards each next
+level and the gold (`Earned` on the player's progress) are written to their columns (`level`, `job_level`,
+`hero_level`, `level_xp`, `job_level_xp`, `hero_xp`, `gold`). The rewards system and the pickup change them through
+`Player::progress_mut` (a level change goes with an experience change), so they are saved like the rest of the
+progress. *Plan D97 ("experience and gold columns written").*
 
 **Items in saves** (task 4.4, [`../items/instances.md`](../items/instances.md) §6). *Ours.*
 
