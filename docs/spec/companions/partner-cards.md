@@ -14,7 +14,7 @@ buffs, the hit's seam), `look.rs` (the card's form); the card's wearing is the i
 | The transformation is the record's live state (`Companion::live: CompanionLive`): transformed, the running bar (`Transform { ready_at }` or `Learn { slot, ready_at }`), the card's cooldown end, the three skill cooldown ends. **Never saved**; kept across map changes; a recording carries it (`live=` of the companion line, recorder format 12) | ours (as the specialists' bar, timers are data) |
 | The card's progress (agility, three learned skills with their ranks) is the card's (`ItemInstance::partner`, D106), saved with it | plan D106, D123 |
 | A partner that leaves the map transformed (sent back, its owner leaves) turns back first: a kennel partner is never transformed | ours |
-| A partner card is an item with `specialist.partner = true`; its item attribute `morph` is its **look** and the key of its `[[partner_card]]` row (owner buff); its `specialist.morph` is its skills' `upgrade_type` | ref: the card's morph; content (`companions.toml`) |
+| A partner card is an item with `specialist.partner = true`; its item attribute `morph` is its **look** and the key of its `[[partner_card]]` row (owner buff, the transformed basic attack's effect); its `specialist.morph` is its skills' `upgrade_type` | ref: the card's morph; content (`companions.toml`) |
 
 ## 2. `psl`: transforming
 
