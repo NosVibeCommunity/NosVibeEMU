@@ -92,7 +92,9 @@ pub fn attack(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
     }
     let now = ctx.now();
     let (owner, at) = (player, look::owner_of(ctx.world(), mate).map(|(_, at)| at));
-    if let Some(record) = at.and_then(|at| ctx.player_mut(owner)?.companions_mut().get_mut(at)) {
+    if chosen.mp > 0
+        && let Some(record) = at.and_then(|at| ctx.player_mut(owner)?.companions_mut().get_mut(at))
+    {
         record.mp = record.mp.saturating_sub(chosen.mp);
     }
     if let Some(m) = ctx.mate_mut(mate) {
@@ -340,8 +342,8 @@ fn to_kennel(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef, hp: u32) {
 }
 
 fn schedule(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef, when: GameTime, percent: u8) {
-    if let Some(record) = ctx.player_mut(player).and_then(|p| p.companions_mut().get_mut(at)) {
-        record.live.revival = Some(MateRevival { at: when, percent });
+    if let Some(live) = ctx.player_mut(player).and_then(|p| p.companion_live_mut(at)) {
+        live.revival = Some(MateRevival { at: when, percent });
     }
 }
 
@@ -530,6 +532,7 @@ fn regenerate(ctx: &mut Ctx<'_>, key: MateKey, rules: &CompanionRegeneration) {
         return;
     }
     let (sitting, owner, at) = (m.sitting, m.owner(), m.companion());
+    let (hp, mp) = (record.hp, record.mp);
     let (interval, amount) = if sitting {
         (rules.sitting_interval_ms, rules.sitting)
     } else {
@@ -547,15 +550,19 @@ fn regenerate(ctx: &mut Ctx<'_>, key: MateKey, rules: &CompanionRegeneration) {
     if let Some(m) = ctx.mate_mut(key) {
         m.fight.regen_at = now.plus_millis(u64::from(interval));
     }
+    // The record is marked for the next save only when its HP or MP change (a mate at its maxima stays clean).
+    let healed = (
+        hp.saturating_add(amount).min(hp_max).max(hp),
+        mp.saturating_add(amount).min(mp_max).max(mp),
+    );
+    if healed == (hp, mp) {
+        return;
+    }
     let Some(record) = ctx.player_mut(owner).and_then(|p| p.companions_mut().get_mut(at)) else {
         return;
     };
-    let (hp, mp) = (record.hp, record.mp);
-    record.hp = hp.saturating_add(amount).min(hp_max).max(hp);
-    record.mp = mp.saturating_add(amount).min(mp_max).max(mp);
-    if (record.hp, record.mp) != (hp, mp) {
-        look::send_gauges(ctx, owner, key);
-    }
+    (record.hp, record.mp) = healed;
+    look::send_gauges(ctx, owner, key);
 }
 
 /// The effects a companion's level up shows to its map.

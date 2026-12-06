@@ -112,11 +112,9 @@ fn team_partner(ctx: &Ctx<'_>, player: PlayerKey) -> Option<Partner> {
     })
 }
 
+/// The record's live state (never saved: changing it does not mark the companions for the next save).
 fn live_mut<'a>(ctx: &'a mut Ctx<'_>, player: PlayerKey, at: CompanionRef) -> Option<&'a mut game_api::CompanionLive> {
-    ctx.player_mut(player)?
-        .companions_mut()
-        .get_mut(at)
-        .map(|record| &mut record.live)
+    ctx.player_mut(player)?.companion_live_mut(at)
 }
 
 /// The card's definition when it is a partner's card.

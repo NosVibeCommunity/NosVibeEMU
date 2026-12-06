@@ -190,12 +190,8 @@ pub fn use_pet_skill(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result
     }
     let aim = aim(ctx, mate, def, packet.target_kind, packet.target, (0, 0)).ok_or(PacketError::NotNow)?;
     let (skill, cooldown) = (def.id, u64::from(def.cooldown) * 100);
-    if let Some(record) = ctx
-        .player_mut(player)
-        .map(Player::companions_mut)
-        .and_then(|c| c.get_mut(at))
-    {
-        record.live.skill_ready_at[0] = Some(now.plus_millis(cooldown));
+    if let Some(live) = ctx.player_mut(player).and_then(|p| p.companion_live_mut(at)) {
+        live.skill_ready_at[0] = Some(now.plus_millis(cooldown));
     }
     cast(
         ctx,

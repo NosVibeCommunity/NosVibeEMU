@@ -384,8 +384,8 @@ pub fn dialog(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
 /// The bar of a send back or summon: `delay` with the client's answer to send at its end, the order kept with its end.
 fn start_bar(ctx: &mut Ctx<'_>, player: PlayerKey, companion: CompanionRef, id: u32, summon: bool) {
     let ready_at = ctx.now().plus_millis(BAR_MS);
-    if let Some(companions) = ctx.player_mut(player).map(Player::companions_mut) {
-        companions.delay = Some(TeamDelay {
+    if let Some(delay) = ctx.player_mut(player).and_then(Player::team_delay_mut) {
+        *delay = Some(TeamDelay {
             companion,
             summon,
             ready_at,
@@ -406,14 +406,12 @@ fn start_bar(ctx: &mut Ctx<'_>, player: PlayerKey, companion: CompanionRef, id: 
 /// Source: reference server, its delayed actions (an action is done once, after its time).
 fn bar_over(ctx: &mut Ctx<'_>, player: PlayerKey, companion: CompanionRef, summon: bool) -> bool {
     let now = ctx.now();
-    let Some(companions) = ctx.player_mut(player).map(Player::companions_mut) else {
+    let Some(delay) = ctx.player_mut(player).and_then(Player::team_delay_mut) else {
         return false;
     };
-    let over = companions
-        .delay
-        .is_some_and(|d| d.companion == companion && d.summon == summon && d.ready_at <= now);
+    let over = delay.is_some_and(|d| d.companion == companion && d.summon == summon && d.ready_at <= now);
     if over {
-        companions.delay = None;
+        *delay = None;
     }
     over
 }

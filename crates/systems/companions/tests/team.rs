@@ -205,3 +205,20 @@ fn kennel_numbers_fit_a_signed_entity_id() {
     }
     assert!(KENNEL_IDS >= 0x1000_0000);
 }
+
+/// An idle player with a team is not saved again: the ticks that read its team's live state (the cooldowns' check,
+/// the regeneration at full HP and MP) do not mark its progress, as for a player without one.
+#[test]
+fn an_idle_player_with_a_team_is_not_saved_again() {
+    let mut sim = game();
+    enter(&mut sim, hero(1, TOWN, (5, 5), team()));
+    enter(&mut sim, hero(2, TOWN, (9, 5), Vec::new()));
+    // Its mates regenerate to their maxima, and the first saves pass.
+    sim.advance(700_000).unwrap();
+    let version = |sim: &testkit::sim::Simulator, n: u64| {
+        sim.store().get(ids::CharacterId::new(n)).unwrap().save_version
+    };
+    let before = (version(&sim, 1), version(&sim, 2));
+    sim.advance(900_000).unwrap();
+    assert_eq!((version(&sim, 1), version(&sim, 2)), before);
+}
