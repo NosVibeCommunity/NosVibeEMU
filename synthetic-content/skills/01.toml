@@ -40,3 +40,20 @@ upgrade_of = 1800
 upgrade_type = 1
 price = 10
 cp_cost = 2
+
+# An upgrade of the adventurer's basic attack (200, always known, never stored; council P7A N5, N6): bought at the
+# skill shop, it adds its MP cost, cooldown, range and its effect to every cast of 200.
+[[skill]]
+id = 1804
+name = 1
+kind = "upgrade"
+cast_id = 0
+class = 0
+upgrade_of = 200
+upgrade_type = 0
+price = 10
+cp_cost = 2
+mp_cost = 3
+cooldown = 5
+range = 2
+effects = [{ bcard = "3.1", first = 5, cast = 0 }]

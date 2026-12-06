@@ -251,6 +251,32 @@ fn the_skill_list_follows_the_learned_skills() {
     assert_eq!(with(&lines, "ski "), ["ski 0 200 201 200 201 203 204"], "{lines:?}");
 }
 
+/// A learned upgrade (1804: `upgrade_of` 200, MP 3, cooldown 5, range 2) changes every cast of its skill: the basic
+/// attack 200 costs its MP, cools down longer and reaches farther. The upgrade itself, sharing cast ID 0, is never the
+/// skill cast (council P7A N5).
+///
+/// Source: reference server, the upgraded skill of a cast (the upgrades' costs, cooldowns, ranges and BCards added to
+/// the skill's).
+#[test]
+fn a_learned_upgrade_changes_its_skills_casts() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    let mp = player(&sim, 1).mp;
+    sim.send(hero, &["u_s 0 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "su 1 1 3 1 200 5 ").len(), 1, "{lines:?}");
+    assert_eq!(player(&sim, 1).mp, mp);
+    command(&mut sim, "skill.learn", "skill=1804 player=Hero1");
+    sim.advance(2_000).unwrap();
+    sim.received(hero).unwrap();
+    let mp = player(&sim, 1).mp;
+    sim.send(hero, &["u_s 0 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert!(with(&lines, "cancel ").is_empty(), "{lines:?}");
+    assert_eq!(with(&lines, "su 1 1 3 1 200 10 ").len(), 1, "{lines:?}");
+    assert_eq!(player(&sim, 1).mp, mp - 3);
+}
+
 /// A row saved before skills were saved (`extra` version 2) knows no skill, but the class's base skills are always
 /// known (plan D89): its basic attack hits.
 #[test]

@@ -6,6 +6,7 @@
 
 use crate::Reads;
 use crate::hit::{self, Ranked};
+use crate::skills::Upgrades;
 use effects::{Action, Activation, CastTarget, EffectKind, Party, Pool};
 use game_api::{Ctx, Entity, Event};
 use ids::SkillVnum;
@@ -119,7 +120,8 @@ fn tattoo_level(ctx: &Ctx<'_>, holder: Entity, source: rules::combat::SourceRef)
 /// Source: reference server, a skill's BCards on its caster run once when it is cast (self buffs: "causes a card").
 pub fn on_cast(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, ally: bool, ranked: Option<Ranked>) {
     let level = level_of(ctx, caster);
-    for effect in def.effects.iter().flat_map(|slot| slot.decoded.effects()) {
+    let upgrades = Upgrades::of_caster(ctx, caster, def.id);
+    for effect in upgrades.slots(def).flat_map(|slot| slot.decoded.effects()) {
         let effect = &effect_at(effect, ranked);
         let Activation::Cast(on) = effect.when else {
             continue;
@@ -155,7 +157,8 @@ pub fn on_cast(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, ally:
 /// skill's BCards by its rank.
 pub fn on_target(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, target: Entity, ranked: Option<Ranked>) {
     let level = level_of(ctx, caster);
-    for effect in def.effects.iter().flat_map(|slot| slot.decoded.effects()) {
+    let upgrades = Upgrades::of_caster(ctx, caster, def.id);
+    for effect in upgrades.slots(def).flat_map(|slot| slot.decoded.effects()) {
         let effect = &effect_at(effect, ranked);
         let Activation::Cast(CastTarget::Target | CastTarget::AllAround | CastTarget::TargetAndCaster) = effect.when
         else {

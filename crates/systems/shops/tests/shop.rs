@@ -266,7 +266,7 @@ fn a_skill_shop_lists_and_teaches_in_the_references_order_of_checks() {
     let (mut sim, session) = Hero::at_teacher(1000, 1).enter();
     assert_eq!(
         exchange(&mut sim, session, "shopping 0 0 2 4"),
-        ["n_inv 2 4 0 0 200 1800 1801 1802 1803"]
+        ["n_inv 2 4 0 0 200 1800 1801 1802 1803 1804"]
     );
     // Known already (a base skill); the job level; an upgrade without its base.
     assert_eq!(
