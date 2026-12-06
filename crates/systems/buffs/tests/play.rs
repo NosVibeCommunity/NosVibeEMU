@@ -259,3 +259,20 @@ fn a_saved_buff_survives_a_relog_while_dead() {
     assert_eq!(cards(&sim, 1), [6]);
     assert_eq!(player(&sim, 1).progress().buffs.len(), 1);
 }
+
+/// An idle player's saved buff is saved with its time left at every save, not only when something else changed: ten
+/// minutes after card 6 (an hour) landed, its stored time left is fifty minutes.
+#[test]
+fn an_idle_players_saved_buff_time_is_saved() {
+    let mut sim = game();
+    let hero = enter(&mut sim, hero(1, 1, 100, TOWN, (12, 6)));
+    sim.advance(10_000).unwrap();
+    command(&mut sim, "player.heal", "player=Hero1");
+    command(&mut sim, "buff.apply", "card=6 player=Hero1");
+    command(&mut sim, "player.heal", "player=Hero1");
+    sim.advance(600_000).unwrap();
+    sim.disconnect(hero).unwrap();
+    let stored = sim.store().get(CharacterId::new(1)).expect("saved");
+    let saved: Vec<_> = stored.progress.buffs.iter().map(|buff| buff.remaining_ms).collect();
+    assert_eq!(saved, [3_000_000]);
+}

@@ -441,7 +441,12 @@ impl Shard {
         // Items, tattoos, skills, the quick bar, saved buffs, HP and MP are saved wherever the player stands.
         let vitals = (saving.hp, saving.mp);
         let levels = saving.levels;
-        let items_changed = saving.items().is_changed() || saving.progress_changed() || saving.save().vitals != vitals;
+        // A running saved buff's time left shrinks: every save writes it (council P5B, W19).
+        let saved_buffs = saving.progress().buffs.iter().any(|buff| buff.ends > self.state.now);
+        let items_changed = saving.items().is_changed()
+            || saving.progress_changed()
+            || saved_buffs
+            || saving.save().vitals != vitals;
         let on_base = saving
             .location()
             .filter(|location| view.map(location.map).is_some_and(|map| map.flags().is_base()));

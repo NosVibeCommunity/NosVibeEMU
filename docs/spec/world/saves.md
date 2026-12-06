@@ -89,8 +89,8 @@ before a channel move, at the stop; the position on a base map). The host writes
 
 **HP, MP and progress in saves** (task 5.6). A snapshot is sent when the HP or MP differ from the ones the last
 snapshot held (the stored ones at entry), or the progress (skills, quick bar, saved buffs) changed since it (a system
-changed it through `Player::progress_mut`), as for items: wherever the player stands, a base map or not; a failed save
-marks the progress changed again. A saved buff is kept in the world with the time it ends and saved with the time it
+changed it through `Player::progress_mut`), or a saved buff runs (its time left shrinks: council P5B), as for items:
+wherever the player stands, a base map or not; a failed save marks the progress changed again. A saved buff is kept in the world with the time it ends and saved with the time it
 has left at the snapshot; an entry starts it again from that time. *Ours; plan phase 5, D97.*
 
 **Levels, experience and gold** (task 5.8). The levels (`SaveSnapshot::levels`), the experience towards each next
