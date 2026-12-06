@@ -4,7 +4,7 @@
 //! the content. Tasks 7.6 and 7.7 add their items (pearls, erasers, solvents, the anvil and hammer, wings, sigils) as
 //! rows.
 
-use crate::{Reads, cellons, perfume};
+use crate::{Reads, cellons, perfume, runes, shell_upgrade, shells};
 use content::View;
 use game_api::{Ctx, ItemUseCall, ItemUseHandler, ItemUsed, PacketError, PlayerKey};
 
@@ -27,6 +27,46 @@ pub const ITEMS: &[UpgradeItem] = &[
         item: |view| view.cellons().costs().eraser,
         handler: cellons::erase,
     },
+    UpgradeItem {
+        item: |view| view.shells().rules().identify.pearl,
+        handler: shells::use_pearl,
+    },
+    UpgradeItem {
+        item: |view| view.shells().rules().apply.eraser,
+        handler: shells::erase,
+    },
+    UpgradeItem {
+        item: |view| view.shells().rules().upgrade_items.solvent,
+        handler: shell_upgrade::use_solvent,
+    },
+    UpgradeItem {
+        item: |view| view.shells().rules().upgrade_items.purifier,
+        handler: shell_upgrade::use_purifier,
+    },
+    UpgradeItem {
+        item: |view| view.shells().rules().upgrade_modes.premium.scroll,
+        handler: shell_upgrade::use_scroll,
+    },
+    UpgradeItem {
+        item: |view| view.shells().rules().upgrade_modes.powerful.scroll,
+        handler: shell_upgrade::use_scroll,
+    },
+    UpgradeItem {
+        item: |view| view.shells().rules().upgrade_modes.divine.scroll,
+        handler: shell_upgrade::use_scroll,
+    },
+    UpgradeItem {
+        item: |view| view.runes().carving().scrolls.anvil,
+        handler: runes::use_anvil,
+    },
+    UpgradeItem {
+        item: |view| view.runes().carving().scrolls.hammer,
+        handler: runes::use_hammer,
+    },
+    UpgradeItem {
+        item: |view| view.runes().carving().scrolls.solvent,
+        handler: runes::use_solvent,
+    },
 ];
 
 /// `u_i` of an item of the shared key: the row whose item it is; none: the item has no use here (nothing happens, as
@@ -42,6 +82,8 @@ pub fn use_item(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> 
     });
     match row {
         Some(row) => (row.handler)(ctx, player, call),
+        // The carving scrolls are lists (the limited copies first).
+        None if runes::is_scroll(view, call.vnum.get()) => runes::use_scroll(ctx, player, call),
         None => Err(PacketError::NotNow),
     }
 }

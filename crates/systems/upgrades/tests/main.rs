@@ -13,6 +13,8 @@ use std::path::Path;
 use std::sync::{Arc, OnceLock};
 use testkit::sim::{CharacterRecord, CommandCaller, Login, Region, SessionId, SimConfig, Simulator};
 
+mod carving;
+
 const CH1: ChannelId = ChannelId::new(1);
 const ME: CharacterId = CharacterId::new(1);
 
@@ -362,7 +364,7 @@ fn a_cellon_adds_a_drawn_line_and_is_spent_either_way() {
         "both cellons spent"
     );
     // The eraser clears the lines.
-    let lines = exchange(&mut sim, session, "u_i 1 1 1 4 0 0 0 0 0");
+    let lines = exchange(&mut sim, session, "u_i 1 1 1 4 0 0 0 0");
     assert!(has(&lines, "msg 0 The cellon option has been erased."), "{lines:?}");
     let left = at(&sim, ring)
         .and_then(|item| item.lines.as_deref())

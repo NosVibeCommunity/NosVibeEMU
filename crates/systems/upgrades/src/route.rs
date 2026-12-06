@@ -6,7 +6,7 @@
 //! ([`crate::attempt`]).
 
 use crate::attempt::refuse;
-use crate::{conversion, equipment, messages, sum};
+use crate::{conversion, equipment, messages, runes, shell_upgrade, sum, tattoos};
 use game_api::items::ItemPlace;
 use game_api::{Ctx, OpenWindow, PacketError, PlayerKey, WindowKind};
 use ids::Pocket;
@@ -84,6 +84,49 @@ pub const TYPES: &[UpgradeType] = &[
         kind: upgrade_type::EQUIPMENT_GOLD_SCROLL,
         gate: Gate::Window(GOLD_SCROLL_WINDOWS),
         handler: equipment::request,
+    },
+    // Tattoos, rune carving and the shell upgrade (task 7.6): windows the client opens itself (the scrolls' `guri
+    // 12`, the tattoo and rune windows); no NPC window is recorded for them (`docs/spec/upgrades/runes.md`, open
+    // question), so the attempt checks its items.
+    UpgradeType {
+        kind: upgrade_type::TATTOO_LEARN,
+        gate: Gate::Item,
+        handler: tattoos::learn,
+    },
+    UpgradeType {
+        kind: upgrade_type::TATTOO,
+        gate: Gate::Item,
+        handler: tattoos::request,
+    },
+    UpgradeType {
+        kind: upgrade_type::TATTOO_PROTECTED,
+        gate: Gate::Item,
+        handler: tattoos::request,
+    },
+    UpgradeType {
+        kind: upgrade_type::RUNES,
+        gate: Gate::Item,
+        handler: runes::request,
+    },
+    UpgradeType {
+        kind: upgrade_type::RUNES_PREMIUM,
+        gate: Gate::Item,
+        handler: runes::request,
+    },
+    UpgradeType {
+        kind: upgrade_type::RUNES_SCROLL,
+        gate: Gate::Item,
+        handler: runes::request,
+    },
+    UpgradeType {
+        kind: upgrade_type::RUNES_SUPER_PREMIUM,
+        gate: Gate::Item,
+        handler: runes::request,
+    },
+    UpgradeType {
+        kind: upgrade_type::SHELL,
+        gate: Gate::Item,
+        handler: shell_upgrade::request,
     },
 ];
 
