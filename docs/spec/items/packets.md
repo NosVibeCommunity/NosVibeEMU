@@ -67,13 +67,13 @@ use) plus the instance's: rarity bonus, upgrade, lines.
 
 | Item | Form | Fields after `e_info` |
 |---|---|---|
-| weapon | `0`; `1` for a main weapon of archers alone or a secondary weapon of adventurers or swordsmen alone; `5` for a main weapon of mages alone | form, vnum, rarity, upgrade, fixed `0`, level, damage min, damage max, hit rate (each the definition's plus the rarity bonus), crit chance, crit damage, ammo `0`, max ammo `0`, price, original `-1`, shell rarity `0`, bound character (`0` none), shell count, shell part, rune level, runes ruined `0`, rune count, rune part |
-| armour | `2` | form, vnum, rarity, upgrade, fixed `0`, level, melee, ranged, magic defence, dodge (each plus the rarity bonus), price, original `-1`, shell rarity `0`, bound, shell count, shell part, rune level, runes ruined `0`, rune count, rune part |
-| costume suit | `2` | form, vnum, rarity, upgrade, fixed `0`, level, melee, ranged, magic defence, dodge, price, `-1`, not bound (`1` when not bound), hours left, skin `0` |
+| weapon | `0`; `1` for a main weapon of archers alone or a secondary weapon of adventurers or swordsmen alone; `5` for a main weapon of mages alone | form, vnum, rarity, upgrade, fixed (`1` when the item rolled "fixed", D145), level, damage min, damage max, hit rate (each the definition's plus the rarity bonus), crit chance, crit damage, ammo `0`, max ammo `0`, price, original `-1`, shell rarity `0`, bound character (`0` none), shell count, shell part, rune level, runes ruined (`1` when a carving ruined it, D145), rune count, rune part |
+| armour | `2` | form, vnum, rarity, upgrade, fixed (D145), level, melee, ranged, magic defence, dodge (each plus the rarity bonus), price, original `-1`, shell rarity `0`, bound, shell count, shell part, rune level, runes ruined (D145), rune count, rune part |
+| costume suit | `2` | form, vnum, rarity, upgrade, fixed (D145), level, melee, ranged, magic defence, dodge, price, `-1`, not bound (`1` when not bound), hours left, skin `0` |
 | costume hat | `3` | form, vnum, level, melee, ranged, magic defence, dodge, fire, water, light, shadow resistance, price, `-1`, not bound, hours left, skin `0` |
-| other fashion (hat, gloves, boots, mask, weapon skin, wings) | `3` | form, vnum, level, melee, ranged, magic defence, dodge, fire, water, light, shadow, price, upgrade, `0`, `-1` |
-| amulet, mini-pet | `4` | form, vnum, level, duration (an amulet: its uses, else its time × 10; a mini-pet: its time), left kind `0`, `0`, price |
-| fairy | `4` | form, vnum, element, rate (definition + instance), `0`, xp `0`, price, trade (`0`; for a fairy of 70, 80 or 90 %: `1`, `2` when bound), state (`1` at its highest rate, else `2` when bound, else `0`), monsters left `0`, bound, runes downgraded `0`, fixed `0`, `0` |
+| other fashion (hat, gloves, boots, mask, weapon skin, wings) | `3` | form, vnum, level, melee, ranged, magic defence, dodge, fire, water, light, shadow (the definition's plus what a sum fused in, D146), price, upgrade, `0`, `-1` |
+| amulet, mini-pet | `4` | form, vnum, level, duration (an amulet: its charges left (`Lines::charges`, D145), else a new one's uses, else its time × 10; a mini-pet: its time), left kind `0`, `0`, price |
+| fairy | `4` | form, vnum, element, rate (definition + instance), `0`, xp `0`, price, trade (`0`; for a fairy of 70, 80 or 90 %: `1`, `2` when bound), state (`1` at its highest rate, else `2` when bound, else `0`), monsters left `0`, bound, runes downgraded `0`, fixed (D145), `0` |
 | necklace, ring, bracelet | `4` | form, vnum, level, max cellon level, max cellons, cellon count, price, then each cellon line `<option> <level> <value>` (nothing when none) |
 | specialist card | `slinfo 0 ...` | §3.2 |
 | partner card (`specialist.partner`) | `pslinfo ...` | §3.3 |

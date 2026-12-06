@@ -1,4 +1,4 @@
-//! `up_gr`: the type table and its gates (D144, `docs/spec/upgrades/equipment.md` §1).
+//! `up_gr`: the type table and its gates (D144, `docs/spec/upgrades/equipment.md` §2).
 //!
 //! One packet, one table: each type names its handler and what may open it. A type outside the table, or with no
 //! window that allows it: nothing but the end of the working animation (the reference's answer to what it does not
