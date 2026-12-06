@@ -400,7 +400,7 @@ impl rules::stats::Gear for TransformedGear<'_> {
     fn worn(&self, slot: ids::EquipSlot) -> Option<rules::stats::WornItem> {
         rules::stats::Gear::worn(self.0, slot)
     }
-    fn shell_line(&self, slot: ids::EquipSlot, index: usize) -> Option<(ids::ShellOptionId, i32)> {
+    fn shell_line(&self, slot: ids::EquipSlot, index: usize) -> Option<(ids::ShellOptionId, i32, u8)> {
         self.0.shell_line(slot, index)
     }
     fn rune_line(&self, slot: ids::EquipSlot, index: usize) -> Option<(ids::RuneId, u8)> {

@@ -32,7 +32,7 @@ impl Gear for Buffs {
     fn worn(&self, _: EquipSlot) -> Option<WornItem> {
         None
     }
-    fn shell_line(&self, _: EquipSlot, _: usize) -> Option<(ShellOptionId, i32)> {
+    fn shell_line(&self, _: EquipSlot, _: usize) -> Option<(ShellOptionId, i32, u8)> {
         None
     }
     fn rune_line(&self, _: EquipSlot, _: usize) -> Option<(RuneId, u8)> {

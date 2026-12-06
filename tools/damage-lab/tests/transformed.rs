@@ -32,7 +32,7 @@ impl Gear for Card {
         })
     }
 
-    fn shell_line(&self, _: EquipSlot, _: usize) -> Option<(ShellOptionId, i32)> {
+    fn shell_line(&self, _: EquipSlot, _: usize) -> Option<(ShellOptionId, i32, u8)> {
         None
     }
 

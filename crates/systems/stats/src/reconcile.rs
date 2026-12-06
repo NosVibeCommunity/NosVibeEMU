@@ -102,7 +102,7 @@ pub fn reaches(
         ContentPart::Shells => worn().any(|(slot, _)| {
             (0..)
                 .map_while(|line| Gear::shell_line(items, slot, line))
-                .any(|(option, _)| touches(diff.shells(), option))
+                .any(|(option, _, _)| touches(diff.shells(), option))
         }),
         ContentPart::Runes => worn().any(|(slot, _)| {
             (0..)

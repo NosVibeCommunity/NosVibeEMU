@@ -48,7 +48,7 @@ pub fn items(entries: &[(u32, &str, &str)]) -> String {
 pub struct Worn {
     pub slot: EquipSlot,
     pub item: WornItem,
-    pub shells: Vec<(ShellOptionId, i32)>,
+    pub shells: Vec<(ShellOptionId, i32, u8)>,
     pub runes: Vec<(RuneId, u8)>,
     pub cellons: Vec<(CellonOptionId, i32)>,
 }
@@ -87,7 +87,13 @@ impl Worn {
     }
 
     pub fn shell(mut self, option: u8, value: i32) -> Self {
-        self.shells.push((ShellOptionId::new(option), value));
+        self.shells.push((ShellOptionId::new(option), value, 0));
+        self
+    }
+
+    /// A shell line raised by the shell upgrade to `weight`.
+    pub fn weighted_shell(mut self, option: u8, value: i32, weight: u8) -> Self {
+        self.shells.push((ShellOptionId::new(option), value, weight));
         self
     }
 
@@ -148,7 +154,7 @@ impl Gear for TestGear {
         self.find(slot).map(|worn| worn.item)
     }
 
-    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32)> {
+    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32, u8)> {
         self.find(slot)?.shells.get(index).copied()
     }
 

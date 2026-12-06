@@ -93,8 +93,8 @@ pub trait WornLines {
     fn has_lines(&self) -> bool {
         true
     }
-    /// Shell line `index`: its option and value.
-    fn shell_line(&self, index: usize) -> Option<(ShellOptionId, i32)>;
+    /// Shell line `index`: its option, value and shell upgrade weight.
+    fn shell_line(&self, index: usize) -> Option<(ShellOptionId, i32, u8)>;
     /// Carved rune line `index`: the rune and its tier.
     fn rune_line(&self, index: usize) -> Option<(RuneId, u8)>;
     /// Cellon line `index`: its option and value.
@@ -108,7 +108,7 @@ struct SlotLines<'a, G: Gear + ?Sized> {
 }
 
 impl<G: Gear + ?Sized> WornLines for SlotLines<'_, G> {
-    fn shell_line(&self, index: usize) -> Option<(ShellOptionId, i32)> {
+    fn shell_line(&self, index: usize) -> Option<(ShellOptionId, i32, u8)> {
         self.gear.shell_line(self.slot, index)
     }
 
@@ -125,8 +125,8 @@ impl<G: Gear + ?Sized> WornLines for SlotLines<'_, G> {
 pub trait Gear {
     /// The item worn in a slot.
     fn worn(&self, slot: EquipSlot) -> Option<WornItem>;
-    /// Shell line `index` of the item worn in `slot`: its option and value.
-    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32)>;
+    /// Shell line `index` of the item worn in `slot`: its option, value and shell upgrade weight.
+    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32, u8)>;
     /// Carved rune line `index` of the item worn in `slot`: the rune and its tier.
     fn rune_line(&self, slot: EquipSlot, index: usize) -> Option<(RuneId, u8)>;
     /// Cellon line `index` of the item worn in `slot`: its option and value.
