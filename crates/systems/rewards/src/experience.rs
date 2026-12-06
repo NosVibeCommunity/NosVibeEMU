@@ -493,11 +493,13 @@ fn narrow(value: u64) -> u32 {
     u32::try_from(value).unwrap_or(u32::MAX)
 }
 
-/// On [`Event::Transformed`] and [`Event::TurnedBack`]: `lev` (its job fields are the card's while transformed).
+/// On [`Event::Transformed`] and [`Event::TurnedBack`]: `lev` (its job fields are the card's while transformed); on
+/// [`Event::ClassChanged`] too (the job level and its experience may have changed).
 ///
-/// Source: reference server, the transform and untransform handlers (`lev` sent with the form).
+/// Source: reference server, the transform and untransform handlers (`lev` sent with the form); the class change
+/// ("refresh level").
 pub fn on_form_changed(ctx: &mut Ctx<'_>, event: &Event) {
-    if let Event::Transformed { player } | Event::TurnedBack { player } = *event {
+    if let Event::Transformed { player } | Event::TurnedBack { player } | Event::ClassChanged { player } = *event {
         send_levels(ctx, player);
     }
 }

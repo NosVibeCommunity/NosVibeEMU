@@ -87,6 +87,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.world_entry(WorldEntrySlot::QuickList, skills::send_quick_bars);
 
     r.on(EventKind::TattooChanged, skills::on_tattoo_changed);
+    r.on(EventKind::ClassChanged, skills::on_class_changed);
     r.on(EventKind::Transformed, card::on_transformed);
     r.on(EventKind::TurnedBack, card::on_turned_back);
     r.on(EventKind::ItemChanged, card::on_item_changed);
@@ -100,6 +101,7 @@ pub fn register(r: &mut Registrar<'_>) {
         EventKind::TakenOff,
         EventKind::ItemChanged,
         EventKind::LevelChanged,
+        EventKind::ClassChanged,
         EventKind::SkillsChanged,
         EventKind::BuffsChanged,
         EventKind::Transformed,

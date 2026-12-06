@@ -67,6 +67,7 @@ pub fn register(r: &mut Registrar<'_>) {
         EventKind::ItemChanged,
         EventKind::TattooChanged,
         EventKind::LevelChanged,
+        EventKind::ClassChanged,
         EventKind::SkillsChanged,
         EventKind::BuffsChanged,
         EventKind::Transformed,

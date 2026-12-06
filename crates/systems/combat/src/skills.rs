@@ -25,6 +25,95 @@ pub const fn base_skills(class: Class) -> (u16, u16) {
     }
 }
 
+/// The skills a class change gives: the class's two base skills and a third (its "catch" skill; a martial artist's
+/// 1565).
+///
+/// Source: reference server, the class change (`200 + 20 × class`, `201 + 20 × class`, then 209, 235, 236 or 237 for
+/// an adventurer, swordsman, archer or mage; a martial artist 1525, 1529 and 1565).
+#[must_use]
+pub const fn class_change_skills(class: Class) -> [u16; 3] {
+    let (base, base_2) = base_skills(class);
+    let third = match class {
+        Class::Adventurer => 209,
+        Class::Swordsman => 235,
+        Class::Archer => 236,
+        Class::Mage => 237,
+        Class::MartialArtist => 1565,
+    };
+    [base, base_2, third]
+}
+
+/// Whether a learned passive skill stays through a change to `class`: its level needed for the class is above 0 (one
+/// needed by no class of the three, by its adventurer level). A martial artist keeps none.
+///
+/// Source: reference server, the class change (a passive skill whose minimum level for the new class is 0 is removed;
+/// the martial artist has no minimum of its own).
+#[must_use]
+pub fn passive_stays(def: &SkillDef, class: Class) -> bool {
+    let levels = def.class_levels.unwrap_or_default();
+    let needed = if levels.swordsman == 0 && levels.archer == 0 && levels.mage == 0 {
+        levels.adventurer
+    } else {
+        match class {
+            Class::Adventurer => levels.adventurer,
+            Class::Swordsman => levels.swordsman,
+            Class::Archer => levels.archer,
+            Class::Mage => levels.mage,
+            Class::MartialArtist => 0,
+        }
+    };
+    needed > 0
+}
+
+/// On `ClassChanged`: every learned skill is forgotten but the passive ones the new class keeps
+/// ([`passive_stays`]), the class's [`class_change_skills`] are learned, the quick bar of its own form (morph 0) is
+/// emptied; `ski`, `SkillsChanged` and `qslot` follow.
+///
+/// Source: reference server, the class change (the skills cleared, the passive skills filtered, the three skills
+/// added, the quick list entries of morph 0 removed, the skill list and quick list refreshed).
+pub fn on_class_changed(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::ClassChanged { player } = *event else {
+        return;
+    };
+    let view = ctx.view::<Reads>();
+    let Some(p) = ctx.player(player) else {
+        return;
+    };
+    let class = p.appearance.class;
+    // A game master's command, not a hot path: the short lists are copied.
+    let forgotten: Vec<SkillVnum> = p
+        .progress()
+        .skills()
+        .iter()
+        .copied()
+        .filter(|&skill| {
+            view.skill(skill)
+                .is_none_or(|def| def.kind != SkillKind::Passive || !passive_stays(def, class))
+        })
+        .collect();
+    let emptied: Vec<(u8, u8)> = p
+        .progress()
+        .quick_of(0)
+        .iter()
+        .map(|entry| (entry.bar, entry.slot))
+        .collect();
+    let Some(p) = ctx.player_mut(player) else {
+        return;
+    };
+    let progress = p.progress_mut();
+    for skill in forgotten {
+        progress.forget(skill);
+    }
+    for skill in class_change_skills(class) {
+        progress.learn(SkillVnum::new(skill));
+    }
+    for (bar, slot) in emptied {
+        progress.clear_quick(0, bar, slot);
+    }
+    changed(ctx, player);
+    send_quick_bars(ctx, player);
+}
+
 /// The skill `player` uses for `cast_id` (`u_s`, `u_as`: `on_cell`), and its definition: transformed, among its card's
 /// skills (D111); else among its learned skills and its class's two base skills, always known (plan D89: a row saved
 /// before skills were saved has none learned). Never a passive skill; a skill aimed at a cell for `u_as` only. One

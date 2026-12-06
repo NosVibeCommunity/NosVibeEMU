@@ -1,7 +1,8 @@
 //! Skills, hits, deaths and regeneration in the simulator (`docs/spec/combat/`). The hero stands on (14, 8) of the
 //! field, next to monster 1; its far more HP than its maximum let it outlive the monster's attacks.
 
-use crate::support::{FIELD, TOWN, command, enter, game, hero, player, with};
+use crate::support::{CH1, FIELD, TOWN, command, enter, game, hero, player, with};
+use ids::{Class, HairStyle};
 
 /// A hero next to monster 1 with HP to spare.
 fn fighter(sim: &mut testkit::sim::Simulator) -> testkit::sim::SessionId {
@@ -688,4 +689,88 @@ fn the_target_window_hides_an_invisible_game_master() {
     sim.received(asker).unwrap();
     sim.send(asker, &["ncif 1 2"]).unwrap();
     assert_eq!(with(&sim.received(asker).unwrap(), "st 1 2 ").len(), 1);
+}
+
+/// `player.class 1` (`$class 1`): Hero1 becomes a swordsman. Its skills become the swordsman's three class change
+/// skills (220, 221 and 235; the passive 204 needs no level of the class and goes), its own quick bar is emptied; it
+/// gets `c_info`, `ski`, `qslot`, `stat` and `lev`, at full HP of the new sheet; Hero2 beside it sees its new `in`.
+///
+/// Source: reference server, the class change (the skills, the quick list, the refreshes, `in` to the others).
+#[test]
+fn a_game_master_changes_a_class() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, 10, 100, TOWN, (12, 6)));
+    let (other, _) = enter(&mut sim, hero(2, 10, 100, TOWN, (12, 7)));
+    sim.send(one, &["qset 1 0 3 1 0"]).unwrap();
+    assert_eq!(player(&sim, 1).progress().quick_of(0).len(), 1);
+    let max_before = player(&sim, 1).stats.sheet.vitals().hp_max;
+    sim.received(one).unwrap();
+    sim.received(other).unwrap();
+
+    let answer = command(&mut sim, "player.class", "class=1 player=Hero1");
+    assert_eq!(
+        answer,
+        "{\"player\":\"Hero1\",\"class\":\"swordsman\",\"code\":1,\"from\":\"adventurer\",\"job\":1}"
+    );
+    let p = player(&sim, 1);
+    assert_eq!(p.appearance.class, Class::Swordsman);
+    let skills: Vec<u16> = p.progress().skills().iter().map(|s| s.get()).collect();
+    assert_eq!(skills, [220, 221, 235]);
+    assert!(p.progress().quick_of(0).is_empty(), "its quick bar is emptied");
+    let max = p.stats.sheet.vitals().hp_max;
+    assert_ne!(max, max_before, "the sheet is the swordsman's");
+    assert_eq!(i64::from(p.hp), i64::from(max), "full HP after the new maxima");
+
+    let lines = sim.received(one).unwrap();
+    let info = with(&lines, "c_info ");
+    assert_eq!(info.len(), 1, "{lines:?}");
+    // The synthetic content has none of the swordsman's skills: `ski` names the base skills alone.
+    assert_eq!(with(&lines, "ski "), ["ski 0 220 221"], "{lines:?}");
+    assert_eq!(with(&lines, "qslot ").len(), 2, "{lines:?}");
+    for prefix in ["stat ", "lev ", "eq ", "c_mode "] {
+        assert!(!with(&lines, prefix).is_empty(), "{prefix}: {lines:?}");
+    }
+    let seen = with(&sim.received(other).unwrap(), "in 1 Hero1 ");
+    assert_eq!(seen.len(), 1, "{seen:?}");
+    // `in 1 <name> - <id> <x> <y> <dir> <gm> <gender> <hair> <colour> <class> …`
+    assert_eq!(seen[0].split(' ').nth(12), Some("1"), "{seen:?}");
+}
+
+/// A change to adventurer by name caps the job level at 20 and resets a hair style above 1; an unknown class is a
+/// usage error.
+///
+/// Source: reference server, the class change (the adventurer's job level and hair style).
+#[test]
+fn a_change_to_adventurer_caps_the_job_level_and_hair() {
+    let mut sim = game();
+    let mut record = hero(1, 30, 100, TOWN, (12, 6));
+    record.class = Class::Mage;
+    record.job_level = 35;
+    record.hair_style = HairStyle::new(4);
+    let (session, _) = enter(&mut sim, record);
+    let answer = command(&mut sim, "player.class", "class=adventurer player=Hero1");
+    assert_eq!(
+        answer,
+        "{\"player\":\"Hero1\",\"class\":\"adventurer\",\"code\":0,\"from\":\"mage\",\"job\":20}"
+    );
+    let p = player(&sim, 1);
+    assert_eq!((p.levels.job, p.appearance.hair_style), (20, HairStyle::new(0)));
+    let skills: Vec<u16> = p.progress().skills().iter().map(|s| s.get()).collect();
+    assert_eq!(skills, [200, 201, 209]);
+    let refused = sim
+        .command(
+            CH1,
+            "player.class",
+            "class=7 player=Hero1",
+            testkit::sim::CommandCaller::Operator,
+        )
+        .unwrap();
+    assert!(refused.is_err(), "{refused:?}");
+    // The final save writes the class and hair style.
+    sim.disconnect(session).unwrap();
+    let stored = sim.store_mut().get(ids::CharacterId::new(1)).unwrap();
+    assert_eq!(
+        (stored.class, stored.hair_style, stored.job_level),
+        (Class::Adventurer, HairStyle::new(0), 20)
+    );
 }

@@ -12,11 +12,13 @@
 //!   joiner's; leaving, the leaver gets `c_map` and `mapout` and everyone left an `out`; a link a reload makes draws
 //!   each side to the other. Invisible game masters are left out of all.
 //! - [`commands`]: `player.invisible`, a game master hiding from the players of its map and showing again.
+//! - [`class`]: `player.class`, a game master changing a character's class and drawing its new look.
 //!
 //! The equipment window (`equip`) and the world entry's inventory are the inventory system's; the other world entry
 //! slots (skills, gold, ...) stay empty: their systems come with later phases (`entry.md` §3).
 
 pub mod character;
+pub mod class;
 pub mod commands;
 pub mod look;
 pub mod placement;
@@ -63,4 +65,5 @@ pub fn register(r: &mut Registrar<'_>) {
     r.on(EventKind::ItemChanged, look::show_card_change);
 
     commands::register(r);
+    class::register(r);
 }

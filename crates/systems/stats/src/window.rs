@@ -90,6 +90,7 @@ pub fn on_source_changed(ctx: &mut Ctx<'_>, event: &Event) {
         | Event::TakenOff { player, .. }
         | Event::TattooChanged { player }
         | Event::LevelChanged { player }
+        | Event::ClassChanged { player }
         | Event::SkillsChanged { player }
         | Event::Transformed { player }
         | Event::TurnedBack { player }

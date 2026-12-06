@@ -58,6 +58,7 @@ pub fn register(r: &mut Registrar<'_>) {
     // `lev` shows the card's level while transformed (D112).
     r.on(EventKind::Transformed, experience::on_form_changed);
     r.on(EventKind::TurnedBack, experience::on_form_changed);
+    r.on(EventKind::ClassChanged, experience::on_form_changed);
     r.on(EventKind::ItemChanged, experience::on_card_changed);
 
     r.tick(ground::tick);
