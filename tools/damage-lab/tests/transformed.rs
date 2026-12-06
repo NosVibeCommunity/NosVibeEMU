@@ -98,7 +98,10 @@ fn a_transformed_attackers_hit_is_explained() {
     assert_eq!(card.main().min - bare.main().min, 40 + 5 + 5, "attack level 10");
     let untransformed = replay(&observation(&bare, None), &formula).expect("a hit");
     let transformed = replay(&observation(&card, None), &formula).expect("a hit");
-    assert!(transformed.min > untransformed.min, "the card's attack shows in the damage");
+    assert!(
+        transformed.min > untransformed.min,
+        "the card's attack shows in the damage"
+    );
     let raging = replay(&observation(&card, Some(7)), &formula).expect("a hit");
     assert!(raging.min > transformed.min, "the rage bar adds");
     let text = explain(&observation(&card, Some(7)), &formula).expect("explained");

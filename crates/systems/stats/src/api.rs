@@ -13,8 +13,8 @@ use game_api::{
 };
 use ids::EquipSlot;
 use rules::stats::{
-    Contribution, Gear, ItemPart, ProfileField, Source, SpecialistPart, StatSheet, Target, TextRef, WindowAttack, explain,
-    window,
+    Contribution, Gear, ItemPart, ProfileField, Source, SpecialistPart, StatSheet, Target, TextRef, WindowAttack,
+    explain, window,
 };
 
 /// The version of the answers' shape: raised on any change a reader would notice (a name renamed or removed, a field

@@ -318,10 +318,11 @@ pub fn spend_points(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &SpecialistReq
     let rules = ctx.view::<Reads>().specialists();
     let now = ctx.now();
     let p = ctx.player(player).ok_or(PacketError::NotNow)?;
-    let card = p
-        .specialist
-        .as_deref()
-        .and_then(|t| p.items().worn_in(EquipSlot::Specialist).filter(|card| card.id == t.card));
+    let card = p.specialist.as_deref().and_then(|t| {
+        p.items()
+            .worn_in(EquipSlot::Specialist)
+            .filter(|card| card.id == t.card)
+    });
     let card = card.filter(|card| packet.card.and_then(|n| u64::try_from(n).ok()) == Some(card.id.get()));
     let Some(card) = card else {
         messages::middle(ctx, player, messages::USE_NEEDED);
@@ -347,7 +348,10 @@ pub fn spend_points(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &SpecialistReq
     let Some(p) = ctx.player_mut(player) else {
         return Err(PacketError::NotNow);
     };
-    if let Some(card) = p.items_mut().get_mut(game_api::items::ItemPlace::Worn(EquipSlot::Specialist)) {
+    if let Some(card) = p
+        .items_mut()
+        .get_mut(game_api::items::ItemPlace::Worn(EquipSlot::Specialist))
+    {
         card.set_specialist(progress);
     }
     let [a, d, e, h] = progress.points;

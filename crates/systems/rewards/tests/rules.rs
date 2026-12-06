@@ -61,7 +61,10 @@ fn a_kill_gives_its_experience_with_the_penalty_and_the_low_level_multiplier() {
         "20 %"
     );
     // Past the steps: 5 %; a level above the table's highest counts as the highest (10: 7 above).
-    assert_eq!(kill_experience(p, &Specialists::default(), 200, 0, None, 3, 100, 100, false).level, 5);
+    assert_eq!(
+        kill_experience(p, &Specialists::default(), 200, 0, None, 3, 100, 100, false).level,
+        5
+    );
     // A monster above the player: no penalty.
     assert_eq!(
         kill_experience(p, &Specialists::default(), 4, 0, None, 9, 12, 4, false),
@@ -82,9 +85,15 @@ fn a_kill_gives_its_experience_with_the_penalty_and_the_low_level_multiplier() {
             card: 0
         }
     );
-    assert_eq!(kill_experience(p, &Specialists::default(), 5, 1, None, 3, 12, 4, false).hero, 12);
+    assert_eq!(
+        kill_experience(p, &Specialists::default(), 5, 1, None, 3, 12, 4, false).hero,
+        12
+    );
     // A monster worth nothing (or less) gives nothing.
-    assert_eq!(kill_experience(p, &Specialists::default(), 1, 0, None, 3, -5, 0, false), Experience::default());
+    assert_eq!(
+        kill_experience(p, &Specialists::default(), 1, 0, None, 3, -5, 0, false),
+        Experience::default()
+    );
 }
 
 /// Source: reference server, the final experience and the level up (the need taken off and the rest kept, 0 at the
@@ -308,12 +317,24 @@ fn a_kill_while_transformed_feeds_the_card_and_shares_the_job_experience_by_its_
     let s = content.specialists();
     // Monster 1: level 3, 4 job experience; a character of level 6 takes it whole (×1, no penalty).
     let at = |card| kill_experience(p, s, 6, 0, card, 3, 12, 4, false);
-    assert_eq!((at(None).job, at(None).card), (4, 0), "untransformed: no card experience");
-    assert_eq!((at(Some(1)).job, at(Some(1)).card), (0, 40), "card level 1: ×10, the character none");
+    assert_eq!(
+        (at(None).job, at(None).card),
+        (4, 0),
+        "untransformed: no card experience"
+    );
+    assert_eq!(
+        (at(Some(1)).job, at(Some(1)).card),
+        (0, 40),
+        "card level 1: ×10, the character none"
+    );
     assert_eq!((at(Some(2)).job, at(Some(2)).card), (0, 40), "level 2: the band's last");
     assert_eq!((at(Some(3)).job, at(Some(3)).card), (0, 20), "level 3: ×5");
     assert_eq!((at(Some(4)).job, at(Some(4)).card), (0, 20), "level 4: ×5");
-    assert_eq!((at(Some(5)).job, at(Some(5)).card), (2, 4), "level 5: ×1, the character half");
+    assert_eq!(
+        (at(Some(5)).job, at(Some(5)).card),
+        (2, 4),
+        "level 5: ×1, the character half"
+    );
     // A non-owner's is divided like the rest.
     assert_eq!(kill_experience(p, s, 6, 0, Some(1), 3, 12, 4, true).card, 20);
 }

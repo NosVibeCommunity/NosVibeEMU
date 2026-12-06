@@ -38,7 +38,8 @@ pub use monster::{
 };
 pub use sheet::{
     ArmourNumbers, AttackProfile, Contribution, DefenceProfile, Entry, FairyProfile, ItemPart, ProcEntry, ProfileField,
-    Source, SpecialEntry, SpecialistPart, SpecialistProfile, StatSheet, StateSet, Target, TextRef, Vitals, WeaponNumbers,
+    Source, SpecialEntry, SpecialistPart, SpecialistProfile, StatSheet, StateSet, Target, TextRef, Vitals,
+    WeaponNumbers,
 };
 pub use sources::specialist::{effective_levels, free_points};
 pub use upgrade::{MAX_UPGRADE_LEAD, UPGRADE_BONUS_PCT, upgrade_bonus_pct};

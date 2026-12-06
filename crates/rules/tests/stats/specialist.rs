@@ -38,7 +38,11 @@ fn transformed_the_card_adds_its_resistances_and_speed() {
     assert_eq!(transformed.defence().resistances, [5, 0, 0, 3]);
     assert_eq!(transformed.total(StatId::MoveSpeedFlat), 2);
     assert_eq!(
-        from(&transformed, Target::Stat(StatId::ResistanceFire), SpecialistPart::Definition),
+        from(
+            &transformed,
+            Target::Stat(StatId::ResistanceFire),
+            SpecialistPart::Definition
+        ),
         5
     );
     assert!(transformed.specialist().is_some());
@@ -118,7 +122,15 @@ fn attack_levels_give_tiered_damage_and_bonuses() {
         _ => level,
     };
     let at = |level: u16| sheet(Class::Swordsman, 20, &card(30, [points(level), 0, 0, 0]));
-    let attack = |level| from(&at(level), Target::Stat(StatId::AttackFlatAll), SpecialistPart::Points { kind: PointKind::Attack });
+    let attack = |level| {
+        from(
+            &at(level),
+            Target::Stat(StatId::AttackFlatAll),
+            SpecialistPart::Points {
+                kind: PointKind::Attack,
+            },
+        )
+    };
     assert_eq!(attack(4), 16);
     assert_eq!(attack(10), 40, "the first row's last level");
     assert_eq!(attack(11), 46, "the next row from its base");
@@ -127,24 +139,51 @@ fn attack_levels_give_tiered_damage_and_bonuses() {
         from(
             &ten,
             Target::Stat(StatId::AttackFlatAll),
-            SpecialistPart::Bonus { kind: PointKind::Attack, level },
+            SpecialistPart::Bonus {
+                kind: PointKind::Attack,
+                level,
+            },
         )
     };
     assert_eq!((bonus(1), bonus(5), bonus(10)), (5, 0, 5), "damage at 1 and 10");
     let total = |sheet: &rules::stats::StatSheet, part| from(sheet, Target::Stat(StatId::HitFlatMelee), part);
     assert_eq!(
-        total(&ten, SpecialistPart::Bonus { kind: PointKind::Attack, level: 5 }),
+        total(
+            &ten,
+            SpecialistPart::Bonus {
+                kind: PointKind::Attack,
+                level: 5
+            }
+        ),
         10,
         "hit rate at 5 (melee and ranged)"
     );
-    assert_eq!(ten.sources_of(Target::Stat(StatId::HitFlatAll)).count(), 0, "not a mage's concentration");
     assert_eq!(
-        from(&ten, Target::Bucket(Bucket::PhysicalCritDamage), SpecialistPart::Bonus { kind: PointKind::Attack, level: 10 }),
+        ten.sources_of(Target::Stat(StatId::HitFlatAll)).count(),
+        0,
+        "not a mage's concentration"
+    );
+    assert_eq!(
+        from(
+            &ten,
+            Target::Bucket(Bucket::PhysicalCritDamage),
+            SpecialistPart::Bonus {
+                kind: PointKind::Attack,
+                level: 10
+            }
+        ),
         10
     );
     let four = at(4);
     assert_eq!(
-        from(&four, Target::Stat(StatId::CritChance), SpecialistPart::Bonus { kind: PointKind::Attack, level: 5 }),
+        from(
+            &four,
+            Target::Stat(StatId::CritChance),
+            SpecialistPart::Bonus {
+                kind: PointKind::Attack,
+                level: 5
+            }
+        ),
         0,
         "level 4: not yet"
     );
@@ -170,7 +209,10 @@ fn hp_and_mp_levels_raise_the_base_by_their_percent() {
     // Attack level 10 gives 50 HP and 50 MP after the percent.
     let both = sheet(Class::Swordsman, 20, &card(30, [15, 0, 0, 15]));
     assert_eq!(both.profile(ProfileField::HpSpecialist), 50);
-    assert_eq!(both.vitals().hp_max - bare.vitals().hp_max, base * 108 / 100 - base + 50);
+    assert_eq!(
+        both.vitals().hp_max - bare.vitals().hp_max,
+        base * 108 / 100 - base + 50
+    );
 }
 
 /// The card's element is the attacker's, its element level and bonuses the rate; with a fairy of its element the
@@ -187,7 +229,11 @@ fn the_element_card_gives_its_element_and_its_rate() {
     assert_eq!(fire.attack_element(), (Element::Fire, 12 + 2));
     assert_eq!(fire.fairy(), None, "no fairy for the window");
     let neutral = sheet(Class::Swordsman, 20, &card(30, [0, 0, 12, 0]));
-    assert_eq!(neutral.attack_element().0, Element::Neutral, "a neutral card without a fairy");
+    assert_eq!(
+        neutral.attack_element().0,
+        Element::Neutral,
+        "a neutral card without a fairy"
+    );
 }
 
 /// The sheet's `sp_points.*` (a shell option, a BCard) raise a kind's level; `sp_points.all` raises every kind.
@@ -199,11 +245,8 @@ fn the_sheets_specialist_points_raise_the_levels() {
         "items/02.toml",
         &items(&[(2000, "ring", r#"{ bcard = "49.4", first = 2 }"#)]),
     )]);
-    let gear = TestGear::wearing([
-        Worn::new(EquipSlot::Specialist, CARD),
-        Worn::new(EquipSlot::Ring, 2000),
-    ])
-    .transformed(30, [5, 0, 0, 0]);
+    let gear = TestGear::wearing([Worn::new(EquipSlot::Specialist, CARD), Worn::new(EquipSlot::Ring, 2000)])
+        .transformed(30, [5, 0, 0, 0]);
     let sheet = sheet_on(&content, Class::Swordsman, 20, &gear);
     let card = sheet.specialist().unwrap();
     assert_eq!(card.added, [2, 2, 2, 2]);

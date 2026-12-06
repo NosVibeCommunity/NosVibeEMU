@@ -131,7 +131,12 @@ pub fn kill_experience(
             0
         },
         card: card_level.map_or(0, |card| {
-            scaled(job_xp, rates.job_xp, job_penalty, u64::from(specialists.low_level_times(card)))
+            scaled(
+                job_xp,
+                rates.job_xp,
+                job_penalty,
+                u64::from(specialists.low_level_times(card)),
+            )
         }),
     };
     if not_owner {
@@ -290,7 +295,9 @@ fn give_card(view: View<'_, Reads>, player: &mut Player, xp: u64) -> Option<(Ite
         return Some((instance, 0));
     }
     progress.xp = progress.xp.saturating_add(xp);
-    let levels = climb(&mut progress.level, &mut progress.xp, max, |level| rules.level_xp(table, level));
+    let levels = climb(&mut progress.level, &mut progress.xp, max, |level| {
+        rules.level_xp(table, level)
+    });
     if let Some(card) = player.items_mut().get_mut(ItemPlace::Worn(EquipSlot::Specialist)) {
         card.set_specialist(progress);
     }

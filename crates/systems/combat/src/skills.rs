@@ -33,7 +33,12 @@ pub const fn base_skills(class: Class) -> (u16, u16) {
 /// Source: reference server, the skill handler (the skill of that cast ID among the character's skills, the card's
 /// while transformed).
 #[must_use]
-pub fn usable<'c>(view: View<'c, Reads>, player: &Player, cast_id: u16, on_cell: bool) -> Option<(SkillVnum, &'c SkillDef)> {
+pub fn usable<'c>(
+    view: View<'c, Reads>,
+    player: &Player,
+    cast_id: u16,
+    on_cell: bool,
+) -> Option<(SkillVnum, &'c SkillDef)> {
     let fits = |skill: SkillVnum| {
         let def = view.skill(skill)?;
         let usable = def.cast_id == cast_id

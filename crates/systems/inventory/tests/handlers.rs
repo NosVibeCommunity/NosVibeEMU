@@ -410,7 +410,9 @@ fn eqinfo_answers_the_form_of_each_kind() {
     // `docs/spec/items/packets.md` §3.2, `docs/spec/specialists/cards.md` §2).
     assert_eq!(
         exchange(&mut sim, session, "eqinfo 10 0"),
-        ["slinfo 0 50 1 1 10 0 0 2 0 0 0 0 0 5 5 0 0 3 0 100 303 100009 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"]
+        [
+            "slinfo 0 50 1 1 10 0 0 2 0 0 0 0 0 5 5 0 0 3 0 100 303 100009 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"
+        ]
     );
     assert!(
         exchange(&mut sim, session, "eqinfo 1 7").is_empty(),

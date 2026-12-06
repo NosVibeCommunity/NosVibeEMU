@@ -30,7 +30,8 @@ pub fn skill_set(view: View<'_, Reads>, morph: u16, level: u8) -> CardSkills {
     let mut len = 0;
     if morph > 0 {
         for skill in view.all_skills() {
-            let ours = skill.kind == SkillKind::Player && skill.upgrade_type == morph && skill.specialist_level <= level;
+            let ours =
+                skill.kind == SkillKind::Player && skill.upgrade_type == morph && skill.specialist_level <= level;
             if !ours {
                 continue;
             }
@@ -185,10 +186,7 @@ pub fn check(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
             continue;
         };
         if t.skills != set {
-            violations.push(format!(
-                "{}'s card skills are not the ones its card gives",
-                player.name
-            ));
+            violations.push(format!("{}'s card skills are not the ones its card gives", player.name));
         }
     }
 }

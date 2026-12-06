@@ -118,7 +118,14 @@ pub(super) fn add(sheet: &mut StatSheet, card: Transformed, content: &dyn StatsC
             .iter()
             .take_while(|bonus| u16::from(bonus.level) <= level)
         {
-            add_bonus(sheet, source(SpecialistPart::Bonus { kind, level: bonus.level }), bonus);
+            add_bonus(
+                sheet,
+                source(SpecialistPart::Bonus {
+                    kind,
+                    level: bonus.level,
+                }),
+                bonus,
+            );
         }
     }
 }

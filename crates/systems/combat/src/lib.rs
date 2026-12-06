@@ -52,15 +52,15 @@ content::declare_reads!(
     /// What the combat system reads. Every definition is read at use: live state keeps skill numbers only (learned
     /// skills, a cast, cooldowns), and one the version no longer has is left out of `ski` and refused at use.
     pub struct Reads {
-        Skills: Reconcile,        // a skill's kind, cast ID, costs, range, area, times, effects, animations; a card's set
+        Skills: Reconcile, // a skill's kind, cast ID, costs, range, area, times, effects, animations; a card's set
         ItemAttributes: Reconcile, // a transformed player's card (its item `morph`: its skill set, D111)
         Monsters: ReadAtUse, // a monster's sheet (D88), its skills' costs, its `ai` rows (attack effect, cell size)
-        Formula: ReadAtUse,  // the damage pipeline's constants
+        Formula: ReadAtUse, // the damage pipeline's constants
         Progression: ReadAtUse, // `[regeneration]`, `[revive]`
         WorldSettings: ReadAtUse, // the save points (`[[respawn]]`)
-        MapGrid: ReadAtUse,  // the cells a revival lands on
-        Texts: ReadAtUse,    // a traced modifier's client text
-        Cards: ReadAtUse,    // a traced modifier's card name
+        MapGrid: ReadAtUse, // the cells a revival lands on
+        Texts: ReadAtUse,  // a traced modifier's client text
+        Cards: ReadAtUse,  // a traced modifier's card name
     }
 );
 

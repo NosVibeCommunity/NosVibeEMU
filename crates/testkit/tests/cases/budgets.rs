@@ -318,10 +318,7 @@ impl rules::stats::Gear for TransformedGear<'_> {
     fn cellon_line(&self, slot: ids::EquipSlot, index: usize) -> Option<(ids::CellonOptionId, i32)> {
         self.0.cellon_line(slot, index)
     }
-    fn visit_worn(
-        &self,
-        visit: &mut dyn FnMut(ids::EquipSlot, rules::stats::WornItem, &dyn rules::stats::WornLines),
-    ) {
+    fn visit_worn(&self, visit: &mut dyn FnMut(ids::EquipSlot, rules::stats::WornItem, &dyn rules::stats::WornLines)) {
         self.0.visit_worn(visit);
     }
     fn tattoo(&self, index: usize) -> Option<(ids::SkillVnum, u8)> {

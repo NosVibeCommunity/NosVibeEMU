@@ -178,11 +178,23 @@ fn a_bar_action_orders_its_holders_bar() {
     assert_eq!(action, Action::Resource(Bar::Rage));
     assert_eq!(
         order(action, &rage, 5),
-        [Some(Order::Bar { bar: Bar::Rage, amount: 5 }), None]
+        [
+            Some(Order::Bar {
+                bar: Bar::Rage,
+                amount: 5
+            }),
+            None
+        ]
     );
     assert_eq!(
         order(Action::Resource(Bar::Heat), &rage, -3),
-        [Some(Order::Bar { bar: Bar::Heat, amount: -3 }), None]
+        [
+            Some(Order::Bar {
+                bar: Bar::Heat,
+                amount: -3
+            }),
+            None
+        ]
     );
     assert_eq!(order(Action::Resource(Bar::SpPoints), &rage, 5), [None, None]);
 }
