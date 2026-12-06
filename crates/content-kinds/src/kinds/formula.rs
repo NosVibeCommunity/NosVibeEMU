@@ -66,7 +66,7 @@ pub const UPGRADE_LEADS: usize = 14;
 impl Default for UpgradeConstants {
     fn default() -> Self {
         Self {
-            pct: [0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 225, 245, 300],
+            pct: [0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 220, 245, 300],
         }
     }
 }

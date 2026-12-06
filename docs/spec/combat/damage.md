@@ -52,7 +52,7 @@ Notation: `⌊x⌋` floor, `⌈x⌉` ceiling; percentages are integers; every pr
 |---|---|---|---|---|---|
 | 2.1 | Hit (`hit`) | Magic never misses. Melee and ranged: `100/π × atan(0.015 × gap + 2) + 50` %, at least 40 %, `gap = (hit rate + 4 × morale_a) − (dodge + 4 × morale_d)`, morale = level + `morale` stat; hit rate and dodge × (1 + `hit.pct` / `dodge.pct`). A target that cannot dodge is always hit. A miss rolls the target's `dodge` procs and ends the hit (0 damage, `su` mode 1 or 4) | hundredths of a percent, floor | every source (magic); the reference server (the curve; Q-new-1: three candidates); V1 (morale counts in hit and dodge) | Assumed |
 | 2.2 | Crit (`crit`) and procs (`procs`) | No crit for magic (every source). Chance = the attack's crit chance + conditional/procced/skill `crit.chance` + the target's `crit.received_chance` (added; `crit_received_chance` switch), within 0 and `crit.max_chance`; the states `crit.always`/`crit.never` (holder) and `crit.always_received`/`crit.never_received` (target) force it. Then the procs: the attacker's on `attack` and on `basic_attack` or `attack_skill`, the skill's per-target procs (cast on the target, around, or both), the target's on `defend`, `crit_taken` (a crit), `skill_hit_taken` (a skill), `hit_by_shadow` (a shadow skill); each rolled on its own (R3), once per hit (plan §8.4); a proc that modifies the hit (`modify_hit`, or a non-passive stat or bucket row) joins that side's sums, the others become actions | percent | research §4.1 step 1; catalogue R3 | Assumed |
-| 2.3 | Upgrade lead (`upgrade`) | `lead = (weapon upgrade + attack.level) − (armour upgrade + defence.level)`, a side's level 0 under `attack.level_zero` / `defence.level_zero`. `T` = `upgrade.pct[|lead|]` (last value beyond 13). Lead > 0: each end of the weapon's range `⌊end × (1 + T)⌋`; without a weapon (a monster) the whole damage. Lead < 0: the armour gains `⌊armour's own defence × T⌋` | floor per end | V1 2:26–4:29 (398–443 at +7 → 656–730); +1 to +10 every source; +11 to +13 the Act 10 patch notes; armour only: the reference server and the guides; the calculator (+1 to +13, the weapon only, floor per end) | Verified (video) for +7 and the floor; Verified (calculator) for the weapon side, +1 to +10, +12, +13; +11: the calculator 220, the patch notes 225 (§8.4); Assumed for the armour side |
+| 2.3 | Upgrade lead (`upgrade`) | `lead = (weapon upgrade + attack.level) − (armour upgrade + defence.level)`, a side's level 0 under `attack.level_zero` / `defence.level_zero`. `T` = `upgrade.pct[|lead|]` (last value beyond 13). Lead > 0: each end of the weapon's range `⌊end × (1 + T)⌋`; without a weapon (a monster) the whole damage. Lead < 0: the armour gains `⌊armour's own defence × T⌋` | floor per end | V1 2:26–4:29 (398–443 at +7 → 656–730); +1 to +10 every source; +11 the official client's item window (owner, 2026-12-06: "+220%"); +12, +13 the Act 10 patch notes; armour only: the reference server and the guides; the calculator (+1 to +13, the weapon only, floor per end) | Verified (video) for +7 and the floor; Verified (calculator) for the weapon side, +1 to +10, +12, +13; Verified (game) for +11 (220 %: the owner's reading of the official item window, 2026-12-06; the calculator agrees, §8.4); Assumed for the armour side |
 | 2.4 | Crit midpoint (`crit_midpoint`) and roll (`roll`) | On a crit the weapon range's least becomes `⌊(least + most) / 2⌋`, after the upgrade (`crit_midpoint` switch). The roll is uniform in `own.min + weapon.min ..= own.max + weapon.max` | floor | V1 6:58–7:27, S4 (after); the reference server (before); uniform: both servers | Assumed |
 | 2.5a | Base flat (`base_flat`) | `B0` = roll + conditional, procced and skill flat attack (`attack.flat.all`, by kind, `attack.flat.weapon`) + `dmg.base.flat.ambush`, `.vs_hidden`, `.per_buff` + `⌊own magic defence × dmg.base.flat.from_magic_defence %⌋` + `⌊roll × dmg.base.flat.from_weapon_pct %⌋` | floor | research §4.1 step 5 | Assumed (the last two: their base is a guess) |
 | 2.5b | S-% (`shell_pct`) | `B1 = ⌈B0 × (1 + dmg.base.s_pct)⌉`: the weapon's S-% and the race shells met by the target's race (conditional, §3) | **ceil** (`s_pct_rounding`) | owner (before defence); V1 13:11 (the one value rounded up); S4, S9; the calculator (one bracket with the race shells, before the +15) | Verified (owner, calculator) for the place and the race shells inside; Assumed for the rounding (the calculator answers both ends, §8.3) |
@@ -129,7 +129,7 @@ Each default is the owner's decision where one exists, else the research's most 
 | Constant | Default | Source |
 |---|---|---|
 | `base.bonus` | 15 | every source |
-| `upgrade.pct` | 0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 225, 245, 300 | every source to +10; Act 10 patch notes for +11–13; the calculator agrees but for +11 (220: §8.4) |
+| `upgrade.pct` | 0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 220, 245, 300 | every source to +10; +11 the official item window (owner, 2026-12-06), the calculator agrees; Act 10 patch notes for +12–13, the calculator agrees |
 | `hidden_defence`, `monster_bonus` | from 45 ×1, from 56 ×2, from 65 ×5 | S1, the reference server, V1 (57 → 114); S4 has ×2 to 69 (Q-new-10) |
 | `element.matrix` | §2 | every source |
 | `hit` | slope 0.015, offset 2, morale × 4, at least 40 % | the reference server (Q-new-1; V1 says morale × 10) |
@@ -235,7 +235,7 @@ between two hits.
 | rounding of a decrease (Q-new-9) | up (`1332 − ⌊399.6⌋ = 933`, three cases) | `range/` | `decrease_rounding` `floor` → `ceil` |
 | a skill of another element than the fairy's (Q-new-4) | no element damage, energies included | `element/` `mismatch_*` | `element_mismatch` `energies_only` → `nothing` |
 | the element part | `⌊(G + 100) × rate⌋` + energies, × 1.3 on neutral, × 2 fire on water, × (1 − res) with a negative resistance amplifying | `element/` | none; 3.41, 7.11, shell 18 `Verified(calculator)` |
-| upgrade table, weapon side | as the table, floor per end, the weapon only | `upgrade/` | none (+11: §8.4) |
+| upgrade table, weapon side | as the table, floor per end, the weapon only | `upgrade/` | none (+11 since 220 %: §8.4) |
 | type A common kind (44.21) | on the total after defence | `type_a/` | none; 44.21 `Verified(calculator)` |
 | soft damage (8.11) | on the base with the +15, its own multiplier | `base/` `soft_proc_fired` | none; 8.11 `Verified(calculator)` |
 
@@ -263,8 +263,9 @@ decided with the brain:
 
 ### 8.4 Conflicts, and what stays `Assumed`
 
-- **+11 upgrade**: the calculator gives 220 % (`upgrade/upgrade_11`, 3207), the official Act 10 patch notes 225 %.
-  The patch notes win (official); the default stays 225, the miss is reported.
+- **+11 upgrade** (settled): the calculator gives 220 % (`upgrade/upgrade_11`, 3207), the official Act 10 patch notes
+  225 %. The owner read a +11 weapon in the official client's item window (2026-12-06: "+220%"): the default is 220,
+  the observation passes; the patch notes' 225 is outdated.
 - **Hidden defence bands** (Q-new-10): the calculator shows a monster's defence and its hidden defence only as a
   sum. For monsters whose defence level is 1 (as the chicken's, 18), level 99 with a weapon of 1000 reads `V + H` =
   91 at level 50, 401 at 70, 485 at 85, 585 at 99, so `H` = 73, 383, 467, 567 if `V` were 18; the default bands give
@@ -276,9 +277,9 @@ decided with the brain:
 
 ### 8.5 Counts
 
-58 observations (55 calculator, 2 video, 1 wiki); the formula in use explains 57: the one miss is the +11 (§8.4,
-the official 225 % kept). (56 before a skill's self-cast effects counted, task 5.6, §8.3; 54 before soft damage moved
-before attack %.)
+58 observations (55 calculator, 2 video, 1 wiki); the formula in use explains 58 (57 while +11 was 225 %, §8.4;
+56 before a skill's self-cast effects counted, task 5.6, §8.3; 54 before soft damage
+moved before attack %).
 
 ### 8.6 In-game checks for the owner
 
@@ -288,9 +289,7 @@ each option for the owner's own character.
 1. **Range penalty** (§8.2): an archer hits a 0-defence monster with a ranged skill at 1, 2 and 3 cells. Read the
    least damage. Lower only at 1 cell: the calculator (`max_distance = 1`); lower at 1 and 2: the guides
    (`max_distance = 2`).
-2. **+11** (§8.4): the same weapon at +10 and at +11 on a +0 monster; read the least damage. The +11 weapon's least
-   end is raised by 220 % or by 225 %: a level-1 adventurer's weapon of 1000 deals 3007 at +10, then 3207 (220 %) or
-   3257 (225 %) at +11 on a chicken.
+2. **+11** (§8.4): done. The owner read a +11 weapon's item window in the official client (2026-12-06: "+220%").
 3. **Soft damage before or after attack %** (§8.3): with a 103.x attack buff (a wing or a tattoo) and a soft-damage
    proc, note the damage of hits where the proc fires; the two orders differ by 1 on most bases: `damage-lab eval` with
    the observation `base/attack_pct_and_soft_1001` gives both.

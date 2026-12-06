@@ -473,7 +473,7 @@ mark are in [`combat/damage.md`](../combat/damage.md) §4; task 5.5's evidence c
 | Table | Keys | Default |
 |---|---|---|
 | `[base]` | `bonus` (−1,000 to 1,000) | 15 |
-| `[upgrade]` | `pct`: 14 percentages, leads 0 to 13, never falling, at most 1,000 | 0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 225, 245, 300 |
+| `[upgrade]` | `pct`: 14 percentages, leads 0 to 13, never falling, at most 1,000 | 0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 220, 245, 300 |
 | `[[hidden_defence]]`, `[[monster_bonus]]` | `from` (a level, strictly rising), `factor` (0 to 100): the value is level × factor of the highest band at or below the level | from 45 ×1, from 56 ×2, from 65 ×5 |
 | `[element]` | `matrix`: 5 × 5 percentages (rows the attacker's element, columns the defender's: neutral, fire, water, light, shadow), at most 1,000 | `damage.md` §2.12 |
 | `[hit]` | `slope_per_mille` (1 to 1,000), `offset_per_mille`, `morale_weight` (0 to 100), `min_pct` | 15, 2,000, 4, 40 |

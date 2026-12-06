@@ -76,7 +76,7 @@ observed = { min = 3007, max = 3007 }
 
 [[observation]]
 name = "upgrade_11"
-note = "+11: T = 220 %, not the 225 % of the default table."
+note = "+11: T = 220 %, as the official item window shows (owner, 2026-12-06)."
 attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000], upgrade = 11 }
 target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
 skill = { kind = "melee", basic = true }

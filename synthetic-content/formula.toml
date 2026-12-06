@@ -7,8 +7,9 @@
 bonus = 15
 
 [upgrade]
-# +11 to +13: the official Act 10 patch notes (the calculator answers 220 for +11: damage.md §8).
-pct = [0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 225, 245, 300]
+# +11: the official item window (220, the owner 2026-12-06; the calculator agrees); +12, +13: the official Act 10
+# patch notes (damage.md §4).
+pct = [0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 220, 245, 300]
 
 # The hidden defence (player → monster) and the monster bonus (monster → player): level × factor from each band.
 [[hidden_defence]]

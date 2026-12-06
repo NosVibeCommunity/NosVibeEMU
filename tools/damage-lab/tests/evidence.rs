@@ -4,7 +4,6 @@
 use std::path::Path;
 
 use content::Formula;
-use damage_lab::case::Source;
 use damage_lab::check::{evidence_files, read_formula, run};
 
 fn root() -> &'static Path {
@@ -18,20 +17,14 @@ fn the_synthetic_formula_is_the_defaults() {
     assert_eq!(formula, Formula::default());
 }
 
-/// Every observation runs; every `game`, `video` and `wiki` observation is explained; the calculator observations
-/// the formula in use misses are the conflict of `damage.md` §8.4 (the +11), no others.
+/// Every observation runs and the formula in use explains each one (`damage.md` §8.5: 58 of 58 since +11 is 220 %).
 #[test]
 fn the_formula_in_use_explains_the_evidence() {
     let files = evidence_files(&root().join("evidence/combat")).expect("the evidence");
     let lines = run(&files, &Formula::default());
     assert!(lines.len() > 50, "the evidence is there");
-    let mut missed = Vec::new();
     for line in &lines {
         assert!(line.ours.is_ok(), "{}: {:?}", line.name, line.ours);
-        if !line.passed() {
-            assert_eq!(line.source, Source::Calculator, "{} is not explained", line.name);
-            missed.push(line.name.as_str());
-        }
+        assert!(line.passed(), "{} is not explained", line.name);
     }
-    assert_eq!(missed, ["upgrade_11"]);
 }
