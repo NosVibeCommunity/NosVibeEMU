@@ -362,7 +362,7 @@ is disabled; spec question) and nothing raises it until food (later). A pet with
   reset, the sheet rebuilt.
 - **Death:** `die 2`, the mate leaves the instance; with the owner's option "auto-revive" on (extra options) and a
   saver item in the inventory (content: the instant and the delayed savers), it comes back next to the owner after
-  1.5 s (instant) or 3 minutes (delayed) with half HP and MP; otherwise it goes to the kennel with HP 1 and the
+  1.5 s (instant) with full HP and MP, or 3 minutes (delayed) with half (task 6.6: the reference's values); otherwise it goes to the kennel with HP 1 and the
   "went back" message. `MateDeath` and `AllMatesDown` triggers fire (the decode table's). Players' death does not
   touch their mates.
 - **Regeneration:** every 2 s (1.5 s sitting: `rest 2`) once out of combat for 4 s (reference values in
@@ -669,7 +669,7 @@ table.
 | D119 | Companion sheets | A `StatSheet` per companion on a map, built by the existing builder from a `companion` base source (the reference formulas with the monster's growth factors, tables in `companions.toml`), the partner's gear and card, its buffs; `stats.get` with `mate=`. Rejected: the shared monster sheet (level and gear differ per companion). *Brain proposal.* |
 | D120 | Companions in combat | `FighterKind::Mate`; mate → monster on the player → monster stages with morale = level (hidden defence a lab switch, `Assumed`); monster → mate on the monster → player stages; companions and monsters only; monsters target mates and add the owner's mates; a mate's damage credits its owner. *Brain proposal.* |
 | D121 | Companion experience | The reference shares and owner multipliers by the team's state, the companion tables (× 0.05 pets, × 0.2 partners), capped at the owner's level, the level-up packets; all in `companions.toml`, `Assumed`. Solo only (groups: Phase 8). *Brain proposal; reference behaviour.* |
-| D122 | Companion death | Back next to the owner by an instant (1.5 s) or delayed (3 min) saver item with auto-revive on, at half HP and MP; otherwise to the kennel with HP 1; regeneration as the reference; no loyalty loss (the reference's is disabled; spec question). *Brain proposal.* |
+| D122 | Companion death | Back next to the owner by an instant (1.5 s, full HP and MP) or delayed (3 min, half HP and MP) saver item with auto-revive on (wording settled at task 6.6: the reference's instant saver revives at full); otherwise to the kennel with HP 1; regeneration as the reference; no loyalty loss (the reference's is disabled; spec question). *Brain proposal.* |
 | D123 | Partner cards | Transform by `psl` with a 5 s bar and a 30 s cooldown after turning back; three skills learned by `ps_op` at agility 100 with a seeded rank roll (content table); ranks scale the skills' BCard values; the owner buff by average rank; `u_ps`. *Brain proposal; reference behaviour, without its skill-clearing defect.* |
 | D124 | Pets | Follow, basic attack, their one skill, owner buffs, level, experience, loyalty (kept, shown, nothing changes it yet), death and revival, saved. Feeding, renaming, the trainer, capture, slot expansion and pickup are later. *Brain proposal (owner: minimal but correct).* |
 | D125 | Content | New kinds `Specialists` (`specialists.toml`) and `Companions` (`companions.toml`), new fields on items, skills and cards, format 4, converted once from the reference's code and data by `importer reference-data` (D69's rule). *Brain proposal.* |

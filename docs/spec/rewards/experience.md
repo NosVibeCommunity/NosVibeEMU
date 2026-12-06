@@ -86,6 +86,17 @@ dead. *Plan, "GM commands".*
 | `player.xp <amount> card` gives the card experience (§5); refused for a player not transformed with a card (the same lookup as a kill's), nothing given | ours (a game master's test) |
 | Quest job experience into the card waits for quests (Phase 9) | plan D112, D130 |
 
+## 6a. Companions (task 6.6, D121)
+
+The rules are [`../companions/combat.md`](../companions/combat.md) §6 (`crates/systems/rewards/src/companions.rs`);
+here what changes for the player:
+
+| Rule | Source |
+|---|---|
+| A companion's kill is its owner's: the owner is the killer (and the first damager when the companion dealt the first damage), so §1 applies to the owner | plan D120; ref: a mate's kill credited to its owner |
+| The monster's experience a player starts from (the level and hero experience, which both start from it; not the job experience) is `⌈xp × the team's multiplier⌉` before rates and penalty, the multiplier by the state of its pet and partner in the team (alive, dead, absent; `companions.toml` `[experience] owner`; 1 without a team) | ref: the experience generation (`Math.Ceiling(monsterXp × mates)` for the level and hero experience) |
+| After the killer's (and the owner's) experience, the owner's living team members get their share (`companions.rs::give`), then the partner's card its agility | ref: the experience generation's mate part; the partner kill bonus |
+
 ## 7. Tests
 
 `crates/systems/rewards/tests/rules.rs`: the amounts against the synthetic tables (penalty steps, floors, the low-level
@@ -94,7 +105,9 @@ the highest level, an adventurer's job table, the refill's tenths). `play.rs`: a
 packets and full HP; `player.level`. Scenario `scenarios/rewards/experience` (both modes): a kill, a level up, a job
 level up, the penalty, a relog keeps all. The card's share: `rules.rs`
 (`a_kill_while_transformed_feeds_the_card_and_shares_the_job_experience_by_its_level`), scenario
-`scenarios/specialists/sheet` (a card level up opening a skill, `lev`).
+`scenarios/specialists/sheet` (a card level up opening a skill, `lev`). Companions: `tests/companions.rs` (the gain
+and the share), `crates/systems/companions/tests/fight.rs` (a pet's kill, its share and level up, the owner's
+multiplied experience).
 
 ## 8. Open questions
 

@@ -103,9 +103,13 @@ What decides the shard's next outputs, captured between two steps:
   companions (`companion` lines after its items and events, counted by `companions=`: kind and slot, monster, level,
   experience, loyalty, HP, MP, name, team mark, skin), its limits (`mate_limits=<pets>,<partners>`) and its team
   order waiting for its bar (`team_delay=<kind>:<slot>:<summon>:<ends>`, `-` without); each instance's **mates**
-  (`mate key=… owner=<player slot> at=<kind>:<slot> id=… cell=… dir=… sitting=… effects=…`, the table's free slots
-  `free_mates`), restored after the players (each links its owner's record back); an entering character's
-  companions and limits ride its `enter` line the same way
+  (`mate key=… owner=<player slot> at=<kind>:<slot> id=… cell=… dir=… sitting=… effects=… fight=…`, the table's free
+  slots `free_mates`), restored after the players (each links its owner's record back); an entering character's
+  companions and limits ride its `enter` line the same way; and (format 12, task 6.6) a mate's fight times
+  (`fight=<hurt>,<attacked>,<basic ready>,<skill ready>,<regenerates at>`, milliseconds, `-` for never), a
+  companion's pending revival (`revival=<at>:<percent>`, `-` without) and the player's auto-revive options
+  (`auto_revive=<pets>,<partners>`, 1 or 0): the companions system reads them at its map tick, so a revival, the
+  cooldowns of `suctl` and the regeneration replay (`docs/spec/companions/combat.md` §10)
   (`docs/spec/specialists/transformation.md` §1); each item's card progress (`sp=<level>,<xp>,<attack>,<defence>,
   <element>,<hp>,<wings>` and `partner=<agility>,<skill>:<rank>|-,…`, `-` for none); an entering character's pool
   too; the snapshot's `day` and the `day_changed day=<n>` message (`docs/spec/specialists/points.md` §3); a running

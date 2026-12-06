@@ -228,7 +228,7 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `player.kill` (`die`) | [`player`] | gm | W | | the player dies through the damage path, without a dealer, and its revival starts (`../combat/death.md` §2) |
 | `skill.learn` (`skill`) | `skill` (a number, `all`, `forget`) [`vnum`] [`player`] | gm | W | | the skills learned, or the one forgotten; `ski` again (`../combat/skills.md` §1) |
 | `combat.trace` (`trace`) | `mode` (`on`, `off`, a hit's number) [`player`] | gm | W | | tracing on or off, or that hit's breakdown as a JSON array of lines (`../combat/trace.md` §1) |
-| `combat.explain` | `attacker` `target` `skill` [`rolls`: `expected`, `min`, `max`, `crit`, `seeded`] | gm | | | one hit on the live world, nothing changed, as JSON (`"schema": 1`; `../combat/trace.md` §2) |
+| `combat.explain` | `attacker` `target` `skill` [`rolls`: `expected`, `min`, `max`, `crit`, `seeded`] [`mate`: `pet`, `partner`] | gm | | | one hit on the live world, nothing changed, as JSON (`"schema": 1`; `../combat/trace.md` §2); with `mate`, the hit of the attacker's team companion of that kind on the target (`skill` 0: its basic attack; `../companions/combat.md` §9) |
 | `buff.apply` (`buff`) | `card` (a number, or `clear`) [`level`] [`monster` (a client ID on the player's map)] [`player`] | gm | W | | the card put on the player (cast by itself, at its level or `level`) or on the monster (cast by the player), and what became of it (`landed`, `renewed`, `replaced`, `outranked`, `resisted`, `refused`); `clear`: how many buffs ended (`../combat/buffs.md` §7). Registered by `buffs` |
 | `player.level` (`level`) | `level` [`job`] [`player`] | gm | W | | the levels set (each from 1 to its highest), the experience towards the next 0; `LevelChanged`, full HP and MP, `lev` ([`../rewards/experience.md`](../rewards/experience.md) §5). Registered by `rewards`, as the next |
 | `player.xp` (`xp`) | `amount` [`kind`: `level`, `job`, `hero`, `card`] [`player`] | gm | W | | experience of one kind given without rate, penalty or multiplier, levelling up as a kill does; the levels and experience after (§5 there) |
@@ -242,6 +242,7 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `mate.remove` | `kind` `slot` [`player`] | gm | W | | the companion taken away (off the map first, `out 2`); refused while a partner wears equipment |
 | `mate.level` | `kind` `slot` `level` [`player`] | gm | W | | the companion with its level set (experience 0); its window and the party list again |
 | `mate.list` | [`player`] | gm | | | every companion of the player, by kind then slot, as `mate.add` answers it (the scenarios' `p:mate(kind)`) |
+| `mate.kill` | `kind` (`pet`, `partner`) [`player`] | gm | W | | the player's living team companion of that kind loses all its HP through the damage path, without a dealer: it dies and its fate follows (a saver or the kennel; [`../companions/combat.md`](../companions/combat.md) §7). Registered by `combat` |
 
 **Content.** The world's commands declare what they read like any system (`runtime::WorldCommandReads`:
 `player.teleport` reads `MapGrid`, under its own policy, `ReadAtUse`) and read through `ctx.view`. The host's commands

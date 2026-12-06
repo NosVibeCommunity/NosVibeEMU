@@ -42,6 +42,10 @@ rates, the element), shown where it acts and not added again. `profile` is trace
 (`Source::Specialist`: its points' effects and their fixed bonuses), so a check sees what the card gives each stage
 (council P6A); other always-on sources folded into a profile are explained by `stats.get`.
 
+With `mate=<pet|partner>` (task 6.6) the hit is the attacker's team companion of that kind standing on its map
+(its side from its own sheet, `hit` beginning `mate `), and `skill` 0 its basic attack
+([`../companions/combat.md`](../companions/combat.md) §9).
+
 `schema` changes when a field changes meaning. *Plan D93.*
 
 ## 3. Open questions
