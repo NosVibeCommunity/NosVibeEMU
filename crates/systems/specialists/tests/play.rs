@@ -270,6 +270,49 @@ fn a_new_day_refills_the_daily_points_online_and_at_entry() {
     assert_eq!(with(&lines, "sp "), ["sp 0 5000 1000 1000"]);
 }
 
+/// Hero 1 draining with `normal` and `additional` points: its first tick takes 5 (the card's cost); then a new day
+/// starts on the tick its second drain tick is due. Its pool after that tick, and whether it is still transformed.
+fn drain_across_a_new_day(normal: u32, additional: u32) -> (u32, u32, bool) {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (14, 8)));
+    transform(&mut sim, one);
+    command(
+        &mut sim,
+        "sp.points",
+        &format!("normal={normal} additional={additional} player=Hero1"),
+    );
+    send(&mut sim, one, &["u_s 0 3 1"]);
+    sim.advance(100).unwrap();
+    let due = player(&sim, 1).specialist.as_deref().and_then(|t| t.drain_at).expect("draining");
+    // To the map tick before the second drain tick, then the day changes: the next map tick has both due.
+    // The simulator's map tick (the shard's default, 100 ms).
+    let tick = 100;
+    sim.advance(due.millis_since(sim_now(&sim)) - tick).unwrap();
+    sim.change_day(testkit::sim::FIRST_DAY + 1);
+    sim.advance(tick).unwrap();
+    let p = player(&sim, 1);
+    let pool = p.progress().points;
+    (pool.normal, pool.additional, p.specialist.is_some())
+}
+
+/// The first drain tick of a new day comes after the day's refill: it takes from the refilled daily points, not from
+/// the additional ones, and does not turn back a player whose pools were empty before the refill.
+///
+/// Source: reference server, the daily refill at the day's start (00:01), before any later drain tick.
+#[test]
+fn the_first_tick_of_a_new_day_refills_before_it_drains() {
+    assert_eq!(
+        drain_across_a_new_day(5, 10),
+        (MAX_NORMAL - 5, 10, true),
+        "the refilled daily points pay, not the additional ones"
+    );
+    assert_eq!(
+        drain_across_a_new_day(5, 0),
+        (MAX_NORMAL - 5, 0, true),
+        "both pools empty before the refill: no turning back"
+    );
+}
+
 #[test]
 fn a_logout_transformed_leaves_nothing_running() {
     let mut sim = game();

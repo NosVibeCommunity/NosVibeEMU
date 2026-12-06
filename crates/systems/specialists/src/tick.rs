@@ -1,6 +1,6 @@
 //! The specialists system's map tick: for each player of the instance, the cooldown after turning back that ended
-//! (its chat line and `sd 0`), the drain of a transformed player ([`crate::points::drain`]) and the refill of a new
-//! day ([`crate::points::refill`], `sp` after it). Nothing is scheduled: what is due is read from the players' state.
+//! (its chat line and `sd 0`), the refill of a new day ([`crate::points::refill`], `sp` after it), then the drain of a
+//! transformed player ([`crate::points::drain`]). Nothing is scheduled: what is due is read from the players' state.
 
 use crate::{messages, points};
 use game_api::{Ctx, MapInstanceId, PlayerKey};
@@ -38,10 +38,12 @@ fn one(ctx: &mut Ctx<'_>, player: PlayerKey) {
         messages::say(ctx, player, ChatColor::YELLOW, messages::COOLDOWN_OVER);
         ctx.send(player, &SpecialistCooldown { seconds: 0 });
     }
-    if transformed {
-        points::drain(ctx, player, now);
-    }
+    // A new day's refill first: the drain tick due on the same map tick takes from the refilled daily points (and
+    // does not turn back a player whose pools were empty before it).
     if points::refill(ctx, player) {
         points::send(ctx, player);
+    }
+    if transformed {
+        points::drain(ctx, player, now);
     }
 }
