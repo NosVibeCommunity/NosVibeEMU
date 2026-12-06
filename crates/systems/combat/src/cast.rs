@@ -225,9 +225,13 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
                     let monster = ctx.monster(key).filter(|m| m.hp > 0).ok_or(Refusal::NoTarget)?;
                     let kind = view.monster(monster.vnum).ok_or(Refusal::NoTarget)?;
                     let reach = u32::from(def.range) + MONSTER_SLACK + cell_size(kind);
-                    // Source: reference server, the skill handler (a dash's target is not checked for reach: the
-                    // caster lands on the dash's cell).
-                    if def.attack != SkillAttack::Dash && octile_distance(at.cell, monster.cell()) > reach {
+                    // A dash with its cell is not checked for reach: the caster lands on that cell (checked above).
+                    // One sent without a cell does not move the caster, so it gets the normal check (ours: the
+                    // reference server skips it for every dash, which lets a dash hit from afar without moving).
+                    //
+                    // Source: reference server, the skill handler (a dash's target is not checked for reach).
+                    let lands = def.attack == SkillAttack::Dash && dash.is_some();
+                    if !lands && octile_distance(at.cell, monster.cell()) > reach {
                         return Err(Refusal::OutOfReach);
                     }
                     if kind.race.race == FIXED_RACE {

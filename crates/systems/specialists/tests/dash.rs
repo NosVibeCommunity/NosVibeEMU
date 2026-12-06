@@ -101,6 +101,23 @@ fn a_dash_whose_target_died_during_the_cast_still_shows_its_cell() {
     assert_eq!((cell.x, cell.y), (14, 8));
 }
 
+/// A targeted dash sent without its cell does not move its caster, so its target must be within the skill's reach:
+/// from afar it is refused (ours: `docs/spec/specialists/skills.md` §3); next to it, it is cast.
+#[test]
+fn a_targeted_dash_without_a_cell_is_checked_for_reach() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (5, 8)));
+    transform(&mut sim, one);
+    sim.received(one).unwrap();
+    // 994: range 3 (+ 3 for a monster); monster 1 is 10 cells away.
+    assert_eq!(send(&mut sim, one, &["u_s 2 3 1"]), ["cancel 0 0 1"]);
+    assert!(player(&sim, 1).fight.cast.is_none());
+    let (two, _) = enter(&mut sim, hero(2, Some(CARD), None, FIELD, (12, 8)));
+    transform(&mut sim, two);
+    send(&mut sim, two, &["u_s 2 3 1"]);
+    assert!(player(&sim, 2).fight.cast.is_some(), "within reach: cast");
+}
+
 /// A cell on a skill aimed at its caster that is not a dash is refused, as on any other skill.
 ///
 /// Source: reference server, the skill handler (cancelled for a cell on a skill other than a dash, after the target
