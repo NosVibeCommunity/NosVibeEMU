@@ -52,9 +52,13 @@ names it as the source of the rules).
 The question is `qna #wear^<slot>^0^1 Do you want to wear that item? It will bind this item to your character and make
 it unavailable for trading.`; Yes sends `wear <slot> 0 1`, and the rules run again (the item may have moved).
 
-**Not modelled now**: partner equipment (`pet` ≠ 0) is refused without an answer (Phase 7); a specialist card is worn
-and adds nothing until Phase 7's transformation; the fairy-element rules against a worn specialist card are Phase 7
-(plan).
+**While transformed** (task 6.2, [`../specialists/transformation.md`](../specialists/transformation.md) §5): a
+specialist card is refused without an answer (rule 3; ref: the equip handler); a fairy whose element the card does not
+accept (`content::Specialist::accepts_fairy`: a neutral card any, else its own element or its `fairy_elements`) is
+refused with `msg 0 The fairy element is different than the SP element!` (after rule 9; ref: equip handler; plan
+D113). Untransformed, any fairy is worn.
+
+**Not modelled now**: partner equipment (`pet` ≠ 0) is refused without an answer (Phase 7).
 
 ## 2. Wear
 
@@ -77,6 +81,8 @@ pocket for an inert item). The client gets `equip`, then that pocket slot's `ivn
 A full pocket refuses: `msg 0 Not enough space in inventory!` and the same as an information line, nothing moves.
 Refused without an answer: `pet` ≠ 0, a code no slot has, nothing worn there, a player on no map. *Ref: `remove`
 handler and take-off handler (the room check, then `equip`, then the item's `ivn`; its message in both places).*
+The specialist card is not taken off while transformed: `say … 10 You can't change Specialist Card now!` (plan D107;
+the reference turns back first: [`../specialists/transformation.md`](../specialists/transformation.md) question 4).
 
 ## 4. What others see
 

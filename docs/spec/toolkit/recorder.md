@@ -95,7 +95,14 @@ What decides the shard's next outputs, captured between two steps:
   ticks>,…`, each time `-` when there is none, the ticks joined by `+`, `~` for a card without effects): what a
   restore cannot take from the card; their group, level, marks and slots are the card's in the recording's content,
   copied again at the restore (`docs/spec/combat/buffs.md` §1). The buffs system keeps their ends, side effects and
-  ticks as deadlines too, so buffs in progress are recorded. *Plan D72: sheets are derived and recomputed on replay, so
+  ticks as deadlines too, so buffs in progress are recorded. And (format 12, task 6.2) its specialist point pool
+  (`points=<normal>,<additional>,<refilled day>`), each quick bar slot's form (`quick` entries begin with the morph),
+  the bar's start and the cooldown's end (`sp_bar`, `sp_ready`) and its transformation (`transform=<card>.<vnum>.
+  <morph>.<since>.<bar>.<drain at>.<drain ticks>.<skills>`, `-` untransformed): the specialists system keeps these
+  as times its map tick reads, so a transformation, its drain and its cooldown replay
+  (`docs/spec/specialists/transformation.md` §1); each item's card progress (`sp=<level>,<xp>,<attack>,<defence>,
+  <element>,<hp>,<wings>` and `partner=<agility>,<skill>:<rank>|-,…`, `-` for none); an entering character's pool
+  too; the snapshot's `day` and the `day_changed day=<n>` message (`docs/spec/specialists/points.md` §3). *Plan D72: sheets are derived and recomputed on replay, so
   they are not in the snapshot;*
 - the engine's timers in firing order (deadline, then scheduling order, so ties fire as they would have): each
   player's periodic save, each warm instance's wind-down. Timers that would fire as no-ops (a player gone, an instance
@@ -161,12 +168,12 @@ every change after it. It exits 0 when the replay did what the recording says, 1
 differs, 2 when it could not run (no file, a malformed file, a folder that does not load, other content, a change
 set that does not prepare to the recorded version). *Plan D46: one folder replays any number of reloads.*
 
-## 4. File format (version 11)
+## 4. File format (version 12)
 
 UTF-8 text, one item per line, so a recording can be read, cut down by hand into a test, and diffed:
 
 ```text
-nosvibe-recording 11
+nosvibe-recording 12
 content version=1 maps=4 portals=4 grid_bytes=1512 digest=<16 hex digits>
 shard index=0 seed=1 tick_ms=100 channels=1
 snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1 item_ids=1025+1023 asked=0 item_block=0:-

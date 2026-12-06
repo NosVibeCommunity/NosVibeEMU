@@ -33,6 +33,7 @@ movement (task 2.13).
 | `hit_pipeline_allocations` (per hit, player → monster, full gear, trace off) | 0 (phase 5 D102) | 0 | 0 | counting allocator around `rules::combat::hit` (§3) | every pull request |
 | `skill_dispatch_allocations` (per `u_s` on a monster) | 0 (phase 5 D102) | 0 | 0 | counting allocator around shard steps: `bench_rearm`, then `u_s` (§3) | every pull request |
 | `buff_cycle_allocations` (per card landing over itself: its end and its start) | 0 (no allocation on hot paths) | 0 | 0 | counting allocator around shard steps: `bench_buff 4` (§3) | every pull request |
+| `transform_allocations` (per transformation and turning back, beyond the transformation's box) | 0 (no allocation on hot paths) | 0 | 0 | counting allocator around shard steps: `bench_sp_rearm` and `sl 1`, then `sl 0` (§3) | every pull request |
 | `player_entity_bytes` (no items) | 1024 | 176; 272 with the inventory box (task 4.4); 280 with the stats box (task 4.7); 528 with the progress and fight boxes (task 5.6: learned skills, quick bar, saved buffs; the combat state); 536 with the running buffs' option (task 5.7: `None` until a buff lands) | 640 | `World::player_bytes` (the sheet left out: `stat_sheet_bytes`) | every pull request |
 | `stat_sheet_bytes` (the sheet on a player, full gear) | — | 5040 | 7560 | `size_of::<CharacterStats>()` and its heap bytes after a rebuild of full gear | every pull request |
 | `map_instance_bytes` (100 players, no monsters) | 16384 | 1128; 3648 at task 5.2 (the spatial index holds each player: 16 B, and the entity tables' rows) | 5472 (re-based at 5.2) | `World::instance_bytes` | every pull request |
@@ -207,6 +208,13 @@ the stats system rebuilds the 100 sheets and sends their windows before the shar
   to the nine others as `mv`; one walk in fifty goes 11 cells, refused with `cond` and `tp` to the map. The test
   checks every player's walks were accepted and no line was refused. Measured 0 at once: the walk path allocated
   nothing to fix (`movement.md` §6).
+- `transform_allocations` (phase 6, task 6.2): `StepBench::transformers`: ten players on the town wearing a card
+  of morph 2; each round `bench_sp_rearm` (the bench system clears the cooldown and starts the bar as ended) and
+  `sl 1` (the checks, `sp`, `c_mode`, `guri 6`, `eff` and `stat` to the map), then `sl 0` (turning back: `c_mode`,
+  the chat line with the seconds, `sd`). The transformation's `Box` is its one allocation by design (plan D107: a
+  player who is not transformed pays one pointer), so the test checks the rounds' allocations less one per round.
+  Measured 1 per round at first (the seconds' chat line was `format!`ed): written on the stack since
+  (`crates/systems/specialists/src/messages.rs`), 0 now.
 
 ## 4. Time of one packet
 

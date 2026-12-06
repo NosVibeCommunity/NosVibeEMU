@@ -52,7 +52,7 @@ the order is the same.
 server: player entity, whose direction starts at 2*), `2` for a game master, gender, hair, class, nothing
 worn, HP and MP in percent of the stat sheet's maxima (`⌊current × 100 / maximum⌋`, `0` at none, at least `1` while any
 is left, at most `100`; `100` while the sheet is not built: council P4B Y7, *reference server: `in`'s percentages*), sitting, no group,
-fairy, form, family or title, level and hero level, size `100` (*reference server: player `in` generation*).
+fairy, form (task 6.2: the morph, the card's upgrade and the wings' design while transformed: [`../specialists/transformation.md`](../specialists/transformation.md) §4), family or title, level and hero level, size `100` (*reference server: player `in` generation*).
 
 ## 3. Leaving
 

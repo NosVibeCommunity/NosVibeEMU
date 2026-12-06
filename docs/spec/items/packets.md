@@ -106,8 +106,10 @@ hours, `0` when it does not expire (the time left of a bound timed costume needs
 `slinfo 0 <vnum> <morph> <level> <job level> <reputation level> 0 <speed> 0 0 0 0 0 <points> <fire> <water> <light>
 <shadow> <xp> <xp needed> <skills> <transport> <free points> <spent ×4> <upgrade> -1 0 <destroyed> <shell points ×4>
 <stone upgrade> <stones ×8> <gem element> <wings> <wings look> <wings resettable>`. `0` for a card the player holds
-(equipment or specialist pocket, or worn), `2` otherwise. Skills: their numbers joined by `.`, `-1` for none. Ours now:
-level `1`, xp, xp needed, skills `-1`, transport, points, stones and wings `0` (the card's progress is Phase 7, §7).
+(equipment or specialist pocket, or worn), `2` otherwise. Skills: their numbers joined by `.`, `-1` for none. The
+morph is the item's `morph`; level, xp, the skills (the card's, by its morph), the spent points and the wings come
+from the card's progress (task 6.2, [`../specialists/cards.md`](../specialists/cards.md) §2); xp needed, free points,
+stones and the shell points `0` (task 6.3 and later). Re-sent when a worn card's instance changes.
 *Ref: specialist card information packet.*
 
 ## 4. Questions
@@ -164,7 +166,8 @@ packets above (the reference server sends `sc` before `equip`). *Ours: the stats
 7. **An amulet's left kind** (`e_info` `4`): the definition's kind of count is not in the content; `0`.
 8. **Hours left of a bound timed item**: needs the wall clock, which game crates do not read (`AGENTS.md` §1.6); the
    definition's full duration is sent. Expiry is Phase 6 (D78).
-9. **Specialist card progress** (`slinfo`: level, experience, skills, points, stones, wings): Phase 7.
+9. **Specialist card progress** (`slinfo`): level, experience, skills, spent points and wings since task 6.2; the
+   experience needed, the free points and the stones are task 6.3's and later.
 10. **Shell items** (`e_info 9` in the reference server, a shell before it is put on): not answered; shells are Phase 6.
 11. **What the live rung settles**: every form above is the reference server's; that the client draws each one
     (especially `e_info` 5, the rune part's closing number and `slinfo`) is for the owner's test in game at the end

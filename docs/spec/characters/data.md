@@ -93,7 +93,7 @@ Core columns, for what is queried or shown on the character list (plan §9):
 | `position` | `MapId` and x, y, 0 to 65535 | | ref |
 | `save_version` | 0 for a new character | raised by every save; an older save is refused | plan §9 |
 
-**`extra`** (`jsonb`, `extra_version` = 3): dignity (a finite float: NaN and the infinities have no JSON form and are
+**`extra`** (`jsonb`, `extra_version` = 4): dignity (a finite float: NaN and the infinities have no JSON form and are
 refused as `Unstorable` by both backends), specialist points and additional points, miniland
 points, most pets and partners, the options quick get-up, "UI blocked", pet and partner auto-revive, hide hat,
 (version 2, task 4.4) the two **tattoos** (each null or a tattoo skill and its level, 0 to 9; *plan phase 4, D67*),
@@ -101,7 +101,11 @@ and (version 3, task 5.6) the **learned skills** (`skills`: skill numbers), the 
 that hold something, each `bar` 0–1, `slot` 0–29, `kind` 0 item or 1 skill, `group` the pocket or skill tab, `value`
 the slot, cast ID or emote number: [`../combat/skills.md`](../combat/skills.md) §2) and the **saved buffs** (`buffs`:
 each `card`, the `level` it was applied at and `remaining_ms`, the time it has left; the running cards marked `saved`,
-kept by the buffs system: [`../combat/buffs.md`](../combat/buffs.md) §5; *plan phase 5, D89, D97*).
+kept by the buffs system: [`../combat/buffs.md`](../combat/buffs.md) §5; *plan phase 5, D89, D97*), and (version
+4, task 6.2) `sp_refilled_day` (the day the daily points were last refilled, 0 never) and each quick bar slot's
+`morph` (the specialist form whose bar it is, left out for 0: the bar without a card); the point pools are now kept
+by the world and written by every save ([`../specialists/points.md`](../specialists/points.md); *plan phase 6, D109*).
+Version 3 still reads (refilled never, every slot of form 0).
 Every change of these fields raises the version; a row with a newer version than the server knows is refused
 (`Corrupt`), never read without its new fields; an older version reads with the new fields at their defaults (a
 version-1 row has no tattoos, a version-2 row no skills, quick bar or buffs). *ours.*
