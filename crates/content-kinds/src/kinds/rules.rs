@@ -219,9 +219,12 @@ pub struct PartnerConversion {
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum ConvertSlot {
-    /// A main or secondary weapon.
+    /// A main weapon.
     #[default]
     Weapon,
+    /// A secondary weapon (the reference turns a swordsman's into the ranged partner weapon, an archer's into the
+    /// melee one).
+    SecondaryWeapon,
     /// An armour.
     Armor,
 }

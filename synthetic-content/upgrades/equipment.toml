@@ -92,6 +92,7 @@ gold_per_level = 300
 material = 1203
 result = [
     { slot = "weapon", classes = ["adventurer", "swordsman", "archer", "mage", "martial_artist"], item = 1080 },
+    { slot = "secondary_weapon", classes = ["swordsman"], item = 1081 },
     { slot = "armor", classes = ["adventurer", "swordsman", "archer", "mage", "martial_artist"], item = 1081 },
 ]
 

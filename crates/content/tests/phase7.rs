@@ -139,6 +139,11 @@ fn the_upgrade_rules_answer_at_their_boundaries() {
         Some(ItemVnum::new(1081))
     );
     assert_eq!(rules.partner_item(ConvertSlot::Weapon, Class::Mage, true), None);
+    assert_eq!(
+        rules.partner_item(ConvertSlot::SecondaryWeapon, Class::Swordsman, false),
+        Some(ItemVnum::new(1081))
+    );
+    assert_eq!(rules.partner_item(ConvertSlot::SecondaryWeapon, Class::Mage, false), None);
     assert_eq!(rules.perfume_band(49, false).unwrap().gold, 500);
     assert!(rules.perfume_band(50, false).is_none());
     assert_eq!(rules.perfume_band(50, true).unwrap().gold, 5000);
