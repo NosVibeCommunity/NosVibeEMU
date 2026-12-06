@@ -132,7 +132,7 @@ nosvibeemu/
     rules/        pure formulas, stat sheets, the damage pipeline; no I/O, no clock
     world/        maps, shards, timers, spatial index, pathfinding, entity tables, reconcile framework
     game-api/     what systems see: context, events, registration
-    systems/      one crate per system (movement, combat, inventory, upgrades, shops, groups, ...)
+    systems/      one crate per system (movement, combat, inventory, npcs, shops, upgrades, groups, ...)
     net/          listeners, connections, output queues, rate limits
     lobby/        sessions, login, channel handshake, character screen (decision 0004)
     persistence/  sqlx, migrations, write-behind
@@ -246,6 +246,9 @@ Old versions are kept: **rollback is the same pipeline** pointed at an earlier v
   of behaviour is code and needs a restart.
 - Removed definitions that are still held become inert placeholders, never a crash; production releases may not remove
   IDs that saved data references without a data migration.
+- **What comes from where** ([phase 7](plan/phase-7.md) D131, D150): what an NPC's dialog offers is the client's own
+  data (`npctalk.dat`), imported at every import like items; shops, recipes and upgrade rates are server-side data,
+  converted once from the reference data and then ours (D69).
 - **Not in scope for now:** updating the client's own files (names, icons, descriptions) after a reload. The server
   comes first.
 - **Proof:** a probe generated from the declarations changes one entity of every kind and checks that every declared
@@ -312,6 +315,8 @@ pub enum EffectKind {
   points its level and upgrade give, the `sp_points.*` stats), and each companion on a map has its own sheet from a
   companion base source (its monster definition, level and growth factors), a partner's equipment and card, and its
   buffs. Effects of systems never built (fishing, cooking, pet trainer) are stats on the sheet too, marked dormant.
+  Phase 7 ([phase 7](plan/phase-7.md) D139, D148): a card's perfection values, its upgrade buffs above +15 and the
+  +20 blessing, and a shell line's upgrade weight (`value + weight × bonus`) are parts of their existing sources.
 
 ### 8.3 The damage pipeline
 
@@ -405,10 +410,17 @@ own numbers.
 - Character: core columns, child tables where queried (items with unique IDs for audits; companions in `mates`, their
   equipment as items: [phase 6](plan/phase-6.md) D117, D118), versioned `jsonb` for the rest (a specialist card's
   progress in the item's `lines`).
-- Write-behind for ordinary progress (periodic, on logout, on map change). **Economic events are durable before the
-  client sees success:** trade (one transaction for both sides), bazaar, mail, warehouse, upgrades that can destroy
-  items. A save version stops a late periodic save from overwriting a newer transactional one.
-- An append-only event log for economy and audit (item creation and destruction, trades).
+- Write-behind for ordinary progress (periodic, on logout, on map change), shops and crafting included. **Economic
+  events are durable before the client sees success:** trade (one transaction for both sides), bazaar, mail,
+  warehouse, and every upgrade attempt. How ([phase 7](plan/phase-7.md) D141): the change is applied in the world,
+  the client's answer is held, a save of the whole character (items, gold, events: one transaction under the save
+  version) is sent at once, and the answer is released only when a version at or above it is *stored* (not merely
+  superseded). A failed save delays the answer and blocks further economic actions until stored; a lost session
+  leaves the database at the state before the attempt, which the client never saw. Being one versioned snapshot, a
+  later periodic save carries the same state and a late one is refused as stale.
+- An append-only event log for economy and audit: item creation, change and destruction (`item_events`), every gold
+  change with its balance (`gold_events`, [phase 7](plan/phase-7.md) D140), trades; `audit.check` verifies a
+  character against it (D142).
 - Repository traits with a Postgres and an in-memory backend for the simulator and fast tests.
 
 ---
@@ -435,8 +447,8 @@ own numbers.
    the development-only ones, D32 in [phase 2](plan/phase-2.md) and `docs/spec/toolkit/commands.md` §4): inspect
    maps, entities, players, sessions; spawn, give, teleport, apply character fixtures; capture and inject packets;
    `wait.packet` / `wait.event` / `wait.log` so agents assert instead of sleeping; `content.plan / apply / status /
-   rollback / check`; `stats.get`; `combat.explain`; logs, metrics, memory per subsystem; freeze and advance time in
-   dev.
+   rollback / check`; `stats.get`; `combat.explain`; `audit.check`; forced upgrade outcomes (`upgrade.force`, dev
+   only: [phase 7](plan/phase-7.md) D143); logs, metrics, memory per subsystem; freeze and advance time in dev.
 3. **Deterministic simulator:** the real game code on one thread with a virtual clock, seeded randomness, in-memory
    persistence and fake connections. Golden packet transcripts make behaviour changes visible in review.
 4. **Headless client and scenario scripts**, the main way agents test:
@@ -575,10 +587,16 @@ Every phase ends with a system the owner reviews as a whole.
    ordered by the client, fighting through the damage pipeline, partner equipment and partner cards, their sheets,
    experience share, death and revival, persistence. Specialist upgrading and perfection are Phase 7. Two batches
    (D105): specialists, then companions.
-7. **The full item systems with NPC dialogs and shops** (owner, 2026-12-06): real upgrading (upgrade, rarity,
-   specialist upgrades and perfection with rates and materials), shells, runes, tattoos and cellons the real way, NPC
-   shops, crafting, and the NPC dialogs these need (the dialog basics, moved here from the quests phase: talking to an
-   NPC, its dialog and its shop or upgrade window).
+7. **The full item systems with NPC dialogs and shops** (owner, 2026-12-06; [phase 7](plan/phase-7.md)): talking to
+   NPCs (`npc_req`, `n_run`), each request checked against the NPC's own dialog in the client's data and its reach,
+   the windows they open; item use (`u_i`); NPC item and skill shops (buy, sell, tax, reputation prices, limits) and
+   crafting; every upgrade the sources implement: equipment upgrade (normal and heroic, to +10), rarity with amulets
+   and scrolls, the glove and boot sum, partner conversion, perfume, cellons, shell identification, applying,
+   removing and the shell upgrade, rune carving, tattoos, specialist upgrade to +20 with its buffs and blessing,
+   perfection, wings; the gold log, durable answers for every upgrade attempt and the audit command. Out: fairy
+   upgrade, enchantment and creation (the owner's, later), the pet trainer, partner card fusion, costume fusion,
+   boxes, food, the bank and warehouse, quest dialogs (Phase 9). Two batches (D152): NPCs, shops and the economy
+   core; then upgrades.
 8. **Social and economy:** chat (as the official servers behave: say, shout, whisper), groups, friends, families,
    mail, trade, bazaar.
 9. **Quests:** quests and the quest dialogs, on the NPC dialog basics of Phase 7.
