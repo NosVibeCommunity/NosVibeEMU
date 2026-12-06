@@ -340,6 +340,13 @@ fn think(ctx: &mut Ctx<'_>, key: MonsterKey, ai: &AiConstants) {
     let Some(monster) = ctx.monster(key).copied() else {
         return;
     };
+    let now = ctx.now();
+    // A monster casting stands still until its cast lands (combat lands it and clears it): a hit during the cast (which
+    // brings the think forward) neither moves it nor starts another attack (`ai.md` §4).
+    if let Some(cast) = monster.cast {
+        set(ctx, key, |m| m.next_think = cast.ends().max(now.plus_millis(100)));
+        return;
+    }
     let Some(grid) = grid(ctx, instance) else {
         return;
     };
@@ -347,7 +354,6 @@ fn think(ctx: &mut Ctx<'_>, key: MonsterKey, ai: &AiConstants) {
         return;
     };
     let kind = Kind::of(def);
-    let now = ctx.now();
     let mut state = monster.ai;
 
     // An engaged monster follows the nearest attacker it may still keep; with none left, its attention ended and it

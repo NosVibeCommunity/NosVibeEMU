@@ -497,3 +497,21 @@ fn a_monster_whose_skill_cools_down_walks_in_and_basic_attacks() {
     let (_, m) = monster(&sim, 1);
     assert!(distance(m.cell(), at(10, 9)) <= 1, "it walked in: {}", m.cell());
 }
+
+/// A monster casting stands still: a hit during its cast brings its think forward, but it neither walks nor attacks
+/// until the cast lands (PR #14's review; `ai.md` §4).
+#[test]
+fn a_monster_casting_stands_still_when_hit() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, 1, FIELD, (2, 18));
+    let (_, before) = monster(&sim, 1);
+    sim.send(hero, &["casting 1 3000", "hit 1"]).unwrap();
+    let lines = run(&mut sim, hero, 2_500);
+    assert!(
+        moves(&lines, 1).is_empty(),
+        "no step while casting: {:?}",
+        moves(&lines, 1)
+    );
+    assert!(with(&lines, "attacked 1 ").is_empty(), "no new attack while casting");
+    assert_eq!(monster(&sim, 1).1.cell(), before.cell());
+}

@@ -32,6 +32,7 @@ pub fn game_on(content: Arc<Content>) -> Simulator {
         r.packet("hurt", hurt);
         r.packet("place", place);
         r.packet("hit", hit);
+        r.packet("casting", casting);
         r.packet("npchome", npc_home);
         r.on(game_api::EventKind::MonsterAttacks, attacked);
     };
@@ -122,6 +123,19 @@ fn hit(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketErr
         attacker: Entity::Player(player),
         amount: 1,
     });
+    Ok(())
+}
+
+/// `casting <client id> <ms>`: the monster starts casting skill 1 at its target for `ms` (as combat does in task 5.6).
+fn casting(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let mut words = line.split(' ').skip(1).map(|w| w.parse::<u64>().ok());
+    let (Some(Some(id)), Some(Some(ms))) = (words.next(), words.next()) else {
+        return Err(PacketError::NotNow);
+    };
+    let monster = monster_of(ctx, player, u32::try_from(id).unwrap_or(0)).ok_or(PacketError::NotNow)?;
+    let ends = ctx.now().plus_millis(ms);
+    let skill = ids::SkillVnum::new(1);
+    ctx.monster_mut(monster).ok_or(PacketError::NotNow)?.cast = Some(game_api::MonsterCast::new(skill, false, ends));
     Ok(())
 }
 
