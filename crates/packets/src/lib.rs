@@ -9,6 +9,7 @@
 pub mod channel;
 pub mod character_screen;
 pub mod chat;
+pub mod combat;
 pub mod entity;
 pub mod handshake;
 pub mod items;
