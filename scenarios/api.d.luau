@@ -101,6 +101,7 @@ declare class Client
     function follow(self: Client, options: Wait?): Client
     function stats(self: Client, stat: string?): Json
     function items(self: Client): Json
+    function mate(self: Client, kind: string): Json?
     function leave(self: Client)
 end
 

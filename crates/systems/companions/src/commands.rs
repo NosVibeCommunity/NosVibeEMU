@@ -13,6 +13,40 @@ pub fn register(r: &mut Registrar<'_>) {
     r.command(ADD);
     r.command(REMOVE);
     r.command(LEVEL);
+    r.command(LIST);
+}
+
+const LIST_USAGE: &str = "mate.list [<player>]";
+
+/// `mate.list [<player>]`: a player's companions, by kind then slot, each as `mate.add` answers it (its mate's client
+/// ID on the map, `null` in the kennel). Changes nothing (the scenarios' `p:mate(kind)`).
+pub const LIST: CommandSpec = CommandSpec {
+    name: "mate.list",
+    aliases: &[],
+    summary: "Lists a player's pets and partners.",
+    params: const { &[Param::optional("player", ParamKind::Player, "who (in game: yourself)")] },
+    access: Access {
+        role: Role::GameMaster,
+        changes_state: false,
+    },
+    reach: Reach::Find,
+    handler: list,
+};
+
+fn list(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
+    let args = call.args();
+    let player = by_name(
+        ctx,
+        args.required("player").map_err(|_| CommandError::Usage(LIST_USAGE))?,
+    )
+    .ok_or(CommandError::NotFound("player"))?;
+    let all: Vec<CompanionRef> = ctx
+        .player(player)
+        .and_then(Player::companions)
+        .map(|c| c.all().iter().map(Companion::at).collect())
+        .unwrap_or_default();
+    let answers: Vec<String> = all.into_iter().map(|at| answer(ctx, player, at)).collect();
+    Ok(format!("[{}]", answers.join(",")))
 }
 
 const KINDS: &[&str] = &["pet", "partner"];

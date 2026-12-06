@@ -416,6 +416,15 @@ pub const METHODS: &[Method] = &[
         call: client_items,
     },
     Method {
+        name: "mate",
+        params: &[param("kind", "string")],
+        returns: Some("Json?"),
+        summary: "Its team member of a kind (`pet` or `partner`) as `mate.list` gives it: its kind, slot, monster, \
+                  level, experience, loyalty, HP, MP, team mark and `mate`, its client ID on the map (`nil` while it \
+                  stands on none); `nil` without one. Its orders are lines: `p:send(\"ptctl <map> 1 <mate> <x> <y>\")`.",
+        call: client_mate,
+    },
+    Method {
         name: "leave",
         params: &[],
         returns: None,
@@ -1255,6 +1264,24 @@ fn client_stats(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result<
 fn client_items(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result<MultiValue> {
     let (): () = args(lua, values)?;
     command(lua, "player.items", json!({ "player": client.name }))
+}
+
+fn client_mate(lua: &Lua, client: &Client, values: MultiValue) -> mlua::Result<MultiValue> {
+    let kind: String = args(lua, values)?;
+    let answer = with_session(lua, |session| {
+        session.started = true;
+        let mut arguments = serde_json::Map::new();
+        arguments.insert("player".to_owned(), json!(client.name));
+        session.backend.command("mate.list", arguments)
+    })?;
+    let member = answer.as_array().and_then(|list| {
+        list.iter()
+            .find(|c| c["kind"] == json!(kind) && c["in_team"] == json!(true))
+    });
+    match member {
+        Some(member) => json::to_lua(lua, member)?.into_lua_multi(lua),
+        None => mlua::Value::Nil.into_lua_multi(lua),
+    }
 }
 
 fn client_leave(lua: &Lua, client: &Client, _: MultiValue) -> mlua::Result<MultiValue> {

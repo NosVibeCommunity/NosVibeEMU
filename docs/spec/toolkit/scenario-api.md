@@ -55,6 +55,7 @@ What `quick_login` and `login` return.
 - `client:follow(options: Wait?): Client`: Follows the channel move the world sent (`mz`, then the end of the connection): reads what is left until the connection closes (live: waiting up to `within_ms`, default 5000), connects to the channel `mz` names with the session's key (`DAC`) and enters the world there with the same character. Returns it as a new client on that channel once it read its whole map join (`client.join`), as `quick_login`; this one stays closed. Fails when no move came, or when it was followed already (the lobby takes a move's ticket once).
 - `client:stats(stat: string?): Json`: Its character's stats (`stats.get`): the window, every stat with its sources and client texts, the conditional bonuses apart; with a stat, bucket or profile number's name, that one only.
 - `client:items(): Json`: Its character's items and tattoos (`player.items`): each item's place, values and lines.
+- `client:mate(kind: string): Json?`: Its team member of a kind (`pet` or `partner`) as `mate.list` gives it: its kind, slot, monster, level, experience, loyalty, HP, MP, team mark and `mate`, its client ID on the map (`nil` while it stands on none); `nil` without one. Its orders are lines: `p:send("ptctl <map> 1 <mate> <x> <y>")`.
 - `client:leave()`: Ends the connection; returns once the world let the character go, its final save done.
 
 ## Types
