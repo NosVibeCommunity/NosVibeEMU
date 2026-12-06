@@ -90,6 +90,28 @@ fn the_server_lines() {
         "su 1 42 3 17 220 6 10 4007 0 0 1 66 120 3 0 240 360",
         SkillHit
     );
+    // A success without damage (a skill on its caster): mode -1.
+    wire!(
+        SkillHit {
+            caster: player(42),
+            target: player(42),
+            skill: 238,
+            cooldown: 300,
+            animation: 0,
+            effect: 0,
+            unknown_8: 0,
+            unknown_9: 0,
+            alive: true,
+            hp_percent: 100,
+            damage: 0,
+            mode: -1,
+            reflection: false,
+            hp: Some(360),
+            hp_max: Some(360),
+        },
+        "su 1 42 1 42 238 300 0 0 0 0 1 100 0 -1 0 360 360",
+        SkillHit
+    );
     wire!(SkillReady { cast_id: 6 }, "sr 6", SkillReady);
     wire!(Cancel::SKILL, "cancel 0 0 1", Cancel);
     wire!(
@@ -226,7 +248,7 @@ fn every_combat_packet_survives_a_round_trip() {
                 alive: flag,
                 hp_percent: rng.next() as u8,
                 damage: u32(&mut rng),
-                mode: rng.next() as u8,
+                mode: rng.next() as i8,
                 reflection: !flag,
                 hp: flag.then(|| u32(&mut rng)),
                 hp_max: flag.then(|| u32(&mut rng)),

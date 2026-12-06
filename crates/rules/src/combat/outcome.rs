@@ -177,7 +177,7 @@ impl HitOutcome {
     /// The `su` hit mode (reference server, `su` hit modes): 0 a hit, 1 a miss, 3 a crit; in an area skill 5 a hit,
     /// 4 a miss, 6 a crit.
     #[must_use]
-    pub const fn hit_mode(&self, area: bool) -> u8 {
+    pub const fn hit_mode(&self, area: bool) -> i8 {
         match (self.landing, area) {
             (Landing::Normal, false) => 0,
             (Landing::Miss, false) => 1,

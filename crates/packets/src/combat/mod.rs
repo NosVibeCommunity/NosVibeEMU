@@ -313,8 +313,9 @@ pub struct SkillHit {
     pub hp_percent: u8,
     /// The damage shown.
     pub damage: u32,
-    /// The hit mode: 0 a hit, 1 a miss, 3 a crit; in an area 5, 4, 6.
-    pub mode: u8,
+    /// The hit mode: 0 a hit, 1 a miss, 3 a crit; in an area 5, 4, 6; -1 a success without damage (a skill on its
+    /// caster or an ally).
+    pub mode: i8,
     /// Whether it is a reflection.
     pub reflection: bool,
     /// The target's HP after the hit.
