@@ -3,6 +3,7 @@
 mod data;
 mod grid;
 mod load;
+mod phase6;
 mod prepare;
 mod probe;
 mod server_data;

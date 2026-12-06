@@ -43,8 +43,8 @@ pub use error::{
 };
 pub use item::{
     IdRun, ItemEventKind, ItemLines, ItemPlace, ItemValues, NewItem, NewItemEvent, POCKET_SLOTS, StoredBonus,
-    StoredItem, StoredItemEvent, StoredOptionLine, StoredRuneLine, StoredRunes, StoredShell, StoredShellGrade,
-    StoredShellLine,
+    StoredItem, StoredItemEvent, StoredOptionLine, StoredPartner, StoredPartnerSkill, StoredRuneLine, StoredRunes,
+    StoredShell, StoredShellGrade, StoredShellLine, StoredSpecialist,
 };
 pub use launcher::{LauncherCodeDigest, NewLauncherToken};
 pub use memory::MemoryStore;

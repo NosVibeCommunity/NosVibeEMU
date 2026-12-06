@@ -1,9 +1,12 @@
 //! What the sheet reads: the [`Holder`], its [`Gear`] (implemented by `world::items::Inventory`, so `rules` does not
 //! depend on `world`) and the content ([`StatsContent`], implemented by a reader's [`View`] and by [`Content`]).
 
-use content::parts::{BaseSpeed, BaseStats, Cellons, ItemStats as ItemStatsPart, Runes, Shells, Skills, Tattoos};
+use content::parts::{
+    BaseSpeed, BaseStats, Cellons, ItemStats as ItemStatsPart, Runes, Shells, Skills, SpecialistRules, Tattoos,
+};
 use content::{
-    CellonOptionDef, ClassStats, Content, ItemStats, ReadsNow, RuneDef, ShellOptionDef, SkillKind, Slot, View,
+    CellonOptionDef, ClassStats, Content, ItemStats, ReadsNow, RuneDef, ShellOptionDef, SkillKind, Slot, Specialists,
+    View,
 };
 use effects::Effect;
 use ids::{CardId, CellonOptionId, Class, EquipSlot, ItemInstanceId, ItemVnum, RuneId, ShellOptionId, SkillVnum};
@@ -64,6 +67,22 @@ pub struct BuffSlot {
     pub slot: u8,
     /// The effect.
     pub effect: Effect,
+}
+
+/// The worn specialist card of a transformed player, as the sheet reads it (`docs/spec/stats/sheet.md` §3.7, D110):
+/// the card, its upgrade, its level and the points spent on each kind (attack, defence, element, HP and MP).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Transformed {
+    /// The card's instance.
+    pub instance: ItemInstanceId,
+    /// Its definition.
+    pub vnum: ItemVnum,
+    /// Its upgrade (+0 to +15 this phase).
+    pub upgrade: u8,
+    /// Its level (1 to 99).
+    pub level: u8,
+    /// The points spent, by kind in the client's order (`content::PointKind::ALL`).
+    pub points: [u16; 4],
 }
 
 /// Lines (shell, rune, cellon) of one worn item, read directly without per-line slot lookups.
@@ -132,6 +151,11 @@ pub trait Gear {
         let _ = index;
         None
     }
+    /// The worn specialist card while its holder is transformed with it (D110); `None` untransformed: a worn card
+    /// adds nothing then (D76). None by default: gear alone is never transformed.
+    fn transformed(&self) -> Option<Transformed> {
+        None
+    }
 }
 
 /// The content the sheet reads (`docs/spec/content/reload.md`, the stats reader's parts: `ItemStats`, `Shells`,
@@ -154,6 +178,8 @@ pub trait StatsContent {
     /// A passive skill's effect slots (as a skill decodes them); `None` for a skill that is not passive, or that the
     /// content lacks.
     fn passive_skill(&self, skill: SkillVnum) -> Option<&[Slot]>;
+    /// The specialist rules and tables (`specialists.toml`): the free points, the cost and effect tables, the bonuses.
+    fn specialists(&self) -> &Specialists;
 }
 
 impl<R> StatsContent for View<'_, R>
@@ -165,7 +191,8 @@ where
         + ReadsNow<Skills>
         + ReadsNow<Tattoos>
         + ReadsNow<BaseStats>
-        + ReadsNow<BaseSpeed>,
+        + ReadsNow<BaseSpeed>
+        + ReadsNow<SpecialistRules>,
 {
     fn item(&self, vnum: ItemVnum) -> Option<&ItemStats> {
         View::item(self, vnum)
@@ -200,6 +227,10 @@ where
             .filter(|def| def.kind == SkillKind::Passive)
             .map(|def| &*def.effects)
     }
+
+    fn specialists(&self) -> &Specialists {
+        View::specialists(self)
+    }
 }
 
 content::declare_reads!(
@@ -213,6 +244,7 @@ content::declare_reads!(
         Tattoos: ReadAtUse,
         BaseStats: ReadAtUse,
         BaseSpeed: ReadAtUse,
+        SpecialistRules: ReadAtUse,
     }
 );
 
@@ -250,5 +282,9 @@ impl StatsContent for Content {
         self.skill(skill)
             .filter(|def| def.kind == SkillKind::Passive)
             .map(|def| &*def.effects)
+    }
+
+    fn specialists(&self) -> &Specialists {
+        Content::specialists(self)
     }
 }

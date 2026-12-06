@@ -5,15 +5,17 @@ use content::{CellPos, ShellGrade};
 use ids::{CardId, CellonOptionId, CharacterId, RuneId, ShellOptionId, SkillVnum};
 use persistence::{
     Character, CharacterSnapshot, CharacterStats, ItemEventKind as StoredKind, ItemLines, ItemPlace as StoredPlace,
-    ItemValues, NewItemEvent, Position, StoredBonus, StoredBuff, StoredItem, StoredOptionLine, StoredQuickSlot,
-    StoredRuneLine, StoredRunes, StoredShell, StoredShellGrade, StoredShellLine, StoredTattoo, Timestamp,
+    ItemValues, NewItemEvent, Position, StoredBonus, StoredBuff, StoredItem, StoredOptionLine, StoredPartner,
+    StoredPartnerSkill, StoredQuickSlot, StoredRuneLine, StoredRunes, StoredShell, StoredShellGrade, StoredShellLine,
+    StoredSpecialist, StoredTattoo, Timestamp,
 };
 use shard::{CharacterRecord, SaveSnapshot};
 use world::items::{
-    CellonLine, ItemEvent, ItemEventKind, ItemInstance, ItemPlace, ItemsSnapshot, Lines, PendingEvent, RarityBonus,
-    RuneLine, RuneLines, ShellLine, ShellLines, TATTOO_SLOTS, Tattoo, WallTime,
+    CellonLine, ItemEvent, ItemEventKind, ItemInstance, ItemPlace, ItemsSnapshot, Lines, PartnerProgress, PartnerSkill,
+    PendingEvent, RarityBonus, RuneLine, RuneLines, ShellLine, ShellLines, SpecialistProgress, TATTOO_SLOTS, Tattoo,
+    WallTime,
 };
-use world::{BuffRecord, Earned, ProgressRecord, QuickEntry};
+use world::{BuffRecord, Earned, PointPool, ProgressRecord, QuickEntry};
 
 /// The shard's record of a stored character, as stored, with the item events an older session left to store (a
 /// takeover hands them over).
@@ -52,7 +54,8 @@ pub(crate) fn record(character: &Character, handed_over: Vec<PendingEvent>) -> C
 }
 
 /// The progress a stored character holds: its experience and gold columns and its `extra` (`characters.extra` version
-/// 3; no skills, quick bar or buffs for an older row).
+/// 4; no skills, quick bar or buffs for a row older than version 3, every quick bar slot on morph 0 and no refill day
+/// for one older than version 4).
 fn progress_of(stats: &CharacterStats) -> ProgressRecord {
     let extra = &stats.extra;
     ProgressRecord {
@@ -62,11 +65,17 @@ fn progress_of(stats: &CharacterStats) -> ProgressRecord {
             hero_xp: stats.hero_xp,
             gold: stats.gold,
         },
+        points: PointPool {
+            normal: extra.sp_points,
+            additional: extra.sp_additional_points,
+            refilled_day: extra.sp_refilled_day,
+        },
         skills: extra.skills.iter().copied().map(SkillVnum::new).collect(),
         quick: extra
             .quick_bar
             .iter()
             .map(|slot| QuickEntry {
+                morph: slot.morph,
                 bar: slot.bar,
                 slot: slot.slot,
                 kind: slot.kind,
@@ -93,11 +102,15 @@ fn store_progress(stats: &mut CharacterStats, progress: &ProgressRecord) {
     stats.hero_xp = progress.earned.hero_xp;
     stats.gold = progress.earned.gold;
     let extra = &mut stats.extra;
+    extra.sp_points = progress.points.normal;
+    extra.sp_additional_points = progress.points.additional;
+    extra.sp_refilled_day = progress.points.refilled_day;
     extra.skills = progress.skills.iter().map(|skill| skill.get()).collect();
     extra.quick_bar = progress
         .quick
         .iter()
         .map(|entry| StoredQuickSlot {
+            morph: entry.morph,
             bar: entry.bar,
             slot: entry.slot,
             kind: entry.kind,
@@ -288,6 +301,21 @@ pub(crate) fn item_of_row(row: &StoredItem) -> (ItemPlace, ItemInstance) {
             })
             .collect(),
         fairy_rate: stored.fairy_rate,
+        specialist: stored.specialist.map(|card| SpecialistProgress {
+            level: card.level,
+            xp: card.xp,
+            points: card.points,
+            wings: card.wings,
+        }),
+        partner: stored.partner.map(|card| PartnerProgress {
+            agility: card.agility,
+            skills: card.skills.map(|slot| {
+                slot.map(|learned| PartnerSkill {
+                    skill: SkillVnum::new(learned.skill),
+                    rank: learned.rank,
+                })
+            }),
+        }),
     };
     let item = ItemInstance {
         id: row.id,
@@ -359,6 +387,21 @@ pub(crate) fn row_of_item(place: ItemPlace, item: &ItemInstance) -> StoredItem {
             })
             .collect();
         lines.fairy_rate = held.fairy_rate;
+        lines.specialist = held.specialist.map(|card| StoredSpecialist {
+            level: card.level,
+            xp: card.xp,
+            points: card.points,
+            wings: card.wings,
+        });
+        lines.partner = held.partner.map(|card| StoredPartner {
+            agility: card.agility,
+            skills: card.skills.map(|slot| {
+                slot.map(|learned| StoredPartnerSkill {
+                    skill: learned.skill.get(),
+                    rank: learned.rank,
+                })
+            }),
+        });
     }
     StoredItem {
         id: item.id,
@@ -412,6 +455,23 @@ mod tests {
             }]
             .into_boxed_slice(),
             fairy_rate: Some(2),
+            specialist: Some(SpecialistProgress {
+                level: 45,
+                xp: 1234,
+                points: [10, 0, 300, 5],
+                wings: 3,
+            }),
+            partner: Some(PartnerProgress {
+                agility: 40,
+                skills: [
+                    None,
+                    Some(PartnerSkill {
+                        skill: SkillVnum::new(1700),
+                        rank: 7,
+                    }),
+                    None,
+                ],
+            }),
         }));
         let place = ItemPlace::Worn(EquipSlot::MainWeapon);
         assert_eq!(item_of_row(&row_of_item(place, &item)), (place, item.clone()));

@@ -148,8 +148,8 @@ additions to the specs listed above.
 - **Turning back** happens on `sl 0`, when both point pools are empty (D109), when the card is taken off or replaced
   (taking off is refused while transformed, as the reference: `SPECIALIST_CHATMESSAGE_SP_BLOCKED`; a GM command or a
   reload can still remove it), and by the `AbortTransformation` action. **Death does not turn back** (reference). A
-  logout turns back silently: the state is not saved (D107). Turning back starts the cooldown (owner question 3:
-  default 10 s, content), with `sd <s>` and its chat line, and `sd 0` when it ends.
+  logout turns back silently: the state is not saved (D107). Turning back starts the cooldown (owner question 3,
+  settled: 10 s by the owner's choice, the official game waits 30 s; content), with `sd <s>` and its chat line, and `sd 0` when it ends.
 - **On transform, in the reference order:** buffs not kept on a specialist change end (D114); the sheet rebuilds
   with the card (D110); `sp`; `c_mode` to the instance; the end-dancing `guri`; `lev` (D112); the transform effect
   (`eff`); `stat`, `sc`, `cond` (speed); `ski` and the card's quick bar (D111) with every skill cooldown reset;
@@ -170,12 +170,13 @@ additions to the specs listed above.
   10000` at world entry (the `SpecialistPoints` slot), on every change shown, and every 5 s while draining.
 - **Drain** (reference): a timer every 1 s while transformed, alive, and a skill was used in the last 15 s (no buff
   that stops it: the card list in `specialists.toml`), takes the card's `specialist.points` from the normal pool,
-  then from the additional pool (owner question 4; the reference drains only the normal one); both empty → turn back
+  then from the additional pool (owner question 4, settled: the official game; the reference drains only the normal
+  one); both empty → turn back
   with `SPECIALIST_SHOUTMESSAGE_NO_POINTS`. The timer stops when the 15 s pass without a skill and starts again at the
   next skill.
 - **Daily refill** (reference: every day at 00:01): the normal pool back to 10,000. Game crates have no wall clock
   (`AGENTS.md` §1.6), so the runtime sends each shard a `DayChanged { day }` inbox message at the configured local
-  time (`[realm] day_starts_at`, default `00:01`, the server's time zone) and passes the current day at world
+  time (`[world] day_starts_at`, default `00:01`, at the configured `[world] utc_offset_minutes`) and passes the current day at world
   entry; the character keeps `sp_refilled_day` in `extra` and refills on entry when it is older (an offline
   character catches up once). Contract: the shard inbox message, `extra` version 4. The recorder records the message,
   so replays are deterministic.
@@ -257,7 +258,7 @@ are content: `specialist.fairy_elements`. `equip::check` gains the rule (`crates
 
 ### What a companion is (D116, D117)
 
-- **Driven by the client** (reference behaviour, owner question 1): the client moves partners and pets (`ptctl
+- **Driven by the client** (reference behaviour, owner question 1: settled): the client moves partners and pets (`ptctl
   <map> <n> {<id> <x> <y>}`), orders their basic attacks (`suctl <cast> <unk> <mate> <type> <target>`), the pet's
   skill (`u_pet`) and the partner card's skills (`u_ps`). The server checks each order (alive, may move or attack,
   the cell walkable and within 20 cells of the companion, the target an enemy within reach, cooldowns, loyalty above
@@ -279,7 +280,7 @@ are content: `specialist.fairy_elements`. `equip::check` gains the rule (`crates
   `ctl 2 <id> 3 0`, `cond 2`, then `pst` and `pinit`. A new `MapJoinSlot::Mates` after `Players` (contract); other
   players see them in the instance's listing. A channel move carries them with the owner's record.
 - **Outside the team** a companion is in the kennel: a record without a place (Miniland is a later phase: owner
-  question 2). Joining and leaving the team uses the reference's `n_run 4 <action> 3 <mate>` actions that need no
+  question 2, settled: `$mate` only until Miniland). Joining and leaving the team uses the reference's `n_run 4 <action> 3 <mate>` actions that need no
   Miniland (join, send back); the others answer the client's "not here" message.
 - **Packets** (`packets/src/companions/`): mate `in 2` (the reference layout, `docs/spec/monsters/entities.md`: owner
   kind 3 and owner, `noEffect` 1, morph = the partner card's or the skin or −1, name, kind + 1; the partner-card
@@ -653,17 +654,17 @@ table.
 |---|---|---|
 | D105 | How is Phase 6 cut? | Two batches: A specialists (content for both, transformation and the pool, the sheet, skills and experience), B companions (records, entities and persistence, stats, equipment and partner cards, combat). A is the owner's transformed damage check; B the play test beside it. *Owner (roadmap swap, 2026-12-06); brain for the cut.* |
 | D106 | Where does a card's progress live? | On the item instance in `Lines` (level, experience, four spent values, wings; a partner card's agility and ranked skills), stored in `items.lines` version 2, no migration; Phase 7 adds stones and perfection there. Rejected: columns on `items` (most items never have them) and a table per card (one more join for a handful of values). *Brain proposal.* |
-| D107 | Transformation state | `Player.specialist: Option<Box<Transformation>>`; the reference's bar flow (`sl 0`, `delay`, `sl 1`), refusals in its order, turning back on `sl 0`, empty pools, take-off (refused while transformed), the abort action and logout; death keeps it; not saved. *Brain proposal; reference behaviour.* |
+| D107 | Transformation state | `Player.specialist: Option<Box<Transformation>>`; the reference's bar flow (`sl 0`, `delay`, `sl 1`), refusals in its order, turning back on `sl 0`, empty pools, take-off (refused while transformed), the abort action and logout; death keeps it; not saved; the wait after turning back 10 s, content (owner question 3, settled by the owner's choice; the official game waits 30 s). *Brain proposal; reference behaviour.* |
 | D108 | The look | `c_mode`, `in 1` and `c_info` from the worn card's item morph, upgrade and wings design while transformed; presence builds them on `Transformed`/`TurnedBack` (contract: `game-api` events). Not the reference's constant morph. *Brain proposal.* |
-| D109 | The point pool | Normal (10,000) and additional (1,000,000) on the character; drain each second while a skill was used in the last 15 s, normal first then additional (owner question 4); daily refill through a runtime `DayChanged` shard message and a refill day kept in `extra` (contract: shard inbox, `extra` v4). *Brain proposal.* |
+| D109 | The point pool | Normal (10,000) and additional (1,000,000) on the character; drain each second while a skill was used in the last 15 s, normal first then additional (owner question 4, settled: owner, the official game); daily refill through a runtime `DayChanged` shard message and a refill day kept in `extra` (contract: shard inbox, `extra` v4). *Brain proposal.* |
 | D110 | The card on the sheet | A `specialist` source while transformed: definition, effects, the effect of each spent kind by the reference tables, the free points by level and upgrade, `sp_points.*` stats, cap 100; the card's element and speed; rebuilt on change, never per hit. A card made at any upgrade works with its upgrade's points. *Brain proposal.* |
 | D111 | Specialist skills | The card's skills by `upgrade_type` = the card's morph and a content `specialist_level` (written once by the importer); `ski` swapped while transformed; quick bars per morph in `extra` v4; cooldowns reset on transform. *Brain proposal; reference behaviour.* |
 | D112 | Card experience | Kills while transformed feed the card from the monster's job experience with the low-level multipliers and the card's table kind; the character's job experience 0 below card level 20, half above (`Assumed`); `lev` shows the card. *Brain proposal; reference behaviour.* |
 | D113 | Fairy element | A card of an element needs a fairy of that element or none; wearing a fairy of another element while transformed is refused; exceptions are content. *Brain proposal; reference behaviour.* |
 | D114 | Buffs and wings | A specialist change ends buffs not marked `kept_on_specialist_change` (content mark from the reference's list); a debuff refuses transforming; a wings design gives its buff while transformed. *Brain proposal.* |
 | D115 | Bars | One bar per transformed player, driven by the decoded `Bar` actions and read by the `by.<bar>` conditions; cards needing special code get it only where the play test reaches, the rest inert and counted. *Brain proposal (plan §8.4).* |
-| D116 | Who drives companions? | The client (`ptctl`, `suctl`, `u_pet`, `u_ps`), as in the game and the reference; the server checks every order against its own state and carries it out; no server-side AI; a companion far behind is placed next to its owner. *Brain proposal; owner question 1.* |
-| D117 | The companion model | Records on the owner (`Player.companions`), saved in a `mates` table (migration 0005, contract); a team member is a `Mate` entity on the owner's instance (generational key, instance client ID, spatial index; `Entity::Mate`, contract) pointing at its record, never copying saved values; one pet and one partner in the team; others in a kennel with no place until Miniland. *Brain proposal.* |
+| D116 | Who drives companions? | The client (`ptctl`, `suctl`, `u_pet`, `u_ps`), as in the game and the reference; the server checks every order against its own state and carries it out; no server-side AI; a companion far behind is placed next to its owner. *Brain proposal; owner question 1, settled (the owner informed).* |
+| D117 | The companion model | Records on the owner (`Player.companions`), saved in a `mates` table (migration 0005, contract); a team member is a `Mate` entity on the owner's instance (generational key, instance client ID, spatial index; `Entity::Mate`, contract) pointing at its record, never copying saved values; one pet and one partner in the team; others in a kennel with no place until Miniland; companions only from `$mate` until then (owner question 2, settled: the owner informed). *Brain proposal.* |
 | D118 | Partner equipment | `ItemPlace::Partner { mate, part }` in the owner's inventory and `items` (migration 0005 widens `place`); the reference's rules (gear lists, level, class, card class); `wear`, `wear_pc`, `remove` with a mate. *Brain proposal.* |
 | D119 | Companion sheets | A `StatSheet` per companion on a map, built by the existing builder from a `companion` base source (the reference formulas with the monster's growth factors, tables in `companions.toml`), the partner's gear and card, its buffs; `stats.get` with `mate=`. Rejected: the shared monster sheet (level and gear differ per companion). *Brain proposal.* |
 | D120 | Companions in combat | `FighterKind::Mate`; mate → monster on the player → monster stages with morale = level (hidden defence a lab switch, `Assumed`); monster → mate on the monster → player stages; companions and monsters only; monsters target mates and add the owner's mates; a mate's damage credits its owner. *Brain proposal.* |
@@ -678,17 +679,16 @@ table.
 | D129 | Crates | New `systems/specialists` and `systems/companions` (talking through `game-api` events); `world` gains the card's progress, companions' records and `Mate`; `rules` gains the `specialist` and `companion` sources and the mate fighter. *Brain proposal (contract: crate graph).* |
 | D130 | Out of Phase 6 | Specialist upgrading, perfection, stones, card costumes and the +16 to +20 effects (Phase 7); Miniland, the kennel's place and beads, feeding, renaming, the pet trainer, capture, slot expansions, pet pickup (later phases); groups (Phase 8); quest experience into cards (Phase 9); the Sun Wolf and temporary summons (with their cards' specials). *Brain proposal (roadmap).* |
 
-## Questions only the owner can answer
+## Questions only the owner can answer (settled)
 
-1. **Companions follow the client, not a server AI.** In the reference (and, as far as the packets show, the official
-   game) the client moves partners and pets and orders their attacks; the server only checks and carries out. The
-   brief expected monster-style AI on the server. *Recommendation:* follow the game: client-driven, every order
-   checked by the server, no server AI (D116).
-2. **How a player gets a companion before Miniland exists.** Officially a pet or partner bead is used in one's
-   Miniland, and companions outside the team live there. *Recommendation:* in Phase 6 companions come only from
-   `$mate`; beads answer the official "only in Miniland" message; the kennel is a list without a place until the
-   Miniland phase.
-3. **The wait after turning back.** The reference waits a fixed 10 s before a card can be used again. *Recommendation:*
-   10 s as content (`specialists.toml`), unless you know the official value differs.
-4. **Which point pool drains.** The reference drains only the normal points and never the additional ones.
-   *Recommendation:* the normal points first, then the additional ones, as the official game does as far as we know.
+1. **Companions follow the client, not a server AI.** *Settled: client-driven* (brain; the owner informed). In the
+   reference (and, as far as the packets show, the official game) the client moves partners and pets and orders their
+   attacks; the server checks every order and carries it out; no server AI (D116).
+2. **How a player gets a companion before Miniland exists.** *Settled: `$mate` only until Miniland* (brain; the owner
+   informed). Officially a pet or partner bead is used in one's Miniland, and companions outside the team live there.
+   In Phase 6 companions come only from `$mate`; beads answer the official "only in Miniland" message; the kennel is a
+   list without a place until the Miniland phase (D117).
+3. **The wait after turning back.** *Settled: 10 s, by the owner's choice* (the official game waits 30 s): a content
+   value (`specialists.toml` `[transform] cooldown_ms`), as the reference (D107).
+4. **Which point pool drains.** *Settled: the normal points first, then the additional ones* (owner; the official
+   game). The reference drains only the normal points (D109).

@@ -121,9 +121,10 @@ fn armour_and_other_items_add_their_defences() {
     );
 }
 
-/// Decision D76: a specialist card can be worn and adds nothing until Phase 7 (the Squire Card has resistances).
+/// Decision D76: a specialist card can be worn and adds nothing while its wearer is not transformed (the Squire Card
+/// has resistances; transformed, `specialist.rs`).
 #[test]
-fn a_specialist_card_adds_nothing() {
+fn a_specialist_card_adds_nothing_untransformed() {
     let bare = sheet(Class::Swordsman, 20, &TestGear::default());
     let worn = sheet(
         Class::Swordsman,

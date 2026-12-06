@@ -22,7 +22,7 @@ use world::items::{Inventory, ItemBlock, ItemIds};
 use world::{
     Appearance, Attackers, Fight, GameTime, GroundItem, Levels, Lifecycle, MapInstanceId, Monster, NewPlayer, Npc,
     Player, PlayerFlags, PlayerKey, PopulationLayout, Progress, Respawn, Rng, Role, SaveState, SessionId, SlabKey,
-    SlabLayoutError, Walk, WorldError,
+    SlabLayoutError, Transformation, Walk, WorldError,
 };
 
 /// A shard between two messages (see the module documentation).
@@ -53,6 +53,8 @@ pub struct Snapshot {
     /// The items no new instance may be made of now ([`crate::Inbound::ItemBlock`]), with the latest reload generation
     /// seen.
     pub item_block: ItemBlock,
+    /// The current day ([`crate::Inbound::DayChanged`]).
+    pub day: u32,
 }
 
 /// A pin of a [`Snapshot`]: of the version the shard runs on.
@@ -131,6 +133,8 @@ pub struct BuffState {
     pub version: content::ContentVersion,
     /// Each effect's next periodic tick.
     pub next: Vec<Option<GameTime>>,
+    /// It lasts while its holder stays transformed ([`world::Buff::while_transformed`]).
+    pub while_transformed: bool,
 }
 
 impl BuffState {
@@ -154,6 +158,7 @@ impl BuffState {
                         .filter(|effect| effect.card == buff.card)
                         .map(|effect| effect.next)
                         .collect(),
+                    while_transformed: buff.while_transformed,
                 })
             })
             .collect()
@@ -173,6 +178,7 @@ fn restore_effects(content: &Content, states: &[BuffState]) -> Result<Option<Box
         let mut buff = world::Buff::new(def, state.level, state.caster, state.started, state.version);
         buff.ends = state.ends;
         buff.side_at = state.side_at;
+        buff.while_transformed = state.while_transformed;
         effects.restore(buff, def, &state.next);
     }
     Ok(Some(effects))
@@ -229,6 +235,8 @@ pub struct PlayerState {
     pub fight: Fight,
     /// Its running buffs.
     pub effects: Vec<BuffState>,
+    /// Its transformation by its specialist card.
+    pub specialist: Option<Transformation>,
     /// Its cell, on the instance that lists it; `None` when it stands on no map.
     pub cell: Option<CellPos>,
 }
@@ -444,6 +452,7 @@ impl Shard {
                     ..(*player.fight).clone()
                 },
                 effects: BuffState::all(player.effects.as_deref()),
+                specialist: player.specialist.as_deref().cloned(),
                 save: player.save(),
                 items: player.items().clone(),
                 cell: player.location().map(|at| at.cell),
@@ -478,6 +487,7 @@ impl Shard {
             next_pin: state.pins.next_key(),
             item_ids: world.item_ids().clone(),
             item_block: world.item_block().clone(),
+            day: world.day(),
         })
     }
 
@@ -552,6 +562,7 @@ impl Shard {
             player.direction = saved.direction;
             player.flags = saved.flags;
             player.effects = restore_effects(&shard.env.content, &saved.effects)?;
+            player.specialist = saved.specialist.clone().map(Box::new);
             // The sheet is derived: rebuilt from the recording's content, as its client was last shown it (a placed
             // player's window is its sheet's after every change; a player between maps gets it at its next join).
             let shown = player.rebuild_stats(&*shard.env.content);
@@ -622,6 +633,7 @@ impl Shard {
         }
         *state.world.item_ids_mut() = snapshot.item_ids.clone();
         *state.world.item_block_mut() = snapshot.item_block.clone();
+        state.world.set_day(snapshot.day);
         let pins = &mut state.pins;
         pins.resume_at(snapshot.next_pin);
         for pin in &snapshot.pins {

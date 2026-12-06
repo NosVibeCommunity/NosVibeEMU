@@ -29,4 +29,5 @@ system-inventory.workspace = true
 system-movement.workspace = true
 system-monsters.workspace = true
 system-portals.workspace = true
+system-specialists.workspace = true
 system-stats.workspace = true

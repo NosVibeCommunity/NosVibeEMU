@@ -667,10 +667,13 @@ fn moved(character: &Character, x: u16) -> CharacterSnapshot {
     };
     stats.extra.dignity = -3.5;
     stats.extra.sp_points = 10_000;
+    // Version 4: quick bars per morph, the refill day.
+    stats.extra.sp_refilled_day = 20_430;
     stats.extra.options.hide_hat = !stats.extra.options.hide_hat;
     // Version 3: skills, the quick bar, saved buffs.
     stats.extra.skills = vec![200, 201, 220];
     stats.extra.quick_bar = vec![persistence::StoredQuickSlot {
+        morph: 2,
         bar: 1,
         slot: 29,
         kind: 1,

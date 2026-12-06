@@ -140,6 +140,9 @@ pub struct World {
     /// The items no new instance may be made of now: a content change that removes them is being committed (D67, PR
     /// #12 P3), with the generation of the reload that set it (Q1).
     item_block: ItemBlock,
+    /// The day number the host last sent (`DayChanged`): the day the specialist points refill on (D109); 0 until the
+    /// host sent one.
+    day: u32,
     /// The monster sheets of the content version, one per kind in use (D88).
     monster_sheets: MonsterSheets,
     /// Respawns listed again because they could not come back ([`World::retry_respawn`]).
@@ -221,6 +224,17 @@ impl World {
     #[must_use]
     pub fn save_state_mut(&mut self, key: PlayerKey) -> Option<&mut SaveState> {
         self.players.get_mut(key.0).map(|entry| &mut entry.player.save)
+    }
+
+    /// The current day number (`docs/spec/specialists/points.md` §3); 0 until the host sent one.
+    #[must_use]
+    pub const fn day(&self) -> u32 {
+        self.day
+    }
+
+    /// Sets the current day: the engine's, on the host's `DayChanged`.
+    pub const fn set_day(&mut self, day: u32) {
+        self.day = day;
     }
 
     // Item numbers.

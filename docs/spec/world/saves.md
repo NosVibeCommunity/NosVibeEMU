@@ -27,6 +27,8 @@ settles open questions 1 and 2 of [`../content/format.md`](../content/format.md)
 | `shards` | one per channel, at most 2 | shard threads; 1 to the number of channels (a shard owns whole channels) | plan D18 |
 | `seed` | a new one per start (from the clock, logged at `info`) | the seed of every shard's generator | plan, "Determinism" |
 | `clock` | `real` | `real`: game time follows the machine's monotonic clock from the start; `manual`: it stands still until told to move (development, agents). `manual` is refused when the configuration is read unless `server.mode` is `development`, and the clock commands (`time.freeze`, `time.advance`) exist in development only ([`../toolkit/commands.md`](../toolkit/commands.md) §4) | plan 2.5; owner, 2026-12-04: the manual clock is refused in production |
+| `day_starts_at` | `00:01` | when a game day begins (`HH:MM`, the zone below): each shard gets `DayChanged` then, and the specialist points refill once per day ([`../specialists/points.md`](../specialists/points.md) §3) | reference server (its refill at 00:01); plan D109 |
+| `utc_offset_minutes` | 0 | the server's time zone, minutes east of UTC, −720 to 840; fixed (summer time is not followed: points question 2) | ours (the standard library has no time zones) |
 
 `[content]` (all optional; unknown keys are refused): the content's live reload,
 [`../content/reload.md`](../content/reload.md) §8. The folder stays `world.content`.

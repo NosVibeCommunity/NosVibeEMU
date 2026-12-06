@@ -9,8 +9,8 @@ use ids::{AccountId, ChannelId, CharacterId, MapId};
 use rules::stats::{Holder, StatSheet};
 use std::sync::Arc;
 use testkit::budgets::{
-    BENCH_MV, BENCH_REARM, SKILL_ON_TARGET, StepBench, WALK_BACK, WALK_EAST, WALK_TOO_FAR, WEAR_SWAP, bench_character,
-    check, report,
+    BENCH_MV, BENCH_REARM, BENCH_SP_REARM, SKILL_ON_TARGET, StepBench, WALK_BACK, WALK_EAST, WALK_TOO_FAR, WEAR_SWAP,
+    bench_character, check, report,
 };
 use testkit::harness::synthetic_content;
 use testkit::sim::{Login, Region, Role, SimConfig, Simulator};
@@ -301,9 +301,45 @@ fn bench_walk_dispatch() {
     check("walk_dispatch_ns", per_walk.round()).unwrap();
 }
 
+/// The full synthetic gear, transformed with its card (card 50 at level 10, +0, every kind's points spent): the sheet's
+/// heaviest rebuild (task 6.3).
+struct TransformedGear<'a>(&'a world::items::Inventory);
+
+impl rules::stats::Gear for TransformedGear<'_> {
+    fn worn(&self, slot: ids::EquipSlot) -> Option<rules::stats::WornItem> {
+        rules::stats::Gear::worn(self.0, slot)
+    }
+    fn shell_line(&self, slot: ids::EquipSlot, index: usize) -> Option<(ids::ShellOptionId, i32)> {
+        self.0.shell_line(slot, index)
+    }
+    fn rune_line(&self, slot: ids::EquipSlot, index: usize) -> Option<(ids::RuneId, u8)> {
+        self.0.rune_line(slot, index)
+    }
+    fn cellon_line(&self, slot: ids::EquipSlot, index: usize) -> Option<(ids::CellonOptionId, i32)> {
+        self.0.cellon_line(slot, index)
+    }
+    fn visit_worn(&self, visit: &mut dyn FnMut(ids::EquipSlot, rules::stats::WornItem, &dyn rules::stats::WornLines)) {
+        self.0.visit_worn(visit);
+    }
+    fn tattoo(&self, index: usize) -> Option<(ids::SkillVnum, u8)> {
+        self.0.tattoo(index)
+    }
+    fn transformed(&self) -> Option<rules::stats::Transformed> {
+        let card = rules::stats::Gear::worn(self.0, ids::EquipSlot::Specialist)?;
+        Some(rules::stats::Transformed {
+            instance: card.instance,
+            vnum: card.vnum,
+            upgrade: card.upgrade,
+            level: 10,
+            points: [5, 5, 5, 5],
+        })
+    }
+}
+
 /// The players' sheet, rebuilt (plan D62, D71): once its buffers have grown to the gear, a rebuild of a full set
 /// allocates nothing (`stat_recompute_allocations`); the sheet on a player, inline and on the heap with that gear
-/// (`stat_sheet_bytes`: measured apart from `player_entity_bytes`, `docs/spec/stats/api.md` §1).
+/// (`stat_sheet_bytes`: measured apart from `player_entity_bytes`, `docs/spec/stats/api.md` §1), and transformed with
+/// its card (`stat_sheet_transformed_bytes`).
 #[test]
 fn a_stat_recompute_allocates_nothing_once_warm() {
     let content = synthetic_content();
@@ -318,6 +354,15 @@ fn a_stat_recompute_allocates_nothing_once_warm() {
     check("stat_recompute_allocations", per_rebuild).unwrap();
     let bytes = size_of::<CharacterStats>() + stats.heap_bytes();
     check("stat_sheet_bytes", bytes as f64).unwrap();
+    // Transformed (task 6.3): the card's contributions grow the buffers once, then nothing allocates; the transformed
+    // sheet has its own gate (`stat_sheet_transformed_bytes`, council P6A: `docs/spec/toolkit/budgets.md` question 6).
+    let transformed = TransformedGear(&inventory);
+    stats.sheet.rebuild(holder, &transformed, &*content);
+    assert!(stats.sheet.specialist().is_some(), "transformed");
+    let per_rebuild = per_round(10, 1000, |_| stats.sheet.rebuild(holder, &transformed, &*content));
+    check("stat_recompute_allocations", per_rebuild).unwrap();
+    let bytes = size_of::<CharacterStats>() + stats.heap_bytes();
+    check("stat_sheet_transformed_bytes", bytes as f64).unwrap();
 }
 
 /// One `wear` with a swap (D71): the equip rules, the move, the item events, the `Equipped` event, the sheet's rebuild
@@ -333,7 +378,8 @@ fn an_equip_swap_allocates_nothing_after_warm_up() {
     check("equip_allocations", per_wear).unwrap();
 }
 
-/// The time of one rebuild of a full set, warm, optimised (`stat_recompute_ns`, D71). Nightly, `xtask bench`.
+/// The time of one rebuild of a full set, warm, optimised, transformed with its card (`stat_recompute_ns`, D71; the
+/// card's points and levels since task 6.3). Nightly, `xtask bench`.
 #[test]
 #[ignore = "a timing: run optimised, with `xtask bench`"]
 fn bench_stat_recompute() {
@@ -343,6 +389,7 @@ fn bench_stat_recompute() {
         class: Class::Swordsman,
         level: 50,
     };
+    let inventory = TransformedGear(&inventory);
     let mut sheet = StatSheet::new();
     for _ in 0..10_000 {
         sheet.rebuild(holder, &inventory, &*content);
@@ -353,6 +400,7 @@ fn bench_stat_recompute() {
         sheet.rebuild(std::hint::black_box(holder), &inventory, &*content);
     }
     let per_rebuild = started.elapsed().as_nanos() as f64 / f64::from(rounds);
+    println!("stat_recompute_ns transformed: {per_rebuild:.0}");
     check("stat_recompute_ns", per_rebuild.round()).unwrap();
 }
 
@@ -716,6 +764,26 @@ fn a_skill_use_allocates_nothing_once_warm() {
     assert!(landed(&bench), "the skill landed");
     assert_eq!(bench.shard().stats().refused_packets, 0);
     check("skill_dispatch_allocations", per_use).unwrap();
+}
+
+/// One `sl 1` (phase 6 D128): the refusals, the transformation, `sp`, `c_mode` to the map, the sheet rebuilt with the
+/// card, the card's skill set taken, `ski` and the quick bars, `lev`, the end of the dancing and the effect; then `sl 0`
+/// turns back (its cooldown dropped by `bench_sp_rearm` before the next round). The transformation's box is the one
+/// allocation a round may make (`transform_allocations`: what a round allocates beyond it). The synthetic card 50 (item
+/// morph 1) has three skills.
+#[test]
+fn a_transform_allocates_nothing_beyond_its_box() {
+    let content = synthetic_content();
+    let card = ids::ItemVnum::new(50);
+    let mut bench = StepBench::transformers(content, 1, TOWN, SQUARE, card).unwrap();
+    let transformed = |bench: &StepBench| bench.shard().world().players().any(|(_, p)| p.specialist.is_some());
+    let per_round = per_round(50, 500, |_| {
+        bench.send(1, &[BENCH_SP_REARM, "sl 1"]);
+        bench.send(1, &["sl 0"]);
+    });
+    bench.send(1, &[BENCH_SP_REARM, "sl 1"]);
+    assert!(transformed(&bench), "sl 1 transforms");
+    check("transform_allocations", per_round - 1.0).unwrap();
 }
 
 /// The time of one `u_s` on a monster through the shard, its rearm line included, optimised (`skill_dispatch_ns`,

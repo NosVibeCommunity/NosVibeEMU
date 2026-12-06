@@ -3,7 +3,8 @@
 //! - [`apply`]: `CardApplied` answered: the card's element and the debuff resistance first, then its group (R1): the
 //!   same card again starts over, a higher level of the group stays, any other card of the group is replaced, other
 //!   groups stack. Its start effects run once; `bf` to a player holder.
-//! - [`end`]: a buff ends (its time ran out, a death, a game master): `bf` with time 0, the card that may follow it.
+//! - [`end`]: a buff ends (its time ran out, a death, a specialist change, a game master): `bf` with time 0, the card
+//!   that may follow it.
 //! - [`tick`]: the map tick runs every buff deadline of the instance's players and monsters (an end, side effects that
 //!   start, a periodic effect's tick): deadlines are data on the entity ([`game_api::Effects`]), as combat's are, so a
 //!   recording keeps them.
@@ -37,8 +38,9 @@ content::declare_reads!(
     /// What the buffs system reads. A card is read when it lands: its slots are copied onto the entity and read from
     /// there until it ends, so a running buff keeps the version it started with (D51, `buffs.md` §1).
     pub struct Reads {
-        Cards: ReadAtUse,    // a card's group, level, duration, slots, marks, the card on expiry
-        Monsters: ReadAtUse, // a monster's level and element (its overlay, a card's element)
+        Cards: ReadAtUse,           // a card's group, level, duration, slots, marks, the card on expiry
+        Monsters: ReadAtUse,        // a monster's level and element (its overlay, a card's element)
+        SpecialistRules: ReadAtUse, // the wings' buffs of a design (a transformed player's design changed)
     }
 );
 
@@ -47,6 +49,9 @@ pub fn register(r: &mut Registrar<'_>) {
     r.reads::<Reads>();
     r.on(EventKind::CardApplied, apply::on_card_applied);
     r.on(EventKind::Died, end::on_died);
+    r.on(EventKind::Transformed, end::on_specialist_change);
+    r.on(EventKind::TurnedBack, end::on_specialist_change);
+    r.on(EventKind::ItemChanged, end::on_card_changed);
     r.on(EventKind::EnteredWorld, saved::on_entered);
     r.tick(tick::tick);
     commands::register(r);

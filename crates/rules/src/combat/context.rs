@@ -380,22 +380,26 @@ pub struct Fighter<'a> {
     /// The weapon a player hits with (0 main, 1 secondary): its layers' values from the other weapon's shell are left
     /// out of its attacks. `None`: nothing is left out (a monster).
     pub weapon: Option<u8>,
+    /// A transformed player's specialist bar (rage, heat, ...: D115); `None` for anyone else. The `by.<bar>`
+    /// conditions read it.
+    pub bar: Option<i32>,
 }
 
 impl<'a> Fighter<'a> {
     /// A player from its sheet, attacking with `attack` (the sheet's main or secondary profile), at `hp` of `hp_max`.
-    /// Element and rate are the worn fairy's; counts of effects and running states are left empty. It hits with its
-    /// main weapon (`weapon`: set 1 for the secondary profile).
+    /// Element and rate are the sheet's ([`StatSheet::attack_element`]: the worn fairy's, a transformed player's
+    /// card's); counts of effects and running states are left empty. It hits with its main weapon (`weapon`: set 1
+    /// for the secondary profile).
     #[must_use]
     pub fn player(sheet: &'a StatSheet, attack: &AttackProfile, hp: i32) -> Self {
-        let fairy = sheet.fairy();
+        let (element, element_rate) = sheet.attack_element();
         Self {
             kind: FighterKind::Player,
             level: sheet.holder().level,
             race: None,
             boss: false,
-            element: fairy.map_or(Element::Neutral, |fairy| fairy.element),
-            element_rate: fairy.map_or(0, |fairy| fairy.rate),
+            element,
+            element_rate,
             attack: Attack::from_profile(attack),
             defence: Defence::from_profile(sheet.defence()),
             hp,
@@ -405,6 +409,7 @@ impl<'a> Fighter<'a> {
             states: StateSet::default(),
             layers: [Some(sheet), None],
             weapon: Some(0),
+            bar: None,
         }
     }
 

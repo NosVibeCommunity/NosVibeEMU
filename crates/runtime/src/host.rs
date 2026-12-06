@@ -567,6 +567,9 @@ pub(crate) struct ShardHost {
     pub(crate) drain_batches: usize,
     /// Where its blocks of item numbers come from (`None` in tests without a database).
     item_ids: Option<crate::item_ids::ItemIdBlocks>,
+    /// When a day begins, and the day the shard was last told (`Inbound::DayChanged`); `None` until the first step.
+    day_config: crate::config::DayConfig,
+    day: Option<u32>,
     /// A panic escaped the shard core: the shard's state cannot be trusted any more.
     poisoned: bool,
     halted: bool,
@@ -609,8 +612,30 @@ impl ShardHost {
             drain_batches: DRAIN_BATCHES,
             clock,
             item_ids: None,
+            day_config: crate::config::DayConfig::default(),
+            day: None,
             poisoned: false,
             halted: false,
+        }
+    }
+
+    /// Tells the shard when a day begins.
+    pub(crate) const fn with_day(mut self, day: crate::config::DayConfig) -> Self {
+        self.day_config = day;
+        self
+    }
+
+    /// Tells the shard the day at its first step and whenever the shard's wall-clock time enters a new one: before the
+    /// step's messages, so an entry in the step that crosses the day sees it. Read from the shard's own time (its
+    /// wall-clock equivalent), so a manual clock moves days too.
+    fn check_day(&mut self) {
+        if self.poisoned {
+            return;
+        }
+        let day = self.day_config.day_of(self.clock.wall_time(self.now).unix_micros());
+        if self.day != Some(day) {
+            self.day = Some(day);
+            self.handle(Inbound::DayChanged { day }, self.now);
         }
     }
 
@@ -669,6 +694,7 @@ impl ShardHost {
             // Read once per step on a running clock; a clock change inside the step moves it for what follows.
             self.sample();
             self.drained = false;
+            self.check_day();
             // What waited behind a clock change comes first, in order, inside this step: its output is flushed and its
             // commands answered at the step's end like any other message's.
             let mut handled = self.release_held();
@@ -1181,6 +1207,9 @@ impl ShardHost {
                 self.reading = reading;
                 self.sample();
                 self.settling.extend(done);
+                // A change into a new day tells it first: the work it made due runs on that day (the daily refill
+                // before a drain tick of the day).
+                self.check_day();
                 self.drain_due();
             }
             // The shard switches now; its reconcile work runs from this step's end on, within its budget per step, and

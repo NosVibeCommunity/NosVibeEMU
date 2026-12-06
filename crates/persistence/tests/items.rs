@@ -157,6 +157,13 @@ fn full_item(id: ItemInstanceId, bound_to: CharacterId) -> StoredItem {
                 }),
                 cellons: vec![StoredOptionLine { option: 0, value: 400 }],
                 fairy_rate: Some(9),
+                specialist: Some(persistence::StoredSpecialist {
+                    level: 99,
+                    xp: 7,
+                    points: [410, 0, 1, 2],
+                    wings: 12,
+                }),
+                partner: None,
             },
         },
     }

@@ -3,7 +3,7 @@
 
 use crate::hit::{self, Draw, Weapon};
 use crate::{Reads, entity_ref, procs, regen, trace};
-use content::{CellPos, MonsterDef, SkillAttack, SkillDef, SkillHit, SkillKind, SkillTarget};
+use content::{CellPos, MonsterDef, SkillAttack, SkillDef, SkillHit, SkillTarget};
 use effects::{StatId, StateFlag};
 use game_api::{
     Aim, Audience, Cast, Cooldown, Ctx, Entity, EntityKind, EntityKinds, Event, MapInstanceId, PacketError, PlayerKey,
@@ -33,6 +33,11 @@ pub const MONSTER_SLACK: u32 = 3;
 ///
 /// Source: reference server, `su` hit modes (`-1`, sent for a skill on its caster).
 pub const NO_DAMAGE: i8 = -1;
+
+/// The `su` hit mode of a skill that found no target: a dash that landed its caster but hit no one.
+///
+/// Source: reference server, `su` hit modes (`-2`, sent on the caster for a hit without targets).
+pub const NO_DAMAGE_FAIL: i8 = -2;
 
 /// Milliseconds in a tenth of a second (cast times and cooldowns are stored in tenths).
 pub const TENTH_MS: u64 = 100;
@@ -64,6 +69,11 @@ pub enum Refusal {
     NotEnemy,
     /// A state of its buffs keeps it from attacking (`docs/spec/combat/buffs.md` §3).
     Held,
+    /// A dash's cell is refused: the skill is not a dash, the cell is not walkable or out of its reach.
+    Dash,
+    /// The caster transformed or turned back while casting, or a reload took the skill out of its card's set: the cast
+    /// belonged to the other skill set.
+    SpecialistChange,
 }
 
 impl Refusal {
@@ -83,6 +93,8 @@ impl Refusal {
             Self::Fixed => "fixed_race",
             Self::NotEnemy => "not_enemy",
             Self::Held => "held",
+            Self::Dash => "dash_cell",
+            Self::SpecialistChange => "specialist_change",
         }
     }
 }
@@ -168,23 +180,7 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
         return Err(Refusal::Casting);
     }
     let on_cell = matches!(wanted, Wanted::Cell(_));
-    // The class's two base skills are always known (plan D89), learned or not: a row saved before skills were saved
-    // has none learned.
-    let (base, base_2) = crate::skills::base_skills(p.appearance.class);
-    let base = [SkillVnum::new(base), SkillVnum::new(base_2)];
-    let (skill, def) = p
-        .progress()
-        .skills()
-        .iter()
-        .chain(&base)
-        .find_map(|&skill| {
-            let def = view.skill(skill)?;
-            let usable = def.cast_id == cast_id
-                && def.kind != SkillKind::Passive
-                && (def.target == SkillTarget::NonTarget) == on_cell;
-            usable.then_some((skill, def))
-        })
-        .ok_or(Refusal::Unknown)?;
+    let (skill, def) = crate::skills::usable(view, p, cast_id, on_cell).ok_or(Refusal::Unknown)?;
     if held(states, def) {
         return Err(Refusal::Held);
     }
@@ -202,11 +198,26 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
             }
             Aim::Cell(cell)
         }
-        Wanted::Entity(_, _) if def.target == SkillTarget::User => Aim::Entity {
+        // A dash's cell is checked first, whatever the skill aims at: a self-aimed dash lands there too, and a cell
+        // on a skill that is not a dash is refused.
+        //
+        // Source: reference server, the skill handler (the cell checked after the target is set to the caster for a
+        // skill on itself; cancelled for a cell on a skill other than a dash).
+        Wanted::Entity(_, Some(cell)) if def.target == SkillTarget::User => {
+            dash_cell(ctx, at, def, cell)?;
+            Aim::Entity {
+                target: Entity::Player(player),
+                dash: Some(cell),
+            }
+        }
+        Wanted::Entity(_, None) if def.target == SkillTarget::User => Aim::Entity {
             target: Entity::Player(player),
             dash: None,
         },
         Wanted::Entity(target, dash) => {
+            if let Some(cell) = dash {
+                dash_cell(ctx, at, def, cell)?;
+            }
             let entity = resolve(ctx, at.instance, target).ok_or(Refusal::NoTarget)?;
             match entity {
                 Entity::Player(key) if key == player && def.target == SkillTarget::SelfOrTarget => {}
@@ -215,7 +226,13 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
                     let monster = ctx.monster(key).filter(|m| m.hp > 0).ok_or(Refusal::NoTarget)?;
                     let kind = view.monster(monster.vnum).ok_or(Refusal::NoTarget)?;
                     let reach = u32::from(def.range) + MONSTER_SLACK + cell_size(kind);
-                    if octile_distance(at.cell, monster.cell()) > reach {
+                    // A dash with its cell is not checked for reach: the caster lands on that cell (checked above).
+                    // One sent without a cell does not move the caster, so it gets the normal check (ours: the
+                    // reference server skips it for every dash, which lets a dash hit from afar without moving).
+                    //
+                    // Source: reference server, the skill handler (a dash's target is not checked for reach).
+                    let lands = def.attack == SkillAttack::Dash && dash.is_some();
+                    if !lands && octile_distance(at.cell, monster.cell()) > reach {
                         return Err(Refusal::OutOfReach);
                     }
                     if kind.race.race == FIXED_RACE {
@@ -227,6 +244,30 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
         }
     };
     Ok(Ready { skill, aim, mp })
+}
+
+/// Cells a dash may land past its skill's range.
+///
+/// Source: reference server, the skill handler (`range + 2` for the dash's cell).
+pub const DASH_SLACK: u32 = 2;
+
+/// The cell a dash (`u_s` with `x y`) lands on: refused for a skill that is not a dash, a cell that is not walkable
+/// or one farther than the skill's range + [`DASH_SLACK`] (`skills.md` question 2, settled).
+///
+/// Source: reference server, the skill handler (cancelled for a cell on a skill other than a dash, a blocked cell, one
+/// out of `range + 2`).
+fn dash_cell(ctx: &Ctx<'_>, at: game_api::Location, def: &SkillDef, cell: CellPos) -> Result<(), Refusal> {
+    if def.attack != SkillAttack::Dash {
+        return Err(Refusal::Dash);
+    }
+    let walkable = ctx
+        .view::<Reads>()
+        .grid(at.map)
+        .is_some_and(|grid| grid.is_walkable(cell));
+    if !walkable || octile_distance(at.cell, cell) > u32::from(def.range) + DASH_SLACK {
+        return Err(Refusal::Dash);
+    }
+    Ok(())
 }
 
 /// Whether a state of the caster's buffs keeps it from using `def`: `cannot_attack`, or (ours, `buffs.md` question 5)
@@ -250,12 +291,20 @@ pub fn held(states: StateSet, def: &SkillDef) -> bool {
 /// Source: reference server, a cast cancelled (`cancel 0 0 1`; the hit and its cooldown never come); plan ("a cast in
 /// progress is cancelled by a state that stops casting").
 pub fn interrupt(ctx: &mut Ctx<'_>, player: PlayerKey) {
+    cancel(ctx, player, Refusal::Held);
+}
+
+/// A cast in progress dropped before it landed, for `why`: no hit, no cooldown, `cancel 0 0 1` to the caster. Nothing
+/// without a cast.
+///
+/// Source: reference server, a cast cancelled (`cancel 0 0 1`; the hit and its cooldown never come).
+pub fn cancel(ctx: &mut Ctx<'_>, player: PlayerKey, why: Refusal) {
     let Some(cast) = ctx.player_mut(player).and_then(|p| p.fight.cast.take()) else {
         return;
     };
     ctx.send(player, &Cancel::SKILL);
     let cast_id = ctx.view::<Reads>().skill(cast.skill).map_or(0, |def| def.cast_id);
-    trace::refused(ctx, player, cast_id, Refusal::Held);
+    trace::refused(ctx, player, cast_id, why);
 }
 
 /// The entity a client names on the player's instance: a player by its character, a monster or NPC by its client ID.
@@ -382,11 +431,22 @@ pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
             ready: now.plus_millis(u64::from(tenths) * TENTH_MS),
         });
     }
+    // A dash lands its caster on the cell it asked for (checked at use), before the hit.
+    //
+    // Source: reference server, the hit processing (the caster moved to the dash's position on the first hit; its
+    // `su` names the cell).
+    let dash = match aim {
+        Aim::Entity { dash: Some(cell), .. } if def.attack == SkillAttack::Dash => {
+            ctx.move_player(player, cell).ok().map(|()| cell)
+        }
+        _ => None,
+    };
     let shown = Shown {
         skill: i32::from(skill.get()),
         cooldown: u16::try_from(tenths).unwrap_or(u16::MAX),
         animation: def.hit_animation,
         effect: def.hit_effect,
+        dash,
     };
     let attacker = Entity::Player(player);
     let weapon = Weapon::Skill(skill);
@@ -463,8 +523,18 @@ pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
         }
         SkillHit::AlliesInArea | SkillHit::PlayerAndMates | SkillHit::SpecialZone => {}
     }
-    if hits == 0 && on_self {
-        show_on_self(ctx, player, shown);
+    if hits == 0 {
+        if dash.is_some() {
+            // The caster moved but hit no one (its target died or left during the cast, or no enemy stood around
+            // the cell): the instance still sees where it landed.
+            //
+            // Source: reference server, a hit without targets (`su` of the caster on itself, no damage, mode -2,
+            // the dash's cell).
+            let me = Entity::Player(player);
+            show(ctx, me, me, shown, NO_DAMAGE_FAIL);
+        } else if on_self {
+            show_on_self(ctx, player, shown);
+        }
     }
     let ally = on_self || matches!(def.hit, SkillHit::AlliesInArea | SkillHit::PlayerAndMates);
     procs::on_cast(ctx, attacker, def, ally);
@@ -481,6 +551,8 @@ pub struct Shown {
     pub animation: i32,
     /// The hit effect.
     pub effect: i32,
+    /// The cell a dash landed the caster on (the `su`'s two numbers after the effect; `0 0` otherwise).
+    pub dash: Option<CellPos>,
 }
 
 /// Whether `target` stands on `instance`.
@@ -563,8 +635,8 @@ pub fn deliver(
         cooldown: shown.cooldown,
         animation: shown.animation,
         effect: shown.effect,
-        unknown_8: 0,
-        unknown_9: 0,
+        unknown_8: shown.dash.map_or(0, |cell| i32::from(cell.x)),
+        unknown_9: shown.dash.map_or(0, |cell| i32::from(cell.y)),
         alive: !taken.killed,
         hp_percent: taken.percent(),
         damage: u32::try_from(outcome.damage.max(0)).unwrap_or(0),
@@ -671,8 +743,8 @@ pub fn show(ctx: &mut Ctx<'_>, caster: Entity, target: Entity, shown: Shown, mod
         cooldown: shown.cooldown,
         animation: shown.animation,
         effect: shown.effect,
-        unknown_8: 0,
-        unknown_9: 0,
+        unknown_8: shown.dash.map_or(0, |cell| i32::from(cell.x)),
+        unknown_9: shown.dash.map_or(0, |cell| i32::from(cell.y)),
         alive: hp > 0,
         hp_percent: rules::stats::MonsterSheet::percent(hp, hp_max),
         damage: 0,

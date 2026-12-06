@@ -6,13 +6,14 @@ use crate::instance::MapInstanceId;
 use crate::items::Inventory;
 use crate::progress::Progress;
 use crate::slab::SlabKey;
+use crate::specialist::Transformation;
 use crate::time::GameTime;
 use content::CellPos;
 use core::fmt;
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
 use ids::{CellonOptionId, EquipSlot, RuneId, ShellOptionId, SkillVnum};
 use proto::Codepage;
-use rules::stats::{BuffSlot, Gear, Holder, StatSheet, StatsContent, Window, WornItem, window};
+use rules::stats::{BuffSlot, Gear, Holder, StatSheet, StatsContent, Transformed, Window, WornItem, window};
 
 /// A player of a shard: its row in the players table. Shard-local and never reused: a key kept after the player left
 /// misses.
@@ -294,6 +295,8 @@ pub struct Player {
     pub fight: Box<Fight>,
     /// Its running buffs: the buffs system's (`docs/spec/combat/buffs.md`); `None` while none runs.
     pub effects: Option<Box<Effects>>,
+    /// Its transformation by its worn specialist card: the specialists system's (D107); `None` while untransformed.
+    pub specialist: Option<Box<Transformation>>,
     pub(crate) map_changed_at: GameTime,
     pub(crate) save: SaveState,
     pub(crate) location: Option<Location>,
@@ -343,6 +346,7 @@ impl Player {
             progress_changed: false,
             fight: Box::default(),
             effects: None,
+            specialist: None,
             map_changed_at: GameTime::ZERO,
             save: SaveState {
                 version: save_version,
@@ -448,6 +452,29 @@ impl Player {
         self.progress_changed
     }
 
+    /// Refills its daily specialist points to `max` on `day` when they were last refilled before it
+    /// ([`crate::PointPool::refill`]);
+    /// whether the points changed. Only a change of the points marks the progress for the next save: a pool already
+    /// full keeps its old refill day until then, and is refilled (to the same) again at the next entry.
+    pub fn refill_points(&mut self, day: u32, max: u32) -> bool {
+        let mut pool = self.progress.points;
+        if !pool.refill(day, max) {
+            return false;
+        }
+        if pool.normal == self.progress.points.normal {
+            self.progress.points.refilled_day = day;
+            return false;
+        }
+        self.progress_mut().points = pool;
+        true
+    }
+
+    /// The morph whose quick bar it uses: its transformation's, 0 untransformed (D111).
+    #[must_use]
+    pub fn quick_morph(&self) -> u16 {
+        self.specialist.as_ref().map_or(0, |t| t.morph)
+    }
+
     /// Marks its progress changed (the engine's, after a failed save, or a restored recording).
     pub fn mark_progress_changed(&mut self) {
         self.progress_changed = true;
@@ -465,6 +492,7 @@ impl Player {
             items: &self.items,
             skills: self.progress.skills(),
             buffs: self.effects.as_deref(),
+            specialist: self.specialist.as_deref(),
         };
         self.stats.sheet.rebuild(holder, &held, content);
         window(&self.stats.sheet)
@@ -481,6 +509,7 @@ impl Player {
             items: &self.items,
             skills: self.progress.skills(),
             buffs: self.effects.as_deref(),
+            specialist: self.specialist.as_deref(),
         };
         sheet.rebuild(holder, &held, content);
     }
@@ -500,6 +529,7 @@ impl Player {
                 .effects
                 .as_ref()
                 .map_or(0, |effects| size_of::<Effects>() + effects.heap_bytes())
+            + self.specialist.as_ref().map_or(0, |_| size_of::<Transformation>())
     }
 
     /// The bytes its stat sheet takes (its box and the sheet's lists): measured on its own (`stat_sheet_bytes`,
@@ -510,12 +540,13 @@ impl Player {
     }
 }
 
-/// What the sheet reads of a player: its worn items and tattoos, its learned skills (the passive ones count) and its
-/// running buffs.
+/// What the sheet reads of a player: its worn items and tattoos, its learned skills (the passive ones count), its
+/// running buffs and, transformed, its card (D110).
 struct Held<'a> {
     items: &'a Inventory,
     skills: &'a [SkillVnum],
     buffs: Option<&'a Effects>,
+    specialist: Option<&'a Transformation>,
 }
 
 impl Gear for Held<'_> {
@@ -549,5 +580,21 @@ impl Gear for Held<'_> {
 
     fn buff(&self, index: usize) -> Option<BuffSlot> {
         self.buffs.and_then(|buffs| buffs.buff(index))
+    }
+
+    fn transformed(&self) -> Option<Transformed> {
+        let transformation = self.specialist?;
+        let card = self
+            .items
+            .worn_in(EquipSlot::Specialist)
+            .filter(|card| card.id == transformation.card)?;
+        let progress = card.specialist();
+        Some(Transformed {
+            instance: card.id,
+            vnum: card.vnum,
+            upgrade: card.upgrade,
+            level: progress.level,
+            points: progress.points,
+        })
     }
 }

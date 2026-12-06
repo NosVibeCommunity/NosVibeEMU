@@ -178,7 +178,11 @@ our own series (additions, multiplications, divisions), so every platform gives 
 4. **Concentration** (`stats/sheet.md` question 2): no source gives it a role in the hit; unused.
 5. **The flat attack from a weapon's percent** (2.5a) takes the whole roll as its base: no source says which part.
 6. **Conditions the hit cannot see** (§3) hold nowhere yet: areas (tasks of later phases), hidden and ambush states,
-   factions, mates, specialist bars. Their effects never count until the context carries them.
+   factions, mates. Their effects never count until the context carries them. *Specialist bars (task 6.3):* a
+   transformed player's fighter carries its bar; `by.rage` holds and scales by it, the heat, fuel, token and
+   gravitation bars wait for their cards' rules ([`../specialists/skills.md`](../specialists/skills.md) §4). A
+   transformed defender's element and defence levels' cuts of the damage (the reference's) are not stages yet
+   ([`../specialists/points.md`](../specialists/points.md) question 5).
 7. **States that end a hit before the formula** (invulnerable, "cannot die", "monster takes no damage") are the combat
    system's (task 5.6, `hits.md`), not the pipeline's.
 8. **Charge, combo bonus, mana shield, absorb pools**: specials (task 5.7); the pipeline gives no place for stored

@@ -159,8 +159,9 @@ impl CharacterStats {
 
 /// The part of a character that is never queried, stored as `jsonb` with a version (`extra_version`).
 ///
-/// Version 3 (version 1 had no tattoos, version 2 no skills, quick bar or saved buffs; both read as version 3 without
-/// them). Every change of the fields raises [`CharacterExtra::VERSION`]; the reader upgrades older versions (or a
+/// Version 4 (version 1 had no tattoos, version 2 no skills, quick bar or saved buffs, version 3 no quick bars per
+/// specialist morph or refill day; each reads as version 4 without them: every quick bar slot of morph 0, never
+/// refilled). Every change of the fields raises [`CharacterExtra::VERSION`]; the reader upgrades older versions (or a
 /// migration rewrites the rows), and refuses a newer version as [`RepoError::Corrupt`](crate::RepoError::Corrupt), so
 /// an older server never reads a row and silently drops the fields it does not know.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -172,6 +173,9 @@ pub struct CharacterExtra {
     pub sp_points: u32,
     /// Specialist points bought or earned on top.
     pub sp_additional_points: u32,
+    /// The day the daily specialist points were last refilled (the runtime's day number; version 4, 0: never).
+    #[serde(default)]
+    pub sp_refilled_day: u32,
     /// Miniland points.
     pub miniland_points: u32,
     /// Most pets the character may own at once.
@@ -186,7 +190,7 @@ pub struct CharacterExtra {
     /// The learned skills, by number (version 3; `ids::SkillVnum`).
     #[serde(default)]
     pub skills: Vec<u16>,
-    /// The quick bar slots that hold something, by bar then slot (version 3).
+    /// The quick bar slots that hold something, by morph, bar then slot (version 3; the morph version 4).
     #[serde(default)]
     pub quick_bar: Vec<StoredQuickSlot>,
     /// The buffs that survive a logout, with the time each has left (version 3; filled from Phase 5's buffs).
@@ -196,13 +200,13 @@ pub struct CharacterExtra {
 
 impl CharacterExtra {
     /// The version written with these fields.
-    pub const VERSION: i16 = 3;
+    pub const VERSION: i16 = 4;
 
-    /// Whether a row of `version` reads as these fields: this version, version 2 (no skills, quick bar or buffs) and
-    /// version 1 (no tattoos either).
+    /// Whether a row of `version` reads as these fields: this version, version 3 (no morph or refill day), version 2
+    /// (no skills, quick bar or buffs either) and version 1 (no tattoos either).
     #[must_use]
     pub const fn reads(version: i16) -> bool {
-        matches!(version, 1 | 2 | Self::VERSION)
+        matches!(version, 1..=Self::VERSION)
     }
 }
 
@@ -221,6 +225,9 @@ pub struct StoredTattoo {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StoredQuickSlot {
+    /// The morph whose bars it is on: a specialist card's item morph, 0 untransformed (version 4).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub morph: u16,
     /// The bar (0 or 1).
     pub bar: u8,
     /// The slot (0 to 29).
@@ -231,6 +238,14 @@ pub struct StoredQuickSlot {
     pub group: i16,
     /// An item's slot, a skill's cast ID, an emote's number.
     pub value: i16,
+}
+
+#[expect(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's `skip_serializing_if` passes a reference"
+)]
+const fn is_zero(value: &u16) -> bool {
+    *value == 0
 }
 
 /// A buff that survives a logout, as stored: its card, the level it was applied at and the time it has left.

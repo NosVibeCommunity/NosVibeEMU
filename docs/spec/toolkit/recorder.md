@@ -95,7 +95,15 @@ What decides the shard's next outputs, captured between two steps:
   ticks>,…`, each time `-` when there is none, the ticks joined by `+`, `~` for a card without effects): what a
   restore cannot take from the card; their group, level, marks and slots are the card's in the recording's content,
   copied again at the restore (`docs/spec/combat/buffs.md` §1). The buffs system keeps their ends, side effects and
-  ticks as deadlines too, so buffs in progress are recorded. *Plan D72: sheets are derived and recomputed on replay, so
+  ticks as deadlines too, so buffs in progress are recorded. And (format 12, task 6.2) its specialist point pool
+  (`points=<normal>,<additional>,<refilled day>`), each quick bar slot's form (`quick` entries begin with the morph),
+  the bar's start and the cooldown's end (`sp_bar`, `sp_ready`) and its transformation (`transform=<card>.<vnum>.
+  <morph>.<since>.<bar>.<drain at>.<drain ticks>.<skills>`, `-` untransformed): the specialists system keeps these
+  as times its map tick reads, so a transformation, its drain and its cooldown replay
+  (`docs/spec/specialists/transformation.md` §1); each item's card progress (`sp=<level>,<xp>,<attack>,<defence>,
+  <element>,<hp>,<wings>` and `partner=<agility>,<skill>:<rank>|-,…`, `-` for none); an entering character's pool
+  too; the snapshot's `day` and the `day_changed day=<n>` message (`docs/spec/specialists/points.md` §3); a running
+  buff that lasts while its holder stays transformed ends with `/t` (the wings' buffs: no end, council P6A). *Plan D72: sheets are derived and recomputed on replay, so
   they are not in the snapshot;*
 - the engine's timers in firing order (deadline, then scheduling order, so ties fire as they would have): each
   player's periodic save, each warm instance's wind-down. Timers that would fire as no-ops (a player gone, an instance
@@ -161,15 +169,16 @@ every change after it. It exits 0 when the replay did what the recording says, 1
 differs, 2 when it could not run (no file, a malformed file, a folder that does not load, other content, a change
 set that does not prepare to the recorded version). *Plan D46: one folder replays any number of reloads.*
 
-## 4. File format (version 11)
+## 4. File format (version 12)
 
 UTF-8 text, one item per line, so a recording can be read, cut down by hand into a test, and diffed:
 
 ```text
-nosvibe-recording 11
+nosvibe-recording 12
 content version=1 maps=4 portals=4 grid_bytes=1512 digest=<16 hex digits>
 shard index=0 seed=1 tick_ms=100 channels=1
 snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1 item_ids=1025+1023 asked=0 item_block=0:-
+  day=20430                                                                     (one line in the file)
 instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0,1 next_id=6 free_monsters=2#1 free_npcs=-
   free_ground=-                                                                 (one line in the file)
 monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60
@@ -183,11 +192,14 @@ respawn due=6200 spawn=monster:3
 player key=0#0 session=1 account=1 role=player channel=1 codepage=1252 character=1 name=Hero1 class=0 gender=0
   hair_style=0 hair_color=0 level=1 job=1 hero=0 hp=221 mp=60 speed=11 direction=2 sitting=0 invisible=0
   last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 saved_at=1,11,6 vitals=221,60 earned=40,12,0,96
-  skills=200,201,220 quick=0.0.1.1.0 buffs=- progress_changed=0 dead=- asked=0 hurt=1250 skilled=1200 regen=3250
-  cast=- cooldowns=220.0.1700 effects=3/1/player:0#1/1000/11000/-/1/3000 tattoos=-,700:9 items=2 events=1
-  changed=1 cell=11,6                                                           (one line in the file)
+  points=1000,0,20430 skills=200,201,220 quick=0.0.0.1.1.0,2.0.2.1.1.0 buffs=- progress_changed=0 dead=- asked=0
+  hurt=1250 skilled=1200 regen=3250 cast=- cooldowns=220.0.1700 sp_bar=- sp_ready=-
+  transform=11.990.2.1000.0.-.0.990:993:994:995 effects=3/1/player:0#1/1000/11000/-/1/3000,21/1/player:0#1/1000/-/-/1/-/t
+  tattoos=-,700:9 items=3 events=1 changed=1 cell=11,6                          (one line in the file)
 item place=worn:main_weapon id=40 vnum=1 amount=1 rarity=7 upgrade=13 bonus=0,30,0,0,0,0,0 bound=1 expires=-
-  lines=1 shell=85,s:1:180 runes=2,4:1 cellons=- fairy=-                        (one line in the file)
+  lines=1 shell=85,s:1:180 runes=2,4:1 cellons=- fairy=- sp=- partner=-        (one line in the file)
+item place=worn:specialist id=11 vnum=990 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=-
+  lines=1 shell=- runes=- cellons=- fairy=- sp=1,0,0,0,0,0,1 partner=-          (one line in the file)
 item place=etc:0 id=1024 vnum=2024 amount=10 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
 event key=- at=1100 kind=created item=1024 vnum=2024 amount=10 source=command\sitem.create\sby\s1 detail=-
 free players=1#1 instances=1#1
@@ -203,6 +215,8 @@ take
 @1250 save_done character=1 version=2 result=ok:2
 take
 @1260 item_ids runs=5000+1024
+take
+@1270 day_changed day=20431
 take
 @1300 timers
 flush

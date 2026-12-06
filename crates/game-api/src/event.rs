@@ -163,6 +163,9 @@ pub enum Event {
         caster: Option<Entity>,
         /// The level its values resolve with: the caster's.
         level: u8,
+        /// It lasts while its target stays transformed, not for the card's duration: no end, kept on death, ended
+        /// on turning back (a card's wings, D114). Only for a transformed player; `false` for every other card.
+        while_transformed: bool,
     },
     /// An entity's running buffs changed (one applied, refreshed, replaced, ended or removed): a player's sheet has a
     /// new `buff` source (the stats system rebuilds it), a monster's overlay was rebuilt. Raised by the buffs system
@@ -170,6 +173,26 @@ pub enum Event {
     BuffsChanged {
         /// Whose.
         entity: Entity,
+    },
+    /// A player transformed with its worn specialist card: [`world::Player::specialist`] holds the transformation. The
+    /// specialists system raises it after its own packets (`docs/spec/specialists/transformation.md` §3); presence
+    /// shows the look to the instance, the stats system rebuilds the sheet with the card, combat swaps the skill list.
+    Transformed {
+        /// The player.
+        player: PlayerKey,
+    },
+    /// A player turned back from its specialist card: [`world::Player::specialist`] is `None` again (`sl 0`, both
+    /// point pools empty, the card taken off, an abort action, a reload). Raised by the specialists system, followed
+    /// as [`Event::Transformed`] is. Not raised when a player leaves the world transformed: it is dropped silently.
+    TurnedBack {
+        /// The player.
+        player: PlayerKey,
+    },
+    /// Asks the specialists system to turn a transformed player back (an effect's `AbortTransformation`, a game
+    /// master): nothing for one not transformed. Raised by any system; the specialists system answers it.
+    TurnBackRequested {
+        /// The player.
+        player: PlayerKey,
     },
     /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
     /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
@@ -208,6 +231,9 @@ impl Event {
             Self::DamageRequested { .. } => EventKind::DamageRequested,
             Self::CardApplied { .. } => EventKind::CardApplied,
             Self::BuffsChanged { .. } => EventKind::BuffsChanged,
+            Self::Transformed { .. } => EventKind::Transformed,
+            Self::TurnedBack { .. } => EventKind::TurnedBack,
+            Self::TurnBackRequested { .. } => EventKind::TurnBackRequested,
         }
     }
 }
@@ -257,11 +283,17 @@ pub enum EventKind {
     CardApplied,
     /// [`Event::BuffsChanged`].
     BuffsChanged,
+    /// [`Event::Transformed`].
+    Transformed,
+    /// [`Event::TurnedBack`].
+    TurnedBack,
+    /// [`Event::TurnBackRequested`].
+    TurnBackRequested,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 24] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -283,6 +315,9 @@ impl EventKind {
         Self::DamageRequested,
         Self::CardApplied,
         Self::BuffsChanged,
+        Self::Transformed,
+        Self::TurnedBack,
+        Self::TurnBackRequested,
     ];
 
     /// Its position in [`EventKind::ALL`].

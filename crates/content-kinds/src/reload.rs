@@ -40,6 +40,10 @@ pub enum ContentKind {
     Drop,
     /// The progression tables and constants ([`crate::Progression`]).
     Progression,
+    /// The specialist cards' rules and tables ([`crate::Specialists`]).
+    Specialists,
+    /// The companions' rules and tables ([`crate::Companions`]).
+    Companions,
 }
 
 impl ContentKind {
@@ -64,6 +68,8 @@ impl ContentKind {
             Self::Spawn => "spawn",
             Self::Drop => "drop",
             Self::Progression => "progression",
+            Self::Specialists => "specialists",
+            Self::Companions => "companions",
         }
     }
 }
@@ -128,11 +134,15 @@ pub enum ContentPart {
     Drops,
     /// The progression tables and constants (`progression.toml`).
     Progression,
+    /// The specialist cards' rules and tables (`specialists.toml`).
+    SpecialistRules,
+    /// The companions' rules and tables (`companions.toml`).
+    CompanionRules,
 }
 
 impl ContentPart {
     /// Every part.
-    pub const ALL: [Self; 20] = [
+    pub const ALL: [Self; 22] = [
         Self::MapGrid,
         Self::MapAttributes,
         Self::Portals,
@@ -153,6 +163,8 @@ impl ContentPart {
         Self::Spawns,
         Self::Drops,
         Self::Progression,
+        Self::SpecialistRules,
+        Self::CompanionRules,
     ];
 
     /// The kind it belongs to.
@@ -176,12 +188,14 @@ impl ContentPart {
             Self::Spawns => ContentKind::Spawn,
             Self::Drops => ContentKind::Drop,
             Self::Progression => ContentKind::Progression,
+            Self::SpecialistRules => ContentKind::Specialists,
+            Self::CompanionRules => ContentKind::Companions,
         }
     }
 
     /// Its name in reports: `map grid`, `map attributes`, `portals`, `world settings`, `base speed`, `item stats`,
     /// `item attributes`, `cards`, `skills`, `monsters`, `shells`, `runes`, `cellons`, `tattoos`, `base stats`,
-    /// `formula`, `texts`, `spawns`, `drops`, `progression`.
+    /// `formula`, `texts`, `spawns`, `drops`, `progression`, `specialist rules`, `companion rules`.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -205,6 +219,8 @@ impl ContentPart {
             Self::Spawns => "spawns",
             Self::Drops => "drops",
             Self::Progression => "progression",
+            Self::SpecialistRules => "specialist rules",
+            Self::CompanionRules => "companion rules",
         }
     }
 }

@@ -141,7 +141,22 @@ fn carry(ctx: &mut Ctx<'_>, holder: Entity, opponent: Option<Entity>, order: Ord
                 card,
                 caster: Some(holder),
                 level,
+                while_transformed: false,
             });
+        }
+        Order::TurnBack { to } => {
+            if let Some(Entity::Player(player)) = whom(to) {
+                ctx.emit(Event::TurnBackRequested { player });
+            }
+        }
+        Order::Bar { amount, .. } => {
+            // D115: the bar of a transformed player, never below 0 (its maximum per card is not in the content yet:
+            // `docs/spec/specialists/skills.md` question 3).
+            if let Entity::Player(player) = holder
+                && let Some(t) = ctx.player_mut(player).and_then(|p| p.specialist.as_deref_mut())
+            {
+                t.bar = t.bar.saturating_add(amount).max(0);
+            }
         }
         Order::Restore {
             to,

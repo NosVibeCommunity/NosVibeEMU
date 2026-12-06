@@ -77,14 +77,20 @@ or profile number by name (§5); an unknown name is refused. `lang`: `cz`, `de`,
 ```
 
 - **The window** (`window`): `rules::stats::window` of the sheet, as `sc`, `stat` and `cond` show it, and the fairy's
-  element and rate.
+  element and rate; a transformed player's card as `"specialist": {"vnum", "element", "cap", "free_points", "spent":
+  {"attack", "defence", "element", "hp_mp"}, "added": {...}, "levels": {...}}` (the points spent, what the sheet's
+  `sp_points.*` add, the effective levels and their cap, the free points left), `null` untransformed (task 6.3; a
+  field added, `schema` stays 1).
 - **`stats`, `buckets`, `profile`**: one entry per target with a total or a contribution (every one with `raw`), in
   the declaration order of `StatId`, `Bucket`, `ProfileField`; `total` is the capped total (`sheet.md` §3.4) of the
   always-on values; `sources` are the contributions that went into it, in build order. A stat entry carries its group
   and dormant mark, a bucket its stage.
 - **A source** (`source`): `{"kind": "base", "class", "level"}`, `{"kind": "item", "slot", "vnum", "instance", "part":
   {"kind": "definition" | "effect" | "rarity" | "upgrade" | "shell" | "rune" | "cellon" | "fairy_rate", "line"?}}`,
-  `{"kind": "tattoo", "index", "skill", "level", "effect"}`. *Plan D64; `sheet.md` §1 for the parts.*
+  `{"kind": "tattoo", "index", "skill", "level", "effect"}`, `{"kind": "passive", "skill", "effect"}`, `{"kind":
+  "buff", "card", "level", "effect"}`, `{"kind": "specialist", "vnum", "instance", "part": {"kind": "definition" |
+  "effect" | "level" | "upgrade" | "points" | "bonus", "line"?, "point_kind"?, "level"?}}` (task 6.3: `sheet.md`
+  §3.6). *Plan D64; `sheet.md` §1 for the parts.*
 - **A contribution** adds `value` (resolved with the holder's level), `text` (`rules::stats::explain` in the asked
   language: the client's own text, or ours with `ours: true`), and `id`: the BCard's server id (`25.11`), a shell or
   cellon line's option (`shell.enhanced_damage`, `cellon.hp`), `null` for our own numbers (base, definition, rarity,
@@ -273,11 +279,11 @@ Schema version 1.
 | `gain.pet_training_xp` | gains | points | yes | Pet training experience in percent. |
 | `pet.extra_essence_chance` | gains | percent | yes | Chance of an extra essence from a pet. |
 | `gain.pet_trainer_sp_xp` | gains | points | yes | Pet trainer specialist experience in percent. |
-| `sp_points.all` | specialist | points | yes | Every specialist skill point kind. |
-| `sp_points.attack` | specialist | points | yes | Specialist attack points. |
-| `sp_points.defence` | specialist | points | yes | Specialist defence points. |
-| `sp_points.element` | specialist | points | yes | Specialist element points. |
-| `sp_points.hpmp` | specialist | points | yes | Specialist HP and MP points. |
+| `sp_points.all` | specialist | points |  | Every specialist skill point kind. |
+| `sp_points.attack` | specialist | points |  | Specialist attack points. |
+| `sp_points.defence` | specialist | points |  | Specialist defence points. |
+| `sp_points.element` | specialist | points |  | Specialist element points. |
+| `sp_points.hpmp` | specialist | points |  | Specialist HP and MP points. |
 | `squad.attack` | companions | points |  | Summoned squads' attack (value + level × second value). |
 | `squad.defence` | companions | points |  | Summoned squads' defence. |
 | `hero_summon.chance` | companions | percent |  | Chance that a hero is summoned. |
@@ -384,6 +390,11 @@ Schema version 1.
 | `hp.base` |
 | `mp.base` |
 | `speed.base` |
+| `hp.specialist_pct` |
+| `hp.specialist` |
+| `mp.specialist_pct` |
+| `mp.specialist` |
+| `specialist.free_points` |
 <!-- END GENERATED: stats.schema -->
 
 ## 6. `monster.inspect`

@@ -1,0 +1,14 @@
+# A game master swordsman of level 30 at the field's south-west corner (map 2), away from its monsters' notice: it
+# wears a specialist card, transforms, spends its points and fights with the card's skills (scenarios/specialists).
+account = "scn_specialist"
+password = "secret"
+role = "gm"
+
+[[characters]]
+slot = 0
+name = "Spec"
+class = "swordsman"
+level = 30
+map = 2
+x = 2
+y = 18

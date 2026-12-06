@@ -446,6 +446,7 @@ dependencies = [
  "system-portals",
  "system-presence",
  "system-rewards",
+ "system-specialists",
  "system-stats",
  "workspace-hack",
 ]
@@ -1640,6 +1641,18 @@ dependencies = [
 
 [[package]]
 name = "system-rewards"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-specialists"
 version = "0.0.0"
 dependencies = [
  "content",

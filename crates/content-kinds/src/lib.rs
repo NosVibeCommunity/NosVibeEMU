@@ -16,6 +16,11 @@ pub use digest::fnv1a;
 pub use grid::{CellFlags, CellPos, Grid, GridError, TextGridError};
 pub use kinds::card::{CARD_EFFECTS, CardDef, CardDoc, CardSlot, Category, Disposition, OnExpiry};
 pub use kinds::class::{ByKind, ClassDoc, ClassStats, Classes, ClassesDoc};
+pub use kinds::companion::{
+    AgilityGain, ByAttack, CompanionExperience, CompanionRegeneration, Companions, CompanionsDoc, Decimal, HpCurve,
+    Limits, MAX_COMPANION_LEVEL, MAX_RANK, MeleeRanged, Member, MpCurve, OwnerMultipliers, PartnerCard, PartnerCards,
+    PartnerGear, PetBuffs, RaceStats, Rank, Revival, Shares,
+};
 pub use kinds::drop::{Drop, DropDoc, MapDropDef, MapDropDoc, MapDrops, MapDropsDoc, MonsterDrops, MonsterDropsDoc};
 pub use kinds::effect::{CardEffectDoc, EffectDoc, MonsterEffectDoc, ScaleName, Slot, parse_bcard};
 pub use kinds::format::{FORMAT, FormatDoc};
@@ -26,9 +31,9 @@ pub use kinds::formula::{
     UPGRADE_LEADS, UpgradeConstants,
 };
 pub use kinds::item::{
-    AttackKind, CellonSlots, Crit, DEFAULT_STACK, Defence, Element, ElementDoc, Heal, ITEM_EFFECTS, ItemAttributes,
-    ItemDef, ItemDoc, ItemFlag, ItemStats, Miniland, POCKET_SLOTS, Resistances, Sex, ShellItem, ShellKind, Specialist,
-    Unknown, Usage,
+    AttackKind, CellonSlots, Crit, DEFAULT_STACK, Defence, Element, ElementDoc, Elements, Heal, ITEM_EFFECTS,
+    ItemAttributes, ItemDef, ItemDoc, ItemFlag, ItemStats, Miniland, POCKET_SLOTS, Resistances, Sex, ShellItem,
+    ShellKind, Specialist, Unknown, Usage, XpTable,
 };
 pub use kinds::map::{MapAttributesRef, MapDef, MapDoc, MapFlag, MapFlags};
 pub use kinds::monster::{
@@ -47,6 +52,10 @@ pub use kinds::skill::{
 };
 pub use kinds::spawn::{
     MAX_DIR, MONSTER_DIR, MapSpawns, MonsterSpawnDoc, NpcExtras, NpcSpawnDoc, SpawnDef, SpawnFileDoc, Spawns,
+};
+pub use kinds::specialist::{
+    ByPointKind, FreePoints, LevelBonus, MAX_CARD_LEVEL, PointKind, Points, SpecialistExperience, Specialists,
+    SpecialistsDoc, Tier, Transform, UpgradeCap, Wings,
 };
 pub use kinds::text::{Lang, Template, TemplateDoc, Templates, TemplatesDoc, TextReport, Texts, placeholders};
 pub use kinds::upgrade::{

@@ -45,6 +45,24 @@ fn a_kill_gives_experience_and_lev() {
     assert_eq!(with(&lines, "eff 1 1 5"), ["eff 1 1 5"], "{lines:?}");
 }
 
+/// `player.xp <n> card` on a player not transformed has no card to feed: refused, nothing given.
+#[test]
+fn card_experience_for_an_untransformed_player_is_refused() {
+    let mut sim = game();
+    fighter(&mut sim, 1, 1);
+    let answer = sim
+        .command(
+            crate::support::CH1,
+            "player.xp",
+            "amount=100 kind=card player=Hero1",
+            testkit::sim::CommandCaller::Operator,
+        )
+        .unwrap();
+    assert!(answer.is_err(), "{answer:?}");
+    let earned = player(&sim, 1).progress().earned;
+    assert_eq!((earned.level_xp, earned.job_xp), (0, 0));
+}
+
 /// Source: reference server, the level-up handler (`levelup`, the message, the effects to the map, full HP and MP,
 /// `lev`).
 #[test]

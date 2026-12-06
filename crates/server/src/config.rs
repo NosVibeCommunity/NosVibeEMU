@@ -224,6 +224,10 @@ pub struct WorldSection {
     /// The folder `record.stop` writes recordings to; a relative path is read from the configuration file's folder
     /// (`docs/spec/toolkit/recorder.md`).
     pub recordings: PathBuf,
+    /// When a game day begins, `HH:MM` in the server's time zone (`docs/spec/specialists/points.md` §3): `00:01`.
+    pub day_starts_at: String,
+    /// The server's time zone as minutes east of UTC: 0.
+    pub utc_offset_minutes: i16,
 }
 
 /// `[content]`: how the content folder (`world.content`) is watched, how many versions are kept and where changes are
@@ -279,8 +283,17 @@ impl Default for WorldSection {
             seed: None,
             clock: ClockSetting::Real,
             recordings: PathBuf::from(runtime::DEFAULT_RECORDINGS),
+            day_starts_at: "00:01".into(),
+            utc_offset_minutes: 0,
         }
     }
+}
+
+/// The minutes after midnight of an `HH:MM` time.
+fn day_minutes(text: &str) -> Option<u16> {
+    let (hours, minutes) = text.split_once(':')?;
+    let (hours, minutes): (u16, u16) = (hours.parse().ok()?, minutes.parse().ok()?);
+    (hours < 24 && minutes < 60 && text.len() == 5).then_some(hours * 60 + minutes)
 }
 
 fn default_log() -> String {
@@ -411,6 +424,12 @@ impl Config {
         }
         if self.server.workers == 0 {
             return invalid("server.workers must be at least 1".into());
+        }
+        if day_minutes(&self.world.day_starts_at).is_none() {
+            return invalid("world.day_starts_at must be a time `HH:MM`".into());
+        }
+        if !(-720..=840).contains(&self.world.utc_offset_minutes) {
+            return invalid("world.utc_offset_minutes must be -720 to 840".into());
         }
         if log_level(&self.server.log).is_none() {
             return invalid(format!("server.log `{}` is not a level", self.server.log));
@@ -611,6 +630,10 @@ impl Config {
         config.clock = match self.world.clock {
             ClockSetting::Real => ClockMode::Real,
             ClockSetting::Manual => ClockMode::Manual,
+        };
+        config.day = runtime::DayConfig {
+            starts_at_minutes: day_minutes(&self.world.day_starts_at).unwrap_or(1),
+            utc_offset_minutes: self.world.utc_offset_minutes,
         };
         config
     }

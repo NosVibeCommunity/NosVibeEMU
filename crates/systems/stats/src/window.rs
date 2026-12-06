@@ -91,6 +91,8 @@ pub fn on_source_changed(ctx: &mut Ctx<'_>, event: &Event) {
         | Event::TattooChanged { player }
         | Event::LevelChanged { player }
         | Event::SkillsChanged { player }
+        | Event::Transformed { player }
+        | Event::TurnedBack { player }
         | Event::BuffsChanged {
             entity: game_api::Entity::Player(player),
         } => player,

@@ -171,6 +171,8 @@ which choose the reconcile work:
 | `Spawns` | a placement is added, removed or changes (vnum, cell, direction, movement, respawn, an NPC's kept fields, or its map: one moved to another map's file is changed) | the maps of the placement files that changed, before and after | plan (phase 5, D80, "Reload") |
 | `Drops` | a monster's drop list (by vnum) or a map drop (by its number, `map drops`) is added, removed or changed | all | plan (phase 5) |
 | `Progression` | any value of `progression.toml` (`progression: changed`) | all | plan (phase 5) |
+| `SpecialistRules` | any value of `specialists.toml` (`specialists: changed`) | all | plan (phase 6, D126) |
+| `CompanionRules` | any value of `companions.toml` (`companions: changed`) | all | plan (phase 6, D126) |
 
 - *Ours:* the game-data parts touch every map: their readers (the sheet, the inventory) hold no map-shaped state, so
   "which maps" does not choose their work; their reconcilers (tasks 4.5, 4.6) find the players.
@@ -201,6 +203,8 @@ which choose the reconcile work:
   drops: added none; removed none; changed 1
   map drops: added none; removed none; changed 2
   progression: changed
+  specialists: changed
+  companions: changed
   ```
 
 ### Removed items (D67)
@@ -294,6 +298,21 @@ The server data's parts (format 3, task 5.1): `monsters` (task 5.2) reconciles `
 
 `Drops` and `Progression` are ReadAtUse by `rewards`, `combat` and `monsters` (tasks 5.3, 5.6, 5.8), and `Progression` by
 `inventory` (the ground's owner-only time and the gold item at a pickup, task 5.8), no reconciler.
+
+The server data of format 4 (Phase 6, D126; the parts and their diff are task 6.1's, the readers and reconcilers
+tasks 6.2–6.6'): a card's definition changes `ItemStats` as before; the new fields `specialist.xp_table`,
+`specialist.fairy_elements` are `ItemStats`, `specialist_level` is `Skills`, `kept_on_specialist_change` is `Cards`.
+
+| Part | Readers and policies | Reconciler | Client packets |
+|---|---|---|---|
+| `SpecialistRules` | specialists: ReadAtUse (timings, drain); stats: Reconcile (point tables); buffs: ReadAtUse (the wings' buffs of a design, when a transformed player's design changes) | transformed players' sheets dirty | `stat`, `sc` |
+| `ItemStats` (a card's definition) | stats: Reconcile (as before, now while transformed); specialists: Reconcile | a transformed player whose card is no longer a specialist (or inert) turns back; a changed `morph` re-sends the look and both quick bars of the new morph | `c_mode`, `ski`, `qslot`, `stat` |
+| `Skills` | specialists: Reconcile (the card's skill set) | a transformed player's skill list rebuilt, `ski` again | `ski` |
+| `CompanionRules` | companions: ReadAtUse (shares, revival); stats: Reconcile (formula tables) | companions' sheets dirty | `pst`, `sc_n`, `sc_p` |
+| `Monsters` (a companion's definition) | companions: Reconcile | a mate on a map rebuilds its sheet, `in 2` again for a changed look; a removed definition makes the record inert (D67): sent to the kennel, kept, listed with an `@` name | `out 2`, `in 2` |
+
+The content probe's mutations (`content::probe::mutation`): `SpecialistRules` changes the drain's interval and the
+attack cost table's first step; `CompanionRules` a partner's experience share by one ten-thousandth.
 
 The engine reconciles the grid (it keeps the players' cells) and the links (the clients draw players across them,
 *council P3A*); the base speeds are the stat sheet's since task 4.7 (D70: a player's speed is its sheet's); `portals`

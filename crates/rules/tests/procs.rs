@@ -139,3 +139,62 @@ fn a_debuff_resistance_counts_up_to_its_level() {
     assert_eq!(chance, 30, "{resist:?} {:?}", sheet.apart());
     assert_eq!(above, 0);
 }
+
+/// Source: decode table, 84.51 (`abort_transformation`, on attack): the opponent of the attack turns back from its
+/// specialist card (D107; `docs/spec/specialists/transformation.md` §3).
+#[test]
+fn an_abort_transformation_orders_the_opponent_to_turn_back() {
+    let raw = RawBCard {
+        id: BCardId::new(84, 5).expect("a client BCard"),
+        first: 50,
+        second: 3,
+        first_scale: Scale::Flat,
+        second_scale: Scale::Flat,
+    };
+    let container = Container::Card {
+        block: CardBlock::Effects,
+        interval: 0,
+    };
+    let decoded = effects::decode(raw, container).expect("it decodes");
+    let abort = decoded.effects().next().expect("one effect");
+    let EffectKind::Proc { action, .. } = abort.what else {
+        panic!("a proc: {abort:?}");
+    };
+    assert_eq!(
+        order(action, abort, 0),
+        [Some(Order::TurnBack { to: Whom::Opponent }), None]
+    );
+}
+
+/// D115: a bar action fills or spends its holder's bar (a transformed player's: the combat and buffs systems check);
+/// the specialist point pool is not a bar a hit fills. 60.21 is "the rage bar increased".
+#[test]
+fn a_bar_action_orders_its_holders_bar() {
+    use effects::{Action, Bar};
+    let rage = card_effect(60, 2, 5, 0, Scale::Flat, 0);
+    let EffectKind::Proc { action, .. } = rage.what else {
+        panic!("a proc: {rage:?}");
+    };
+    assert_eq!(action, Action::Resource(Bar::Rage));
+    assert_eq!(
+        order(action, &rage, 5),
+        [
+            Some(Order::Bar {
+                bar: Bar::Rage,
+                amount: 5
+            }),
+            None
+        ]
+    );
+    assert_eq!(
+        order(Action::Resource(Bar::Heat), &rage, -3),
+        [
+            Some(Order::Bar {
+                bar: Bar::Heat,
+                amount: -3
+            }),
+            None
+        ]
+    );
+    assert_eq!(order(Action::Resource(Bar::SpPoints), &rage, 5), [None, None]);
+}

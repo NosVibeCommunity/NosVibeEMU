@@ -6,6 +6,7 @@ use crate::grid::Grid;
 use crate::index::PortalsOn;
 use crate::kinds::card::CardDef;
 use crate::kinds::class::ClassStats;
+use crate::kinds::companion::Companions;
 use crate::kinds::drop::{MapDropDef, MonsterDrops};
 use crate::kinds::effect::Slot as EffectSlot;
 use crate::kinds::formula::Formula;
@@ -16,6 +17,7 @@ use crate::kinds::portal::PortalDef;
 use crate::kinds::progression::Progression;
 use crate::kinds::skill::SkillDef;
 use crate::kinds::spawn::{MapSpawns, SpawnDef};
+use crate::kinds::specialist::Specialists;
 use crate::kinds::text::Lang;
 use crate::kinds::upgrade::{CellonOptionDef, Cellons, Runes, ShellOptionDef, Shells, TattooDef};
 use crate::kinds::world::WorldSettingsRef;
@@ -314,6 +316,28 @@ macro_rules! data_accessors {
             listed!(Progression, $pinned);
             self.note(ContentPart::Progression);
             self.content.progression()
+        }
+
+        /// The specialist cards' rules and tables ([`ContentPart::SpecialistRules`]).
+        #[must_use]
+        pub fn specialists(&self) -> &'c Specialists
+        where
+            R: $reads<parts::SpecialistRules>,
+        {
+            listed!(SpecialistRules, $pinned);
+            self.note(ContentPart::SpecialistRules);
+            self.content.specialists()
+        }
+
+        /// The companions' rules and tables ([`ContentPart::CompanionRules`]).
+        #[must_use]
+        pub fn companions(&self) -> &'c Companions
+        where
+            R: $reads<parts::CompanionRules>,
+        {
+            listed!(CompanionRules, $pinned);
+            self.note(ContentPart::CompanionRules);
+            self.content.companions()
         }
     };
 }

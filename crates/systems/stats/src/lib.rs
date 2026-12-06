@@ -33,17 +33,18 @@ content::declare_reads!(
     /// `Reconcile` (the sheet is state kept from them); the texts, cards and monsters only the API and
     /// `monster.inspect` read, at use.
     pub struct Reads {
-        ItemStats: Reconcile, // a worn item's numbers and effects
-        Shells: Reconcile,    // what a shell line adds
-        Runes: Reconcile,     // what a rune line adds at its tier
-        Cellons: Reconcile,   // what a cellon line adds
-        Skills: Reconcile,    // a tattoo's skill, a learned passive skill
-        Tattoos: Reconcile,   // which skills are tattoos
-        BaseStats: Reconcile, // the class's base-stat constants
-        BaseSpeed: Reconcile, // the class's base speed (taken over from the engine, D70)
-        Texts: ReadAtUse,     // the client texts of `stats.get` and `$stats`
-        Cards: ReadAtUse,     // card names in those texts
-        Monsters: ReadAtUse,  // `monster.inspect`
+        ItemStats: Reconcile,       // a worn item's numbers and effects
+        Shells: Reconcile,          // what a shell line adds
+        Runes: Reconcile,           // what a rune line adds at its tier
+        Cellons: Reconcile,         // what a cellon line adds
+        Skills: Reconcile,          // a tattoo's skill, a learned passive skill
+        Tattoos: Reconcile,         // which skills are tattoos
+        BaseStats: Reconcile,       // the class's base-stat constants
+        BaseSpeed: Reconcile,       // the class's base speed (taken over from the engine, D70)
+        SpecialistRules: Reconcile, // a transformed player's card: free points, cost and effect tables, bonuses (D110)
+        Texts: ReadAtUse,           // the client texts of `stats.get` and `$stats`
+        Cards: ReadAtUse,           // card names in those texts
+        Monsters: ReadAtUse,        // `monster.inspect`
     }
 );
 
@@ -68,6 +69,8 @@ pub fn register(r: &mut Registrar<'_>) {
         EventKind::LevelChanged,
         EventKind::SkillsChanged,
         EventKind::BuffsChanged,
+        EventKind::Transformed,
+        EventKind::TurnedBack,
     ] {
         r.on(kind, window::on_source_changed);
     }

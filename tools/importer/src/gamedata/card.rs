@@ -20,6 +20,13 @@ pub const SAVED: [u16; 6] = [121, 122, 131, 146, 340, 393];
 /// death" buffs (the Tart Harpdem level 684).
 pub const KEPT_ON_DEATH: [u16; 1] = [684];
 
+/// The cards that survive a specialist change (transforming, turning back) besides the saved and kept-on-death ones:
+/// server-side data, the reference server's buffs given with "not removed on specialist change" (the Act 10 armours'
+/// and bracelets' owner-only buffs 4310–4316). Its "big" buffs (the saved cards and the kept-on-death card) survive
+/// the change as well: its removal keeps them; the content's `kept_on_specialist_change` follows from `saved` and
+/// `kept_on_death` (decision D114 of `docs/plan/phase-6.md`).
+pub const KEPT_ON_SPECIALIST_CHANGE: [u16; 7] = [4310, 4311, 4312, 4313, 4314, 4315, 4316];
+
 /// A card's document from its block.
 ///
 /// # Errors
@@ -106,6 +113,7 @@ pub fn card(mut block: Block<'_>, notes: &mut Notes) -> Result<CardDoc, DataErro
         constant,
         saved: SAVED.contains(&id),
         kept_on_death: KEPT_ON_DEATH.contains(&id),
+        kept_on_specialist_change: KEPT_ON_SPECIALIST_CHANGE.contains(&id),
         side_effects_delay: time.int(1),
         on_expiry,
         effects: effects(&mut first, 3),

@@ -6,16 +6,47 @@
 //! open questions). An inert item (its definition removed) answers nothing.
 
 use crate::Reads;
-use content::{FIRST_ARMOR_SHELL_OPTION, ItemAttributes, ItemStats, ShellGrade, View};
-use game_api::items::{ItemInstance, ItemPlace, Lines, RarityBonus};
+use content::{FIRST_ARMOR_SHELL_OPTION, ItemAttributes, ItemStats, ShellGrade, SkillKind, View};
+use game_api::items::{ItemInstance, ItemPlace, Lines, RarityBonus, SpecialistProgress};
 use game_api::{Ctx, PacketError, PlayerKey};
-use ids::{CharacterId, Class, EquipSlot, ItemKind, ItemVnum, Pocket, Rarity};
+use ids::{CharacterId, Class, EquipSlot, ItemKind, ItemVnum, Pocket, Rarity, SkillVnum};
 use packets::items::{
     AmuletInfo, ArmorInfo, CellonEntry, CellonList, CostumeHatInfo, CostumeSuitInfo, FairyInfo, FashionInfo,
-    ItemInfoRequest, JewelryInfo, RuneEntry, RuneList, ShellEntry, ShellList, SkillList, SpecialistCardInfo,
+    ItemInfoRequest, JewelryInfo, Numbers, RuneEntry, RuneList, ShellEntry, ShellList, SkillList, SpecialistCardInfo,
     WeaponInfo,
 };
 use std::borrow::Cow;
+
+/// The most skills `slinfo` lists.
+///
+/// Source: reference server, `slinfo` generation (the card's skills 1 to 10, its basic attack left out).
+pub const SLINFO_SKILLS: usize = 10;
+
+/// The skills `slinfo` lists for a card of item `morph` at `level`: the player skills whose `upgrade_type` is the
+/// morph and whose `specialist_level` the card reached, by number, the first (the basic attack) left out, at most
+/// [`SLINFO_SKILLS`]; how many it wrote. Read over every skill: a window, never the game path.
+///
+/// Source: reference server, `slinfo` generation (`UpgradeType == item morph`, a player skill, the level reached;
+/// entries 1 to 10); the level is the content's `specialist_level` (D111). The card's own skill set while transformed
+/// is the combat system's (task 6.3), by the same rule.
+fn card_skills(view: View<'_, Reads>, morph: u16, level: u8, out: &mut [SkillVnum; SLINFO_SKILLS]) -> usize {
+    let skills = view.all_skills();
+    if morph == 0 {
+        return 0;
+    }
+    let mut written = 0;
+    let listed = skills
+        .filter(|skill| {
+            skill.kind == SkillKind::Player && skill.upgrade_type == morph && skill.specialist_level <= level
+        })
+        .skip(1)
+        .take(SLINFO_SKILLS);
+    for (slot, skill) in out.iter_mut().zip(listed) {
+        *slot = skill.id;
+        written += 1;
+    }
+    written
+}
 
 /// The most shell lines an `e_info` writes (more than any shell has).
 pub const MAX_SHELL_LINES: usize = 16;
@@ -44,6 +75,22 @@ pub fn place_of(kind: u8, slot: u16) -> Option<ItemPlace> {
     }
 }
 
+/// On [`game_api::Event::ItemChanged`] of the worn specialist card (its progress set by `sp.set`, its points spent,
+/// its upgrade): its `slinfo` again, as the reference server sends it after a change of the card.
+pub fn on_card_changed(ctx: &mut Ctx<'_>, event: &game_api::Event) {
+    let game_api::Event::ItemChanged { player, instance } = *event else {
+        return;
+    };
+    let place = ItemPlace::Worn(EquipSlot::Specialist);
+    let worn = ctx
+        .player(player)
+        .and_then(|p| p.items().get(place))
+        .is_some_and(|card| card.id == instance);
+    if worn {
+        send_info(ctx, player, place);
+    }
+}
+
 /// `eqinfo <kind> <slot>`: the player's own item at that place, answered with its form ([`send_info`]).
 ///
 /// # Errors
@@ -63,6 +110,7 @@ pub fn item_info(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(),
 /// borrowed for sending (its lines are written into buffers beforehand).
 #[derive(Clone, Copy, Debug)]
 struct Values {
+    id: ids::ItemInstanceId,
     vnum: ItemVnum,
     rarity: Rarity,
     upgrade: u8,
@@ -70,11 +118,13 @@ struct Values {
     bound: Option<CharacterId>,
     rune_level: u8,
     fairy_rate: u16,
+    specialist: SpecialistProgress,
 }
 
 impl Values {
     fn of(item: &ItemInstance) -> Self {
         Self {
+            id: item.id,
             vnum: item.vnum,
             rarity: item.rarity,
             upgrade: item.upgrade,
@@ -82,6 +132,7 @@ impl Values {
             bound: item.bound,
             rune_level: crate::listing::rune_level(item),
             fairy_rate: item.lines.as_deref().and_then(|lines| lines.fairy_rate).unwrap_or(0),
+            specialist: item.specialist(),
         }
     }
 }
@@ -184,11 +235,24 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
         }
         ItemKind::Specialist => {
             let card = stats.specialist.unwrap_or_default();
+            let progress = item.specialist;
+            let morph = u16::try_from(attributes.morph).unwrap_or(0);
+            let mut skills = [SkillVnum::new(0); SLINFO_SKILLS];
+            let skill_count = card_skills(view, morph, progress.level, &mut skills);
+            // The window shows each kind's level by its cost table (the reference's), the free points, and what the
+            // next level needs (D110, D112).
+            let rules = view.specialists();
+            let levels = content::PointKind::ALL
+                .map(|kind| i32::try_from(rules.level_of(kind, progress.spent(kind_of(kind)))).unwrap_or(i32::MAX));
+            let free = rules
+                .free_points(progress.level, item.upgrade)
+                .saturating_sub(progress.spent_total());
+            let need = rules.level_xp(card.xp_table, progress.level).unwrap_or(0);
             let packet = SpecialistCardInfo {
                 kind: 0,
                 item: item.vnum,
-                morph: card.morph,
-                level: 1,
+                morph,
+                level: progress.level,
                 job_level: stats.job_level,
                 reputation_level: stats.reputation_level,
                 unknown_6: 0,
@@ -199,12 +263,12 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 water: i32::from(stats.resistances.water),
                 light: i32::from(stats.resistances.light),
                 shadow: i32::from(stats.resistances.dark),
-                xp: 0,
-                xp_needed: 0,
-                skills: SkillList::default(),
-                transport: 0,
-                free_points: 0,
-                spent: Default::default(),
+                xp: i64::try_from(progress.xp).unwrap_or(i64::MAX),
+                xp_needed: i64::try_from(need).unwrap_or(i64::MAX),
+                skills: SkillList(Cow::Borrowed(skills.get(..skill_count).unwrap_or_default())),
+                transport: item.id.get(),
+                free_points: i32::try_from(free).unwrap_or(i32::MAX),
+                spent: Numbers(levels),
                 upgrade: item.upgrade,
                 unknown_28: -1,
                 unknown_29: 0,
@@ -213,7 +277,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 stone_upgrade: 0,
                 stones: Default::default(),
                 gem_element: 0,
-                wings: 0,
+                wings: u32::from(progress.wings),
                 wings_look: 0,
                 wings_resettable: false,
             };
@@ -222,6 +286,16 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
         _ => return false,
     }
     true
+}
+
+/// The world's point kind of the content's (the same four, in the same order).
+const fn kind_of(kind: content::PointKind) -> game_api::items::PointKind {
+    match kind {
+        content::PointKind::Attack => game_api::items::PointKind::Attack,
+        content::PointKind::Defence => game_api::items::PointKind::Defence,
+        content::PointKind::Element => game_api::items::PointKind::Element,
+        content::PointKind::HpMp => game_api::items::PointKind::HpMp,
+    }
 }
 
 /// Counts as the client's one-byte count.

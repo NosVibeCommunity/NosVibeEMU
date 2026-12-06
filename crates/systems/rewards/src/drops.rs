@@ -96,11 +96,14 @@ fn reward_experience(ctx: &mut Ctx<'_>, victim: &Victim, killer: PlayerKey, owne
 }
 
 fn of(ctx: &Ctx<'_>, progression: &Progression, player: PlayerKey, victim: &Victim, shared: bool) -> Experience {
+    let view = ctx.view::<Reads>();
     ctx.player(player).map_or_else(Experience::default, |p| {
         experience::kill_experience(
             progression,
+            view.specialists(),
             p.levels.level,
             p.levels.hero,
+            experience::card_level(view, p),
             victim.level,
             victim.xp,
             victim.job_xp,

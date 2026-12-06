@@ -1,8 +1,9 @@
 //! Whether an effect's [`Condition`] holds for a hit, from its holder's side (`damage.md` §3).
 //!
 //! The holder is the attacker or the target; "the target" of a condition is the other side of the hit, "the attack"
-//! is this hit. Conditions the hit cannot see (areas, hidden states, specialist bars, mates) do not hold: their
-//! effects stay out of the hit, and the trace shows nothing for them (`damage.md` §3, open questions).
+//! is this hit. Conditions the hit cannot see (areas, hidden states, mates) do not hold: their effects stay out of the
+//! hit, and the trace shows nothing for them (`damage.md` §3, open questions). A transformed player's bar (D115) is
+//! seen: `by.rage` holds and scales by it; the other bars' conditions wait for their cards' own code.
 
 use content::{AttackKind, Element};
 use effects::{Arg, Condition, Effect};
@@ -127,7 +128,11 @@ pub fn holds(effect: &Effect, side: Side, ctx: &HitContext<'_>) -> bool {
             _ => false,
         },
         C::PerDebuffOnHolder | C::PerBuffOnHolder | C::PerDebuffOnTarget | C::PerBuffOnTarget => true,
-        // What the hit cannot see yet: areas, hidden states, factions, mates, specialist bars, card and skill groups.
+        // D115: the holder's bar, a transformed player's. Source: reference server, "attack increased by the rage bar"
+        // (60.41: the bar's points × the value, as flat attack before defence).
+        C::ByRage => holder.bar.is_some(),
+        // What the hit cannot see yet: areas, hidden states, factions, mates, card and skill groups; the heat, fuel,
+        // token and gravitation bars (each card's own rule: `docs/spec/specialists/skills.md` question 3).
         _ => false,
     }
 }
@@ -145,6 +150,7 @@ pub fn scale(effect: &Effect, side: Side, ctx: &HitContext<'_>) -> i32 {
         Condition::PerBuffOnHolder => i32::from(holder.buffs),
         Condition::PerDebuffOnTarget => i32::from(other.debuffs),
         Condition::PerBuffOnTarget => i32::from(other.buffs),
+        Condition::ByRage => holder.bar.unwrap_or(0),
         _ => 1,
     }
 }

@@ -677,17 +677,20 @@ pub(super) static ROWS: [Row; 100] = [
         F::None,
     )
     .on(E::SkillHitTaken),
+    // The bar's points × the value, added to the flat attack before defence with the "all attacks" bonuses
+    // (reference server: the rage bonus joins the final attack, not a damage percent).
     r(
         60,
         4,
         X1,
         1,
-        Meaning::Damage(B::TotalCommon, Op::Add),
+        Meaning::Stat(S::AttackFlatAll, Op::Add),
         F::Amount,
         F::None,
     )
-    .cond(C::ByRage),
-    r(60, 4, X2, 1, Meaning::Damage(B::TotalCommon, Op::Add), F::Less, F::None).cond(C::ByRage),
+    .cond(C::ByRage)
+    .ok(),
+    r(60, 4, X2, 1, Meaning::Stat(S::AttackFlatAll, Op::Add), F::Less, F::None).cond(C::ByRage),
     r(60, 5, X1, 1, Meaning::Proc(A::Resource(Bar::Rage)), F::Amount, F::None).by_container(),
     r(60, 5, X2, 1, Meaning::Proc(A::Resource(Bar::Rage)), F::Less, F::None).by_container(),
 ];
