@@ -1,0 +1,53 @@
+# Candidate formulas `damage-lab check` compares with the one in use (docs/spec/combat/damage.md §8): each is the
+# code's defaults (content::Formula) with its own lines. One line per open or settled question, so the report says
+# which observations each option explains.
+
+[[candidate]]
+name = "task 5.4 defaults"
+note = "the research's most likely options before the calculator: decreases floored, energies kept on a mismatch, range penalty to 2 cells"
+formula = { switches = { decrease_rounding = "floor", element_mismatch = "energies_only" }, range_penalty = { max_distance = 2 } }
+
+[[candidate]]
+name = "plus15 inside S-%"
+note = "research 4.4 row 1, option 2 (the 2024 guide)"
+formula = { switches = { plus15 = "inside_s_pct" } }
+
+[[candidate]]
+name = "S-% floored"
+note = "research 4.4 row 2, option 2"
+formula = { switches = { s_pct_rounding = "floor" } }
+
+[[candidate]]
+name = "attack % and soft summed"
+note = "research 4.4 row 3, option 2"
+formula = { switches = { attack_pct_and_soft = "summed" } }
+
+[[candidate]]
+name = "hidden defence at the end"
+note = "research 4.4 row 4, option 2"
+formula = { switches = { hidden_defence = "at_end" } }
+
+[[candidate]]
+name = "morale outside type B"
+note = "research 4.4 row 5, option 2"
+formula = { switches = { morale_in_type_b = false } }
+
+[[candidate]]
+name = "range penalty to 2 cells"
+note = "research 4.4 row 6 (the 2011 guide, the reference server)"
+formula = { range_penalty = { max_distance = 2 } }
+
+[[candidate]]
+name = "decreases floored"
+note = "research Q-new-9, option 1"
+formula = { switches = { decrease_rounding = "floor" } }
+
+[[candidate]]
+name = "energies kept on a mismatch"
+note = "research Q-new-4 (the reference server, the 2024 guide)"
+formula = { switches = { element_mismatch = "energies_only" } }
+
+[[candidate]]
+name = "+11 at 220 %"
+note = "the calculator's +11; the official Act 10 patch notes say 225 %"
+formula = { upgrade = { pct = [0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 220, 245, 300] } }

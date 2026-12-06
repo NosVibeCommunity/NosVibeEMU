@@ -7,14 +7,16 @@
 //! - `walk_dispatch`: movement's own `walk` on the same path, with its checks (speed, cell, distance) and the walker's
 //!   `cond`;
 //! - `equip_dispatch`: a `wear` with a swap by a geared player (task 4.7, D71): the equip rules, the move, the item
-//!   events, the stat sheet's rebuild, `ivn`, `equip`, `eq` to the map and `sc`.
+//!   events, the stat sheet's rebuild, `ivn`, `equip`, `eq` to the map and `sc`;
+//! - `hit_pipeline`: one hit of the damage pipeline, player → monster, full gear, trace off (phase 5 D102;
+//!   `testkit::budgets::HitBench`).
 
 use content::{CellPos, Content};
 use iai_callgrind::{library_benchmark, library_benchmark_group, main};
 use ids::MapId;
 use std::hint::black_box;
 use std::sync::Arc;
-use testkit::budgets::{BENCH_MV, StepBench, WALK_BACK, WALK_EAST, WEAR_SWAP};
+use testkit::budgets::{BENCH_MV, HitBench, StepBench, WALK_BACK, WALK_EAST, WEAR_SWAP};
 
 /// The packet counted: player 1 moves one cell east (the warm-up leaves it on the cell before).
 const LINE: &str = "bench_mv 13 6 1 11";
@@ -84,5 +86,25 @@ fn equip_dispatch(mut bench: StepBench) -> StepBench {
     bench
 }
 
-library_benchmark_group!(name = dispatch; benchmarks = packet_dispatch, walk_dispatch, equip_dispatch);
+/// The hit bench, warm: 200 hits drawn.
+fn warm_hits() -> HitBench {
+    let mut bench = HitBench::new(synthetic());
+    for _ in 0..200 {
+        black_box(bench.hit());
+    }
+    bench
+}
+
+// One hit of the pipeline with tracing off: the procs rolled, the stages, the outcome.
+#[library_benchmark]
+#[bench::geared(setup = warm_hits)]
+fn hit_pipeline(mut bench: HitBench) -> HitBench {
+    black_box(bench.hit());
+    bench
+}
+
+library_benchmark_group!(
+    name = dispatch;
+    benchmarks = packet_dispatch, walk_dispatch, equip_dispatch, hit_pipeline
+);
 main!(library_benchmark_groups = dispatch);

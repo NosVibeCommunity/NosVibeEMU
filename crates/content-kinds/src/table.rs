@@ -113,5 +113,6 @@ same_by_eq!(
     crate::Cellons,
     crate::Tattoos,
     crate::Classes,
+    crate::Formula,
     crate::Progression
 );

@@ -673,3 +673,19 @@ fn an_ai_tick_allocates_nothing_once_warm() {
     let per_tick = per_round(0, 100, |n| round(&mut bench, 600 + n as usize));
     check("ai_tick_allocations", per_tick).unwrap();
 }
+
+/// One hit of the damage pipeline, player → monster, full gear, trace off (phase 5 D102): no allocation
+/// (`hit_pipeline_allocations`). The rolls vary from hit to hit (crits, procs, the range), so every path of the
+/// pipeline the gear reaches is counted.
+#[test]
+fn a_hit_allocates_nothing() {
+    let mut bench = testkit::budgets::HitBench::new(synthetic_content());
+    let (mut least, mut most) = (i32::MAX, 0);
+    let per_hit = per_round(10, 2000, |_| {
+        let damage = bench.hit();
+        least = least.min(damage);
+        most = most.max(damage);
+    });
+    assert!(least < most, "the hits vary (misses deal 0): {least}..{most}");
+    check("hit_pipeline_allocations", per_hit).unwrap();
+}

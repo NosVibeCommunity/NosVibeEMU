@@ -13,9 +13,9 @@ use crate::kinds::spawn::MapSpawns;
 use crate::kinds::text::Lang;
 use crate::reload::ContentPart;
 use crate::source::{
-    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, GRIDS_FOLDER, ITEMS_FOLDER, MAP_DROPS_FILE, MAPS_FOLDER,
-    MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, RUNES_FILE, SHELLS_FILE, SKILLS_FOLDER,
-    Source, TATTOOS_FILE, WORLD_FILE, grid_path, spawns_path, text_path,
+    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, FORMULA_FILE, GRIDS_FOLDER, ITEMS_FOLDER, MAP_DROPS_FILE,
+    MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, RUNES_FILE, SHELLS_FILE,
+    SKILLS_FOLDER, Source, TATTOOS_FILE, WORLD_FILE, grid_path, spawns_path, text_path,
 };
 use crate::version::Content;
 use core::fmt;
@@ -194,6 +194,14 @@ pub fn mutation(part: ContentPart, content: &Content, focus: &Focus) -> Result<C
             let key = class_key(focus.class);
             let speed = speeds.get(key).and_then(toml::Value::as_integer).unwrap_or(1);
             speeds.insert(key.into(), toml::Value::Integer(other_value(speed, i64::from(u8::MAX))));
+        }
+        ContentPart::Formula => {
+            // The whole document, written from the current constants (the content may have no `formula.toml`), with
+            // the +15 changed.
+            let mut doc = content.formula().to_doc();
+            doc.base.bonus = i32::try_from(other_value(i64::from(doc.base.bonus), 1000)).unwrap_or(0);
+            let text = toml::to_string(&doc).map_err(|_| ProbeError::BadFile(FORMULA_FILE.to_owned()))?;
+            edits.raw.write(FORMULA_FILE, text.into_bytes());
         }
         ContentPart::ItemStats
         | ContentPart::ItemAttributes
@@ -449,7 +457,8 @@ fn game_data(part: ContentPart, edits: &mut Edits<'_>, content: &Content, focus:
         | ContentPart::BaseSpeed
         | ContentPart::Spawns
         | ContentPart::Drops
-        | ContentPart::Progression => return Err(none("not a game-data part")),
+        | ContentPart::Progression
+        | ContentPart::Formula => return Err(none("not a game-data part")),
     }
     Ok(())
 }

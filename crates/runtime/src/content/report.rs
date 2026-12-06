@@ -159,6 +159,7 @@ pub fn diff(diff: &Diff) -> Value {
             ContentPart::Cellons => changes(diff.cellons()),
             ContentPart::Tattoos => changes(diff.tattoos()),
             ContentPart::BaseStats => classes(diff.base_stats()),
+            ContentPart::Formula => Map::new(),
             ContentPart::Texts => {
                 let mut value = changes(diff.texts());
                 value.insert("templates".into(), Value::Object(changes(diff.templates())));

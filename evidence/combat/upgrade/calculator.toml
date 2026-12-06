@@ -1,0 +1,97 @@
+# The upgrade lead on the weapon (damage.md 2.3): +1 to +13 against a +0 chicken.
+
+source = "calculator"
+reference = "The community PvE damage calculator (NosApki, French site), scripted with `damage-lab calc` on 2026-12-05; answers cached outside the repositories by request hash."
+
+[[observation]]
+name = "upgrade_1"
+note = "Research 4.1 step 2: weapon only, floor(1000 x (1 + T)) + 10 + 15 - 18."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000], upgrade = 1 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 1107, max = 1107 }
+
+[[observation]]
+name = "upgrade_2"
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000], upgrade = 2 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 1157, max = 1157 }
+
+[[observation]]
+name = "upgrade_3"
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000], upgrade = 3 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 1227, max = 1227 }
+
+[[observation]]
+name = "upgrade_4"
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000], upgrade = 4 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 1327, max = 1327 }
+
+[[observation]]
+name = "upgrade_5"
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000], upgrade = 5 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 1437, max = 1437 }
+
+[[observation]]
+name = "upgrade_6"
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000], upgrade = 6 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 1547, max = 1547 }
+
+[[observation]]
+name = "upgrade_7"
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000], upgrade = 7 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 1657, max = 1657 }
+
+[[observation]]
+name = "upgrade_8"
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000], upgrade = 8 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 1907, max = 1907 }
+
+[[observation]]
+name = "upgrade_9"
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000], upgrade = 9 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 2207, max = 2207 }
+
+[[observation]]
+name = "upgrade_10"
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000], upgrade = 10 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 3007, max = 3007 }
+
+[[observation]]
+name = "upgrade_11"
+note = "+11: T = 220 %, not the 225 % of the default table."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000], upgrade = 11 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 3207, max = 3207 }
+
+[[observation]]
+name = "upgrade_12"
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000], upgrade = 12 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 3457, max = 3457 }
+
+[[observation]]
+name = "upgrade_13"
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1000, 1000], upgrade = 13 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+observed = { min = 4007, max = 4007 }

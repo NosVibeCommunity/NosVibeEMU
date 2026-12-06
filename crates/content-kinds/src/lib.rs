@@ -19,6 +19,12 @@ pub use kinds::class::{ByKind, ClassDoc, ClassStats, Classes, ClassesDoc};
 pub use kinds::drop::{Drop, DropDoc, MapDropDef, MapDropDoc, MapDrops, MapDropsDoc, MonsterDrops, MonsterDropsDoc};
 pub use kinds::effect::{CardEffectDoc, EffectDoc, MonsterEffectDoc, ScaleName, Slot, parse_bcard};
 pub use kinds::format::{FORMAT, FormatDoc};
+pub use kinds::formula::{
+    BaseConstants, Combine, CritConstants, CritMidpoint, CritReceivedChance, CritReceivedDamage, DEFAULT_LEVEL_BANDS,
+    ELEMENTS, ElementConstants, ElementTaken, FactorBand, Formula, FormulaDoc, HiddenDefencePlace, HitConstants,
+    LowDamage, Mismatch, PctMaxHp, Plus15, PvpConstants, PvpDisplay, RangePenalty, RoundingChoice, Switches,
+    UPGRADE_LEADS, UpgradeConstants,
+};
 pub use kinds::item::{
     AttackKind, CellonSlots, Crit, DEFAULT_STACK, Defence, Element, ElementDoc, Heal, ITEM_EFFECTS, ItemAttributes,
     ItemDef, ItemDoc, ItemFlag, ItemStats, Miniland, POCKET_SLOTS, Resistances, Sex, ShellItem, ShellKind, Specialist,

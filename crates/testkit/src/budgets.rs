@@ -14,6 +14,8 @@
 //!   sender's map, with full HP: the AI's load (`ai_tick_ns`, task 5.3); [`StepBench::tick`] times one map tick.
 //! - [`StepBench::geared`]: players wearing a full set ([`geared_character`]), for the equip path ([`WEAR_SWAP`]):
 //!   the equip rules, the move, the item events, the sheet's rebuild and the packets (task 4.7, D71).
+//! - [`HitBench`]: one hit of the damage pipeline, player → monster, full gear, trace off (`hit_pipeline_*`, phase 5
+//!   D102).
 
 use content::{CellPos, Content};
 use game_api::items::{ItemInstance, ItemPlace};
@@ -407,5 +409,110 @@ pub fn bench_character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
         cell,
         items: Box::default(),
         save_version: 1,
+    }
+}
+
+/// One hit of the damage pipeline (`rules::combat::hit`), player → monster, with tracing off (`hit_pipeline_*`, phase
+/// 5 D102): a level-99 adventurer in the probe's full set ([`crate::probe::gear`]: both weapons, armour, jewel, fairy,
+/// two tattoos, shell, rune and cellon lines), against a level-60 monster (its hidden defence on) with defence,
+/// resistances and a buff layer, with the first synthetic skill that has effects; rolls drawn from a seeded
+/// generator as the shard's are, so crits, procs and the range vary from hit to hit.
+pub struct HitBench {
+    content: Arc<Content>,
+    sheet: rules::stats::StatSheet,
+    overlay: rules::combat::Plain,
+    effects: Vec<content::effects::Effect>,
+    rng: world::Rng,
+}
+
+impl HitBench {
+    /// The bench on `content` (the synthetic content).
+    ///
+    /// # Panics
+    ///
+    /// When the probe's gear does not fit an inventory (it always does on the synthetic content).
+    #[must_use]
+    pub fn new(content: Arc<Content>) -> Self {
+        let inventory = world::items::Inventory::restore(crate::probe::gear(&content, 1)).expect("the probe's gear");
+        let mut sheet = rules::stats::StatSheet::new();
+        let holder = rules::stats::Holder {
+            class: Class::Adventurer,
+            level: 99,
+        };
+        sheet.rebuild(holder, &inventory, &*content);
+        let effects = content
+            .skills()
+            .iter()
+            .find(|skill| !skill.effects.is_empty())
+            .map(|skill| {
+                skill
+                    .effects
+                    .iter()
+                    .flat_map(|slot| slot.decoded.effects().copied())
+                    .collect()
+            })
+            .unwrap_or_default();
+        let overlay = rules::combat::Plain::new()
+            .bucket(content::effects::Bucket::DefencePct, 10)
+            .bucket(content::effects::Bucket::PhysicalTakenAll, -5)
+            .bucket(content::effects::Bucket::TotalSoftDefenceAll, -3);
+        Self {
+            content,
+            sheet,
+            overlay,
+            effects,
+            rng: world::Rng::seeded(7),
+        }
+    }
+
+    /// One hit; its damage.
+    pub fn hit(&mut self) -> i32 {
+        use content::{AttackKind, Element};
+        use rules::combat::{
+            Attack, Defence, Fighter, FighterKind, HitContext, Off, Race, Range, SeededRolls, SkillUse,
+        };
+        let attacker = Fighter::player(&self.sheet, self.sheet.main(), 4000);
+        let target = Fighter {
+            kind: FighterKind::Monster,
+            level: 60,
+            race: Some(Race { race: 0, sub: 1 }),
+            boss: false,
+            element: Element::Water,
+            element_rate: 100,
+            attack: Attack {
+                own: Range { min: 200, max: 260 },
+                ..Attack::default()
+            },
+            defence: Defence {
+                total: [180, 170, 150],
+                armour: [180, 170, 150],
+                upgrade: 3,
+                dodge: [120, 120],
+                resistances: [10, 20, 0, 5],
+            },
+            hp: 20_000,
+            hp_max: 30_000,
+            buffs: 1,
+            debuffs: 2,
+            states: rules::stats::StateSet::default(),
+            layers: [Some(&self.overlay), None],
+        };
+        let ctx = HitContext {
+            attacker,
+            target,
+            skill: SkillUse {
+                skill: None,
+                kind: AttackKind::Melee,
+                element: Element::Fire,
+                basic: false,
+                combo: false,
+                secondary: false,
+                effects: &self.effects,
+            },
+            distance: 1,
+        };
+        let rng = &mut self.rng;
+        let mut rolls = SeededRolls::new(|bound| rng.below(bound));
+        rules::combat::hit(&ctx, self.content.formula(), &mut rolls, &mut Off).damage
     }
 }

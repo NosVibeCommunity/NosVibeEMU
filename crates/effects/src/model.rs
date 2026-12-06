@@ -206,13 +206,14 @@ pub enum Verification {
 }
 
 impl Verification {
-    /// The stable name: `verified (reference)`, `assumed`, `unknown`.
+    /// The stable name: `verified (reference)`, `verified (calculator)`, `assumed`, `unknown`.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
             Self::Verified(Evidence::ReferenceServer) => "verified (reference)",
             Self::Verified(Evidence::Owner) => "verified (owner)",
             Self::Verified(Evidence::Game(_)) => "verified (game)",
+            Self::Verified(Evidence::Calculator) => "verified (calculator)",
             Self::Assumed => "assumed",
             Self::Unknown => "unknown",
         }
@@ -234,6 +235,9 @@ pub enum Evidence {
     Owner,
     /// An observation in the game, filed under `evidence/` (the path).
     Game(&'static str),
+    /// The community damage calculator's answers, filed under `evidence/combat/` (phase 5 D92, D94); ranked below
+    /// the game (plan §4).
+    Calculator,
 }
 
 /// The typed numbers of an effect: what its first and second values mean, per its decode row.

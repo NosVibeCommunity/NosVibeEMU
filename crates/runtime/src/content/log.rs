@@ -210,6 +210,7 @@ fn diff_counts(diff: &Diff) -> Value {
             ContentPart::Cellons => counts(diff.cellons()),
             ContentPart::Tattoos => counts(diff.tattoos()),
             ContentPart::BaseStats => diff.base_stats().iter().map(|class| format!("{class:?}")).collect(),
+            ContentPart::Formula => json!(diff.formula()),
             ContentPart::Texts => with(counts(diff.texts()), "templates", counts(diff.templates())),
             ContentPart::Spawns => counts(diff.spawns()),
             ContentPart::Drops => with(counts(diff.drops()), "map_drops", counts(diff.map_drops())),
@@ -536,6 +537,7 @@ mod tests {
                     "cellons": { "added": 0, "removed": 0, "changed": 0 },
                     "tattoos": { "added": 0, "removed": 0, "changed": 0 },
                     "base_stats": [],
+                    "formula": false,
                     "texts": {
                         "added": 0, "removed": 0, "changed": 0,
                         "templates": { "added": 0, "removed": 0, "changed": 0 },

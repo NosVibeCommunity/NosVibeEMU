@@ -5,7 +5,9 @@ use effects::{
     Bucket, CellonOption, Condition, DecodeError, EffectKind, Evidence, Op, ShellOption, StatId, Value, Verification,
 };
 
-/// The owner's decision (2026-12-04): the shell S-% and the race shells go on the base attack, before defence.
+/// The owner's decision (2026-12-04): the shell S-% and the race shells go on the base attack, before defence; the
+/// calculator's answers confirm S-% and the animal shell (`evidence/combat/base/calculator.toml`), the other race
+/// shells stay the owner's.
 #[test]
 fn shell_damage_and_race_shells_are_s_pct() {
     let s_pct = shell::decode(ShellOption::DamagePct, 12);
@@ -17,7 +19,7 @@ fn shell_damage_and_race_shells_are_s_pct() {
             value: Value::Flat(12)
         }
     );
-    assert_eq!(s_pct.status(), Verification::Verified(Evidence::Owner));
+    assert_eq!(s_pct.status(), Verification::Verified(Evidence::Calculator));
     let animals = shell::decode(ShellOption::VsAnimal, 8);
     assert!(matches!(
         animals.effect().what,
@@ -27,6 +29,10 @@ fn shell_damage_and_race_shells_are_s_pct() {
         }
     ));
     assert_eq!(animals.effect().condition, Condition::TargetAnimal);
+    assert_eq!(
+        shell::decode(ShellOption::VsPlant, 8).status(),
+        Verification::Verified(Evidence::Owner)
+    );
 }
 
 /// Every shell and cellon option decodes; decreases are negative; codes the game lacks are refused.

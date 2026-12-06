@@ -43,6 +43,7 @@ const SIM: Run = Run {
         "equip_allocations",
         "stat_recompute_allocations",
         "ai_tick_allocations",
+        "hit_pipeline_allocations",
         "player_entity_bytes",
         "stat_sheet_bytes",
         "map_instance_bytes",
@@ -147,6 +148,7 @@ const INSTRUCTIONS: Run = Run {
         "packet_dispatch_instructions",
         "walk_dispatch_instructions",
         "equip_dispatch_instructions",
+        "hit_pipeline_instructions",
     ],
 };
 

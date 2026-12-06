@@ -91,13 +91,16 @@ pub fn run(root: &Path, scope: Option<&Scope>) -> Report {
     nextest.extend(selection.iter().flatten().map(String::as_str));
 
     type Action<'a> = Box<dyn Fn() -> crate::Result<()> + 'a>;
-    let plan: [(&'static str, bool, Action); 6] = [
+    // The damage lab on the recorded evidence (phase 5 D92): a `game` observation the formula does not explain fails.
+    let lab = ["run", "--quiet", "-p", "damage-lab", "--", "check", "--quiet"];
+    let plan: [(&'static str, bool, Action); 7] = [
         ("fmt", true, Box::new(|| cargo(&["fmt", "--all", "--check"]))),
         ("clippy", selection.is_some(), Box::new(|| cargo(&clippy))),
         ("deps-check", true, Box::new(|| crate::deps_check::run(root))),
         ("deny", true, Box::new(|| cargo(&["deny", "check"]))),
         ("hakari", true, Box::new(|| cargo(&["hakari", "verify"]))),
         ("nextest", selection.is_some(), Box::new(|| cargo(&nextest))),
+        ("damage-lab", true, Box::new(|| cargo(&lab))),
     ];
     for (name, wanted, action) in plan {
         let step_start = Instant::now();

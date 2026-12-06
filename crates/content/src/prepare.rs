@@ -246,6 +246,7 @@ fn prepare_from(
             Parsed::MonsterDrops(chunk) => data.drops.push(Arc::clone(chunk)),
             Parsed::MapDrops(table) => data.map_drops = Some(Arc::clone(table)),
             Parsed::Progression(table) => data.progression = Some(Arc::clone(table)),
+            Parsed::Formula(table) => data.formula = Some(Arc::clone(table)),
             Parsed::World(_) | Parsed::Format | Parsed::Grid(_) => {}
         }
     }
