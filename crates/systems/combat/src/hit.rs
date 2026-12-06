@@ -27,6 +27,9 @@ pub const MAX_SKILL_EFFECTS: usize = 10;
 pub enum Weapon {
     /// A skill.
     Skill(SkillVnum),
+    /// A partner card's skill at its rank: its effects' amounts scaled (D123, `companions.toml` `[partner_cards]
+    /// ranks`), rounded down.
+    Ranked(SkillVnum, content::Decimal),
     /// A monster's basic attack (its sheet's kind and element).
     Basic,
 }
@@ -70,9 +73,10 @@ pub fn strike(
     // A copy of the generator: the context borrows the world; the copy goes back once the hit ran.
     let mut rng = Rng::from_state(ctx.rng().state());
     let view = ctx.view::<Reads>();
-    let skill = match weapon {
-        Weapon::Skill(skill) => Some(view.skill(skill)?),
-        Weapon::Basic => None,
+    let (skill, scale) = match weapon {
+        Weapon::Skill(skill) => (Some(view.skill(skill)?), None),
+        Weapon::Ranked(skill, scale) => (Some(view.skill(skill)?), Some(scale)),
+        Weapon::Basic => (None, None),
     };
     let mut buffer = [None::<Effect>; MAX_SKILL_EFFECTS];
     let mut count = 0;
@@ -81,7 +85,7 @@ pub fn strike(
         .flat_map(|def| def.effects.iter().flat_map(|slot| slot.decoded.effects()))
     {
         if let Some(cell) = buffer.get_mut(count) {
-            *cell = Some(*effect);
+            *cell = Some(scale.map_or(*effect, |scale| scaled(*effect, scale)));
             count += 1;
         }
     }
@@ -138,6 +142,33 @@ pub fn strike(
         outcome,
         trace: recorded,
     })
+}
+
+/// An effect with its amounts × `scale`, rounded down (a ranked partner skill's, D123): a stat's or damage bucket's
+/// value and the `Amount` arguments; chances, cards and the rest as they are.
+///
+/// Source: reference server, a partner skill's BCards scaled by its rank (the amounts only).
+#[must_use]
+pub fn scaled(mut effect: Effect, scale: content::Decimal) -> Effect {
+    let times = |value: effects::Value| match value {
+        effects::Value::Flat(v) => effects::Value::Flat(times(scale, v)),
+        effects::Value::PerLevel(v) => effects::Value::PerLevel(times(scale, v)),
+        other @ effects::Value::LevelDiv(_) => other,
+    };
+    match &mut effect.what {
+        effects::EffectKind::Stat { value, .. } | effects::EffectKind::Damage { value, .. } => *value = times(*value),
+        _ => {}
+    }
+    for arg in [&mut effect.args.first, &mut effect.args.second] {
+        if let effects::Arg::Amount(value) = *arg {
+            *arg = effects::Arg::Amount(times(value));
+        }
+    }
+    effect
+}
+
+fn times(scale: content::Decimal, value: i32) -> i32 {
+    i32::try_from(scale.times(i64::from(value))).unwrap_or(if value < 0 { i32::MIN } else { i32::MAX })
 }
 
 /// The shared sheet of a monster side (a copy: the sheets live in the world, which the hit context borrows).

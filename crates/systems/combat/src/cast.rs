@@ -649,7 +649,7 @@ pub fn deliver(
     }
     if let Some(log) = struck.trace {
         let skill = match weapon {
-            Weapon::Skill(skill) => Some(skill),
+            Weapon::Skill(skill) | Weapon::Ranked(skill, _) => Some(skill),
             Weapon::Basic => None,
         };
         trace::record(ctx, attacker, target, skill, &outcome, &log);

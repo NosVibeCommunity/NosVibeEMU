@@ -62,7 +62,7 @@ pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
         return;
     }
     match choose(ctx, monster, skill) {
-        (Weapon::Skill(skill), _) => begin(ctx, monster, skill, target),
+        (Weapon::Skill(skill) | Weapon::Ranked(skill, _), _) => begin(ctx, monster, skill, target),
         (weapon @ Weapon::Basic, shown) => {
             if in_basic_reach(ctx, monster, target) {
                 cast::deliver(ctx, Entity::Monster(monster), target, weapon, shown, false);

@@ -121,6 +121,7 @@ pub fn attack(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
         target,
         skill: chosen.skill,
         rank: 0,
+        scale: content::Decimal::from_ten_thousandths(content::Decimal::ONE),
         effect,
     });
     Ok(())

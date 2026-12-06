@@ -51,10 +51,63 @@ pub struct Cast {
     pub scale: Decimal,
 }
 
-/// The hit of a checked companion skill: combat's dispatcher (task 6.6, `docs/spec/companions/combat.md`). Its
-/// cooldown has started; its MP is the hit's to take. Until combat answers it, nothing more happens.
+/// The hit of a checked companion skill (task 6.6, `docs/spec/companions/combat.md` §2): its cooldown has started;
+/// here its MP is taken (nothing more happens when the companion lacks it), a dash moves the companion to its cell
+/// first (`mv 2` to the map), and combat's dispatcher lands it ([`Event::MateAttacks`], the one hit path): on its
+/// monster, or on the companion itself (its user, or around the dash's cell), its amounts scaled by its rank.
+///
+/// Source: reference server, a mate's skill execution (the MP taken when the skill is used, a dash moving its caster
+/// first, the hit on its target or around it).
 pub fn cast(ctx: &mut Ctx<'_>, cast: Cast) {
-    let _ = (ctx, cast);
+    let Some(def) = ctx.view::<Reads>().skill(cast.skill) else {
+        return;
+    };
+    let cost = u32::from(def.mp_cost);
+    let Some((owner, at)) = look::owner_of(ctx.world(), cast.mate) else {
+        return;
+    };
+    let Some(record) = ctx
+        .player_mut(owner)
+        .and_then(|p| p.companions_mut().get_mut(at))
+        .filter(|record| record.is_alive() && record.mp >= cost)
+    else {
+        return;
+    };
+    record.mp -= cost;
+    let target = match cast.aim {
+        Aim::Monster(monster) => Entity::Monster(monster),
+        Aim::User => Entity::Mate(cast.mate),
+        Aim::Cell(cell) => {
+            if ctx.move_mate(cast.mate, cell).is_err() {
+                return;
+            }
+            let id = ctx.mate(cast.mate).map_or(0, |m| m.client_id().get());
+            let speed = ctx
+                .world()
+                .mate_record(cast.mate)
+                .and_then(|(_, record)| ctx.view::<Reads>().monster(record.vnum))
+                .map_or(0, |def| def.speed);
+            if let Some(audience) = ctx.player(owner).and_then(|p| crate::team::owner_audience(p, owner)) {
+                let walk = packets::movement::Moved {
+                    entity: packets::entity::EntityRef::npc(id),
+                    x: cell.x,
+                    y: cell.y,
+                    speed,
+                };
+                ctx.broadcast(audience, &walk);
+            }
+            Entity::Mate(cast.mate)
+        }
+    };
+    look::send_gauges(ctx, owner, cast.mate);
+    ctx.emit(Event::MateAttacks {
+        mate: cast.mate,
+        target,
+        skill: Some(cast.skill),
+        rank: cast.rank.unwrap_or(0),
+        scale: cast.scale,
+        effect: None,
+    });
 }
 
 /// Where a companion skill order aims, if the server's state allows it: the skill's own user; a dash's walkable

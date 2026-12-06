@@ -115,9 +115,12 @@ pub fn basic_cooldown(def: &content::MonsterDef) -> u16 {
 
 /// On [`Event::MateAttacks`]: the companion's attack lands on its target, through the pipeline as every caster's
 /// (D120): `su` to the instance, the damage path (a kill credited to its owner: `hit::take_hp`), then for a skill
-/// the enemies within its area around the target (an area skill) and its per-cast effects. Nothing for a dead or
-/// gone companion, or a target that is no living monster of its instance (checked again: the order was checked when
-/// the client sent it). Its last attack's time is kept (regeneration waits after it).
+/// the enemies within its area around the target (an area skill) and its per-cast effects; a partner card skill's
+/// amounts scaled by its rank (D123). A skill aimed at the companion itself (its user, or a dash that moved it) hits
+/// the enemies of its area around it, else shows on it without damage, and its per-cast effects count it as an ally.
+/// Nothing for a dead or gone companion, or a target that is neither a living monster of its instance nor itself
+/// (checked again: the order was checked when the client sent it). Its last attack's time is kept (regeneration waits
+/// after it).
 ///
 /// Source: reference server, the mate's skill execution (`BattleExecuteSkillEvent` on its target, its area by the
 /// skill's hit kind, the skill's BCards on cast).
@@ -126,8 +129,9 @@ pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
         mate,
         target,
         skill,
+        rank,
+        scale,
         effect,
-        ..
     } = *event
     else {
         return;
@@ -135,11 +139,15 @@ pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
     if !ctx.world().mate_record(mate).is_some_and(|(_, record)| record.is_alive()) {
         return;
     }
-    let Entity::Monster(monster) = target else {
-        return;
-    };
-    if monster.instance() != mate.instance() || !cast::enemy(ctx, target) {
-        return;
+    let me = Entity::Mate(mate);
+    let on_self = target == me;
+    if !on_self {
+        let Entity::Monster(monster) = target else {
+            return;
+        };
+        if monster.instance() != mate.instance() || !cast::enemy(ctx, target) {
+            return;
+        }
     }
     let Some(shown) = shown(ctx, mate, skill, effect) else {
         return;
@@ -148,34 +156,46 @@ pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
     if let Some(m) = ctx.mate_mut(mate) {
         m.fight.attacked_at = Some(now);
     }
-    let me = Entity::Mate(mate);
-    let weapon = skill.map_or(Weapon::Basic, Weapon::Skill);
-    let landing = cast::deliver(ctx, me, target, weapon, shown, false);
+    let weapon = match skill {
+        None => Weapon::Basic,
+        Some(skill) if rank > 0 => Weapon::Ranked(skill, scale),
+        Some(skill) => Weapon::Skill(skill),
+    };
+    let landing = if on_self {
+        None
+    } else {
+        cast::deliver(ctx, me, target, weapon, shown, false)
+    };
     let Some(def) = skill.and_then(|skill| ctx.view::<Reads>().skill(skill)) else {
         return;
     };
     let around = matches!(def.hit, SkillHit::EnemiesInArea)
-        || (def.hit == SkillHit::SpecialArea && landing.is_some_and(|l| l != rules::combat::Landing::Miss));
+        || (def.hit == SkillHit::SpecialArea && (on_self || landing.is_some_and(|l| l != rules::combat::Landing::Miss)));
+    let mut hits = usize::from(landing.is_some());
     if around && def.area > 0 {
-        area(ctx, mate, def, target, shown);
+        hits += area(ctx, mate, def, weapon, target, shown);
     }
-    procs::on_cast(ctx, me, def, false);
+    if on_self && hits == 0 {
+        cast::show(ctx, me, me, shown, cast::NO_DAMAGE);
+    }
+    procs::on_cast(ctx, me, def, on_self);
 }
 
-/// The enemies within a companion's area skill around its target, but the target.
-fn area(ctx: &mut Ctx<'_>, mate: MateKey, def: &SkillDef, target: Entity, shown: Shown) {
+/// The enemies within a companion's area skill around its target (or itself), but the target; how many it hit.
+fn area(ctx: &mut Ctx<'_>, mate: MateKey, def: &SkillDef, weapon: Weapon, target: Entity, shown: Shown) -> usize {
     let Some(centre) = crate::hit::cell_of(ctx.world(), target) else {
-        return;
+        return 0;
     };
-    let weapon = Weapon::Skill(def.id);
+    let mut hits = 0;
     for other in cast::enemies_around(ctx, mate.instance(), centre, def.area, Some(target))
         .into_iter()
         .flatten()
     {
-        if cast::enemy(ctx, other) {
-            let _ = cast::deliver(ctx, Entity::Mate(mate), other, weapon, shown, true);
+        if cast::enemy(ctx, other) && cast::deliver(ctx, Entity::Mate(mate), other, weapon, shown, true).is_some() {
+            hits += 1;
         }
     }
+    hits
 }
 
 /// A companion's death: `die` to its instance, its owner's `MateDeath` effects (and `AllMatesDown`'s when no team
