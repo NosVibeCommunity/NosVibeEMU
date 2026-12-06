@@ -368,10 +368,9 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     )?;
     write!(
         out,
-        " sp_bar={} sp_ready={} potion={} transform={}",
+        " sp_bar={} sp_ready={} transform={}",
         optional(fight.specialist_bar.map(GameTime::as_millis)),
         optional(fight.specialist_ready.map(GameTime::as_millis)),
-        optional(fight.last_potion.map(GameTime::as_millis)),
         p.specialist
             .as_ref()
             .map_or_else(|| "-".to_owned(), transformation_text),
@@ -402,7 +401,12 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
                 .map(|(outcome, count)| format!("{}x{count}", outcome.name()))
         ),
     )?;
-    write!(out, " window={}", p.window.map_or_else(|| "-".to_owned(), window_text))?;
+    write!(
+        out,
+        " window={} potion={}",
+        p.window.map_or_else(|| "-".to_owned(), window_text),
+        optional(p.potion.map(GameTime::as_millis))
+    )?;
     let items = &p.items;
     write!(
         out,
@@ -2704,7 +2708,6 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
             trace: None,
             specialist_bar: f.optional("sp_bar")?.map(GameTime::from_millis),
             specialist_ready: f.optional("sp_ready")?.map(GameTime::from_millis),
-            last_potion: f.optional("potion")?.map(GameTime::from_millis),
         },
         effects: f.mapped("effects", effects_of)?,
         specialist: f.mapped("transform", transformation_of)?,
@@ -2727,6 +2730,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         held: f.mapped("held", held_of)?,
         forced: f.mapped("forced", forced_of)?,
         window: f.mapped("window", window_of)?,
+        potion: f.optional("potion")?.map(GameTime::from_millis),
     })
 }
 

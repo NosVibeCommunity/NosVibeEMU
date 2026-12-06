@@ -5,6 +5,7 @@
 //! (`docs/spec/economy/durability.md`); a window is the client's and closes with the session.
 
 use crate::NpcKey;
+use crate::time::GameTime;
 use content::ContentVersion;
 use ids::Pocket;
 use std::collections::VecDeque;
@@ -154,19 +155,28 @@ pub struct Interaction {
     pub(crate) forced: VecDeque<(ForcedOutcome, u16)>,
     /// The window open, if any.
     pub(crate) window: Option<OpenWindow>,
+    /// When it last used a recovery potion, while the next one waits (`docs/spec/items/use.md`): here rather than on
+    /// the always-allocated fight state, so a player who uses none pays nothing.
+    pub(crate) potion: Option<GameTime>,
 }
 
 impl Interaction {
     /// Whether nothing is in it (the row drops the box then).
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.held.is_none() && self.forced.is_empty() && self.window.is_none()
+        self.held.is_none() && self.forced.is_empty() && self.window.is_none() && self.potion.is_none()
     }
 
     /// The window open, if any.
     #[must_use]
     pub const fn window(&self) -> Option<&OpenWindow> {
         self.window.as_ref()
+    }
+
+    /// When the last recovery potion was used, while the next one may still wait.
+    #[must_use]
+    pub const fn potion(&self) -> Option<GameTime> {
+        self.potion
     }
 
     /// The held answer, if any.

@@ -262,6 +262,8 @@ pub struct PlayerState {
     pub forced: Vec<(ForcedOutcome, u16)>,
     /// The window open for it (format 13, D133).
     pub window: Option<WindowState>,
+    /// When it last used a recovery potion, while that is kept (format 13).
+    pub potion: Option<GameTime>,
 }
 
 /// An open window of a [`PlayerState`] (D133): its NPC by its instance's index in [`Snapshot::instances`] and its
@@ -524,6 +526,7 @@ impl Shard {
                         .and_then(|npc| Some((*instance_index.get(&npc.instance())?, npc.slab_key()))),
                     version: open.version,
                 }),
+                potion: player.interaction().and_then(world::Interaction::potion),
             })
             .collect();
         // Timers that would fire as no-ops (a player gone, an instance woken since) are left out.
@@ -645,6 +648,9 @@ impl Shard {
             player.stats.shown = saved.cell.is_some().then_some(shown);
             for &(outcome, count) in &saved.forced {
                 player.force(outcome, count);
+            }
+            if let Some(at) = saved.potion {
+                player.note_potion(at);
             }
             if let Some(open) = saved.window {
                 let npc = match open.npc {

@@ -110,8 +110,6 @@ pub struct Fight {
     pub specialist_bar: Option<GameTime>,
     /// When its specialist card may be used again after turning back, while that wait runs (`sd 0` when it ends).
     pub specialist_ready: Option<GameTime>,
-    /// When it last used a recovery potion: the next waits (the inventory system's, `docs/spec/items/use.md`).
-    pub last_potion: Option<GameTime>,
 }
 
 impl Fight {

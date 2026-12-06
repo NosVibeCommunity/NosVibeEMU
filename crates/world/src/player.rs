@@ -562,6 +562,28 @@ impl Player {
         was
     }
 
+    /// Whether a recovery potion may be used at `now`: none was used in the last `wait_ms` milliseconds. A stamp
+    /// older than that is forgotten (the box dropped once empty).
+    pub fn potion_ready(&mut self, now: GameTime, wait_ms: u64) -> bool {
+        let Some(interaction) = self.interaction.as_deref_mut() else {
+            return true;
+        };
+        match interaction.potion {
+            Some(last) if now < last.plus_millis(wait_ms) => false,
+            Some(_) => {
+                interaction.potion = None;
+                self.drop_empty_interaction();
+                true
+            }
+            None => true,
+        }
+    }
+
+    /// Notes a recovery potion used at `at`.
+    pub fn note_potion(&mut self, at: GameTime) {
+        self.interaction.get_or_insert_with(Box::default).potion = Some(at);
+    }
+
     /// Puts back an interaction as a recording holds it (the replay's snapshot).
     pub fn restore_interaction(&mut self, interaction: Interaction) {
         self.interaction = (!interaction.is_empty()).then(|| Box::new(interaction));
