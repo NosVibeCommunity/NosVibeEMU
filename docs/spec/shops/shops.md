@@ -81,7 +81,8 @@ higher ones are later.* The dignity icon: 1, 2 at −100 and below, 3 at −200,
 | Rule | Source |
 |---|---|
 | `buy 2 <npc> <skill> <amount>` at a skill shop's open window, the skill on the listed tab. The checks in the reference's order, each refusal before anything changes: transformed ("If you want to learn a skill, you need to remove your Specialist card.", middle); a skill cooling down ("You need to wait for skill cooldowns to finish before learning new ones.", middle); known already, the class's basic skills included ("You have already learnt this skill.", yellow chat); the gold (middle); the **class points** (not for a passive skill; "Not enough CP.", middle) | reference (the skill shop's purchase) |
-| Class points: `40` for a class other than the adventurer, plus 2 per job level, less the `cp_cost` of every learned skill that is not passive (`price::class_points`) | reference (the player's class points) |
+| Class points: `40` for a class other than the adventurer, plus 2 per job level, less the `cp_cost` of every learned skill that is not passive (`game_api::skills::class_points`, the number `lev` shows; a purchase or sale sends `lev` again) | reference (the player's class points); council P7A N7 |
+| "Known" is one check everywhere (`game_api::skills::knows`): learned, or one of the class's two base skills (always known, never stored), so a base skill's upgrade can be bought (the full content: 25 such upgrades, e.g. 301 and 302 at NPC 1893) and a base skill is never bought again | reference (the base skills are among the character's skills); council P7A N6 |
 | A passive skill: the level its class needs (its adventurer level when no other class has one; a martial artist reads the swordsman's) — 0: "You can't learn this skill."; above the level: "Your level is too low!"; a higher passive of its cast ID known: "You can't learn this skill."; the lower ones of its cast ID are forgotten | reference |
 | Another skill: of the player's class ("You can't learn this skill."), the job level at least its `level` ("Your job level is too low!"); an upgrade (`upgrade_of`) needs its base ("You need to learn the basic skill first.", yellow chat); an upgrade of the same base and `upgrade_type` known: the question `qna #buy^2^<npc>^<skill>^1`; its Yes (amount 1) replaces it | reference (its check, the confirmation when the amount is not 1) |
 | Then the gold (`npc shop <placement> skill`, `{"skill"}`), the skills forgotten and learned (`Event::SkillsTaught`: combat sends `ski` and raises `SkillsChanged`), "You learned a new skill!" (middle), the sound 1326, `gold` | reference |
@@ -114,7 +115,8 @@ shops.rs` (every packet's layout), `crates/rules/tests/items.rs` (the reputation
 3. **The reputation rarity table** is a constant of `rules::items` (`REPUTATION_RARITY`), not content: no content
    kind holds it yet (7.1 is closed); it moves to `[economy]` if it ever needs tuning.
 4. **The reputation icon** in `fd` is 0 until the reputation ranks are content (as `c_info`'s,
-   [`../world/entry.md`](../world/entry.md)); `lev` still shows reputation 0 and class points 0.
+   [`../world/entry.md`](../world/entry.md)); `lev` still shows reputation 0 (its class points are settled: council
+   P7A N7).
 5. **Act 4's tax** (150 % to 200 % by dignity icon) waits for Act 4.
 6. **Family and miniland shops** (menu kinds 5 and 4 of the reference) list nothing and sell or buy nothing (only
    menus 0 and 1 are shops here: `listing::MENUS`): no source system exists.

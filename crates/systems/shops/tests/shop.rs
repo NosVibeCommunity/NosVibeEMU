@@ -301,6 +301,22 @@ fn a_skill_shop_lists_and_teaches_in_the_references_order_of_checks() {
     );
 }
 
+/// The class's basic attack (200) is always known and never stored: its upgrade (1804) can be bought (council P7A N6),
+/// and `lev` follows with the class points left (N7: 8 at job level 4, less its 2).
+#[test]
+fn an_upgrade_of_the_basic_attack_is_bought_and_lev_shows_the_class_points() {
+    let (mut sim, session) = Hero::at_teacher(1000, 4).enter();
+    exchange(&mut sim, session, "shopping 0 0 2 4");
+    let lines = exchange(&mut sim, session, "buy 2 4 1804 0");
+    assert_eq!(of(&lines, "msg"), ["msg 0 You learned a new skill!"], "{lines:?}");
+    assert!(knows(&sim, 1804));
+    assert_eq!(of(&lines, "lev"), ["lev 1 0 4 0 100 250 0 6 0 0 10000 0"], "{lines:?}");
+    // Sold back: the class points come back.
+    let lines = exchange(&mut sim, session, "sell 2 4 1804");
+    assert!(!knows(&sim, 1804));
+    assert_eq!(of(&lines, "lev"), ["lev 1 0 4 0 100 250 0 8 0 0 10000 0"], "{lines:?}");
+}
+
 #[test]
 fn selling_a_skill_forgets_it_and_its_upgrades_but_not_a_basic_one() {
     let mut hero = Hero::at_teacher(0, 4);

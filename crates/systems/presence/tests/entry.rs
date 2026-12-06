@@ -28,8 +28,8 @@ const HERO1_IN_TOWN: [&str; 28] = [
     "c_info Hero1 - -1 -1 - 1 0 0 0 0 1 0 0 0 0 0 0 0 0",
     "c_mode 1 1 0 0 0 0 100 0",
     "equip 0 0",
-    // The rewards system's `lev` on the synthetic tables (invented).
-    "lev 1 0 1 0 100 60 0 0 0 0 10000 0",
+    // The rewards system's `lev` on the synthetic tables (invented); a swordsman at job level 1: 42 class points.
+    "lev 1 0 1 0 100 60 0 42 0 0 10000 0",
     "stat 221 221 60 60 0 0",
     "at 1 1 11 6 2 0 1 -1",
     "cond 1 1 0 0 14",
@@ -106,7 +106,7 @@ fn an_adventurer_needs_the_adventurer_job_experience_up_to_its_highest_job_level
         let lines = &lines[WORLD_ENTRY..];
         assert_eq!(
             lines[3],
-            format!("lev 1 0 {job_level} 0 100 {job_xp_max} 0 0 0 0 10000 0")
+            format!("lev 1 0 {job_level} 0 100 {job_xp_max} 0 {} 0 0 10000 0", 2 * job_level)
         );
         assert_eq!(lines[9], "sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0");
     }
