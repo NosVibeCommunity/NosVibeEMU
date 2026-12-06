@@ -39,10 +39,11 @@ pub fn end_quietly(ctx: &mut Ctx<'_>, holder: Entity, card: CardId) -> Option<Bu
     Some(buff)
 }
 
-/// On `Died`: every buff of the dead ends, but the cards kept on death (`kept_on_death`, every `saved` one).
+/// On `Died`: every buff of the dead ends, but the cards kept on death (`kept_on_death`, every `saved` one) and those
+/// lasting while it stays transformed (a death does not turn back: D107).
 ///
 /// Source: reference server, a death removes the holder's buffs except those flagged "not removed on death" (and the
-/// "big" ones: the one-hour item buffs).
+/// "big" ones: the one-hour item buffs); the wings' buffs are permanent while the specialist is worn.
 pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::Died { entity, .. } = *event else {
         return;
@@ -51,7 +52,12 @@ pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
     loop {
         let next = ctx
             .effects(entity)
-            .and_then(|effects| effects.buffs().iter().find(|buff| !buff.kept_on_death))
+            .and_then(|effects| {
+                effects
+                    .buffs()
+                    .iter()
+                    .find(|buff| !buff.kept_on_death && !buff.while_transformed)
+            })
             .map(|buff| buff.card);
         let Some(card) = next else {
             break;
@@ -65,8 +71,9 @@ pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
 }
 
 /// On `Transformed` and `TurnedBack`: every buff of the player ends but the cards kept on a specialist change
-/// (`kept_on_specialist_change`, D114: the content's mark, every `kept_on_death` and `saved` card included). The
-/// wings' buffs of a transformation land after it (the specialists system's `CardApplied`).
+/// (`kept_on_specialist_change`, D114: the content's mark, every `kept_on_death` and `saved` card included); a buff
+/// lasting while transformed ends whatever its card's marks. The wings' buffs of a transformation land after it (the
+/// specialists system's `CardApplied`).
 ///
 /// Source: reference server, a specialist change removes the holder's buffs but those flagged "not disappearing on a
 /// specialist change".
@@ -79,7 +86,12 @@ pub fn on_specialist_change(ctx: &mut Ctx<'_>, event: &Event) {
     loop {
         let next = ctx
             .effects(entity)
-            .and_then(|effects| effects.buffs().iter().find(|buff| !buff.kept_on_specialist_change))
+            .and_then(|effects| {
+                effects
+                    .buffs()
+                    .iter()
+                    .find(|buff| !buff.kept_on_specialist_change || buff.while_transformed)
+            })
             .map(|buff| buff.card);
         let Some(card) = next else {
             break;

@@ -46,10 +46,14 @@ pub fn on_card_applied(ctx: &mut Ctx<'_>, event: &Event) {
         card,
         caster,
         level,
-        ..
+        while_transformed,
     } = *event
     {
-        land(ctx, target, card, caster, level);
+        if while_transformed {
+            land_while_transformed(ctx, target, card, caster, level);
+        } else {
+            land(ctx, target, card, caster, level);
+        }
     }
 }
 
@@ -67,6 +71,27 @@ pub fn land(ctx: &mut Ctx<'_>, target: Entity, card: CardId, caster: Option<Enti
     land_until(ctx, target, card, caster, level, None)
 }
 
+/// [`land`] for as long as `target` stays transformed (a card's wings, D114): no end, kept on death, ended on turning
+/// back; nothing for a holder that is not a transformed player.
+///
+/// Source: reference server, the wings' buffs (permanent, removed when the specialist is taken off).
+pub fn land_while_transformed(
+    ctx: &mut Ctx<'_>,
+    target: Entity,
+    card: CardId,
+    caster: Option<Entity>,
+    level: u8,
+) -> Landing {
+    let transformed = match target {
+        Entity::Player(key) => ctx.player(key).is_some_and(|p| p.specialist.is_some()),
+        Entity::Monster(_) | Entity::Npc(_) | Entity::Ground(_) => false,
+    };
+    if !transformed {
+        return Landing::Refused;
+    }
+    land_as(ctx, target, card, caster, level, Lifetime::WhileTransformed)
+}
+
 /// [`land`], ending at `ends` rather than after the card's duration (a saved buff started again at an entry).
 pub fn land_until(
     ctx: &mut Ctx<'_>,
@@ -76,6 +101,33 @@ pub fn land_until(
     level: u8,
     ends: Option<game_api::GameTime>,
 ) -> Landing {
+    let lifetime = ends.map_or(Lifetime::Card, Lifetime::Until);
+    land_as(ctx, target, card, caster, level, lifetime)
+}
+
+/// How long a buff that lands runs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Lifetime {
+    /// Its card's duration.
+    Card,
+    /// Until a time (a saved buff started again at an entry).
+    Until(game_api::GameTime),
+    /// While its holder stays transformed.
+    WhileTransformed,
+}
+
+fn land_as(
+    ctx: &mut Ctx<'_>,
+    target: Entity,
+    card: CardId,
+    caster: Option<Entity>,
+    level: u8,
+    lifetime: Lifetime,
+) -> Landing {
+    let ends = match lifetime {
+        Lifetime::Until(ends) => Some(ends),
+        Lifetime::Card | Lifetime::WhileTransformed => None,
+    };
     let now = ctx.now();
     let view = ctx.view::<Reads>();
     let version = view.version();
@@ -116,6 +168,10 @@ pub fn land_until(
     let mut buff = Buff::new(def, level, caster, now, version);
     if ends.is_some() {
         buff.ends = ends;
+    }
+    if lifetime == Lifetime::WhileTransformed {
+        buff.ends = None;
+        buff.while_transformed = true;
     }
     if let Landing::Replaced(other) = landing {
         end::end_quietly(ctx, target, other);

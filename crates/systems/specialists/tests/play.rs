@@ -335,6 +335,43 @@ fn a_specialist_change_ends_the_buffs_not_kept_and_the_wings_give_theirs() {
     assert_eq!(cards(&sim, 1), [6]);
 }
 
+/// D114, `transformation.md` question 6 (settled): the wings' buffs last while transformed, not for their card's
+/// duration (card 21: 5 s), and a death does not end them (it does not turn back); turning back does. A recording
+/// carries the mark and replays.
+///
+/// Source: reference server, the wings' buffs (permanent, removed when the specialist is taken off).
+#[test]
+fn the_wings_buffs_last_while_transformed() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
+    command(&mut sim, "sp.set", "what=wings value=1 player=Hero1");
+    let lines = transform(&mut sim, one);
+    assert!(lines.contains(&"bf 1 1 0.21.0 30".to_owned()), "no end shown: {lines:?}");
+    sim.shard_mut(0).unwrap().start_recording().unwrap();
+    sim.advance(6_000).unwrap();
+    assert_eq!(cards(&sim, 1), [21], "past the card's 5 s");
+    let recording = sim.shard_mut(0).unwrap().stop_recording().unwrap();
+    let text = recording.to_text();
+    assert!(text.contains("/t"), "the mark recorded: {text}");
+    let read = testkit::replay::Recording::from_text(&text).unwrap_or_else(|e| panic!("{e}"));
+    testkit::replay::replay(&read, crate::support::content()).unwrap_or_else(|e| panic!("{e}"));
+
+    command(&mut sim, "player.kill", "player=Hero1");
+    assert_eq!(cards(&sim, 1), [21], "a death keeps them");
+    // The forced revival comes on its own.
+    for _ in 0..600 {
+        if !player(&sim, 1).fight.is_dead() {
+            break;
+        }
+        sim.advance(1_000).unwrap();
+    }
+    assert!(!player(&sim, 1).fight.is_dead(), "revived");
+    assert!(player(&sim, 1).specialist.is_some(), "still transformed");
+    sim.received(one).unwrap();
+    send(&mut sim, one, &["sl 0"]);
+    assert!(cards(&sim, 1).is_empty(), "turning back ends them");
+}
+
 /// D126: a reload that changes the worn card's look redraws the transformed player; one that makes it no longer a
 /// player's card turns the player back (and the cooldown runs).
 #[test]

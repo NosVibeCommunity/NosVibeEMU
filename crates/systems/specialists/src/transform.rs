@@ -412,10 +412,12 @@ pub fn turn_back(ctx: &mut Ctx<'_>, player: PlayerKey, why: Why) {
 }
 
 /// On [`Event::Transformed`]: the end of the dancing and the transform effect to the map, then the buffs of the
-/// card's wings design (D114: `specialists.toml` `[wings]`), cast by the player at its level; they land after the
-/// buffs a specialist change ends ([`Event::CardApplied`] follows every subscriber of this event).
+/// card's wings design (D114: `specialists.toml` `[wings]`), cast by the player at its level, lasting while it stays
+/// transformed (no end, kept on death, ended on turning back); they land after the buffs a specialist change ends
+/// ([`Event::CardApplied`] follows every subscriber of this event).
 ///
-/// Source: reference server, the transform handler (the end of the dancing, the effect, then the wings' buffs last).
+/// Source: reference server, the transform handler (the end of the dancing, the effect, then the wings' buffs last,
+/// permanent: removed on turning back).
 pub fn on_transformed(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::Transformed { player } = *event else {
         return;
@@ -448,7 +450,7 @@ pub fn on_transformed(ctx: &mut Ctx<'_>, event: &Event) {
             card,
             caster: Some(Entity::Player(player)),
             level,
-            while_transformed: false,
+            while_transformed: true,
         });
     }
 }
