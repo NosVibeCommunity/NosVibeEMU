@@ -279,6 +279,20 @@ fn pools(ctx: &mut Ctx<'_>, entity: Entity) -> Pools {
                 mp_max,
             })
         }
-        Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => Pools::default(),
+        // A mate's points are its record's (on its owner), its maxima its sheet's.
+        Entity::Mate(key) => {
+            let Some((hp_max, mp_max)) = crate::mate::maxima(ctx, key) else {
+                return Pools::default();
+            };
+            ctx.world()
+                .mate_record(key)
+                .map_or_else(Pools::default, |(_, record)| Pools {
+                    hp: record.hp,
+                    hp_max,
+                    mp: record.mp,
+                    mp_max,
+                })
+        }
+        Entity::Npc(_) | Entity::Ground(_) => Pools::default(),
     }
 }

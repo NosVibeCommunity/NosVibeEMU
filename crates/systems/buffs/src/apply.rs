@@ -234,7 +234,8 @@ fn on_a_map(ctx: &Ctx<'_>, target: Entity) -> bool {
 }
 
 /// Whether a card of `element` may land on `target`: a card without one on anyone, else only on a holder of that
-/// element (a player's fairy's, a monster's own).
+/// element (a player's fairy's, a monster's own, a mate's sheet's: its monster's, or its partner card's while
+/// transformed).
 ///
 /// Source: reference server, the buff add handler (a card whose element is not neutral is skipped unless the entity's
 /// element is the card's).
@@ -253,8 +254,12 @@ fn same_element(ctx: &mut Ctx<'_>, target: Entity, element: Option<Element>) -> 
             };
             ctx.monster_sheet::<Reads>(vnum).map(|sheet| sheet.element)
         }
-        // A mate's element comes with its sheet (task 6.5).
-        Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => None,
+        Entity::Mate(key) => ctx
+            .world()
+            .mate_sheet(key)
+            .and_then(rules::stats::StatSheet::fairy)
+            .map(|fairy| fairy.element),
+        Entity::Npc(_) | Entity::Ground(_) => None,
     };
     own == Some(element)
 }
@@ -277,8 +282,12 @@ fn resisted(ctx: &mut Ctx<'_>, target: Entity, def: &CardDef) -> bool {
             None => return false,
         },
         Entity::Monster(_) => (ctx.effects(target).and_then(|effects| effects.overlay.as_deref()), 1),
-        // A mate's resistances come with its sheet (task 6.5).
-        Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => return false,
+        // A mate's resistances are its sheet's (its monster's, its partner's gear and card, its buffs), at its level.
+        Entity::Mate(key) => match ctx.world().mate_record(key) {
+            Some((mate, record)) => (mate.sheet.as_deref(), record.level),
+            None => return false,
+        },
+        Entity::Npc(_) | Entity::Ground(_) => return false,
     };
     let Some(sheet) = sheet else {
         return false;

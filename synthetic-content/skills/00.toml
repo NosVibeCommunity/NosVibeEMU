@@ -280,7 +280,7 @@ upgrade_type = 5
 
 # Council P6B: partner card skills of other kinds, learned in tests by number (310–312 stay the slots' skills): a
 # dash at one monster (313), a debuff of a ranked card (314: card 2000, + rank − 1) and a buff for a chosen ally (315:
-# card 4).
+# card 4, and 10 % of its caster's most HP back).
 
 [[skill]]
 id = 313
@@ -319,7 +319,7 @@ cooldown = 40
 upgrade_type = 5
 hit_animation = 23
 hit_effect = 4020
-effects = [{ bcard = "25.1", first = 100, second = 4, cast = 1 }]
+effects = [{ bcard = "25.1", first = 100, second = 4, cast = 1 }, { bcard = "37.1", first = 10 }]
 
 [[skill]]
 id = 320

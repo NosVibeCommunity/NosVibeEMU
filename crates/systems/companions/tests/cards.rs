@@ -504,3 +504,40 @@ fn u_ps_refuses_before_paying() {
     command(&mut sim, "player.invisible", "state=off player=Hero1");
     assert_eq!(with(&send(&mut sim, session, &[order.as_str()]), "su ").len(), 1);
 }
+
+/// A card meets a partner's own element and debuff resistance, from its sheet: a water card (27) is refused on the
+/// partner of a monster without one and lands once its water card transformed it; under a ward (26, every bad card
+/// resisted) a bad card is resisted.
+///
+/// Source: reference server, the buff add handler (an elemental card only on a holder of its element, the "never bad
+/// effect" chances), applied to every battle entity, mates included.
+#[test]
+fn a_cards_element_and_resistance_meet_the_partners_sheet() {
+    let (mut sim, session, _) = carded(None, Role::GameMaster);
+    let apply = |sim: &mut Simulator, card: u16| {
+        command(sim, "buff.apply", &format!("card={card} mate=partner player=Hero1"))
+    };
+    assert!(apply(&mut sim, 27).contains("refused"));
+    transform(&mut sim, session);
+    assert!(apply(&mut sim, 27).contains("landed"));
+    assert!(apply(&mut sim, 26).contains("landed"));
+    assert!(apply(&mut sim, 1).contains("resisted"));
+}
+
+/// A skill's effect that gives back a share of its caster's most HP reads a partner's HP and maxima: skill 315 gives
+/// its partner 10 % of its most HP back (after a poison took 30).
+///
+/// Source: reference server, a skill's BCards on its caster (HP in percent of the caster's maximum).
+#[test]
+fn a_skills_share_of_most_hp_reads_the_partners_pools() {
+    let (mut sim, session, id) = carded(Some(learned([None, None, Some((315, 4))])), Role::GameMaster);
+    transform(&mut sim, session);
+    command(&mut sim, "buff.apply", "card=24 mate=partner player=Hero1");
+    let hp = record(&sim, 0, 1, CompanionRef::partner(0)).unwrap().hp;
+    let key = record(&sim, 0, 1, CompanionRef::partner(0)).unwrap().mate().unwrap();
+    let hp_max = u32::try_from(world(&sim, 0).mate_sheet(key).unwrap().vitals().hp_max).unwrap();
+    assert!(hp < hp_max, "{hp} of {hp_max}");
+    send(&mut sim, session, &[&format!("u_ps {id} 1 1 2 0 0")]);
+    let after = record(&sim, 0, 1, CompanionRef::partner(0)).unwrap().hp;
+    assert_eq!(after, (hp + (hp_max / 10).max(1)).min(hp_max));
+}
