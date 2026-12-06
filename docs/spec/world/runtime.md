@@ -70,7 +70,8 @@ measures `incremental_system`: a one-line change in the first system crate, or i
   the flush order follows who got output first, so it must not depend on the clients' languages.*
 - Each session buffer holds at most `OUTPUT_LIMIT` (256 KiB). A packet that does not fit is dropped and the flush
   reports `overflowed`; the shard then disconnects the session with `OutputOverflow`. After a quiet step a buffer
-  shrinks back to `OUTPUT_KEEP` (4 KiB). *Here: a client that does not read must not grow the shard's memory.*
+  shrinks back to `OUTPUT_KEEP` (4 KiB), at most `OUTPUT_SHRINKS_PER_FLUSH` (8) buffers per flush, the rest in the
+  next flushes. *Here: a client that does not read must not grow the shard's memory.*
 - `flush` hands each session's bytes to the host in the order the sessions first got output this step.
 
 ## 4. What systems see (`game-api`)
