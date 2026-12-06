@@ -7,13 +7,13 @@
 
 use crate::Reads;
 use content::{FIRST_ARMOR_SHELL_OPTION, ItemAttributes, ItemStats, ShellGrade, SkillKind, View};
-use game_api::items::{ItemInstance, ItemPlace, Lines, RarityBonus, SpecialistProgress};
+use game_api::items::{ItemInstance, ItemPlace, Lines, PartnerProgress, RarityBonus, SpecialistProgress};
 use game_api::{Ctx, PacketError, PlayerKey};
 use ids::{CharacterId, Class, EquipSlot, ItemKind, ItemVnum, Pocket, Rarity, SkillVnum};
 use packets::items::{
     AmuletInfo, ArmorInfo, CellonEntry, CellonList, CostumeHatInfo, CostumeSuitInfo, FairyInfo, FashionInfo,
-    ItemInfoRequest, JewelryInfo, Numbers, RuneEntry, RuneList, ShellEntry, ShellList, SkillList, SpecialistCardInfo,
-    WeaponInfo,
+    ItemInfoRequest, JewelryInfo, Numbers, PartnerCardInfo, RuneEntry, RuneList, ShellEntry, ShellList, SkillList,
+    SpecialistCardInfo, WeaponInfo,
 };
 use std::borrow::Cow;
 
@@ -126,6 +126,7 @@ struct Values {
     rune_level: u8,
     fairy_rate: u16,
     specialist: SpecialistProgress,
+    partner: PartnerProgress,
 }
 
 impl Values {
@@ -140,6 +141,7 @@ impl Values {
             rune_level: crate::listing::rune_level(item),
             fairy_rate: item.lines.as_deref().and_then(|lines| lines.fairy_rate).unwrap_or(0),
             specialist: item.specialist(),
+            partner: item.partner(),
         }
     }
 }
@@ -240,6 +242,9 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
             let written = cellons.get(..cellon_count).unwrap_or_default();
             send_jewel(ctx, player, slot, (stats, attributes), &item, written);
         }
+        ItemKind::Specialist if stats.specialist.is_some_and(|card| card.partner) => {
+            send_partner_card(ctx, player, stats, &item);
+        }
         ItemKind::Specialist => {
             let card = stats.specialist.unwrap_or_default();
             let progress = item.specialist;
@@ -293,6 +298,40 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
         _ => return false,
     }
     true
+}
+
+/// `pslinfo` of a partner card: its definition's element, rate, level, speed and resistances, and its progress's
+/// skills by slot with their ranks (`0.0` for an empty slot).
+///
+/// Source: reference server, the partner specialist information generator (what `eqinfo` of a partner card answers,
+/// worn by a partner or in a pocket).
+fn send_partner_card(ctx: &mut Ctx<'_>, player: PlayerKey, stats: &ItemStats, item: &Values) {
+    let card = stats.specialist.unwrap_or_default();
+    let skills = item.partner.skills.map(|skill| {
+        skill.map_or_else(packets::companions::PartnerSkillMark::default, |skill| {
+            packets::companions::PartnerSkillMark {
+                skill: u32::from(skill.skill.get()),
+                rank: skill.rank,
+            }
+        })
+    });
+    ctx.send(
+        player,
+        &PartnerCardInfo {
+            item: item.vnum,
+            element: card.element as u8,
+            element_rate: i32::from(card.element_rate),
+            level: stats.level,
+            speed: card.speed,
+            fire: i32::from(stats.resistances.fire),
+            water: i32::from(stats.resistances.water),
+            light: i32::from(stats.resistances.light),
+            shadow: i32::from(stats.resistances.dark),
+            skills: packets::companions::PartnerSkillMarks(Some(skills)),
+            stone_upgrade: 0,
+            stones: Numbers::default(),
+        },
+    );
 }
 
 /// The world's point kind of the content's (the same four, in the same order).

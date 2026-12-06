@@ -610,3 +610,19 @@ fn a_partner_cards_owner_buff_lasts_while_it_stays_transformed() {
     send(&mut sim, session, &["psl 0"]);
     assert!(owner_cards(&sim).is_empty(), "turned back");
 }
+
+/// `eqinfo 7` of the card a partner wears answers its partner card window (`pslinfo`): the card's element, rate, level,
+/// speed and resistances, its learned skills by slot with their ranks; not a player card's `slinfo`.
+///
+/// Source: reference server, `eqinfo` of a partner card (the partner specialist information packet).
+#[test]
+fn eqinfo_of_a_worn_partner_card_answers_pslinfo() {
+    let (mut sim, session, _) = carded(Some(learned([None, Some((311, 7)), None])), Role::GameMaster);
+    let lines = send(&mut sim, session, &["eqinfo 7 1 12"]);
+    assert!(with(&lines, "slinfo").is_empty(), "{lines:?}");
+    assert_eq!(
+        with(&lines, "pslinfo"),
+        ["pslinfo 1055 2 20 1 2 0 7 0 0 0.0 311.7 0.0 0 0 0 0 0 0 0 0 0"],
+        "{lines:?}"
+    );
+}
