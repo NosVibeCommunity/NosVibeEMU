@@ -96,6 +96,7 @@ case.*
 | Then the item is made (a new item number, rarity 0, the definition's upgrade), added to its pocket as `item.create` adds (onto a stack, or the first free slot), `get` to the instance, `icon 1 <character> 1 <vnum>` to the player, the slot's `ivn`, "Acquired: {name} x{amount}" (chat, green; the item's English name) | reference server: the pickup handler (`get`, `icon`), adding to the inventory with its message |
 | An item event: `created` with the amount, or `changed` for a stack (`{"added":n,"amount":m}`), source `drop <monster vnum>` (`ground` for an item no monster dropped) | plan ("Drops and experience"); [`instances.md`](instances.md) item events |
 | A wearable is one item whatever amount its drop names | ours (question 5) |
+| An amount above the item's stack limit is made in parts of at most a stack, each added as above (each its own item event and `ivn`), while its pocket has room; what does not fit stays on the ground with the amount left (no `get` then), and the chat line names the amount taken | ours: the reference server checks room for the whole amount once and adds it as one item (its drops never pass a stack); a stack's limit is the definition's |
 | The owner-only time is `[ground] owner_ms` from when it was dropped: a deadline read at the pickup, not a timer | plan D100 |
 
 Gold is ordinary progress: it changes `Earned::gold` on the player's progress, saved with the character's `gold`

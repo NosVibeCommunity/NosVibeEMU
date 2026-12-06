@@ -4,6 +4,8 @@
 mod commands;
 #[path = "handlers.rs"]
 mod handlers;
+#[path = "pickup.rs"]
+mod pickup;
 #[path = "rarity.rs"]
 mod rarity;
 #[path = "rules.rs"]

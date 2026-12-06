@@ -1,12 +1,13 @@
 //! Picking up an item from the ground (`get`, `docs/spec/items/inventory.md` §6): within reach, its owner only for a
-//! while, into the first free slot of its pocket (or onto a stack); gold to the character.
+//! while, into the first free slot of its pocket (or onto a stack), in parts of a stack while there is room (the rest
+//! stays on the ground); gold to the character.
 //!
 //! The items on the ground are laid by the rewards system (`docs/spec/rewards/drops.md`); a pickup is ordinary
 //! progress: the item is made here, from nothing, with an item event `created` whose source names the monster.
 
 use crate::{Reads, listing};
-use content::{CellPos, Lang};
-use game_api::items::{Added, ItemEvent, ItemEventKind, ItemInstance};
+use content::{CellPos, Lang, POCKET_SLOTS};
+use game_api::items::{Added, ItemEvent, ItemEventKind, ItemInstance, ItemPlace};
 use game_api::{Audience, Ctx, EntityKind, GroundItem, PacketError, Player, PlayerKey};
 use ids::{CharacterId, ItemKind, ItemVnum, Pocket, TextKey, TextTable};
 use packets::chat::{ChatColor, ChatText, Speech};
@@ -79,8 +80,9 @@ pub fn pick_up(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
     };
     let (pocket, name) = (attributes.pocket, attributes.name);
     // A wearable is one item, whatever amount its drop names (`docs/spec/items/inventory.md` §9 question 5).
-    let amount = u16::try_from(item.amount).unwrap_or(u16::MAX).min(stack);
-    if !room(ctx, player, item.vnum, stats.kind, pocket, amount, stack) {
+    let total = if stats.kind.is_wearable() { 1 } else { item.amount };
+    let first = u16::try_from(total).unwrap_or(u16::MAX).min(stack);
+    if !room(ctx, player, item.vnum, stats.kind, pocket, first, stack) {
         crate::messages::say(ctx, player, crate::messages::NO_ROOM);
         crate::messages::middle(ctx, player, crate::messages::NO_ROOM);
         return Ok(());
@@ -89,19 +91,75 @@ pub fn pick_up(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
         crate::messages::say(ctx, player, NOT_YOURS);
         return Ok(());
     }
-    let Ok(id) = ctx.new_item_id(item.vnum) else {
-        crate::messages::say(ctx, player, crate::messages::NO_ROOM);
-        return Ok(());
-    };
-    let mut made = ItemInstance::new(id, item.vnum, amount);
-    made.upgrade = stats.upgrade;
-    let now = ctx.now();
     let source = source(item.dropped_by.map(ids::MonsterVnum::get));
-    let p = ctx.player_mut(player).ok_or(PacketError::NotNow)?;
-    let Ok(added) = p.items_mut().add(made, pocket, stack) else {
+    // In parts of at most a stack, each as the inventory takes it (each but the last fills a slot of its own), while
+    // there is room.
+    let mut places = [None::<ItemPlace>; POCKET_SLOTS as usize + 1];
+    let mut granted = 0u32;
+    for slot in &mut places {
+        let part = u16::try_from(total - granted).unwrap_or(u16::MAX).min(stack);
+        if part == 0 || !room(ctx, player, item.vnum, stats.kind, pocket, part, stack) {
+            break;
+        }
+        let Some(place) = grant(ctx, player, item.vnum, stats.upgrade, pocket, part, stack, &source) else {
+            break;
+        };
+        *slot = Some(place);
+        granted += u32::from(part);
+    }
+    if granted == 0 {
         crate::messages::say(ctx, player, crate::messages::NO_ROOM);
         return Ok(());
-    };
+    }
+    if granted < item.amount && !stats.kind.is_wearable() {
+        // What did not fit stays on the ground.
+        if let Some(left) = ctx.ground_item_mut(key) {
+            left.amount = item.amount - granted;
+        }
+    } else {
+        taken(ctx, key, character, item.client_id().get());
+    }
+    let amount = granted;
+    ctx.send(
+        player,
+        &Icon {
+            entity: EntityRef::player(character),
+            kind: Icon::ITEM,
+            vnum: item.vnum.get(),
+        },
+    );
+    for place in places.into_iter().flatten() {
+        listing::send_slot(ctx, player, place);
+    }
+    let name = ctx
+        .view::<Reads>()
+        .text(Lang::Uk, TextKey::new(TextTable::Item, name))
+        .unwrap_or("");
+    let mut line = String::new();
+    let _ = write!(line, "Acquired: {name} x{amount}");
+    acquired(ctx, player, character, &line);
+    Ok(())
+}
+
+/// Makes `amount` of `vnum` in the player's `pocket` (onto a stack or into a free slot) and logs it; its place, or
+/// `None` when it does not fit or no item number is left.
+#[allow(clippy::too_many_arguments)]
+fn grant(
+    ctx: &mut Ctx<'_>,
+    player: PlayerKey,
+    vnum: ItemVnum,
+    upgrade: u8,
+    pocket: Pocket,
+    amount: u16,
+    stack: u16,
+    source: &str,
+) -> Option<ItemPlace> {
+    let id = ctx.new_item_id(vnum).ok()?;
+    let mut made = ItemInstance::new(id, vnum, amount);
+    made.upgrade = upgrade;
+    let now = ctx.now();
+    let p = ctx.player_mut(player)?;
+    let added = p.items_mut().add(made, pocket, stack).ok()?;
     let (place, instance, stacked) = match added {
         Added::Stacked { place, item } => (place, item, true),
         Added::New { place } => (place, id, false),
@@ -117,36 +175,19 @@ pub fn pick_up(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
         (
             ItemEventKind::Created,
             held,
-            format!("{{\"rarity\":0,\"upgrade\":{}}}", stats.upgrade),
+            format!("{{\"rarity\":0,\"upgrade\":{upgrade}}}"),
         )
     };
     p.items_mut().log(ItemEvent {
         at: now,
         kind,
         item: Some(instance),
-        vnum: item.vnum,
+        vnum,
         amount: logged,
-        source,
+        source: source.into(),
         detail: Some(detail.into()),
     });
-    taken(ctx, key, character, item.client_id().get());
-    ctx.send(
-        player,
-        &Icon {
-            entity: EntityRef::player(character),
-            kind: Icon::ITEM,
-            vnum: item.vnum.get(),
-        },
-    );
-    listing::send_slot(ctx, player, place);
-    let name = ctx
-        .view::<Reads>()
-        .text(Lang::Uk, TextKey::new(TextTable::Item, name))
-        .unwrap_or("");
-    let mut line = String::new();
-    let _ = write!(line, "Acquired: {name} x{amount}");
-    acquired(ctx, player, character, &line);
-    Ok(())
+    Some(place)
 }
 
 /// Gold from the ground: refused to another before its time is over, or when it would pass [`MAX_GOLD`]; else taken
