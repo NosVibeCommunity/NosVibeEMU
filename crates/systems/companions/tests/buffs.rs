@@ -3,7 +3,7 @@
 //! 3 (a bleeding: 3 HP every 2 s for 10 s), 5 (cannot move, 3 s).
 
 use crate::support::{PET, TOWN, command, companion, enter, hero_with, mate_of, record, send, with, world};
-use game_api::{CompanionRef, Companion};
+use game_api::{Companion, CompanionRef};
 use testkit::sim::{SessionId, Simulator};
 
 /// Hero1 with a pet in the team.
@@ -17,7 +17,9 @@ fn with_pet() -> (Simulator, SessionId, u32) {
 
 /// The cards running on Hero1's pet.
 fn pet_cards(sim: &Simulator) -> Vec<u16> {
-    let key = record(sim, 0, 1, CompanionRef::pet(0)).and_then(Companion::mate).unwrap();
+    let key = record(sim, 0, 1, CompanionRef::pet(0))
+        .and_then(Companion::mate)
+        .unwrap();
     world(sim, 0)
         .effects(game_api::Entity::Mate(key))
         .map(|effects| effects.buffs().iter().map(|buff| buff.card.get()).collect())
@@ -58,7 +60,9 @@ fn a_pets_buffs_rebuild_its_sheet_and_hold_it() {
     let pet = Companion::new(CompanionRef::pet(0), PET, 6, 7, 1000, (100_000, 50), None, true, 0);
     let (session, _) = enter(&mut sim, hero_with(1, TOWN, (5, 5), vec![pet], Vec::new()));
     let (id, cell) = mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap();
-    let key = record(&sim, 0, 1, CompanionRef::pet(0)).and_then(Companion::mate).unwrap();
+    let key = record(&sim, 0, 1, CompanionRef::pet(0))
+        .and_then(Companion::mate)
+        .unwrap();
     let speed = world(&sim, 0).mate_sheet(key).unwrap().vitals().speed;
     let attack = |sim: &Simulator| world(sim, 0).mate_sheet(key).unwrap().main().min;
     let before = attack(&sim);
@@ -68,20 +72,36 @@ fn a_pets_buffs_rebuild_its_sheet_and_hold_it() {
     let lines = sim.received(session).unwrap();
     assert_eq!(attack(&sim), before + 10);
     let hp_max = u32::try_from(world(&sim, 0).mate_sheet(key).unwrap().vitals().hp_max).unwrap();
-    assert_eq!(record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().hp, hp_max, "within the maxima");
+    assert_eq!(
+        record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().hp,
+        hp_max,
+        "within the maxima"
+    );
     assert_eq!(with(&lines, &format!("pst 2 {id} ")).len(), 1, "{lines:?}");
     assert_eq!(with(&lines, "sc_p ").len(), 1, "{lines:?}");
 
     command(&mut sim, "buff.apply", "card=5 mate=pet player=Hero1");
     let lines = sim.received(session).unwrap();
-    assert_eq!(with(&lines, "cond 2 "), [format!("cond 2 {id} 0 1 {speed}")], "{lines:?}");
+    assert_eq!(
+        with(&lines, "cond 2 "),
+        [format!("cond 2 {id} 0 1 {speed}")],
+        "{lines:?}"
+    );
     let to = content::CellPos::new(cell.x + 2, cell.y);
     let lines = send(&mut sim, session, &[&format!("ptctl 1 1 {id} {} {}", to.x, to.y)]);
-    assert_eq!(with(&lines, "cond 2 "), [format!("cond 2 {id} 0 1 {speed}")], "{lines:?}");
+    assert_eq!(
+        with(&lines, "cond 2 "),
+        [format!("cond 2 {id} 0 1 {speed}")],
+        "{lines:?}"
+    );
     assert_eq!(mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap().1, cell, "held");
     sim.advance(3_100).unwrap();
     let lines = sim.received(session).unwrap();
-    assert_eq!(with(&lines, "cond 2 "), [format!("cond 2 {id} 0 0 {speed}")], "{lines:?}");
+    assert_eq!(
+        with(&lines, "cond 2 "),
+        [format!("cond 2 {id} 0 0 {speed}")],
+        "{lines:?}"
+    );
     send(&mut sim, session, &[&format!("ptctl 1 1 {id} {} {}", to.x, to.y)]);
     assert_eq!(mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap().1, to);
 
@@ -94,5 +114,9 @@ fn a_pets_buffs_rebuild_its_sheet_and_hold_it() {
     sim.received(session).unwrap();
     let lines = send(&mut sim, session, &[&format!("suctl 0 1 {id} 3 {monster}")]);
     assert!(with(&lines, "su ").is_empty(), "{lines:?}");
-    assert_eq!(with(&lines, "cond 2 "), [format!("cond 2 {id} 1 0 {speed}")], "{lines:?}");
+    assert_eq!(
+        with(&lines, "cond 2 "),
+        [format!("cond 2 {id} 1 0 {speed}")],
+        "{lines:?}"
+    );
 }

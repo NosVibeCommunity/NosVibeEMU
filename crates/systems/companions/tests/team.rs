@@ -220,9 +220,8 @@ fn an_idle_player_with_a_team_is_not_saved_again() {
     enter(&mut sim, hero(2, TOWN, (9, 5), Vec::new()));
     // Its mates regenerate to their maxima, and the first saves pass.
     sim.advance(700_000).unwrap();
-    let version = |sim: &testkit::sim::Simulator, n: u64| {
-        sim.store().get(ids::CharacterId::new(n)).unwrap().save_version
-    };
+    let version =
+        |sim: &testkit::sim::Simulator, n: u64| sim.store().get(ids::CharacterId::new(n)).unwrap().save_version;
     let before = (version(&sim, 1), version(&sim, 2));
     sim.advance(900_000).unwrap();
     assert_eq!((version(&sim, 1), version(&sim, 2)), before);

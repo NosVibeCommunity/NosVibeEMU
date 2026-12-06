@@ -346,11 +346,7 @@ fn a_fallen_pet_waiting_for_its_saver_is_not_brought_back() {
     command(&mut sim, "monster.kill", "radius=20 player=Hero1");
     let (_, down) = mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap();
     command(&mut sim, "player.teleport", "x=29 y=17 player=Hero1");
-    let owner = world(&sim, 0)
-        .players()
-        .find_map(|(_, p)| p.location())
-        .unwrap()
-        .cell;
+    let owner = world(&sim, 0).players().find_map(|(_, p)| p.location()).unwrap().cell;
     assert!(rules::position::octile_distance(down, owner) >= 20);
     sim.received(one).unwrap();
     sim.advance(3_000).unwrap();
@@ -390,8 +386,14 @@ fn gop_turns_the_pets_automatic_revival_off() {
         }
     }
     assert!(!fell.is_empty(), "the pet fell");
-    assert!(!fell.iter().any(|line| line.starts_with("ivn 1 0.")), "no saver used: {fell:?}");
-    assert!(!record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().in_team, "to the kennel");
+    assert!(
+        !fell.iter().any(|line| line.starts_with("ivn 1 0.")),
+        "no saver used: {fell:?}"
+    );
+    assert!(
+        !record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().in_team,
+        "to the kennel"
+    );
 
     sim.disconnect(one).unwrap();
     let again = sim.enter(crate::support::login(1, CH1)).unwrap();

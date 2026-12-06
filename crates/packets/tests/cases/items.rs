@@ -7,9 +7,9 @@ use ids::{CharacterId, ItemVnum, Pocket, SkillVnum};
 use packets::chat::ChatText;
 use packets::items::{
     AmuletInfo, ArmorInfo, CellonEntry, CellonList, CostumeHatInfo, CostumeSuitInfo, DestroyItem, FairyInfo,
-    FashionInfo, ItemInfoRequest, JewelryInfo, MoveBetweenPockets, MoveItem, Numbers, PocketEntry, PocketList,
-    PartnerCardInfo, PocketSizes, PocketSlot, RuneEntry, RuneList, ShellEntry, ShellList, SkillList,
-    SpecialistCardInfo, TakeOff, WeaponInfo, Wear,
+    FashionInfo, ItemInfoRequest, JewelryInfo, MoveBetweenPockets, MoveItem, Numbers, PartnerCardInfo, PocketEntry,
+    PocketList, PocketSizes, PocketSlot, RuneEntry, RuneList, ShellEntry, ShellList, SkillList, SpecialistCardInfo,
+    TakeOff, WeaponInfo, Wear,
 };
 use packets::ui::{Dialog, DialogAnswer, Question};
 use packets::world::FairyLook;

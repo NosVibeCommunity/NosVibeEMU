@@ -61,7 +61,9 @@ pub fn send_gauges(ctx: &mut Ctx<'_>, mate: MateKey) {
         };
         let mut buffs = [PstBuff { card: 0, level: 0 }; PST_BUFFS];
         let mut count = 0;
-        let running = world.effects(Entity::Mate(mate)).map_or(&[][..], game_api::Effects::buffs);
+        let running = world
+            .effects(Entity::Mate(mate))
+            .map_or(&[][..], game_api::Effects::buffs);
         for (slot, buff) in buffs.iter_mut().zip(running) {
             *slot = PstBuff {
                 card: buff.card.get(),
@@ -262,9 +264,9 @@ pub fn ally(ctx: &Ctx<'_>, mate: MateKey, target: Entity) -> bool {
     match target {
         Entity::Player(player) => {
             player == owner
-                && ctx.player(player).is_some_and(|p| {
-                    !p.fight.is_dead() && p.instance() == Some(mate.instance())
-                })
+                && ctx
+                    .player(player)
+                    .is_some_and(|p| !p.fight.is_dead() && p.instance() == Some(mate.instance()))
         }
         Entity::Mate(other) => {
             other.instance() == mate.instance()

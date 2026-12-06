@@ -394,10 +394,18 @@ fn monster_state(sim: &Simulator, id: u32) -> (u32, Vec<u16>) {
 /// A walkable cell next to `cell` in the town, other than `cell`.
 fn beside(cell: content::CellPos) -> content::CellPos {
     let content = crate::support::content();
-    let grid = content.view::<system_companions::Reads>().grid(crate::support::TOWN).unwrap();
+    let grid = content
+        .view::<system_companions::Reads>()
+        .grid(crate::support::TOWN)
+        .unwrap();
     [(1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)]
         .iter()
-        .filter_map(|&(dx, dy)| Some(content::CellPos::new(cell.x.checked_add_signed(dx)?, cell.y.checked_add_signed(dy)?)))
+        .filter_map(|&(dx, dy)| {
+            Some(content::CellPos::new(
+                cell.x.checked_add_signed(dx)?,
+                cell.y.checked_add_signed(dy)?,
+            ))
+        })
         .find(|&to| grid.is_walkable(to))
         .unwrap()
 }
@@ -414,12 +422,25 @@ fn a_target_only_dash_lands_on_its_cell_and_hits_its_monster() {
     let (monster, at) = still_monster(&mut sim, 31);
     let cell = beside(at);
     sim.received(session).unwrap();
-    let lines = send(&mut sim, session, &[&format!("u_ps {id} 3 {monster} 0 {} {}", cell.x, cell.y)]);
-    assert_eq!(with(&lines, "mv 2 "), [format!("mv 2 {id} {} {} 12", cell.x, cell.y)], "{lines:?}");
+    let lines = send(
+        &mut sim,
+        session,
+        &[&format!("u_ps {id} 3 {monster} 0 {} {}", cell.x, cell.y)],
+    );
+    assert_eq!(
+        with(&lines, "mv 2 "),
+        [format!("mv 2 {id} {} {} 12", cell.x, cell.y)],
+        "{lines:?}"
+    );
     let hits = with(&lines, &format!("su 2 {id} 3 {monster} 313 "));
     assert_eq!(hits.len(), 1, "{lines:?}");
     let words: Vec<&str> = hits[0].split(' ').collect();
-    assert_eq!((words[9], words[10]), (&*cell.x.to_string(), &*cell.y.to_string()), "{}", hits[0]);
+    assert_eq!(
+        (words[9], words[10]),
+        (&*cell.x.to_string(), &*cell.y.to_string()),
+        "{}",
+        hits[0]
+    );
     assert_eq!(mate_of(&sim, 0, 1, CompanionRef::partner(0)).unwrap().1, cell);
 }
 
@@ -460,7 +481,9 @@ fn an_ally_buff_skill_lands_on_its_owner() {
     let lines = send(&mut sim, session, &[&format!("u_ps {id} 1 1 2 0 0")]);
     assert_eq!(with(&lines, &format!("su 2 {id} 1 1 315 ")).len(), 1, "{lines:?}");
     assert!(
-        lines.iter().any(|line| line.starts_with("bf 1 1 ") && line.contains(".4.")),
+        lines
+            .iter()
+            .any(|line| line.starts_with("bf 1 1 ") && line.contains(".4.")),
         "{lines:?}"
     );
     assert!(ready(&sim).is_some());
@@ -514,9 +537,8 @@ fn u_ps_refuses_before_paying() {
 #[test]
 fn a_cards_element_and_resistance_meet_the_partners_sheet() {
     let (mut sim, session, _) = carded(None, Role::GameMaster);
-    let apply = |sim: &mut Simulator, card: u16| {
-        command(sim, "buff.apply", &format!("card={card} mate=partner player=Hero1"))
-    };
+    let apply =
+        |sim: &mut Simulator, card: u16| command(sim, "buff.apply", &format!("card={card} mate=partner player=Hero1"));
     assert!(apply(&mut sim, 27).contains("refused"));
     transform(&mut sim, session);
     assert!(apply(&mut sim, 27).contains("landed"));
@@ -561,7 +583,13 @@ fn owner_cards(sim: &Simulator) -> Vec<(u16, bool)> {
     let w = world(sim, 0);
     let key = w.player_by_character(ids::CharacterId::new(1)).unwrap();
     w.effects(game_api::Entity::Player(key))
-        .map(|effects| effects.buffs().iter().map(|buff| (buff.card.get(), buff.while_companion)).collect())
+        .map(|effects| {
+            effects
+                .buffs()
+                .iter()
+                .map(|buff| (buff.card.get(), buff.while_companion))
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -586,7 +614,8 @@ fn a_pets_owner_buff_lasts_while_the_pet_stays() {
     let mut changes = content::ChangeSet::new();
     changes.write("companions.toml", edited.into_bytes());
     let (next, diff, _) = content::prepare(&current, changes).expect("valid").into_parts();
-    sim.commit_content(std::sync::Arc::new(next), std::sync::Arc::new(diff)).unwrap();
+    sim.commit_content(std::sync::Arc::new(next), std::sync::Arc::new(diff))
+        .unwrap();
     assert_eq!(owner_cards(&sim), [(22, true)], "swapped by the reload");
     assert!(sim.check_content().is_empty());
 

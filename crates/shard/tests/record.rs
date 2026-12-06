@@ -478,9 +478,15 @@ fn a_recording_of_format_12s_first_writer_reads() {
         .map(|line| {
             line.split(' ')
                 .filter(|word| {
-                    !["free_mates=", "mate_limits=", "auto_revive=", "team_delay=", "companions="]
-                        .iter()
-                        .any(|field| word.starts_with(field))
+                    ![
+                        "free_mates=",
+                        "mate_limits=",
+                        "auto_revive=",
+                        "team_delay=",
+                        "companions=",
+                    ]
+                    .iter()
+                    .any(|field| word.starts_with(field))
                 })
                 .collect::<Vec<_>>()
                 .join(" ")

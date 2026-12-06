@@ -492,7 +492,11 @@ fn live_of(text: &str) -> Option<CompanionLive> {
 /// The `companion` lines counted by `f`'s `companions` (none without the field: format 12's first writer).
 fn read_companions(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<Vec<Companion>, FormatError> {
     let mut companions = Vec::new();
-    let count = if f.has("companions") { f.num::<usize>("companions")? } else { 0 };
+    let count = if f.has("companions") {
+        f.num::<usize>("companions")?
+    } else {
+        0
+    };
     for _ in 0..count {
         let (n, rest) = lines.expect("companion")?;
         let c = Fields::new(n, rest);

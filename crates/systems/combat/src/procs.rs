@@ -4,8 +4,8 @@
 //! (`HealRequested`) or taken (`DamageRequested`). One level of chaining: what an order causes runs as its own event,
 //! never inside the hit (catalogue §6.4.2).
 
-use crate::hit::{self, Ranked};
 use crate::Reads;
+use crate::hit::{self, Ranked};
 use effects::{Action, Activation, CastTarget, EffectKind, Party, Pool};
 use game_api::{Ctx, Entity, Event};
 use rules::combat::{HitOutcome, Side};
@@ -119,13 +119,7 @@ pub fn on_cast(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, ally:
 ///
 /// Source: reference server, a debuff skill's BCards on each of its targets ("after attack, all targets"); a partner
 /// skill's BCards by its rank.
-pub fn on_target(
-    ctx: &mut Ctx<'_>,
-    caster: Entity,
-    def: &content::SkillDef,
-    target: Entity,
-    ranked: Option<Ranked>,
-) {
+pub fn on_target(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, target: Entity, ranked: Option<Ranked>) {
     let level = level_of(ctx, caster);
     for effect in def.effects.iter().flat_map(|slot| slot.decoded.effects()) {
         let effect = &effect_at(effect, ranked);

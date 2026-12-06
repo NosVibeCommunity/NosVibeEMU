@@ -4,9 +4,7 @@
 
 use crate::{Reads, look};
 use content::{CellPos, Decimal, SkillAffects, SkillAttack, SkillDef, SkillKind, View};
-use game_api::{
-    CompanionKind, Ctx, Entity, EntityKind, Event, MateKey, MonsterKey, PacketError, Player, PlayerKey,
-};
+use game_api::{CompanionKind, Ctx, Entity, EntityKind, Event, MateKey, MonsterKey, PacketError, Player, PlayerKey};
 use ids::{CardId, MonsterVnum, SkillVnum};
 use packets::companions::{PetSkill, PetSkillCooldown, PetSkillUse};
 use rules::position::octile_distance;
@@ -149,9 +147,10 @@ pub fn aim(ctx: &Ctx<'_>, mate: MateKey, def: &SkillDef, kind: u8, target: u64, 
                 let owner = ctx.mate(mate)?.owner();
                 (ctx.player(owner)?.character().get() == u64::from(id)).then_some(Entity::Player(owner))?
             }
-            MATE_TARGET => ctx
-                .world()
-                .entity_by_client_id(mate.instance(), EntityKind::Mate, game_api::ClientId::new(id))?,
+            MATE_TARGET => {
+                ctx.world()
+                    .entity_by_client_id(mate.instance(), EntityKind::Mate, game_api::ClientId::new(id))?
+            }
             _ => return None,
         };
         let cell = match ally {
@@ -220,7 +219,10 @@ pub fn pet_skill(view: View<'_, Reads>, vnum: MonsterVnum) -> Option<&SkillDef> 
 pub fn use_pet_skill(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: PetSkillUse = game_api::decode(line)?;
     let mate = look::own_mate(ctx.world(), player, packet.mate).ok_or(PacketError::NotNow)?;
-    let at = ctx.mate(mate).map(game_api::Mate::companion).ok_or(PacketError::NotNow)?;
+    let at = ctx
+        .mate(mate)
+        .map(game_api::Mate::companion)
+        .ok_or(PacketError::NotNow)?;
     if at.kind != CompanionKind::Pet || !crate::fight::may_attack(ctx, player, mate) {
         return Err(PacketError::NotNow);
     }

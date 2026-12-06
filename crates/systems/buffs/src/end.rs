@@ -135,15 +135,14 @@ pub fn on_specialist_change(ctx: &mut Ctx<'_>, event: &Event) {
     let entity = Entity::Player(player);
     let mut ended = false;
     loop {
-        let next = ctx
-            .effects(entity)
-            .and_then(|effects| {
-                effects
-                    .buffs()
-                    .iter()
-                    .find(|buff| (!buff.kept_on_specialist_change && !buff.while_companion) || buff.while_transformed)
-            })
-            .map(|buff| buff.card);
+        let next =
+            ctx.effects(entity)
+                .and_then(|effects| {
+                    effects.buffs().iter().find(|buff| {
+                        (!buff.kept_on_specialist_change && !buff.while_companion) || buff.while_transformed
+                    })
+                })
+                .map(|buff| buff.card);
         let Some(card) = next else {
             break;
         };
