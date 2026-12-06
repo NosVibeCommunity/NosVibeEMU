@@ -2,8 +2,8 @@
 //! game's systems (`docs/spec/specialists/transformation.md`, `points.md`).
 
 use crate::support::{
-    CARD, FIELD, FIRE_CARD, FIRE_FAIRY, MAX_NORMAL, TOWN, WATER_FAIRY, command, enter, game, hero, player, send,
-    transform, with,
+    CARD, FIELD, FIRE_CARD, FIRE_FAIRY, LONG_COOLDOWN, MAX_NORMAL, TOWN, WATER_FAIRY, command, enter, game, hero,
+    player, send, transform, with,
 };
 
 #[test]
@@ -155,20 +155,24 @@ fn a_skill_in_the_last_seconds_holds_the_bar_and_turning_back_silently() {
 #[test]
 fn a_skill_still_cooling_down_refuses_at_the_end_of_the_bar() {
     let mut sim = game();
-    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (14, 8)));
-    send(&mut sim, one, &["u_s 0 3 1"]);
+    let mut record = hero(1, Some(CARD), None, FIELD, (14, 8));
+    record.progress.skills.push(LONG_COOLDOWN);
+    let (one, _) = enter(&mut sim, record);
+    // Skill 996 (cast 9) on monster 1 next to the hero: 60 s of cooldown, longer than both waits.
+    let lines = send(&mut sim, one, &["u_s 9 3 1"]);
+    assert_eq!(with(&lines, "su ").len(), 1, "it landed: {lines:?}");
     sim.advance(2_100).unwrap();
     sim.received(one).unwrap();
-    let cooling = player(&sim, 1).fight.cooldowns.iter().any(|c| c.ready > sim_now(&sim));
-    if !cooling {
-        // The synthetic basic skill cools down faster than the bar: nothing to check on this content.
-        return;
-    }
+    assert!(
+        player(&sim, 1).fight.cooldowns.iter().any(|c| c.ready > sim_now(&sim)),
+        "still cooling down"
+    );
     let lines = transform(&mut sim, one);
     assert_eq!(
         lines,
         ["msg 0 You need to wait until all cooldowns finish!", "guri 6 1 1 0 0"]
     );
+    assert!(player(&sim, 1).specialist.is_none());
 }
 
 fn sim_now(sim: &testkit::sim::Simulator) -> game_api::GameTime {
