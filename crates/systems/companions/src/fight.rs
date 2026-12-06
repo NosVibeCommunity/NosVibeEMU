@@ -19,7 +19,7 @@ use game_api::{
     CompanionKind, CompanionRef, Ctx, Entity, EntityKind, Event, GameTime, MapInstanceId, MateKey,
     MateRevival, PacketError, Player, PlayerKey,
 };
-use ids::{ItemVnum, Pocket, SkillVnum, TextKey, TextTable};
+use ids::{ItemVnum, PartnerPart, Pocket, SkillVnum, TextKey, TextTable};
 use packets::companions::MateAttack;
 use packets::entity::{EntityKind as RefKind, EntityRef};
 use packets::items::{PocketEntry, PocketSlot};
@@ -111,13 +111,43 @@ pub fn attack(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
         },
     );
     look::send_gauges(ctx, player, mate);
+    let effect = if chosen.skill.is_none() {
+        card_attack_effect(ctx, player, mate)
+    } else {
+        None
+    };
     ctx.emit(Event::MateAttacks {
         mate,
         target,
         skill: chosen.skill,
         rank: 0,
+        effect,
     });
     Ok(())
+}
+
+/// The basic attack effect of a transformed partner's card (`companions.toml` `[[partner_card]] attack_effect`, by
+/// the card's `specialist.morph`); `None` for a pet or a partner not transformed.
+///
+/// Source: reference server, the `suctl` handler (a transformed partner's basic attack effect from its card's morph).
+fn card_attack_effect(ctx: &Ctx<'_>, player: PlayerKey, mate: MateKey) -> Option<i32> {
+    let (_, record) = ctx.world().mate_record(mate)?;
+    if !record.is_partner() || !record.live.transformed {
+        return None;
+    }
+    let slot = record.at().slot;
+    let view = ctx.view::<Reads>();
+    let card = ctx
+        .player(player)?
+        .items()
+        .partner(slot)
+        .find(|(part, _)| *part == PartnerPart::Specialist)?
+        .1;
+    let morph = view.item(card.vnum)?.specialist?.morph;
+    view.companions()
+        .partner_card(morph)?
+        .attack_effect
+        .map(i32::from)
 }
 
 /// The attack a mate makes on an order.

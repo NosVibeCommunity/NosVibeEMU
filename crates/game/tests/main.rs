@@ -73,6 +73,7 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_rewards::NAME, "MapGrid", "ReadAtUse"),
         (system_rewards::NAME, "SpecialistRules", "ReadAtUse"),
         (system_rewards::NAME, "ItemStats", "ReadAtUse"),
+        (system_rewards::NAME, "CompanionRules", "ReadAtUse"),
         (system_buffs::NAME, "Cards", "ReadAtUse"),
         (system_buffs::NAME, "Monsters", "ReadAtUse"),
         (system_buffs::NAME, "SpecialistRules", "ReadAtUse"),
@@ -88,6 +89,8 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_companions::NAME, "Runes", "Reconcile"),
         (system_companions::NAME, "MapGrid", "ReadAtUse"),
         (system_companions::NAME, "Texts", "ReadAtUse"),
+        (system_companions::NAME, "ItemAttributes", "ReadAtUse"),
+        (system_companions::NAME, "Skills", "ReadAtUse"),
         (system_stats::NAME, "SpecialistRules", "Reconcile"),
     ]
     .into_iter()

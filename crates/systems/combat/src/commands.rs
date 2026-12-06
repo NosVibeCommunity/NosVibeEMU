@@ -1,5 +1,6 @@
 //! The combat system's commands (`docs/spec/toolkit/commands.md`; plan, "GM commands"): `skill.learn` (`$skill`),
-//! `player.heal` (`$heal`), `monster.kill` (`$kill`), `combat.trace` (`$trace`), `combat.explain`.
+//! `player.heal` (`$heal`), `player.kill`, `mate.kill`, `monster.kill` (`$kill`), `combat.trace` (`$trace`),
+//! `combat.explain`.
 
 use crate::hit::{self, Draw, Weapon};
 use crate::{Reads, skills, trace};
@@ -18,6 +19,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.command(LEARN);
     r.command(HEAL);
     r.command(DIE);
+    r.command(MATE_KILL);
     r.command(KILL);
     r.command(TRACE);
     r.command(EXPLAIN);
@@ -163,6 +165,46 @@ fn die(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError>
         .map(|p| p.hp)
         .ok_or(CommandError::Refused("the player is dead or on no map"))?;
     hit::damage(ctx, Entity::Player(player), None, hp.max(1));
+    Ok("{\"dead\":true}".to_owned())
+}
+
+const MATE_KILL_USAGE: &str = "mate.kill <pet|partner> [<player>]";
+
+/// `mate.kill <pet|partner> [<player>]`: takes all of a player's living team member's HP of that kind through the
+/// damage path, without a dealer: it dies and its fate follows as after any death (a saver or the kennel; for testing
+/// deaths and revivals: scenarios, the probe).
+///
+/// Source: ours (not in the plan's list: `player.kill`'s counterpart for companions, D122).
+pub const MATE_KILL: CommandSpec = CommandSpec {
+    name: "mate.kill",
+    aliases: &[],
+    summary: "Kills a player's pet or partner through the damage path (for testing its death and revival).",
+    params: const {
+        &[
+            Param::required("kind", ParamKind::Choice(&["pet", "partner"]), "the team member's kind"),
+            Param::optional("player", ParamKind::Player, "whose (in game: yourself)"),
+        ]
+    },
+    access: GM,
+    reach: Reach::Find,
+    handler: mate_kill,
+};
+
+fn mate_kill(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
+    let usage = |_| CommandError::Usage(MATE_KILL_USAGE);
+    let args = call.args();
+    let player = target_player(ctx, args.required("player").map_err(usage)?)?;
+    let kind = game_api::CompanionKind::from_name(args.required("kind").map_err(usage)?)
+        .ok_or(CommandError::Usage(MATE_KILL_USAGE))?;
+    let (mate, hp) = ctx
+        .player(player)
+        .and_then(game_api::Player::companions)
+        .and_then(|c| c.team(kind))
+        .filter(|record| record.is_alive())
+        .and_then(|record| Some((record.mate()?, record.hp)))
+        .filter(|&(mate, _)| ctx.mate(mate).is_some())
+        .ok_or(CommandError::Refused("no living team member of that kind on the map"))?;
+    hit::damage(ctx, Entity::Mate(mate), None, hp.max(1));
     Ok("{\"dead\":true}".to_owned())
 }
 

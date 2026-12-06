@@ -65,8 +65,6 @@ content::declare_reads!(
         MapGrid: ReadAtUse, // the cells a revival lands on
         Texts: ReadAtUse,  // a traced modifier's client text
         Cards: ReadAtUse,  // a traced modifier's card name
-        CompanionRules: ReadAtUse, // a transformed partner's basic attack effect
-        ItemStats: ReadAtUse, // a partner card's morph (its basic attack effect)
     }
 );
 

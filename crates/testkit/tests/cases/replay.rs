@@ -807,7 +807,13 @@ fn a_recording_with_companions_replays() {
     sim.advance(1_000).unwrap();
     let recording = sim.stop_recording(CH1).unwrap().unwrap();
     let hero = recording.snapshot.players.first().expect("Hero1");
-    assert_eq!(hero.companions, team());
+    // HP and MP aside: a team member below its maxima regenerates (task 6.6).
+    let shape = |all: &[game_api::Companion]| {
+        all.iter()
+            .map(|c| (c.at(), c.vnum, c.level, c.xp, c.loyalty, c.name.clone(), c.in_team, c.skin))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(shape(&hero.companions), shape(&team()));
     assert!(hero.team_delay.is_some(), "the bar runs");
     let mates: usize = recording
         .snapshot

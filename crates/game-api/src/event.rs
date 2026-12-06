@@ -223,6 +223,9 @@ pub enum Event {
         skill: Option<SkillVnum>,
         /// A partner card skill's rank (1 to 7, D123), 0 for any other attack.
         rank: u8,
+        /// The hit effect a basic attack shows instead of its monster's (a transformed partner's card's, D123);
+        /// `None`: its monster's.
+        effect: Option<i32>,
     },
     /// A companion's progress changed in play (task 6.6): its experience by a kill (`levels` gained, its level and
     /// loyalty raised already), or a partner card's agility. Raised by the rewards system after it changed the record;

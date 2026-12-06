@@ -486,6 +486,15 @@ impl ProbeWorld {
             self.encounter(index)?;
         }
 
+        // The standing client's team fights (task 6.6): its mates attack a monster put next to them (`suctl`: the
+        // companions' read of the pet's monster skills, combat's mate hits), then its pet falls (`mate.kill`: the
+        // companions' read of the delayed saver's name, the kennel).
+        if let Ok(index) = self.client("standing")
+            && open.contains(&index)
+        {
+            self.mates_fight(index)?;
+        }
+
         // Onto an open portal of the focus map, then through it once the cooldown is over.
         let portal = view
             .portals_on(self.focus.map)
@@ -702,6 +711,53 @@ impl ProbeWorld {
             .map_err(|e| ProbeFailure::setup(format!("player.kill {args}: {e}")))?;
         let forced = content.progression().revive().forced_delay_ms;
         self.advance(u64::from(forced) + 500)
+    }
+
+    /// Client `index`'s team members on its map attack a hostile monster put next to it, then its pet falls (see
+    /// [`ProbeWorld::activity`]). Nothing when the content has no hostile kind or the client no team on its map.
+    fn mates_fight(&mut self, index: usize) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let hostile = content
+            .monsters()
+            .iter()
+            .find(|monster| monster.ai.iter().any(|(row, value)| &**row == "hostility" && *value == 1));
+        let (Some(monster), Some(client)) = (hostile, self.clients.get(index)) else {
+            return Ok(());
+        };
+        let (channel, name, session) = (client.channel, client.name.clone(), client.session);
+        let spawn = format!("vnum={} moves=no player={name}", monster.id.get());
+        let spawned = self
+            .command(channel, "monster.spawn", &spawn)
+            .map_err(|e| ProbeFailure::setup(format!("monster.spawn {spawn}: {e}")))?;
+        let mates: Vec<u32> = self
+            .shard_of(index)
+            .and_then(|shard| {
+                let world = shard.world();
+                let player = world.player(world.player_by_session(session)?)?;
+                Some(
+                    player
+                        .companions()?
+                        .team_members()
+                        .filter_map(game_api::Companion::mate)
+                        .filter_map(|mate| world.mate(mate).map(|m| m.client_id().get()))
+                        .collect(),
+                )
+            })
+            .unwrap_or_default();
+        if let Some(target) = first_id(&spawned) {
+            for mate in &mates {
+                self.send(index, &[&format!("suctl 0 1 {mate} 3 {target}")])?;
+            }
+        }
+        self.pump()?;
+        if !mates.is_empty() {
+            let args = format!("kind=pet player={name}");
+            // Refused when the pet fell already (the monster's hits): its death ran anyway.
+            let _ = self.command(channel, "mate.kill", &args);
+        }
+        let kill = format!("radius=3 player={name}");
+        let _ = self.command(channel, "monster.kill", &kill);
+        self.pump().map(drop)
     }
 
     /// Client `index` kills monsters of `vnum` spawned next to it (at most [`LOOT_KILLS`]) until an item other than

@@ -11,7 +11,6 @@ use crate::{Reads, entity_ref, procs};
 use content::{SkillDef, SkillHit};
 use effects::{Activation, EffectKind, TriggerEvent};
 use game_api::{Audience, CompanionRef, Ctx, Entity, Event, MateKey, Player, PlayerKey};
-use ids::PartnerPart;
 use packets::combat::Died;
 use packets::companions::{MateGauges, PstBuffs};
 use packets::monsters::NpcTag;
@@ -78,14 +77,13 @@ pub fn send_gauges(ctx: &mut Ctx<'_>, mate: MateKey) {
 }
 
 /// What `su` shows of a companion's attack: its basic attack (number 0, animation 11, its monster's attack effect or
-/// a transformed partner's card's, its monster's cooldown at most 1 s), or its skill. `None` for a skill the version
-/// lacks.
+/// the one the order names, its monster's cooldown at most 1 s), or its skill. `None` for a skill the version lacks.
 ///
 /// Source: reference server, a mate's basic skill (number 0, animation 11, its monster's `AttackEffect`, its basic
 /// cooldown) and the `suctl` handler (the cooldown cut to 10 tenths; a transformed partner's basic attack effect
-/// from its card's morph).
+/// from its card's morph, which the order carries).
 #[must_use]
-pub fn shown(ctx: &Ctx<'_>, mate: MateKey, skill: Option<ids::SkillVnum>) -> Option<Shown> {
+pub fn shown(ctx: &Ctx<'_>, mate: MateKey, skill: Option<ids::SkillVnum>, effect: Option<i32>) -> Option<Shown> {
     let view = ctx.view::<Reads>();
     if let Some(skill) = skill {
         let def = view.skill(skill)?;
@@ -99,8 +97,7 @@ pub fn shown(ctx: &Ctx<'_>, mate: MateKey, skill: Option<ids::SkillVnum>) -> Opt
     }
     let (_, record) = ctx.world().mate_record(mate)?;
     let def = view.monster(record.vnum)?;
-    let card_effect = record.live.transformed.then(|| card_attack_effect(ctx, mate)).flatten();
-    let effect = card_effect.unwrap_or_else(|| i32::try_from(cast::ai_row(def, "attack_effect")).unwrap_or(0));
+    let effect = effect.unwrap_or_else(|| i32::try_from(cast::ai_row(def, "attack_effect")).unwrap_or(0));
     Some(Shown {
         skill: 0,
         cooldown: basic_cooldown(def),
@@ -116,23 +113,6 @@ pub fn basic_cooldown(def: &content::MonsterDef) -> u16 {
     def.attack.cooldown.min(BASIC_COOLDOWN_CAP)
 }
 
-/// The basic attack effect of a transformed partner's card (`companions.toml` `[[partner_card]] attack_effect`).
-fn card_attack_effect(ctx: &Ctx<'_>, mate: MateKey) -> Option<i32> {
-    let (owner, at) = owner_of(ctx, mate)?;
-    let view = ctx.view::<Reads>();
-    let card = ctx
-        .player(owner)?
-        .items()
-        .partner(at.slot)
-        .find(|(part, _)| *part == PartnerPart::Specialist)?
-        .1;
-    let morph = view.item(card.vnum)?.specialist?.morph;
-    view.companions()
-        .partner_card(morph)?
-        .attack_effect
-        .map(i32::from)
-}
-
 /// On [`Event::MateAttacks`]: the companion's attack lands on its target, through the pipeline as every caster's
 /// (D120): `su` to the instance, the damage path (a kill credited to its owner: `hit::take_hp`), then for a skill
 /// the enemies within its area around the target (an area skill) and its per-cast effects. Nothing for a dead or
@@ -143,7 +123,11 @@ fn card_attack_effect(ctx: &Ctx<'_>, mate: MateKey) -> Option<i32> {
 /// skill's hit kind, the skill's BCards on cast).
 pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::MateAttacks {
-        mate, target, skill, ..
+        mate,
+        target,
+        skill,
+        effect,
+        ..
     } = *event
     else {
         return;
@@ -157,7 +141,7 @@ pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
     if monster.instance() != mate.instance() || !cast::enemy(ctx, target) {
         return;
     }
-    let Some(shown) = shown(ctx, mate, skill) else {
+    let Some(shown) = shown(ctx, mate, skill, effect) else {
         return;
     };
     let now = ctx.now();
