@@ -20,4 +20,4 @@ pub use alloc::{
     thread_counters, thread_role,
 };
 pub use histogram::{BUCKETS, Histogram, Percentiles};
-pub use process::{resident_bytes, vm_rss_bytes};
+pub use process::{resident_bytes, trim_heap, vm_rss_bytes};
