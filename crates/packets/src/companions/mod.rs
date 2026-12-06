@@ -436,7 +436,7 @@ pub struct PetWindow<'a> {
     pub slot: u8,
     /// Its monster.
     pub vnum: u32,
-    /// Its client ID on the owner's map; `0` in the kennel (ours: no entity).
+    /// Its client ID on the owner's map; in the kennel a number of the server's (ours: no entity stands for it).
     pub id: u32,
     /// Its level.
     pub level: u8,
@@ -579,7 +579,7 @@ pub struct PartnerWindow<'a> {
     pub slot: u8,
     /// Its monster.
     pub vnum: u32,
-    /// Its client ID on the owner's map; `0` in the kennel.
+    /// Its client ID on the owner's map; in the kennel a number of the server's.
     pub id: u32,
     /// Its level.
     pub level: u8,
