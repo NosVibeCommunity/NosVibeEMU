@@ -3,15 +3,31 @@
 //!
 //! Small on purpose (budget `mate_entity_bytes`): it names its owner and its record ([`crate::Companion`]) and
 //! copies nothing saved (level, experience, loyalty, HP, MP live in the record only). What it adds is what only a
-//! companion on a map has: its client ID, cell and direction, whether it sits, its running buffs and its stat sheet
-//! (boxed, `None` until the stats system builds it: task 6.5).
+//! companion on a map has: its client ID, cell and direction, whether it sits, its running buffs, its stat sheet
+//! (boxed, `None` until the stats system builds it: task 6.5) and its fighting times ([`MateFight`], task 6.6).
 
 use crate::companions::CompanionRef;
 use crate::effects::Effects;
 use crate::entity::ClientId;
 use crate::player::PlayerKey;
+use crate::time::GameTime;
 use content::CellPos;
 use rules::stats::StatSheet;
+
+/// A mate's fighting times (task 6.6, `docs/spec/companions/combat.md`): never saved, held by the recorder.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct MateFight {
+    /// When it last took damage (it regenerates only some time after: `[regeneration] after_damage_ms`).
+    pub hurt_at: Option<GameTime>,
+    /// When it last attacked (it regenerates only some time after: `[regeneration] after_skill_ms`).
+    pub attacked_at: Option<GameTime>,
+    /// Its basic attack may not be ordered again before this.
+    pub basic_ready: GameTime,
+    /// Its monster's skill (ordered by `suctl` by its rate) may not be used again before this.
+    pub skill_ready: GameTime,
+    /// When it next regenerates (while alive and below its maxima).
+    pub regen_at: GameTime,
+}
 
 /// A team member to put on its owner's map instance ([`crate::World::spawn_mate`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,6 +57,8 @@ pub struct Mate {
     pub effects: Option<Box<Effects>>,
     /// Its stat sheet: the stats system's (task 6.5); `None` until built.
     pub sheet: Option<Box<StatSheet>>,
+    /// Its fighting times (task 6.6).
+    pub fight: MateFight,
 }
 
 impl Mate {
@@ -54,15 +72,29 @@ impl Mate {
             sitting: false,
             effects: None,
             sheet: None,
+            fight: MateFight {
+                hurt_at: None,
+                attacked_at: None,
+                basic_ready: GameTime::ZERO,
+                skill_ready: GameTime::ZERO,
+                regen_at: GameTime::ZERO,
+            },
         }
     }
 
     /// A mate as a recording holds it ([`crate::World::restore_mate`]): `new` with its client ID, then its state.
     #[must_use]
-    pub fn restored(new: NewMate, client_id: ClientId, sitting: bool, effects: Option<Box<Effects>>) -> Self {
+    pub fn restored(
+        new: NewMate,
+        client_id: ClientId,
+        sitting: bool,
+        effects: Option<Box<Effects>>,
+        fight: MateFight,
+    ) -> Self {
         Self {
             sitting,
             effects,
+            fight,
             ..Self::new(new, client_id)
         }
     }

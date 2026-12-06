@@ -281,6 +281,18 @@ pub struct CompanionLive {
     pub card_ready_at: Option<crate::GameTime>,
     /// When each skill slot may be used again (a partner's card skills; a pet's skill in slot 0).
     pub skill_ready_at: [Option<crate::GameTime>; COMPANION_SKILLS],
+    /// A dead team member's revival by a saver (task 6.6): when it comes back and with what share of its maxima.
+    pub revival: Option<MateRevival>,
+}
+
+/// A dead team member's revival by a saver (`docs/spec/companions/combat.md` §4): it comes back next to its owner
+/// at `at` with `percent` of its HP and MP maxima.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct MateRevival {
+    /// When it comes back.
+    pub at: crate::GameTime,
+    /// The percent of its maxima it comes back with.
+    pub percent: u8,
 }
 
 impl CompanionLive {
@@ -290,6 +302,7 @@ impl CompanionLive {
         bar: None,
         card_ready_at: None,
         skill_ready_at: [None; COMPANION_SKILLS],
+        revival: None,
     };
 }
 

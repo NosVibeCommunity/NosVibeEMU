@@ -210,6 +210,20 @@ pub enum Event {
         /// The companion.
         companion: CompanionRef,
     },
+    /// Asks combat to land a companion's attack on a monster (`docs/spec/companions/combat.md` §2): the system that
+    /// took the client's order checked it (`suctl`, `u_pet`, `u_ps`: its mate alive and its owner's, the target an
+    /// enemy within reach, cooldowns and costs); combat runs the hit through the pipeline (one path for every caster,
+    /// D120), `su` to the instance, the damage path. The target is checked again (alive, on the mate's instance).
+    MateAttacks {
+        /// The attacker.
+        mate: MateKey,
+        /// Whom.
+        target: Entity,
+        /// The skill, `None` for its basic attack.
+        skill: Option<SkillVnum>,
+        /// A partner card skill's rank (1 to 7, D123), 0 for any other attack.
+        rank: u8,
+    },
     /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
     /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
     /// placement, lists the placement's respawn after its respawn time (`docs/spec/monsters/entities.md` §5).
@@ -238,6 +252,7 @@ impl Event {
             Self::LevelChanged { .. } => EventKind::LevelChanged,
             Self::InstanceOpened { .. } => EventKind::InstanceOpened,
             Self::MonsterAttacks { .. } => EventKind::MonsterAttacks,
+            Self::MateAttacks { .. } => EventKind::MateAttacks,
             Self::Damaged { .. } => EventKind::Damaged,
             Self::DespawnMonster { .. } => EventKind::DespawnMonster,
             Self::Died { .. } => EventKind::Died,
@@ -283,6 +298,8 @@ pub enum EventKind {
     InstanceOpened,
     /// [`Event::MonsterAttacks`].
     MonsterAttacks,
+    /// [`Event::MateAttacks`].
+    MateAttacks,
     /// [`Event::Damaged`].
     Damaged,
     /// [`Event::DespawnMonster`].
@@ -315,7 +332,7 @@ pub enum EventKind {
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 26] = [
+    pub const ALL: [Self; 27] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -328,6 +345,7 @@ impl EventKind {
         Self::LevelChanged,
         Self::InstanceOpened,
         Self::MonsterAttacks,
+        Self::MateAttacks,
         Self::Damaged,
         Self::DespawnMonster,
         Self::Died,

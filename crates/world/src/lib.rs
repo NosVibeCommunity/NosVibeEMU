@@ -47,7 +47,7 @@ pub use cells::{
 };
 pub use companions::{
     COMPANION_SKILLS, Companion, CompanionBar, CompanionError, CompanionKind, CompanionLive, CompanionRef, Companions,
-    MateLimits, TeamDelay,
+    MateLimits, MateRevival, TeamDelay,
 };
 pub use effects::{Buff, BuffEffect, Effects, MS_PER_INTERVAL};
 pub use entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, MateKey, MonsterKey, NpcKey};
@@ -55,7 +55,7 @@ pub use fight::{Aim, Cast, Cooldown, Fight, HitLog, TRACE_HITS};
 pub use ground::{GroundItem, NewGroundItem};
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
 pub use mate_content::MateContent;
-pub use mates::{Mate, NewMate};
+pub use mates::{Mate, MateFight, NewMate};
 pub use monsters::{Ai, AiState, Monster, MonsterCast, NewMonster};
 pub use npcs::{NewNpc, Npc};
 pub use output::{Audience, Flushed, OUTPUT_KEEP, OUTPUT_LIMIT, OUTPUT_SHRINKS_PER_FLUSH};

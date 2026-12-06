@@ -71,7 +71,7 @@ pub use world::{
     COMPANION_SKILLS, CardSkills, Cast, CharacterStats, ClientId, Companion, CompanionBar, CompanionError,
     CompanionKind, CompanionLive, CompanionRef, Companions, Cooldown, Earned, Effects, Entity, EntityKind, EntityKinds,
     Fight, GameTime, GroundItem, GroundKey, HitLog, Levels, Location, MAX_ADDITIONAL_POINTS, MAX_NORMAL_POINTS,
-    MS_PER_INTERVAL, MapInstance, MapInstanceId, Mate, MateContent, MateKey, MateLimits, Monster, MonsterCast,
+    MS_PER_INTERVAL, MapInstance, MapInstanceId, Mate, MateContent, MateFight, MateKey, MateLimits, MateRevival, Monster, MonsterCast,
     MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, Player, PlayerFlags, PlayerKey, PointPool,
     Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role, SavedBuff, TRACE_HITS,
     TeamDelay, TimerKey, Transformation, Walk, World, landing_cell, nearest_walkable_cell, random_open_cell,
