@@ -16,6 +16,7 @@ pub mod items;
 pub mod login;
 pub mod monsters;
 pub mod movement;
+pub mod rewards;
 pub mod ui;
 pub mod world;
 
