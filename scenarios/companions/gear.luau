@@ -50,7 +50,7 @@ assert_eq(a:expect("pdelay").line, "pdelay 5000 3 #psl^1", "the bar")
 time.advance(5000)
 a:received()
 a:send("psl 1")
-assert_eq(a:expect("c_mode").line, "c_mode 2 " .. partner.mate .. " 5 0 0", "the card's look")
+assert_eq(a:expect("c_mode").line, "c_mode 2 " .. partner.mate .. " 7 0 0", "the card's look")
 assert_eq(a:expect("pski").line, "pski 310 ", "the learned skill")
 a:received()
 
