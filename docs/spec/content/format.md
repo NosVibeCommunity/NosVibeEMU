@@ -2,7 +2,8 @@
 
 How game content is written, loaded and checked: the kinds of Phase 2 (`map`, `portal`, `world`), the game data of
 Phase 4 (items, buff cards, skills, monsters, the upgrade files, the class constants, the texts; format 2) and the server
-data of Phase 5 (placements of monsters and NPCs, drop lists, the progression tables; format 3). Code:
+data of Phase 5 (placements of monsters and NPCs, drop lists, the progression tables; format 3) and of Phase 6 (the
+specialist and companion tables, new fields on items, skills and cards; format 4). Code:
 `crates/content`, `tools/importer`. The format is TOML documents, grid bytes and text files (decision D20 in
 `docs/plan/phase-2.md`, settled in phase 3; D57–D59 in `docs/plan/phase-4.md`), numbered (§1). What maps and grids mean
 to the game is [`../world/maps.md`](../world/maps.md); how a running server changes its content is
@@ -16,7 +17,7 @@ this repository, with its reason).
 ## 1. Layout
 
 ```text
-<root>/content.toml              the format: `format = 3` (required)
+<root>/content.toml              the format: `format = 4` (required)
 <root>/world.toml                the world settings (required)
 <root>/maps/*.toml               map documents: any number of [[map]] per file
 <root>/portals/*.toml            portal documents: any number of [[portal]] per file
@@ -37,6 +38,8 @@ this repository, with its reason).
 <root>/drops/monsters/<nn>.toml  the drop lists of the monsters of thousands nn: [[monster]]
 <root>/drops/maps.toml           the map drops: [[drop]]
 <root>/progression.toml          the progression tables and constants
+<root>/specialists.toml          the specialist cards' rules and tables (format 4)
+<root>/companions.toml           the partners' and pets' rules and tables (format 4)
 ```
 
 Every game-data and server-data file is optional (a folder with items but no cards is refused only where an item names
@@ -67,9 +70,9 @@ of each. *Plan (phase 4, "Kinds, files and parts"; phase 5, "Placement data").*
 
 ### The format number
 
-`content.toml` names the format the folder is written in: `format = 3`, nothing else. A server reads one format
+`content.toml` names the format the folder is written in: `format = 4`, nothing else. A server reads one format
 (`content::FORMAT`); a folder without `content.toml`, or of another format, is refused with that one problem
-(`Format`), not with the list of field problems another format would cause. A `content.toml` of format 3 with another
+(`Format`), not with the list of field problems another format would cause. A `content.toml` of format 4 with another
 key is a syntax problem. *Plan (phase 3, "The content repository"; D52).*
 
 | Format | Since | What it added |
@@ -77,6 +80,7 @@ key is a syntax problem. *Plan (phase 3, "The content repository"; D52).*
 | 1 | phase 3 | `content.toml`, `world.toml`, `maps/`, `portals/`, `grids/` |
 | 2 | phase 4 (D73) | `items/`, `cards/`, `skills/`, `monsters/`, `upgrades/`, `texts/`, `classes.toml`, `bcards.toml` |
 | 3 | phase 5 (D80) | `spawns/`, `drops/`, `progression.toml`; the optional `formula.toml` (a missing file takes the defaults, so it needs no format of its own) |
+| 4 | phase 6 (D125) | `specialists.toml`, `companions.toml`; item `specialist.xp_table` and `specialist.fairy_elements`, skill `specialist_level`, card `kept_on_specialist_change` (each optional with a default, but a format-3 folder lacks the two files and the importer's values) |
 
 A change of the format in the emulator bumps the number, and comes with a pull request in the content repository
 (`content/<topic>`) in the same batch, which converts its files and the number.
@@ -202,7 +206,7 @@ client's rows (`import.md`), in named fields; a field whose value is the default
 | `resistances` | table | none | `{ fire, water, light, dark }`, percent, signed (i16) |
 | `element` | table | none | `{ element, rate, max_rate }` (fairies, partner specialists) |
 | `cellons` | table | none | `{ slots, level }` (jewels) |
-| `specialist` | table | none | required for a specialist card, refused otherwise: `{ partner, morph, points, speed, element, element_rate, partner_class }` (D76: data only) |
+| `specialist` | table | none | required for a specialist card, refused otherwise: `{ partner, morph, points, speed, element, element_rate, partner_class, xp_table, fairy_elements }`. `element` is a partner card's from the client, a player card's written by the importer (its highest resistance or the reference server's forced element, [`import.md`](import.md) §4). `xp_table` (format 4): `normal` (default), `fun` or `side_job`, the table of `specialists.toml` `[experience]` the card's levels follow. `fairy_elements` (format 4): the fairy elements a player card may be worn with besides none, default empty = its own element only (neutral cards take any): `Specialist::accepts_fairy` (D113) |
 | `shell` | table | none | shells only: `{ kind = half/full/special/pvp/perfect, armor, min_level, max_level }` |
 | `heal` | table | none | `{ hp, mp }` |
 | `usage` | table | none | `{ effect, value }`: the client's use effect code |
@@ -241,10 +245,11 @@ change: no sheet is recomputed.
 | `side_effects_delay` | u32 | 0 | when the side effects start |
 | `saved` | bool | false | server data (task 5.7): survives a logout with its time left, and a death (`../combat/buffs.md` §5) |
 | `kept_on_death` | bool | false | server data (task 5.7): survives its holder's death; every `saved` card does too |
+| `kept_on_specialist_change` | bool | false | server data (format 4, D114): survives transforming and turning back |
 
-*Source:* the client's `Card.dat` as the reference server's card reader names it; `saved` and `kept_on_death` are the
-reference server's buff flags ("keep on logout", "not removed on death"), which the client does not hold
-([`import.md`](import.md) §5).
+*Source:* the client's `Card.dat` as the reference server's card reader names it; `saved`, `kept_on_death` and
+`kept_on_specialist_change` are the reference server's buff flags ("keep on logout", "not removed on death", "not
+removed on specialist change" and its "big" buffs), which the client does not hold ([`import.md`](import.md) §5).
 
 ### `[[skill]]` (`skills/<nn>.toml`)
 
@@ -265,7 +270,8 @@ reference server's buff flags ("keep on logout", "not removed on death"), which 
 | `class_levels` | table | none | the level each class needs |
 | `secondary_weapon` | bool | false | used with the secondary weapon |
 | `upgrade_of` | u16 | none | required for `kind = "upgrade"`, refused otherwise: the skill it upgrades |
-| `upgrade_type`, `passive_bonus`, `dash_speed` | | 0 | |
+| `upgrade_type`, `passive_bonus`, `dash_speed` | | 0 | a specialist skill's `upgrade_type` is its card's `specialist.morph` (player and partner cards) |
+| `specialist_level` | u8 | 0 | format 4, server data (D111): the card level a player specialist skill opens at, written once by the importer ([`import.md`](import.md) §6) |
 | `special_cost` | u32 | 0 | its cost in gold beyond `price` |
 | `icon`, `cast_effect`, `cast_animation`, `hit_effect`, `hit_animation` | i32 | 0 | its icon; the effect and animation shown when it is cast and when it hits (-1, the client's none, on some) |
 | `combos` | list | none | at most 5: `{ hit, animation, effect }` |
@@ -353,6 +359,56 @@ One document of tables (D99, D100, D98, D85), every section required when the fi
 The meaning of each value is the system's that reads it (rewards 5.8, combat 5.6, monsters 5.3); this kind holds and
 bounds them. *Source:* the content repository's file was written once by hand from the reference server's code and
 configuration ([`import.md`](import.md) §16); the synthetic one holds invented values.
+
+### `specialists.toml` (format 4)
+
+One document (D109–D114, D125), every section required when the file exists but `[[wings]]`. `Specialists` and its
+accessors; without the file every table is empty (`Specialists::is_present`).
+
+| Section | Keys | Meaning |
+|---|---|---|
+| `[transform]` | `bar_ms`, `cooldown_ms`, `after_skill_ms`, `turn_back_after_skill_ms` | the bar before transforming (`sl 1` earlier is refused); the wait after turning back (owner question 3: 10 s; the official game waits 30 s); transforming refused this soon after a skill; turning back refused this soon after a skill |
+| `[points]` | `max_normal`, `max_additional` | the character's two pools; the daily refill sets the normal pool to `max_normal` (D109) |
+| | `drain_interval_ms`, `drain_window_ms`, `show_interval_ms` | while transformed and a skill was used within the window, the card's `specialist.points` are taken every interval (normal pool first, then additional: owner question 4); `sp` every `show_interval_ms` |
+| | `no_drain_cards` | buff cards whose holder does not drain (`Specialists::stops_drain`) |
+| `[free_points]` | `from_level`, `per_level`, `by_upgrade` | a card's points to spend: `max(0, level − from_level) × per_level + by_upgrade[upgrade]` (`Specialists::free_points`); `by_upgrade` from +0, 16 to 21 values, never falling |
+| | `level_cap = [{ up_to_upgrade, level }]` | the highest effective level of a kind by upgrade band (rising; the last reaches every upgrade above): `Specialists::level_cap` |
+| `[costs]` | `attack`, `defence`, `element`, `hp_mp` = `[{ up_to, from, base, step }]` | the level the points spent on a kind buy: the first row with `points ≤ up_to` gives `base + (points − from) / step` (rounded down); past the last row, the last row at its `up_to` (`Specialists::level_of`). `from` and `base` are written (default 0): the reference tables do not always start a row where the previous ended (question 20) |
+| `[effects]` | `attack`, `defence`, `element`, `hp_mp`, the same rows | what an effective level gives as a value, `base + (level − from) × step`: attack the flat damage, defence the flat defence (all three), element the element rate, HP and MP the percent added to maximum HP and MP (`Specialists::effect_of`) |
+| `[bonuses]` | `attack`, `defence`, `element`, `hp_mp` = `[{ level, damage, hit_rate, crit_chance, crit_damage, dodge, defence, magic_defence, crit_dodge, resistances, element_rate, hp, mp }]` | what a kind gives from a level on; every row at or below the effective level adds up (levels rising; absent values 0). `damage` least and most, `dodge` melee and ranged, `defence` all three, `resistances` all four |
+| `[experience]` | `max_level`, `normal`, `fun`, `side_job` | the card's highest level and the experience a card of level `n` needs for `n + 1` by its item's `xp_table` (`Specialists::level_xp`; at least `max_level − 1` values above 0) |
+| | `low_level = [{ up_to_level, times }]` | a low-level card's multiplier of the experience it gains (1 above the bands) |
+| | `character_job_from_level`, `character_job_percent` | while transformed, the character keeps this percent of its job experience from this card level on, none below (D112, `Assumed`) |
+| `[[wings]]` | `design`, `cards` | the buff cards a wings design gives while transformed (D114; designs above 0, each once): `Specialists::wings` |
+
+### `companions.toml` (format 4)
+
+One document (D116–D124, D125), every section required when the file exists but the lists of rows. Fractions
+(`Decimal`) are written as numbers with at most four decimal places (`1.045`) and kept as ten-thousandths, so the
+tables compare exactly; problems name them in ten-thousandths.
+
+| Section | Keys | Meaning |
+|---|---|---|
+| `[limits]` | `max_level`, `max_loyalty`, `level_up_loyalty`, `order_distance`, `follow_distance` | the highest companion level (never above the owner's); loyalty's most (a new companion has it) and what a level up adds; an order (`ptctl`) may send a companion at most `order_distance` cells; one `follow_distance` cells behind is placed next to its owner |
+| `[[stats]]` | `race`, `hp = { a, b, c, fixed }`, `mp = { d, a, g, z, fixed }`, `attack = { melee, ranged, magic }` (each `[a, b]`), `hit_rate = { melee, ranged }`, `dodge = [a, b]`, `defence_base`, `defence_growth` (`{ melee, ranged, magic }`, decimals) | the per-race values of the companion stats formulas ([`../companions/stats.md`](../companions/stats.md), task 6.5); a race without a row has every value 0; `fixed` replaces a curve (the objects' race) |
+| `[experience]` | `level`, `pet_factor`, `partner_factor` | the base table (level `n` to `n + 1`, from 1; at least `max_level − 1` values); a pet's table is `level × pet_factor`, a partner's `level × partner_factor`, rounded down (`Companions::level_xp`) |
+| | `owner = { pet_alive, pet_dead, partner_alive, partner_dead, both_alive, pet_alive_partner_dead, pet_dead_partner_alive, both_dead }` | the owner's experience multiplier by its team's state (`Companions::owner_multiplier`; 1 with no team) |
+| | `share = { partner, partner_with_pet, pet, pet_with_partner }` | a living team member's share of the monster's experience, by whether the other kind's member lives (`Companions::share`) |
+| `[revival]` | `pet_savers`, `partner_savers`, `saver_amount`, `instant_delay_ms`, `instant_percent` | instant revival with auto-revive on: the first saver of the list held, `saver_amount` of it, back after the delay with the percent of HP and MP |
+| | `delayed_saver`, `delayed_saver_amount`, `delayed_delay_ms`, `delayed_percent` | without an instant saver |
+| | `kennel_hp` | otherwise the companion goes to the kennel with this HP |
+| `[regeneration]` | `interval_ms`, `sitting_interval_ms`, `after_damage_ms`, `after_skill_ms`, `standing`, `sitting` | timings; HP and MP per regeneration (out of combat standing, resting) |
+| `[partner_gear]` | `weapons`, `armours`, `heroic_level` | the partner weapons and armours (gloves and boots: any); a heroic item needs a partner of `heroic_level` |
+| `[partner_cards]` | `bar_ms`, `cooldown_ms`, `learn_bar_ms`, `learn_level`, `max_agility` | the partner's transformation bar and cooldown, the learning bar, the level learning needs and the agility it needs |
+| | `agility = [{ within, gain }]` | a kill adds `gain` while the owner's level is below the monster's + `within` (first row that holds; `within` rising): `Companions::agility_gain` |
+| | `ranks = [{ rank, chance, scale }]` | the seven ranks (1 F to 7 S, each once): the roll's weight and the scale of the skill's effect values (`scale` at most 10) |
+| | `ranked_buffs_from` | a partner skill's buff card from this number on is ranked: the card + rank − 1 |
+| `[[partner_card]]` | `morph`, `buff`, `attack_effect` | by the partner card's `specialist.morph`: the owner's buff while transformed (the card + the average rank over three skills, at least 1, − 1: `Companions::partner_owner_buff`), the transformed basic attack's effect |
+| `[[pet_buffs]]` | `pet`, `cards` | a pet's monster and the buffs its owner holds while it is in the team (`Companions::pet_buffs`) |
+
+Shares, multipliers and factors are 0 to 2. *Source:* both files of the content repository were converted once from
+the reference server's code and data ([`import.md`](import.md) §17); the synthetic ones hold invented values. The
+systems that read each value (specialists 6.2, sheet 6.3, companions 6.4–6.6) say what it means to the game.
 
 ### `upgrades/shells.toml`
 
@@ -591,6 +647,9 @@ A refusal names the file, the line of the entry (placements and monster drop lis
 | a monster drop list's vnum is a monster, in its file's thousands, once | `Unknown`, `WrongFile`, `Duplicate` | plan |
 | a drop's item exists; a map drop's maps exist, at least one, each once; its number once | `Unknown`, `UnknownMap`, `MapList`, `Duplicate` | plan |
 | `progression.toml`: each table 1–255 values above 0 and at least its highest level − 1; the highest levels above 0; the penalty steps falling from 100, `beyond` not above the last; `not_owner_divisor` above 0; gold's least not above its most; percents 0–100 (`paid_percent` 1–100); rates, intervals, `per_instance`, the AI timings (`attention_ms` too) and percents above 0, the thinks at most 60,000 ms, `attention_ms` at most 600,000, `chase_speed_percent` at most 1,000, `step_batch_percent` at most 100; `owner_ms` not above `lifetime_ms`; the standing bands rising and present; each class's regeneration once, none missing; the revive item exists | `OutOfRange`, `Zero`, `Missing`, `Duplicate`, `MissingClass`, `Unknown` | ours: values the rules divide by, index with or compare |
+| `specialists.toml`: the timings and the drain's 1–600,000 ms; both pools above 0; `by_upgrade` 16–21 values never falling; the cap bands present, rising, each above 0; every cost and effect table a row at least, `up_to` rising, `from` not above `up_to`, `base` never falling, a cost table's `step` above 0; each kind's bonuses by rising level; `max_level` 2–99 and each experience table at least `max_level − 1` values above 0; the low-level bands rising with multipliers above 0; `character_job_percent` 0–100; wings designs above 0, each once, each with a card; the wings' and the no-drain cards exist | `OutOfRange`, `Zero`, `Missing`, `Duplicate`, `Unknown` | ours: values the rules divide by, index with or compare |
+| `companions.toml`: `max_level` 2–110; loyalty above 0, the level-up loyalty not above it; the distances above 0; the level table at least `max_level − 1` values above 0; factors, multipliers and shares 0–2; the timings 1–3,600,000 ms; the revival percents 1–100 and amounts above 0; `learn_level` 1 to `max_level`; `max_agility` above 0; the agility rows by rising `within`; the ranks 1–7, each once and none missing, each chance above 0, each scale 0–10; each race, partner card morph and pet once, each pet with a card; the savers, gear items, partner card buffs, pets and pet buff cards exist | `OutOfRange`, `Zero`, `Missing`, `Duplicate`, `Unknown` | plan D125 (ranks 1–7, shares 0–2, references); ours for the rest |
+| A player specialist skill (`specialist_level` above 0) whose `upgrade_type` is no player card's `specialist.morph`, or a partner skill whose non-zero `upgrade_type` is no partner card's: a gap ("Gaps", listed by `importer check` as `specialist skills of no card`) while the version the candidate is made from has it, as the client's own data does (30 skills of morphs 29, 35, 42, 49, 58), refused when a change makes a new one | `NoCard` | plan D125; ours for the gap (D67's rule) |
 
 Not refused, reported by `content.status` and `importer check` (§6): a BCard whose meaning is unknown (it decodes to an
 inert effect marked `unknown` in the coverage report: plan §8.1); a key a language lacks (it falls back to `uk`); a
@@ -688,10 +747,12 @@ The coverage lines are per server id (`<type>.<sub-type><sign>`): its uses in th
 (`decoded`, `dormant`, `inert`, `unknown`) and its verification (4.1's `effects::Verification`). `importer diff`
 prints the new parts in its diff (`reload.md` §2): `item stats`, `item attributes`, `cards`, `skills`, `monsters`,
 `shells`, `runes`, `cellons`, `tattoos`, `base stats`, `texts`, `bcard templates`, and of format 3 `spawns` (with the
-maps of the changed files), `drops`, `map drops`, `progression`. The counts' second line is the server data's:
+maps of the changed files), `drops`, `map drops`, `progression`, and of format 4 `specialists`, `companions`. The
+counts' second and third lines are the server data's:
 
 ```text
 spawns: 3 monsters and 2 npcs on 2 maps; drops: 2 in 1 monster lists, 2 map drops; progression: present
+specialists: card level 10, 2 wings designs; 3 cards, 1 skills with a card level; companions: level 10, 2 races, 1 partner cards, 1 pets with buffs
 ```
 
 ### `importer portals` (decision D21)
@@ -797,3 +858,17 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
 19. **NPC fields not converted.** The reference data's NPC placements also hold `can_attack` (4, Phase 11's guards),
     `custom_name` (6), `quest_dialog_id` (12, Phase 9), `item_shop` (87) and `skill_shop` (3, Phase 6): counted by
     `importer reference-data`, converted by the phases that read them, from the reference data again.
+20. **The reference's specialist tables, kept as written.** Converted exactly (D69's rule), with their oddities:
+    the defence cost table's row for 361–400 points starts at level 97 where the previous row ends at 94 and reaches
+    102 before the next row restarts at 99; the defence effect table's row for levels 101–115 counts from 110 (level
+    101 gives 534, below level 100's 550); the normal experience table drops at card level 20 (23,000 after 195,000);
+    the companions' base table drops at level 100. Levels above 100 need an upgrade above +15 (Phase 7), so the first
+    two do not matter yet. Whether the official game's tables differ is for the owner's checks (`Assumed` in the
+    sheet, D110).
+21. **Values Phase 6 converts but no task reads yet.** `[free_points]` `by_upgrade` and `level_cap` up to +20, the
+    cost and effect rows above level 100 (Phase 7's upgrades); `revival.delayed_saver` amounts as the reference
+    configures them (5 Seeds of Power).
+22. **Skills tied by the item morph.** 30 player specialist skills (`upgrade_type` 29, 35, 42, 49, 58) are no card's
+    `specialist.morph` but a card's item `morph` (the angler 4562 and 8429, the chef 4580, 4486, 8569, 8580, 8892):
+    reported as gaps (§3). Whether the client lists them for those cards, and so whether a card's skills are those of
+    either morph, is for task 6.2 against the client ([`import.md`](import.md) §17).

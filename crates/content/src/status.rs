@@ -35,18 +35,59 @@ impl fmt::Display for Counts<'_> {
         write!(
             f,
             "\nspawns: {monsters} monsters and {} npcs on {} maps; drops: {drops} in {} monster lists, {} map drops; \
-             progression: {}",
+             progression: {}\nspecialists: {}; companions: {}",
             spawns.len() - monsters,
             spawns.iter().count(),
             content.drops().len(),
             content.map_drops().all().len(),
-            if content.progression().is_present() {
-                "present"
-            } else {
-                "none"
-            },
+            present(content.progression().is_present()),
+            specialists(content),
+            companions(content),
         )
     }
+}
+
+const fn present(present: bool) -> &'static str {
+    if present { "present" } else { "none" }
+}
+
+/// `specialists.toml` in a few numbers.
+fn specialists(content: &Content) -> String {
+    let specialists = content.specialists();
+    if !specialists.is_present() {
+        return "none".to_owned();
+    }
+    let cards = content
+        .items()
+        .iter()
+        .filter(|item| item.stats().specialist.is_some())
+        .count();
+    let skills = content
+        .skills()
+        .iter()
+        .filter(|skill| skill.specialist_level > 0)
+        .count();
+    format!(
+        "card level {}, {} wings designs; {cards} cards, {skills} skills with a card level",
+        specialists.experience().max_level,
+        specialists.all_wings().len()
+    )
+}
+
+/// `companions.toml` in a few numbers.
+fn companions(content: &Content) -> String {
+    let companions = content.companions();
+    if !companions.is_present() {
+        return "none".to_owned();
+    }
+    let doc = companions.doc();
+    format!(
+        "level {}, {} races, {} partner cards, {} pets with buffs",
+        companions.limits().max_level,
+        doc.stats.len(),
+        doc.partner_card.len(),
+        doc.pet_buffs.len()
+    )
 }
 
 /// Every server id the content's slots use, in table order.
@@ -155,6 +196,12 @@ impl fmt::Display for GapsText<'_> {
         }
         if gaps.definitions.len() > GAPS_SHOWN {
             write!(f, "\n  ... {} more definitions", gaps.definitions.len() - GAPS_SHOWN)?;
+        }
+        if !gaps.cardless_skills.is_empty() {
+            write!(f, "\n  specialist skills of no card: {}", gaps.cardless_skills.len())?;
+            for skill in gaps.cardless_skills.iter().take(GAPS_SHOWN) {
+                write!(f, " {skill}")?;
+            }
         }
         Ok(())
     }
