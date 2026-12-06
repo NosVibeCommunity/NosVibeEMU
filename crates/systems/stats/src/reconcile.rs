@@ -14,7 +14,7 @@ use content::reload::ContentPart;
 use content::{Changes, Diff, View};
 use game_api::{Ctx, MapInstanceId, Player, Reconciler};
 use ids::{EquipSlot, SkillVnum};
-use rules::stats::{Gear, Holder, StatSheet, window};
+use rules::stats::{Gear, StatSheet, window};
 
 /// Every part the sheet derives from, with its reconciler (the registry asks one per part declared `Reconcile`).
 pub const RECONCILERS: [(ContentPart, Reconciler); 8] = [
@@ -149,11 +149,7 @@ pub fn check(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
         if player.location().is_none() {
             continue;
         }
-        let holder = Holder {
-            class: player.appearance.class,
-            level: player.levels.level,
-        };
-        fresh.rebuild(holder, player.items(), &view);
+        player.rebuild_into(&mut fresh, &view);
         let expected = window(&fresh);
         let character = player.character();
         if player.stats.sheet != fresh {

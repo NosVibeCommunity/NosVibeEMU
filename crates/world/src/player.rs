@@ -453,7 +453,7 @@ impl Player {
         self.progress_changed = true;
     }
 
-    /// Rebuilds its stat sheet from its class, level, worn items and tattoos and `content` (the stats system's view, or
+    /// Rebuilds its stat sheet from its class, level, worn items, tattoos, learned skills and running buffs and `content` (the stats system's view, or
     /// a whole version), and answers the window the sheet gives. Sends nothing and changes nothing else: what the
     /// client is told, and the speed, are the stats system's.
     pub fn rebuild_stats(&mut self, content: &dyn StatsContent) -> Window {
@@ -468,6 +468,21 @@ impl Player {
         };
         self.stats.sheet.rebuild(holder, &held, content);
         window(&self.stats.sheet)
+    }
+
+    /// Rebuilds `sheet` from what the player holds (its items, learned skills and running buffs), as
+    /// [`Player::rebuild_stats`] does its own: what a checker compares its sheet with.
+    pub fn rebuild_into(&self, sheet: &mut StatSheet, content: &dyn StatsContent) {
+        let holder = Holder {
+            class: self.appearance.class,
+            level: self.levels.level,
+        };
+        let held = Held {
+            items: &self.items,
+            skills: self.progress.skills(),
+            buffs: self.effects.as_deref(),
+        };
+        sheet.rebuild(holder, &held, content);
     }
 
     /// The bytes it holds on the heap: its name, its inventory and its stat sheet.

@@ -408,7 +408,8 @@ inspection aid, not part of the API's contract.
 
 A reconciler rebuilds the sheets the change reaches (a binary search of each changed ID list per worn item, line and
 tattoo; no allocation) and sends what changed of their windows (§2). One checker (registered with `ItemStats`) compares
-every placed player's sheet, speed and shown window with a sheet rebuilt from the version the shard runs on. Details:
+every placed player's sheet, speed and shown window with a sheet rebuilt from the version the shard runs on, from
+all the live rebuild reads (items, tattoos, learned passive skills, running buffs: `Player::rebuild_into`; council P5B). Details:
 `docs/spec/content/reload.md` §5.
 
 ## 8. Cost

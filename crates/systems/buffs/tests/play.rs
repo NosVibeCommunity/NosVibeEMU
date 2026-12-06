@@ -276,3 +276,14 @@ fn an_idle_players_saved_buff_time_is_saved() {
     let saved: Vec<_> = stored.progress.buffs.iter().map(|buff| buff.remaining_ms).collect();
     assert_eq!(saved, [3_000_000]);
 }
+
+/// The content checker rebuilds a player's sheet from all it holds, as the live rebuild does: a hero with a passive
+/// skill (204) and a running buff (card 4) is healthy.
+#[test]
+fn the_checker_sees_passives_and_buffs_in_a_healthy_sheet() {
+    let mut sim = game();
+    enter(&mut sim, hero(1, 1, 100, TOWN, (12, 6)));
+    command(&mut sim, "buff.apply", "card=4 player=Hero1");
+    let violations = sim.check_content();
+    assert!(violations.is_empty(), "{violations:?}");
+}
