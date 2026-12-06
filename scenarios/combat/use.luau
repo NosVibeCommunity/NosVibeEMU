@@ -37,7 +37,7 @@ assert_eq({ hit.words[1], hit.words[3], hit.words[5], hit.words[6], hit.words[7]
     { "1", "3", "200", "5", "10", "4007" }, "the hit: skill, cooldown, animation, effect")
 b:send("u_s 0 3 " .. foe)
 assert_eq(b:expect_next("cancel").line, "cancel 0 0 1", "cooling down")
-wait(500)
+wait(600)
 assert_eq(b:expect("sr").line, "sr 0", "ready again")
 
 -- Skill 203: a cast time of 1 s and 20 MP; `ct` with its cast animation, then the hit when the cast is over.
@@ -45,7 +45,7 @@ b:received()
 b:send("u_s 3 3 " .. foe)
 assert_eq(b:expect_next("ct").line, "ct 1 " .. b.id .. " 3 " .. foe .. " 21 4100 203", "its cast animation")
 b:expect_none("su")
-wait(1000)
+wait(1100)
 assert_eq(b:expect("su").words[5], "203", "it landed")
 
 -- Skill 202 is aimed at the brawler and hits the enemies within 3 cells: the monster, in an area's hit mode.

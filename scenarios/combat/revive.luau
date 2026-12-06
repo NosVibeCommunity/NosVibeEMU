@@ -7,6 +7,8 @@ local function wait(ms)
         time.advance(100)
     end
 end
+-- The waits run a little past each deadline: a deadline lands on the map tick at or after it, and a live server's
+-- ticks need not fall on the scenario's hundreds.
 local function near(packet, x, y)
     return math.abs(packet.x - x) <= 1 and math.abs(packet.y - y) <= 1
 end
@@ -17,7 +19,7 @@ b:send("$die")
 assert_eq(b:expect("die").line, "die 1 " .. b.id .. " 1 " .. b.id, "dead, by nobody")
 b:send("walk 9 6 0 11")
 b:expect_none("mv")
-wait(1500)
+wait(1600)
 local revived = b:read_until("revive")
 for _, packet in revived do
     assert_eq(packet.header == "dlg", false, "no dialog in the town")
@@ -32,7 +34,7 @@ world.teleport("Brawler", 2, 2, 18)
 b:expect_join()
 b:send("$die")
 b:expect("die")
-wait(1500)
+wait(1600)
 assert_eq(b:expect("dlg").line, "dlg #revival^0 #revival^1 Do you want to revive? It will be free until level 3.",
     "the dialog")
 b:send("revival 0")
@@ -44,7 +46,7 @@ b:expect_none("revive")
 
 -- Not paying: at the save point in the town, a map change, 1 HP and 1 MP.
 b:send("$die")
-wait(1500)
+wait(1600)
 b:expect("dlg")
 b:send("revival 1")
 b:expect("revive")
@@ -56,7 +58,7 @@ assert_eq(find(join, "stat").words[1], "1", "1 HP")
 world.teleport("Brawler", 2, 2, 18)
 b:expect_join()
 b:send("$die")
-wait(1500)
+wait(1600)
 b:expect("dlg")
 wait(18500)
 b:expect("revive")
@@ -65,7 +67,7 @@ assert_eq(find(b:expect_join(), "at").map, 1, "forced to the town")
 -- Above the free level: 2 of item 1003 pay for 40 % in place; the stack of 3 keeps 1.
 local v = quick_login("veteran")
 v:send("$die")
-wait(1500)
+wait(1600)
 assert_eq(v:expect("dlg").line, "dlg #revival^0 #revival^1 Do you want to revive? It will cost you 2 Seeds of Power",
     "the paid dialog")
 v:send("revival 0")
@@ -75,7 +77,7 @@ stat = v:expect_next("stat")
 assert_eq(tonumber(stat.words[1]), tonumber(stat.words[2]) * 40 // 100, "40 % of the HP")
 -- Again, with one left: it cannot pay, so it revives at the save point.
 v:send("$die")
-wait(1500)
+wait(1600)
 v:expect("dlg")
 v:send("revival 0")
 v:expect("revive")
