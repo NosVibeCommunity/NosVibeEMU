@@ -655,3 +655,35 @@ fn eqinfo_of_a_worn_partner_card_answers_pslinfo() {
         "{lines:?}"
     );
 }
+
+/// A reload that changes a transformed partner's speed (its card's `speed` 2 → 4) sends its `cond 2` with the new
+/// speed, as a change of its gear does.
+///
+/// Source: reference server, the mate's `cond` after its statistics change (its speed).
+#[test]
+fn a_reload_that_changes_a_partners_speed_sends_its_cond() {
+    let (mut sim, session, id) = carded(None, Role::GameMaster);
+    transform(&mut sim, session);
+    assert!(transformed(&sim));
+    sim.received(session).unwrap();
+    let speed = |sim: &Simulator| {
+        let key = record(sim, 0, 1, CompanionRef::partner(0)).unwrap().mate().unwrap();
+        world(sim, 0).mate_sheet(key).unwrap().vitals().speed
+    };
+    let before = speed(&sim);
+    crate::support::reload(
+        &mut sim,
+        "items/01.toml",
+        &[(
+            "specialist = { partner = true, morph = 5, speed = 2,",
+            "specialist = { partner = true, morph = 5, speed = 4,",
+        )],
+    );
+    assert_eq!(speed(&sim), before + 2);
+    let lines = sim.received(session).unwrap();
+    assert_eq!(
+        with(&lines, &format!("cond 2 {id} ")),
+        [format!("cond 2 {id} 0 0 {}", before + 2)],
+        "{lines:?}"
+    );
+}

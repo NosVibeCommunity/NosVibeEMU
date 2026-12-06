@@ -55,24 +55,17 @@ pub fn reconcile(ctx: &mut Ctx<'_>, diff: &Diff, instance: MapInstanceId) {
 }
 
 /// After a commit that changed a part a companion's sheet derives from (its tables, a partner's items and their
-/// lines): every mate of `instance` gets its sheet rebuilt from the new version, and its owner its window and gauges
-/// again when what they show changed. Rebuilding every mate of the instance is cheap (at most two per player) and
+/// lines): every mate of `instance` gets its sheet rebuilt from the new version (its HP and MP within the new maxima),
+/// and its owner its window, gauges and `cond 2` again when what they show changed ([`crate::sheet::refresh`]). Rebuilding every mate of the instance is cheap (at most two per player) and
 /// needs no lookup of what each wears.
 ///
-/// Source: plan, the reload table (`CompanionRules`: companions' sheets dirty, `pst`, `sc_n`, `sc_p`); D126.
+/// Source: plan, the reload table (`CompanionRules`: companions' sheets dirty, `pst`, `sc_n`, `sc_p`); D126; the
+/// mate's `cond` after its statistics change (its speed, its states: PR #17).
 pub fn sheets(ctx: &mut Ctx<'_>, _: &Diff, instance: MapInstanceId) {
     let mut after = None;
-    while let Some((key, mate)) = ctx.world().next_mate(instance, after) {
+    while let Some((key, _)) = ctx.world().next_mate(instance, after) {
         after = Some(key);
-        let (owner, companion) = (mate.owner(), mate.companion());
-        let before = crate::sheet::numbers(ctx, owner, companion);
-        if !crate::sheet::rebuild(ctx, key) {
-            continue;
-        }
-        if crate::sheet::numbers(ctx, owner, companion) != before {
-            look::send_window(ctx, owner, companion);
-            look::send_gauges(ctx, owner, key);
-        }
+        crate::sheet::refresh(ctx, key);
     }
 }
 

@@ -89,6 +89,26 @@ pub fn rebuild(ctx: &mut Ctx<'_>, mate: MateKey) -> bool {
     true
 }
 
+/// [`rebuild`], then what its owner sees of it again when what the sheet shows changed (a number, a maximum, its
+/// speed, a state): its window, its gauges and its `cond 2`. Whether anything shown changed; `None` when the sheet
+/// was not built.
+///
+/// Source: reference server, a mate's statistics refreshed (its window, its life packet, its condition).
+pub fn refresh(ctx: &mut Ctx<'_>, mate: MateKey) -> Option<bool> {
+    let (owner, at) = crate::look::owner_of(ctx.world(), mate)?;
+    let before = numbers(ctx, owner, at);
+    if !rebuild(ctx, mate) {
+        return None;
+    }
+    let changed = numbers(ctx, owner, at) != before;
+    if changed {
+        crate::look::send_gauges(ctx, owner, mate);
+        crate::look::send_window(ctx, owner, at);
+        crate::team::send_condition(ctx, owner, mate);
+    }
+    Some(changed)
+}
+
 /// Rebuilds the sheet of `player`'s companion `at` when it stands on a map. Whether it does.
 pub fn rebuild_companion(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) -> bool {
     let mate = ctx
@@ -204,18 +224,11 @@ pub fn on_buffs_changed(ctx: &mut Ctx<'_>, event: &game_api::Event) {
     else {
         return;
     };
-    let Some((owner, at)) = crate::look::owner_of(ctx.world(), mate) else {
-        return;
-    };
-    let before = numbers(ctx, owner, at);
-    if !rebuild(ctx, mate) {
-        return;
-    }
-    let after = numbers(ctx, owner, at);
-    crate::look::send_gauges(ctx, owner, mate);
-    if after != before {
-        crate::look::send_window(ctx, owner, at);
-        crate::team::send_condition(ctx, owner, mate);
+    // Its gauges list its buffs: sent even when the sheet shows the same.
+    if refresh(ctx, mate) == Some(false)
+        && let Some((owner, _)) = crate::look::owner_of(ctx.world(), mate)
+    {
+        crate::look::send_gauges(ctx, owner, mate);
     }
 }
 
