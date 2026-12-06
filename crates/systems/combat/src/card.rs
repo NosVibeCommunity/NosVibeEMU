@@ -148,8 +148,8 @@ pub fn on_item_changed(ctx: &mut Ctx<'_>, event: &Event) {
     }
 }
 
-/// Rebuilds a transformed player's set; when it changed: the new set, every cooldown reset, `ski`, the quick bars, and
-/// "You learned a new skill!" when it grew. When the card's item morph changed (a reload), both quick bars of the new
+/// Rebuilds a transformed player's set; when it changed: the new set, a cast in progress of a skill it lost cancelled,
+/// every cooldown reset, `ski`, the quick bars, and "You learned a new skill!" when it grew. When the card's item morph changed (a reload), both quick bars of the new
 /// morph are sent, the set changed or not: the specialists system's reconciler, which keeps the morph on the
 /// transformation and redraws the look, runs after this one (registry order), so the bars are those of the morph the
 /// card has now, not of the one the transformation still keeps. Whether the set changed.
@@ -164,6 +164,7 @@ pub fn refresh(ctx: &mut Ctx<'_>, player: PlayerKey) -> bool {
     let Some((morph, set)) = expected_with_morph(view, p) else {
         return false;
     };
+    let casting = p.fight.cast.map(|cast| cast.skill);
     let Some(t) = p.specialist.as_deref_mut() else {
         return false;
     };
@@ -175,7 +176,12 @@ pub fn refresh(ctx: &mut Ctx<'_>, player: PlayerKey) -> bool {
         return false;
     }
     let grew = set.len() > t.skills.len();
+    // A cast of a card skill the new set no longer grants never lands (no hit, no cooldown), as on a transformation.
+    let lost = casting.is_some_and(|skill| t.skills.iter().any(|s| s == skill) && !set.iter().any(|s| s == skill));
     t.skills = set;
+    if lost {
+        crate::cast::cancel(ctx, player, crate::cast::Refusal::SpecialistChange);
+    }
     crate::skills::send_skill_list(ctx, player);
     crate::skills::send_quick_bars_of(ctx, player, morph);
     reset_cooldowns(ctx, player);

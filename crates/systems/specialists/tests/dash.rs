@@ -101,6 +101,23 @@ fn a_dash_whose_target_died_during_the_cast_still_shows_its_cell() {
     assert_eq!((cell.x, cell.y), (14, 8));
 }
 
+/// A targeted dash sent without its cell does not move its caster, so its target must be within the skill's reach:
+/// from afar it is refused (ours: `docs/spec/specialists/skills.md` §3); next to it, it is cast.
+#[test]
+fn a_targeted_dash_without_a_cell_is_checked_for_reach() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (5, 8)));
+    transform(&mut sim, one);
+    sim.received(one).unwrap();
+    // 994: range 3 (+ 3 for a monster); monster 1 is 10 cells away.
+    assert_eq!(send(&mut sim, one, &["u_s 2 3 1"]), ["cancel 0 0 1"]);
+    assert!(player(&sim, 1).fight.cast.is_none());
+    let (two, _) = enter(&mut sim, hero(2, Some(CARD), None, FIELD, (12, 8)));
+    transform(&mut sim, two);
+    send(&mut sim, two, &["u_s 2 3 1"]);
+    assert!(player(&sim, 2).fight.cast.is_some(), "within reach: cast");
+}
+
 /// A cell on a skill aimed at its caster that is not a dash is refused, as on any other skill.
 ///
 /// Source: reference server, the skill handler (cancelled for a cell on a skill other than a dash, after the target
@@ -160,4 +177,38 @@ fn turning_back_resets_the_cooldowns_with_sr() {
     assert!(player(&sim, 1).specialist.is_none(), "turned back: {lines:?}");
     assert_eq!(with(&lines, "sr "), ["sr 1"]);
     assert!(player(&sim, 1).fight.cooldowns.is_empty());
+}
+
+/// A reload that takes a skill out of the card's set while it is being cast cancels the cast: it never lands nor
+/// starts a cooldown (as a transformation or a turn-back does).
+#[test]
+fn a_reload_that_removes_the_skill_being_cast_cancels_it() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (12, 8)));
+    transform(&mut sim, one);
+    // 994 at monster 1 (3 cells away), a 0.5 s cast.
+    send(&mut sim, one, &["u_s 2 3 1"]);
+    assert!(player(&sim, 1).fight.cast.is_some(), "casting");
+    sim.received(one).unwrap();
+    // 994 moves to another card's morph: no longer in this card's set.
+    let current = crate::support::content();
+    let skills = std::str::from_utf8(current.source().file("skills/00.toml").unwrap()).unwrap();
+    let moved = skills.replacen(
+        "cast_time = 5\ncooldown = 30\nupgrade_type = 2",
+        "cast_time = 5\ncooldown = 30\nupgrade_type = 3",
+        1,
+    );
+    assert_ne!(moved, skills);
+    let mut changes = content::ChangeSet::new();
+    changes.write("skills/00.toml", moved.into_bytes());
+    let (next, diff, _) = content::prepare(&current, changes).unwrap().into_parts();
+    sim.commit_content(std::sync::Arc::new(next), std::sync::Arc::new(diff))
+        .unwrap();
+    let lines = sim.received(one).unwrap();
+    assert!(lines.contains(&"cancel 0 0 1".to_owned()), "{lines:?}");
+    assert!(player(&sim, 1).fight.cast.is_none());
+    sim.advance(1_000).unwrap();
+    let lines = sim.received(one).unwrap();
+    assert!(with(&lines, "su ").is_empty(), "the cast never lands: {lines:?}");
+    assert!(player(&sim, 1).fight.cooldowns.is_empty(), "no cooldown");
 }
