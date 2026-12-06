@@ -30,6 +30,7 @@ pub struct Prepared {
     base: Option<Base>,
     changes: ChangeSet,
     timings: Timings,
+    data_reused: bool,
 }
 
 /// The version a [`Prepared`] was made from, as it can be told from another: its number, its digest and where it
@@ -105,6 +106,13 @@ impl Prepared {
         self.timings
     }
 
+    /// Whether the new version took the base's game data as it is (no data file was written or removed, so the data
+    /// was neither rebuilt nor checked again: a change to portals, maps, grids or the world settings only).
+    #[must_use]
+    pub const fn data_reused(&self) -> bool {
+        self.data_reused
+    }
+
     /// The new version alone.
     #[must_use]
     pub fn into_content(self) -> Content {
@@ -163,7 +171,7 @@ pub fn prepare_recorded(current: &Content, changes: ChangeSet) -> Result<Prepare
 
 /// Loads content from scratch without building a [`Diff`] (the initial folder load and [`crate::ContentBuilder`]).
 pub(crate) fn load_content(changes: ChangeSet, version: ContentVersion) -> Result<Content, Refused> {
-    let (content, _, _, _) = prepare_core(None, changes, version, None, false)?;
+    let (content, _, _, _, _) = prepare_core(None, changes, version, None, false)?;
     Ok(content)
 }
 
@@ -185,13 +193,14 @@ fn prepare_from(
     version: ContentVersion,
     allowed_gaps: Option<Arc<crate::data::Gaps>>,
 ) -> Result<Prepared, Refused> {
-    let (content, diff, effective, timings) = prepare_core(base, changes, version, allowed_gaps, true)?;
+    let (content, diff, effective, timings, data_reused) = prepare_core(base, changes, version, allowed_gaps, true)?;
     Ok(Prepared {
         content,
         diff: diff.expect("want_diff was true"),
         base: base.map(Base::of),
         changes: effective,
         timings,
+        data_reused,
     })
 }
 
@@ -210,7 +219,7 @@ fn prepare_core(
     version: ContentVersion,
     allowed_gaps: Option<Arc<crate::data::Gaps>>,
     want_diff: bool,
-) -> Result<(Content, Option<Diff>, ChangeSet, Timings), Refused> {
+) -> Result<(Content, Option<Diff>, ChangeSet, Timings, bool), Refused> {
     let started = Instant::now();
     let mut files = base.map_or_else(BTreeMap::new, |base| base.source().entries().clone());
     let mut effective = ChangeSet::new();
@@ -320,6 +329,7 @@ fn prepare_core(
                 .as_ref()
                 .is_some_and(|gaps| Arc::ptr_eq(gaps, &base.data().gaps))
     });
+    let data_reused = reuse_data.is_some();
     if let Some(base) = reuse_data {
         for file in files.values() {
             match &file.parsed {
@@ -389,7 +399,7 @@ fn prepare_core(
         validate: validated.duration_since(parsed),
         diff: done.duration_since(validated),
     };
-    Ok((content, diff, effective, timings))
+    Ok((content, diff, effective, timings, data_reused))
 }
 
 /// Refuses a candidate whose `content.toml` is missing or names another format, with that problem alone: the other
