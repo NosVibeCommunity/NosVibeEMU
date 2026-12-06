@@ -13,6 +13,7 @@
 //!   each side to the other. Invisible game masters are left out of all.
 //! - [`commands`]: `player.invisible`, a game master hiding from the players of its map and showing again.
 //! - [`class`]: `player.class`, a game master changing a character's class and drawing its new look.
+//! - [`emote`]: `guri`: an emote's effect (kind 10) to the map; the other kinds are ignored.
 //!
 //! The equipment window (`equip`) and the world entry's inventory are the inventory system's; the other world entry
 //! slots (skills, gold, ...) stay empty: their systems come with later phases (`entry.md` §3).
@@ -20,6 +21,7 @@
 pub mod character;
 pub mod class;
 pub mod commands;
+pub mod emote;
 pub mod look;
 pub mod placement;
 pub mod visibility;
@@ -63,6 +65,8 @@ pub fn register(r: &mut Registrar<'_>) {
     r.on(EventKind::Transformed, look::show_form);
     r.on(EventKind::TurnedBack, look::show_form);
     r.on(EventKind::ItemChanged, look::show_card_change);
+
+    r.packet("guri", emote::request);
 
     commands::register(r);
     class::register(r);
