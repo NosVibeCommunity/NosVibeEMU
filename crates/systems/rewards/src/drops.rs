@@ -44,12 +44,13 @@ pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
     let (Some(def), Some(map)) = (view.monster(vnum), ctx.world().instance(instance).map(|i| i.map())) else {
         return;
     };
+    let (xp, job_xp) = experience::monster_experience(def.level, def.xp, def.job_xp);
     let victim = Victim {
         vnum,
         level: def.level,
         race: def.race.race,
-        xp: def.xp,
-        job_xp: def.job_xp,
+        xp,
+        job_xp,
         instance,
         map,
         cell,

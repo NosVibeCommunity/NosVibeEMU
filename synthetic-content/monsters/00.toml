@@ -6,8 +6,9 @@ name = 1
 level = 3
 race = { race = 2, sub = 1 }
 hp = 40
-xp = 12
-job_xp = 4
+# Offsets on its level's base (180 and 120): it gives 12 experience and 4 job experience.
+xp = -168
+job_xp = -116
 speed = 10
 attack = { kind = "melee", level = 3, damage = [4, 8], hit_rate = 10, range = 1, cooldown = 10 }
 defence = { level = 3, added = { melee = 5, ranged = 5, magic = 2, dodge = 3 } }

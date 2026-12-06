@@ -23,7 +23,11 @@ rule "at least 5 % of the monster's HP to receive a drop" applies only where dro
 
 ## 2. How much
 
-For each kind, of the monster's definition (`xp`, `job_xp`; a negative value counts as 0):
+For each kind, of the monster's experience: its definition's `xp` and `job_xp` (the client's monster file holds
+offsets, negative ones too) added to a base of its level, `60 × level` below level 20 and `70 × level` from it, and
+`120` (job) up to level 60, `105` above; each at least 0 (`experience::monster_experience`). *Reference server: a
+monster's experience (its "additional" experience on the level's base); council P5B (W20): NosVille's monster 333,
+level 1 with no offsets, gives 60 and 120.*
 
 `floor(floor(value × rate) × penalty / 100) × low`, then `÷ not_owner_divisor` (integer division) for a non-owner.
 

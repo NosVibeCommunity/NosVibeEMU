@@ -54,7 +54,23 @@ pub struct Experience {
     pub hero: u64,
 }
 
-/// What a kill gives a character of `level` and `hero_level` for a monster of `monster_level` worth `xp` and `job_xp`;
+/// A monster's experience and job experience before rates and penalties: its definition's `xp` and `job_xp` (the
+/// client's monster file) are added to a base of its level, `60 × level` below level 20 and `70 × level` from it, and
+/// `120` up to level 60 and `105` above it; each at least 0.
+///
+/// Source: reference server, a monster's experience (`Level < 20 ? 60 × Level : 70 × Level` plus its additional
+/// experience, `Level > 60 ? 105 : 120` plus its additional job experience, each at least 0); the full content's
+/// monsters hold offsets (negative ones too: monster 154, level 55, -3000).
+#[must_use]
+pub fn monster_experience(level: u8, xp: i32, job_xp: i32) -> (i32, i32) {
+    let level = i32::from(level);
+    let base = if level < 20 { 60 * level } else { 70 * level };
+    let job_base: i32 = if level > 60 { 105 } else { 120 };
+    (base.saturating_add(xp).max(0), job_base.saturating_add(job_xp).max(0))
+}
+
+/// What a kill gives a character of `level` and `hero_level` for a monster of `monster_level` worth `xp` and `job_xp`
+/// ([`monster_experience`]);
 /// divided when the character is not the monster's owner (`not_owner`).
 ///
 /// Each kind: the monster's value × its rate, × the penalty percent of the level difference (floored), × the
