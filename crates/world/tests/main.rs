@@ -1,6 +1,7 @@
 //! The tests of `world`: one binary (AGENTS.md §5), one module per part.
 
 mod cells;
+mod effects;
 mod entities;
 mod items;
 mod memory;

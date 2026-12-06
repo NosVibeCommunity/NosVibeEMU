@@ -4,9 +4,9 @@ use crate::cast::resolve;
 use crate::hit;
 use game_api::{Ctx, Entity, PacketError, PlayerKey};
 use packets::combat::{Status, StatusBuff, StatusBuffs, TargetInfo};
-use std::borrow::Cow;
 use packets::entity::EntityRef;
 use rules::stats::MonsterSheet;
+use std::borrow::Cow;
 
 /// `ncif <type> <id>`: `st` for a living player or monster on the player's instance, other than itself, with its
 /// running buffs (card and caster level, in the order they landed; `docs/spec/combat/buffs.md` §4).

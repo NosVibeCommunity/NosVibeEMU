@@ -14,8 +14,8 @@
 //!   `return_blocked_steps` it stands where it is.
 
 use crate::Reads;
-use content::effects::StateFlag;
 use content::Ai as AiConstants;
+use content::effects::StateFlag;
 use content::{CellPos, Grid, MonsterDef, SkillAffects, SkillDef, SkillHit, SkillTarget};
 use game_api::path::{Route, Search, neighbours, straight_step, walk};
 use game_api::{

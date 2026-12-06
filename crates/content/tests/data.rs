@@ -50,7 +50,7 @@ fn the_synthetic_content_holds_every_kind() {
     let content = synthetic();
     assert_eq!(content.items().len(), 28);
     assert_eq!(content.items().thousands().collect::<Vec<_>>(), [0, 1]);
-    assert_eq!(content.cards().len(), 2);
+    assert_eq!(content.cards().len(), 6);
     assert_eq!(content.skills().len(), 10);
     assert_eq!(content.monsters().len(), 2);
     assert_eq!(content.shells().options().len(), 3);
@@ -58,7 +58,7 @@ fn the_synthetic_content_holds_every_kind() {
     assert_eq!(content.cellons().options().len(), 3);
     assert_eq!(content.tattoos().designs().len(), 2);
     assert_eq!(content.classes().all().len(), 5);
-    assert_eq!(content.texts().templates().all().len(), 4);
+    assert_eq!(content.texts().templates().all().len(), 7);
     let sword = content.item(ItemVnum::new(1)).unwrap();
     assert_eq!(sword.stats().kind, ItemKind::Weapon);
     assert_eq!(sword.stats().damage, Some([14, 23]));
@@ -95,7 +95,7 @@ fn every_effect_slot_of_the_synthetic_content_decodes() {
             .flat_map(|monster| monster.effects.iter().map(|effect| &effect.effect)),
     );
     slots.extend(content.runes().runes().iter().flat_map(|rune| rune.tiers.iter()));
-    assert_eq!(slots.len(), 25);
+    assert_eq!(slots.len(), 29);
     for slot in &slots {
         assert_ne!(slot.decoded.status(), Verification::Unknown, "{slot:?}");
     }
@@ -112,8 +112,8 @@ fn every_effect_slot_of_the_synthetic_content_decodes() {
     let coverage = content.coverage();
     let proc = content::effects::ServerId::new(BCardId::new(25, 1).unwrap(), Sign::X1);
     assert_eq!(coverage.uses(proc), 2);
-    // 17 slots, and the three tattoo skills' slots again as tattoos.
-    assert_eq!(coverage.entries().map(|entry| entry.uses).sum::<u32>(), 20);
+    // 21 slots, and the three tattoo skills' slots again as tattoos.
+    assert_eq!(coverage.entries().map(|entry| entry.uses).sum::<u32>(), 24);
     // A tattoo skill's slots as a tattoo are passive while held, not the skill's per-cast effects (effects.md §3.2).
     let skill = content.skill(SkillVnum::new(700)).unwrap();
     assert_eq!(

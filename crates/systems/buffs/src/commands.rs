@@ -3,7 +3,8 @@
 use crate::apply::land;
 use crate::end::{Why, end};
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Ctx, Entity, Param, ParamKind, PlayerKey, Reach, Registrar, Role,
+    Access, ClientId, CommandCall, CommandError, CommandSpec, Ctx, Entity, EntityKind, Param, ParamKind, PlayerKey,
+    Reach, Registrar, Role,
 };
 use ids::CardId;
 
@@ -12,16 +13,17 @@ pub fn register(r: &mut Registrar<'_>) {
     r.command(APPLY);
 }
 
-const USAGE: &str = "buff.apply <card>|clear [<level>] [<player>]";
+const USAGE: &str = "buff.apply <card>|clear [<level>] [<monster>] [<player>]";
 
-/// `buff.apply <card> [<level>] [<player>]`: puts a card on a player as if it cast it on itself (its level, or the
-/// one given); `buff.apply clear [<player>]` ends every buff it has. Answers what became of it.
+/// `buff.apply <card> [<level>] [<monster>] [<player>]`: puts a card on a player as if it cast it on itself (its
+/// level, or the one given), or with `monster` on that monster of its map (its client ID), cast by the player;
+/// `buff.apply clear` ends every buff of the player (or the monster). Answers what became of it.
 ///
 /// Source: plan (`docs/plan/phase-5.md`, "GM commands").
 pub const APPLY: CommandSpec = CommandSpec {
     name: "buff.apply",
     aliases: &["buff"],
-    summary: "Puts a buff card on a player (or clears its buffs).",
+    summary: "Puts a buff card on a player or a monster of its map (or clears their buffs).",
     params: const {
         &[
             Param::required("card", ParamKind::Word, "a card's number, or `clear`"),
@@ -46,7 +48,18 @@ fn apply(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
     let args = call.args();
     let name = args.required("player").map_err(usage)?;
     let player = by_name(ctx, name).ok_or(CommandError::NotFound("player"))?;
-    let holder = Entity::Player(player);
+    let holder = match args.number::<u32>("monster").map_err(usage)? {
+        None => Entity::Player(player),
+        Some(id) => {
+            let instance = ctx
+                .player(player)
+                .and_then(game_api::Player::instance)
+                .ok_or(CommandError::Refused("the player stands on no map"))?;
+            ctx.world()
+                .entity_by_client_id(instance, EntityKind::Monster, ClientId::new(id))
+                .ok_or(CommandError::NotFound("monster"))?
+        }
+    };
     match args.required("card").map_err(usage)? {
         "clear" => {
             let mut cleared = 0;
@@ -67,7 +80,7 @@ fn apply(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
                 Some(level) => level,
                 None => own,
             };
-            let landing = land(ctx, holder, card, Some(holder), level);
+            let landing = land(ctx, holder, card, Some(Entity::Player(player)), level);
             Ok(format!(
                 "{{\"card\":{},\"landing\":\"{}\"}}",
                 card.get(),

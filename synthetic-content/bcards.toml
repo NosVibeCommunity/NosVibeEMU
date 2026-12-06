@@ -23,3 +23,21 @@ id = "25.1"
 text = 7
 negative = 8
 format = 4
+
+[[bcard]]
+id = "22.1"
+text = 9
+negative = 10
+format = 1
+
+[[bcard]]
+id = "19.1"
+text = 11
+negative = 12
+format = 1
+
+[[bcard]]
+id = "33.1"
+text = 13
+negative = 14
+format = 1

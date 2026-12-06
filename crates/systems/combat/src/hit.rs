@@ -265,7 +265,11 @@ pub fn with_buffs<'w>(fighter: &mut Fighter<'w>, effects: &'w game_api::Effects,
     a.crit_chance = a.crit_chance.saturating_add(total(S::CritChance));
     let d = &mut fighter.defence;
     let all = total(S::DefenceFlatAll);
-    for (value, stat) in d.total.iter_mut().zip([S::DefenceFlatMelee, S::DefenceFlatRanged, S::DefenceFlatMagic]) {
+    for (value, stat) in d
+        .total
+        .iter_mut()
+        .zip([S::DefenceFlatMelee, S::DefenceFlatRanged, S::DefenceFlatMagic])
+    {
         *value = value.saturating_add(all).saturating_add(total(stat));
     }
     let dodge = total(S::DodgeFlatAll);
@@ -273,7 +277,12 @@ pub fn with_buffs<'w>(fighter: &mut Fighter<'w>, effects: &'w game_api::Effects,
         *value = value.saturating_add(dodge).saturating_add(total(stat));
     }
     let resist = total(S::ResistanceAll);
-    let stats = [S::ResistanceFire, S::ResistanceWater, S::ResistanceLight, S::ResistanceShadow];
+    let stats = [
+        S::ResistanceFire,
+        S::ResistanceWater,
+        S::ResistanceLight,
+        S::ResistanceShadow,
+    ];
     for (value, stat) in d.resistances.iter_mut().zip(stats) {
         *value = value.saturating_add(resist).saturating_add(total(stat));
     }

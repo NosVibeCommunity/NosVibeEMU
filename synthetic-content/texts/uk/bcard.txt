@@ -6,3 +6,9 @@
 6	Critical chance is decreased by %s%%.
 7	With a %s%% chance, causes [%s].
 8	With a %s%% chance, removes [%s].
+9	Recovers %s HP.
+10	Loses %s HP.
+11	Cannot move.
+12	Cannot move.
+13	Maximum HP is increased by %s.
+14	Maximum HP is decreased by %s.

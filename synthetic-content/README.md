@@ -23,7 +23,7 @@ A few invented rows of each kind, enough for every rule and every part's probe m
 | Files | What is there |
 |---|---|
 | `items/00.toml`, `items/01.toml` | a sword (1, its slot names card 1), a bow (8), armour (12), a hat (20), a ring (30), a fairy (40), a specialist card (50); for the equip rules (task 4.5) a timed costume suit (60), a costume hat (61), gloves (62) and boots (63) of no class, a mask for women (64), a heroic sword (65), level-50 armour (66), an archer's bow (67), a timed necklace with cellon slots (68), an amulet with uses (69), a timed mini-pet (70), wings (71), a timed weapon skin (72), a bracelet (73), a crossbow of job level 30 (74); two tattoo design items (900, 901); in the second thousands a potion (1001), a material (1002), the revival's price (1003, `progression.toml`) and a shell (1100) |
-| `cards/00.toml` | two buff cards; card 2 may be followed by card 1 |
+| `cards/00.toml` | six buff cards: 1 and 2 (card 2 may be followed by card 1); for the buffs (task 5.7) a bleeding (3), a higher level of card 1's group (4), a hold that stops walking (5) and a saved hour of maximum HP (6) |
 | `skills/00.toml` | a player skill (1), its upgrade (2), three tattoo skills (700–702), an adventurer's combat skills (200–203: basic attack, a skill with a cost and a self-cast attack, an area skill, a skill with a cast time) and a passive skill (204) |
 | `monsters/00.toml` | a monster with a skill and an effect slot (1), an NPC (2) |
 | `upgrades/*.toml` | three shell options with categories and draws, three runes over three carving levels, two cellon options, two tattoo designs |
@@ -31,7 +31,7 @@ A few invented rows of each kind, enough for every rule and every part's probe m
 | `spawns/1.toml`, `spawns/2.toml` | the server data of format 3: an NPC (2) in the town at (20, 2) facing 6; on the field three of monster 1 (placements 1 and 2 moving, 3 standing with its own respawn of 50) and an NPC with a dialog |
 | `drops/monsters/00.toml`, `drops/maps.toml` | monster 1 drops two rings (30) or a hat (20), in 100,000; the map drops a ring on the field and a hat on the field and the safe room, in 10,000 (the corridor and the twin, which tests remove, have none) |
 | `progression.toml` | small invented tables: level 10, job level 10 (adventurers 5), hero level 3, every other section |
-| `bcards.toml` | the templates of the four sub-types the slots use |
+| `bcards.toml` | the templates of the seven sub-types the slots use |
 | `texts/uk/`, `texts/de/` | every text the rows name in English; German lacks four keys on purpose (they fall back to `uk`) |
 
 `cargo run -p importer -- check synthetic-content` prints the counts, the coverage report and the texts' report.

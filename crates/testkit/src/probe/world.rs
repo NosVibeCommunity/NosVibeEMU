@@ -73,6 +73,12 @@ fn read_pinned(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
     Ok(())
 }
 
+/// The client ID of the first monster a `monster.spawn` answer lists (`{"spawned":[{"id":3,...`).
+fn first_id(answer: &str) -> Option<u32> {
+    let rest = answer.split_once("\"id\":")?.1;
+    rest.split(|c: char| !c.is_ascii_digit()).next()?.parse().ok()
+}
+
 /// The registry of the probe world: the server's systems and commands, the pin system, then `extra` (a probe test's
 /// systems).
 ///
@@ -623,8 +629,20 @@ impl ProbeWorld {
         };
         let (channel, name) = (client.channel, client.name.clone());
         let args = format!("vnum={} player={name}", monster.id.get());
-        self.command(channel, "monster.spawn", &args)
+        let spawned = self
+            .command(channel, "monster.spawn", &args)
             .map_err(|e| ProbeFailure::setup(format!("monster.spawn {args}: {e}")))?;
+        // A card on the client and on the monster (the buffs system's reads of the cards and the monsters).
+        if let Some(card) = content.cards().iter().next() {
+            let mut calls = vec![format!("card={} player={name}", card.id.get())];
+            if let Some(id) = first_id(&spawned) {
+                calls.push(format!("card={} monster={id} player={name}", card.id.get()));
+            }
+            for args in calls {
+                self.command(channel, "buff.apply", &args)
+                    .map_err(|e| ProbeFailure::setup(format!("buff.apply {args}: {e}")))?;
+            }
+        }
         self.advance(3_000)?;
         // The client learns a skill (combat's read of the skills, whatever the monster did) ...
         if let Some(skill) = content.skills().iter().next() {

@@ -396,8 +396,7 @@ pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
     if hits == 0 && def.target == SkillTarget::User {
         show_on_self(ctx, player, at.instance, shown);
     }
-    let ally = def.target == SkillTarget::User
-        || matches!(def.hit, SkillHit::AlliesInArea | SkillHit::PlayerAndMates);
+    let ally = def.target == SkillTarget::User || matches!(def.hit, SkillHit::AlliesInArea | SkillHit::PlayerAndMates);
     procs::on_cast(ctx, attacker, def, ally);
 }
 
