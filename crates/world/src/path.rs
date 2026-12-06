@@ -589,3 +589,210 @@ pub fn walk(route: &mut Route, grid: &Grid, from: CellPos, steps: u8) -> CellPos
     }
     cell
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        CLOSED, CellFlags, CellPos, DIAGONAL, DIRECTIONS, Grid, MAX_NODES, MinHeap4, NO_PARENT, Node, PathFinder,
+        Route, STRAIGHT, octile_cost, pack_key,
+    };
+    use crate::rng::Rng;
+    use core::cmp::Reverse;
+    use std::collections::BinaryHeap;
+
+    /// The heap pops exactly what the standard one does, ties (many equal keys) included, across interleaved pushes
+    /// and pops.
+    #[test]
+    fn the_four_ary_heap_pops_in_the_standard_heaps_order() {
+        let mut rng = Rng::seeded(0x4ea9);
+        let mut heap = MinHeap4::default();
+        let mut reference = BinaryHeap::new();
+        for round in 0..200 {
+            heap.clear();
+            reference.clear();
+            // Few distinct values in some rounds, so most keys tie.
+            let spread = [4, 64, 1 << 20][round % 3];
+            for _ in 0..2000 {
+                if rng.next_u64().is_multiple_of(3) {
+                    assert_eq!(heap.pop(), reference.pop().map(|Reverse(key)| key));
+                } else {
+                    let f = (rng.next_u64() % spread) as u32;
+                    let h = (rng.next_u64() % spread.min(1 << 19)) as u32;
+                    let index = (rng.next_u64() % spread) as usize;
+                    let key = pack_key(f, h, index);
+                    heap.push(key);
+                    reference.push(Reverse(key));
+                }
+            }
+            while let Some(Reverse(key)) = reference.pop() {
+                assert_eq!(heap.pop(), Some(key));
+            }
+            assert_eq!(heap.pop(), None);
+        }
+    }
+
+    /// The search before the performance pass, kept as it was (the standard heap of `(f, h, index)`, the neighbours
+    /// in [`DIRECTIONS`] order): the reference the faster search must match route for route. Also the cells it
+    /// expanded.
+    fn reference_run(grid: &Grid, from: CellPos, to: CellPos, max_nodes: u32) -> (Option<Route>, u32) {
+        let (width, height) = (grid.width(), grid.height());
+        if !grid.is_walkable(to) || from.x >= width || from.y >= height {
+            return (None, 0);
+        }
+        if from == to {
+            return (Some(Route::of(core::iter::empty(), to)), 0);
+        }
+        let cells = usize::from(width) * usize::from(height);
+        let mut nodes = vec![Node::default(); cells];
+        let stamp = 1;
+        let index = |cell: CellPos| usize::from(cell.y) * usize::from(width) + usize::from(cell.x);
+        let cell_of = |index: u32| {
+            let index = index as usize;
+            CellPos::new((index % usize::from(width)) as u16, (index / usize::from(width)) as u16)
+        };
+        let cells_bytes = grid.cells();
+        let (w, h) = (i32::from(width), i32::from(height));
+        let open = |x: i32, y: i32| {
+            x >= 0
+                && y >= 0
+                && x < w
+                && y < h
+                && cells_bytes
+                    .get((y * w + x) as usize)
+                    .is_some_and(|&flags| flags & CellFlags::NOT_WALKABLE == 0)
+        };
+        let mut heap = BinaryHeap::new();
+        let start = index(from);
+        nodes[start] = Node {
+            g: 0,
+            stamp,
+            parent: NO_PARENT,
+        };
+        let estimate = octile_cost(from, to);
+        heap.push(Reverse((estimate, estimate, start as u32)));
+        let mut expanded = 0u32;
+        let goal = index(to);
+        let mut reached = false;
+        while let Some(Reverse((_, _, at))) = heap.pop() {
+            let at_index = at as usize;
+            let node = nodes[at_index];
+            if node.parent & CLOSED != 0 {
+                continue;
+            }
+            if at_index == goal {
+                reached = true;
+                break;
+            }
+            if expanded >= max_nodes {
+                break;
+            }
+            expanded += 1;
+            nodes[at_index].parent |= CLOSED;
+            let cell = cell_of(at);
+            let (cx, cy) = (i32::from(cell.x), i32::from(cell.y));
+            let straight = [open(cx, cy - 1), open(cx + 1, cy), open(cx, cy + 1), open(cx - 1, cy)];
+            for (dir, &(dx, dy)) in DIRECTIONS.iter().enumerate() {
+                let allowed = match dir {
+                    0..=3 => straight[dir],
+                    _ => {
+                        let side_x = if dx > 0 { straight[1] } else { straight[3] };
+                        let side_y = if dy > 0 { straight[2] } else { straight[0] };
+                        side_x && side_y && open(cx + i32::from(dx), cy + i32::from(dy))
+                    }
+                };
+                if !allowed {
+                    continue;
+                }
+                let next = CellPos::new((cx + i32::from(dx)) as u16, (cy + i32::from(dy)) as u16);
+                let next_index = index(next);
+                let cost = if dir >= 4 { DIAGONAL } else { STRAIGHT };
+                let g = u32::from(node.g) + cost;
+                let Ok(g16) = u16::try_from(g) else {
+                    continue;
+                };
+                let seen = nodes[next_index];
+                if seen.stamp == stamp && (seen.parent & CLOSED != 0 || seen.g <= g16) {
+                    continue;
+                }
+                nodes[next_index] = Node {
+                    g: g16,
+                    stamp,
+                    parent: dir as u8,
+                };
+                let h = octile_cost(next, to);
+                heap.push(Reverse((g + h, h, next_index as u32)));
+            }
+        }
+        if !reached {
+            return (None, expanded);
+        }
+        let mut back = Vec::new();
+        let mut at = to;
+        loop {
+            let parent = nodes[index(at)].parent & !CLOSED;
+            if parent == NO_PARENT {
+                break;
+            }
+            back.push(parent);
+            let (dx, dy) = DIRECTIONS[usize::from(parent)];
+            at = CellPos::new(
+                at.x.wrapping_add_signed(-i16::from(dx)),
+                at.y.wrapping_add_signed(-i16::from(dy)),
+            );
+        }
+        (Some(Route::of(back.iter().rev().copied(), to)), expanded)
+    }
+
+    /// A seeded random grid of `width × height` with about `walls` percent of its cells blocked.
+    fn random_grid(rng: &mut Rng, width: u16, height: u16, walls: u64) -> Grid {
+        let rows: Vec<String> = (0..height)
+            .map(|_| {
+                (0..width)
+                    .map(|_| if rng.next_u64() % 100 < walls { '#' } else { '.' })
+                    .collect()
+            })
+            .collect();
+        Grid::from_text(&rows.join("\n")).expect("a drawn grid")
+    }
+
+    /// On seeded random grids (sizes, wall densities, node caps), the search gives the very route the search before
+    /// the performance pass gave, and expands as many cells; one finder is reused throughout, as a shard's is.
+    #[test]
+    fn the_search_finds_the_same_routes_as_before_the_performance_pass() {
+        let mut rng = Rng::seeded(0x0a57a2);
+        let mut finder = PathFinder::new();
+        let (mut found, mut not_found) = (0, 0);
+        for _ in 0..120 {
+            let width = 2 + (rng.next_u64() % 90) as u16;
+            let height = 2 + (rng.next_u64() % 90) as u16;
+            let walls = rng.next_u64() % 45;
+            let grid = random_grid(&mut rng, width, height, walls);
+            for _ in 0..40 {
+                let from = CellPos::new(
+                    (rng.next_u64() % u64::from(width)) as u16,
+                    (rng.next_u64() % u64::from(height)) as u16,
+                );
+                let to = CellPos::new(
+                    (rng.next_u64() % u64::from(width)) as u16,
+                    (rng.next_u64() % u64::from(height)) as u16,
+                );
+                let cap = [MAX_NODES, 200, 30][(rng.next_u64() % 3) as usize];
+                let (expected, expected_expanded) = reference_run(&grid, from, to, cap);
+                let before = finder.stats().expanded;
+                let got = finder.run(&grid, from, to, cap);
+                assert_eq!(
+                    got, expected,
+                    "{width}×{height}, {walls}% walls, {from:?} → {to:?}, cap {cap}"
+                );
+                assert_eq!(finder.stats().expanded - before, u64::from(expected_expanded));
+                if got.is_some() {
+                    found += 1;
+                } else {
+                    not_found += 1;
+                }
+            }
+        }
+        // Both outcomes are well covered.
+        assert!(found > 1000 && not_found > 1000, "found {found}, not found {not_found}");
+    }
+}
