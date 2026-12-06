@@ -66,12 +66,19 @@ impl RecvBuffer {
             self.data.shrink_to(base);
         }
         if self.data.is_empty() && base > 0 {
-            self.data.resize(base, 0);
+            self.grow_to(base);
         } else if self.end == self.data.len() && self.data.len() < self.limit {
-            let next = self.data.len().saturating_mul(2).clamp(base, self.limit);
-            self.data.resize(next, 0);
+            self.grow_to(self.data.len().saturating_mul(2).clamp(base, self.limit));
         }
         self.data.get_mut(self.end..).unwrap_or(&mut [])
+    }
+
+    /// Grows the buffer to `len` bytes (at most the limit), reserving exactly that much: `resize` alone may round the
+    /// capacity up past the limit.
+    fn grow_to(&mut self, len: usize) {
+        let len = len.min(self.limit);
+        self.data.reserve_exact(len.saturating_sub(self.data.len()));
+        self.data.resize(len, 0);
     }
 
     /// Marks `n` bytes of [`RecvBuffer::spare`] as received.
@@ -87,8 +94,7 @@ impl RecvBuffer {
             return Err(FrameError::TooLong { limit: self.limit });
         }
         if needed > self.data.len() {
-            let next = self.data.len().saturating_mul(2).clamp(needed, self.limit);
-            self.data.resize(next, 0);
+            self.grow_to(self.data.len().saturating_mul(2).clamp(needed, self.limit));
         }
         let Some(target) = self.data.get_mut(self.end..needed) else {
             return Err(FrameError::TooLong { limit: self.limit });
@@ -153,6 +159,41 @@ mod tests {
         assert_eq!(buffer.take(9, 1).len(), 9);
         assert_eq!(buffer.spare().len(), INITIAL_SIZE);
         assert_eq!(buffer.data.capacity(), INITIAL_SIZE);
+    }
+
+    /// A limit that is not the initial size doubled: the last growth is short of a doubling, and the capacity must
+    /// still stop at the limit (an amortised `resize` would double it past).
+    #[test]
+    fn a_fragmented_frame_of_exactly_the_limit_never_allocates_past_it() {
+        const LIMIT: usize = 5000;
+        let mut buffer = RecvBuffer::new(LIMIT);
+        let mut received = 0;
+        while received < LIMIT {
+            let room = buffer.spare();
+            let n = room.len().min(300);
+            room[..n].fill(9);
+            buffer.commit(n);
+            received += n;
+            assert!(
+                buffer.data.capacity() <= LIMIT,
+                "capacity {} at {received}",
+                buffer.data.capacity()
+            );
+        }
+        assert_eq!(buffer.pending_mut().len(), LIMIT);
+        assert!(buffer.spare().is_empty());
+        assert!(buffer.data.capacity() <= LIMIT);
+
+        let mut extended = RecvBuffer::new(LIMIT);
+        for _ in 0..LIMIT / 250 {
+            extended.extend(&[4; 250]).unwrap();
+            assert!(
+                extended.data.capacity() <= LIMIT,
+                "capacity {}",
+                extended.data.capacity()
+            );
+        }
+        assert_eq!(extended.pending_mut().len(), LIMIT);
     }
 
     #[test]
