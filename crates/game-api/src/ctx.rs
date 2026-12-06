@@ -398,10 +398,11 @@ impl<'s> Ctx<'s> {
             .change_gold(delta, limit, now, source, detail)
     }
 
-    /// The most gold a character carries (`world.toml` `[economy] max_gold`).
+    /// The most gold a character carries (`world.toml` `[economy] max_gold`), read through the engine's declaration
+    /// (`WorldSettings`, `ReadAtUse`): a reload changes it for the next change of gold.
     #[must_use]
     pub fn gold_limit(&self) -> u64 {
-        world::MAX_GOLD
+        self.engine_view().world().economy().max_gold
     }
 
     /// The outcome forced for `player`'s attempt now (`upgrade.force`, D143), taken from its queue; `None` when the

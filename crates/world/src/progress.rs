@@ -151,9 +151,10 @@ pub struct Earned {
     pub hero_xp: u64,
 }
 
-/// The most gold a character carries when the content says nothing else (`world.toml` `[economy] max_gold`).
+/// The reference server's gold limit (1,000,000,000): the content's `world.toml` `[economy] max_gold` holds it, which
+/// the engine reads (`game_api::Ctx::gold_limit`); tests without content use this.
 ///
-/// Source: reference server, its maximum gold configuration (1,000,000,000).
+/// Source: reference server, its maximum gold configuration.
 pub const MAX_GOLD: u64 = 1_000_000_000;
 
 /// One change of a character's gold (D140): the append-only gold log (`gold_events`) as the world keeps it until a

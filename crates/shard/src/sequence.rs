@@ -17,10 +17,10 @@ use world::{
     Rng, Role, SessionId, first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell,
 };
 
-/// How long after a failed save of a held answer the engine sends it again, in game milliseconds (D141).
+/// How long after a failed save of a held answer the engine sends it again, in game milliseconds, when the content
+/// says nothing else: the content's is `world.toml` `[economy] durable_retry_ms` (D141), read at each failure.
 ///
-/// Source: plan (`docs/plan/phase-7.md`, D141: every 10 s); `world.toml` `[economy] durable_retry_ms` once the content
-/// has it.
+/// Source: plan (`docs/plan/phase-7.md`, D141: every 10 s).
 pub const DURABLE_RETRY_MS: u64 = 10_000;
 
 /// The chat line a player gets once when the save of its held answer failed (D141): it plays on, busy for the
@@ -584,7 +584,7 @@ impl Shard {
     }
 
     /// A save of `player` up to `version` failed: if it held the player's held answer, the player is told once that
-    /// saving is delayed, and the save is sent again in [`DURABLE_RETRY_MS`] until it is stored (D141).
+    /// saving is delayed, and the save is sent again every `[economy] durable_retry_ms` until it is stored (D141).
     pub(crate) fn held_save_failed(&mut self, player: PlayerKey, version: u64) {
         let covered = self
             .state
@@ -609,7 +609,8 @@ impl Shard {
             world.send(player, text);
         }
         if !self.state.durable_retries.contains_key(&player) {
-            let at = self.state.now.plus_millis(DURABLE_RETRY_MS);
+            let retry = u64::from(self.env.view().world().economy().durable_retry_ms);
+            let at = self.state.now.plus_millis(retry);
             let timer = self.state.timers.schedule(at, EngineTimer::DurableRetry { player });
             self.state.durable_retries.insert(player, timer);
         }

@@ -93,7 +93,7 @@ is refused in silence; an output queue that refused the answer). *Here; council 
 
 | | development | production |
 |---|---|---|
-| development-only commands (`fixture.apply`, `packets.inject`, `packets.mark_joins`, `time.freeze`, `time.advance`) | registered | not registered: no front end knows them (a call is an unknown command) |
+| development-only commands (`fixture.apply`, `packets.inject`, `packets.mark_joins`, `time.freeze`, `time.advance`, `saves.fail`; a system's registered with `Registrar::development_command`: `upgrade.force`, `economy.attempt`) | registered | not registered: no front end knows them (a call is an unknown command) |
 | `world.clock = "manual"` | taken | refused when the configuration is read (*owner, 2026-12-04*: the manual clock is refused in production) |
 | MCP, `server control` | every command | every command but the development-only ones (decision D32) |
 | `$` line | every command the caller's role allows | the same, without the development-only ones |
@@ -231,6 +231,11 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `combat.trace` (`trace`) | `mode` (`on`, `off`, a hit's number) [`player`] | gm | W | | tracing on or off, or that hit's breakdown as a JSON array of lines (`../combat/trace.md` §1) |
 | `combat.explain` | `attacker` `target` `skill` [`rolls`: `expected`, `min`, `max`, `crit`, `seeded`] [`mate`: `pet`, `partner`] | gm | | | one hit on the live world, nothing changed, as JSON (`"schema": 1`; `../combat/trace.md` §2); with `mate`, the hit of the attacker's team companion of that kind on the target (`skill` 0: its basic attack; `../companions/combat.md` §9) |
 | `buff.apply` (`buff`) | `card` (a number, or `clear`) [`level`] [`monster` (a client ID on the player's map)] [`mate` (`pet` or `partner`: its team member on its map)] [`player`] | gm | W | | the card put on the player (cast by itself, at its level or `level`) or on the monster or the mate (cast by the player), and what became of it (`landed`, `renewed`, `replaced`, `outranked`, `resisted`, `refused`); `clear`: how many buffs ended (`../combat/buffs.md` §7). Registered by `buffs` |
+| `player.gold` (`gold`) | `amount` (`<n>`, `+<n>`, `-<n>`) [`player`] | gm | W | | the gold after and the delta: set, added or taken through the gold path (logged; refused past `[economy] max_gold` or below 0); `gold` to the player ([`../economy/durability.md`](../economy/durability.md) §1). Registered by `rewards`, as the next two |
+| `upgrade.force` | `outcome` (`success`, `fail`, `fixed`, `destroy`, `ruin`, `downgrade`, a value, `clear`) [`count`: 1 to 1000] [`player`] | admin | W | Dev | the player's queue of forced outcomes for its next attempts (§3 there) |
+| `economy.attempt` | `delta` [`player`] | admin | W | Dev | the gold after it, `held: true`: a durable test action (§4 there); refused while an answer is held (busy) |
+| `audit.check` (`audit`) | [`player`] | gm | | | the audit of the stored character ([`../economy/audit.md`](../economy/audit.md) §2). Registered by `runtime` (a store query) |
+| `saves.fail` | `count` (0 to 100) | admin | W | Dev | the save worker answers the next `count` saves failed without writing (`durability.md` §4). Registered by `runtime` |
 | `player.level` (`level`) | `level` [`job`] [`player`] | gm | W | | the levels set (each from 1 to its highest), the experience towards the next 0; `LevelChanged`, full HP and MP, `lev` ([`../rewards/experience.md`](../rewards/experience.md) §5). Registered by `rewards`, as the next |
 | `player.xp` (`xp`) | `amount` [`kind`: `level`, `job`, `hero`, `card`] [`player`] | gm | W | | experience of one kind given without rate, penalty or multiplier, levelling up as a kill does; the levels and experience after (§5 there) |
 | `item.create` (`item`) | `vnum` [`amount`] [`rarity`] [`upgrade`] [`player`] | gm | W | | the item made, where it went and its rolled rarity bonus ([`../items/commands.md`](../items/commands.md) §2). Registered by `inventory`, as the rest |
