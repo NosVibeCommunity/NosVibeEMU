@@ -16,8 +16,6 @@
 
 use crate::time::GameTime;
 use content::{CellFlags, CellPos, Grid};
-use core::cmp::Reverse;
-use std::collections::BinaryHeap;
 
 /// The most cells one search expands before it gives up (D86).
 pub const MAX_NODES: u32 = 4096;
@@ -269,6 +267,92 @@ struct Node {
     parent: u8,
 }
 
+/// Bit shifts for packing `(f, h, cell_index)` into a `u64` min-heap key.
+/// `cell_index < 2^24` (up to 16M cells), `h < 2^20`, `f = g + h < 2^20`.
+const H_SHIFT: u32 = 24;
+const F_SHIFT: u32 = 44;
+const INDEX_MASK: u64 = (1 << H_SHIFT) - 1;
+
+#[inline]
+const fn pack_key(f: u32, h: u32, index: usize) -> u64 {
+    ((f as u64) << F_SHIFT) | ((h as u64) << H_SHIFT) | (index as u64 & INDEX_MASK)
+}
+
+/// Compact 4-ary min-heap of packed `u64` open-list keys: half the tree depth of a binary heap and four contiguous
+/// children per cache line.
+#[derive(Debug, Default)]
+struct MinHeap4 {
+    data: Vec<u64>,
+}
+
+impl MinHeap4 {
+    #[inline]
+    fn clear(&mut self) {
+        self.data.clear();
+    }
+
+    #[inline]
+    fn capacity(&self) -> usize {
+        self.data.capacity()
+    }
+
+    #[inline]
+    fn push(&mut self, value: u64) {
+        let mut i = self.data.len();
+        self.data.push(value);
+        while i > 0 {
+            let parent = (i - 1) >> 2;
+            let pval = self.data[parent];
+            if value >= pval {
+                break;
+            }
+            self.data[i] = pval;
+            i = parent;
+        }
+        self.data[i] = value;
+    }
+
+    #[inline]
+    fn pop(&mut self) -> Option<u64> {
+        let len = self.data.len();
+        if len == 0 {
+            return None;
+        }
+        let min = self.data[0];
+        let last = self.data.pop()?;
+        let new_len = len - 1;
+        if new_len == 0 {
+            return Some(min);
+        }
+        let mut i = 0;
+        loop {
+            let first = (i << 2) + 1;
+            if first >= new_len {
+                break;
+            }
+            let mut best = first;
+            let mut best_val = self.data[first];
+            let end = (first + 4).min(new_len);
+            let mut c = first + 1;
+            while c < end {
+                let v = self.data[c];
+                if v < best_val {
+                    best_val = v;
+                    best = c;
+                }
+                c += 1;
+            }
+            if last <= best_val {
+                break;
+            }
+            self.data[i] = best_val;
+            i = best;
+        }
+        self.data[i] = last;
+        Some(min)
+    }
+}
+
 /// The A* search of a shard and its scratch (see the module documentation). Deterministic, and allocation-free once
 /// its buffers have grown to the largest grid searched.
 #[derive(Debug, Default)]
@@ -277,8 +361,8 @@ pub struct PathFinder {
     nodes: Vec<Node>,
     /// The current search's stamp (0 is never one).
     stamp: u16,
-    /// The open cells: (estimated total, estimate to the goal, cell index), smallest first.
-    open: BinaryHeap<Reverse<(u32, u32, u32)>>,
+    /// The open cells: packed `(f, h, cell index)`, smallest first.
+    open: MinHeap4,
     /// The path's directions while it is read back from the goal.
     back: Vec<u8>,
     /// The tick the searches of `in_tick` were counted in.
@@ -306,9 +390,7 @@ impl PathFinder {
     /// The bytes its scratch holds on the heap.
     #[must_use]
     pub fn heap_bytes(&self) -> usize {
-        self.nodes.capacity() * size_of::<Node>()
-            + self.open.capacity() * size_of::<Reverse<(u32, u32, u32)>>()
-            + self.back.capacity()
+        self.nodes.capacity() * size_of::<Node>() + self.open.capacity() * size_of::<u64>() + self.back.capacity()
     }
 
     /// Whether a search may run at `now`: at most [`SEARCHES_PER_TICK`] per distinct time (one shard tick runs all its
@@ -359,44 +441,36 @@ impl PathFinder {
         if from == to {
             return Some(Route::of(core::iter::empty(), to));
         }
-        let cells = usize::from(width) * usize::from(height);
+        let wu = usize::from(width);
+        let hu = usize::from(height);
+        let cells = wu * hu;
+        if cells > (1usize << H_SHIFT) {
+            return None;
+        }
         if self.nodes.len() < cells {
             self.nodes.resize(cells, Node::default());
         }
         self.next_stamp();
         let stamp = self.stamp;
-        let index = |cell: CellPos| usize::from(cell.y) * usize::from(width) + usize::from(cell.x);
-        let cell_of = |index: u32| {
-            let index = index as usize;
-            CellPos::new((index % usize::from(width)) as u16, (index / usize::from(width)) as u16)
-        };
+        let inv_w = (1u64 << 40).div_ceil(wu as u64);
         let cells_bytes = grid.cells();
-        let (w, h) = (i32::from(width), i32::from(height));
-        // Whether a cell is inside the grid and walkable: the hot check, read straight from the cells.
-        let open = |x: i32, y: i32| {
-            x >= 0
-                && y >= 0
-                && x < w
-                && y < h
-                && cells_bytes
-                    .get((y * w + x) as usize)
-                    .is_some_and(|&flags| flags & CellFlags::NOT_WALKABLE == 0)
-        };
-        self.open.clear();
-        let start = index(from);
-        self.nodes[start] = Node {
+        let nodes = &mut self.nodes[..cells];
+        let open = &mut self.open;
+        open.clear();
+        let start = usize::from(from.y) * wu + usize::from(from.x);
+        nodes[start] = Node {
             g: 0,
             stamp,
             parent: NO_PARENT,
         };
         let estimate = octile_cost(from, to);
-        self.open.push(Reverse((estimate, estimate, start as u32)));
+        open.push(pack_key(estimate, estimate, start));
         let mut expanded = 0u32;
-        let goal = index(to);
+        let goal = usize::from(to.y) * wu + usize::from(to.x);
         let mut reached = false;
-        while let Some(Reverse((_, _, at))) = self.open.pop() {
-            let at_index = at as usize;
-            let node = self.nodes[at_index];
+        while let Some(key) = open.pop() {
+            let at_index = (key & INDEX_MASK) as usize;
+            let node = nodes[at_index];
             if node.parent & CLOSED != 0 {
                 continue;
             }
@@ -408,41 +482,67 @@ impl PathFinder {
                 break;
             }
             expanded += 1;
-            self.nodes[at_index].parent |= CLOSED;
-            let cell = cell_of(at);
-            let (cx, cy) = (i32::from(cell.x), i32::from(cell.y));
-            // The four straight neighbours once; a diagonal needs both of its sides and its own cell ([`step`]).
-            let straight = [open(cx, cy - 1), open(cx + 1, cy), open(cx, cy + 1), open(cx - 1, cy)];
-            for (dir, &(dx, dy)) in DIRECTIONS.iter().enumerate() {
-                let allowed = match dir {
-                    0..=3 => straight[dir],
-                    _ => {
-                        let side_x = if dx > 0 { straight[1] } else { straight[3] };
-                        let side_y = if dy > 0 { straight[2] } else { straight[0] };
-                        side_x && side_y && open(cx + i32::from(dx), cy + i32::from(dy))
+            nodes[at_index].parent = node.parent | CLOSED;
+            let cy = ((at_index as u64 * inv_w) >> 40) as usize;
+            let cx = at_index - cy * wu;
+            let g_base = u32::from(node.g);
+            let interior = cx > 0 && cx + 1 < wu && cy > 0 && cy + 1 < hu;
+            let (n_ok, e_ok, s_ok, w_ok) = if interior {
+                (
+                    cells_bytes[at_index - wu] & CellFlags::NOT_WALKABLE == 0,
+                    cells_bytes[at_index + 1] & CellFlags::NOT_WALKABLE == 0,
+                    cells_bytes[at_index + wu] & CellFlags::NOT_WALKABLE == 0,
+                    cells_bytes[at_index - 1] & CellFlags::NOT_WALKABLE == 0,
+                )
+            } else {
+                (
+                    cy > 0 && cells_bytes[at_index - wu] & CellFlags::NOT_WALKABLE == 0,
+                    cx + 1 < wu && cells_bytes[at_index + 1] & CellFlags::NOT_WALKABLE == 0,
+                    cy + 1 < hu && cells_bytes[at_index + wu] & CellFlags::NOT_WALKABLE == 0,
+                    cx > 0 && cells_bytes[at_index - 1] & CellFlags::NOT_WALKABLE == 0,
+                )
+            };
+            macro_rules! relax {
+                ($next_idx:expr, $nx:expr, $ny:expr, $dir:expr, $cost:expr) => {
+                    let g = g_base + $cost;
+                    if let Ok(g16) = u16::try_from(g) {
+                        let next_index = $next_idx;
+                        let seen = nodes[next_index];
+                        if seen.stamp != stamp || (seen.parent & CLOSED == 0 && seen.g > g16) {
+                            nodes[next_index] = Node {
+                                g: g16,
+                                stamp,
+                                parent: $dir,
+                            };
+                            let h = octile_cost(CellPos::new($nx as u16, $ny as u16), to);
+                            open.push(pack_key(g + h, h, next_index));
+                        }
                     }
                 };
-                if !allowed {
-                    continue;
-                }
-                let next = CellPos::new((cx + i32::from(dx)) as u16, (cy + i32::from(dy)) as u16);
-                let next_index = index(next);
-                let cost = if dir >= 4 { DIAGONAL } else { STRAIGHT };
-                let g = u32::from(node.g) + cost;
-                let Ok(g16) = u16::try_from(g) else {
-                    continue;
-                };
-                let seen = self.nodes[next_index];
-                if seen.stamp == stamp && (seen.parent & CLOSED != 0 || seen.g <= g16) {
-                    continue;
-                }
-                self.nodes[next_index] = Node {
-                    g: g16,
-                    stamp,
-                    parent: dir as u8,
-                };
-                let h = octile_cost(next, to);
-                self.open.push(Reverse((g + h, h, next_index as u32)));
+            }
+            if n_ok {
+                relax!(at_index - wu, cx, cy - 1, 0, STRAIGHT);
+            }
+            if e_ok {
+                relax!(at_index + 1, cx + 1, cy, 1, STRAIGHT);
+            }
+            if s_ok {
+                relax!(at_index + wu, cx, cy + 1, 2, STRAIGHT);
+            }
+            if w_ok {
+                relax!(at_index - 1, cx - 1, cy, 3, STRAIGHT);
+            }
+            if e_ok && n_ok && cells_bytes[at_index - wu + 1] & CellFlags::NOT_WALKABLE == 0 {
+                relax!(at_index - wu + 1, cx + 1, cy - 1, 4, DIAGONAL);
+            }
+            if e_ok && s_ok && cells_bytes[at_index + wu + 1] & CellFlags::NOT_WALKABLE == 0 {
+                relax!(at_index + wu + 1, cx + 1, cy + 1, 5, DIAGONAL);
+            }
+            if w_ok && s_ok && cells_bytes[at_index + wu - 1] & CellFlags::NOT_WALKABLE == 0 {
+                relax!(at_index + wu - 1, cx - 1, cy + 1, 6, DIAGONAL);
+            }
+            if w_ok && n_ok && cells_bytes[at_index - wu - 1] & CellFlags::NOT_WALKABLE == 0 {
+                relax!(at_index - wu - 1, cx - 1, cy - 1, 7, DIAGONAL);
             }
         }
         self.stats.expanded += u64::from(expanded);
@@ -453,7 +553,7 @@ impl PathFinder {
         self.back.clear();
         let mut at = to;
         loop {
-            let parent = self.nodes[index(at)].parent & !CLOSED;
+            let parent = self.nodes[usize::from(at.y) * wu + usize::from(at.x)].parent & !CLOSED;
             if parent == NO_PARENT {
                 break;
             }
