@@ -10,7 +10,7 @@ A transformed player's skills (task 6.3, D111), its bar (D115) and its card's ex
 |---|---|
 | A card's skills: the player skills (kind `player`) whose `upgrade_type` is the card's **item `morph`** and whose `specialist_level` the card's level reached, by cast ID (at most 24, `CARD_SKILLS`). The first is its basic attack | ref: a card's skills (`UpgradeType == item Morph`, a player skill, the level reached; `ski` by cast ID); full content (card 900, item morph 1: skills 800–810 of `upgrade_type` 1, class 32); the level is the content's `specialist_level` (D111, written by the importer) |
 | Taken on `Transformed` into the transformation (inline: no allocation beyond its box); rebuilt on the card's `ItemChanged` (a level up, `sp.set`), and by the reconcilers of `Skills` and `ItemAttributes` (a changed skill or item morph: D126); the checker compares it with the version's | plan D111, D126 |
-| A rebuild that changes the set: every cooldown reset, `ski`, the quick bars, and `msg 0 You learned a new skill!` when it grew | ref: the card's skills learned again after a level up (`SKILL_SHOUTMESSAGE_LEARNED` when the count changed) |
+| A rebuild that changes the set: `ski`, the quick bars, every cooldown reset (`sr` each), and `msg 0 You learned a new skill!` when it grew | ref: the card's skills learned again after a level up (`SKILL_SHOUTMESSAGE_LEARNED` when the count changed) |
 | An empty set (a card whose skills the content lacks): `ski` keeps the class's base skills, and `u_s` finds nothing | ours (the reference has no case: every card has skills) |
 
 ## 2. `ski`, `u_s` and the quick bars
@@ -21,7 +21,8 @@ A transformed player's skills (task 6.3, D111), its bar (D115) and its card's ex
 | `u_s` and `u_as` find the cast ID through one lookup (`skills::usable`): the card's set while transformed, the learned and base skills otherwise; the character's own active skills are not usable while transformed | ref: the skill handler (`GetSkills(useSp)`: the card's skills, the tattoos and passives) |
 | The class's passive skills stay on the sheet while transformed | ref (passives kept) |
 | Quick bars per morph (D111): the bars of the card's item morph while transformed (`Player::quick_morph`, task 6.2's `extra` v4); `qslot` for both bars on transforming and turning back | ref: the quick list sent with the form |
-| **Cooldowns**: every cooldown is reset on transforming; turning back forgets the running ones (they are the card's: only its skills are usable transformed) | ref: the transform handler (every skill's cooldown reset); plan D111 |
+| **Cooldowns**: every cooldown is reset on transforming; turning back forgets the running ones (they are the card's: only its skills are usable transformed); each reset cooldown is told with `sr <cast>` (after `ski` and the quick bars) so the client unlocks its slot | ref: the transform handler (every skill's cooldown reset, `sr` for each); plan D111 |
+| **A cast in progress** when the player transforms or turns back (by any path: `sl 0`, both pools empty, the card taken off by a game master or a reload, the abort action) is cancelled: `cancel 0 0 1`, no hit, no cooldown (it belonged to the other skill set) | ref: a cast cancelled (`cancel 0 0 1`) |
 
 ## 3. Dashes and combos (`../combat/skills.md` question 2)
 

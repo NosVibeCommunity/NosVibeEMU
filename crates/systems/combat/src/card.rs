@@ -13,6 +13,7 @@ use content::{SkillKind, View};
 use game_api::{CARD_SKILLS, CardSkills, Ctx, Event, MapInstanceId, Player, PlayerKey, Reconciler};
 use ids::{EquipSlot, SkillVnum};
 use packets::chat::{ChatText, MessageKind, ScreenMessage};
+use packets::combat::SkillReady;
 
 /// `SKILL_SHOUTMESSAGE_LEARNED` (reference server, English): a card's level up opened a skill.
 pub const LEARNED: &str = "You learned a new skill!";
@@ -67,7 +68,8 @@ pub fn expected(view: View<'_, Reads>, player: &Player) -> Option<CardSkills> {
     Some(skill_set(view, morph, card.specialist().level))
 }
 
-/// On [`Event::Transformed`]: the card's set taken, every cooldown reset, `ski` and the card's quick bars.
+/// On [`Event::Transformed`]: the card's set taken, a cast in progress cancelled, `ski` and the card's quick bars,
+/// every cooldown reset (`sr` each).
 ///
 /// Source: reference server, the transform handler (the card's skills learned, every skill's cooldown reset, the skill
 /// list and the quick list sent).
@@ -83,25 +85,47 @@ pub fn on_transformed(ctx: &mut Ctx<'_>, event: &Event) {
     if let Some(t) = p.specialist.as_deref_mut() {
         t.skills = set;
     }
-    p.fight.cooldowns.clear();
+    crate::cast::cancel(ctx, player, crate::cast::Refusal::SpecialistChange);
     crate::skills::send_skill_list(ctx, player);
     crate::skills::send_quick_bars(ctx, player);
+    reset_cooldowns(ctx, player);
 }
 
-/// On [`Event::TurnedBack`]: the cooldowns running are the card's (transforming reset every cooldown, and only the
-/// card's skills are usable while transformed): forgotten. `ski` and the character's own quick bars.
+/// On [`Event::TurnedBack`] (every path: `sl 0`, empty pools, the card taken off by a game master or a reload, the
+/// abort action): a cast in progress is cancelled (it belonged to the card); the cooldowns running are the card's
+/// (transforming reset every cooldown, and only the card's skills are usable while transformed): forgotten, each with
+/// its `sr`. `ski` and the character's own quick bars.
 ///
 /// Source: reference server, the untransform handler (the character's skills back, the skill and quick lists sent).
 pub fn on_turned_back(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::TurnedBack { player } = *event else {
         return;
     };
-    let Some(p) = ctx.player_mut(player) else {
-        return;
-    };
-    p.fight.cooldowns.clear();
+    crate::cast::cancel(ctx, player, crate::cast::Refusal::SpecialistChange);
     crate::skills::send_skill_list(ctx, player);
     crate::skills::send_quick_bars(ctx, player);
+    reset_cooldowns(ctx, player);
+}
+
+/// Every running cooldown forgotten, each with its `sr` so the client unlocks its slot; no allocation.
+///
+/// Source: reference server, every skill cooldown reset (the cooldowns cleared, `sr <cast>` for each skill).
+fn reset_cooldowns(ctx: &mut Ctx<'_>, player: PlayerKey) {
+    loop {
+        let Some(p) = ctx.player_mut(player) else {
+            return;
+        };
+        if p.fight.cooldowns.is_empty() {
+            return;
+        }
+        let cooldown = p.fight.cooldowns.remove(0);
+        ctx.send(
+            player,
+            &SkillReady {
+                cast_id: cooldown.cast_id,
+            },
+        );
+    }
 }
 
 /// On [`Event::ItemChanged`] of the card a player is transformed with (its level, its points: `sp.set`, `sl 10`, card
@@ -140,9 +164,9 @@ pub fn refresh(ctx: &mut Ctx<'_>, player: PlayerKey) -> bool {
     }
     let grew = set.len() > t.skills.len();
     t.skills = set;
-    p.fight.cooldowns.clear();
     crate::skills::send_skill_list(ctx, player);
     crate::skills::send_quick_bars(ctx, player);
+    reset_cooldowns(ctx, player);
     if grew {
         ctx.send(
             player,

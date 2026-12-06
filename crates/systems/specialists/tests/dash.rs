@@ -108,3 +108,48 @@ fn a_cell_on_a_self_skill_that_is_not_a_dash_is_refused() {
     // Without a cell it is used.
     assert_eq!(with(&send(&mut sim, one, &["u_s 3 1 1"]), "su ").len(), 1);
 }
+
+/// A forced turn-back (both pools empty on a drain tick) while a card skill is being cast cancels the cast: it never
+/// lands with the character's sheet nor sets a cooldown on the character's bar.
+///
+/// Source: reference server, a cast cancelled (`cancel 0 0 1`; the hit and its cooldown never come).
+#[test]
+fn a_forced_turn_back_cancels_the_cast_in_progress() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (14, 8)));
+    transform(&mut sim, one);
+    command(&mut sim, "sp.points", "normal=0 additional=0 player=Hero1");
+    sim.received(one).unwrap();
+    // 994: a dash with a 0.5 s cast time; the drain's first tick finds both pools empty and turns back.
+    send(&mut sim, one, &["u_s 2 3 1 13 8"]);
+    sim.advance(100).unwrap();
+    let lines = sim.received(one).unwrap();
+    assert!(player(&sim, 1).specialist.is_none(), "turned back: {lines:?}");
+    assert!(lines.contains(&"cancel 0 0 1".to_owned()), "{lines:?}");
+    assert!(player(&sim, 1).fight.cast.is_none());
+    sim.advance(1_000).unwrap();
+    let lines = sim.received(one).unwrap();
+    assert!(with(&lines, "su ").is_empty(), "the cast never lands: {lines:?}");
+    assert!(player(&sim, 1).fight.cooldowns.is_empty(), "no cooldown");
+    let cell = player(&sim, 1).location().unwrap().cell;
+    assert_eq!((cell.x, cell.y), (14, 8), "the dash never moved the caster");
+}
+
+/// Turning back forgets the card's running cooldowns and tells the client with `sr` for each, so its slots unlock.
+///
+/// Source: reference server, every skill cooldown reset (`sr <cast>` for each skill).
+#[test]
+fn turning_back_resets_the_cooldowns_with_sr() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (14, 8)));
+    transform(&mut sim, one);
+    command(&mut sim, "sp.points", "normal=0 additional=0 player=Hero1");
+    // 993 without a cell: a skill on its caster, cooling down for 3 s.
+    send(&mut sim, one, &["u_s 1 1 1"]);
+    assert_eq!(player(&sim, 1).fight.cooldowns.len(), 1);
+    sim.advance(100).unwrap();
+    let lines = sim.received(one).unwrap();
+    assert!(player(&sim, 1).specialist.is_none(), "turned back: {lines:?}");
+    assert_eq!(with(&lines, "sr "), ["sr 1"]);
+    assert!(player(&sim, 1).fight.cooldowns.is_empty());
+}

@@ -71,6 +71,8 @@ pub enum Refusal {
     Held,
     /// A dash's cell is refused: the skill is not a dash, the cell is not walkable or out of its reach.
     Dash,
+    /// The caster transformed or turned back while casting: the cast belonged to the other skill set.
+    SpecialistChange,
 }
 
 impl Refusal {
@@ -91,6 +93,7 @@ impl Refusal {
             Self::NotEnemy => "not_enemy",
             Self::Held => "held",
             Self::Dash => "dash_cell",
+            Self::SpecialistChange => "specialist_change",
         }
     }
 }
@@ -283,12 +286,20 @@ pub fn held(states: StateSet, def: &SkillDef) -> bool {
 /// Source: reference server, a cast cancelled (`cancel 0 0 1`; the hit and its cooldown never come); plan ("a cast in
 /// progress is cancelled by a state that stops casting").
 pub fn interrupt(ctx: &mut Ctx<'_>, player: PlayerKey) {
+    cancel(ctx, player, Refusal::Held);
+}
+
+/// A cast in progress dropped before it landed, for `why`: no hit, no cooldown, `cancel 0 0 1` to the caster. Nothing
+/// without a cast.
+///
+/// Source: reference server, a cast cancelled (`cancel 0 0 1`; the hit and its cooldown never come).
+pub fn cancel(ctx: &mut Ctx<'_>, player: PlayerKey, why: Refusal) {
     let Some(cast) = ctx.player_mut(player).and_then(|p| p.fight.cast.take()) else {
         return;
     };
     ctx.send(player, &Cancel::SKILL);
     let cast_id = ctx.view::<Reads>().skill(cast.skill).map_or(0, |def| def.cast_id);
-    trace::refused(ctx, player, cast_id, Refusal::Held);
+    trace::refused(ctx, player, cast_id, why);
 }
 
 /// The entity a client names on the player's instance: a player by its character, a monster or NPC by its client ID.
