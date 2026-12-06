@@ -13,7 +13,7 @@
 //! respawn due=31200 spawn=monster:3
 //! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 … effects=- mate_limits=10,3 team_delay=- companions=1 tattoos=-,- items=1 events=0 changed=0 cell=12,6
 //! item place=worn:main_weapon id=7 vnum=1 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
-//! companion at=pet:0 vnum=1 level=6 xp=7 loyalty=1000 hp=100 mp=50 name= team=1 skin=0
+//! companion at=pet:0 vnum=1 level=6 xp=7 loyalty=1000 hp=100 mp=50 name= team=1 skin=0 live=-
 //! free players=0#3 instances=-
 //! timer save player=0 at=301200
 //! events
@@ -55,11 +55,11 @@ use world::items::{
     ShellLines, SpecialistProgress, TATTOO_SLOTS, Tattoo, WallTime,
 };
 use world::{
-    Ai, AiState, Aim, Appearance, Attackers, BuffRecord, Cast, ClientId, Companion, CompanionKind, CompanionRef,
-    Cooldown, Earned, Entity, Fight, GameTime, GroundItem, GroundKey, Levels, MapInstanceId, Mate, MateKey, MateLimits,
-    Monster, MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, PlayerFlags, PlayerKey,
-    PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff, SessionId, SlabKey,
-    TeamDelay, Transformation, Walk, path::Route,
+    Ai, AiState, Aim, Appearance, Attackers, BuffRecord, Cast, ClientId, Companion, CompanionBar, CompanionKind,
+    CompanionLive, CompanionRef, Cooldown, Earned, Entity, Fight, GameTime, GroundItem, GroundKey, Levels,
+    MapInstanceId, Mate, MateKey, MateLimits, Monster, MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster,
+    NewNpc, Npc, NpcKey, PlayerFlags, PlayerKey, PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role,
+    SaveState, SavedBuff, SessionId, SlabKey, TeamDelay, Transformation, Walk, path::Route,
 };
 
 /// The first word of a recording file.
@@ -404,9 +404,80 @@ fn write_companions(out: &mut String, companions: &[Companion]) -> fmt::Result {
         )?;
         // No name is written empty: a companion's name has 1 to 30 characters.
         escape_into(out, c.name.as_deref().unwrap_or(""), true);
-        writeln!(out, " team={} skin={}", u8::from(c.in_team), c.skin)?;
+        writeln!(
+            out,
+            " team={} skin={} live={}",
+            u8::from(c.in_team),
+            c.skin,
+            live_text(&c.live)
+        )?;
     }
     Ok(())
+}
+
+/// What a companion has only in play (task 6.5): `-` for none, else
+/// `<transformed>:<bar>:<card ready>:<skill 0>:<skill 1>:<skill 2>`, a bar `-`, `t<ready>` (transforming) or
+/// `l<slot>.<ready>` (learning), each time `-` or milliseconds.
+fn live_text(live: &CompanionLive) -> String {
+    if *live == CompanionLive::NEW {
+        return "-".to_owned();
+    }
+    let time = |t: Option<GameTime>| t.map_or_else(|| "-".to_owned(), |t| t.as_millis().to_string());
+    let bar = match live.bar {
+        None => "-".to_owned(),
+        Some(CompanionBar::Transform { ready_at }) => format!("t{}", ready_at.as_millis()),
+        Some(CompanionBar::Learn { slot, ready_at }) => format!("l{slot}.{}", ready_at.as_millis()),
+    };
+    let [s0, s1, s2] = live.skill_ready_at;
+    format!(
+        "{}:{bar}:{}:{}:{}:{}",
+        u8::from(live.transformed),
+        time(live.card_ready_at),
+        time(s0),
+        time(s1),
+        time(s2)
+    )
+}
+
+fn live_of(text: &str) -> Option<CompanionLive> {
+    if text == "-" {
+        return Some(CompanionLive::NEW);
+    }
+    let mut parts = text.split(':');
+    let time = |t: &str| -> Option<Option<GameTime>> {
+        if t == "-" {
+            Some(None)
+        } else {
+            Some(Some(GameTime::from_millis(t.parse().ok()?)))
+        }
+    };
+    let transformed = match parts.next()? {
+        "0" => false,
+        "1" => true,
+        _ => return None,
+    };
+    let bar = match parts.next()? {
+        "-" => None,
+        t if t.starts_with('t') => Some(CompanionBar::Transform {
+            ready_at: GameTime::from_millis(t.get(1..)?.parse().ok()?),
+        }),
+        l if l.starts_with('l') => {
+            let (slot, ready) = l.get(1..)?.split_once('.')?;
+            Some(CompanionBar::Learn {
+                slot: slot.parse().ok()?,
+                ready_at: GameTime::from_millis(ready.parse().ok()?),
+            })
+        }
+        _ => return None,
+    };
+    let card_ready_at = time(parts.next()?)?;
+    let skill_ready_at = [time(parts.next()?)?, time(parts.next()?)?, time(parts.next()?)?];
+    parts.next().is_none().then_some(CompanionLive {
+        transformed,
+        bar,
+        card_ready_at,
+        skill_ready_at,
+    })
 }
 
 /// The `companion` lines counted by `f`'s `companions`.
@@ -427,6 +498,9 @@ fn read_companions(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<Vec<Companio
             c.flag("team")?,
             c.num("skin")?,
         ));
+        if let Some(record) = companions.last_mut() {
+            record.live = c.mapped("live", live_of)?;
+        }
     }
     Ok(companions)
 }
