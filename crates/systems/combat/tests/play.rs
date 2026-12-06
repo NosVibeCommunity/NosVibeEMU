@@ -302,3 +302,16 @@ fn a_skill_paid_from_full_mp_regenerates() {
     sim.advance(60_000).unwrap();
     assert_eq!(player(&sim, 1).mp, full);
 }
+
+/// Every player of a crowded map gets its per-tick work: 300 hurt heroes in the town all regenerate.
+#[test]
+fn every_player_of_a_crowded_map_regenerates() {
+    let mut sim = game();
+    for n in 1..=300 {
+        enter(&mut sim, hero(n, 1, 100, TOWN, (12, 6)));
+    }
+    sim.advance(2_000).unwrap();
+    let world = sim.shard(0).expect("one shard").world();
+    let hurt = world.players().filter(|(_, p)| p.hp == 100).count();
+    assert_eq!(hurt, 0, "every hero regenerated");
+}

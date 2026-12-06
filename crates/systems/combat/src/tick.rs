@@ -7,24 +7,23 @@ use crate::{Reads, cast, death, regen};
 use game_api::{Ctx, MapInstanceId, PlayerKey};
 use packets::combat::SkillReady;
 
-/// The most players of one instance a tick visits without a buffer (an instance holds fewer; any past it wait for
-/// the next tick).
-pub const PLAYERS_PER_TICK: usize = 256;
-
 /// On every tick of an active instance: for each player on it, a cast that is over lands, each cooldown that is over
-/// is told (`sr`) and dropped, a regeneration due runs, and a dead player's dialog or forced revival comes.
+/// is told (`sr`) and dropped, a regeneration due runs, and a dead player's dialog or forced revival comes. Every
+/// player is visited, however many stand on the instance, without a buffer: by its place in the instance's list,
+/// read again after each (a revival at another map's save point takes a player out of it; arrivals join at the end).
 pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
-    let mut players = [None::<PlayerKey>; PLAYERS_PER_TICK];
-    match ctx.world().instance(instance) {
-        Some(map) => {
-            for (slot, &player) in players.iter_mut().zip(map.players()) {
-                *slot = Some(player);
-            }
-        }
-        None => return,
-    }
-    for player in players.into_iter().flatten() {
+    let at = |ctx: &Ctx<'_>, index: usize| {
+        ctx.world()
+            .instance(instance)
+            .and_then(|map| map.players().get(index).copied())
+    };
+    let mut index = 0;
+    while let Some(player) = at(ctx, index) {
         one(ctx, player);
+        // Still in its place: the next one. Gone: the next one took its place.
+        if at(ctx, index) == Some(player) {
+            index += 1;
+        }
     }
 }
 
