@@ -58,13 +58,13 @@
 [    0.000] #2 < shop 2 1 1 0 1 Synthetic Goods
 [    0.000] #1 < in 1 Keeper - 2 10 6 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
 [    0.000] content.overlay {"overlay":[{"bytes":327,"path":"maps/maps.toml"}]}
-[    0.000] content.plan {"caller":"operator","diff":{"parts":{"map_attributes":{"changed":[1],"maps":[1]}},"text":"map attributes: changed 1"},"digest":"7b9bcfb382d48b83","files":[{"bytes":327,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_attributes"],"players":2}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","plan":1,"previous":1,"readers":[{"part":"map_attributes","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"rewards"}],"reconcilers":["engine"]}],"result":"planned","saved":[],"version":2,"warnings":[]}
+[    0.000] content.plan {"caller":"operator","diff":{"parts":{"map_attributes":{"changed":[1],"maps":[1]}},"text":"map attributes: changed 1"},"digest":"8aa44cbaf4ee3be8","files":[{"bytes":327,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_attributes"],"players":2}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","plan":1,"previous":1,"readers":[{"part":"map_attributes","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"rewards"}],"reconcilers":["engine"]}],"result":"planned","saved":[],"version":2,"warnings":[]}
 [    0.000] #2 > $reload plan=1
 [    0.000] #1 > $reload plan=x
 [    0.000] #1 < say 1 1 11 content.apply: `plan` takes a whole number; usage: content.apply [plan] [full]
 [    0.000] #1 > $reload plan=1
 [    0.000] #1 < say 1 1 12 {"caller":"Root","diff":{"parts":{"map_attributes":{"changed":[1],"maps":[1]}},"text":"map attributes: changed 1"},"dige
-[    0.000] #1 < say 1 1 12 st":"7b9bcfb382d48b83","files":[{"bytes":327,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"par
+[    0.000] #1 < say 1 1 12 st":"8aa44cbaf4ee3be8","files":[{"bytes":327,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"par
 [    0.000] #1 < say 1 1 12 ts":["map_attributes"],"players":2}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0
 [    0.000] #1 < say 1 1 12 ,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"map_attributes","readers":[{"
 [    0.000] #1 < say 1 1 12 policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"re

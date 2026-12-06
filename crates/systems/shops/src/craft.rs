@@ -1,7 +1,7 @@
 //! Crafting: the lists an NPC's dialog or a producer item opens, and `pdtse` (D137; `docs/spec/shops/crafting.md`).
 
 use crate::Reads;
-use crate::items::{self, fits, give, held, take};
+use crate::items::{self, give, held, lands_new, take};
 use crate::messages;
 use content::{Producer, RecipeDef, View};
 use game_api::items::ItemInstance;
@@ -234,11 +234,13 @@ fn craft(ctx: &mut Ctx<'_>, player: PlayerKey, recipe: &RecipeDef, by_item: bool
     if stats.heroic {
         item.rarity = Rarity::new(recipe.rarity).unwrap_or(Rarity::NORMAL);
     }
-    if !fits(p, &item, attributes.pocket, stack) {
+    let Some(new) = lands_new(p, &item, attributes.pocket, stack) else {
         messages::say(ctx, player, ChatColor::YELLOW, messages::NO_ROOM);
         return Ok(());
+    };
+    if new {
+        item.id = ctx.new_item_id(recipe.item).map_err(|_| PacketError::NotNow)?;
     }
-    item.id = ctx.new_item_id(recipe.item).map_err(|_| PacketError::NotNow)?;
     // Every check passed: from here nothing refuses.
     if matches!(
         stats.slot,

@@ -4,7 +4,8 @@
 `player.tattoo` (`$tattoo`) and `player.items` (`$items`): a game master makes items and sets their lines and
 tattoos by hand until the upgrade systems come (Phase 6). Task 4.7 of `docs/plan/phase-4.md` ("GM commands", D68).
 
-Code: `crates/systems/inventory/src/commands.rs`, `rarity.rs`. Tests: `crates/systems/inventory/tests/rarity.rs`,
+Code: `crates/systems/inventory/src/commands.rs`, `crates/rules/src/items/rarity.rs` (the rarity bonus roll, shared
+with the shops and the upgrades since task 7.4: unchanged). Tests: `crates/systems/inventory/tests/rarity.rs`,
 `scenarios/items/command_item.luau`, `scenarios/items/command_lines.luau`, `scenarios/stats/sources.luau`; the probe's
 activity runs `item.shell`, `item.cellon` and `player.tattoo` (`docs/spec/content/reload.md` §7).
 

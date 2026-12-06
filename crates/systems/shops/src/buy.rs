@@ -1,6 +1,6 @@
 //! `buy`: an item row or a skill of an NPC's shop (D135, D136; `docs/spec/shops/shops.md` §3, §4).
 
-use crate::items::{self, fits, give};
+use crate::items::{self, give, lands_new};
 use crate::messages::{self, memo_error};
 use crate::{Reads, listing, price};
 use content::{ItemFlag, ShopDef, SkillKind, View};
@@ -147,11 +147,13 @@ fn buy_item(
     if by_reputation {
         item.bound = Some(character);
     }
-    if !fits(p, &item, attributes.pocket, stack) {
+    let Some(new) = lands_new(p, &item, attributes.pocket, stack) else {
         memo_error(ctx, player, messages::NO_ROOM);
         return Ok(());
+    };
+    if new {
+        item.id = ctx.new_item_id(row.item).map_err(|_| PacketError::NotNow)?;
     }
-    item.id = ctx.new_item_id(row.item).map_err(|_| PacketError::NotNow)?;
     // Every check passed: from here nothing refuses.
     if by_reputation && stats.kind.is_wearable() {
         item.rarity = Rarity::new(rarity::reputation_rarity(ctx.rng())).unwrap_or(Rarity::NORMAL);

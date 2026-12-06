@@ -148,11 +148,13 @@ fn sell_skill(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum) -> Result<
         messages::middle(ctx, player, messages::COOLDOWN);
         return Ok(());
     }
-    if !p.progress().knows(skill) {
+    // A class's basic skills are always known (combat: they are not in the learned list).
+    let basic = BASIC_SKILLS.contains(&skill.get());
+    if !basic && !p.progress().knows(skill) {
         return Err(PacketError::NotNow);
     }
     let passive = view.skill(skill).is_some_and(|def| def.kind == SkillKind::Passive);
-    if passive || BASIC_SKILLS.contains(&skill.get()) || CAPTURE_SKILLS.contains(&skill.get()) {
+    if passive || basic || CAPTURE_SKILLS.contains(&skill.get()) {
         messages::say(ctx, player, ChatColor::YELLOW, messages::NOT_REFUNDABLE);
         return Ok(());
     }

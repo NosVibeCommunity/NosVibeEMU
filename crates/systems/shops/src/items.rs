@@ -8,15 +8,22 @@ use game_api::{Ctx, Event, Player, PlayerKey};
 use ids::{ItemVnum, Pocket, TextKey, TextTable};
 use packets::rewards::Gold;
 
-/// Whether `item` fits `pocket` as [`game_api::items::Inventory::add`] puts it: onto an equal stack with room for all
-/// of it, or into a free slot.
+/// Where `item` lands in `pocket` as [`game_api::items::Inventory::add`] puts it, in slot order: onto an equal stack
+/// with room for all of it (`Some(false)`), or into a free slot as a new item (`Some(true)`); `None` when it does not
+/// fit. Only a new item needs a number of its own.
 #[must_use]
-pub fn fits(player: &Player, item: &ItemInstance, pocket: Pocket, stack: u16) -> bool {
-    let items = player.items();
-    items.first_free(pocket).is_some()
-        || items.pocket(pocket).any(|(_, held)| {
-            held.stacks_with(item) && u32::from(held.amount) + u32::from(item.amount) <= u32::from(stack)
-        })
+pub fn lands_new(player: &Player, item: &ItemInstance, pocket: Pocket, stack: u16) -> Option<bool> {
+    let mut free = 0u8;
+    for (slot, held) in player.items().pocket(pocket) {
+        if slot != free {
+            break;
+        }
+        if held.stacks_with(item) && u32::from(held.amount) + u32::from(item.amount) <= u32::from(stack) {
+            return Some(false);
+        }
+        free += 1;
+    }
+    (free < game_api::items::POCKET_SLOTS).then_some(true)
 }
 
 /// Adds `item` to `pocket` and logs it with `source`: `created` (with `detail`) for a new slot, `changed` for an

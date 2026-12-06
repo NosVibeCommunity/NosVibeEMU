@@ -235,6 +235,8 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `upgrade.force` | `outcome` (`success`, `fail`, `fixed`, `destroy`, `ruin`, `downgrade`, a value, `clear`) [`count`: 1 to 1000] [`player`] | admin | W | Dev | the player's queue of forced outcomes for its next attempts (§3 there) |
 | `economy.attempt` | `delta` [`player`] | admin | W | Dev | the gold after it, `held: true`: a durable test action (§4 there); refused while an answer is held (busy) |
 | `npc.inspect` | `npc` | gm | | | what an NPC placement offers, from the shard where one of its NPCs stands: its instance, client ID, cell, dialog and its buttons, shop, recipes ([`../npcs/dialogs.md`](../npcs/dialogs.md) §5). Registered by `npcs` |
+| `player.reputation` (`rep`) | `value` [`player`] | gm | W | | the reputation set; `fd` to the player ([`../shops/shops.md`](../shops/shops.md) §7). Registered by `shops`, as the next |
+| `player.dignity` | `value` (−1000 to 200) [`player`] | gm | W | | the dignity set and its icon; `fd` to the player; the shop tax follows it ([`../shops/shops.md`](../shops/shops.md) §7) |
 | `audit.check` (`audit`) | [`player`] | gm | | | the audit of the stored character ([`../economy/audit.md`](../economy/audit.md) §2). Registered by `runtime` (a store query) |
 | `saves.fail` | `count` (0 to 100) | admin | W | Dev | the save worker answers the next `count` saves failed without writing (`durability.md` §4). Registered by `runtime` |
 | `player.level` (`level`) | `level` [`job`] [`player`] | gm | W | | the levels set (each from 1 to its highest), the experience towards the next 0; `LevelChanged`, full HP and MP, `lev` ([`../rewards/experience.md`](../rewards/experience.md) §5). Registered by `rewards`, as the next |

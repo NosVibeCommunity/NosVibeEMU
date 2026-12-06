@@ -220,37 +220,37 @@ fn a_skill_shop_lists_and_teaches_in_the_references_order_of_checks() {
     let (mut sim, session) = Hero::at_teacher(1000, 1).enter();
     assert_eq!(
         exchange(&mut sim, session, "shopping 0 0 2 4"),
-        ["n_inv 2 4 0 0 200 800 801 802 803"]
+        ["n_inv 2 4 0 0 200 1800 1801 1802 1803"]
     );
     // Known already (a base skill); the job level; an upgrade without its base.
     assert_eq!(
         exchange(&mut sim, session, "buy 2 4 200 0"),
         ["say 1 1 10 You have already learnt this skill."]
     );
-    assert_eq!(exchange(&mut sim, session, "buy 2 4 800 0"), ["msg 0 Not enough CP."]);
+    assert_eq!(exchange(&mut sim, session, "buy 2 4 1800 0"), ["msg 0 Not enough CP."]);
     let (mut sim, session) = Hero::at_teacher(1000, 4).enter();
     exchange(&mut sim, session, "shopping 0 0 2 4");
     assert_eq!(
-        exchange(&mut sim, session, "buy 2 4 802 0"),
+        exchange(&mut sim, session, "buy 2 4 1802 0"),
         ["say 1 1 10 You need to learn the basic skill first."]
     );
-    let lines = exchange(&mut sim, session, "buy 2 4 800 0");
+    let lines = exchange(&mut sim, session, "buy 2 4 1800 0");
     assert_eq!(of(&lines, "msg"), ["msg 0 You learned a new skill!"]);
     assert_eq!(of(&lines, "gold"), ["gold 900 0"]);
     assert_eq!(of(&lines, "ski").len(), 1, "combat lists the skills again");
-    assert!(knows(&sim, 800));
-    exchange(&mut sim, session, "buy 2 4 802 0");
+    assert!(knows(&sim, 1800));
+    exchange(&mut sim, session, "buy 2 4 1802 0");
     // An upgrade of the same kind asks first; its Yes replaces the first.
-    let lines = exchange(&mut sim, session, "buy 2 4 803 0");
+    let lines = exchange(&mut sim, session, "buy 2 4 1803 0");
     assert_eq!(
         lines,
-        ["qna #buy^2^4^803^1 Do you want to replace the current skill upgrade of that type?"]
+        ["qna #buy^2^4^1803^1 Do you want to replace the current skill upgrade of that type?"]
     );
-    exchange(&mut sim, session, "buy 2 4 803 1");
-    assert!(knows(&sim, 803) && !knows(&sim, 802));
+    exchange(&mut sim, session, "buy 2 4 1803 1");
+    assert!(knows(&sim, 1803) && !knows(&sim, 1802));
     // The passive skill needs level 2.
     assert_eq!(
-        exchange(&mut sim, session, "buy 2 4 801 0"),
+        exchange(&mut sim, session, "buy 2 4 1801 0"),
         ["msg 0 Your level is too low!"]
     );
 }
@@ -258,15 +258,15 @@ fn a_skill_shop_lists_and_teaches_in_the_references_order_of_checks() {
 #[test]
 fn selling_a_skill_forgets_it_and_its_upgrades_but_not_a_basic_one() {
     let mut hero = Hero::at_teacher(0, 4);
-    hero.skills = vec![200, 800, 803];
+    hero.skills = vec![200, 1800, 1803];
     let (mut sim, session) = hero.enter();
     exchange(&mut sim, session, "shopping 0 0 2 4");
     assert_eq!(
         exchange(&mut sim, session, "sell 2 4 200"),
         ["say 1 1 10 You can't refund this skill!"]
     );
-    let lines = exchange(&mut sim, session, "sell 2 4 800");
+    let lines = exchange(&mut sim, session, "sell 2 4 1800");
     assert_eq!(of(&lines, "ski").len(), 1);
-    assert!(!knows(&sim, 800) && !knows(&sim, 803) && knows(&sim, 200));
+    assert!(!knows(&sim, 1800) && !knows(&sim, 1803) && knows(&sim, 200));
     assert_eq!(player(&sim).progress().gold(), 0, "no refund");
 }
