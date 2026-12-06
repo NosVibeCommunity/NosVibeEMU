@@ -314,8 +314,8 @@ pub(crate) struct SourceFile {
 pub(crate) enum Parsed {
     /// `content.toml`, of the format this server reads.
     Format,
-    /// `world.toml`.
-    World(Located<WorldDoc>),
+    /// `world.toml` (boxed: the largest document by far).
+    World(Box<Located<WorldDoc>>),
     /// A file of map documents, in file order.
     Maps(Box<[Located<MapDoc>]>),
     /// A file of portal documents, in file order.
@@ -367,10 +367,10 @@ impl SourceFile {
             }
             FileKind::World => {
                 let (_, doc) = document::<WorldDoc>(path, &bytes)?;
-                Parsed::World(Located {
+                Parsed::World(Box::new(Located {
                     location: Location::file(path),
                     doc,
-                })
+                }))
             }
             FileKind::Maps => {
                 let (text, file) = document::<MapFile>(path, &bytes)?;
