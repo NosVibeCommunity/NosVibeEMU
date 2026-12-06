@@ -18,7 +18,7 @@ assert_eq(keeper:expect("eq").gm_mode, 6, "drawn as an invisible game master")
 local bo = quick_login("bo")
 local seen_by_bo = {}
 for _, packet in bo.join do
-    if packet.header == "in" then
+    if packet.header == "in" and packet.kind == 1 then
         table.insert(seen_by_bo, packet.name)
     end
 end

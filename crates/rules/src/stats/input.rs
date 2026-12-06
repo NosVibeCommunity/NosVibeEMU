@@ -2,8 +2,11 @@
 //! depend on `world`) and the content ([`StatsContent`], implemented by a reader's [`View`] and by [`Content`]).
 
 use content::parts::{BaseSpeed, BaseStats, Cellons, ItemStats as ItemStatsPart, Runes, Shells, Skills, Tattoos};
-use content::{CellonOptionDef, ClassStats, Content, ItemStats, ReadsNow, RuneDef, ShellOptionDef, Slot, View};
-use ids::{CellonOptionId, Class, EquipSlot, ItemInstanceId, ItemVnum, RuneId, ShellOptionId, SkillVnum};
+use content::{
+    CellonOptionDef, ClassStats, Content, ItemStats, ReadsNow, RuneDef, ShellOptionDef, SkillKind, Slot, View,
+};
+use effects::Effect;
+use ids::{CardId, CellonOptionId, Class, EquipSlot, ItemInstanceId, ItemVnum, RuneId, ShellOptionId, SkillVnum};
 
 /// Whose sheet it is: what the base and the level-scaled values read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -49,6 +52,20 @@ pub struct WornItem {
     pub fairy_rate: Option<u16>,
 }
 
+/// One effect of a running buff, as the sheet reads it (`docs/spec/combat/buffs.md` §3): the card, the level its values
+/// resolve with (its caster's, not the holder's: catalogue §0, plan §8.4), the slot it came from and the effect.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct BuffSlot {
+    /// The card.
+    pub card: CardId,
+    /// The level its values resolve with.
+    pub level: u8,
+    /// Its slot in the card (the effects, then the side effects), from 0.
+    pub slot: u8,
+    /// The effect.
+    pub effect: Effect,
+}
+
 /// A character's worn items and tattoos, as the sheet reads them. Every accessor is a lookup; none allocates.
 pub trait Gear {
     /// The item worn in a slot.
@@ -61,6 +78,18 @@ pub trait Gear {
     fn cellon_line(&self, slot: EquipSlot, index: usize) -> Option<(CellonOptionId, i32)>;
     /// Tattoo `index` (0 or 1): its skill and level.
     fn tattoo(&self, index: usize) -> Option<(SkillVnum, u8)>;
+    /// Learned skill `index` (from 0, in a fixed order); the passive ones enter the sheet. None by default: gear
+    /// alone knows no skills.
+    fn skill(&self, index: usize) -> Option<SkillVnum> {
+        let _ = index;
+        None
+    }
+    /// Active effect `index` (from 0, in a fixed order) of the running buffs. None by default: gear alone runs no
+    /// buff.
+    fn buff(&self, index: usize) -> Option<BuffSlot> {
+        let _ = index;
+        None
+    }
 }
 
 /// The content the sheet reads (`docs/spec/content/reload.md`, the stats reader's parts: `ItemStats`, `Shells`,
@@ -80,6 +109,9 @@ pub trait StatsContent {
     fn class_stats(&self, class: Class) -> Option<&ClassStats>;
     /// A class's base speed.
     fn base_speed(&self, class: Class) -> u8;
+    /// A passive skill's effect slots (as a skill decodes them); `None` for a skill that is not passive, or that the
+    /// content lacks.
+    fn passive_skill(&self, skill: SkillVnum) -> Option<&[Slot]>;
 }
 
 impl<R> StatsContent for View<'_, R>
@@ -119,6 +151,12 @@ where
 
     fn base_speed(&self, class: Class) -> u8 {
         View::base_speed(self, class)
+    }
+
+    fn passive_skill(&self, skill: SkillVnum) -> Option<&[Slot]> {
+        View::skill(self, skill)
+            .filter(|def| def.kind == SkillKind::Passive)
+            .map(|def| &*def.effects)
     }
 }
 
@@ -164,5 +202,11 @@ impl StatsContent for Content {
 
     fn base_speed(&self, class: Class) -> u8 {
         View::<Whole>::new(self).base_speed(class)
+    }
+
+    fn passive_skill(&self, skill: SkillVnum) -> Option<&[Slot]> {
+        self.skill(skill)
+            .filter(|def| def.kind == SkillKind::Passive)
+            .map(|def| &*def.effects)
     }
 }

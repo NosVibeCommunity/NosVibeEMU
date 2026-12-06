@@ -5,20 +5,29 @@ use super::block::Block;
 use super::slots::{self, Slot, Stored};
 use crate::dat::{DataError, Notes, Take};
 use content::{
-    AddedDefence, AttackKind, Crit, Element, ElementDoc, MonsterAttack, MonsterDefence, MonsterDoc, MonsterEffectDoc,
-    MonsterSkillDoc, Race, Resistances,
+    AddedDefence, AttackKind, Crit, DropDoc, Element, ElementDoc, MonsterAttack, MonsterDefence, MonsterDoc,
+    MonsterEffectDoc, MonsterSkillDoc, Race, Resistances,
 };
 use std::collections::BTreeMap;
 
 /// The file.
 pub const FILE: &str = "monster.dat";
 
-/// A monster's document from its block.
+/// The unit of a drop slot's chance: the reference server rolls the client's chances out of 100,000.
+pub const DROP_CHANCE_IN: u32 = 100_000;
+/// The drop slots of `ITEM`.
+pub const DROP_SLOTS: usize = 20;
+
+/// A monster's document from its block, and its drop list (`ITEM`); `items` says whether the client has an item.
 ///
 /// # Errors
 ///
 /// A row that is missing or not numbers.
-pub fn monster(mut block: Block<'_>, notes: &mut Notes) -> Result<MonsterDoc, DataError> {
+pub fn monster(
+    mut block: Block<'_>,
+    notes: &mut Notes,
+    items: &dyn Fn(u32) -> bool,
+) -> Result<(MonsterDoc, Vec<DropDoc>), DataError> {
     let start = block.line();
     let mut vnum = block.take("VNUM")?;
     let id = vnum.get(0);
@@ -29,7 +38,7 @@ pub fn monster(mut block: Block<'_>, notes: &mut Notes) -> Result<MonsterDoc, Da
     let mut rows: BTreeMap<&str, Take> = BTreeMap::new();
     for key in [
         "LEVEL", "RACE", "ATTRIB", "HP/MP", "EXP", "PREATT", "SETTING", "ETC", "PETINFO", "EFF", "ZSKILL", "WINFO",
-        "WEAPON", "AINFO", "ARMOR", "SKILL", "BASIC", "CARD", "MODE",
+        "WEAPON", "AINFO", "ARMOR", "SKILL", "BASIC", "CARD", "MODE", "ITEM",
     ] {
         rows.insert(key, block.take(key)?);
     }
@@ -41,6 +50,8 @@ pub fn monster(mut block: Block<'_>, notes: &mut Notes) -> Result<MonsterDoc, Da
     let (mut zskill, mut winfo, mut weapon, mut ainfo, mut armor) =
         (row("ZSKILL"), row("WINFO"), row("WEAPON"), row("AINFO"), row("ARMOR"));
     let (mut skill, mut basic, mut card, mut mode) = (row("SKILL"), row("BASIC"), row("CARD"), row("MODE"));
+    let mut item = row("ITEM");
+    let drops = drops(&mut item, items);
     let race_code: u8 = race.int(0);
     let race_sub: u8 = race.int(1);
     let element = element(&mut attrib);
@@ -175,12 +186,37 @@ pub fn monster(mut block: Block<'_>, notes: &mut Notes) -> Result<MonsterDoc, Da
     let mut doc = doc;
     for take in [
         vnum, level, race, attrib, hp_mp, exp, preatt, setting, etc, petinfo, eff, zskill, winfo, weapon, ainfo, armor,
-        skill, basic, card, mode,
+        skill, basic, card, mode, item,
     ] {
         take.finish(&mut doc.unknown, notes);
     }
     block.finish(&mut doc.unknown, notes)?;
-    Ok(doc)
+    Ok((doc, drops))
+}
+
+/// `ITEM`: 20 slots of (item, chance, amount), the monster's drop list (owner, 2026-12-06: the client's lists are the
+/// monsters' drops), each chance in [`DROP_CHANCE_IN`]. A slot of item 0 or -1 holding nothing else is empty. A slot the
+/// content cannot take (values in an empty slot, an item the client lacks, a chance outside 1 to the unit, an amount
+/// below 1) is not written and keeps the row whole in `unknown.item`, so no value vanishes.
+fn drops(row: &mut Take, items: &dyn Fn(u32) -> bool) -> Vec<DropDoc> {
+    let mut drops = Vec::new();
+    for slot in 0..DROP_SLOTS {
+        let at = slot * 3;
+        let (item, chance, amount) = (row.get(at), row.get(at + 1), row.get(at + 2));
+        if matches!(item, 0 | -1) && chance == 0 && amount == 0 {
+            continue;
+        }
+        let item = u32::try_from(item).ok().filter(|&item| item > 0 && items(item));
+        let chance = u32::try_from(chance)
+            .ok()
+            .filter(|chance| (1..=DROP_CHANCE_IN).contains(chance));
+        let amount = u32::try_from(amount).ok().filter(|&amount| amount > 0);
+        match (item, chance, amount) {
+            (Some(item), Some(chance), Some(amount)) => drops.push(DropDoc { item, chance, amount }),
+            _ => row.keep(),
+        }
+    }
+    drops
 }
 
 /// Names a value of the `ai` map; 0 is left out.

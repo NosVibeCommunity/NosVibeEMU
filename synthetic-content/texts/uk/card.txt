@@ -1,3 +1,15 @@
 1	Sore Arm
 2	The arm aches after the hit.
 3	Second Wind
+4	Bleeding
+5	Strong Arm
+6	Rooted
+7	Vigour
+8	Stunned
+9	Fury
+10	Last Stand
+11	Courage
+12	Gamble
+13	Slow Poison
+14	Quick Poison
+15	Vigour II

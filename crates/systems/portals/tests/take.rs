@@ -53,15 +53,17 @@ fn a_portal_takes_the_player_to_its_destination_and_both_maps_see_it() {
         order,
         [
             "c_map", "mapout", "c_info", "c_mode", "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc", "pairy",
-            "gp", "gp", "in"
-        ]
+            "gp", "gp", "in", "in", "in", "in", "in"
+        ],
+        "the watcher's `in`, then the field's three monsters and its NPC (the monsters system)"
     );
     assert_eq!(lines[0], "c_map 0 1001 0", "leaving the town");
     assert_eq!(lines_with(&lines, "at"), ["at 1 2 3 10 2 0 2 -1"]);
     assert_eq!(lines_with(&lines, "gp"), FIELD_GP);
     assert!(lines[15].starts_with("in 1 Hero3 - 3 10 10 "), "{}", lines[15]);
     assert_eq!(sim.received(town_watcher).unwrap(), ["out 1 1"]);
-    let arrival = sim.received(field_watcher).unwrap();
+    // The field's monsters walk meanwhile (`mv 3`, `eff`): only players' packets are read here.
+    let arrival = lines_with(&sim.received(field_watcher).unwrap(), "in");
     assert_eq!(arrival.len(), 1);
     assert!(arrival[0].starts_with("in 1 Hero1 - 1 3 10 "), "{arrival:?}");
 
@@ -131,15 +133,21 @@ fn walk(x: u16, y: u16) -> String {
     format!("walk {x} {y} {} 14", packets::movement::Walk::check_of(x, y))
 }
 
+/// Dead through combat's damage path (`player.kill`) once the cooldown is over.
 #[test]
 fn a_dead_player_takes_no_portal() {
     let mut sim = game(1);
-    sim.store_mut().insert(testkit::sim::CharacterRecord {
-        hp: 0,
-        ..character(1, TOWN, CellPos::new(21, 6))
-    });
+    sim.store_mut().insert(character(1, TOWN, CellPos::new(21, 6)));
     let taker = sim.enter(login_as(1, Role::Player)).unwrap();
     sim.advance(COOLDOWN).unwrap();
+    sim.command(
+        crate::support::CH1,
+        "player.kill",
+        "player=Hero1",
+        testkit::sim::CommandCaller::Operator,
+    )
+    .unwrap()
+    .unwrap();
     preq(&mut sim, taker);
     assert_eq!(position(&sim, taker).0, TOWN);
     assert_eq!(refused(&sim), 1);

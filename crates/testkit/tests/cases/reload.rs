@@ -46,6 +46,7 @@ fn record(n: u64, class: Class, map: MapId, cell: (u16, u16)) -> CharacterRecord
         map,
         cell: CellPos::new(cell.0, cell.1),
         items: Default::default(),
+        progress: Default::default(),
         save_version: 1,
     }
 }
@@ -193,8 +194,11 @@ fn a_blocked_cell_puts_its_player_on_the_nearest_walkable_cell_and_the_map_sees_
 
     assert_eq!(
         reconciled(&sim),
-        [("engine", ContentPart::MapGrid, 2, 2)],
-        "the town and its twin"
+        [
+            ("engine", ContentPart::MapGrid, 2, 2),
+            ("monsters", ContentPart::MapGrid, 2, 2)
+        ],
+        "the town and its twin, for the players and for the monsters and NPCs"
     );
     assert!(sim.check_content().is_empty());
     // Nothing else moved: no map change, no save.
@@ -229,15 +233,16 @@ fn the_players_of_a_removed_map_go_to_the_safe_place_without_a_new_portal_cooldo
         sim.store().position(CharacterId::new(1)),
         Some((SAFE_ROOM, CellPos::new(3, 3)))
     );
-    // The town's portal into the corridor went with it: the town is cleared and drawn again.
-    assert_eq!(headers(&mut sim, elsewhere), ["mapclear", "gp"]);
+    // The town's portal into the corridor went with it: the town is cleared and drawn again (its portal, its NPC).
+    assert_eq!(headers(&mut sim, elsewhere), ["mapclear", "gp", "in"]);
     assert_eq!(
         reconciled(&sim),
         [
             ("engine", ContentPart::MapGrid, 1, 1),
-            ("portals", ContentPart::Portals, 2, 2)
+            ("portals", ContentPart::Portals, 2, 2),
+            ("monsters", ContentPart::MapGrid, 1, 1)
         ],
-        "the corridor's instance, then the town's and the corridor's"
+        "the corridor's instance, then the town's and the corridor's; the corridor's for its monsters"
     );
     assert!(sim.check_content().is_empty());
 
@@ -315,10 +320,13 @@ fn portals_added_or_changed_are_drawn_and_a_portal_gone_clears_the_map() {
     );
     assert_eq!(
         headers(&mut sim, field),
-        ["mapclear", "gp", "gp", "gp"],
-        "mapclear to the instance, then each player its gp list"
+        ["mapclear", "gp", "gp", "gp", "in", "in", "in", "in"],
+        "mapclear to the instance, then each player its gp list, the field's three monsters and its NPC"
     );
-    assert_eq!(headers(&mut sim, field_too), ["mapclear", "gp", "gp", "gp"]);
+    assert_eq!(
+        headers(&mut sim, field_too),
+        ["mapclear", "gp", "gp", "gp", "in", "in", "in", "in"]
+    );
 
     // Removed: the same.
     let removed = edit(
@@ -328,7 +336,10 @@ fn portals_added_or_changed_are_drawn_and_a_portal_gone_clears_the_map() {
         "",
     );
     commit(&mut sim, &moved, removed);
-    assert_eq!(headers(&mut sim, field), ["mapclear", "gp", "gp"]);
+    assert_eq!(
+        headers(&mut sim, field),
+        ["mapclear", "gp", "gp", "in", "in", "in", "in"]
+    );
     assert!(headers(&mut sim, town).is_empty());
     // Nobody moved, nothing was saved.
     assert_eq!(position(&sim, field), (FIELD, (5, 9)));

@@ -17,6 +17,8 @@ workspace = true
 
 [dependencies]
 content.workspace = true
+# The fight swarm's GM commands and measurements over MCP (`src/bin/swarm.rs`, `docs/spec/toolkit/swarm.md`).
+control.workspace = true
 game.workspace = true
 game-api.workspace = true
 ids.workspace = true
@@ -35,9 +37,5 @@ world.workspace = true
 workspace-hack.workspace = true
 # The budgets' numbers (`xtask/budgets.json`, `budgets`).
 serde_json = { version = "1", default-features = false, features = ["std"] }
-# The headless client's sockets and the test harness's runtime.
-tokio = { version = "1", default-features = false, features = ["io-util", "net", "rt", "rt-multi-thread", "sync", "time"] }
-
-[dev-dependencies]
-# The commands' cases drive the command front end and read its JSON answers (`docs/spec/toolkit/commands.md`).
-control.workspace = true
+# The headless client's sockets and the test harness's runtime; `signal`: the fight swarm stops on Ctrl-C.
+tokio = { version = "1", default-features = false, features = ["io-util", "net", "rt", "rt-multi-thread", "signal", "sync", "time"] }

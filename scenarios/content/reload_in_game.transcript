@@ -1,4 +1,5 @@
 # content/reload_in_game: the simulator's transcript (`cargo run -p scenario -- run --bless` rewrites it)
+[    0.000] #1 < ski 0 200 201
 [    0.000] #1 < exts 0 48 48 48 0
 [    0.000] #1 < inv 0
 [    0.000] #1 < inv 1
@@ -6,10 +7,13 @@
 [    0.000] #1 < inv 3
 [    0.000] #1 < inv 6
 [    0.000] #1 < inv 7
+[    0.000] #1 < gold 0 0
+[    0.000] #1 < qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #1 < qslot 1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
 [    0.000] #1 < c_info Root - -1 -1 - 1 3 0 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #1 < c_mode 1 1 0 0 0 0 100 0
 [    0.000] #1 < equip 0 0
-[    0.000] #1 < lev 1 0 1 0 300 2200 0 0 0 0 1068540 0
+[    0.000] #1 < lev 1 0 1 0 100 40 0 0 0 0 10000 0
 [    0.000] #1 < stat 221 221 221 60 0 0
 [    0.000] #1 < at 1 1 14 6 2 2 1 -1
 [    0.000] #1 < cond 1 1 0 0 14
@@ -19,6 +23,8 @@
 [    0.000] #1 < pairy 1 1 0 0 0 0
 [    0.000] #1 < gp 22 6 2 -1 1 0
 [    0.000] #1 < gp 1 6 3 -1 2 0
+[    0.000] #1 < in 2 2 1 20 2 6 100 100 0 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #2 < ski 0 200 201
 [    0.000] #2 < exts 0 48 48 48 0
 [    0.000] #2 < inv 0
 [    0.000] #2 < inv 1
@@ -26,10 +32,13 @@
 [    0.000] #2 < inv 3
 [    0.000] #2 < inv 6
 [    0.000] #2 < inv 7
+[    0.000] #2 < gold 0 0
+[    0.000] #2 < qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #2 < qslot 1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
 [    0.000] #2 < c_info Keeper - -1 -1 - 2 3 0 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #2 < c_mode 1 2 0 0 0 0 100 0
 [    0.000] #2 < equip 0 0
-[    0.000] #2 < lev 1 0 1 0 300 2200 0 0 0 0 1068540 0
+[    0.000] #2 < lev 1 0 1 0 100 40 0 0 0 0 10000 0
 [    0.000] #2 < stat 221 221 221 60 0 0
 [    0.000] #2 < at 2 1 10 6 2 2 1 -1
 [    0.000] #2 < cond 1 2 0 0 14
@@ -40,18 +49,19 @@
 [    0.000] #2 < gp 22 6 2 -1 1 0
 [    0.000] #2 < gp 1 6 3 -1 2 0
 [    0.000] #2 < in 1 Root - 1 14 6 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #2 < in 2 2 1 20 2 6 100 100 0 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #1 < in 1 Keeper - 2 10 6 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
 [    0.000] content.overlay {"overlay":[{"bytes":327,"path":"maps/maps.toml"}]}
-[    0.000] content.plan {"caller":"operator","diff":{"parts":{"map_attributes":{"changed":[1],"maps":[1]}},"text":"map attributes: changed 1"},"digest":"47e23a7a8ce7ce6a","files":[{"bytes":327,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_attributes"],"players":2}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","plan":1,"previous":1,"readers":[{"part":"map_attributes","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"}],"reconcilers":["engine"]}],"result":"planned","saved":[],"version":2,"warnings":[]}
+[    0.000] content.plan {"caller":"operator","diff":{"parts":{"map_attributes":{"changed":[1],"maps":[1]}},"text":"map attributes: changed 1"},"digest":"474cde7158d18895","files":[{"bytes":327,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_attributes"],"players":2}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","plan":1,"previous":1,"readers":[{"part":"map_attributes","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"rewards"}],"reconcilers":["engine"]}],"result":"planned","saved":[],"version":2,"warnings":[]}
 [    0.000] #2 > $reload plan=1
 [    0.000] #1 > $reload plan=x
 [    0.000] #1 < say 1 1 11 content.apply: `plan` takes a whole number; usage: content.apply [plan] [full]
 [    0.000] #1 > $reload plan=1
 [    0.000] #1 < say 1 1 12 {"caller":"Root","diff":{"parts":{"map_attributes":{"changed":[1],"maps":[1]}},"text":"map attributes: changed 1"},"dige
-[    0.000] #1 < say 1 1 12 st":"47e23a7a8ce7ce6a","files":[{"bytes":327,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"par
+[    0.000] #1 < say 1 1 12 st":"474cde7158d18895","files":[{"bytes":327,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"par
 [    0.000] #1 < say 1 1 12 ts":["map_attributes"],"players":2}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0
 [    0.000] #1 < say 1 1 12 ,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"map_attributes","readers":[{"
-[    0.000] #1 < say 1 1 12 policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"}],"reconcilers":["engine"]}],"result"
-[    0.000] #1 < say 1 1 12 :"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"map_attributes","queued":1,"ran":1,"system":"eng
-[    0.000] #1 < say 1 1 12 ine"}],"runs":[{"part":"map_attributes","system":"engine"}],"shard":0,"stale":0,"state":"settled"}],"version":2,"warning
-[    0.000] #1 < say 1 1 12 s":[]}
+[    0.000] #1 < say 1 1 12 policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"re
+[    0.000] #1 < say 1 1 12 wards"}],"reconcilers":["engine"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"map_
+[    0.000] #1 < say 1 1 12 attributes","queued":1,"ran":1,"system":"engine"}],"runs":[{"part":"map_attributes","system":"engine"}],"shard":0,"stale
+[    0.000] #1 < say 1 1 12 ":0,"state":"settled"}],"version":2,"warnings":[]}

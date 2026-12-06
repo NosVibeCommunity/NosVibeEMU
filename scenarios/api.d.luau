@@ -37,6 +37,12 @@ type EqPacket = Packet & { character: number, gm_mode: number, gender: number, h
 -- `in`: A player is on the map (`in 1`): its name, character, cell and look.
 type InPlayerPacket = Packet & { kind: number, name: string, unknown_2: string, character: number, x: number, y: number, direction: number, gm_flag: number, gender: number, hair_style: number, hair_color: number, class: number, worn: string, hp_percent: number, mp_percent: number, sitting: boolean, group: number, fairy_flag: number, fairy_element: number, fairy_boosted: boolean, fairy_morph: number, no_entry_effect: boolean, morph: number, main_weapon: string, armor: string, family: string, family_name: string, reputation_icon: number, invisible: boolean, morph_upgrade: number, faction: number, morph_upgrade_2: number, level: number, family_level: number, unknown_33: string, arena_winner: number, compliment: number, size: number, hero_level: number, title: number }
 
+-- `in`: A monster is on the map (`in 3`): its definition, client ID, cell and HP and MP in percent.
+type InMonsterPacket = Packet & { kind: number, vnum: number, id: number, x: number, y: number, direction: number, hp_percent: number, mp_percent: number, unknown_8: number, unknown_9: number, unknown_10: number, unknown_11: number, no_entry_effect: boolean, unknown_13: number, morph: number, unknown_15: string, unknown_16: number, unknown_17: number, unknown_18: number, unknown_19: number, unknown_20: number, unknown_21: number, unknown_22: number, unknown_23: number, unknown_24: number, invisible: boolean }
+
+-- `in`: An NPC is on the map (`in 2`): its definition, client ID, cell, HP and MP in percent and dialog.
+type InNpcPacket = Packet & { kind: number, vnum: number, id: number, x: number, y: number, direction: number, hp_percent: number, mp_percent: number, dialog: number, faction: number, owner_kind: number, owner: number, no_entry_effect: boolean, sitting: boolean, morph: number, name: string, unknown_16: number, unknown_17: number, unknown_18: number, unknown_19: number, unknown_20: number, unknown_21: number, unknown_22: number, unknown_23: number, unknown_24: number, unknown_25: number, unknown_26: number, time_space_owner: string, unknown_28: number }
+
 -- `out`: An entity left the map or is no longer seen.
 type OutPacket = Packet & { kind: number, id: number }
 
@@ -51,6 +57,9 @@ type TpPacket = Packet & { kind: number, id: number, x: number, y: number, unkno
 
 -- `mv`: An entity walks to a cell.
 type MvPacket = Packet & { kind: number, id: number, x: number, y: number, speed: number }
+
+-- `eff`: An entity plays an effect (5000 over a monster: it noticed the player).
+type EffPacket = Packet & { kind: number, id: number, effect: number }
 
 -- `cond`: What an entity may do, and its speed.
 type CondPacket = Packet & { kind: number, id: number, cannot_attack: boolean, cannot_move: boolean, speed: number }

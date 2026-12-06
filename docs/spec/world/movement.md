@@ -30,6 +30,9 @@ A player standing on no map (between two maps) has its walk dropped the same way
 
 *Reference server: walk handler.*
 
+0. **Held.** A player under a "cannot move" state (a running buff's, `../combat/buffs.md` §3) is refused as below
+   (`cond`, now showing it cannot move, and `tp` on its cell). *Reference server: the walk handler refuses a
+   character that cannot move.*
 1. **Speed.** When the line's speed is not the player's, the walker gets its `cond` (with its own speed), and the
    check goes on; the walk is checked and, if accepted, shown at the player's speed, never the client's.
 2. **Target cell.** A cell that is not walkable (bit 0 set, or outside the grid: [`maps.md`](maps.md) §1) is refused.
@@ -38,8 +41,8 @@ A player standing on no map (between two maps) has its walk dropped the same way
 4. Otherwise the walk is **accepted** (§2.5).
 
 Steps of the reference server this phase has nothing for: an action that kills on movement (a buff), an open shop or
-an exchange (refused), a player who cannot move (refused, with a `stat` refresh), meditation and sacrifice skills.
-Each comes with its system (open question 2).
+an exchange (refused), meditation and sacrifice skills. Each comes with its system (open question 2). Its `stat`
+refresh after refusing a held player is not sent (open question 2).
 
 ### 2.3 Where the distance is measured from
 
@@ -204,9 +207,9 @@ The scenarios of `scenarios/world/` show the same end to end in both modes: `wal
 
 1. **The `walk` check value** is ignored, as the reference server does ([`packets.md`](packets.md) open question 16).
    Refusing a wrong one would catch an altered client; nothing says the real client always sends the right value.
-2. **Players who cannot move** (stunned, frozen in a battle), an open shop, an exchange, an action that kills on
-   movement, meditation and sacrifice: refusals and side effects of the reference server's walk handler for the
-   systems that set them.
+2. **Holds of other systems.** A frozen battle, an open shop, an exchange, an action that kills on movement,
+   meditation and sacrifice: refusals and side effects of the reference server's walk handler for the systems that
+   set them. A held player (step 0) is refused without the `stat` the reference server sends after it.
 3. **Vehicles** add `vehicle_margin` (3 cells) to the tolerance; nothing puts a player on one yet.
 4. **Walking while sitting** is accepted and the player stays seated in the server's eyes until it sends `rest`. Does
    the real client always stand up first? The live rung will show.

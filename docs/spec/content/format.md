@@ -1,7 +1,8 @@
 # Content: file format and the kinds
 
-How game content is written, loaded and checked: the kinds of Phase 2 (`map`, `portal`, `world`) and the game data of
-Phase 4 (items, buff cards, skills, monsters, the upgrade files, the class constants, the texts; format 2). Code:
+How game content is written, loaded and checked: the kinds of Phase 2 (`map`, `portal`, `world`), the game data of
+Phase 4 (items, buff cards, skills, monsters, the upgrade files, the class constants, the texts; format 2) and the server
+data of Phase 5 (placements of monsters and NPCs, drop lists, the progression tables; format 3). Code:
 `crates/content`, `tools/importer`. The format is TOML documents, grid bytes and text files (decision D20 in
 `docs/plan/phase-2.md`, settled in phase 3; D57–D59 in `docs/plan/phase-4.md`), numbered (§1). What maps and grids mean
 to the game is [`../world/maps.md`](../world/maps.md); how a running server changes its content is
@@ -15,7 +16,7 @@ this repository, with its reason).
 ## 1. Layout
 
 ```text
-<root>/content.toml              the format: `format = 2` (required)
+<root>/content.toml              the format: `format = 3` (required)
 <root>/world.toml                the world settings (required)
 <root>/maps/*.toml               map documents: any number of [[map]] per file
 <root>/portals/*.toml            portal documents: any number of [[portal]] per file
@@ -29,20 +30,27 @@ this repository, with its reason).
 <root>/upgrades/cellons.toml     cellon options
 <root>/upgrades/tattoos.toml     tattoo designs
 <root>/classes.toml              the class constants of the base stats
+<root>/formula.toml              the damage pipeline's constants and switches (optional)
 <root>/bcards.toml               the BCard templates: the text keys and value format of each sub-type
 <root>/texts/<lang>/<table>.txt  the texts of a language: `<number>\t<text>` lines, UTF-8
+<root>/spawns/<map>.toml         the placements of map <map>: [[monster]], [[npc]] (format 3)
+<root>/drops/monsters/<nn>.toml  the drop lists of the monsters of thousands nn: [[monster]]
+<root>/drops/maps.toml           the map drops: [[drop]]
+<root>/progression.toml          the progression tables and constants
 ```
 
-Every game-data file is optional (a folder with items but no cards is refused only where an item names a card); the
-synthetic content holds a few of each. *Plan (phase 4, "Kinds, files and parts").*
+Every game-data and server-data file is optional (a folder with items but no cards is refused only where an item names
+a card; without `progression.toml` the tables are empty: `Progression::is_present`); the synthetic content holds a few
+of each. *Plan (phase 4, "Kinds, files and parts"; phase 5, "Placement data").*
 
 - Documents are TOML with unknown fields refused (plan D20). Grid files are the client's bytes (`maps.md` §1).
 - A grid file is named by its client map number in decimal, without leading zeros. Only the grids that a map uses
   are read: the importer writes every grid of the client, the map documents decide which exist (ours: a cold map costs
   nothing beyond its shared grid, plan §11). The loader lists `grids/` and reads the files of the client maps the
   maps draw on; the others' bytes are never read (a badly named file is still read, to be refused).
-- Any other file in `maps/`, `portals/`, `grids/`, `items/`, `cards/`, `skills/`, `monsters/`, `upgrades/` or
-  `texts/` (another extension, a badly named grid or thousands file, a subfolder, an upgrade file of another name, a
+- Any other file in `maps/`, `portals/`, `grids/`, `items/`, `cards/`, `skills/`, `monsters/`, `upgrades/`,
+  `texts/`, `spawns/` or `drops/` (a placements file not named by a map number without leading zeros, `drops/` holding
+  anything but `maps.toml` and `monsters/<nn>.toml`, another extension, a badly named grid or thousands file, a subfolder, an upgrade file of another name, a
   language or table the client does not have, a folder of `texts/` named for no language even when empty) is refused,
   so a typo does not silently drop content. Names starting with `.`, at any depth, are skipped, by a folder load and
   in a change set alike. Other entries of the root (a README, `drawings/`) are not read. Files are read in name order.
@@ -59,15 +67,16 @@ synthetic content holds a few of each. *Plan (phase 4, "Kinds, files and parts")
 
 ### The format number
 
-`content.toml` names the format the folder is written in: `format = 2`, nothing else. A server reads one format
+`content.toml` names the format the folder is written in: `format = 3`, nothing else. A server reads one format
 (`content::FORMAT`); a folder without `content.toml`, or of another format, is refused with that one problem
-(`Format`), not with the list of field problems another format would cause. A `content.toml` of format 2 with another
+(`Format`), not with the list of field problems another format would cause. A `content.toml` of format 3 with another
 key is a syntax problem. *Plan (phase 3, "The content repository"; D52).*
 
 | Format | Since | What it added |
 |---|---|---|
 | 1 | phase 3 | `content.toml`, `world.toml`, `maps/`, `portals/`, `grids/` |
 | 2 | phase 4 (D73) | `items/`, `cards/`, `skills/`, `monsters/`, `upgrades/`, `texts/`, `classes.toml`, `bcards.toml` |
+| 3 | phase 5 (D80) | `spawns/`, `drops/`, `progression.toml`; the optional `formula.toml` (a missing file takes the defaults, so it needs no format of its own) |
 
 A change of the format in the emulator bumps the number, and comes with a pull request in the content repository
 (`content/<topic>`) in the same batch, which converts its files and the number.
@@ -84,6 +93,8 @@ synthetic content uses.
 | `start.map`, `start.x`, `start.y` | u16 | content | where new characters appear (the centre) | reference server: character creation, NosVille respawn point |
 | `start.radius` | u8 | content | cells around the centre on each axis | same (respawn radius) |
 | `[[start.items]]` | list | none | what new characters get, per class: `{ class, item, amount = 1, worn = false }`; a worn one is put in its slot, the others in their pocket | reference server: its starting inventory (adventurer: items 1, 12, 8 worn, 10 × 2024 and 2081; martial artist: 5826, 5832), D77 |
+| `[start.skills]` | per class, a list of skill numbers | none | the skills new characters know (`adventurer = [200, 201, 209]`); each must be a skill of the content | reference server: its starting skills (adventurer 200, 201, 209; martial artist 1525 to 1528 and 54); task 5.6 |
+| `[[respawn]]` | list | none | the save points of the dead: `{ maps = [<map>, …], map, x, y, radius = 0, ask = true, percent = 0 }`: the dead of the listed maps revive on (`x`, `y`) of `map` within `radius`; `ask` offers the revival dialog first (else the forced revival comes when the dialog would have), `percent` of the HP and MP maxima (0: 1 of each). A map listed twice, a cell not walkable or a percent above 100 is refused; a map listed nowhere revives its dead at the start point with the dialog and 1 HP and MP | reference server: the respawn of the base maps (its NosVille revives without a dialog, with half); [`../combat/death.md`](../combat/death.md) §3 |
 | `safe.map`, `safe.x`, `safe.y` | u16 | content | where players go when their map is lost | plan (phase 2, faults and reload) |
 | `base_speed.adventurer` | u8 | 14 | speed before items and buffs | reference server: battle entity algorithms, speed by class |
 | `base_speed.swordsman` | u8 | 14 | | same |
@@ -228,8 +239,12 @@ change: no sheet is recomputed.
 | `on_expiry` | table | none | `{ card, chance }`: the card that may follow it |
 | `effects`, `side_effects` | list | none | at most 3 and 2 slots |
 | `side_effects_delay` | u32 | 0 | when the side effects start |
+| `saved` | bool | false | server data (task 5.7): survives a logout with its time left, and a death (`../combat/buffs.md` §5) |
+| `kept_on_death` | bool | false | server data (task 5.7): survives its holder's death; every `saved` card does too |
 
-*Source:* the client's `Card.dat` as the reference server's card reader names it.
+*Source:* the client's `Card.dat` as the reference server's card reader names it; `saved` and `kept_on_death` are the
+reference server's buff flags ("keep on logout", "not removed on death"), which the client does not hold
+([`import.md`](import.md) §5).
 
 ### `[[skill]]` (`skills/<nn>.toml`)
 
@@ -276,7 +291,68 @@ change: no sheet is recomputed.
 | `basic_effects`, `card_effects`, `mode_effects` | list | none | slots with their `slot` number |
 | `ai` | table | none | named integers of the AI rows (notice range, hostility, ...): Phase 5 reads them |
 
-*Source:* the client's `monster.dat` as the reference server's monster reader names it.
+*Source:* the client's `monster.dat` as the reference server's monster reader names it. Its drop slots (`ITEM`) are the
+monster's drop list in `drops/monsters/` (below).
+
+### `spawns/<map>.toml` (format 3)
+
+The fixed points where monsters and NPCs stand on one map, the file named by the map's number (D80: one file per map,
+so a one-map edit reads one file). `[[monster]]` and `[[npc]]`:
+
+| Key | Type | Default | Meaning |
+|---|---|---|---|
+| `id` | u32 | required | the placement's number (`ids::SpawnId`): unique per kind (monster, NPC) across every file; the diff keys on it |
+| `vnum` | u32 | required | the monster or NPC (`monsters/`) |
+| `x`, `y` | u16 | required | its cell: inside the map's grid, walkable |
+| `dir` | u8 | monster 2, NPC 0 | the direction it faces, 0–7 |
+| `moves` | bool | monster true, NPC false | whether it walks around its spawn |
+| `respawn` | u32 | the monster's `ai.respawn_time` | monsters only: its own respawn time, in tenths of a second (as `monster.dat` holds it) |
+| `dialog`, `effect`, `effect_delay` | u32 | none | NPCs only: `dialog` is sent in the NPC's `in 2` ([`../monsters/entities.md`](../monsters/entities.md) §6); dialogs and effects themselves are Phase 9's |
+
+Shop data stays out (Phase 6 converts it). *Source:* plan D80; the defaults are the reference data's (its placement
+objects: a monster faces 2 and moves, an NPC faces 0 and stands); converted once by `importer reference-data`
+([`import.md`](import.md) §15).
+
+### `drops/` (format 3)
+
+Each file writes its chance unit at its top: `chance_in = <n>`; a chance is `chance` in `chance_in` (1 to `chance_in`).
+
+- `drops/monsters/<nn>.toml`: one `[[monster]]` per monster with drops, by its vnum in files of 1,000 (as the large
+  kinds): `id` (the vnum), `drops = [{ item, chance, amount }]` (`amount` default 1, at least 1), in the order written.
+  The client's own lists (owner, 2026-12-06, plan question 2): `importer game-data` writes `monster.dat`'s `ITEM` row,
+  chance in 100,000 ([`import.md`](import.md) §7).
+- `drops/maps.toml`: `[[drop]]` with `id` (unique in the file; the diff keys on it), `item`, `chance`, `amount`
+  (default 1) and `maps` (at least one, each once): what any monster killed on one of those maps may drop. The reference
+  data's map drops, chance in 10,000 (owner, 2026-12-06).
+
+How they are rolled (each on its own, rates, the level penalty, gold) is the rewards system's (task 5.8) with
+`progression.toml`'s values. *Source:* plan D80, D100; the units are the reference server's kill handler's (it rolls a
+monster's drops out of 100,000 and a map's out of 10,000).
+
+### `progression.toml` (format 3)
+
+One document of tables (D99, D100, D98, D85), every section required when the file exists but `[rates]`:
+
+| Section | Keys | Meaning |
+|---|---|---|
+| `[experience]` | `max_level`, `max_job_level`, `max_adventurer_job_level`, `max_hero_level` | the highest levels |
+| | `level`, `job`, `adventurer_job`, `hero` | the experience a character of level `n` needs for `n + 1`, from level 1 (`Progression::level_xp`, `job_xp`, `hero_xp`; none at the highest level); each table at least its highest level − 1 values, all above 0 |
+| | `refill_tenths_up_to_level` | up to this level HP and MP refill each tenth of the bar |
+| | `penalty = { free, steps, beyond, job_free_from_monster_level, not_owner_divisor }` | experience in percent by how many levels the player is above the monster: 100 up to `free`, then `steps` (falling), then `beyond`; job experience has none from a monster level on; a killer who is not the owner gets it divided (`Progression::penalty_percent`) |
+| | `low_level`, `low_job` = `[{ up_to_level, times }]` (optional, task 5.8) | a low-level character's experience and job experience multiplied by the band holding its level (rising, `times` at least 1; 1 above the last band): `Progression::low_level_times`, `low_job_times`. The reference server: experience ×3 up to level 5, ×2 up to 18; job experience ×3 up to level 12, ×2 up to 20 |
+| `[gold]` | `item` (optional, default 1046), `min_per_level`, `max_per_level`, `chance_percent`, `base_maps_only`, `no_gold_races` | a kill's gold, `rand(min × level, max × level)` of the monster's level, lying on the ground as the client's gold item `item` (reference server: item 1046) |
+| `[drops]` | `penalty_level_gap`, `penalty_below_monster_level`, `penalty_percent` | a player more than the gap above a monster below the level gets each chance × the percent, and no gold |
+| `[rates]` | `xp`, `job_xp`, `hero_xp`, `drop`, `gold` | multipliers, each 1 by default (the official game) |
+| `[regeneration]` | `interval_ms`, `sitting_interval_ms`, `after_damage_ms`, `after_skill_ms` | timings |
+| | `standing = [{ up_to_level, percent }]` | the share of the sitting regeneration a standing player gets, by level band (rising; the last reaches every level above) |
+| | `[[regeneration.class]]` `class`, `hp`, `mp` | each class's regeneration sitting; every class once |
+| `[revive]` | `dialog_delay_ms`, `forced_delay_ms`, `free_up_to_level`, `item`, `item_amount`, `paid_percent` | the revive choices (owner question 1) |
+| `[ground]` | `lifetime_ms`, `owner_ms`, `per_instance` | items on the ground |
+| `[ai]` | `idle_think_ms`, `chase_think_ms`, `reposition_ms`, `wander_radius`, `attention_ms`, `chase_speed_percent`, `step_batch_percent`, `return_blocked_steps` | the monsters' timings and distances (task 5.3 reads them) |
+
+The meaning of each value is the system's that reads it (rewards 5.8, combat 5.6, monsters 5.3); this kind holds and
+bounds them. *Source:* the content repository's file was written once by hand from the reference server's code and
+configuration ([`import.md`](import.md) §16); the synthetic one holds invented values.
 
 ### `upgrades/shells.toml`
 
@@ -387,6 +463,29 @@ the formula stays far inside its numbers at any level; the formula also computes
 `rules::stats::base` (task 4.6), base speed stays in `world.toml`.
 *Source:* reference server, battle entity algorithms (owner, 2026-12-04: its data is right).
 
+### `formula.toml`
+
+The damage pipeline's numbers and the placements the sources still disagree on (plan §8.3; phase 5 D91, D92). One
+document, every table and key optional: a missing one, or a content without the file, takes the default, which is the
+owner's decision where one exists, else the damage research's most likely option. Each default, its source and its
+mark are in [`combat/damage.md`](../combat/damage.md) §4; task 5.5's evidence changes values here.
+
+| Table | Keys | Default |
+|---|---|---|
+| `[base]` | `bonus` (−1,000 to 1,000) | 15 |
+| `[upgrade]` | `pct`: 14 percentages, leads 0 to 13, never falling, at most 1,000 | 0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 220, 245, 300 |
+| `[[hidden_defence]]`, `[[monster_bonus]]` | `from` (a level, strictly rising), `factor` (0 to 100): the value is level × factor of the highest band at or below the level | from 45 ×1, from 56 ×2, from 65 ×5 |
+| `[element]` | `matrix`: 5 × 5 percentages (rows the attacker's element, columns the defender's: neutral, fire, water, light, shadow), at most 1,000 | `damage.md` §2.12 |
+| `[hit]` | `slope_per_mille` (1 to 1,000), `offset_per_mille`, `morale_weight` (0 to 100), `min_pct` | 15, 2,000, 4, 40 |
+| `[crit]` | `max_chance` (percent) | 100 |
+| `[range_penalty]` | `max_distance` (cells), `pct` (−100 to 100) | 2, −30 |
+| `[low_damage]` | `threshold`, `min`, `max` (`min` ≤ `max`, else `Inverted`) | 5, 1, 5 |
+| `[pvp]` | `damage_pct`, `taken_cap` (percent) | 50, 75 |
+| `[switches]` | the switches of `damage.md` §4, each a name | `damage.md` §4 |
+
+A value outside its range is `OutOfRange` with the key; an unknown key or switch value is a syntax problem.
+*Source:* ours (the structure); the values: `damage.md` §4.
+
 ### Texts and `bcards.toml`
 
 - `texts/<lang>/<table>.txt`: one `<number>\t<text>` line per key, UTF-8, `\n` or `\r\n`; the number decimal without
@@ -415,7 +514,7 @@ the first) with its file (relative to the root; `ContentBuilder` writes `maps/bu
 
 | Rule | Reason | Source |
 |---|---|---|
-| `content.toml` exists and says `format = 2`; when it does not, this is the only problem | `Format` | plan (phase 3, D52; D73) |
+| `content.toml` exists and says `format = 3`; when it does not, this is the only problem | `Format` | plan (phase 3, D52; D73, D80) |
 | a document is UTF-8 | `Read` (`InvalidData`) | ours |
 | a document parses as its kind, without unknown fields | `Syntax` (the TOML parser's message, at its line) | plan D20 |
 | a path of a change set is a relative path inside the folder (not empty, absolute, `.`, `..`, a backslash or an empty part) | `BadPath` | ours |
@@ -474,6 +573,25 @@ reported gaps. Everything a field names by itself (a card on expiry, a monster's
 skill's base, a tattoo design's item and skills, an option's text, a rune line's card) is always refused.
 *Source:* the owner's client (task 4.3's import); plan D59, D67 and "Validation"; question 16.
 
+The server data (format 3; plan phase 5, "Placement data"). Each file is checked alone when it is read; the
+placements' maps, cells and vnums, their IDs across files, the drops' monsters and items and the map drops' maps run
+over the whole candidate (`Spawns::check_all`, `content::references`), so removing a map, an item or a monster that the
+server data names refuses the candidate (`probe::remove_map` and `remove_item` take the placements and drops along).
+A refusal names the file, the line of the entry (placements and monster drop lists) and the field.
+
+| Rule | Reason | Source |
+|---|---|---|
+| a placements file is named by a map that exists (`spawns/<n>.toml`, `n` without leading zeros) | `UnknownMap`, `UnexpectedFile` | plan (D80) |
+| a placement's cell is inside its map's grid and walkable | `OutsideGrid`, `NotWalkable` | plan (D80) |
+| a placement's vnum is a definition of `monsters/` | `Unknown` | plan (D80) |
+| a placement's number once per kind, in the file and across files; NPC and monster numbers apart | `DuplicateSpawn` | plan (D80) |
+| `dir` 0–7, `respawn` above 0; a monster has no NPC field and the reverse | `OutOfRange`, `Zero`, `Syntax` | ours |
+| a monster's `ai` rows the server computes with, in range: `basic_cast_time` 0–600 (tenths), `basic_hit_chance` 0–5, `notice_range` 0–1,000 (cells), `respawn_time` 0–864,000 (tenths: a day); the client's own values lie well within (1–90, 1–5, 3–1,000, 10–72,000) | `OutOfRange` | ours: the AI's timing arithmetic never meets a value it cannot hold (council P5A); `monster::AI_ROWS` |
+| a drop file's `chance_in` is above 0; each chance 1 to it; each amount at least 1 | `Zero`, `OutOfRange` | ours: a chance above its unit says nothing more than the unit |
+| a monster drop list's vnum is a monster, in its file's thousands, once | `Unknown`, `WrongFile`, `Duplicate` | plan |
+| a drop's item exists; a map drop's maps exist, at least one, each once; its number once | `Unknown`, `UnknownMap`, `MapList`, `Duplicate` | plan |
+| `progression.toml`: each table 1–255 values above 0 and at least its highest level − 1; the highest levels above 0; the penalty steps falling from 100, `beyond` not above the last; `not_owner_divisor` above 0; gold's least not above its most; percents 0–100 (`paid_percent` 1–100); rates, intervals, `per_instance`, the AI timings (`attention_ms` too) and percents above 0, the thinks at most 60,000 ms, `attention_ms` at most 600,000, `chase_speed_percent` at most 1,000, `step_batch_percent` at most 100; `owner_ms` not above `lifetime_ms`; the standing bands rising and present; each class's regeneration once, none missing; the revive item exists | `OutOfRange`, `Zero`, `Missing`, `Duplicate`, `MissingClass`, `Unknown` | ours: values the rules divide by, index with or compare |
+
 Not refused, reported by `content.status` and `importer check` (§6): a BCard whose meaning is unknown (it decodes to an
 inert effect marked `unknown` in the coverage report: plan §8.1); a key a language lacks (it falls back to `uk`); a
 text whose `%s` count differs from `uk`'s (filled as far as it goes: catalogue §5).
@@ -502,6 +620,12 @@ Nothing of a refused directory is used: a version exists only when there is no p
   `&str` into the bytes. `text(lang, key)` falls back to `uk`. `template(id, sign, lang)` is the template's positive or
   negative text with its value format.
 - **The small upgrade kinds and the class constants** are one document each, a table shared when equal.
+- **Placements** (format 3): each `spawns/<map>.toml` is read alone into the map's placements (monsters then NPCs, each
+  in ID order, with their lines); the table is the files in map order plus an index of every placement's map by its ID
+  (`Spawns::get`). An unchanged file keeps its allocation, a re-read file equal to the previous one is replaced by it,
+  and a table whose files are all the previous version's is shared. **Monster drop lists** are a large kind (chunks
+  of 1,000 vnums); **map drops** and **progression** are one document each, the map drops with an index by map
+  (`MapDrops::on`).
 - **Indexes** (D55): tattoo designs by skill, shell options by grade and side, runes by level, and the coverage
   report, each kept when its inputs are shared.
 
@@ -530,6 +654,7 @@ What the readers that read at use see after a change:
 | `importer maps <NStcData.NOS> <content-dir>` | writes every grid of the client's archive to `grids/<n>.bin`; skipped entries are listed ([`maps.md`](../world/maps.md) §2) |
 | `importer portals <map_portals-dir> <content-dir>` | converts the reference server's portal folder to `portals/imported.toml` |
 | `importer game-data <NostaleData-dir> <content-dir>` | reads the client's `NSgtdData.NOS`, `NSlangData_<LANG>.NOS` and `NScliData_<LANG>.NOS` and rewrites `items/`, `cards/`, `skills/`, `monsters/`, `texts/` and `bcards.toml` ([`import.md`](import.md) §1–9); prints what it kept in `unknown` and why; writes nothing when a file cannot be read |
+| `importer reference-data <reference-content-dir> <content-dir>` | converts the reference data's monster and NPC placements and map drops into `spawns/` and `drops/maps.toml`, once (D80; [`import.md`](import.md) §15), with a report of what was left out and the comparison of the monsters' drop lists |
 | `importer upgrades <reference-systems-dir> <content-dir>` | converts the reference server's configuration of shells, carved runes, cellons and tattoo designs into `upgrades/*.toml`, once (D69; [`import.md`](import.md) §10) |
 | `importer grid-from-text <drawing.txt> <grid.bin>` | writes the grid of a drawing (synthetic content) |
 | `importer check <content-dir>` | loads and validates a directory, lists every problem; exit code 1 when refused. When accepted it prints the game data's counts, the coverage report and the texts' report (below) |
@@ -543,7 +668,8 @@ How the owner fills `NosVibeEMU-content` from their own client (paths are exampl
 cargo run -p importer --release -- maps "<game folder>/NostaleData/NStcData.NOS" ../NosVibeEMU-content
 cargo run -p importer --release -- game-data "<game folder>/NostaleData" ../NosVibeEMU-content
 # write maps/*.toml and world.toml by hand; upgrades/*.toml and classes.toml came once from the reference server
-# (import.md §10–11) and are edited by hand. Then:
+# (import.md §10–11), spawns/ and drops/maps.toml from its data (§15) and progression.toml from its code (§16), and are
+# edited by hand. Then:
 cargo run -p importer --release -- check ../NosVibeEMU-content
 ```
 
@@ -561,7 +687,12 @@ texts: no file for cz es fr it pl tr; fall back to uk: de 4; %s differs from uk:
 The coverage lines are per server id (`<type>.<sub-type><sign>`): its uses in the content's slots, its class
 (`decoded`, `dormant`, `inert`, `unknown`) and its verification (4.1's `effects::Verification`). `importer diff`
 prints the new parts in its diff (`reload.md` §2): `item stats`, `item attributes`, `cards`, `skills`, `monsters`,
-`shells`, `runes`, `cellons`, `tattoos`, `base stats`, `texts`, `bcard templates`.
+`shells`, `runes`, `cellons`, `tattoos`, `base stats`, `texts`, `bcard templates`, and of format 3 `spawns` (with the
+maps of the changed files), `drops`, `map drops`, `progression`. The counts' second line is the server data's:
+
+```text
+spawns: 3 monsters and 2 npcs on 2 maps; drops: 2 in 1 monster lists, 2 map drops; progression: present
+```
 
 ### `importer portals` (decision D21)
 
@@ -620,7 +751,9 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
    the client stores them. A card's duration is in tenths of a second: the 14 cards whose description says how long
    they last ("for 10 minutes", "for 3200 seconds") store exactly ten times it (client, `Card.dat` and the uk card
    texts; the 5 others store 0 and are timed by their item). Intervals, skill cast times and cooldowns: no client text
-   states them; the reference server reads them as tenths too, which Phase 5 confirms in game.
+   states them; the reference server reads them as tenths too, which Phase 5 confirms in game. A card slot's
+   `interval` is read as the reference server does, `interval × 2` seconds between ticks (task 5.7,
+   [`../combat/buffs.md`](../combat/buffs.md) §3, question 7); a card's `side_effects_delay` in tenths of a second.
 8. *Settled* (no rule). **The plan's combo rule.** The plan refuses "a combo naming a missing skill", but a combo row (`hit`, `animation`,
    `effect`) names no skill in the client's `Skill.dat`: there is nothing to check. If the importer (4.3) finds a
    combo position that is a skill, it gets a field and the rule. It found none: `FCOMBO` is a flag and five steps of
@@ -631,8 +764,13 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
 10. *Settled for the reference data* (§2, `upgrades/runes.toml`). **Carving levels.** The reference server draws one line
     per carving step (a power every third step), raising a line it draws again one tier; the official values (tiers,
     limits, the power steps) are unknown and win when the owner finds them.
-11. *Names settled* ([`import.md`](import.md) §7). **Monster AI rows.** `ai` is a map of named integers, named after
-    the reference server's monster reader; which ones Phase 5 reads, and their units, are its question.
+11. *Settled for the rows read* ([`import.md`](import.md) §7, [`../monsters/ai.md`](../monsters/ai.md)). **Monster AI
+    rows.** `ai` is a map of named integers, named after the reference server's monster reader. Phase 5 reads
+    `hostility` (1 notices players; every other value passive until its phase), `notice_range` (cells, the notice
+    zone's radius), `behaviour` (bit 1: cannot walk), `basic_hit_chance` (× 20 % per attack think),
+    `basic_cast_time` (tenths of a second), `respawn_time` (tenths of a second, task 5.2), with the basic attack's
+    `attack.range` (cells) and `attack.cooldown` (tenths). A row not written is 0. The other rows (`group_attack`,
+    `mode_*`, `collect_*`, `cell_size`, ...) stay unread: their phases settle them.
 12. *Written* ([`import.md`](import.md) §11). **Class constants.** `classes.toml` holds the reference server's per-class constants; the HP and MP curves
     themselves and the critical constants stay in the formula (`rules::stats::base`, task 4.6). A difference the owner
     finds in the official character window wins (D63).
@@ -648,3 +786,14 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
     they load as reported gaps, and a change may close them but never open or widen one (a removal of a definition a
     slot names is refused, as the plan says). Whether a reload from the folder that starts from scratch (no base
     version) should refuse new slot gaps too is open: today it cannot tell the client's gaps from new ones.
+17. **The highest levels.** `progression.toml` writes level 99, job level 99, an adventurer's job level 20 and hero
+    level 60. The reference server's configuration allows level 110 (its level table goes on to 150 with values that
+    fall after 99, its own curve); the official game's highest levels in the client this content serves are to be
+    checked by the owner (task 5.8 reads them).
+18. **Drop slots of no item.** 93 monsters of the client have `ITEM` slots the content cannot take: 201 slots of item
+    -1 that hold a chance and an amount, 3 chances above 100,000, 4 amounts of 0 ([`import.md`](import.md) §7). Their
+    rows stay whole in `unknown.item`; the reference server skips such slots. Whether the official server reads
+    something in them (a gold drop?) is not known.
+19. **NPC fields not converted.** The reference data's NPC placements also hold `can_attack` (4, Phase 11's guards),
+    `custom_name` (6), `quest_dialog_id` (12, Phase 9), `item_shop` (87) and `skill_shop` (3, Phase 6): counted by
+    `importer reference-data`, converted by the phases that read them, from the reference data again.

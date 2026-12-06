@@ -11,8 +11,8 @@ use packets::world::MapClear;
 use proto::Codepage;
 use world::items::Inventory;
 use world::{
-    Appearance, Audience, LANDING_RADIUS, Levels, MapInstanceId, NewPlayer, Player, PlayerKey, Rng, Role, SessionId,
-    first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell,
+    Appearance, Audience, LANDING_RADIUS, Levels, MapInstanceId, NewPlayer, Player, PlayerKey, Progress, Rng, Role,
+    SessionId, first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell,
 };
 
 /// A character entering, as [`crate::Inbound::Enter`] gives it.
@@ -87,6 +87,7 @@ impl Shard {
             mp: character.mp,
             speed: self.env.view().base_speed(character.class),
             items,
+            progress: Progress::restore(&character.progress, self.state.now),
             save_version: character.save_version.max(save_floor),
         };
         let Ok(player) = self.state.world.insert_player(Player::new(new)) else {
@@ -172,7 +173,15 @@ impl Shard {
         let Some(channel) = self.state.world.player(player).map(world::Player::channel) else {
             return Ok(());
         };
-        let (instance, _) = self.state.world.open_base_instance(channel, map, now);
+        let (instance, opened) = self.state.world.open_base_instance(channel, map, now);
+        // A new instance is peopled before anyone joins it, so the first join draws its monsters and NPCs. A fault there
+        // drops it (nobody stood on it): the player joins a bare instance of the map opened again, the map without its
+        // monsters rather than no map; it winds down as any other once empty.
+        let instance = if opened && self.raise(Event::InstanceOpened { instance }).is_err() {
+            self.state.world.open_base_instance(channel, map, now).0
+        } else {
+            instance
+        };
         self.join_instance(player, instance, cell, cooldown)
     }
 
@@ -335,9 +344,12 @@ impl Shard {
     }
 
     /// Draws a map instance's entities again ([`Request::RefreshEntities`]): `mapclear` to the instance, then, player
-    /// by player in the instance's order, every map join slot that draws entities ([`game_api::MapJoinSlot::is_entity`]),
-    /// each in the instance's fault scope. A fault ends it: the instance is gone, its players were moved to safety and
-    /// joined the safe map with the whole join sequence.
+    /// by player in the instance's order, every map join slot that draws entities ([`game_api::MapJoinSlot::is_entity`])
+    /// and differs by player (portals), then each shared one ([`game_api::MapJoinSlot::is_shared`]: monsters, ground
+    /// items, NPCs) once for the whole instance, its packets written once (`Ctx::send_listing`): a map of 438 monsters
+    /// and 100 players writes 438 `in 3`, not 43,800. Each player still gets its own slots first, in slot order. Each
+    /// call is in the instance's fault scope. A fault ends it: the instance is gone, its players were moved to safety
+    /// and joined the safe map with the whole join sequence.
     ///
     /// Source: reference server, its map clear extension (map clear broadcast to the instance, then every entity of
     /// the map again; no player is sent again), which its portal removal calls.
@@ -365,13 +377,36 @@ impl Shard {
                 let Some(&(kind, contributor)) = self.env.registry.map_join().get(slot) else {
                     break;
                 };
-                if !kind.is_entity() {
+                if !kind.is_entity() || kind.is_shared() {
                     continue;
                 }
                 let scope = Scope::instance(contributor.system, "entity refresh", instance);
                 if self.call(scope, |ctx| (contributor.function)(ctx, player)).is_err() {
                     return;
                 }
+            }
+        }
+        for slot in 0..self.env.registry.map_join().len() {
+            let Some(&(kind, contributor)) = self.env.registry.map_join().get(slot) else {
+                break;
+            };
+            if !kind.is_shared() {
+                continue;
+            }
+            // Any player of the instance stands for all of them: the slot sends the same to each.
+            let Some(player) = self
+                .state
+                .world
+                .instance(instance)
+                .and_then(|map| map.players().first().copied())
+            else {
+                return;
+            };
+            let scope = Scope::instance(contributor.system, "entity refresh", instance);
+            // The call takes it: a fault's recovery (the safe map's join) lists to each joiner again.
+            self.state.listing = Some(instance);
+            if self.call(scope, |ctx| (contributor.function)(ctx, player)).is_err() {
+                return;
             }
         }
     }
@@ -403,7 +438,13 @@ impl Shard {
         let view = self.env.view();
         let saving = self.state.world.player(player)?;
         let character = saving.character();
-        let items_changed = saving.items().is_changed();
+        // Items, tattoos, skills, the quick bar, saved buffs, HP and MP are saved wherever the player stands.
+        let vitals = (saving.hp, saving.mp);
+        let levels = saving.levels;
+        // A running saved buff's time left shrinks: every save writes it (council P5B, W19).
+        let saved_buffs = saving.progress().buffs.iter().any(|buff| buff.ends > self.state.now);
+        let items_changed =
+            saving.items().is_changed() || saving.progress_changed() || saved_buffs || saving.save().vitals != vitals;
         let on_base = saving
             .location()
             .filter(|location| view.map(location.map).is_some_and(|map| map.flags().is_base()));
@@ -451,17 +492,23 @@ impl Shard {
             save.dirty = false;
         }
         save.saved_at = Some((place.map, place.cell));
+        save.vitals = vitals;
         let version = save.version;
         // Every item in every snapshot, not only when they changed: a snapshot may be replaced by a newer one before it
         // is written, or handed to a newer session on a takeover, and each must hold the whole state
         // (`docs/spec/world/saves.md` §4). The store writes only the rows that changed.
         let items = self.state.world.take_items_snapshot(player, version)?;
+        let progress = self.state.world.take_progress_snapshot(player, self.state.now)?;
         self.state.outbound.push(Outbound::Save {
             character,
             snapshot: SaveSnapshot {
                 map: place.map,
                 cell: place.cell,
+                hp: vitals.0,
+                mp: vitals.1,
+                levels,
                 items,
+                progress,
             },
             version,
         });

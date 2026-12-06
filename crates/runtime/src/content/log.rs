@@ -210,7 +210,11 @@ fn diff_counts(diff: &Diff) -> Value {
             ContentPart::Cellons => counts(diff.cellons()),
             ContentPart::Tattoos => counts(diff.tattoos()),
             ContentPart::BaseStats => diff.base_stats().iter().map(|class| format!("{class:?}")).collect(),
+            ContentPart::Formula => json!(diff.formula()),
             ContentPart::Texts => with(counts(diff.texts()), "templates", counts(diff.templates())),
+            ContentPart::Spawns => counts(diff.spawns()),
+            ContentPart::Drops => with(counts(diff.drops()), "map_drops", counts(diff.map_drops())),
+            ContentPart::Progression => json!(diff.progression()),
         };
         parts.insert(part.name().replace(' ', "_"), value);
     }
@@ -533,10 +537,17 @@ mod tests {
                     "cellons": { "added": 0, "removed": 0, "changed": 0 },
                     "tattoos": { "added": 0, "removed": 0, "changed": 0 },
                     "base_stats": [],
+                    "formula": false,
                     "texts": {
                         "added": 0, "removed": 0, "changed": 0,
                         "templates": { "added": 0, "removed": 0, "changed": 0 },
                     },
+                    "spawns": { "added": 0, "removed": 0, "changed": 0 },
+                    "drops": {
+                        "added": 0, "removed": 0, "changed": 0,
+                        "map_drops": { "added": 0, "removed": 0, "changed": 0 },
+                    },
+                    "progression": false,
                 },
                 "stages_us": { "read": null, "parse": 12, "validate": null, "diff": null, "plan": null, "commit": null },
             })

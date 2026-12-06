@@ -6,3 +6,19 @@
 6	Kritische Chance wird um %s%% verringert.
 7	Mit %s%% Chance wird [%s] verursacht.
 8	Mit %s%% Chance wird [%s] entfernt.
+9	Stellt %s TP wieder her.
+10	Verliert %s TP.
+11	Kann sich nicht bewegen.
+12	Kann sich nicht bewegen.
+13	Maximale TP um %s erhöht.
+14	Maximale TP um %s verringert.
+15	Kann nicht angreifen.
+16	Kann nicht angreifen.
+17	Kritischer Schaden um %s%% erhöht.
+18	Kritischer Schaden um %s%% verringert.
+19	Das Element der Fee steigt um %s.
+20	Das Element der Fee sinkt um %s.
+21	Kann nicht sterben.
+22	Kann nicht sterben.
+23	Moral um %s erhöht.
+24	Moral um %s verringert.

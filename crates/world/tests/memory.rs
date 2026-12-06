@@ -23,7 +23,13 @@ fn a_map_instance_without_monsters_stays_under_sixteen_kilobytes() {
         let key = world.insert_player(player(n, Codepage::Windows1252)).unwrap();
         world.attach(key, town, CellPos::new(1, 1)).unwrap();
     }
-    assert_eq!(world.instance_bytes(town).unwrap(), quiet, "a few players live inline");
+    // A few players live inline in the instance's list; each costs only its entry of the spatial index (16 bytes:
+    // `docs/spec/monsters/entities.md` §3), in a list grown to the next power of two.
+    let few = world.instance_bytes(town).unwrap();
+    assert!(
+        few <= quiet + INLINE_PLAYERS * 16,
+        "a few players live inline: {quiet} -> {few}"
+    );
     for n in 100..300 {
         let key = world.insert_player(player(n, Codepage::Windows1252)).unwrap();
         world.attach(key, town, CellPos::new(1, 1)).unwrap();
@@ -42,13 +48,15 @@ fn a_cold_map_costs_nothing_and_a_wound_down_world_returns_to_its_baseline() {
     let epoch = world.detach(key, GameTime::ZERO).unwrap().went_warm.unwrap();
     assert!(world.wind_down(town, epoch));
     assert_eq!(world.instance_count(), 0);
-    // The instance table keeps its first slots for the next visitor (a one-time cost, not one per map); nothing
-    // grows per cold map.
+    // The instance table keeps its first slots for the next visitor (a one-time cost, not one per map: the table's
+    // first four rows); nothing grows per cold map.
     let after = world.heap_bytes();
     let (town, _) = world.open_base_instance(CHANNEL, MapId::new(1), GameTime::ZERO);
     world.attach(key, town, CellPos::new(1, 1)).unwrap();
     let epoch = world.detach(key, GameTime::ZERO).unwrap().went_warm.unwrap();
     world.wind_down(town, epoch);
     assert_eq!(world.heap_bytes(), after);
-    assert!(after - baseline <= 1024, "{baseline} -> {after}");
+    // Four rows of the instance table, and the first entries of the world's lists of instances (active, base).
+    let rows = 4 * (size_of::<world::MapInstance>() + 8) + 128;
+    assert!(after - baseline <= rows, "{baseline} -> {after}, rows {rows}");
 }

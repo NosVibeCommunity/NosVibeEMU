@@ -431,6 +431,7 @@ impl WorldGate for Gate {
         let (items, hold) = self.1.starting_items(class)?;
         Ok(lobby::StartingItems {
             items,
+            skills: self.1.starting_skills(class),
             hold: Some(Box::new(hold)),
         })
     }

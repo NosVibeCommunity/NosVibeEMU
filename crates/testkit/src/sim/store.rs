@@ -61,10 +61,24 @@ impl SimStore {
                 stored: stored.save_version,
             });
         }
-        let SaveSnapshot { map, cell, items } = snapshot;
+        let SaveSnapshot {
+            map,
+            cell,
+            hp,
+            mp,
+            levels,
+            items,
+            progress,
+        } = snapshot;
         let ItemsSnapshot { items, tattoos, events } = items;
         stored.map = map;
         stored.cell = cell;
+        stored.hp = hp;
+        stored.mp = mp;
+        stored.level = levels.level;
+        stored.job_level = levels.job;
+        stored.hero_level = levels.hero;
+        *stored.progress = progress;
         *stored.items = ItemsSnapshot {
             items,
             tattoos,

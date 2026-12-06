@@ -42,6 +42,17 @@ fn the_yaml_reader_takes_nested_blocks_items_that_start_mappings_and_flow_lists(
     // A top-level sequence, items of scalars and of nested blocks.
     let node = parse("- a\n-\n  - b\n").unwrap();
     assert_eq!(node, Node::Seq(vec![scalar("a"), Node::Seq(vec![scalar("b")])]));
+    // The reference data's map drops: a flow sequence over several lines with comments, on the line after its key, and
+    // an empty mapping for an empty drop slot.
+    let node = parse("drops:\n- chance: 15 # %\n  map_ids:\n    [3, 4,  # plains\n     5]  # more\n  next: 1\n- {}\n")
+        .unwrap();
+    let drops = node.get("drops").unwrap().items();
+    assert_eq!(
+        drops[0].get("map_ids"),
+        Some(&Node::Seq(vec![scalar("3"), scalar("4"), scalar("5")]))
+    );
+    assert_eq!(drops[0].get("next"), Some(&scalar("1")));
+    assert_eq!(drops[1], Node::Map(Vec::new()));
 }
 
 #[test]
@@ -49,7 +60,7 @@ fn the_yaml_reader_refuses_what_it_does_not_read_at_its_line() {
     assert_eq!(parse("a: 1\n\tb: 2\n").unwrap_err().line, 2);
     assert_eq!(parse("a: &anchor 1\n").unwrap_err().line, 1);
     assert_eq!(parse("a: {b: 1}\n").unwrap_err().line, 1);
-    assert_eq!(parse("a: [1,\n  2]\n").unwrap_err().line, 1);
+    assert_eq!(parse("a: [1,\n  2\nb: 3\n").unwrap_err().line, 1);
     assert_eq!(parse("a: 1\na: 2\n").unwrap_err().line, 2);
     assert_eq!(parse("a: 1\nplain words\n").unwrap_err().line, 2);
     assert_eq!(parse("a: |\n  text\n").unwrap_err().line, 1);

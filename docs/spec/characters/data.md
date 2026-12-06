@@ -93,13 +93,22 @@ Core columns, for what is queried or shown on the character list (plan §9):
 | `position` | `MapId` and x, y, 0 to 65535 | | ref |
 | `save_version` | 0 for a new character | raised by every save; an older save is refused | plan §9 |
 
-**`extra`** (`jsonb`, `extra_version` = 2): dignity (a finite float: NaN and the infinities have no JSON form and are
+**`extra`** (`jsonb`, `extra_version` = 3): dignity (a finite float: NaN and the infinities have no JSON form and are
 refused as `Unstorable` by both backends), specialist points and additional points, miniland
-points, most pets and partners, the options quick get-up, "UI blocked", pet and partner auto-revive, hide hat, and
-(version 2, task 4.4) the two **tattoos** (each null or a tattoo skill and its level, 0 to 9; *plan phase 4, D67*).
+points, most pets and partners, the options quick get-up, "UI blocked", pet and partner auto-revive, hide hat,
+(version 2, task 4.4) the two **tattoos** (each null or a tattoo skill and its level, 0 to 9; *plan phase 4, D67*),
+and (version 3, task 5.6) the **learned skills** (`skills`: skill numbers), the **quick bar** (`quick_bar`: the slots
+that hold something, each `bar` 0–1, `slot` 0–29, `kind` 0 item or 1 skill, `group` the pocket or skill tab, `value`
+the slot, cast ID or emote number: [`../combat/skills.md`](../combat/skills.md) §2) and the **saved buffs** (`buffs`:
+each `card`, the `level` it was applied at and `remaining_ms`, the time it has left; the running cards marked `saved`,
+kept by the buffs system: [`../combat/buffs.md`](../combat/buffs.md) §5; *plan phase 5, D89, D97*).
 Every change of these fields raises the version; a row with a newer version than the server knows is refused
 (`Corrupt`), never read without its new fields; an older version reads with the new fields at their defaults (a
-version-1 row has no tattoos). *ours.*
+version-1 row has no tattoos, a version-2 row no skills, quick bar or buffs). *ours.*
+
+**HP and MP** are saved from Phase 5 (`hp`, `mp`): the world's current values, cut to the sheet's maxima
+(`stats/api.md` §2), written by every save (`world/saves.md`). *Plan phase 5, "Persistence"; `stats/api.md` question
+1.*
 
 **Items** (task 4.4): a character's item instances are rows of `items`, their history rows of `item_events`
 (migration 0004); the rules are [`../items/instances.md`](../items/instances.md). `character_in_slot` reads every item

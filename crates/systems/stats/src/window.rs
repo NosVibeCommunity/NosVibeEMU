@@ -35,7 +35,9 @@ enum Send {
 fn rebuild(ctx: &mut Ctx<'_>, player: PlayerKey, send: Send) -> Option<Window> {
     let view = ctx.view::<Reads>();
     let p = ctx.player_mut(player)?;
+    let held = condition_states(p.stats.sheet.states());
     let window = p.rebuild_stats(&view);
+    let held_changed = condition_states(p.stats.sheet.states()) != held;
     p.speed = window.speed;
     let before = (p.hp, p.mp);
     if p.stats.shown.is_some() {
@@ -63,13 +65,21 @@ fn rebuild(ctx: &mut Ctx<'_>, player: PlayerKey, send: Send) -> Option<Window> {
     if maxima || lowered {
         send_vitals_packet(ctx, player);
     }
-    if speed {
+    if speed || held_changed {
         send_condition(ctx, player);
     }
     if sc {
         send_statistics(ctx, player);
     }
     Some(window)
+}
+
+/// The states `cond` shows: cannot attack, cannot move.
+fn condition_states(states: rules::stats::StateSet) -> (bool, bool) {
+    (
+        states.contains(effects::StateFlag::CannotAttack),
+        states.contains(effects::StateFlag::CannotMove),
+    )
 }
 
 /// A source of a player's sheet changed: the sheet is rebuilt and the client sent what changed. An item change of an
@@ -79,7 +89,11 @@ pub fn on_source_changed(ctx: &mut Ctx<'_>, event: &Event) {
         Event::Equipped { player, .. }
         | Event::TakenOff { player, .. }
         | Event::TattooChanged { player }
-        | Event::LevelChanged { player } => player,
+        | Event::LevelChanged { player }
+        | Event::SkillsChanged { player }
+        | Event::BuffsChanged {
+            entity: game_api::Entity::Player(player),
+        } => player,
         Event::ItemChanged { player, instance } => {
             let worn = ctx.player(player).and_then(|p| p.items().find(instance));
             if !matches!(worn, Some(game_api::items::ItemPlace::Worn(_))) {
@@ -136,10 +150,12 @@ pub fn send_condition(ctx: &mut Ctx<'_>, player: PlayerKey) {
     let Some(p) = ctx.player(player) else {
         return;
     };
+    // Source: reference server, `cond` generation (the "cannot attack" and "cannot move" states of its effects).
+    let states = p.stats.sheet.states();
     let packet = Condition {
         entity: EntityRef::player(p.character()),
-        cannot_attack: false,
-        cannot_move: false,
+        cannot_attack: states.contains(effects::StateFlag::CannotAttack),
+        cannot_move: states.contains(effects::StateFlag::CannotMove),
         speed: p.speed,
     };
     ctx.send(player, &packet);

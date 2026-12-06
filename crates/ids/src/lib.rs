@@ -21,6 +21,7 @@ mod monster;
 mod portal;
 mod server;
 mod skill;
+mod spawn;
 mod text;
 mod upgrade;
 
@@ -38,5 +39,6 @@ pub use monster::MonsterVnum;
 pub use portal::{PortalId, PortalType};
 pub use server::ServerId;
 pub use skill::SkillVnum;
+pub use spawn::{SpawnId, SpawnKind};
 pub use text::{TextKey, TextTable};
 pub use upgrade::{CellonOptionId, RuneId, ShellOptionId};

@@ -70,6 +70,13 @@ const fn s_pct(condition: C) -> LineRule {
         Verification::Verified(Evidence::Owner),
     )
 }
+/// The rule, verified by the community damage calculator's answers (`evidence/combat/`, phase 5 D94).
+const fn calc(rule: LineRule) -> LineRule {
+    LineRule {
+        status: Verification::Verified(Evidence::Calculator),
+        ..rule
+    }
+}
 const fn on(event: E, action: A, value: V, condition: C) -> LineRule {
     rule(
         Meaning::Proc(action),
@@ -86,7 +93,7 @@ pub const fn rule_of(option: ShellOption) -> LineRule {
     use ShellOption as O;
     match option {
         O::EnhancedDamage => stat(S::AttackFlatWeapon),
-        O::DamagePct => s_pct(C::None),
+        O::DamagePct => calc(s_pct(C::None)),
         O::MinorBleeding => on(E::Attack, A::ShellDebuff(Sd::MinorBleeding), V::Chance(0), C::None),
         O::Bleeding => on(E::Attack, A::ShellDebuff(Sd::Bleeding), V::Chance(0), C::None),
         O::HeavyBleeding => on(E::Attack, A::ShellDebuff(Sd::HeavyBleeding), V::Chance(0), C::None),
@@ -94,7 +101,7 @@ pub const fn rule_of(option: ShellOption) -> LineRule {
         O::Freeze => on(E::Attack, A::ShellDebuff(Sd::Freeze), V::Chance(0), C::None),
         O::DeadlyBlackout => on(E::Attack, A::ShellDebuff(Sd::DeadlyBlackout), V::Chance(0), C::None),
         O::VsPlant => s_pct(C::TargetPlant),
-        O::VsAnimal => s_pct(C::TargetAnimal),
+        O::VsAnimal => calc(s_pct(C::TargetAnimal)),
         O::VsEnemy => s_pct(C::TargetEnemy),
         O::VsUndead => s_pct(C::TargetUndead),
         O::VsSmallMonster => s_pct(C::TargetSmallMonster),
@@ -102,7 +109,7 @@ pub const fn rule_of(option: ShellOption) -> LineRule {
         O::CritChance => stat(S::CritChance),
         O::CritDamage => dmg(B::PhysicalCritDamage, V::Amount, C::None),
         O::AntiMagicDisorder => stat(S::ConcentrationFlat),
-        O::FireEnergy => stat(S::ElementEnergyFire),
+        O::FireEnergy => calc(stat(S::ElementEnergyFire)),
         O::WaterEnergy => stat(S::ElementEnergyWater),
         O::LightEnergy => stat(S::ElementEnergyLight),
         O::ShadowEnergy => stat(S::ElementEnergyShadow),

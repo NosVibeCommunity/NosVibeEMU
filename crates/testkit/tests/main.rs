@@ -17,6 +17,7 @@ mod cases {
     mod concurrency;
     mod content_live;
     mod failures;
+    mod fight;
     mod handover;
     mod headless;
     mod launcher;
@@ -24,6 +25,8 @@ mod cases {
     mod probe;
     mod reload;
     mod replay;
+    mod respawns;
+    mod rewards;
     mod selection;
     mod sheet;
     mod sim;

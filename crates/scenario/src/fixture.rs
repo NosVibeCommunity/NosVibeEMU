@@ -392,6 +392,7 @@ impl FixtureCharacter {
             map,
             cell,
             items: Box::new(stored),
+            progress: Default::default(),
             save_version: 1,
         })
     }

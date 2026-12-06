@@ -110,8 +110,8 @@ fn check_fails_on_refused_content_and_usage_errors_are_code_2() {
     assert_eq!(
         lines.first().copied(),
         Some(
-            "items 27, cards 2, skills 5, monsters 2, shell options 3, runes 4, cellon options 3, tattoo designs 2, \
-             classes 5, texts 100, bcard templates 4"
+            "items 28, cards 14, skills 17, monsters 6, shell options 3, runes 4, cellon options 3, tattoo designs 2, \
+             classes 5, texts 156, bcard templates 12"
         )
     );
     assert!(
@@ -119,7 +119,7 @@ fn check_fails_on_refused_content_and_usage_errors_are_code_2() {
         "{report}"
     );
     assert!(
-        lines.iter().any(|line| line.starts_with("  25.11: uses 2,")),
+        lines.iter().any(|line| line.starts_with("  25.11: uses 7,")),
         "{report}"
     );
     assert_eq!(
@@ -165,9 +165,9 @@ fn diff_prints_what_changed_between_two_folders() {
         ExitCode::SUCCESS
     );
     // A refused folder: a failure that says why.
-    scratch.write("new/content.toml", "format = 3\n");
+    scratch.write("new/content.toml", "format = 4\n");
     let refused = importer::cli::diff(synthetic(), &scratch.path("new")).unwrap_err();
-    assert!(refused.contains("format 3"), "{refused}");
+    assert!(refused.contains("format 4"), "{refused}");
     assert_eq!(
         command(&[&"diff", &synthetic(), &scratch.path("new")]),
         ExitCode::FAILURE

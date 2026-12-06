@@ -172,7 +172,8 @@ fn monster_dat() -> String {
     text.push_str(&row("BASIC", &padded(&[0, 0, 0, 0, 0, 3, 80, 0, 0, 0], 50)));
     text.push_str(&row("CARD", &padded(&[], 20)));
     text.push_str(&row("MODE", &padded(&[], 32)));
-    text.push_str(&row("ITEM", &padded(&[1, 500, 1], 60)));
+    // Two drops of item 1, and a slot of no item that holds a chance (the content cannot take it).
+    text.push_str(&row("ITEM", &padded(&[1, 500, 1, 1, 100_000, 3, -1, 300, 1], 60)));
     text.push_str("#========================================================\n~\n");
     text
 }
@@ -244,12 +245,16 @@ fn client(scratch: &Scratch) {
 }
 
 /// The client, and a content folder the client can be imported into: the synthetic content without what names its
-/// items, skills and cards (the tattoo designs, the carved runes, whose powers name cards, the starting items).
+/// items, skills, cards and monsters (the tattoo designs, the carved runes, whose powers name cards, the starting
+/// items, the placements, the map drops and the progression's revive item).
 fn prepared(scratch: &Scratch) {
     client(scratch);
     scratch.copy(synthetic(), "content");
     std::fs::remove_file(scratch.path("content/upgrades/tattoos.toml")).unwrap();
     std::fs::remove_file(scratch.path("content/upgrades/runes.toml")).unwrap();
+    std::fs::remove_dir_all(scratch.path("content/spawns")).unwrap();
+    std::fs::remove_file(scratch.path("content/drops/maps.toml")).unwrap();
+    std::fs::remove_file(scratch.path("content/progression.toml")).unwrap();
     let world = std::fs::read_to_string(scratch.path("content/world.toml")).unwrap();
     let (start, rest) = world.split_once("[[start.items]]").unwrap();
     let safe = rest.find("[safe]").unwrap();
@@ -456,8 +461,22 @@ fn card_skill_and_monster_rows_become_named_fields() {
     assert_eq!(monster.ai["hp_factor"], 3);
     assert_eq!(monster.skills.len(), 1);
     assert_eq!((monster.basic_effects[0].slot, monster.basic_effects[0].first), (2, 20));
-    // The drops have no field until Phase 5: the ITEM row is kept.
-    assert_eq!(monster.unknown["item"], padded(&[1, 500, 1], 60));
+    // The drops (owner, 2026-12-06: the client's lists): every slot the content takes, in `drops/monsters/`, its unit
+    // 100,000; the slot of no item with a chance keeps the whole row.
+    let drops = std::fs::read_to_string(scratch.path("content/drops/monsters/00.toml")).unwrap();
+    assert!(drops.contains("chance_in = 100000\n"), "{drops}");
+    let loaded = content::load(&scratch.path("content")).unwrap_or_else(|refused| panic!("{refused}"));
+    let list = loaded.drops().get(MonsterVnum::new(monster.id)).unwrap();
+    let written: Vec<_> = list
+        .drops
+        .iter()
+        .map(|drop| (drop.item.get(), drop.chance, drop.amount))
+        .collect();
+    assert_eq!(written, [(1, 500, 1), (1, 100_000, 3)]);
+    assert_eq!(
+        monster.unknown["item"],
+        padded(&[1, 500, 1, 1, 100_000, 3, -1, 300, 1], 60)
+    );
 }
 
 #[test]
@@ -649,7 +668,7 @@ fn a_refused_import_replaces_nothing() {
     ];
     assert_eq!(run(&args), ExitCode::FAILURE);
     assert_eq!(std::fs::read(scratch.path("content/items/00.toml")).unwrap(), items);
-    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 27);
+    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 28);
     assert!(!scratch.path("content/.import-staging").exists());
 }
 

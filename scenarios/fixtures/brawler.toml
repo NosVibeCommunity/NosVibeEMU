@@ -1,0 +1,12 @@
+# A game master of level 1 at the field's south-west corner (map 2), away from its monsters' notice: it learns skills
+# by command and fights the monsters it spawns (scenarios/combat).
+account = "scn_brawler"
+password = "secret"
+role = "gm"
+
+[[characters]]
+slot = 0
+name = "Brawler"
+map = 2
+x = 2
+y = 18

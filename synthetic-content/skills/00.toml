@@ -1,4 +1,4 @@
-# Synthetic skills (`[[skill]]`): a player skill, its upgrade, and three tattoo skills.
+# Synthetic skills (`[[skill]]`): a player skill, its upgrade, three tattoo skills, and the combat test skills.
 
 [[skill]]
 id = 1
@@ -37,3 +37,165 @@ id = 702
 name = 6
 cast_id = 18
 effects = [{ bcard = "3.2", first = 15 }]
+
+# Combat test skills (task 5.6, invented numbers): an adventurer's two base skills (200 its basic attack, 201 with a
+# cost, a cooldown and an attack it gives itself, cast 0), an area skill around its user, a magic skill with a cast
+# time, and a passive skill.
+
+[[skill]]
+id = 200
+name = 1
+kind = "player"
+cast_id = 0
+class = 0
+range = 1
+cooldown = 5
+hit_animation = 10
+hit_effect = 4007
+
+[[skill]]
+id = 201
+name = 1
+kind = "player"
+cast_id = 1
+class = 0
+range = 4
+cooldown = 20
+mp_cost = 10
+hit_animation = 11
+hit_effect = 4008
+effects = [{ bcard = "3.1", first = 25, cast = 0 }]
+
+[[skill]]
+id = 202
+name = 1
+kind = "player"
+cast_id = 2
+class = 0
+target = "self"
+hit = "enemies_in_area"
+area = 3
+cooldown = 30
+mp_cost = 15
+hit_animation = 12
+hit_effect = 4009
+
+[[skill]]
+id = 203
+name = 1
+kind = "player"
+cast_id = 3
+class = 0
+attack = "magic"
+element = "fire"
+range = 6
+cast_time = 10
+cooldown = 40
+mp_cost = 20
+cast_animation = 21
+cast_effect = 4100
+hit_animation = 13
+hit_effect = 4010
+
+[[skill]]
+id = 204
+name = 1
+kind = "passive"
+class = 0
+effects = [{ bcard = "3.1", first = 7 }]
+
+# Council P5B (invented numbers): a skill of a special area (the target, then the enemies within 6 cells of it), and
+# a buff aimed at "self or target" (card 4 on whom it is cast).
+
+[[skill]]
+id = 205
+name = 1
+kind = "player"
+cast_id = 5
+class = 0
+hit = "special_area"
+range = 2
+area = 6
+cooldown = 10
+hit_animation = 14
+hit_effect = 4011
+
+[[skill]]
+id = 206
+name = 1
+kind = "player"
+cast_id = 6
+class = 0
+target = "self_or_target"
+range = 4
+cooldown = 30
+hit_animation = 15
+hit_effect = 4012
+effects = [{ bcard = "25.1", first = 100, second = 4, cast = 1 }]
+
+# Council P5B: a skill whose card goes to every target it hits (cast type 3: card 1).
+
+[[skill]]
+id = 209
+name = 1
+kind = "player"
+cast_id = 9
+class = 0
+range = 2
+cooldown = 10
+hit_animation = 18
+hit_effect = 4015
+effects = [{ bcard = "25.1", first = 100, second = 1, cast = 3 }]
+
+# Council P5B, monster skills (invented numbers): a debuff with a cast time (card 1 on its target), and a buff the
+# monster casts on itself (card 4).
+
+[[skill]]
+id = 207
+name = 1
+kind = "monster"
+affects = "debuff_for_enemies"
+range = 3
+cast_time = 10
+cooldown = 50
+mp_cost = 30
+cast_animation = 22
+cast_effect = 4101
+hit_animation = 16
+hit_effect = 4013
+effects = [{ bcard = "25.1", first = 100, second = 1, cast = 1 }]
+
+[[skill]]
+id = 208
+name = 1
+kind = "monster"
+target = "self"
+affects = "buff_for_allies"
+cooldown = 100
+hit_animation = 17
+hit_effect = 4014
+effects = [{ bcard = "25.1", first = 100, second = 4 }]
+
+# PR #14 fixes, monster skills (invented numbers): a long-range hit that costs more MP than its monster ever has (its
+# basic attack replaces it), and a hit aimed at its target that reaches the enemies around it.
+
+[[skill]]
+id = 210
+name = 1
+kind = "monster"
+range = 5
+cooldown = 10
+mp_cost = 10000
+hit_animation = 19
+hit_effect = 4016
+
+[[skill]]
+id = 211
+name = 1
+kind = "monster"
+hit = "enemies_in_area"
+range = 5
+area = 2
+cooldown = 10
+hit_animation = 20
+hit_effect = 4017

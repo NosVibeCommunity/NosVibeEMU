@@ -1,7 +1,8 @@
 //! The part of YAML the reference server's configuration files use, read into a tree without a YAML library (D20):
 //! block mappings and sequences nested by indentation, a sequence item that starts a mapping (`- key: value`), flow
-//! sequences of scalars (`[1, 2]`, `[]`), plain and quoted scalars, comments, a byte order mark. Anything else (anchors,
-//! multi-line scalars, flow mappings, tabs in indentation) is refused at its line.
+//! sequences of scalars (`[1, 2]`, `[]`, also over several lines with a comment at each line's end, also on the line
+//! after its key), the empty flow mapping `{}`, plain and quoted scalars, comments, a byte order mark. Anything else
+//! (anchors, multi-line scalars, other flow mappings, tabs in indentation) is refused at its line.
 
 use std::fmt;
 
@@ -81,11 +82,29 @@ struct Line<'a> {
 /// The first line the reader refuses.
 pub fn parse(text: &str) -> Result<Node, YamlError> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
-    let mut lines = Vec::new();
+    // A flow sequence left open at a line's end goes on over the next lines (each without its comment) to its `]`.
+    let mut joined: Vec<(usize, String)> = Vec::new();
+    let mut open: Option<(usize, String)> = None;
     for (index, raw) in text.lines().enumerate() {
-        let number = index + 1;
-        let body = strip_comment(raw);
-        let trimmed = body.trim_end();
+        let body = strip_comment(raw).trim_end();
+        match open.as_mut() {
+            Some((_, line)) => {
+                line.push(' ');
+                line.push_str(body.trim_start());
+            }
+            None => open = Some((index + 1, body.to_owned())),
+        }
+        if let Some((number, line)) = open.take_if(|(_, line)| !unclosed(line)) {
+            joined.push((number, line));
+        }
+    }
+    if let Some((number, _)) = open {
+        return Err(error(number, "a flow sequence without its `]`"));
+    }
+    let mut lines = Vec::new();
+    for (number, body) in &joined {
+        let number = *number;
+        let trimmed = body.as_str();
         if trimmed.trim_start().is_empty() || trimmed.trim_start() == "---" {
             continue;
         }
@@ -149,7 +168,12 @@ fn block(lines: &mut Vec<Line<'_>>, at: &mut usize, indent: usize) -> Result<Nod
         };
         *at += 1;
         let node = if value.is_empty() {
-            match lines.get(*at) {
+            match lines.get(*at).copied() {
+                // A flow sequence on the line after its key.
+                Some(next) if next.indent > indent && next.text.starts_with('[') => {
+                    *at += 1;
+                    scalar(next.text, next.number)?
+                }
                 // A sequence may sit at its key's indentation.
                 Some(next) if next.indent == indent && is_item(next.text) => block(lines, at, indent)?,
                 Some(next) if next.indent > indent => block(lines, at, next.indent)?,
@@ -212,6 +236,9 @@ fn scalar(text: &str, number: usize) -> Result<Node, YamlError> {
             .collect::<Result<_, _>>()
             .map(Node::Seq);
     }
+    if text == "{}" {
+        return Ok(Node::Map(Vec::new()));
+    }
     if text.starts_with(['{', '&', '*', '|', '>', '!']) {
         return Err(error(number, format!("`{text}` is not read here")));
     }
@@ -230,6 +257,23 @@ fn unquote(text: &str) -> &str {
         }
     }
     text
+}
+
+/// Whether a line opens a flow sequence it does not close (outside quotes).
+fn unclosed(line: &str) -> bool {
+    let mut depth = 0_i32;
+    let mut quote = None;
+    for c in line.chars() {
+        match quote {
+            Some(open) if c == open => quote = None,
+            Some(_) => {}
+            None if c == '"' || c == '\'' => quote = Some(c),
+            None if c == '[' => depth += 1,
+            None if c == ']' => depth -= 1,
+            None => {}
+        }
+    }
+    depth > 0
 }
 
 /// A line without its comment: from a `#` at its start or after a space, outside quotes.

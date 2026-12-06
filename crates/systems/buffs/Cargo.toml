@@ -1,0 +1,31 @@
+[package]
+name = "system-buffs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Buffs and the effect engine at run time: cards on players and monsters, groups, expiry, periodic effects, states, bf."
+# One integration-test binary (AGENTS.md §5).
+autotests = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+content.workspace = true
+# A card's decoded effects: what a periodic tick or a start carries out.
+effects.workspace = true
+game-api.workspace = true
+ids.workspace = true
+packets.workspace = true
+# The orders a fired effect gives (`rules::procs`), the monster overlay.
+rules.workspace = true
+workspace-hack.workspace = true
+
+[dev-dependencies]
+testkit.workspace = true

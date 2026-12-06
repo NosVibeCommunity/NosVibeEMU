@@ -14,6 +14,7 @@ pub fn world_doc(map: u16, cell: (u16, u16)) -> WorldDoc {
             y,
             radius: 0,
             items: Vec::new(),
+            skills: crate::kinds::world::StartSkillsDoc::default(),
         },
         safe: PlaceDoc { map, x, y },
         base_speed: BaseSpeedDoc {
@@ -35,5 +36,6 @@ pub fn world_doc(map: u16, cell: (u16, u16)) -> WorldDoc {
         },
         maps: MapsDoc { idle_seconds: 300 },
         saves: SavesDoc { interval_seconds: 300 },
+        respawn: Vec::new(),
     }
 }

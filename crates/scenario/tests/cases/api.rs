@@ -7,9 +7,11 @@ fn an_entry_reads_its_whole_map_join_and_leaves_nothing_unread() {
     simulate(
         r#"
         local ada = quick_login("ada")
-        -- The map join, whole: from `c_info` to the town's portals (`gp`), its last packet here.
+        -- The map join, whole: from `c_info` to the town's NPC (`in 2`), its last packet here.
         assert_eq(ada.join[1].header, "c_info")
-        assert_eq(ada.join[#ada.join].header, "gp")
+        assert_eq(ada.join[#ada.join].header, "in")
+        assert_eq(ada.join[#ada.join].kind, 2)
+        assert_eq(ada.join[#ada.join].vnum, 2)
         assert_eq(find(ada.join, "at").x, 12)
         assert_eq(#ada:received(), 0, "nothing unread")
         -- Bo's join holds Ada's `in`; Ada gets Bo's, unread.
@@ -342,8 +344,9 @@ fn the_simulator_s_transcript_is_what_clients_sent_and_received() {
     )
     .unwrap();
     let lines: Vec<&str> = transcript.lines().collect();
-    // The world entry's pockets (the inventory system), then the map join.
-    assert_eq!(lines[0], "[    0.000] #1 < exts 0 48 48 48 0");
+    // The world entry's skill list (the combat system) and pockets (the inventory system), then the map join.
+    assert_eq!(lines[0], "[    0.000] #1 < ski 0 200 201");
+    assert_eq!(lines[1], "[    0.000] #1 < exts 0 48 48 48 0");
     assert!(
         lines.contains(&"[    0.000] #1 < c_info Ada - -1 -1 - 1 0 0 0 0 0 0 0 0 0 0 0 0 0"),
         "{transcript}"

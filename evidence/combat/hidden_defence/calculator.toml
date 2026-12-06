@@ -1,0 +1,21 @@
+# The hidden defence (damage.md 2.9): its place. Its bands are not separable from a monster's defence here (damage.md 8.4).
+
+source = "calculator"
+reference = "The community PvE damage calculator (NosApki, French site), scripted with `damage-lab calc` on 2026-12-05; answers cached outside the repositories by request hash."
+
+[[observation]]
+name = "hidden_defence_level_75"
+note = "Calibration: a level-75 monster (vnum 392), level 99, weapon 2000: 2123 + 24 - (V + H) = 1546, so V + H = 601. The calculator does not show V and H apart: V = 226 is written for the default band (75 x 5 = 375)."
+attacker = { kind = "player", level = 99, own = [108, 108], weapon = [2000, 2000] }
+target = { kind = "monster", vnum = 392, level = 75, race = [2, 0], defence = [226, 226, 226] }
+skill = { kind = "melee", basic = true }
+observed = { min = 1546, max = 1546 }
+
+[[observation]]
+name = "hidden_defence_before_type_a"
+note = "Research 4.4 row 4. With buff 116 (44.21 +10 %): 1546 x 1.1 = 1700 when the hidden defence comes off before type A; at the end it would be (1546 + H) x 1.1 - H = 1738 for H = 375 (and never 1700 for any H > 5)."
+attacker = { kind = "player", level = 99, own = [108, 108], weapon = [2000, 2000], effects = [{ bcard = "44.21", first = 10 }] }
+target = { kind = "monster", vnum = 392, level = 75, race = [2, 0], defence = [226, 226, 226] }
+skill = { kind = "melee", basic = true }
+form = { "buffs[76][id]" = "116", "buffs[76][level]" = "1" }
+observed = { min = 1700, max = 1700 }

@@ -64,7 +64,8 @@ trade, warehouse, bazaar, mail (Phase 8).
   codebase (`AGENTS.md` §1.1). Where the client already holds the data (items, cards, skills, monsters, texts), the
   client files stay the source, so the content matches what the client shows; the reference data checks it. Known
   exceptions where the official game differs from the reference data win: equipment upgrade goes to **+13**
-  officially (the reference stops at +10): +11, +12 and +13 add 225 %, 245 % and 300 % (Act 10 patch notes, the
+  officially (the reference stops at +10): +11, +12 and +13 add 220 %, 245 % and 300 % (+11 corrected from the patch notes' 225 % by the official item window, owner
+  2026-12-06; Act 10 patch notes, the
   owner's damage research).
 - Measured for this plan: the 7,820 items written as named-field TOML (1.6 MB) parse in 47–78 ms with the
   workspace's `toml` 1.x (release, one thread); the full Phase 4 content is about 5 MB of TOML plus texts.

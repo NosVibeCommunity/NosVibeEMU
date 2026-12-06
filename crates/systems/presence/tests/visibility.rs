@@ -13,18 +13,22 @@ fn hero_in(n: u64, x: u16, y: u16, effect: u8) -> String {
     )
 }
 
-/// The lines after the world entry's pockets, the map join's eleven and the town's two portals (`gp`, the portals
-/// system).
+/// The lines after the world entry's skill list, pockets, gold and quick bars, the map join's eleven and the town's two portals (`gp`, the portals
+/// system), without the monsters' and NPCs' `in` (the monsters system: `in 3`, `in 2`).
 fn after_join(sim: &mut Simulator, session: testkit::sim::SessionId) -> Vec<String> {
     let lines = sim.received(session).unwrap();
     assert_eq!(
-        headers(&lines)[..20],
+        headers(&lines)[..24],
         [
-            "exts", "inv", "inv", "inv", "inv", "inv", "inv", "c_info", "c_mode", "equip", "lev", "stat", "at", "cond",
-            "eq", "c_map", "sc", "pairy", "gp", "gp"
+            "ski", "exts", "inv", "inv", "inv", "inv", "inv", "inv", "gold", "qslot", "qslot", "c_info", "c_mode",
+            "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc", "pairy", "gp", "gp"
         ]
     );
-    lines[20..].to_vec()
+    lines[24..]
+        .iter()
+        .filter(|line| !line.starts_with("in 2 ") && !line.starts_with("in 3 "))
+        .cloned()
+        .collect()
 }
 
 #[test]
@@ -76,14 +80,14 @@ fn a_map_change_is_an_out_on_the_old_map_and_an_in_on_the_new() {
     let lines = sim.received(b).unwrap();
     assert_eq!(
         lines.len(),
-        9,
+        8,
         "the leave pair and the join of the empty field (presence's slots): {lines:?}"
     );
 
     sim.send(c, &["go 2 6 5"]).unwrap();
     assert_eq!(sim.received(a).unwrap(), ["out 1 3"]);
     assert_eq!(sim.received(b).unwrap(), [hero_in(3, 6, 5, 1)]);
-    assert_eq!(sim.received(c).unwrap()[9..], [hero_in(2, 5, 5, 0)]);
+    assert_eq!(sim.received(c).unwrap()[8..], [hero_in(2, 5, 5, 0)]);
 }
 
 #[test]
@@ -103,7 +107,7 @@ fn an_invisible_game_master_is_in_no_ones_view_but_sees_everyone() {
     sim.send(a, &["go 2 6 5"]).unwrap();
     assert_eq!(
         sim.received(a).unwrap().len(),
-        9,
+        8,
         "the leave pair and the join, no `in`"
     );
     assert_eq!(sim.received(g).unwrap(), [hero_in(1, 6, 5, 1)]);
@@ -241,14 +245,14 @@ fn the_players_of_linked_maps_see_each_other_both_ways() {
     let sea = sim.enter(login(5)).unwrap();
     let lines = sim.received(sea).unwrap();
     assert_eq!(
-        headers(&lines)[..18],
+        headers(&lines)[..22],
         [
-            "exts", "inv", "inv", "inv", "inv", "inv", "inv", "c_info", "c_mode", "equip", "lev", "stat", "at", "cond",
-            "eq", "c_map", "sc", "pairy"
+            "ski", "exts", "inv", "inv", "inv", "inv", "inv", "inv", "gold", "qslot", "qslot", "c_info", "c_mode",
+            "equip", "lev", "stat", "at", "cond", "eq", "c_map", "sc", "pairy"
         ],
         "no gp: the twin has no portals, and the town's are not sent across"
     );
-    assert_eq!(lines[18..], [hero_in(1, 11, 6, 0), "cl 1 1 0".to_owned()], "{lines:#?}");
+    assert_eq!(lines[22..], [hero_in(1, 11, 6, 0), "cl 1 1 0".to_owned()], "{lines:#?}");
     // Across the link the joiner's `in` shows the effect (field `0`), as the joiner gets theirs (council B R10).
     assert_eq!(
         sim.received(town).unwrap(),

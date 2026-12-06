@@ -24,8 +24,9 @@ fn entering_lists_every_pocket_and_the_equipment() {
     sim.store_mut().insert(hero(1, items));
     let session = sim.enter(login(1)).unwrap();
     let lines = sim.received(session).unwrap();
+    // After the skill list (`ski`, the first slot of the world entry).
     assert_eq!(
-        lines[..7],
+        lines[1..8],
         [
             "exts 0 48 48 48 0",
             // A specialist card's line has no rune part.

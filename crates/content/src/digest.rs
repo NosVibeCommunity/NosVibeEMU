@@ -7,16 +7,10 @@ use crate::kinds::map::MapDef;
 use crate::kinds::portal::PortalDef;
 use crate::kinds::world::{AllSettings, WorldSettings};
 use crate::table::Table;
-use core::fmt::{self, Write as _};
+use core::fmt::Write as _;
 use ids::MapId;
 
-/// The FNV-1a hash of some bytes: what a grid's digest is, and what the change log names a file's bytes by.
-#[must_use]
-pub fn fnv1a(bytes: &[u8]) -> u64 {
-    let mut hash = Fnv1a::new();
-    hash.bytes(bytes);
-    hash.finish()
-}
+pub(crate) use content_kinds::digest::Fnv1a;
 
 /// The digest of the maps table: each map's fields, and the digest of the grid it walks on (each grid's bytes were
 /// hashed once, when it was read).
@@ -72,31 +66,4 @@ pub(crate) struct TableDigests {
     pub maps: u64,
     pub portals: u64,
     pub world: u64,
-}
-
-/// The 64-bit FNV-1a hash, fed bytes or formatted text (no allocation).
-pub(crate) struct Fnv1a(u64);
-
-impl Fnv1a {
-    pub(crate) const fn new() -> Self {
-        Self(0xcbf2_9ce4_8422_2325)
-    }
-
-    pub(crate) fn bytes(&mut self, bytes: &[u8]) {
-        for &byte in bytes {
-            self.0 ^= u64::from(byte);
-            self.0 = self.0.wrapping_mul(0x0000_0100_0000_01b3);
-        }
-    }
-
-    pub(crate) const fn finish(&self) -> u64 {
-        self.0
-    }
-}
-
-impl fmt::Write for Fnv1a {
-    fn write_str(&mut self, text: &str) -> fmt::Result {
-        self.bytes(text.as_bytes());
-        Ok(())
-    }
 }

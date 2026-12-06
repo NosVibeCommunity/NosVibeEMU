@@ -486,6 +486,7 @@ impl World {
                     map,
                     cell,
                     items: Box::new(items),
+                    progress: Default::default(),
                     save_version: 0,
                 };
                 host.handle(
@@ -1269,28 +1270,33 @@ fn the_watcher_applies_an_edit() {
         },
         Vec::new(),
     );
-    let deadline = std::time::Instant::now() + WAIT;
-    // Its first look counts as a change, which finds nothing to apply.
-    while world.ok("content.status", json!({}))["watcher"]["reloads"].as_u64() < Some(1) {
-        assert!(std::time::Instant::now() < deadline, "the watcher looks");
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    // Each wait has its own deadline: under load one slow step must not eat the next one's time.
+    let wait_until = |what: &str, done: &dyn Fn() -> bool| {
+        let deadline = std::time::Instant::now() + WAIT;
+        while !done() {
+            assert!(std::time::Instant::now() < deadline, "{what}");
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    };
+    // Its first look counts as a change, which finds nothing to apply. The edit waits for that reload to end: its
+    // count goes up when it is asked, not when it is done.
+    wait_until("the watcher's first reload ends", &|| {
+        let watcher = world.ok("content.status", json!({}))["watcher"].clone();
+        watcher["reloads"].as_u64() >= Some(1) && watcher["reloading"] == json!(false)
+    });
     assert_eq!(world.version(), 1);
     cooldown(&world, 2500);
-    while world.version() < 2 {
-        assert!(std::time::Instant::now() < deadline, "the watcher applies the edit");
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    wait_until("the watcher applies the edit", &|| world.version() >= 2);
+    // The new version is the host's before the reload logs its line (the line waits for the shards' settling): the
+    // log is read once it holds the line, not at the version (council P5A, Z22: under load the log was still empty).
+    wait_until("the change log has the watcher's line", &|| !world.changes().is_empty());
     let changes = world.changes();
     assert_eq!(
         (changes[0]["origin"].clone(), changes[0]["caller"].clone()),
         (json!("watch"), json!("watcher"))
     );
     // The commit reached the shards (their settling is the watcher's reload's, which may still run).
-    while world.shard_versions() != [2, 2] {
-        assert!(std::time::Instant::now() < deadline, "the shards take the commit");
-        std::thread::sleep(Duration::from_millis(10));
-    }
+    wait_until("the shards take the commit", &|| world.shard_versions() == [2, 2]);
 }
 
 /// The commit is refused once the world stops, and a commit refused as stale changes nothing.

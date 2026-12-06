@@ -34,6 +34,10 @@ amount = 6
 class = "martial_artist"
 item = 901
 
+# The skills new characters start with (D89): an adventurer its two base skills.
+[start.skills]
+adventurer = [200, 201]
+
 # The safe room.
 [safe]
 map = 4
@@ -62,3 +66,21 @@ idle_seconds = 300
 
 [saves]
 interval_seconds = 300
+
+# Save points (docs/spec/combat/death.md §2): the dead of the town revive there without the dialog at half HP and MP,
+# as in the reference's first town; those of the field revive in the town after the dialog with 1 HP and MP.
+[[respawn]]
+maps = [1]
+map = 1
+x = 12
+y = 6
+radius = 1
+ask = false
+percent = 50
+
+[[respawn]]
+maps = [2]
+map = 1
+x = 12
+y = 6
+radius = 1

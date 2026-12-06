@@ -6,12 +6,16 @@ use crate::grid::Grid;
 use crate::index::PortalsOn;
 use crate::kinds::card::CardDef;
 use crate::kinds::class::ClassStats;
+use crate::kinds::drop::{MapDropDef, MonsterDrops};
 use crate::kinds::effect::Slot as EffectSlot;
+use crate::kinds::formula::Formula;
 use crate::kinds::item::{ItemAttributes, ItemStats};
 use crate::kinds::map::{MapAttributesRef, MapDef};
 use crate::kinds::monster::MonsterDef;
 use crate::kinds::portal::PortalDef;
+use crate::kinds::progression::Progression;
 use crate::kinds::skill::SkillDef;
+use crate::kinds::spawn::{MapSpawns, SpawnDef};
 use crate::kinds::text::Lang;
 use crate::kinds::upgrade::{CellonOptionDef, Cellons, Runes, ShellOptionDef, Shells, TattooDef};
 use crate::kinds::world::WorldSettingsRef;
@@ -22,7 +26,9 @@ use core::cell::Cell;
 use core::fmt;
 use core::marker::PhantomData;
 use effects::{BCardId, Sign};
-use ids::{CardId, CellonOptionId, Class, ItemVnum, MapId, MonsterVnum, PortalId, ShellOptionId, SkillVnum, TextKey};
+use ids::{
+    CardId, CellonOptionId, Class, ItemVnum, MapId, MonsterVnum, PortalId, ShellOptionId, SkillVnum, SpawnId, TextKey,
+};
 
 /// A BCard sub-type's text in a language, as a view gives it ([`View::template`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -78,6 +84,17 @@ macro_rules! data_accessors {
             listed!(Skills, $pinned);
             self.note(ContentPart::Skills);
             self.content.skill(skill)
+        }
+
+        /// Every skill, by number ([`ContentPart::Skills`]): for a command that lists them (a game master's "learn
+        /// every skill of the class"), never for the game path.
+        pub fn all_skills(&self) -> impl Iterator<Item = &'c SkillDef> + 'c
+        where
+            R: $reads<parts::Skills>,
+        {
+            listed!(Skills, $pinned);
+            self.note(ContentPart::Skills);
+            self.content.skills().iter()
         }
 
         /// A monster or NPC ([`ContentPart::Monsters`]).
@@ -205,6 +222,18 @@ macro_rules! data_accessors {
             self.content.classes().get(class)
         }
 
+        /// The damage pipeline's constants and switches ([`ContentPart::Formula`]); the defaults when the content
+        /// has no `formula.toml`.
+        #[must_use]
+        pub fn formula(&self) -> &'c Formula
+        where
+            R: $reads<parts::Formula>,
+        {
+            listed!(Formula, $pinned);
+            self.note(ContentPart::Formula);
+            self.content.formula()
+        }
+
         /// A text in a language, `uk`'s when the language lacks it ([`ContentPart::Texts`]).
         #[must_use]
         pub fn text(&self, lang: Lang, key: TextKey) -> Option<&'c str>
@@ -231,6 +260,60 @@ macro_rules! data_accessors {
                 text: texts.get(lang, template.key(sign))?,
                 format: template.format,
             })
+        }
+
+        /// A map's placements of monsters and NPCs ([`ContentPart::Spawns`]); none when the map has no file.
+        #[must_use]
+        pub fn spawns(&self, map: MapId) -> Option<&'c MapSpawns>
+        where
+            R: $reads<parts::Spawns>,
+        {
+            listed!(Spawns, $pinned);
+            self.note(ContentPart::Spawns);
+            self.content.spawns().on(map)
+        }
+
+        /// A placement and its map ([`ContentPart::Spawns`]).
+        #[must_use]
+        pub fn spawn(&self, id: SpawnId) -> Option<(MapId, &'c SpawnDef)>
+        where
+            R: $reads<parts::Spawns>,
+        {
+            listed!(Spawns, $pinned);
+            self.note(ContentPart::Spawns);
+            self.content.spawns().get(id)
+        }
+
+        /// A monster's drop list ([`ContentPart::Drops`]); none when it has none.
+        #[must_use]
+        pub fn drops(&self, monster: MonsterVnum) -> Option<&'c MonsterDrops>
+        where
+            R: $reads<parts::Drops>,
+        {
+            listed!(Drops, $pinned);
+            self.note(ContentPart::Drops);
+            self.content.drops().get(monster)
+        }
+
+        /// The drops of a map, in ID order ([`ContentPart::Drops`]).
+        pub fn map_drops(&self, map: MapId) -> impl Iterator<Item = &'c MapDropDef> + 'c
+        where
+            R: $reads<parts::Drops>,
+        {
+            listed!(Drops, $pinned);
+            self.note(ContentPart::Drops);
+            self.content.map_drops().on(map)
+        }
+
+        /// The progression tables and constants ([`ContentPart::Progression`]).
+        #[must_use]
+        pub fn progression(&self) -> &'c Progression
+        where
+            R: $reads<parts::Progression>,
+        {
+            listed!(Progression, $pinned);
+            self.note(ContentPart::Progression);
+            self.content.progression()
         }
     };
 }

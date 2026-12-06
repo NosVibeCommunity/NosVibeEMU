@@ -153,10 +153,10 @@ std::thread_local! {
     static MARKED: std::cell::Cell<Option<world::MapInstanceId>> = const { std::cell::Cell::new(None) };
 }
 
-/// Draws a portal (`gp <map>`) and an NPC (`npc <map>`) for each joiner, and a map object (`obj`, not an entity
-/// slot). Its NPC slot panics in the town while [`ENTITIES_BREAK`] is set.
+/// Draws a portal (`gp <map>`) and an NPC (`npc <map>`, a shared listing: once for the instance in a redraw) for each
+/// joiner, and a map object (`obj`, not an entity slot). Its NPC slot panics in the town while [`ENTITIES_BREAK`] is set.
 pub fn drawn(r: &mut Registrar<'_>) {
-    r.map_join(MapJoinSlot::Entities, |ctx, player| {
+    r.map_join(MapJoinSlot::Npcs, |ctx, player| {
         let map = ctx
             .player(player)
             .and_then(|p| p.location())
@@ -165,7 +165,7 @@ pub fn drawn(r: &mut Registrar<'_>) {
             !(ENTITIES_BREAK.with(std::cell::Cell::get) && map == TOWN.get()),
             "the NPCs broke"
         );
-        ctx.send_text(player, &format!("npc {map}"));
+        ctx.send_listing_text(player, &format!("npc {map}"));
     });
     r.map_join(MapJoinSlot::Portals, |ctx, player| {
         let map = ctx
@@ -575,6 +575,7 @@ pub fn record(n: u64, map: MapId, at: CellPos) -> CharacterRecord {
         map,
         cell: at,
         items: Box::default(),
+        progress: Default::default(),
         save_version: 3,
     }
 }

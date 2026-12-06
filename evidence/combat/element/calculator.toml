@@ -1,0 +1,101 @@
+# The element part (damage.md 2.12): the fairy's share of (G + 100), the energies, the matrix, the resistance,
+# and a skill of another element than the fairy's.
+
+source = "calculator"
+reference = "The community PvE damage calculator (NosApki, French site), scripted with `damage-lab calc` on 2026-12-05; answers cached outside the repositories by request hash."
+
+[[observation]]
+name = "mismatch_basic_attack"
+note = "Research 5, Q-new-4. A fire fairy (50 %) with a neutral basic attack: no element damage at all."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1001, 1001], element = "fire", element_rate = 50 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+form = { "equipments[10]" = "800", "fairy_percent" = "50" }
+observed = { min = 1008, max = 1008 }
+
+[[observation]]
+name = "mismatch_skill"
+note = "The same with a neutral skill (200)."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1001, 1001], element = "fire", element_rate = 50 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { vnum = 200, kind = "melee" }
+form = { "equipments[10]" = "800", "fairy_percent" = "50" }
+observed = { min = 1008, max = 1008 }
+
+[[observation]]
+name = "mismatch_drops_energies"
+note = "And with 100 fire energy (shell 18): still no element damage. The flat energies vanish with the fairy damage (switch `element_mismatch`: `nothing`); energies_only would add 130."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1001, 1001], element = "fire", element_rate = 50, effects = [{ shell = "fire_energy", value = 100 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { vnum = 200, kind = "melee" }
+form = { "equipments[10]" = "800", "fairy_percent" = "50", "weapon_shell_option[0][18]" = "100" }
+observed = { min = 1008, max = 1008 }
+
+[[observation]]
+name = "self_cast_skill_effects_count"
+note = "Skill 262 (fireball) as the client stores it: 3.41 +200 magic attack and 7.11 +150 fire energy, cast 0 (on the caster). The calculator counts both (see magic_no_fairy, 1213); so does the pipeline since task 5.6 (damage.md question 10)."
+attacker = { kind = "player", class = 3, level = 1, own = [10, 10], weapon = [1001, 1001] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { vnum = 262, kind = "magic", element = "fire", effects = [{ bcard = "3.41", first = 200 }, { bcard = "7.11", first = 150 }] }
+observed = { min = 1213, max = 1213 }
+
+[[observation]]
+name = "magic_no_fairy"
+note = "Calibration: a mage of level 1 (magic attack 10), weapon 1001, skill 262 (its effects written cast 1): 1001 + 10 + 200 + 15 - 13 = 1213, the chicken magic defence 13 read here. No fairy: no element."
+attacker = { kind = "player", class = 3, level = 1, own = [10, 10], weapon = [1001, 1001] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { vnum = 262, kind = "magic", element = "fire", effects = [{ bcard = "3.41", first = 200, cast = 1 }, { bcard = "7.11", first = 150, cast = 1 }] }
+observed = { min = 1213, max = 1213 }
+
+[[observation]]
+name = "fairy_0"
+note = "A fire fairy at 0 %: the energy alone, 150 x 1.3 (against neutral) = 195."
+attacker = { kind = "player", class = 3, level = 1, own = [10, 10], weapon = [1001, 1001], element = "fire", element_rate = 0 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { vnum = 262, kind = "magic", element = "fire", effects = [{ bcard = "3.41", first = 200, cast = 1 }, { bcard = "7.11", first = 150, cast = 1 }] }
+form = { "equipments[10]" = "800", "fairy_percent" = "0" }
+observed = { min = 1408, max = 1408 }
+
+[[observation]]
+name = "fairy_50"
+note = "floor((1226 + 100) x 0.5) = 663; (150 + 663) x 1.3 = 1056.9 -> 1056; 1213 + 1056 = 2269."
+attacker = { kind = "player", class = 3, level = 1, own = [10, 10], weapon = [1001, 1001], element = "fire", element_rate = 50 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { vnum = 262, kind = "magic", element = "fire", effects = [{ bcard = "3.41", first = 200, cast = 1 }, { bcard = "7.11", first = 150, cast = 1 }] }
+form = { "equipments[10]" = "800", "fairy_percent" = "50" }
+observed = { min = 2269, max = 2269 }
+
+[[observation]]
+name = "fairy_100"
+note = "(150 + 1326) x 1.3 = 1918.8 -> 1918."
+attacker = { kind = "player", class = 3, level = 1, own = [10, 10], weapon = [1001, 1001], element = "fire", element_rate = 100 }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { vnum = 262, kind = "magic", element = "fire", effects = [{ bcard = "3.41", first = 200, cast = 1 }, { bcard = "7.11", first = 150, cast = 1 }] }
+form = { "equipments[10]" = "800", "fairy_percent" = "100" }
+observed = { min = 3131, max = 3131 }
+
+[[observation]]
+name = "energies_add"
+note = "Shell fire energy 100 and the skill's 150: 250 x 1.3 = 325."
+attacker = { kind = "player", class = 3, level = 1, own = [10, 10], weapon = [1001, 1001], element = "fire", element_rate = 0, effects = [{ shell = "fire_energy", value = 100 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { vnum = 262, kind = "magic", element = "fire", effects = [{ bcard = "3.41", first = 200, cast = 1 }, { bcard = "7.11", first = 150, cast = 1 }] }
+form = { "equipments[10]" = "800", "fairy_percent" = "0", "weapon_shell_option[0][18]" = "100" }
+observed = { min = 1538, max = 1538 }
+
+[[observation]]
+name = "water_monster_no_fairy"
+note = "Calibration: monster 28 (level 18, water, fire resistance -10): 1226 - 17 (morale) - V = 1154, its magic defence V = 55."
+attacker = { kind = "player", class = 3, level = 1, own = [10, 10], weapon = [1001, 1001] }
+target = { kind = "monster", vnum = 28, level = 18, race = [0, 0], defence = [55, 55, 55], resistances = [-10, 15, 0, 0], element = "water", element_rate = 15 }
+skill = { vnum = 262, kind = "magic", element = "fire", effects = [{ bcard = "3.41", first = 200, cast = 1 }, { bcard = "7.11", first = 150, cast = 1 }] }
+observed = { min = 1154, max = 1154 }
+
+[[observation]]
+name = "fire_on_water_negative_resistance"
+note = "Fire on water x 2, then a resistance of -10 % amplifies: 813 x 2 = 1626, x 1.1 = 1788.6 -> 1788."
+attacker = { kind = "player", class = 3, level = 1, own = [10, 10], weapon = [1001, 1001], element = "fire", element_rate = 50 }
+target = { kind = "monster", vnum = 28, level = 18, race = [0, 0], defence = [55, 55, 55], resistances = [-10, 15, 0, 0], element = "water", element_rate = 15 }
+skill = { vnum = 262, kind = "magic", element = "fire", effects = [{ bcard = "3.41", first = 200, cast = 1 }, { bcard = "7.11", first = 150, cast = 1 }] }
+form = { "equipments[10]" = "800", "fairy_percent" = "50" }
+observed = { min = 2942, max = 2942 }

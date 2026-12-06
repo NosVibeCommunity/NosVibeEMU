@@ -252,7 +252,15 @@ fn a_character_never_saved_stays_dirty_even_where_it_was_created() {
             snapshot: shard::SaveSnapshot {
                 map: TOWN,
                 cell: cell(0, 0),
+                hp: 500,
+                mp: 300,
+                levels: world::Levels {
+                    level: 10,
+                    job: 5,
+                    hero: 0
+                },
                 items: world::items::ItemsSnapshot::default(),
+                progress: Default::default(),
             },
             version: 1
         }),

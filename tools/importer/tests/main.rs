@@ -5,6 +5,7 @@ mod archive;
 mod cli;
 mod gamedata;
 mod portals;
+mod reference;
 mod support;
 mod text_archive;
 mod upgrades;

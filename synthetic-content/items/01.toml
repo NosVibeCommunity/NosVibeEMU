@@ -1,4 +1,4 @@
-# Synthetic items of the second thousands: a consumable, a material and a shell.
+# Synthetic items of the second thousands: a consumable, a material, the revival's price (progression.toml) and a shell.
 
 [[item]]
 id = 1001
@@ -14,6 +14,13 @@ name = 12
 pocket = "etc"
 kind = "material"
 price = 5
+
+[[item]]
+id = 1003
+name = 12
+pocket = "main"
+kind = "material"
+price = 1
 
 [[item]]
 id = 1100

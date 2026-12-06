@@ -21,6 +21,6 @@ assert_eq(moved.id, ada.id, "the same character")
 local at = find(moved.join, "at")
 assert_eq({ at.map, at.x, at.y }, { 1, 13, 6 }, "where the save put her")
 for _, packet in moved.join do
-    assert_eq(packet.header == "in", false, "nobody on channel 2")
+    assert_eq(packet.header == "in" and packet.kind == 1, false, "nobody on channel 2")
 end
 bo:expect_none("in")

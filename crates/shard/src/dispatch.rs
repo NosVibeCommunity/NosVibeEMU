@@ -8,7 +8,7 @@ use game_api::{Ctx, CtxParts, DisconnectReason, Event};
 use packets::entity::EntityRef;
 use packets::world::EntityOut;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use world::{Audience, MapInstanceId, Player, PlayerKey};
+use world::{Audience, Entity, MapInstanceId, Player, PlayerKey};
 
 /// Where a call runs: whose code, doing what, and the map instance a panic poisons.
 #[derive(Clone, Copy, Debug)]
@@ -69,6 +69,7 @@ impl Shard {
             queue,
             text,
             settled,
+            listing,
             ..
         } = state;
         let previous = if previous {
@@ -92,6 +93,8 @@ impl Shard {
                 queue,
                 text,
                 settled,
+                // For this call only: what its fault recovery runs lists to each joiner again.
+                listing: listing.take(),
             });
             f(&mut ctx)
         }));
@@ -126,8 +129,22 @@ impl Shard {
             | Event::TakenOff { player, .. }
             | Event::ItemChanged { player, .. }
             | Event::TattooChanged { player }
-            | Event::LevelChanged { player } => self.state.world.player(player).and_then(Player::instance),
-            Event::Linked { instance, .. } => Some(instance),
+            | Event::LevelChanged { player }
+            | Event::Revived { player }
+            | Event::SkillsChanged { player } => self.state.world.player(player).and_then(Player::instance),
+            Event::Linked { instance, .. } | Event::InstanceOpened { instance } => Some(instance),
+            Event::MonsterAttacks { monster, .. } | Event::DespawnMonster { monster, .. } => Some(monster.instance()),
+            Event::Damaged { target, .. }
+            | Event::Died { entity: target, .. }
+            | Event::HealRequested { target, .. }
+            | Event::DamageRequested { target, .. }
+            | Event::CardApplied { target, .. }
+            | Event::BuffsChanged { entity: target } => match target {
+                Entity::Player(player) => self.state.world.player(player).and_then(Player::instance),
+                Entity::Monster(key) => Some(key.instance()),
+                Entity::Npc(key) => Some(key.instance()),
+                Entity::Ground(key) => Some(key.instance()),
+            },
         };
         for index in 0..self.env.registry.subscribers(kind).len() {
             let Some(&subscriber) = self.env.registry.subscribers(kind).get(index) else {
@@ -209,6 +226,8 @@ impl Shard {
         let safe = self.env.view().world().safe();
         let staging = self.state.world.open_instance(channel, safe.map, self.state.now);
         self.state.recovering += 1;
+        // Its monsters and NPCs, as any instance opened; a fault there drops it, and the evacuees are disconnected.
+        let _ = self.raise(Event::InstanceOpened { instance: staging });
         for player in evicted {
             if self.state.world.instance(staging).is_some() {
                 let _ = self.join_instance(player, staging, safe.cell, crate::sequence::Cooldown::Restart);

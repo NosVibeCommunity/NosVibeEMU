@@ -19,7 +19,7 @@ local portals = {}
 for _, packet in join do
     if packet.header == "gp" then
         table.insert(portals, { packet.x, packet.y, packet.destination, packet.portal })
-    elseif packet.header == "in" then
+    elseif packet.header == "in" and packet.kind == 1 then
         assert_eq(packet.name, "Cy", "Ada sees Cy")
     end
 end

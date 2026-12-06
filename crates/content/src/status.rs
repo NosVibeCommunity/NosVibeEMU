@@ -6,7 +6,7 @@ use crate::version::Content;
 use core::fmt;
 use effects::{CoverageClass, CoverageEntry};
 
-/// The game data's counts, one line: `items 13, cards 2, ...`.
+/// The data's counts, two lines: the game data (`items 13, cards 2, ...`), then the server data (`spawns: ...`).
 #[derive(Clone, Copy, Debug)]
 pub struct Counts<'c>(pub &'c Content);
 
@@ -28,6 +28,23 @@ impl fmt::Display for Counts<'_> {
             content.classes().all().len(),
             content.texts().len(),
             content.texts().templates().all().len(),
+        )?;
+        let spawns = content.spawns();
+        let monsters: usize = spawns.iter().map(|on| on.monsters().len()).sum();
+        let drops: usize = content.drops().iter().map(|list| list.drops.len()).sum();
+        write!(
+            f,
+            "\nspawns: {monsters} monsters and {} npcs on {} maps; drops: {drops} in {} monster lists, {} map drops; \
+             progression: {}",
+            spawns.len() - monsters,
+            spawns.iter().count(),
+            content.drops().len(),
+            content.map_drops().all().len(),
+            if content.progression().is_present() {
+                "present"
+            } else {
+                "none"
+            },
         )
     }
 }

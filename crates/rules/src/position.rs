@@ -3,7 +3,7 @@
 //!
 //! The reference server computes these in floating point; here everything is integer arithmetic with the same
 //! results (exact comparisons of squares instead of square roots), so a run never depends on rounding of the
-//! machine. Shared by movement (the walk check) and portals (a portal within reach).
+//! machine. Shared by movement (the walk check), portals (a portal within reach) and combat (ranges, areas).
 
 use content::{CellPos, WalkRules};
 
@@ -15,6 +15,18 @@ pub const fn distance_squared(a: CellPos, b: CellPos) -> u64 {
     let dx = a.x.abs_diff(b.x) as u64;
     let dy = a.y.abs_diff(b.y) as u64;
     dx * dx + dy * dy
+}
+
+/// The distance between two cells as the reference server measures ranges (skills, areas, monster attacks): the
+/// octile distance, rounded down.
+///
+/// Source: reference server, position distance (`min × √2 + max − min`, truncated).
+#[must_use]
+pub fn octile_distance(a: CellPos, b: CellPos) -> u32 {
+    let (dx, dy) = (u64::from(a.x.abs_diff(b.x)), u64::from(a.y.abs_diff(b.y)));
+    let (low, high) = if dx < dy { (dx, dy) } else { (dy, dx) };
+    // √2 to nine places, in integers: exact enough for any distance on a grid of `u16` sides.
+    u32::try_from(low * 1_414_213_562 / 1_000_000_000 + high - low).unwrap_or(u32::MAX)
 }
 
 /// Whether `b` lies at most `reach` cells from `a` on each axis: inside the square of side `2 × reach + 1` around `a`.

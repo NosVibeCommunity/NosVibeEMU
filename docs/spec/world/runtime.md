@@ -38,6 +38,13 @@ measures `incremental_system`: a one-line change in the first system crate, or i
   in between makes it active again and the old timer does nothing. Fault recovery opens a **staging instance** of the safe map that is not
   its base instance (§6, "Faults"); it winds down like any other once its players leave. *Plan, "Maps": warm maps keep monsters and drops
   for a while; the reference server keeps base maps for ever, which is what a long idle time gives.*
+- **Monsters, NPCs and ground items** (task 5.2, [`../monsters/entities.md`](../monsters/entities.md)) live per map
+  instance, each kind in a slab whose keys carry the instance (`MonsterKey`, `NpcKey`, `GroundKey`), numbered for the
+  client from one counter per instance (never reused while it lives), with the instance's **spatial index** (players
+  too) and its **respawns due**; the instance owns them, so a dropped instance takes them along. An instance's
+  monsters and NPCs come to life when it opens (`InstanceOpened`, before its first join), stay while it is warm and
+  go when it winds down. Their cells change only through `World` (`move_monster`, `move_npc`), as the players'.
+  *Plan (phase 5, D81, D82, D84).*
 - **Timers** are a binary heap ordered by `(deadline, sequence)`: equal deadlines run in scheduling order. Cancelling
   is lazy; the heap is rebuilt when stale entries outnumber live ones by more than 64. *Here: determinism needs a
   total order.*
@@ -121,13 +128,14 @@ system fills sends nothing.
   (the packets it sends before the initial map join).*
 - **Map join** (to the joiner, on every map change): character info, character mode, equipment, level, stats, `at`,
   family id, condition, title, equipment look, map name, stat sheet, time-space progress, fairy, mini-pet, constant
-  effects, zoom, party, act 6, map objects, portals, entities, players. *Reference server: join map event handler
-  (what it sends the joiner).*
+  effects, zoom, party, act 6, map objects, portals, players, monsters, ground items, NPCs. *Reference server: join
+  map event handler (what it sends the joiner: the players present before the map's entity packets, which go
+  portals, monsters, drops, NPCs; the portals stay before the players here, Phase 2's order).*
 
 Which slots are filled in Phase 2, and why the others are left out rather than sent empty, is in
 [`entry.md`](entry.md) §2–3.
 
-**Entity slots** (`MapJoinSlot::is_entity`): `portals` and `entities` (monsters, NPCs, drops) draw things of the map,
+**Entity slots** (`MapJoinSlot::is_entity`): `portals`, `monsters`, `ground items` and `npcs` draw things of the map,
 not the joiner or the other players; they are the slots the entity refresh (§6) sends again after a `mapclear`.
 *Reference server: a map's entity packets (portals, monsters, drops, NPCs), which its map clear sends again.*
 
@@ -172,8 +180,10 @@ systems must not stall the shard.*
   stands where it was saved once its map join is done (judged after the join: a join handler may move it) is not dirty, but only a saved character (a new one is saved by its first periodic save even
   on its creation cell) whose row was read with no newer version in flight (`save_floor` not above the stored
   version: otherwise the database may hold a later place than the row).
-- **Join.** Open the base instance, attach, reset the map-change time and the last walk, run the map join slots,
-  raise `JoinedMap`.
+- **Join.** Open the base instance (a new one raises `InstanceOpened` first, so its monsters and NPCs stand there
+  before anyone joins; a fault there drops it, and the player joins a bare instance of the map opened again: the map
+  without its monsters rather than no map), attach, reset the map-change time and the last walk, run the map join
+  slots, raise `JoinedMap`. Fault recovery's staging instance raises `InstanceOpened` too.
 - **Leave.** Detach; a warm instance gets its wind-down timer; raise `LeftMap { from }`.
 - **Change map** (request). A missing map, a blocked cell or a player who stands nowhere is counted as stale and
   ignored. No cell means a random position. Leave, join, then save.

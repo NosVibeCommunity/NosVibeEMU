@@ -23,6 +23,13 @@ remove it here and settle its spec question.
    read in the chat window. *Wanted:* a short readable answer per command for the `$` front end (MCP keeps the JSON).
    *Owner, 2026-12-04:* later. *Spec:* [`spec/toolkit/commands.md`](spec/toolkit/commands.md) §6.
 
+4. **Step spikes with about 100 fighting players on one map.** *Found:* the first fight-swarm run (owner's request,
+   2026-12-06; `docs/spec/toolkit/swarm.md`): 99 geared bots hitting one boss on map 1 (125 hits/s, 37,000 packets/s to
+   the bots). The shard step's p50 stayed at 0.3-0.5 ms and its p99 mostly at about 1.2 ms (CPU 7-10 %), but 23 of 252
+   seconds had a single step of 3-16 ms. *Known:* not CPU-bound; the cause is not measured yet (candidates: the
+   periodic saves of 100 players, the boss's area hits on many bots at once, revival bursts: the boss killed about 4
+   bots per second). *Spec:* `docs/spec/toolkit/budgets.md`. *When:* before the showcase video (profile one spike).
+
 ## Decided to leave as they are
 
 - **Region 7 (Russian) text encoding:** mapped to Windows-1251, which the reference server does not support; owner,

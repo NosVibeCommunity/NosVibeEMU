@@ -25,7 +25,7 @@ definition.
 | `vnum: ItemVnum` | its definition | ref |
 | `amount: u16` | 1 to 65,535; 1 for what is worn, up to the definition's stack size otherwise | ref: item instance amount |
 | `rarity: Rarity` | −2 to 8 (the `ids::Rarity` type refuses the rest) | ref: item instance rarity; plan D65 |
-| `upgrade: u8` | 0 to the definition's maximum, at most **+13 for equipment** (`MAX_EQUIPMENT_UPGRADE`) | game: Act 10 patch notes (+11, +12, +13 add 225 %, 245 %, 300 %); the reference server stops at +10, the official game wins (plan, Sources) |
+| `upgrade: u8` | 0 to the definition's maximum, at most **+13 for equipment** (`MAX_EQUIPMENT_UPGRADE`) | game: +11 adds 220 % (the official item window, owner 2026-12-06; the Act 10 patch notes said 225 %), +12 and +13 245 % and 300 % (Act 10 patch notes); the reference server stops at +10, the official game wins (plan, Sources) |
 | `bonus: RarityBonus` | what its rarity added when it was made: minimum and maximum damage, hit rate, melee, ranged and magic defence, dodge (seven signed numbers; `NONE` is all 0) | ref: rarity points of weapons and armour |
 | `bound: Option<CharacterId>` | the character it is bound to | ref: bound character of an item |
 | `lines: Option<Box<Lines>>` | the values few items have, boxed so an item without them costs one pointer: shell (level, lines of grade, option and value), carved runes (level, lines of rune and tier), cellon lines (option, value), a fairy's element rate beyond its definition's | ref: shell, rune and cellon options of an item, fairy element rate |

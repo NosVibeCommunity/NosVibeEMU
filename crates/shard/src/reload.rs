@@ -382,6 +382,7 @@ impl Shard {
                 break;
             }
         }
+        self.sync_tick();
     }
 
     /// How many reconcile items wait: the commit's `done` is answered once none does and the output is flushed.

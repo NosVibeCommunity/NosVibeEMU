@@ -102,6 +102,11 @@ impl ContentReader {
             .starts
             .hold(|| crate::fixture::starting_items(&shared.content(), class))
     }
+
+    /// A new character's starting skills from the content the world runs now (`world.toml`'s `start.skills`, D89).
+    pub(crate) fn starting_skills(&self, class: ids::Class) -> Vec<u16> {
+        crate::fixture::starting_skills(&self.0.content(), class)
+    }
 }
 
 /// The host's records of the sessions, for the server's commands (`fixture.apply`): read on the shard threads at each

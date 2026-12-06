@@ -7,7 +7,8 @@ ada:expect("in")
 local keeper = quick_login("keeper")
 local names = {}
 for _, packet in keeper.join do
-    if packet.header == "in" then
+    -- Players only (kind 1): the town's NPC follows them (`in 2`).
+    if packet.header == "in" and packet.kind == 1 then
         table.insert(names, packet.name)
     end
 end

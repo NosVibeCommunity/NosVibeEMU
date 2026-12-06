@@ -69,6 +69,21 @@ pub(crate) fn check(data: &Data, base: Option<&Gaps>, problems: &mut Vec<Problem
         }
         refs.slots(monster.effects.iter().map(|effect| &effect.effect), at, "effects");
     });
+    each(&data.drops, |drops, at| {
+        refs.exists(Reference::Monster(drops.monster), at("id"));
+        for drop in &drops.drops {
+            refs.exists(Reference::Item(drop.item), at("drops"));
+        }
+    });
+    for drop in data.map_drops.all() {
+        let at = Location::file(crate::source::MAP_DROPS_FILE).field("drop.item");
+        refs.exists(Reference::Item(drop.drop.item), at);
+    }
+    if data.progression.is_present() {
+        let item = ids::ItemVnum::new(data.progression.revive().item);
+        let at = Location::file(crate::source::PROGRESSION_FILE).field("revive.item");
+        refs.exists(Reference::Item(item), at);
+    }
     for option in data.shells.options() {
         refs.text(
             TextTable::Client,

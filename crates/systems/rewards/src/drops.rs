@@ -1,0 +1,228 @@
+//! A kill's rewards (`docs/spec/rewards/drops.md` §1–§2, `experience.md` §1): on a monster's `Died` killed by a
+//! player, the experience to the killer and the owner, then gold and items rolled and laid on the ground for the
+//! owner.
+
+use crate::experience::{self, Experience};
+use crate::{Reads, ground};
+use content::{CellPos, Drop, Progression};
+use game_api::{Ctx, Entity, Event, MapInstanceId, NewGroundItem, PlayerKey};
+use ids::{ItemVnum, MapId, MonsterVnum};
+
+/// The monster's numbers the rewards read, copied out of its definition.
+#[derive(Clone, Copy, Debug)]
+struct Victim {
+    vnum: MonsterVnum,
+    level: u8,
+    race: u8,
+    xp: i32,
+    job_xp: i32,
+    instance: MapInstanceId,
+    map: MapId,
+    cell: CellPos,
+}
+
+/// On `Died` of a monster with a player as its killer: experience (killer, then owner), gold, then items, in the
+/// reference server's order. A monster killed by nobody, or whose definition the version no longer has, gives
+/// nothing.
+///
+/// Source: reference server, the kill bonus (experience, gold, drops, in this order; only for a player's kill).
+pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
+    let Event::Died {
+        entity: Entity::Monster(monster),
+        killer: Some(Entity::Player(killer)),
+        first_damager,
+    } = *event
+    else {
+        return;
+    };
+    let view = ctx.view::<Reads>();
+    let Some(m) = ctx.monster(monster) else {
+        return;
+    };
+    let (vnum, cell) = (m.vnum, m.cell());
+    let instance = monster.instance();
+    let (Some(def), Some(map)) = (view.monster(vnum), ctx.world().instance(instance).map(|i| i.map())) else {
+        return;
+    };
+    let (xp, job_xp) = experience::monster_experience(def.level, def.xp, def.job_xp);
+    let victim = Victim {
+        vnum,
+        level: def.level,
+        race: def.race.race,
+        xp,
+        job_xp,
+        instance,
+        map,
+        cell,
+    };
+    let owner = owner(ctx, instance, killer, first_damager);
+    reward_experience(ctx, &victim, killer, owner);
+    drop_gold(ctx, &victim, owner);
+    drop_items(ctx, &victim, killer, owner);
+}
+
+/// The owner of a kill's rewards: its first damager when that is a player standing on the instance, else the killer.
+///
+/// Source: reference server, the kill bonus (the drop owner is the first of the damagers, if online on the same map
+/// instance, else the killer). The seam of Phase 8's groups (D104): a group's owner rules join here.
+#[must_use]
+pub fn owner(ctx: &Ctx<'_>, instance: MapInstanceId, killer: PlayerKey, first_damager: Option<Entity>) -> PlayerKey {
+    match first_damager {
+        Some(Entity::Player(first)) if ctx.player(first).is_some_and(|p| p.instance() == Some(instance)) => first,
+        _ => killer,
+    }
+}
+
+/// The killer's experience (divided when it is not the owner, with a chat line), then the owner's (divided) when the
+/// owner is someone else. A dead killer gets none.
+///
+/// Source: reference server, the experience generation (the killer's, then "give experience to the monster's owner",
+/// both decreased when they differ).
+fn reward_experience(ctx: &mut Ctx<'_>, victim: &Victim, killer: PlayerKey, owner: PlayerKey) {
+    let progression = ctx.view::<Reads>().progression();
+    let shared = killer != owner;
+    let alive = ctx.player(killer).is_some_and(|p| !p.fight.is_dead());
+    if alive {
+        let gained = of(ctx, progression, killer, victim, shared);
+        experience::give(ctx, killer, gained);
+        if shared {
+            experience::tell_not_first(ctx, killer);
+        }
+    }
+    if shared {
+        let gained = of(ctx, progression, owner, victim, true);
+        experience::give(ctx, owner, gained);
+    }
+}
+
+fn of(ctx: &Ctx<'_>, progression: &Progression, player: PlayerKey, victim: &Victim, shared: bool) -> Experience {
+    ctx.player(player).map_or_else(Experience::default, |p| {
+        experience::kill_experience(
+            progression,
+            p.levels.level,
+            p.levels.hero,
+            victim.level,
+            victim.xp,
+            victim.job_xp,
+            shared,
+        )
+    })
+}
+
+/// Whether a player of `level` is penalised on a monster of `monster_level`: more than the gap above a monster below
+/// the level (`[drops]`).
+///
+/// Source: reference server, the kill bonus's level penalty (more than 10 levels above a monster below level 70).
+#[must_use]
+pub fn penalised(progression: &Progression, level: u8, monster_level: u8) -> bool {
+    let rules = progression.drops();
+    monster_level < rules.penalty_below_monster_level
+        && i32::from(level) - i32::from(monster_level) > i32::from(rules.penalty_level_gap)
+}
+
+/// The gold of a kill, for the owner: none from the races of `no_gold_races` nor for a penalised owner; off a base
+/// map none when `base_maps_only`; else `rand(min × level, max × level)` × the gold rate, with `chance_percent`; laid
+/// on the monster's cell as the gold item.
+///
+/// Source: reference server, the kill bonus's gold (its draw of the amount, then of the chance).
+fn drop_gold(ctx: &mut Ctx<'_>, victim: &Victim, owner: PlayerKey) {
+    let view = ctx.view::<Reads>();
+    let progression = view.progression();
+    let gold = progression.gold();
+    let base = view.map(victim.map).is_some_and(|map| map.flags().is_base());
+    let Some((owner_level, character)) = ctx.player(owner).map(|p| (p.levels.level, p.character())) else {
+        return;
+    };
+    if gold.no_gold_races.contains(&victim.race) || penalised(progression, owner_level, victim.level) {
+        return;
+    }
+    let level = u64::from(victim.level);
+    let amount = if gold.base_maps_only && !base {
+        0
+    } else {
+        let low = u64::from(gold.min_per_level) * level;
+        let high = u64::from(gold.max_per_level) * level;
+        ctx.rng().between(low, high) * u64::from(progression.rates().gold)
+    };
+    if ctx.rng().below(100) >= u64::from(gold.chance_percent) || amount == 0 {
+        return;
+    }
+    ground::drop(
+        ctx,
+        victim.instance,
+        NewGroundItem {
+            vnum: ItemVnum::new(gold.item),
+            amount: u32::try_from(amount).unwrap_or(u32::MAX),
+            cell: victim.cell,
+            owner: Some(character),
+            dropped_by: Some(victim.vnum),
+        },
+    );
+}
+
+/// The items of a kill, for the owner: each drop of the monster's list, then (but for the races of `no_gold_races`)
+/// each of its map's, rolled on its own: `chance × rate` in its file's unit, × the penalty percent when the killer is
+/// penalised. Each lands on a walkable cell next to the monster, else its own.
+///
+/// Source: reference server, the kill bonus's drops (each drop rolled on its own, the penalty ×0.1, the map's drops
+/// not for the races "fixed" and "other", the cell drawn within one of the monster's).
+fn drop_items(ctx: &mut Ctx<'_>, victim: &Victim, killer: PlayerKey, owner: PlayerKey) {
+    let view = ctx.view::<Reads>();
+    let progression = view.progression();
+    let (Some(killer_level), Some(character)) = (
+        ctx.player(killer).map(|p| p.levels.level),
+        ctx.player(owner).map(game_api::Player::character),
+    ) else {
+        return;
+    };
+    let percent = if penalised(progression, killer_level, victim.level) {
+        u64::from(progression.drops().penalty_percent)
+    } else {
+        100
+    };
+    let rate = u64::from(progression.rates().drop);
+    let own = view.drops(victim.vnum).map(|list| &*list.drops).unwrap_or_default();
+    let map = (!progression.gold().no_gold_races.contains(&victim.race))
+        .then(|| view.map_drops(victim.map).map(|def| &def.drop))
+        .into_iter()
+        .flatten();
+    let grid = view.grid(victim.map);
+    for drop in own.iter().chain(map) {
+        if !rolled(ctx, drop, rate, percent) {
+            continue;
+        }
+        let cell = near(ctx, victim.cell, |cell| grid.is_some_and(|g| g.is_walkable(cell)));
+        ground::drop(
+            ctx,
+            victim.instance,
+            NewGroundItem {
+                vnum: drop.item,
+                amount: drop.amount,
+                cell,
+                owner: Some(character),
+                dropped_by: Some(victim.vnum),
+            },
+        );
+    }
+}
+
+/// Whether `drop` falls: a draw below its chance (× `rate`, × `percent` / 100) out of its unit.
+fn rolled(ctx: &mut Ctx<'_>, drop: &Drop, rate: u64, percent: u64) -> bool {
+    let chance = u64::from(drop.chance) * rate * percent / 100;
+    ctx.rng().below(u64::from(drop.chance_in)) < chance
+}
+
+/// A cell next to `cell` (each axis −1, 0 or +1), or `cell` itself when the drawn one is not `walkable`.
+fn near(ctx: &mut Ctx<'_>, cell: CellPos, walkable: impl Fn(CellPos) -> bool) -> CellPos {
+    let dx = ctx.rng().below(3);
+    let dy = ctx.rng().below(3);
+    let x = (u32::from(cell.x) + u32::try_from(dx).unwrap_or(1)).checked_sub(1);
+    let y = (u32::from(cell.y) + u32::try_from(dy).unwrap_or(1)).checked_sub(1);
+    match (
+        x.and_then(|x| u16::try_from(x).ok()),
+        y.and_then(|y| u16::try_from(y).ok()),
+    ) {
+        (Some(x), Some(y)) if walkable(CellPos::new(x, y)) => CellPos::new(x, y),
+        _ => cell,
+    }
+}

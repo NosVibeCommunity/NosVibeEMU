@@ -39,6 +39,7 @@ fn character(n: u64, map: u16, x: u16, y: u16) -> CharacterRecord {
         map: MapId::new(map),
         cell: CellPos::new(x, y),
         items: Default::default(),
+        progress: Default::default(),
         save_version: 1,
     }
 }
@@ -716,4 +717,42 @@ fn a_rollback_that_brings_back_a_gap_replays() {
     let replayed = replay_file(&path, &folder).unwrap_or_else(|error| panic!("{error}"));
     assert_eq!(replayed.events, recording.events.len());
     let _ = std::fs::remove_dir_all(dir);
+}
+
+/// A recording started while buffs run on a player (a bleeding, a saved card) and on a monster (its overlay) carries
+/// them as data (`docs/spec/combat/buffs.md` §1, format 10): its periodic ticks, side effects and ends replay the same,
+/// from the file too.
+#[test]
+fn a_recording_with_running_buffs_replays() {
+    let content: Arc<Content> = synthetic_content();
+    let mut sim = Simulator::with_game(Arc::clone(&content), SimConfig::default()).unwrap();
+    sim.store_mut().insert(character(1, 2, 14, 8));
+    let _one = sim.enter(login(1)).unwrap();
+    let operator = shard::CommandCaller::Operator;
+    for args in [
+        "card=3 player=Hero1",
+        "card=6 player=Hero1",
+        "card=2 player=Hero1",
+        "card=4 monster=1 player=Hero1",
+    ] {
+        let answer = sim.command(CH1, "buff.apply", args, operator).unwrap().unwrap();
+        assert!(answer.contains("landed"), "{args}: {answer}");
+    }
+    sim.advance(1_000).unwrap();
+    sim.start_recording(CH1).unwrap().unwrap();
+    sim.advance(12_000).unwrap();
+    let recording = sim.stop_recording(CH1).unwrap().unwrap();
+    let player = recording.snapshot.players.first().expect("the hero");
+    let cards: Vec<u16> = player.effects.iter().map(|buff| buff.card.get()).collect();
+    assert_eq!(cards, [3, 6, 2]);
+    let buffed: usize = recording
+        .snapshot
+        .instances
+        .iter()
+        .map(|instance| instance.population.effects.len())
+        .sum();
+    assert_eq!(buffed, 1, "the monster's buff");
+    let read = Recording::from_text(&recording.to_text()).unwrap();
+    assert_eq!(read, recording);
+    replay(&read, content).unwrap();
 }

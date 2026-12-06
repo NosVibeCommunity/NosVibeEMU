@@ -6,11 +6,15 @@ use crate::digest::{self, TableDigests};
 use crate::index::{PortalsByMap, PortalsOn};
 use crate::kinds::card::CardDef;
 use crate::kinds::class::Classes;
+use crate::kinds::drop::{MapDrops, MonsterDrops};
+use crate::kinds::formula::Formula;
 use crate::kinds::item::ItemDef;
 use crate::kinds::map::MapDef;
 use crate::kinds::monster::MonsterDef;
 use crate::kinds::portal::PortalDef;
+use crate::kinds::progression::Progression;
 use crate::kinds::skill::SkillDef;
+use crate::kinds::spawn::Spawns;
 use crate::kinds::text::Texts;
 use crate::kinds::upgrade::{Cellons, Runes, Shells, TattooEffects, Tattoos};
 use crate::kinds::world::WorldSettings;
@@ -148,7 +152,12 @@ impl Content {
                 cellons: Arc::clone(&self.data.cellons),
                 tattoos: Arc::clone(&self.data.tattoos),
                 classes: Arc::clone(&self.data.classes),
+                formula: Arc::clone(&self.data.formula),
                 texts: Arc::clone(&self.data.texts),
+                spawns: Arc::clone(&self.data.spawns),
+                drops: Arc::clone(&self.data.drops),
+                map_drops: Arc::clone(&self.data.map_drops),
+                progression: Arc::clone(&self.data.progression),
                 coverage: Arc::clone(&self.data.coverage),
                 tattoo_effects: Arc::clone(&self.data.tattoo_effects),
                 gaps: Arc::clone(&self.data.gaps),
@@ -311,6 +320,36 @@ impl Content {
         &self.data.classes
     }
 
+    /// Every map's placements of monsters and NPCs.
+    #[must_use]
+    pub fn spawns(&self) -> &Spawns {
+        &self.data.spawns
+    }
+
+    /// The monsters' drop lists, in vnum order.
+    #[must_use]
+    pub fn drops(&self) -> &ChunkedTable<MonsterDrops> {
+        &self.data.drops
+    }
+
+    /// The map drops.
+    #[must_use]
+    pub fn map_drops(&self) -> &MapDrops {
+        &self.data.map_drops
+    }
+
+    /// The progression tables and constants (empty when the content has no `progression.toml`).
+    #[must_use]
+    pub fn progression(&self) -> &Progression {
+        &self.data.progression
+    }
+
+    /// The damage pipeline's constants and switches (the defaults when the content has no `formula.toml`).
+    #[must_use]
+    pub fn formula(&self) -> &Formula {
+        &self.data.formula
+    }
+
     /// A digest of everything this version defines (decision D50): FNV-1a over the digests of its tables (maps, with
     /// the digest of each map's grid; portals; the world settings). Two versions that differ in any definition or any
     /// cell have different digests (but for a 64-bit collision); the same content has the same one, whether it was
@@ -354,6 +393,13 @@ impl Content {
             ContentKind::CellonOption => Arc::ptr_eq(&self.data.cellons, &other.data.cellons),
             ContentKind::Tattoo => Arc::ptr_eq(&self.data.tattoos, &other.data.tattoos),
             ContentKind::ClassStats => Arc::ptr_eq(&self.data.classes, &other.data.classes),
+            ContentKind::Spawn => Arc::ptr_eq(&self.data.spawns, &other.data.spawns),
+            ContentKind::Drop => {
+                Arc::ptr_eq(&self.data.drops, &other.data.drops)
+                    && Arc::ptr_eq(&self.data.map_drops, &other.data.map_drops)
+            }
+            ContentKind::Progression => Arc::ptr_eq(&self.data.progression, &other.data.progression),
+            ContentKind::Formula => Arc::ptr_eq(&self.data.formula, &other.data.formula),
         }
     }
 

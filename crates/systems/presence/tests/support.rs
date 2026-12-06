@@ -38,6 +38,7 @@ pub fn character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
         map,
         cell,
         items: Default::default(),
+        progress: Default::default(),
         save_version: 1,
     }
 }
@@ -46,6 +47,7 @@ pub fn character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
 pub fn new_character(n: u64) -> CharacterRecord {
     CharacterRecord {
         items: Default::default(),
+        progress: Default::default(),
         save_version: 0,
         ..character(n, TOWN, CellPos::new(1, 1))
     }

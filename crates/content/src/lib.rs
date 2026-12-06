@@ -15,32 +15,34 @@
 //! Kinds: [`MapDef`] (with its [`Grid`]), [`PortalDef`] and [`WorldSettings`] (format 1); the game data of format 2
 //! (`docs/plan/phase-4.md`): [`ItemDef`], [`CardDef`], [`SkillDef`], [`MonsterDef`] (large kinds, read per file into
 //! chunks: [`ChunkedTable`]), [`Shells`], [`Runes`], [`Cellons`], [`Tattoos`], [`Classes`] and [`Texts`] (every
-//! language and the BCard templates). Definitions carry their effect slots decoded (`effects`).
+//! language and the BCard templates). Definitions carry their effect slots decoded (`effects`). The server data of
+//! format 3 (`docs/plan/phase-5.md`, D80): [`Spawns`] (placements of monsters and NPCs, one file per map),
+//! [`MonsterDrops`] and [`MapDrops`], and [`Progression`] (experience, gold, regeneration, revive, ground items, AI
+//! timings).
 
 mod assemble;
 mod builder;
-mod chunk;
 mod data;
 mod diff;
 mod digest;
-mod grid;
 pub mod index;
-mod kinds;
 mod load;
 pub mod parts;
 mod prepare;
 pub mod probe;
-mod problem;
 mod references;
-pub mod reload;
 pub mod removal;
 mod source;
 pub mod status;
-mod table;
 pub mod testing;
 mod version;
 mod versions;
 mod view;
+
+// The kinds and their building blocks live in `content-kinds`; these keep their `crate::` paths here and their
+// `content::` paths outside.
+pub use content_kinds::reload;
+use content_kinds::{chunk, grid, kinds, problem, table};
 
 /// The effect model and decode table definitions carry (`effects`), for readers of the content that do not depend on
 /// it themselves (the host's reports).
@@ -48,15 +50,22 @@ pub use effects;
 
 pub use builder::{BUILDER_MAPS, BUILDER_PORTALS, ContentBuilder};
 pub use chunk::{ChunkedTable, IDS_PER_FILE, NumberedId};
+pub use content_kinds::fnv1a;
 pub use data::Gaps;
 pub use diff::{Changes, Diff, Touched};
-pub use digest::fnv1a;
 pub use grid::{CellFlags, CellPos, Grid, GridError, TextGridError};
 pub use index::PortalsOn;
 pub use kinds::card::{CARD_EFFECTS, CardDef, CardDoc, CardSlot, Category, Disposition, OnExpiry};
 pub use kinds::class::{ByKind, ClassDoc, ClassStats, Classes, ClassesDoc};
+pub use kinds::drop::{Drop, DropDoc, MapDropDef, MapDropDoc, MapDrops, MapDropsDoc, MonsterDrops, MonsterDropsDoc};
 pub use kinds::effect::{CardEffectDoc, EffectDoc, MonsterEffectDoc, ScaleName, Slot, parse_bcard};
 pub use kinds::format::{FORMAT, FormatDoc};
+pub use kinds::formula::{
+    BaseConstants, Combine, CritConstants, CritMidpoint, CritReceivedChance, CritReceivedDamage, DEFAULT_LEVEL_BANDS,
+    ELEMENTS, ElementConstants, ElementTaken, FactorBand, Formula, FormulaDoc, HiddenDefencePlace, HitConstants,
+    LowDamage, Mismatch, PctMaxHp, Plus15, PvpConstants, PvpDisplay, RangePenalty, RoundingChoice, Switches,
+    UPGRADE_LEADS, UpgradeConstants,
+};
 pub use kinds::item::{
     AttackKind, CellonSlots, Crit, DEFAULT_STACK, Defence, Element, ElementDoc, Heal, ITEM_EFFECTS, ItemAttributes,
     ItemDef, ItemDoc, ItemFlag, ItemStats, Miniland, POCKET_SLOTS, Resistances, Sex, ShellItem, ShellKind, Specialist,
@@ -69,9 +78,16 @@ pub use kinds::monster::{
 };
 pub use kinds::names::{Name, class_name};
 pub use kinds::portal::{Destination, PortalDef, PortalDoc};
+pub use kinds::progression::{
+    Ai, ClassRegen, ClassRegenDoc, DropRulesDoc, ExperienceDoc, GOLD_ITEM, GoldDoc, Ground, LevelBand, LevelTimes,
+    Penalty, Progression, ProgressionDoc, Rates, RegenerationDoc, Revive,
+};
 pub use kinds::skill::{
     Cell, ClassLevels, Combo, SKILL_EFFECTS, SkillAffects, SkillAttack, SkillDef, SkillDoc, SkillHit, SkillKind,
     SkillTarget,
+};
+pub use kinds::spawn::{
+    MAX_DIR, MONSTER_DIR, MapSpawns, MonsterSpawnDoc, NpcExtras, NpcSpawnDoc, SpawnDef, SpawnFileDoc, Spawns,
 };
 pub use kinds::text::{Lang, Template, TemplateDoc, Templates, TemplatesDoc, TextReport, Texts, placeholders};
 pub use kinds::upgrade::{
@@ -80,17 +96,18 @@ pub use kinds::upgrade::{
     ShellOptionDef, ShellOptionDoc, Shells, ShellsDoc, TattooDef, TattooDoc, TattooEffects, Tattoos, TattoosDoc,
 };
 pub use kinds::world::{
-    BaseSpeedDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, SavesDoc, StartDoc, StartItem, StartItemDoc, StartPoint,
-    WalkDoc, WalkRules, WorldDoc, WorldSettings, WorldSettingsRef,
+    BaseSpeedDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, Respawn as SavePoint, RespawnDoc, SavesDoc, StartDoc,
+    StartItem, StartItemDoc, StartPoint, StartSkillsDoc, WalkDoc, WalkRules, WorldDoc, WorldSettings, WorldSettingsRef,
 };
 pub use load::{load, load_version, read_folder, read_folder_under, read_folder_with};
 pub use parts::{Declared, ReadsNow, ReadsPinned};
 pub use prepare::{Prepared, Timings, prepare, prepare_recorded};
 pub use problem::{Location, Problem, Reason, Refused};
 pub use source::{
-    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, FORMAT_FILE, GRID_EXTENSION, GRIDS_FOLDER, ITEMS_FOLDER,
-    MAPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, RUNES_FILE, SHELLS_FILE, SKILLS_FOLDER, Source, TATTOOS_FILE,
-    TEMPLATES_FILE, TEXT_EXTENSION, TEXTS_FOLDER, UPGRADES_FOLDER, WORLD_FILE, chunk_path, grid_path, text_path,
+    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, ChangeSet, DROPS_FOLDER, FORMAT_FILE, FORMULA_FILE, GRID_EXTENSION,
+    GRIDS_FOLDER, ITEMS_FOLDER, MAP_DROPS_FILE, MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER,
+    PROGRESSION_FILE, RUNES_FILE, SHELLS_FILE, SKILLS_FOLDER, SPAWNS_FOLDER, Source, TATTOOS_FILE, TEMPLATES_FILE,
+    TEXT_EXTENSION, TEXTS_FOLDER, UPGRADES_FOLDER, WORLD_FILE, chunk_path, grid_path, spawns_path, text_path,
 };
 pub use table::{Definition, Table};
 pub use version::{Content, ContentVersion};

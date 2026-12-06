@@ -25,6 +25,7 @@ fn character(n: u64) -> CharacterRecord {
         map: MapId::new(1),
         cell: content::CellPos::new(10 + u16::try_from(n).unwrap(), 6),
         items: Default::default(),
+        progress: Default::default(),
         save_version: 1,
     }
 }

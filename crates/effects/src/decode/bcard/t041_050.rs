@@ -226,7 +226,7 @@ pub(super) static ROWS: [Row; 100] = [
         F::Amount,
         F::None,
     )
-    .ok(),
+    .calc(),
     r(
         44,
         2,

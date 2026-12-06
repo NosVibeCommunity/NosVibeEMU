@@ -1,0 +1,13 @@
+# Type A (damage.md 2.14): the common kind on the total.
+
+source = "calculator"
+reference = "The community PvE damage calculator (NosApki, French site), scripted with `damage-lab calc` on 2026-12-05; answers cached outside the repositories by request hash."
+
+[[observation]]
+name = "type_a_after_defence"
+note = "Buff 116 (44.21, +10 %): on the total after defence, 1008 x 1.1 = 1108 (before defence: 1110)."
+attacker = { kind = "player", level = 1, own = [10, 10], weapon = [1001, 1001], effects = [{ bcard = "44.21", first = 10 }] }
+target = { kind = "monster", vnum = 333, level = 1, race = [0, 1], defence = [18, 17, 13] }
+skill = { kind = "melee", basic = true }
+form = { "buffs[76][id]" = "116", "buffs[76][level]" = "1" }
+observed = { min = 1108, max = 1108 }

@@ -34,7 +34,8 @@ by one thread, all tunable game data live-reloadable. The plan is [`docs/plan.md
 | `proto` | framing, ciphers, codepages, packet traits; `no_std` + `alloc` |
 | `proto-derive` | `#[derive(Packet)]` |
 | `packets` | every packet, one module per domain |
-| `content` | kinds, schema, loading, validation, versioned store, live reload |
+| `content` | loading, validation, versioned store, live reload; re-exports `content-kinds`, so other crates name every kind through `content` |
+| `content-kinds` | the kinds and their schema, tables, grids, problems, reload parts |
 | `effects` | the `Effect` model and decoders from raw data |
 | `rules` | pure formulas, stat sheets, the damage pipeline |
 | `world` | maps, shards, timers, spatial index, pathfinding, entity tables, reconcile framework |
@@ -70,7 +71,7 @@ crates: about 13 s from clean, 5.5 s with sccache).
 
 | Command | What it does |
 |---|---|
-| `cargo xtask check` | fmt, clippy (`-D warnings`), deps-check, deny, hakari, nextest on the whole workspace |
+| `cargo xtask check` | fmt, clippy (`-D warnings`), deps-check, deny, hakari, nextest on the whole workspace, `damage-lab check` on the recorded evidence |
 | `cargo xtask check --affected [--base <ref>]` | the same, with clippy and tests only for the crates changed since the merge base with `<ref>` (default `origin/dev`) and their dependents |
 | `cargo xtask deps-check` | the crate graph and lint policy of `docs/architecture/crate-graph.md` |
 | `cargo xtask verify` | the full ladder; prints the evidence block and writes it to `target/evidence.md` |

@@ -2,13 +2,17 @@
 //! the upgrade files and the class constants. Each is an `Arc` a version shares with the versions that did not change
 //! it: a large kind's table is its files' chunks (D58), a one-document kind's table is what its file was read as.
 
-use crate::chunk::{Chunk, ChunkedTable, NumberedId};
+use crate::chunk::{Chunk, ChunkedTable, HeapBytes as _, NumberedId};
 use crate::digest::Fnv1a;
 use crate::kinds::card::CardDef;
 use crate::kinds::class::Classes;
+use crate::kinds::drop::{MapDrops, MonsterDrops};
+use crate::kinds::formula::Formula;
 use crate::kinds::item::ItemDef;
 use crate::kinds::monster::MonsterDef;
+use crate::kinds::progression::Progression;
 use crate::kinds::skill::SkillDef;
+use crate::kinds::spawn::{MapSpawns, Spawns};
 use crate::kinds::text::{Templates, TextChunk, TextFile, Texts};
 use crate::kinds::upgrade::{Cellons, Runes, Shells, TattooEffects, Tattoos};
 use crate::table::{Definition, Same};
@@ -28,7 +32,16 @@ pub(crate) struct Data {
     pub cellons: Arc<Cellons>,
     pub tattoos: Arc<Tattoos>,
     pub classes: Arc<Classes>,
+    pub formula: Arc<Formula>,
     pub texts: Arc<Texts>,
+    /// Every map's placements (format 3, D80).
+    pub spawns: Arc<Spawns>,
+    /// The monsters' drop lists.
+    pub drops: Arc<ChunkedTable<MonsterDrops>>,
+    /// The map drops.
+    pub map_drops: Arc<MapDrops>,
+    /// The progression tables and constants.
+    pub progression: Arc<Progression>,
     /// The coverage report: how often the content's slots use each server id (a derived index of the items, cards,
     /// skills, monsters and runes, rebuilt when one of them is new).
     pub coverage: Arc<Coverage>,
@@ -80,7 +93,12 @@ pub(crate) struct DataDigests {
     pub cellons: u64,
     pub tattoos: u64,
     pub classes: u64,
+    pub formula: u64,
     pub texts: u64,
+    pub spawns: u64,
+    pub drops: u64,
+    pub map_drops: u64,
+    pub progression: u64,
 }
 
 /// What the files of a candidate were read as, before the whole-candidate checks: the chunks of each large kind and
@@ -96,8 +114,13 @@ pub(crate) struct DataSources {
     pub cellons: Option<Arc<Cellons>>,
     pub tattoos: Option<Arc<Tattoos>>,
     pub classes: Option<Arc<Classes>>,
+    pub formula: Option<Arc<Formula>>,
     pub texts: Vec<TextFile>,
     pub templates: Option<Arc<Templates>>,
+    pub spawns: Vec<Arc<MapSpawns>>,
+    pub drops: Vec<Arc<Chunk<MonsterDrops>>>,
+    pub map_drops: Option<Arc<MapDrops>>,
+    pub progression: Option<Arc<Progression>>,
 }
 
 impl Data {
@@ -120,7 +143,16 @@ impl Data {
             cellons: sources.cellons.unwrap_or_default(),
             tattoos: sources.tattoos.unwrap_or_default(),
             classes: sources.classes.unwrap_or_default(),
+            formula: sources.formula.unwrap_or_default(),
             texts,
+            spawns: match base {
+                // The placements index of 15,000 rows is the base's while every file is.
+                Some(base) if base.spawns.files_are(&sources.spawns) => Arc::clone(&base.spawns),
+                _ => Arc::new(Spawns::new(sources.spawns)),
+            },
+            drops: Arc::new(ChunkedTable::new(sources.drops)),
+            map_drops: sources.map_drops.unwrap_or_default(),
+            progression: sources.progression.unwrap_or_default(),
             coverage: Arc::default(),
             tattoo_effects: Arc::default(),
             gaps: Arc::default(),
@@ -174,7 +206,12 @@ impl Data {
             cellons: debug_digest(&*self.cellons),
             tattoos: debug_digest(&*self.tattoos),
             classes: debug_digest(&*self.classes),
+            formula: debug_digest(&*self.formula),
             texts: self.texts.digest(),
+            spawns: self.spawns.digest(),
+            drops: self.drops.digest(),
+            map_drops: self.map_drops.digest(),
+            progression: debug_digest(&*self.progression),
         }
     }
 
@@ -191,11 +228,26 @@ impl Data {
             cellons: whole(self.cellons, &base.cellons),
             tattoos: whole(self.tattoos, &base.tattoos),
             classes: whole(self.classes, &base.classes),
+            formula: whole(self.formula, &base.formula),
             texts: if self.texts.same_chunks(&base.texts) {
                 Arc::clone(&base.texts)
             } else {
                 self.texts
             },
+            spawns: if self.spawns.same_files(&base.spawns) {
+                Arc::clone(&base.spawns)
+            } else {
+                // Every file equal to the base's (a file rewritten in other words) is the base's table itself.
+                let shared = self.spawns.sharing(&base.spawns);
+                if shared.same_files(&base.spawns) {
+                    Arc::clone(&base.spawns)
+                } else {
+                    Arc::new(shared)
+                }
+            },
+            drops: equal_chunks(self.drops, &base.drops),
+            map_drops: whole(self.map_drops, &base.map_drops),
+            progression: whole(self.progression, &base.progression),
             coverage: self.coverage,
             tattoo_effects: self.tattoo_effects,
             gaps: if self.gaps == base.gaps {
@@ -231,11 +283,28 @@ impl Data {
             cellons: shared_digest(&data.cellons, &base.cellons, base_digests.cellons),
             tattoos: shared_digest(&data.tattoos, &base.tattoos, base_digests.tattoos),
             classes: shared_digest(&data.classes, &base.classes, base_digests.classes),
+            formula: shared_digest(&data.formula, &base.formula, base_digests.formula),
             texts: if Arc::ptr_eq(&data.texts, &base.texts) {
                 base_digests.texts
             } else {
                 data.texts.digest()
             },
+            spawns: if Arc::ptr_eq(&data.spawns, &base.spawns) {
+                base_digests.spawns
+            } else {
+                data.spawns.digest()
+            },
+            drops: if Arc::ptr_eq(&data.drops, &base.drops) {
+                base_digests.drops
+            } else {
+                data.drops.digest()
+            },
+            map_drops: if Arc::ptr_eq(&data.map_drops, &base.map_drops) {
+                base_digests.map_drops
+            } else {
+                data.map_drops.digest()
+            },
+            progression: shared_digest(&data.progression, &base.progression, base_digests.progression),
         };
         (data, digests)
     }
@@ -275,7 +344,22 @@ impl Data {
                 }
             )*};
         }
-        take!(shells, runes, cellons, tattoos, classes);
+        take!(shells, runes, cellons, tattoos, classes, formula, progression);
+        if self.map_drops.same(&other.map_drops) {
+            self.map_drops = Arc::clone(&other.map_drops);
+            digests.map_drops = theirs.map_drops;
+        }
+        let drops = Arc::new(self.drops.sharing(&other.drops));
+        self.drops = chunked(drops, &other.drops);
+        digests.drops = self.drops.digest();
+        let spawns = self.spawns.sharing(&other.spawns);
+        if spawns.same_files(&other.spawns) {
+            self.spawns = Arc::clone(&other.spawns);
+            digests.spawns = theirs.spawns;
+        } else {
+            self.spawns = Arc::new(spawns);
+            digests.spawns = self.spawns.digest();
+        }
         if self.texts.same_chunks(&other.texts) {
             self.texts = Arc::clone(&other.texts);
             digests.texts = theirs.texts;
@@ -317,6 +401,20 @@ impl Data {
         add(address(&self.cellons), size_of::<Cellons>() + self.cellons.heap_bytes());
         add(address(&self.tattoos), size_of::<Tattoos>() + self.tattoos.heap_bytes());
         add(address(&self.classes), size_of::<Classes>() + self.classes.heap_bytes());
+        add(address(&self.formula), size_of::<Formula>() + self.formula.heap_bytes());
+        add(address(&self.spawns), size_of::<Spawns>() + self.spawns.index_bytes());
+        for file in self.spawns.files() {
+            add(address(file), size_of::<MapSpawns>() + file.heap_bytes());
+        }
+        chunk_pieces(&self.drops, add);
+        add(
+            address(&self.map_drops),
+            size_of::<MapDrops>() + self.map_drops.heap_bytes(),
+        );
+        add(
+            address(&self.progression),
+            size_of::<Progression>() + self.progression.heap_bytes(),
+        );
     }
 
     /// The digest over the tables' digests, in a fixed order.
@@ -331,12 +429,19 @@ impl Data {
             cellons,
             tattoos,
             classes,
+            formula,
             texts,
+            spawns,
+            drops,
+            map_drops,
+            progression,
         } = digests;
         let _ = write!(
             into,
             " items {items:016x} cards {cards:016x} skills {skills:016x} monsters {monsters:016x} shells {shells:016x} \
-             runes {runes:016x} cellons {cellons:016x} tattoos {tattoos:016x} classes {classes:016x} texts {texts:016x}"
+             runes {runes:016x} cellons {cellons:016x} tattoos {tattoos:016x} classes {classes:016x} formula {formula:016x} \
+             texts {texts:016x} \
+             spawns {spawns:016x} drops {drops:016x} map drops {map_drops:016x} progression {progression:016x}"
         );
     }
 }
@@ -403,15 +508,3 @@ fn chunk_pieces<D: Definition + crate::chunk::HeapBytes>(
 fn address<T: ?Sized>(arc: &Arc<T>) -> usize {
     Arc::as_ptr(arc).cast::<u8>().addr()
 }
-
-macro_rules! same_by_eq {
-    ($($type:ty),*) => {$(
-        impl Same for $type {
-            fn same(&self, other: &Self) -> bool {
-                self == other
-            }
-        }
-    )*};
-}
-
-same_by_eq!(Shells, Runes, Cellons, Tattoos, Classes);
