@@ -20,3 +20,5 @@
 20	Das Element der Fee sinkt um %s.
 21	Kann nicht sterben.
 22	Kann nicht sterben.
+23	Moral um %s erhöht.
+24	Moral um %s verringert.

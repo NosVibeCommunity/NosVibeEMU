@@ -14,7 +14,7 @@ use super::outcome::{Actions, HitOutcome, Landing, Side, Values};
 use super::procs::{Collected, roll_side, roll_skill};
 use super::rolls::{Chance, Rolls};
 use super::stages::{base, crit, defence, element, finish, hit as hit_stage, physical, share, type_a, type_b, upgrade};
-use super::trace::{Input, Off, RollKind, RollRecord, Rounding, Sink, StageRecord, Step, Trace};
+use super::trace::{Input, RollKind, RollRecord, Rounding, Sink, StageRecord, Step, Trace};
 use crate::stats::Target;
 
 /// Reports a yes-or-no roll.
@@ -99,25 +99,21 @@ pub fn hit(ctx: &HitContext<'_>, constants: &Constants, rolls: &mut dyn Rolls, t
     let (att, tgt) = (Side::Attacker, Side::Target);
     let mut values = Values::default();
 
-    // 0. Hit or miss. Morale is read without procs here (none has fired yet).
+    // 0. Hit or miss. Morale is read without procs here (none has fired yet); its modifiers are traced as the
+    // others are.
     let unfired = FiredModifiers::new();
     let early = Sums { ctx, fired: &unfired };
-    let mut off = Off;
-    let quiet = &mut Sink {
-        sink: &mut off,
-        on: false,
-    };
     // Each side's `level + morale`, 0 for a side whose morale does not count (§2.10), as at Step 9.
     let counts_a = !has(a, StateFlag::MoraleNoEffect);
     let counts_d = !has(d, StateFlag::MoraleNoEffect) && !has(a, StateFlag::MoraleIgnoreTarget);
     let side_a = physical::morale_side(
         i32::from(a.level),
-        early.stat(att, StatId::Morale, Step::Hit, quiet),
+        early.stat(att, StatId::Morale, Step::Hit, &mut t),
         counts_a,
     );
     let side_d = physical::morale_side(
         i32::from(d.level),
-        early.stat(tgt, StatId::Morale, Step::Hit, quiet),
+        early.stat(tgt, StatId::Morale, Step::Hit, &mut t),
         counts_d,
     );
     let magic = kind == AttackKind::Magic;
@@ -125,7 +121,7 @@ pub fn hit(ctx: &HitContext<'_>, constants: &Constants, rolls: &mut dyn Rolls, t
         Chance::ALWAYS
     } else {
         let hit_flat = early
-            .stat_extra(att, StatId::HitFlatAll, Step::Hit, quiet)
+            .stat_extra(att, StatId::HitFlatAll, Step::Hit, &mut t)
             .saturating_add(early.stat_extra(
                 att,
                 by_kind(
@@ -133,15 +129,15 @@ pub fn hit(ctx: &HitContext<'_>, constants: &Constants, rolls: &mut dyn Rolls, t
                     [StatId::HitFlatMelee, StatId::HitFlatRanged, StatId::HitFlatMelee],
                 ),
                 Step::Hit,
-                quiet,
+                &mut t,
             ));
         let hit_rate = a.attack.hit.saturating_add(hit_flat);
         let hit_rate = super::stages::scale(
             hit_rate,
-            early.stat(att, StatId::HitPct, Step::Hit, quiet),
+            early.stat(att, StatId::HitPct, Step::Hit, &mut t),
             RoundingChoice::Floor,
         );
-        let dodge_flat = early.stat_extra(tgt, StatId::DodgeFlatAll, Step::Hit, quiet)
+        let dodge_flat = early.stat_extra(tgt, StatId::DodgeFlatAll, Step::Hit, &mut t)
             + early.stat_extra(
                 tgt,
                 by_kind(
@@ -149,11 +145,11 @@ pub fn hit(ctx: &HitContext<'_>, constants: &Constants, rolls: &mut dyn Rolls, t
                     [StatId::DodgeFlatMelee, StatId::DodgeFlatRanged, StatId::DodgeFlatMelee],
                 ),
                 Step::Hit,
-                quiet,
+                &mut t,
             );
         let dodge = super::stages::scale(
             d.defence.dodge_against(kind).saturating_add(dodge_flat),
-            early.stat(tgt, StatId::DodgePct, Step::Hit, quiet),
+            early.stat(tgt, StatId::DodgePct, Step::Hit, &mut t),
             RoundingChoice::Floor,
         );
         hit_stage::hit_chance(hit_rate, dodge, side_a, side_d, &constants.hit)

@@ -2,11 +2,16 @@
 //! takes is kept with its full breakdown (the last [`game_api::TRACE_HITS`]) and followed by one short chat line to the
 //! game master; a refused skill use gets a line too. `combat.explain` renders the same breakdown as JSON.
 
+use crate::Reads;
 use crate::cast::Refusal;
+use content::Lang;
+use effects::Origin;
 use game_api::{Ctx, Entity, HitLog, PlayerKey, World};
+use ids::SkillVnum;
 use packets::chat::{ChatColor, ChatText, Speech};
 use packets::entity::EntityRef;
-use rules::combat::{Event, HitOutcome, Recorded};
+use rules::combat::{Event, HitOutcome, Recorded, Side, SourceRef};
+use rules::stats::{Contribution, Source, StatSheet, TextRef, explain};
 use std::fmt::Write as _;
 
 /// The most characters of a trace's chat line (the chat window's width; ours).
@@ -37,9 +42,22 @@ pub fn set(ctx: &mut Ctx<'_>, player: PlayerKey, on: bool, watcher: Option<Playe
 }
 
 /// Keeps a traced hit in the log of each traced side, and sends each log's watcher its short line.
-pub fn record(ctx: &mut Ctx<'_>, attacker: Entity, target: Entity, outcome: &HitOutcome, trace: &Recorded) {
+pub fn record(
+    ctx: &mut Ctx<'_>,
+    attacker: Entity,
+    target: Entity,
+    skill: Option<SkillVnum>,
+    outcome: &HitOutcome,
+    trace: &Recorded,
+) {
     let names = format!("{} -> {}", name(ctx.world(), attacker), name(ctx.world(), target));
-    let full = breakdown(&names, outcome, trace);
+    let sources = Sources {
+        ctx,
+        attacker,
+        target,
+        skill,
+    };
+    let full = breakdown(&names, outcome, trace, &sources);
     for side in [attacker, target] {
         let Entity::Player(key) = side else {
             continue;
@@ -119,9 +137,112 @@ pub fn short(number: u32, names: &str, outcome: &HitOutcome) -> String {
     )
 }
 
-/// The full breakdown of a hit, one line per stage, modifier and roll (the form of `damage-lab explain`).
+/// What a traced hit's modifiers are resolved against: the two sides as they are right after the hit, and its skill.
+pub struct Sources<'s, 'c> {
+    /// The context.
+    pub ctx: &'s Ctx<'c>,
+    /// The attacker.
+    pub attacker: Entity,
+    /// The target.
+    pub target: Entity,
+    /// The skill (`None`: a monster's basic attack).
+    pub skill: Option<SkillVnum>,
+}
+
+/// A modifier's source and its text in the client's words (our own where the client has none).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Resolved {
+    /// What gave it: `base`, `item <slot> <part>[ <line>] (<vnum>)`, `tattoo <skill> <level>`, `passive <skill>`,
+    /// `buff <card>`, `skill <skill>`.
+    pub source: String,
+    /// Its text.
+    pub text: String,
+}
+
+impl Sources<'_, '_> {
+    /// A modifier's source and text: the contribution of the side's layer it names (a player's sheet, a monster's
+    /// buff overlay), or the skill's effect. `None` when it names nothing that is there.
+    ///
+    /// Source: plan §8.2 (every modifier with its source and client text); the stats API's texts
+    /// (`rules::stats::explain`).
+    #[must_use]
+    pub fn resolve(&self, source: SourceRef) -> Option<Resolved> {
+        let view = self.ctx.view::<Reads>();
+        if source.side == Side::Skill {
+            let skill = self.skill?;
+            let def = view.skill(skill)?;
+            let effect = def
+                .effects
+                .iter()
+                .flat_map(|slot| slot.decoded.effects())
+                .nth(usize::from(source.index))?;
+            let level = self.level(self.attacker);
+            let contribution = Contribution {
+                source: Source::Passive { skill, effect: 0 },
+                target: rules::stats::Target::Unknown,
+                value: 0,
+                condition: effect.condition,
+                text: match effect.origin {
+                    Origin::BCard(raw) => TextRef::BCard { raw, level },
+                    Origin::Shell { .. } | Origin::Cellon { .. } => TextRef::Ours,
+                },
+                status: Some(effect.status),
+            };
+            return Some(Resolved {
+                source: format!("skill {}", skill.get()),
+                text: explain(&contribution, &view, Lang::Uk).text,
+            });
+        }
+        let entity = if source.side == Side::Target {
+            self.target
+        } else {
+            self.attacker
+        };
+        let world = self.ctx.world();
+        let layer: &StatSheet = match (entity, source.layer) {
+            (Entity::Player(key), 0) => &world.player(key)?.stats.sheet,
+            (Entity::Monster(_), 0) => world.effects(entity)?.overlay.as_deref()?,
+            _ => return None,
+        };
+        let contribution = layer.contributions().get(usize::from(source.index))?;
+        Some(Resolved {
+            source: source_name(contribution.source),
+            text: explain(contribution, &view, Lang::Uk).text,
+        })
+    }
+
+    fn level(&self, entity: Entity) -> u8 {
+        match entity {
+            Entity::Player(key) => self.ctx.player(key).map_or(1, |p| p.levels.level),
+            Entity::Monster(key) => self
+                .ctx
+                .monster(key)
+                .and_then(|m| self.ctx.view::<Reads>().monster(m.vnum))
+                .map_or(1, |def| def.level),
+            Entity::Npc(_) | Entity::Ground(_) => 1,
+        }
+    }
+}
+
+/// A source in words.
+fn source_name(source: Source) -> String {
+    match source {
+        Source::Base { .. } => "base".to_owned(),
+        Source::Item { slot, vnum, part, .. } => match part.line() {
+            Some(line) => format!("item {} {} {line} ({})", slot.name(), part.name(), vnum.get()),
+            None => format!("item {} {} ({})", slot.name(), part.name(), vnum.get()),
+        },
+        Source::Tattoo { skill, level, .. } => format!("tattoo {} {level}", skill.get()),
+        Source::Passive { skill, .. } => format!("passive {}", skill.get()),
+        Source::Buff { card, .. } => format!("buff {}", card.get()),
+        _ => source.kind_name().to_owned(),
+    }
+}
+
+/// The full breakdown of a hit, one line per stage, modifier (with its source and text) and roll (the form of
+/// `damage-lab explain`).
 #[must_use]
-pub fn breakdown(names: &str, outcome: &HitOutcome, trace: &Recorded) -> String {
+pub fn breakdown(names: &str, outcome: &HitOutcome, trace: &Recorded, sources: &Sources<'_, '_>) -> String {
     let mut out = String::new();
     let _ = writeln!(out, "{names}: {} {}", outcome.landing.name(), outcome.damage);
     for event in &trace.events {
@@ -141,7 +262,7 @@ pub fn breakdown(names: &str, outcome: &HitOutcome, trace: &Recorded) -> String 
             }
             Event::Modifier(modifier) => {
                 let mark = modifier.status.map_or("-", effects::Verification::name);
-                let _ = writeln!(
+                let _ = write!(
                     out,
                     "  + {} {} {} via {} [{mark}]",
                     modifier.source.side.name(),
@@ -149,6 +270,10 @@ pub fn breakdown(names: &str, outcome: &HitOutcome, trace: &Recorded) -> String 
                     modifier.value,
                     modifier.via.name()
                 );
+                if let Some(resolved) = sources.resolve(modifier.source) {
+                    let _ = write!(out, " {}: {}", resolved.source, resolved.text);
+                }
+                out.push('\n');
             }
             Event::Roll(roll) => {
                 let _ = writeln!(

@@ -405,7 +405,7 @@ fn morale_states_drop_the_whole_side_term() {
         if numb {
             target.states = StateSet::default().with(StateFlag::MoraleNoEffect);
         }
-        miss_chance(&context(even.clone(), target, melee()))
+        miss_chance(&context(even, target, melee()))
     };
     assert!(against(true) < against(false), "{} < {}", against(true), against(false));
 }

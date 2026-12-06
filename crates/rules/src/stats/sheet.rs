@@ -3,6 +3,7 @@
 use content::{AttackKind, Element};
 use effects::{
     Activation, Bucket, Condition, Effect, EffectKind, Inert, Op, RawBCard, SpecialId, Stacking, StatId, StateFlag,
+    Verification,
 };
 use ids::{CardId, Class, EquipSlot, ItemInstanceId, ItemVnum, SkillVnum, TextKey};
 
@@ -284,6 +285,8 @@ pub struct Contribution {
     pub condition: Condition,
     /// Its text.
     pub text: TextRef,
+    /// Its decode row's verification, for an effect; `None` for our own numbers (a base value, an item's own number).
+    pub status: Option<Verification>,
 }
 
 /// A stat or bucket effect kept apart from the totals: conditional ([`StatSheet::conditional`]), or always on but
@@ -761,6 +764,7 @@ impl StatSheet {
             value,
             condition: Condition::None,
             text: TextRef::Ours,
+            status: None,
         });
         match target {
             Target::Stat(stat) => self.add_stat(stat, value),
@@ -808,6 +812,7 @@ impl StatSheet {
             value,
             condition: effect.condition,
             text,
+            status: Some(effect.status),
         });
         let entry = Entry {
             target,

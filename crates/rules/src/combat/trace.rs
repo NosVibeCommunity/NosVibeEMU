@@ -184,8 +184,8 @@ pub struct ModifierRecord {
     pub value: i32,
     /// How it entered.
     pub via: Via,
-    /// Its decode row's verification, when the stage knows the effect (conditional, apart, proc, skill); for an
-    /// always-on total the contribution's text names the row.
+    /// Its decode row's verification: the effect's, or for an always-on total the contribution's; `None` for our own
+    /// numbers (a base value, an item's own number).
     pub status: Option<Verification>,
 }
 

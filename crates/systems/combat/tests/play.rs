@@ -494,3 +494,21 @@ fn cannot_die_stops_the_damage_at_one_hp() {
         .map(|(_, m)| m.hp);
     assert_eq!(hp, Some(1));
 }
+
+/// `combat.explain` names each always-on modifier with its decode row's mark, its source and its client text, Step 0's
+/// too: the hero's courage (card 21, BCard 17.1: morale +5) at the hit roll.
+///
+/// Source: plan §8.2, D93 (every modifier with its source and client text).
+#[test]
+fn explain_names_each_modifier_with_its_source_and_text() {
+    let mut sim = game();
+    fighter(&mut sim);
+    command(&mut sim, "buff.apply", "card=21 player=Hero1");
+    let answer = command(&mut sim, "combat.explain", "attacker=Hero1 target=1 skill=200");
+    let expected = "{\"step\":\"hit\",\"side\":\"attacker\",\"layer\":0,\"index\":";
+    let at = answer.find(expected).unwrap_or_else(|| panic!("{answer}"));
+    let modifier = &answer[at..answer[at..].find('}').map_or(answer.len(), |end| at + end + 1)];
+    assert!(modifier.contains("\"target\":\"morale\",\"value\":5,\"via\":\"total\""), "{modifier}");
+    assert!(modifier.contains("\"verification\":\"verified"), "{modifier}");
+    assert!(modifier.contains("\"source\":\"buff 21\",\"text\":\"Morale is increased by 5.\""), "{modifier}");
+}

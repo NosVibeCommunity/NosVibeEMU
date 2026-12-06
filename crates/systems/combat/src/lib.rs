@@ -55,6 +55,8 @@ content::declare_reads!(
         Progression: ReadAtUse, // `[regeneration]`, `[revive]`
         WorldSettings: ReadAtUse, // the save points (`[[respawn]]`)
         MapGrid: ReadAtUse,  // the cells a revival lands on
+        Texts: ReadAtUse,    // a traced modifier's client text
+        Cards: ReadAtUse,    // a traced modifier's card name
     }
 );
 

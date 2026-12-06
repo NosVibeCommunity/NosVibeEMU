@@ -568,7 +568,11 @@ pub fn deliver(
         ctx.broadcast(Audience::Instance(instance), &su);
     }
     if let Some(log) = struck.trace {
-        trace::record(ctx, attacker, target, &outcome, &log);
+        let skill = match weapon {
+            Weapon::Skill(skill) => Some(skill),
+            Weapon::Basic => None,
+        };
+        trace::record(ctx, attacker, target, skill, &outcome, &log);
     }
     if taken.lost > 0 || taken.killed {
         hit::after_damage(ctx, target, Some(attacker), taken);

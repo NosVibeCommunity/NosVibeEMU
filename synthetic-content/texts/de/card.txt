@@ -8,3 +8,4 @@
 8	Betäubt
 9	Wut
 10	Letztes Gefecht
+11	Mut

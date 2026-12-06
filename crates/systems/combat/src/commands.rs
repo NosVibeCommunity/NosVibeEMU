@@ -368,6 +368,12 @@ fn explain(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandEr
         trace::name(ctx.world(), Entity::Player(attacker)),
         trace::name(ctx.world(), target)
     );
+    let sources = trace::Sources {
+        ctx,
+        attacker: Entity::Player(attacker),
+        target,
+        skill: Some(skill),
+    };
     let v = outcome.values;
     let mut out = String::from("{\"schema\":1,\"hit\":");
     quote(&mut out, &names);
@@ -427,6 +433,12 @@ fn explain(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandEr
                 quote(&mut modifiers, modifier.via.name());
                 modifiers.push_str(",\"verification\":");
                 quote(&mut modifiers, modifier.status.map_or("-", effects::Verification::name));
+                if let Some(resolved) = sources.resolve(modifier.source) {
+                    modifiers.push_str(",\"source\":");
+                    quote(&mut modifiers, &resolved.source);
+                    modifiers.push_str(",\"text\":");
+                    quote(&mut modifiers, &resolved.text);
+                }
                 modifiers.push('}');
             }
             Event::Roll(roll) => {

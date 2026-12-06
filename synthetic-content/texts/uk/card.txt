@@ -8,3 +8,4 @@
 8	Stunned
 9	Fury
 10	Last Stand
+11	Courage

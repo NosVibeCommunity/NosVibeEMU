@@ -300,7 +300,7 @@ fn trace_totals(
             target,
             value: contribution.value,
             via: Via::Total,
-            status: None,
+            status: contribution.status,
         });
     }
 }

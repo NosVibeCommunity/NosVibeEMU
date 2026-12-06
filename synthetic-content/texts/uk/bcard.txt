@@ -20,3 +20,5 @@
 20	The fairy's element falls by %s.
 21	Cannot die.
 22	Cannot die.
+23	Morale is increased by %s.
+24	Morale is decreased by %s.

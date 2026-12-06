@@ -90,3 +90,13 @@ level = 1
 group = 9
 duration = 50
 effects = [{ bcard = "39.1" }]
+
+# Council P5B: courage (morale +5, 5 s).
+
+[[card]]
+id = 21
+name = 11
+level = 1
+group = 21
+duration = 50
+effects = [{ bcard = "17.1", first = 5 }]
