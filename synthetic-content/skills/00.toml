@@ -1,4 +1,4 @@
-# Synthetic skills (`[[skill]]`): a player skill, its upgrade, and three tattoo skills.
+# Synthetic skills (`[[skill]]`): a player skill, its upgrade, three tattoo skills, and the combat test skills.
 
 [[skill]]
 id = 1
@@ -103,3 +103,32 @@ name = 1
 kind = "passive"
 class = 0
 effects = [{ bcard = "3.1", first = 7 }]
+
+# Council P5B (invented numbers): a skill of a special area (the target, then the enemies within 6 cells of it), and
+# a buff aimed at "self or target" (card 4 on whom it is cast).
+
+[[skill]]
+id = 205
+name = 1
+kind = "player"
+cast_id = 5
+class = 0
+hit = "special_area"
+range = 2
+area = 6
+cooldown = 10
+hit_animation = 14
+hit_effect = 4011
+
+[[skill]]
+id = 206
+name = 1
+kind = "player"
+cast_id = 6
+class = 0
+target = "self_or_target"
+range = 4
+cooldown = 30
+hit_animation = 15
+hit_effect = 4012
+effects = [{ bcard = "25.1", first = 100, second = 4, cast = 1 }]

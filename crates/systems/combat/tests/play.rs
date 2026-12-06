@@ -203,3 +203,63 @@ fn a_row_without_learned_skills_uses_its_base_skills() {
     assert!(with(&lines, "cancel ").is_empty(), "{lines:?}");
     assert_eq!(with(&lines, "su 1 1 3 1 200 ").len(), 1, "{lines:?}");
 }
+
+/// Skill 205 hits a special area: the monster aimed at first (not an area's hit modes), then the enemies within 6
+/// cells of it (monster 3 on (12, 3)) in an area's, unless the first hit missed.
+///
+/// Source: reference server, the hit processing of a special area (the main target set first, then the enemies
+/// around it within the skill's area; a miss on the main target stops the others) and the `su` hit modes (the first
+/// target's as a single hit's).
+#[test]
+fn a_special_area_hits_its_target_then_the_enemies_around() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    command(&mut sim, "skill.learn", "skill=205 player=Hero1");
+    sim.received(hero).unwrap();
+    sim.send(hero, &["u_s 5 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let hits = with(&lines, "su 1 1 3 ");
+    let mode = |line: &str| line.split(' ').nth(14).unwrap().parse::<i8>().unwrap();
+    assert!(hits.first().is_some_and(|line| line.starts_with("su 1 1 3 1 205 ")), "{lines:?}");
+    assert!([0, 1, 3].contains(&mode(&hits[0])), "{hits:?}");
+    if mode(&hits[0]) == 1 {
+        assert_eq!(hits.len(), 1, "a miss stops the others: {hits:?}");
+    } else {
+        assert_eq!(hits.len(), 2, "{hits:?}");
+        assert!(hits[1].starts_with("su 1 1 3 3 205 "), "{hits:?}");
+        assert!([4, 5, 6].contains(&mode(&hits[1])), "{hits:?}");
+    }
+}
+
+/// Skill 206 aims at "self or target"; cast on its caster it works as a skill aimed at its user: `su` on itself
+/// without damage (mode -1) and its effects aimed at the target on itself (card 4).
+///
+/// Source: reference server, a buff skill on its caster (`su` with the "no damage, success" mode, its effects run
+/// on the caster).
+#[test]
+fn a_self_or_target_skill_cast_on_its_caster_buffs_it() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    command(&mut sim, "skill.learn", "skill=206 player=Hero1");
+    sim.received(hero).unwrap();
+    sim.send(hero, &["u_s 6 1 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let hits = with(&lines, "su 1 1 1 1 206 ");
+    assert_eq!(hits.len(), 1, "{lines:?}");
+    assert_eq!(hits[0].split(' ').nth(14), Some("-1"), "{hits:?}");
+    assert_eq!(with(&lines, "bf 1 1 0.4."), ["bf 1 1 0.4.50 1"], "{lines:?}");
+}
+
+/// A skill aimed at its user that hits no one shows on its caster with the "no damage, success" mode (-1).
+///
+/// Source: reference server, `su` hit modes (a skill on its caster: -1).
+#[test]
+fn a_self_skill_that_hits_no_one_shows_without_damage() {
+    let mut sim = game();
+    let (hero, _) = enter(&mut sim, hero(1, 1, 100, TOWN, (12, 6)));
+    sim.send(hero, &["u_s 2 1 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let hits = with(&lines, "su 1 1 1 1 202 ");
+    assert_eq!(hits.len(), 1, "{lines:?}");
+    assert_eq!(hits[0].split(' ').nth(14), Some("-1"), "{hits:?}");
+}

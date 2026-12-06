@@ -67,9 +67,10 @@ plays a sound and writes "Not enough mana points!" for a refusal of MP: not sent
 | Rule | Source |
 |---|---|
 | A landing skill starts its cooldown: usable again `cooldown × 100` ms later, the cooldown changed by the sheet's `cooldown.pct`; `sr <cast id>` when it is over | reference server: the cooldown set when the skill lands, the skill reset packet |
-| Its targets by its hit kind: `target_only`, the monster aimed at, if it still lives on the instance; `enemies_in_area`, every living monster not of the fixed race within the skill's area (octile distance) around the target, the cell (`u_as`) or the caster (a skill aimed at itself), 50 at most, in the spatial index's order. The other hit kinds (allies, special areas) hit no one yet (buffs: task 5.7) | reference server: target list (at most 50) |
-| Each target takes one hit ([`hits.md`](hits.md)), `su` to the instance with the hit modes of an area (4, 5, 6) for `enemies_in_area` | reference server: hit processing |
-| A skill aimed at its caster that hit no one shows on the caster: `su` on itself, no damage, mode 0 | ours (open question 5): the client finishes the skill's animation |
+| Its targets by its hit kind: `target_only`, the monster aimed at, if it still lives on the instance; `enemies_in_area`, every living monster not of the fixed race within the skill's area (octile distance) around the target, the cell (`u_as`) or the caster (a skill aimed at itself), 50 at most, in the spatial index's order; `special_area`, the monster aimed at first, then (when the skill has an area) the enemies within its area around that monster, or around the cell (`u_as`), 50 at most; a miss on the first target stops the others. The other hit kinds (allies, zones) hit no one yet | reference server: target list (at most 50), the hit processing of a special area (the main target first, the enemies around it within the area, a miss on the main target cancelling the rest); open question 7 (the client's own list of extra targets) |
+| Each target takes one hit ([`hits.md`](hits.md)), `su` to the instance; with the hit modes of an area (4, 5, 6) for `enemies_in_area` and for a special area's targets after the first | reference server: hit processing, the `su` hit mode (the first target of an aimed skill as a single hit) |
+| A skill aimed at "self or target" cast on its caster works as one aimed at its user (`self`): it hits no one, shows on its caster, and its effects aimed at the target run on the caster | reference server: the buff path of a skill on its caster |
+| A skill aimed at its caster that hit no one shows on the caster: `su` on itself, no damage, mode -1 (success without damage) | reference server: the buff path's `su` on the caster (mode `-1`) |
 | **No timers.** A cast landing, a cooldown's `sr`, a regeneration and a dead player's revival are deadlines on the player's row (`Fight`) that the combat system's map tick runs (every 100 ms): the state is plain data, which a recording writes down ([`../toolkit/recorder.md`](../toolkit/recorder.md), format 9); nothing is left to cancel when a player dies or leaves. A deadline lands on the first tick at or after it | ours: a recording refuses system timers; times are in tenths of a second anyway |
 
 ## 6. Cost
@@ -90,7 +91,11 @@ effects), an area's targets into another (50), the packets through the engine's 
    real client.
 4. **The refusal's message.** Not enough MP: the reference server sends a sound and a yellow chat line besides
    `cancel`. Not sent.
-5. **A self skill that hits no one.** The `su` on the caster is ours; to check in the client that it draws the
-   skill as the reference server's buff path would. Its per-cast effects on the caster (its self buffs) run once per
-   use (task 5.7, [`buffs.md`](buffs.md) §6).
+5. **A self skill that hits no one.** Settled (council P5B): `su` on the caster with mode -1, as the reference
+   server's buff path sends it. Its per-cast effects on the caster (its self buffs) run once per use (task 5.7,
+   [`buffs.md`](buffs.md) §6).
 6. **Specialist skills** and their bars (morph-dependent quick bars) are Phase 7.
+7. **A special area's extra targets.** The client may send `mtlist <count> <type> <id> …` before a special area's
+   `u_s`: the reference server adds those targets (enemies within the skill's cell width and height of the caster,
+   or of the target for a "cell reverse" skill) to the ones above. `mtlist` is not handled: a special area hits its
+   target and the enemies within its area. To settle with a martial artist in the real client.
