@@ -34,9 +34,9 @@ impl WornLines for DirectLines<'_> {
         self.0.is_some()
     }
 
-    fn shell_line(&self, index: usize) -> Option<(ShellOptionId, i32)> {
+    fn shell_line(&self, index: usize) -> Option<(ShellOptionId, i32, u8)> {
         let line = self.0?.shell.as_ref()?.lines.get(index)?;
-        Some((line.option, line.value))
+        Some((line.option, line.value, line.weight))
     }
 
     fn rune_line(&self, index: usize) -> Option<(RuneId, u8)> {
@@ -68,9 +68,9 @@ impl Gear for Inventory {
         }
     }
 
-    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32)> {
+    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32, u8)> {
         let line = self.lines_of(slot)?.shell.as_ref()?.lines.get(index)?;
-        Some((line.option, line.value))
+        Some((line.option, line.value, line.weight))
     }
 
     fn rune_line(&self, slot: EquipSlot, index: usize) -> Option<(RuneId, u8)> {
@@ -125,9 +125,9 @@ impl Gear for MateGear<'_> {
         }
     }
 
-    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32)> {
+    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32, u8)> {
         let line = self.lines(slot)?.shell.as_ref()?.lines.get(index)?;
-        Some((line.option, line.value))
+        Some((line.option, line.value, line.weight))
     }
 
     fn rune_line(&self, slot: EquipSlot, index: usize) -> Option<(RuneId, u8)> {

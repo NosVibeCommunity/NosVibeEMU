@@ -211,6 +211,18 @@ fn shell_lines_add_by_their_option() {
     );
 }
 
+/// D148: a line the shell upgrade raised counts `value + weight × the option's upgrade bonus` (second reference server,
+/// the shell upgrade bonus provider): the synthetic armour option 51 adds 2 a weight.
+#[test]
+fn a_weighted_shell_line_adds_its_upgrade_bonus() {
+    let gear = TestGear::wearing([
+        main_weapon(),
+        Worn::new(EquipSlot::Armor, TUNIC).weighted_shell(51, 60, 2),
+    ]);
+    let sheet = sheet(Class::Swordsman, 1, &gear);
+    assert_eq!(window(&sheet).melee_defence, 5 + 12 + 60 + 2 * 2);
+}
+
 /// Shell critical chance on one weapon counts for that weapon; critical chance from a BCard counts for both (reference
 /// server: shell values per weapon, 5.1 on both).
 #[test]

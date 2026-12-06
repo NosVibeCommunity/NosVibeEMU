@@ -275,7 +275,7 @@ fn contribution_id(contribution: &Contribution, items: &dyn Gear, view: View<'_,
             };
             match part {
                 ItemPart::Shell { line } => {
-                    let (option, _) = Gear::shell_line(items, slot, usize::from(line))?;
+                    let (option, _, _) = Gear::shell_line(items, slot, usize::from(line))?;
                     Some(format!("shell.{}", view.shell_option(option)?.option.name()))
                 }
                 ItemPart::Cellon { line } => {
