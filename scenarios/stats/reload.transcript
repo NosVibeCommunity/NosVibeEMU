@@ -26,6 +26,7 @@
 [    0.000] #1 < gp 22 6 2 -1 1 0
 [    0.000] #1 < gp 1 6 3 -1 2 0
 [    0.000] #1 < in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #1 < shop 2 1 1 0 1 Synthetic Goods
 [    0.000] #2 < ski 0 200 201
 [    0.000] #2 < exts 0 48 48 48 0
 [    0.000] #2 < sc_p_stc 0 0
@@ -54,6 +55,7 @@
 [    0.000] #2 < gp 1 6 3 -1 2 0
 [    0.000] #2 < in 1 Geared - 1 12 6 2 0 0 0 0 0 -1.12.1.8.-1.-1.-1.-1.-1.-1.-1 35 100 0 -1 0 0 0 0 0 0 137 50 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
 [    0.000] #2 < in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #2 < shop 2 1 1 0 1 Synthetic Goods
 [    0.000] #1 < in 1 Ada - 2 12 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
 [    0.000] content.overlay {"overlay":[{"bytes":140,"path":"items/02.toml"}]}
 [    0.000] content.apply {"caller":"operator","diff":{"parts":{"item_stats":{"added":[2002],"changed":[],"maps":"all","removed":[]}},"text":"item stats: added 2002; removed none; changed none"},"digest":"0ff94d3197039739","files":[{"bytes":140,"path":"items/02.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["item_stats"],"players":2}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"item_stats","readers":[{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"inventory"},{"policy":"reconcile","system":"companions"},{"policy":"reconcile","system":"stats"},{"policy":"read_at_use","system":"rewards"},{"policy":"reconcile","system":"specialists"}],"reconcilers":["companions","stats","specialists"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"item_stats","queued":1,"ran":1,"system":"companions"},{"part":"item_stats","queued":1,"ran":1,"system":"stats"},{"part":"item_stats","queued":1,"ran":1,"system":"specialists"}],"runs":[{"channel":1,"map":1,"part":"item_stats","system":"companions"},{"channel":1,"map":1,"part":"item_stats","system":"stats"},{"channel":1,"map":1,"part":"item_stats","system":"specialists"}],"shard":0,"stale":0,"state":"settled"}],"version":2,"warnings":[]}

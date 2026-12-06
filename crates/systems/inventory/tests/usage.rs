@@ -1,0 +1,82 @@
+//! `u_i` (D134, `docs/spec/items/use.md`): wearing a card or a costume from its pocket, a recovery potion, an item
+//! without a use.
+
+use crate::support::{content, entered, exchange, hero, item, items_of, vnum};
+use game_api::items::ItemPlace;
+use ids::{Class, EquipSlot, Pocket};
+use testkit::sim::{SimConfig, Simulator};
+
+fn main(slot: u8) -> ItemPlace {
+    ItemPlace::Pocket(Pocket::Main, slot)
+}
+
+#[test]
+fn a_potion_heals_spends_one_and_waits_before_the_next() {
+    let mut record = hero(1, vec![(main(0), item(1, vnum::POTION, 3))]);
+    record.hp = 100;
+    let (mut sim, session) = entered(record);
+    let lines = exchange(&mut sim, session, "u_i 1 1 1 0");
+    assert!(lines.contains(&"ivn 1 0.1001.2.0".to_owned()), "{lines:#?}");
+    assert!(lines.iter().any(|l| l.starts_with("stat 150 ")), "{lines:#?}");
+    // Within 500 ms: nothing.
+    assert!(exchange(&mut sim, session, "u_i 1 1 1 0").is_empty());
+    sim.advance(500).unwrap();
+    sim.received(session).unwrap();
+    let lines = exchange(&mut sim, session, "u_i 1 1 1 0");
+    assert!(lines.contains(&"ivn 1 0.1001.1.0".to_owned()), "{lines:#?}");
+}
+
+#[test]
+fn a_potion_at_full_hp_and_mp_is_kept() {
+    let (mut sim, session) = entered(hero(1, vec![(main(0), item(1, vnum::POTION, 1))]));
+    assert!(exchange(&mut sim, session, "u_i 1 1 1 0").is_empty());
+    assert_eq!(items_of(&sim, 1), [(main(0), vnum::POTION, 1)]);
+}
+
+#[test]
+fn the_last_potion_leaves_the_slot_with_a_destroyed_event() {
+    let mut record = hero(1, vec![(main(3), item(1, vnum::POTION, 1))]);
+    record.hp = 10;
+    let (mut sim, session) = entered(record);
+    let lines = exchange(&mut sim, session, "u_i 1 1 1 3");
+    assert!(lines.contains(&"ivn 1 3.0.0.0.0".to_owned()), "{lines:#?}");
+    assert!(items_of(&sim, 1).is_empty());
+}
+
+#[test]
+fn an_item_without_a_use_does_nothing() {
+    let items = vec![(ItemPlace::Pocket(Pocket::Etc, 0), item(1, vnum::PEBBLE, 5))];
+    let (mut sim, session) = entered(hero(1, items));
+    assert!(exchange(&mut sim, session, "u_i 1 1 2 0").is_empty());
+    assert!(exchange(&mut sim, session, "u_i 1 1 9 0").is_empty());
+    assert!(exchange(&mut sim, session, "u_i 1 1 1 5").is_empty());
+}
+
+#[test]
+fn a_card_is_worn_from_the_specialist_pocket() {
+    let mut record = hero(1, vec![(ItemPlace::Pocket(Pocket::Specialist, 2), item(1, vnum::CARD, 1))]);
+    record.class = Class::Swordsman;
+    record.level = 30;
+    record.job_level = 20;
+    let mut sim = Simulator::with_game(content(), SimConfig::default()).unwrap();
+    sim.store_mut().insert(record);
+    let session = sim.enter(crate::support::login(1)).unwrap();
+    sim.received(session).unwrap();
+    let lines = exchange(&mut sim, session, "u_i 1 1 6 2");
+    assert!(lines.iter().any(|l| l.starts_with("equip ")), "{lines:#?}");
+    assert_eq!(items_of(&sim, 1), [(ItemPlace::Worn(EquipSlot::Specialist), vnum::CARD, 1)]);
+}
+
+#[test]
+fn a_timed_costume_asks_to_bind_with_a_u_i_answer_then_is_worn_from_the_costume_pocket() {
+    let place = ItemPlace::Pocket(Pocket::Costume, 1);
+    let (mut sim, session) = entered(hero(1, vec![(place, item(1, vnum::SUIT, 1))]));
+    let lines = exchange(&mut sim, session, "u_i 1 1 7 1");
+    assert!(
+        lines.iter().any(|l| l.starts_with("qna #u_i^1^1^7^1^1 ")),
+        "{lines:#?}"
+    );
+    let lines = exchange(&mut sim, session, "u_i 1 1 7 1 1");
+    assert!(lines.iter().any(|l| l.starts_with("equip ")), "{lines:#?}");
+    assert_eq!(items_of(&sim, 1), [(ItemPlace::Worn(EquipSlot::CostumeSuit), vnum::SUIT, 1)]);
+}

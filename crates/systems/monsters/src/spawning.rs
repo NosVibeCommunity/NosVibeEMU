@@ -163,6 +163,9 @@ fn show_entity(ctx: &mut Ctx<'_>, entity: Entity, show: Show, fixed: bool) {
             };
             let packet = npc_in(ctx, &npc, no_effect);
             ctx.broadcast(Audience::Instance(key.instance()), &packet);
+            if let Some(sign) = crate::listing::shop_sign(ctx.view::<Reads>(), &npc) {
+                ctx.broadcast(Audience::Instance(key.instance()), &sign);
+            }
         }
         Entity::Player(_) | Entity::Ground(_) | Entity::Mate(_) => {}
     }

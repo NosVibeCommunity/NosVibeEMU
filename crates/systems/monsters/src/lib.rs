@@ -44,6 +44,7 @@ content::declare_reads!(
         MapGrid: Reconcile,     // the cells they stand on
         Progression: ReadAtUse, // the AI's timings and distances (`[ai]`)
         Skills: ReadAtUse,      // a monster skill's range
+        Shops: Reconcile,       // an NPC's shop sign, sent with its `in` (D135): a changed shop is drawn again
     }
 );
 
@@ -66,6 +67,8 @@ pub fn register(r: &mut Registrar<'_>) {
         reconcile::reconcile_grid,
         Some(reconcile::check_grid),
     );
+
+    r.reconcile(ContentPart::Shops, reconcile::reconcile_shops, None);
 
     r.on(EventKind::InstanceOpened, spawning::populate);
     r.on(EventKind::DespawnMonster, spawning::despawn);

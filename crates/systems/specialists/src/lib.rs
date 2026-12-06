@@ -51,6 +51,9 @@ pub fn register(r: &mut Registrar<'_>) {
     r.world_entry(WorldEntrySlot::SpecialistPoints, points::send_on_entry);
 
     r.packet("sl", transform::request);
+    for effect in points::ITEM_EFFECTS {
+        r.item_use(ids::ItemKind::Special, effect, points::use_item);
+    }
 
     r.on(EventKind::Transformed, transform::on_transformed);
     r.on(EventKind::TurnedBack, transform::on_turned_back);

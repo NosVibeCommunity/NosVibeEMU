@@ -30,6 +30,7 @@ pub mod moves;
 pub mod partner;
 pub mod pickup;
 pub mod rarity;
+pub mod usage;
 
 use game_api::{MapJoinSlot, Registrar, WorldEntrySlot};
 
@@ -72,6 +73,8 @@ pub fn register(r: &mut Registrar<'_>) {
     r.packet("b_i", destroy::destroy);
     r.packet("eqinfo", info::item_info);
     r.packet("get", pickup::pick_up);
+    r.packet("u_i", usage::use_item);
+    r.item_use(ids::ItemKind::Potion, 0, usage::potion);
 
     r.on(game_api::EventKind::ItemChanged, info::on_card_changed);
 

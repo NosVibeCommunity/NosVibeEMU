@@ -1,8 +1,10 @@
 //! The map join slots of monsters and NPCs, and their `in` packets (`docs/spec/monsters/entities.md` §6).
 
 use crate::Reads;
+use content::View;
 use game_api::{Ctx, Monster, Npc, Player, PlayerKey};
-use packets::monsters::{MonsterIn, NpcIn};
+use packets::monsters::{MonsterIn, NpcIn, NpcTag};
+use packets::npcs::{Rest, ShopSign};
 use rules::stats::MonsterSheet;
 
 /// A monster's `in 3`: its kind, client ID, cell, direction and its HP and MP in percent of its kind's maxima.
@@ -48,6 +50,23 @@ pub fn npc_in(ctx: &mut Ctx<'_>, npc: &Npc, no_effect: bool) -> NpcIn<'static> {
     )
 }
 
+/// The sign over an NPC whose placement has a shop (D135): `shop 2 <id> 1 <menu> <sign> <name>`, sent after its
+/// `in`; `None` for an NPC without one.
+///
+/// Source: reference server, the map's entity listing (an NPC's `in`, then its shop packet when it has a shop).
+#[must_use]
+pub fn shop_sign<'c>(view: View<'c, Reads>, npc: &Npc) -> Option<ShopSign<'c>> {
+    let (_, shop) = view.shops().get(npc.spawn()?)?;
+    Some(ShopSign {
+        kind: NpcTag,
+        id: npc.client_id().get(),
+        open: 1,
+        menu: shop.menu,
+        sign: shop.sign,
+        name: Rest(&shop.name),
+    })
+}
+
 /// HP and MP in percent of the kind's maxima (100 when the version no longer has the kind).
 fn percents(ctx: &mut Ctx<'_>, vnum: ids::MonsterVnum, hp: u32, mp: u32) -> (u8, u8) {
     ctx.monster_sheet::<Reads>(vnum).map_or((100, 100), |sheet| {
@@ -76,9 +95,10 @@ pub fn send_monsters(ctx: &mut Ctx<'_>, joiner: PlayerKey) {
 }
 
 /// The map join slot of NPCs: the joiner gets `in 2` of every NPC of its instance, in table order, without the
-/// appearing effect; in a redraw, the whole instance gets them once (as monsters).
+/// appearing effect, each followed by its shop's sign ([`shop_sign`]); in a redraw, the whole instance gets them once
+/// (as monsters).
 ///
-/// Source: reference server, map join (as monsters).
+/// Source: reference server, map join (as monsters; an NPC's shop packet after its `in`).
 pub fn send_npcs(ctx: &mut Ctx<'_>, joiner: PlayerKey) {
     let Some(instance) = ctx.player(joiner).and_then(Player::instance) else {
         return;
@@ -88,5 +108,8 @@ pub fn send_npcs(ctx: &mut Ctx<'_>, joiner: PlayerKey) {
         after = Some(key);
         let packet = npc_in(ctx, &npc, true);
         ctx.send_listing(joiner, &packet);
+        if let Some(sign) = shop_sign(ctx.view::<Reads>(), &npc) {
+            ctx.send_listing(joiner, &sign);
+        }
     }
 }
