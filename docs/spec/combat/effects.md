@@ -245,8 +245,8 @@ Each is decoded as written in its row (`assumed` unless stated) until a source s
 
 | Coverage class | Rows |
 |---|---:|
-| decoded | 1242 |
-| dormant | 43 |
+| decoded | 1253 |
+| dormant | 32 |
 | inert | 23 |
 | unknown | 6 |
 
@@ -393,11 +393,11 @@ Each is decoded as written in its row (`assumed` unless stated) until a source s
 | `gain.pet_training_xp` | gains | yes |
 | `pet.extra_essence_chance` | gains | yes |
 | `gain.pet_trainer_sp_xp` | gains | yes |
-| `sp_points.all` | specialist | yes |
-| `sp_points.attack` | specialist | yes |
-| `sp_points.defence` | specialist | yes |
-| `sp_points.element` | specialist | yes |
-| `sp_points.hpmp` | specialist | yes |
+| `sp_points.all` | specialist |  |
+| `sp_points.attack` | specialist |  |
+| `sp_points.defence` | specialist |  |
+| `sp_points.element` | specialist |  |
+| `sp_points.hpmp` | specialist |  |
 | `squad.attack` | companions |  |
 | `squad.defence` | companions |  |
 | `hero_summon.chance` | companions |  |

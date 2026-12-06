@@ -273,11 +273,11 @@ Schema version 1.
 | `gain.pet_training_xp` | gains | points | yes | Pet training experience in percent. |
 | `pet.extra_essence_chance` | gains | percent | yes | Chance of an extra essence from a pet. |
 | `gain.pet_trainer_sp_xp` | gains | points | yes | Pet trainer specialist experience in percent. |
-| `sp_points.all` | specialist | points | yes | Every specialist skill point kind. |
-| `sp_points.attack` | specialist | points | yes | Specialist attack points. |
-| `sp_points.defence` | specialist | points | yes | Specialist defence points. |
-| `sp_points.element` | specialist | points | yes | Specialist element points. |
-| `sp_points.hpmp` | specialist | points | yes | Specialist HP and MP points. |
+| `sp_points.all` | specialist | points |  | Every specialist skill point kind. |
+| `sp_points.attack` | specialist | points |  | Specialist attack points. |
+| `sp_points.defence` | specialist | points |  | Specialist defence points. |
+| `sp_points.element` | specialist | points |  | Specialist element points. |
+| `sp_points.hpmp` | specialist | points |  | Specialist HP and MP points. |
 | `squad.attack` | companions | points |  | Summoned squads' attack (value + level × second value). |
 | `squad.defence` | companions | points |  | Summoned squads' defence. |
 | `hero_summon.chance` | companions | percent |  | Chance that a hero is summoned. |

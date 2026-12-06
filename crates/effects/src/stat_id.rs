@@ -409,17 +409,17 @@ stats! {
     /// Pet trainer specialist experience in percent.
     GainPetTrainerSpXp = "gain.pet_trainer_sp_xp", Gains, true;
 
-    // Specialist points (catalogue §2.6; Phase 7 reads them).
+    // Specialist points (catalogue §2.6): a transformed player's card reads them (task 6.3, D110).
     /// Every specialist skill point kind.
-    SpPointsAll = "sp_points.all", Specialist, true;
+    SpPointsAll = "sp_points.all", Specialist, false;
     /// Specialist attack points.
-    SpPointsAttack = "sp_points.attack", Specialist, true;
+    SpPointsAttack = "sp_points.attack", Specialist, false;
     /// Specialist defence points.
-    SpPointsDefence = "sp_points.defence", Specialist, true;
+    SpPointsDefence = "sp_points.defence", Specialist, false;
     /// Specialist element points.
-    SpPointsElement = "sp_points.element", Specialist, true;
+    SpPointsElement = "sp_points.element", Specialist, false;
     /// Specialist HP and MP points.
-    SpPointsHpMp = "sp_points.hpmp", Specialist, true;
+    SpPointsHpMp = "sp_points.hpmp", Specialist, false;
 
     // Companions.
     /// Summoned squads' attack (value + level × second value).
