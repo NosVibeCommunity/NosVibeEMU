@@ -7,6 +7,8 @@
 //!   ([`attempt::Answer`]); refusals at once ([`attempt::refuse`]).
 //! - [`equipment`]: the upgrade +1 to +10 (`up_gr 1`, `20`, `43`), normal and heroic tables, the fixed mark and the
 //!   reinforcement amulet ([`amulet`]).
+//! - [`rarity`]: rarity gambling (`up_gr 7`, `21`) with its question, amulets and scroll; the bonus rolled again by
+//!   `rules::items::rarity`.
 //! - [`sum`]: the glove and boot sum (`up_gr 8`). [`conversion`]: partner conversion (`up_gr 0`). [`perfume`]: the
 //!   perfume's `u_i` and `guri 205`. [`cellons`]: `up_gr 3` and the cellon eraser.
 //! - [`items`]: the upgrade items' `u_i`, by item number.
@@ -22,6 +24,7 @@ pub mod equipment;
 pub mod items;
 pub mod messages;
 pub mod perfume;
+pub mod rarity;
 pub mod route;
 pub mod sum;
 

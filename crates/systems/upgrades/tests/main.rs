@@ -414,3 +414,112 @@ fn perfume_binds_an_item_of_another_to_the_user() {
     );
     audit_clean(&sim);
 }
+
+fn rarity_of(sim: &Simulator, place: ItemPlace) -> Option<i8> {
+    at(sim, place).map(|item| item.rarity.get())
+}
+
+#[test]
+fn an_unprotected_gamble_asks_first_then_draws_the_new_rarity_and_rolls_its_bonus() {
+    let (mut sim, session) = entered(10_000, vec![(WEAPON, item(1, 1, 1))]);
+    open(&mut sim, session, "n_run 12 7 2 1");
+    let lines = exchange(&mut sim, session, "up_gr 7 0 0");
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert!(
+        lines[0].starts_with("qna #up_gr^7^0^0^1 You have no protection amulet."),
+        "{lines:?}"
+    );
+    assert_eq!(me(&sim).progress().gold(), 10_000, "nothing spent before the answer");
+
+    // Success, then the draw's last number: a normal item never draws 8 (D146), its highest is 7.
+    force(&mut sim, &["success", "999999"]);
+    let lines = exchange(&mut sim, session, "up_gr 7 0 0 1");
+    assert!(
+        has(&lines, "msg 0 Gambling succeeded! New rarity level: 7"),
+        "{lines:?}"
+    );
+    assert!(has(&lines, "gold 9500 0"), "{lines:?}");
+    assert_eq!(rarity_of(&sim, WEAPON), Some(7));
+    assert!(
+        !at(&sim, WEAPON).expect("kept").bonus.is_none(),
+        "the bonus rolled for rarity 7"
+    );
+
+    // A failure without protection destroys it.
+    force(&mut sim, &["fail"]);
+    let lines = exchange(&mut sim, session, "up_gr 7 0 0 1");
+    assert!(
+        has(&lines, "msg 0 Gambling failed! The item was destroyed."),
+        "{lines:?}"
+    );
+    assert!(at(&sim, WEAPON).is_none());
+    audit_clean(&sim);
+}
+
+#[test]
+fn the_scroll_keeps_the_item_and_a_lower_rarity_does_not_apply() {
+    let mut sword = item(1, 1, 1);
+    sword.rarity = Rarity::new(5).unwrap();
+    let (mut sim, session) = entered(10_000, vec![(WEAPON, sword)]);
+    open(&mut sim, session, "n_run 12 7 2 1");
+    // Success, but the draw's first number is rarity 1: lower, so the item keeps 5.
+    force(&mut sim, &["success", "0"]);
+    let lines = exchange(&mut sim, session, "up_gr 21 0 0");
+    assert!(
+        has(
+            &lines,
+            "msg 0 Gambling failed, but the item was saved from destruction."
+        ),
+        "{lines:?}"
+    );
+    assert_eq!(rarity_of(&sim, WEAPON), Some(5));
+    force(&mut sim, &["fail"]);
+    exchange(&mut sim, session, "up_gr 21 0 0");
+    assert_eq!(rarity_of(&sim, WEAPON), Some(5), "kept on a failure");
+    assert!(
+        at(&sim, ItemPlace::Pocket(Pocket::Main, 0)).is_none(),
+        "both scrolls spent"
+    );
+    audit_clean(&sim);
+}
+
+#[test]
+fn amulets_protect_raise_and_refuse_the_other_kind() {
+    let protection = (ItemPlace::Worn(EquipSlot::Amulet), item(50, 1206, 1));
+    let (mut sim, session) = entered(10_000, vec![(WEAPON, item(1, 1, 1)), protection]);
+    open(&mut sim, session, "n_run 12 7 2 1");
+    force(&mut sim, &["fail"]);
+    let lines = exchange(&mut sim, session, "up_gr 7 0 0");
+    assert!(
+        has(&lines, "msg 0 The item was not destroyed, thanks to the amulet!"),
+        "{lines:?}"
+    );
+    let charges = at(&sim, ItemPlace::Worn(EquipSlot::Amulet))
+        .and_then(|item| item.lines.as_deref())
+        .and_then(|lines| lines.charges);
+    assert_eq!(charges, Some(2), "one of three spent");
+
+    // The increase amulet: +1 without a cost or a roll, then it is gone.
+    let increase = (ItemPlace::Worn(EquipSlot::Amulet), item(50, 1207, 1));
+    let (mut sim, session) = entered(10_000, vec![(WEAPON, item(1, 1, 1)), increase]);
+    open(&mut sim, session, "n_run 12 7 2 1");
+    let lines = exchange(&mut sim, session, "up_gr 7 0 0");
+    assert!(
+        has(&lines, "msg 0 Gambling succeeded! New rarity level: 1"),
+        "{lines:?}"
+    );
+    assert_eq!(me(&sim).progress().gold(), 10_000);
+    assert!(at(&sim, ItemPlace::Worn(EquipSlot::Amulet)).is_none(), "spent");
+    audit_clean(&sim);
+
+    // A heroic amulet on a normal item: refused, nothing spent.
+    let heroic = (ItemPlace::Worn(EquipSlot::Amulet), item(50, 1208, 1));
+    let (mut sim, session) = entered(10_000, vec![(WEAPON, item(1, 1, 1)), heroic]);
+    open(&mut sim, session, "n_run 12 7 2 1");
+    let lines = exchange(&mut sim, session, "up_gr 7 0 0");
+    assert!(
+        has(&lines, "msg 0 You can't gamble non-heroic items with that."),
+        "{lines:?}"
+    );
+    assert_eq!(me(&sim).progress().gold(), 10_000);
+}

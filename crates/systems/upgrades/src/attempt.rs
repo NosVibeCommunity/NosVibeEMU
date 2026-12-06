@@ -372,15 +372,20 @@ impl<'c, 's> Answer<'c, 's> {
         self.ctx.broadcast(Audience::MapExcept(instance, self.player), &packet);
     }
 
-    /// The end of the player's working animation (`guri 6 1 <id> 0`), held for it, at once for the rest of its map;
-    /// then `shop_end`.
+    /// The end of the player's working animation (`guri 6 1 <id> 0`), held for it, at once for the rest of its map
+    /// ([`Answer::stop`]); then `shop_end`.
     pub fn end(&mut self, window: ShopEnd) {
+        self.stop();
+        self.ctx.hold(self.player).send(&window);
+    }
+
+    /// The end of the player's working animation alone (the window stays open: rarity gambling).
+    pub fn stop(&mut self) {
         if let Some((character, instance)) = self.whom() {
             let packet = EntityAnimation::end_dancing(character);
             self.ctx.hold(self.player).send(&packet);
             self.ctx.broadcast(Audience::MapExcept(instance, self.player), &packet);
         }
-        self.ctx.hold(self.player).send(&window);
     }
 
     /// A chat line of the player itself in `color`, held.
