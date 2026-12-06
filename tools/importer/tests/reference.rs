@@ -30,7 +30,7 @@ fn reference(scratch: &Scratch) {
     );
     scratch.write(
         "ref/systems/map_monster_placement/map_9_monsters.yaml",
-        "monsters:\n- map_monster_id: 20\n  vnum: 1\n  map_x: 1\n  map_y: 1\n",
+        "map_id: 9\nmonsters:\n- map_monster_id: 20\n  vnum: 1\n  map_x: 1\n  map_y: 1\n",
     );
     scratch.write(
         "ref/systems/map_npc_placement/map_1_npc.yaml",
@@ -205,6 +205,91 @@ fn a_missing_or_incomplete_source_replaces_nothing() {
     let errors = reference::convert(&Folder(&scratch), &content).unwrap_err();
     assert_eq!(
         errors,
-        ["systems/global_drops: missing or without a .yaml file (is the folder the reference content's root?)"]
+        ["systems/global_drops: missing or without a .yaml or .yml file (is the folder the reference content's root?)"]
+    );
+}
+
+/// A source file with a misspelled or missing key, or a list of the wrong shape, is refused with its path and the key:
+/// read as empty, it would replace the placements or the map drops with less (PR #13, B1). The command fails and the
+/// content is left as it was.
+#[test]
+fn a_misspelled_key_or_a_wrong_shape_replaces_nothing() {
+    const DROPS: &str = "systems/global_drops/global_drops.yaml";
+    const FIELD: &str = "systems/map_monster_placement/map_2_monsters.yaml";
+    const MONSTER: &str = "definitions/monsters/2.yaml";
+    let cases: [(&str, &str, &str); 11] = [
+        (DROPS, "drop:\n- chance: 1\n", "unknown key `drop` (expected drops)"),
+        (DROPS, "# nothing\n", "no `drops` list"),
+        (DROPS, "drops: {}\n", "`drops` is not a list"),
+        (DROPS, "drops: []\n", "`drops` is an empty list"),
+        (DROPS, "drops:\n- 30\n", "`drops` item 1 is not a mapping"),
+        (
+            DROPS,
+            "drops:\n- chance: 1\n  item_vnum: 30\n  map_id: [2]\n  quantity: 1\n",
+            "drop 1 has no `map_ids`",
+        ),
+        (
+            FIELD,
+            "map_id: 2\nmonster:\n- map_monster_id: 10\n",
+            "unknown key `monster` (expected map_id, monsters)",
+        ),
+        (FIELD, "map_id: 2\nmonsters: 3\n", "`monsters` is not a list"),
+        (FIELD, "map_id: 2\nmonsters:\n", "`monsters` is an empty list"),
+        (FIELD, "monsters:\n- map_monster_id: 10\n", "no `map_id`"),
+        (MONSTER, "id: 2\ndrops: {}\n", "`drops` is not a list"),
+    ];
+    let content = content::load(synthetic()).unwrap();
+    for (file, text, error) in cases {
+        let scratch = Scratch::new("reference-shape");
+        reference(&scratch);
+        scratch.write(&format!("ref/{file}"), text);
+        let errors = reference::convert(&Folder(&scratch), &content).unwrap_err();
+        assert_eq!(errors, [format!("{file}: {error}")], "{text:?}");
+    }
+
+    let scratch = Scratch::new("reference-shape-cli");
+    reference(&scratch);
+    scratch.copy(synthetic(), "content");
+    let before = snapshot(&scratch.path("content"));
+    scratch.write(&format!("ref/{DROPS}"), "drops: {}\n");
+    let args: Vec<OsString> = vec![
+        "reference-data".into(),
+        scratch.path("ref").into(),
+        scratch.path("content").into(),
+    ];
+    assert_eq!(run(&args), ExitCode::FAILURE);
+    assert!(changed(&before, &snapshot(&scratch.path("content"))).is_empty());
+}
+
+/// Every reader takes the extensions the preflight takes, `.yaml` and `.yml` (PR #13, B2): map drops in a `.yml` file
+/// are converted, not dropped after the preflight let them through. A folder with no YAML file is refused.
+#[test]
+fn yml_files_are_read_as_yaml_files_are() {
+    let scratch = Scratch::new("reference-yml");
+    reference(&scratch);
+    for (from, to) in [
+        (
+            "systems/global_drops/global_drops.yaml",
+            "systems/global_drops/global_drops.yml",
+        ),
+        ("definitions/monsters/2.yaml", "definitions/monsters/2.yml"),
+    ] {
+        std::fs::rename(scratch.path(&format!("ref/{from}")), scratch.path(&format!("ref/{to}"))).unwrap();
+    }
+    let content = content::load(synthetic()).unwrap();
+    let converted = reference::convert(&Folder(&scratch), &content).unwrap();
+    let lines: Vec<&str> = converted.report.lines().collect();
+    assert_eq!(lines[1], "map drops: 1 (chance in 10000)");
+    assert!(lines[2].contains("only the reference 1"), "{}", lines[2]);
+
+    std::fs::rename(
+        scratch.path("ref/systems/global_drops/global_drops.yml"),
+        scratch.path("ref/systems/global_drops/global_drops.txt"),
+    )
+    .unwrap();
+    let errors = reference::convert(&Folder(&scratch), &content).unwrap_err();
+    assert_eq!(
+        errors,
+        ["systems/global_drops: missing or without a .yaml or .yml file (is the folder the reference content's root?)"]
     );
 }

@@ -354,12 +354,21 @@ drop lists (`drops/monsters/`) are the client's (§7) and not touched.
 |---|---|
 | `systems/map_monster_placement/map_<n>_monsters.yaml` | `spawns/<n>.toml` `[[monster]]`: `map_monster_id` → `id`, `vnum`, `map_x`/`map_y` → `x`/`y`, `position` → `dir` (default 2), `can_move` → `moves` (default true); no respawn of its own |
 | `systems/map_npc_placement/map_<n>_npc.yaml` | `[[npc]]`: `map_npc_id` → `id`, `vnum`, `pos_x`/`pos_y`, `direction_facing` → `dir` (default 0), `can_move` → `moves` (default false), `dialog_id`, `effect_vnum`, `effect_delay` (0 is none) |
-| `systems/global_drops/*.yaml` | `drops/maps.toml` `[[drop]]`, numbered from 1 in file order: `item_vnum` → `item`, `chance`, `quantity` → `amount`, `map_ids` → `maps`; `chance_in = 10000` (its kill handler rolls a map drop out of 10,000) |
+| `systems/global_drops/*.yaml` (or `.yml`) | `drops/maps.toml` `[[drop]]`, numbered from 1 in file order: `item_vnum` → `item`, `chance`, `quantity` → `amount`, `map_ids` → `maps`; `chance_in = 10000` (its kill handler rolls a map drop out of 10,000) |
 | `definitions/monsters/<vnum>.yaml` `drops` | nothing: compared with the client's lists in the report |
 
 - **Every input is required**: the source must be a folder, and each of the four folders above must exist with at least
-  one `.yaml` file; else the command fails (exit 1) naming what is missing, and nothing is written. A mistyped source
+  one YAML file; else the command fails (exit 1) naming what is missing, and nothing is written. A mistyped source
   would otherwise read as no placements and no map drops and empty `spawns/` and `drops/maps.toml` (council P5A).
+  A YAML file is a `.yaml` or a `.yml` file, for the check and for every reader alike (as `importer portals` reads them;
+  PR #13).
+- **Every file has its keys and shapes**, else the command fails naming the file and the key, and nothing is written
+  (PR #13): a placement file is a mapping of `map_id` and its list (`monsters`, `npcs`) only, a map drops file of
+  `drops` only (a misspelled key is refused, not read as a missing list); the list is a non-empty sequence of
+  mappings; each map drop has `item_vnum`, `chance`, `quantity` and a `map_ids` list; a monster definition's `drops`,
+  when written, is a non-empty sequence of mappings (most definitions have none: that is no drops). The reference
+  data has no empty list in these files, so an empty one is a broken source that would replace placements or map
+  drops with less. A placement *row* with a field missing stays a row left out (below): the reference data has 35.
 - The map is the file name's (a `map_id` that differs refuses the file). Files are read in map order.
 - **Checked against the destination**, every row the content would refuse left out and listed with its file, number,
   vnum and cell: a map the content lacks, a vnum that is no monster of `monsters/`, a cell outside the grid or blocked,

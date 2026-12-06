@@ -27,7 +27,7 @@ pub const MONSTER_DEFINITIONS: &str = "definitions/monsters";
 pub const GLOBAL_DROPS: &str = "systems/global_drops";
 /// The unit of a map drop's chance (its kill handler rolls 0 to 10,000).
 pub const MAP_CHANCE_IN: u32 = 10_000;
-/// The folders a conversion needs, each with at least one `.yaml` file.
+/// The folders a conversion needs, each with at least one YAML file (`.yaml` or `.yml`, as every reader takes).
 pub const REQUIRED: [&str; 4] = [MONSTER_PLACEMENTS, NPC_PLACEMENTS, MONSTER_DEFINITIONS, GLOBAL_DROPS];
 /// What this command replaces whole in the content: the placements and the map drops.
 pub const OWNED: [&str; 2] = [content::SPAWNS_FOLDER, content::MAP_DROPS_FILE];
@@ -131,7 +131,7 @@ pub fn convert(files: &dyn Files, content: &Content) -> Result<Converted, Vec<St
         match files.list(folder) {
             Ok(names) if names.iter().any(|name| is_yaml(name)) => {}
             Ok(_) => errors.push(format!(
-                "{folder}: missing or without a .yaml file (is the folder the reference content's root?)"
+                "{folder}: missing or without a .yaml or .yml file (is the folder the reference content's root?)"
             )),
             Err(error) => errors.push(error),
         }
@@ -232,7 +232,7 @@ fn npc_tables(docs: &[NpcSpawnDoc]) -> Vec<Table> {
     docs.iter().filter_map(|doc| Table::try_from(doc).ok()).collect()
 }
 
-/// Whether a file name is a YAML file's.
+/// Whether a file name is a YAML file's: the one rule of the preflight and of every reader (the portal import's too).
 fn is_yaml(name: &str) -> bool {
     name.ends_with(".yaml") || name.ends_with(".yml")
 }
@@ -274,17 +274,27 @@ fn placements(
                 errors.push(format!("{path}: not named map_<n>_..."));
                 continue;
             };
-            if node
-                .get("map_id")
-                .and_then(Node::int)
-                .is_some_and(|id| id != i64::from(number))
-            {
-                errors.push(format!("{path}: its map_id is not the map its name gives"));
+            let Some(entries) = shaped(&node, &path, &["map_id", list_key], list_key, errors) else {
                 continue;
+            };
+            match node.get("map_id").map(Node::int) {
+                Some(Some(id)) if id == i64::from(number) => {}
+                Some(Some(_)) => {
+                    errors.push(format!("{path}: its map_id is not the map its name gives"));
+                    continue;
+                }
+                Some(None) => {
+                    errors.push(format!("{path}: `map_id` is not a number"));
+                    continue;
+                }
+                None => {
+                    errors.push(format!("{path}: no `map_id`"));
+                    continue;
+                }
             }
             let map = MapId::new(number);
             let def = content.view::<Grids>().grid(map);
-            for entry in node.get(list_key).map_or(&[][..], Node::items) {
+            for entry in entries {
                 let int = |key: &str| entry.get(key).and_then(Node::int);
                 let (id_key, x_key, y_key) = if npc {
                     ("map_npc_id", "pos_x", "pos_y")
@@ -435,6 +445,48 @@ fn renumber<T>(rows: &mut [(MapId, T, String)], id: fn(&mut T) -> &mut u32, renu
     }
 }
 
+/// The list under `list` of a file's top-level mapping, checked for its shape: the file is a mapping of the keys
+/// `known` only (a misspelled key is refused, not read as missing), `list` is there and is a non-empty sequence of
+/// mappings. The reference data has no empty list in any file the conversion reads: an empty or missing one is a
+/// broken source, which would otherwise replace placements or map drops with less. `None` with the error noted.
+fn shaped<'a>(node: &'a Node, path: &str, known: &[&str], list: &str, errors: &mut Vec<String>) -> Option<&'a [Node]> {
+    let Node::Map(keys) = node else {
+        errors.push(format!("{path}: not a mapping of keys"));
+        return None;
+    };
+    if let Some((key, _)) = keys.iter().find(|(key, _)| !known.contains(&key.as_str())) {
+        errors.push(format!("{path}: unknown key `{key}` (expected {})", known.join(", ")));
+        return None;
+    }
+    let Some(value) = node.get(list) else {
+        errors.push(format!("{path}: no `{list}` list"));
+        return None;
+    };
+    items(value, path, list, errors)
+}
+
+/// The items of `value`, the value of `key` in `path`: a non-empty sequence of mappings, else `None` with the error
+/// noted.
+fn items<'a>(value: &'a Node, path: &str, key: &str, errors: &mut Vec<String>) -> Option<&'a [Node]> {
+    let entries = match value {
+        Node::Seq(entries) => entries.as_slice(),
+        Node::Scalar(text) if text.is_empty() => &[],
+        _ => {
+            errors.push(format!("{path}: `{key}` is not a list"));
+            return None;
+        }
+    };
+    if entries.is_empty() {
+        errors.push(format!("{path}: `{key}` is an empty list"));
+        return None;
+    }
+    if let Some(index) = entries.iter().position(|entry| !matches!(entry, Node::Map(_))) {
+        errors.push(format!("{path}: `{key}` item {} is not a mapping", index + 1));
+        return None;
+    }
+    Some(entries)
+}
+
 /// A field's value as the report shows it.
 fn shown(value: Option<i64>) -> String {
     value.map_or_else(|| "?".to_owned(), |value| value.to_string())
@@ -464,7 +516,7 @@ fn monster_drops(files: &dyn Files, errors: &mut Vec<String>) -> RawDrops {
         errors.push(error);
         Vec::new()
     });
-    for name in names.iter().filter(|name| name.ends_with(".yaml")) {
+    for name in names.iter().filter(|name| is_yaml(name)) {
         let path = format!("{MONSTER_DEFINITIONS}/{name}");
         let text = match files.read(&path) {
             Ok(text) => text,
@@ -482,9 +534,15 @@ fn monster_drops(files: &dyn Files, errors: &mut Vec<String>) -> RawDrops {
             errors.push(format!("{path}: no id"));
             continue;
         };
-        let rows: Vec<(i64, i64, i64)> = node
-            .get("drops")
-            .map_or(&[][..], Node::items)
+        // A monster without drops has no `drops` key (most of them in the reference data); one written is a list.
+        let drops = match node.get("drops") {
+            None => &[][..],
+            Some(value) => match items(value, &path, "drops", errors) {
+                Some(drops) => drops,
+                None => continue,
+            },
+        };
+        let rows: Vec<(i64, i64, i64)> = drops
             .iter()
             .map(|drop| {
                 let int = |key| drop.get(key).and_then(Node::int).unwrap_or(0);
@@ -537,13 +595,31 @@ fn map_drops(files: &dyn Files, content: &Content, notes: &mut Notes, errors: &m
         errors.push(error);
         Vec::new()
     });
-    for name in names.iter().filter(|name| name.ends_with(".yaml")) {
+    for name in names.iter().filter(|name| is_yaml(name)) {
         let path = format!("{GLOBAL_DROPS}/{name}");
         let Some(node) = parse(files, &path, errors) else {
             continue;
         };
-        for entry in node.get("drops").map_or(&[][..], Node::items) {
+        let Some(entries) = shaped(&node, &path, &["drops"], "drops", errors) else {
+            continue;
+        };
+        for entry in entries {
             number += 1;
+            // Every drop of the reference data writes these four: one without is a broken source, refused.
+            if let Some(key) = ["item_vnum", "chance", "quantity", "map_ids"]
+                .into_iter()
+                .find(|&key| entry.get(key).is_none())
+            {
+                errors.push(format!("{path}: drop {number} has no `{key}`"));
+                continue;
+            }
+            let Some(listed_maps) = entry.get("map_ids").and_then(|maps| match maps {
+                Node::Seq(maps) => Some(maps),
+                _ => None,
+            }) else {
+                errors.push(format!("{path}: drop {number}: `map_ids` is not a list"));
+                continue;
+            };
             let int = |key: &str| entry.get(key).and_then(Node::int).unwrap_or(0);
             let (item, chance, amount) = (int("item_vnum"), int("chance"), int("quantity"));
             let row = format!("{name}: drop {number}, item {item}, chance {chance}");
@@ -553,7 +629,7 @@ fn map_drops(files: &dyn Files, content: &Content, notes: &mut Notes, errors: &m
                 }
             }
             let mut maps = Vec::new();
-            for listed in entry.get("map_ids").map_or(&[][..], Node::items) {
+            for listed in listed_maps {
                 match listed.int().and_then(|map| u16::try_from(map).ok()) {
                     Some(map) if content.map(MapId::new(map)).is_some() => {
                         if !maps.contains(&map) {
