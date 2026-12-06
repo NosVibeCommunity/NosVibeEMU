@@ -1,4 +1,4 @@
-//! A transformed player's card on its sheet (task 6.3, D110; `docs/spec/stats/sheet.md` §3.7,
+//! A transformed player's card on its sheet (task 6.3, D110; `docs/spec/stats/sheet.md` §3.6,
 //! `docs/spec/specialists/points.md`), on the synthetic `specialists.toml`: free points from level 2 (3 per level) and
 //! by upgrade (2 per upgrade), every kind capped at 20; attack costs 1 point per level to 5, 2 to 15, 3 to 45;
 //! attack's effect 4 per level to 10, 6 to 20; the bonuses at levels 1, 5 and 10. Card 50 (swordsman, fire 5,
