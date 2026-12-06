@@ -55,6 +55,7 @@ fn client_ids_count_from_one_across_kinds_and_are_never_given_twice() {
         amount: 1,
         cell: CellPos::new(7, 7),
         owner: Some(CharacterId::new(9)),
+        dropped_by: None,
     };
     let g = world.drop_ground_item(field, item, GameTime::ZERO).unwrap();
     let ids = [
@@ -240,6 +241,7 @@ fn an_instance_at_the_counters_end_refuses_further_spawns() {
         amount: 1,
         cell: CellPos::new(7, 7),
         owner: None,
+        dropped_by: None,
     };
     assert_eq!(world.drop_ground_item(instance, item, GameTime::ZERO), Err(refused));
     // A recording of the instance keeps the exhausted counter (0: no number left), and a restore of it refuses too.

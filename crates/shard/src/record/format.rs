@@ -2,7 +2,7 @@
 //! "File format"). Text, so a recording can be read, cut down by hand into a test, and diffed in review.
 //!
 //! ```text
-//! nosvibe-recording 9
+//! nosvibe-recording 10
 //! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
 //! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:-
@@ -10,7 +10,7 @@
 //! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=- attackers=- maxima=1
 //! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60 next_think=0 route=- maxima=1
 //! respawn due=31200 spawn=monster:3
-//! player key=1#2 session=1 account=1 role=player … vitals=221,221 skills=200,201 quick=- buffs=- progress_changed=0 tattoos=-,- items=1 events=0 changed=0 cell=12,6
+//! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 tattoos=-,- items=1 events=0 changed=0 cell=12,6
 //! item place=worn:main_weapon id=7 vnum=1 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
 //! free players=0#3 instances=-
 //! timer save player=0 at=301200
@@ -52,10 +52,10 @@ use world::items::{
     WallTime,
 };
 use world::{
-    Ai, AiState, Aim, Appearance, Attackers, BuffRecord, Cast, ClientId, Cooldown, Entity, Fight, GameTime, GroundItem,
-    GroundKey, Levels, MapInstanceId, Monster, MonsterKey, NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, PlayerFlags,
-    PlayerKey, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff, SessionId, SlabKey, Walk,
-    path::Route,
+    Ai, AiState, Aim, Appearance, Attackers, BuffRecord, Cast, ClientId, Cooldown, Earned, Entity, Fight, GameTime,
+    GroundItem, GroundKey, Levels, MapInstanceId, Monster, MonsterKey, NewGroundItem, NewMonster, NewNpc, Npc, NpcKey,
+    PlayerFlags, PlayerKey, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff, SessionId,
+    SlabKey, Walk, path::Route,
 };
 
 /// The first word of a recording file.
@@ -80,7 +80,9 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// attacker of a monster dealt (`<entity>@<last>:<damage>`); each player's state in combat (`dead`, `asked`, `hurt`,
 /// `skilled`, `regen`, `cast`, `cooldowns`; a game master's trace is not recorded) and each monster's skill cooldown
 /// (`skills_ready`).
-pub const FORMAT_VERSION: u32 = 9;
+/// 10: each player's and each entering character's experience and gold (`earned`), and the monster that dropped a
+/// ground item (`by`).
+pub const FORMAT_VERSION: u32 = 10;
 
 /// Why a recording file does not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -302,9 +304,10 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     let progress = &p.progress;
     write!(
         out,
-        " vitals={},{} skills={} quick={} buffs={} progress_changed={}",
+        " vitals={},{} earned={} skills={} quick={} buffs={} progress_changed={}",
         s.vitals.0,
         s.vitals.1,
+        earned_text(progress.earned),
         skills_text(progress.skills()),
         quick_text(progress.quick()),
         dashed(
@@ -508,6 +511,22 @@ fn quick_text(quick: &[QuickEntry]) -> String {
             .iter()
             .map(|q| format!("{}.{}.{}.{}.{}", q.bar, q.slot, q.kind, q.group, q.value)),
     )
+}
+
+/// What a character earned as `<level xp>,<job xp>,<hero xp>,<gold>`.
+fn earned_text(e: Earned) -> String {
+    format!("{},{},{},{}", e.level_xp, e.job_xp, e.hero_xp, e.gold)
+}
+
+fn earned_of(text: &str) -> Option<Earned> {
+    let mut n = text.split(',');
+    let earned = Earned {
+        level_xp: n.next()?.parse().ok()?,
+        job_xp: n.next()?.parse().ok()?,
+        hero_xp: n.next()?.parse().ok()?,
+        gold: n.next()?.parse().ok()?,
+    };
+    n.next().is_none().then_some(earned)
 }
 
 fn quick_of(text: &str) -> Option<Vec<QuickEntry>> {
@@ -747,7 +766,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
             writeln!(
                 out,
                 " class={} gender={} hair_style={} hair_color={} level={} job={} hero={} hp={} mp={} map={} x={} y={} \
-                 save_version={} skills={} quick={} buffs={} tattoos={} items={} events={}",
+                 save_version={} earned={} skills={} quick={} buffs={} tattoos={} items={} events={}",
                 character.class.code(),
                 character.gender.code(),
                 character.hair_style.code(),
@@ -761,6 +780,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 character.cell.x,
                 character.cell.y,
                 character.save_version,
+                earned_text(character.progress.earned),
                 skills_text(&character.progress.skills),
                 quick_text(&character.progress.quick),
                 dashed(character.progress.buffs.iter().map(|b| format!(
@@ -877,12 +897,13 @@ fn write_population(out: &mut String, p: &PopulationState) -> fmt::Result {
     for (key, g) in &p.ground {
         writeln!(
             out,
-            "ground key={key} vnum={} amount={} id={} cell={} owner={} dropped_at={}",
+            "ground key={key} vnum={} amount={} id={} cell={} owner={} by={} dropped_at={}",
             g.vnum.get(),
             g.amount,
             g.client_id(),
             cell_text(g.cell()),
             optional(g.owner.map(CharacterId::get)),
+            optional(g.dropped_by.map(|vnum| u64::from(vnum.get()))),
             g.dropped_at.as_millis()
         )?;
     }
@@ -1155,6 +1176,11 @@ fn read_population(lines: &mut Lines<'_>, population: &mut PopulationState) -> R
             amount: f.num("amount")?,
             cell: f.mapped("cell", cell_of)?,
             owner: f.optional("owner")?.map(CharacterId::new),
+            dropped_by: f
+                .optional("by")?
+                .map(|vnum: u64| u32::try_from(vnum).map(MonsterVnum::new))
+                .transpose()
+                .map_err(|_| f.error(FormatErrorKind::BadValue("by")))?,
         };
         let item = GroundItem::restored(new, ClientId::new(f.num("id")?), f.time("dropped_at")?);
         population.ground.push((f.key("key")?, item));
@@ -1821,6 +1847,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         progress: {
             let mut progress = Progress::restore(
                 &ProgressRecord {
+                    earned: f.mapped("earned", earned_of)?,
                     skills: f.mapped("skills", skills_of)?,
                     quick: f.mapped("quick", quick_of)?,
                     buffs: Vec::new(),
@@ -1952,6 +1979,7 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
                     cell: CellPos::new(f.num("x")?, f.num("y")?),
                     items: Box::new(read_items(lines, &f)?),
                     progress: Box::new(ProgressRecord {
+                        earned: f.mapped("earned", earned_of)?,
                         skills: f.mapped("skills", skills_of)?,
                         quick: f.mapped("quick", quick_of)?,
                         buffs: f

@@ -440,6 +440,7 @@ impl Shard {
         let character = saving.character();
         // Items, tattoos, skills, the quick bar, saved buffs, HP and MP are saved wherever the player stands.
         let vitals = (saving.hp, saving.mp);
+        let levels = saving.levels;
         let items_changed = saving.items().is_changed() || saving.progress_changed() || saving.save().vitals != vitals;
         let on_base = saving
             .location()
@@ -502,6 +503,7 @@ impl Shard {
                 cell: place.cell,
                 hp: vitals.0,
                 mp: vitals.1,
+                levels,
                 items,
                 progress,
             },

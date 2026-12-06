@@ -4,17 +4,16 @@ use crate::clock::Clock;
 use content::{CellPos, ShellGrade};
 use ids::{CardId, CellonOptionId, CharacterId, RuneId, ShellOptionId, SkillVnum};
 use persistence::{
-    Character, CharacterExtra, CharacterSnapshot, CharacterStats, ItemEventKind as StoredKind, ItemLines,
-    ItemPlace as StoredPlace, ItemValues, NewItemEvent, Position, StoredBonus, StoredBuff, StoredItem,
-    StoredOptionLine, StoredQuickSlot, StoredRuneLine, StoredRunes, StoredShell, StoredShellGrade, StoredShellLine,
-    StoredTattoo, Timestamp,
+    Character, CharacterSnapshot, CharacterStats, ItemEventKind as StoredKind, ItemLines, ItemPlace as StoredPlace,
+    ItemValues, NewItemEvent, Position, StoredBonus, StoredBuff, StoredItem, StoredOptionLine, StoredQuickSlot,
+    StoredRuneLine, StoredRunes, StoredShell, StoredShellGrade, StoredShellLine, StoredTattoo, Timestamp,
 };
 use shard::{CharacterRecord, SaveSnapshot};
 use world::items::{
     CellonLine, ItemEvent, ItemEventKind, ItemInstance, ItemPlace, ItemsSnapshot, Lines, PendingEvent, RarityBonus,
     RuneLine, RuneLines, ShellLine, ShellLines, TATTOO_SLOTS, Tattoo, WallTime,
 };
-use world::{BuffRecord, ProgressRecord, QuickEntry};
+use world::{BuffRecord, Earned, ProgressRecord, QuickEntry};
 
 /// The shard's record of a stored character, as stored, with the item events an older session left to store (a
 /// takeover hands them over).
@@ -47,14 +46,22 @@ pub(crate) fn record(character: &Character, handed_over: Vec<PendingEvent>) -> C
             }),
             events: handed_over,
         }),
-        progress: Box::new(progress_of(&stats.extra)),
+        progress: Box::new(progress_of(stats)),
         save_version: character.save_version,
     }
 }
 
-/// The progress a stored character's `extra` holds (`characters.extra` version 3; nothing for an older row).
-fn progress_of(extra: &CharacterExtra) -> ProgressRecord {
+/// The progress a stored character holds: its experience and gold columns and its `extra` (`characters.extra` version
+/// 3; no skills, quick bar or buffs for an older row).
+fn progress_of(stats: &CharacterStats) -> ProgressRecord {
+    let extra = &stats.extra;
     ProgressRecord {
+        earned: Earned {
+            level_xp: stats.level_xp,
+            job_xp: stats.job_level_xp,
+            hero_xp: stats.hero_xp,
+            gold: stats.gold,
+        },
         skills: extra.skills.iter().copied().map(SkillVnum::new).collect(),
         quick: extra
             .quick_bar
@@ -79,8 +86,13 @@ fn progress_of(extra: &CharacterExtra) -> ProgressRecord {
     }
 }
 
-/// Writes a progress into a character's `extra`.
-fn store_progress(extra: &mut CharacterExtra, progress: &ProgressRecord) {
+/// Writes a progress into a character's experience and gold columns and its `extra`.
+fn store_progress(stats: &mut CharacterStats, progress: &ProgressRecord) {
+    stats.level_xp = progress.earned.level_xp;
+    stats.job_level_xp = progress.earned.job_xp;
+    stats.hero_xp = progress.earned.hero_xp;
+    stats.gold = progress.earned.gold;
+    let extra = &mut stats.extra;
     extra.skills = progress.skills.iter().map(|skill| skill.get()).collect();
     extra.quick_bar = progress
         .quick
@@ -116,7 +128,7 @@ pub(crate) const fn role(role: persistence::Role) -> world::Role {
 }
 
 /// What a save writes: the character as it entered, with what the world changed since (its position, HP and MP, items,
-/// tattoos and item events, their times on `clock`, skills, quick bar and saved buffs).
+/// tattoos and item events, their times on `clock`, experience and gold, skills, quick bar and saved buffs).
 pub(crate) fn snapshot(
     character: CharacterId,
     entered: &CharacterStats,
@@ -131,7 +143,10 @@ pub(crate) fn snapshot(
     };
     stats.hp = saved.hp;
     stats.mp = saved.mp;
-    store_progress(&mut stats.extra, &saved.progress);
+    stats.level = saved.levels.level;
+    stats.job_level = saved.levels.job;
+    stats.hero_level = saved.levels.hero;
+    store_progress(&mut stats, &saved.progress);
     let ItemsSnapshot { items, tattoos, events } = saved.items;
     stats.extra.tattoos = stored_tattoos(&tattoos);
     let events = events

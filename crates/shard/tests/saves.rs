@@ -121,6 +121,11 @@ fn a_channel_move_saves_first_and_names_the_save_to_wait_for() {
                     cell: cell(1, 1),
                     hp: 500,
                     mp: 300,
+                    levels: world::Levels {
+                        level: 10,
+                        job: 5,
+                        hero: 0
+                    },
                     items: world::items::ItemsSnapshot::default(),
                     progress: Default::default(),
                 },

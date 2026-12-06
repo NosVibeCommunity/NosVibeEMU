@@ -66,6 +66,7 @@ impl SimStore {
             cell,
             hp,
             mp,
+            levels,
             items,
             progress,
         } = snapshot;
@@ -74,6 +75,9 @@ impl SimStore {
         stored.cell = cell;
         stored.hp = hp;
         stored.mp = mp;
+        stored.level = levels.level;
+        stored.job_level = levels.job;
+        stored.hero_level = levels.hero;
         *stored.progress = progress;
         *stored.items = ItemsSnapshot {
             items,

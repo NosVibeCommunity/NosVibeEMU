@@ -113,6 +113,11 @@ fn shutdown_disconnects_and_saves_everyone_then_stops() {
                     cell: cell(4, 3),
                     hp: 500,
                     mp: 300,
+                    levels: world::Levels {
+                        level: 10,
+                        job: 5,
+                        hero: 0
+                    },
                     items: world::items::ItemsSnapshot::default(),
                     progress: Default::default(),
                 },

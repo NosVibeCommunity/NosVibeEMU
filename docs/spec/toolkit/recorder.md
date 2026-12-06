@@ -85,7 +85,10 @@ What decides the shard's next outputs, captured between two steps:
   the skill it is casting (`cast=<skill>@<lands>@<aim>`: an entity, with `/<x>,<y>` for a dash's cell, or
   `cell/<x>,<y>`) and its cooldowns (`cooldowns=<skill>.<cast id>.<ready>,…`). Combat keeps these as deadlines its
   map tick reads, not as timers, so a fight in progress is recorded (`docs/spec/combat/skills.md` §5); a game
-  master's hit trace is not (it starts off on replay). *Plan D72: sheets are derived and recomputed on replay, so
+  master's hit trace is not (it starts off on replay); and (format 10, task 5.8) its experience towards each level
+  and its gold (`earned=<level xp>,<job xp>,<hero xp>,<gold>`), and for a ground item the monster that dropped it
+  (`by`, `-` for none). A ground item's lifetime and owner-only time are deadlines the rewards system's map tick and
+  the pickup read from `dropped_at`, so they replay too (`docs/spec/rewards/drops.md`). *Plan D72: sheets are derived and recomputed on replay, so
   they are not in the snapshot;*
 - the engine's timers in firing order (deadline, then scheduling order, so ties fire as they would have): each
   player's periodic save, each warm instance's wind-down. Timers that would fire as no-ops (a player gone, an instance
@@ -146,12 +149,12 @@ every change after it. It exits 0 when the replay did what the recording says, 1
 differs, 2 when it could not run (no file, a malformed file, a folder that does not load, other content, a change
 set that does not prepare to the recorded version). *Plan D46: one folder replays any number of reloads.*
 
-## 4. File format (version 9)
+## 4. File format (version 10)
 
 UTF-8 text, one item per line, so a recording can be read, cut down by hand into a test, and diffed:
 
 ```text
-nosvibe-recording 9
+nosvibe-recording 10
 content version=1 maps=4 portals=4 grid_bytes=1512 digest=<16 hex digits>
 shard index=0 seed=1 tick_ms=100 channels=1
 snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1 item_ids=1025+1023 asked=0 item_block=0:-
@@ -162,12 +165,12 @@ monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 move
   attackers=player:0#1@1250:412 maxima=1 skills_ready=0                         (one line in the file)
 npc key=0#0 vnum=2 spawn=npc:2 id=4 cell=16,1 spawn_cell=16,1 dir=0 moves=1 hp=7 mp=4 next_think=900 route=-
   maxima=1                                                                      (one line in the file)
-ground key=0#0 vnum=1012 amount=3 id=5 cell=14,9 owner=1 dropped_at=1100        (task 5.8 fills it)
+ground key=0#0 vnum=1012 amount=3 id=5 cell=14,9 owner=1 by=1 dropped_at=1100
 respawn due=6200 spawn=monster:3
 player key=0#0 session=1 account=1 role=player channel=1 codepage=1252 character=1 name=Hero1 class=0 gender=0
   hair_style=0 hair_color=0 level=1 job=1 hero=0 hp=221 mp=60 speed=11 direction=2 sitting=0 invisible=0
-  last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 saved_at=1,11,6 vitals=221,60 skills=200,201,220
-  quick=0.0.1.1.0 buffs=- progress_changed=0 dead=- asked=0 hurt=1250 skilled=1200 regen=3250
+  last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 saved_at=1,11,6 vitals=221,60 earned=40,12,0,96
+  skills=200,201,220 quick=0.0.1.1.0 buffs=- progress_changed=0 dead=- asked=0 hurt=1250 skilled=1200 regen=3250
   cast=- cooldowns=220.0.1700 tattoos=-,700:9 items=2 events=1 changed=1 cell=11,6
                                                                                 (one line in the file)
 item place=worn:main_weapon id=40 vnum=1 amount=1 rarity=7 upgrade=13 bonus=0,30,0,0,0,0,0 bound=1 expires=-

@@ -1,23 +1,25 @@
 //! [`GroundItem`]: an item lying on a map instance, one row of its instance's ground table
-//! (`docs/spec/monsters/entities.md` §2). The table and its client IDs are here; drops, lifetime, ownership and pickup
-//! are task 5.8's (`docs/plan/phase-5.md`, "Drops and experience").
+//! (`docs/spec/monsters/entities.md` §2). The table and its client IDs are here; drops, lifetime and the cap are the
+//! rewards system's, pickup the inventory's (`docs/spec/rewards/drops.md`).
 
 use crate::entity::ClientId;
 use crate::time::GameTime;
 use content::CellPos;
-use ids::{CharacterId, ItemVnum};
+use ids::{CharacterId, ItemVnum, MonsterVnum};
 
 /// An item to put on the ground ([`crate::World::drop_ground_item`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct NewGroundItem {
     /// The item.
     pub vnum: ItemVnum,
-    /// How many.
-    pub amount: u16,
+    /// How many (gold: the amount of gold).
+    pub amount: u32,
     /// Where it lies.
     pub cell: CellPos,
     /// Who may pick it up first; `None` for anyone.
     pub owner: Option<CharacterId>,
+    /// The monster whose death dropped it, if one did (the item event's source at pickup).
+    pub dropped_by: Option<MonsterVnum>,
 }
 
 /// An item on the ground of a map instance.
@@ -25,12 +27,14 @@ pub struct NewGroundItem {
 pub struct GroundItem {
     /// The item.
     pub vnum: ItemVnum,
-    /// How many.
-    pub amount: u16,
+    /// How many (gold: the amount of gold).
+    pub amount: u32,
     client_id: ClientId,
     cell: CellPos,
     /// Who may pick it up first.
     pub owner: Option<CharacterId>,
+    /// The monster whose death dropped it, if one did.
+    pub dropped_by: Option<MonsterVnum>,
     /// When it was dropped.
     pub dropped_at: GameTime,
 }
@@ -43,6 +47,7 @@ impl GroundItem {
             client_id,
             cell: new.cell,
             owner: new.owner,
+            dropped_by: new.dropped_by,
             dropped_at: now,
         }
     }

@@ -7,7 +7,7 @@ use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle
 use proto::Region;
 use std::sync::Arc;
 use world::items::{IdRun, ItemsSnapshot};
-use world::{ProgressRecord, Role, SessionId};
+use world::{Levels, ProgressRecord, Role, SessionId};
 
 /// A character as stored, as the shard receives it on entry. The shard's own type: the host converts from the
 /// database's, so game crates never see `persistence`.
@@ -179,8 +179,8 @@ pub enum Inbound {
 }
 
 /// The part of a character the world saves: its position on a base map (`docs/spec/world/runtime.md`, "Saves"), its
-/// HP and MP, its items and tattoos, the item events not known to be stored (`docs/spec/world/saves.md` §4), and its
-/// skills, quick bar and saved buffs. Later phases add their fields.
+/// HP and MP, its levels, its items and tattoos, the item events not known to be stored (`docs/spec/world/saves.md` §4), and its
+/// experience, gold, skills, quick bar and saved buffs. Later phases add their fields.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SaveSnapshot {
     /// The map.
@@ -191,6 +191,8 @@ pub struct SaveSnapshot {
     pub hp: u32,
     /// Mana points.
     pub mp: u32,
+    /// Its level, job level and hero level.
+    pub levels: Levels,
     /// Every item, the tattoos, and every event not known to be stored, each keyed.
     pub items: ItemsSnapshot,
     /// The learned skills, the quick bar, the saved buffs with the time each has left.
