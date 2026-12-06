@@ -49,6 +49,7 @@ content::declare_reads!(
         Progression: ReadAtUse,    // the ground's owner-only time and the gold item (`get`)
         Texts: ReadAtUse,          // an item's name in the "acquired" line of `get`
         Skills: ReadAtUse,         // a specialist card's skills in `slinfo`
+        SpecialistRules: ReadAtUse, // a card's free points, levels and experience need in `slinfo`
     }
 );
 

@@ -302,17 +302,67 @@ fn broadcast_end_dancing(ctx: &mut Ctx<'_>, player: PlayerKey) {
     }
 }
 
-/// `sl 10 0 0 <card> <attack> <defence> <element> <hp>`: spends points on the worn card. Refused untransformed (the
-/// reference's message); the rest is task 6.3's (the free points and their check, `docs/spec/specialists/points.md`
-/// §4).
+/// `sl 10 0 0 <card> <attack> <defence> <element> <hp>`: spends points on the worn card it is transformed with
+/// (`docs/spec/specialists/points.md` §4). Refused untransformed or for another card (the transport number `slinfo`
+/// sent: the card's instance number) with the reference's message; refused silently for a negative value or more
+/// points than the card has free (its level's and upgrade's, `specialists.toml` `[free_points]`, less what it spent).
+/// Spent: the card's progress, its item event `changed`, [`Event::ItemChanged`] (the sheet rebuilt with the new
+/// levels, `slinfo`), then "Points set." in the middle of the screen.
+///
+/// Source: reference server, the transform packet handler's type 10 (its checks in that order; the points added to
+/// what the card spent; the sheet, `slinfo` and the message).
 ///
 /// # Errors
-/// [`PacketError::NotNow`] untransformed, and until task 6.3 fills it.
-pub fn spend_points(ctx: &mut Ctx<'_>, player: PlayerKey, _packet: &SpecialistRequest) -> Result<(), PacketError> {
-    if ctx.player(player).is_some_and(|p| p.specialist.is_none()) {
+/// [`PacketError::NotNow`] for every refusal.
+pub fn spend_points(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &SpecialistRequest) -> Result<(), PacketError> {
+    let rules = ctx.view::<Reads>().specialists();
+    let now = ctx.now();
+    let p = ctx.player(player).ok_or(PacketError::NotNow)?;
+    let card = p
+        .specialist
+        .as_deref()
+        .and_then(|t| p.items().worn_in(EquipSlot::Specialist).filter(|card| card.id == t.card));
+    let card = card.filter(|card| packet.card.and_then(|n| u64::try_from(n).ok()) == Some(card.id.get()));
+    let Some(card) = card else {
         messages::middle(ctx, player, messages::USE_NEEDED);
+        return Err(PacketError::NotNow);
+    };
+    let wanted = [packet.attack, packet.defence, packet.element, packet.hp].map(|value| value.unwrap_or(0));
+    if wanted.iter().any(|&value| value < 0) {
+        return Err(PacketError::NotNow);
     }
-    Err(PacketError::NotNow)
+    let wanted = wanted.map(|value| u16::try_from(value).unwrap_or(0));
+    let mut progress = card.specialist();
+    let free = rules
+        .free_points(progress.level, card.upgrade)
+        .saturating_sub(progress.spent_total());
+    let asked: u32 = wanted.iter().map(|&value| u32::from(value)).sum();
+    if asked > free {
+        return Err(PacketError::NotNow);
+    }
+    for (spent, add) in progress.points.iter_mut().zip(wanted) {
+        *spent = spent.saturating_add(add);
+    }
+    let (instance, vnum, amount) = (card.id, card.vnum, card.amount);
+    let Some(p) = ctx.player_mut(player) else {
+        return Err(PacketError::NotNow);
+    };
+    if let Some(card) = p.items_mut().get_mut(game_api::items::ItemPlace::Worn(EquipSlot::Specialist)) {
+        card.set_specialist(progress);
+    }
+    let [a, d, e, h] = progress.points;
+    p.items_mut().log(game_api::items::ItemEvent {
+        at: now,
+        kind: game_api::items::ItemEventKind::Changed,
+        item: Some(instance),
+        vnum,
+        amount,
+        source: "packet sl 10".into(),
+        detail: Some(format!("{{\"points\":[{a},{d},{e},{h}]}}").into()),
+    });
+    ctx.emit(Event::ItemChanged { player, instance });
+    messages::middle(ctx, player, messages::POINTS_SET);
+    Ok(())
 }
 
 /// Transforms `player` with its worn card `card` (definition `vnum`, look `morph`): the bar ends, the transformation

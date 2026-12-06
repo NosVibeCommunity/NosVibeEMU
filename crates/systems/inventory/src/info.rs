@@ -23,11 +23,12 @@ use std::borrow::Cow;
 pub const SLINFO_SKILLS: usize = 10;
 
 /// The skills `slinfo` lists for a card of item `morph` at `level`: the player skills whose `upgrade_type` is the
-/// morph and whose level the card reached, by number, the first (the basic attack) left out, at most
+/// morph and whose `specialist_level` the card reached, by number, the first (the basic attack) left out, at most
 /// [`SLINFO_SKILLS`]; how many it wrote. Read over every skill: a window, never the game path.
 ///
-/// Source: reference server, `slinfo` generation (`UpgradeType == item morph`, a player skill, `LevelMinimum <= the
-/// card's level`; entries 1 to 10). The card's own skill set while transformed is the combat system's (task 6.3).
+/// Source: reference server, `slinfo` generation (`UpgradeType == item morph`, a player skill, the level reached;
+/// entries 1 to 10); the level is the content's `specialist_level` (D111). The card's own skill set while transformed
+/// is the combat system's (task 6.3), by the same rule.
 fn card_skills(view: View<'_, Reads>, morph: u16, level: u8, out: &mut [SkillVnum; SLINFO_SKILLS]) -> usize {
     let skills = view.all_skills();
     if morph == 0 {
@@ -35,7 +36,9 @@ fn card_skills(view: View<'_, Reads>, morph: u16, level: u8, out: &mut [SkillVnu
     }
     let mut written = 0;
     let listed = skills
-        .filter(|skill| skill.kind == SkillKind::Player && skill.upgrade_type == morph && skill.level <= level)
+        .filter(|skill| {
+            skill.kind == SkillKind::Player && skill.upgrade_type == morph && skill.specialist_level <= level
+        })
         .skip(1)
         .take(SLINFO_SKILLS);
     for (slot, skill) in out.iter_mut().zip(listed) {
@@ -107,6 +110,7 @@ pub fn item_info(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(),
 /// borrowed for sending (its lines are written into buffers beforehand).
 #[derive(Clone, Copy, Debug)]
 struct Values {
+    id: ids::ItemInstanceId,
     vnum: ItemVnum,
     rarity: Rarity,
     upgrade: u8,
@@ -120,6 +124,7 @@ struct Values {
 impl Values {
     fn of(item: &ItemInstance) -> Self {
         Self {
+            id: item.id,
             vnum: item.vnum,
             rarity: item.rarity,
             upgrade: item.upgrade,
@@ -234,6 +239,15 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
             let morph = u16::try_from(attributes.morph).unwrap_or(0);
             let mut skills = [SkillVnum::new(0); SLINFO_SKILLS];
             let skill_count = card_skills(view, morph, progress.level, &mut skills);
+            // The window shows each kind's level by its cost table (the reference's), the free points, and what the
+            // next level needs (D110, D112).
+            let rules = view.specialists();
+            let levels = content::PointKind::ALL
+                .map(|kind| i32::try_from(rules.level_of(kind, progress.spent(kind_of(kind)))).unwrap_or(i32::MAX));
+            let free = rules
+                .free_points(progress.level, item.upgrade)
+                .saturating_sub(progress.spent_total());
+            let need = rules.level_xp(card.xp_table, progress.level).unwrap_or(0);
             let packet = SpecialistCardInfo {
                 kind: 0,
                 item: item.vnum,
@@ -250,11 +264,11 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 light: i32::from(stats.resistances.light),
                 shadow: i32::from(stats.resistances.dark),
                 xp: i64::try_from(progress.xp).unwrap_or(i64::MAX),
-                xp_needed: 0,
+                xp_needed: i64::try_from(need).unwrap_or(i64::MAX),
                 skills: SkillList(Cow::Borrowed(skills.get(..skill_count).unwrap_or_default())),
-                transport: 0,
-                free_points: 0,
-                spent: Numbers(progress.points.map(i32::from)),
+                transport: item.id.get(),
+                free_points: i32::try_from(free).unwrap_or(i32::MAX),
+                spent: Numbers(levels),
                 upgrade: item.upgrade,
                 unknown_28: -1,
                 unknown_29: 0,
@@ -272,6 +286,16 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
         _ => return false,
     }
     true
+}
+
+/// The world's point kind of the content's (the same four, in the same order).
+const fn kind_of(kind: content::PointKind) -> game_api::items::PointKind {
+    match kind {
+        content::PointKind::Attack => game_api::items::PointKind::Attack,
+        content::PointKind::Defence => game_api::items::PointKind::Defence,
+        content::PointKind::Element => game_api::items::PointKind::Element,
+        content::PointKind::HpMp => game_api::items::PointKind::HpMp,
+    }
 }
 
 /// Counts as the client's one-byte count.
