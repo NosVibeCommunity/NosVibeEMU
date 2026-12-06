@@ -44,6 +44,11 @@ measures `incremental_system`: a one-line change in the first system crate, or i
   too) and its **respawns due**; the instance owns them, so a dropped instance takes them along. An instance's
   monsters and NPCs come to life when it opens (`InstanceOpened`, before its first join), stay while it is warm and
   go when it winds down. Their cells change only through `World` (`move_monster`, `move_npc`), as the players'.
+- **Mates** (task 6.4, [`../companions/entities.md`](../companions/entities.md)): a player's team members stand on its
+  instance as a fourth slab (`MateKey`), numbered from the same counter and in the same spatial index; each names its
+  record on its owner (`Player::companions`), which holds every saved value. They join after their owner's map join
+  slots (`MapJoinSlot::Mates`, after `players`), leave with it (`LeftMap`), and `World::remove_player` takes any
+  left.
   *Plan (phase 5, D81, D82, D84).*
 - **Timers** are a binary heap ordered by `(deadline, sequence)`: equal deadlines run in scheduling order. Cancelling
   is lazy; the heap is rebuilt when stale entries outnumber live ones by more than 64. *Here: determinism needs a
@@ -129,14 +134,14 @@ system fills sends nothing.
   (the packets it sends before the initial map join).*
 - **Map join** (to the joiner, on every map change): character info, character mode, equipment, level, stats, `at`,
   family id, condition, title, equipment look, map name, stat sheet, time-space progress, fairy, mini-pet, constant
-  effects, zoom, party, act 6, map objects, portals, players, monsters, ground items, NPCs. *Reference server: join
+  effects, zoom, party, act 6, map objects, portals, players, mates, monsters, ground items, NPCs. *Reference server: join
   map event handler (what it sends the joiner: the players present before the map's entity packets, which go
   portals, monsters, drops, NPCs; the portals stay before the players here, Phase 2's order).*
 
 Which slots are filled in Phase 2, and why the others are left out rather than sent empty, is in
 [`entry.md`](entry.md) §2–3.
 
-**Entity slots** (`MapJoinSlot::is_entity`): `portals`, `monsters`, `ground items` and `npcs` draw things of the map,
+**Entity slots** (`MapJoinSlot::is_entity`): `portals`, `mates`, `monsters`, `ground items` and `npcs` draw things of the map,
 not the joiner or the other players; they are the slots the entity refresh (§6) sends again after a `mapclear`.
 *Reference server: a map's entity packets (portals, monsters, drops, NPCs), which its map clear sends again.*
 

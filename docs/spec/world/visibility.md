@@ -110,6 +110,8 @@ invisible game masters out of every audience its handlers build; one rule, writt
    on the live rung. Its showing `in` also reaches the game master itself, as here; what the client does with its own
    `in` is unchecked.
 3. **What the reference server also sends with `in`.** Per player present: its family (`gidx`), its title (`tit`),
-   its constant effects, its shop, its mates' `in`. Each comes with its system.
+   its constant effects, its shop, its mates' `in`. Each comes with its system; the mates' `in 2` came with task 6.4
+   (after each player's `in`, both ways: [`../companions/entities.md`](../companions/entities.md) §3), an invisible
+   game master's mates are not shown to the others.
 4. **Anonymous players on faction maps.** On Act 4 maps the reference server sends players of the other faction
    under a fixed name and without family; with the faction phase.

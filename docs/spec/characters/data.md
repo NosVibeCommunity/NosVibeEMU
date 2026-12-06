@@ -105,7 +105,9 @@ kept by the buffs system: [`../combat/buffs.md`](../combat/buffs.md) §5; *plan 
 4, task 6.2) `sp_refilled_day` (the day the daily points were last refilled, 0 never) and each quick bar slot's
 `morph` (the specialist form whose bar it is, left out for 0: the bar without a card); the point pools are now kept
 by the world and written by every save ([`../specialists/points.md`](../specialists/points.md); *plan phase 6, D109*).
-Version 3 still reads (refilled never, every slot of form 0).
+Version 3 still reads (refilled never, every slot of form 0). The most pets and partners become the world's
+`Progress::mate_limits` (task 6.4); the companions themselves are rows of `mates` (migration 0005,
+[`../companions/entities.md`](../companions/entities.md) §2), read with the character and written by its save.
 Every change of these fields raises the version; a row with a newer version than the server knows is refused
 (`Corrupt`), never read without its new fields; an older version reads with the new fields at their defaults (a
 version-1 row has no tattoos, a version-2 row no skills, quick bar or buffs). *ours.*

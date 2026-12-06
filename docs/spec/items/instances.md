@@ -96,7 +96,7 @@ Contract: migrations (D67). PostgreSQL is the store; the memory backend keeps th
 |---|---|---|---|
 | `id` | `bigint` primary key, default `nextval('item_ids')` | > 0 | plan D66 |
 | `character_id` | `bigint` → `characters` | the owner | plan D67 |
-| `place` | `smallint` | the pocket's code (0, 1, 2, 3, 6, 7), or 100 + the worn slot's code (100 to 117) | plan D67 |
+| `place` | `smallint` | the pocket's code (0, 1, 2, 3, 6, 7), or 100 + the worn slot's code (100 to 117), or (migration 0005) a partner's place 200 + its slot × 8 + the part (weapon 0, armour 1, gloves 2, boots 3, specialist card 4; slots 0 to 31): `ItemPlace::Partner` | plan D67; D118 |
 | `slot` | `smallint` | 0 to 47 in a pocket; 0 when worn | plan D67; ours for the 0 |
 | `vnum` | `bigint` | 0 to 2³² − 1 | ref |
 | `amount` | `integer` | 1 to 65,535 | ref |

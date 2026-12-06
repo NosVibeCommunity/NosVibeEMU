@@ -99,7 +99,13 @@ What decides the shard's next outputs, captured between two steps:
   (`points=<normal>,<additional>,<refilled day>`), each quick bar slot's form (`quick` entries begin with the morph),
   the bar's start and the cooldown's end (`sp_bar`, `sp_ready`) and its transformation (`transform=<card>.<vnum>.
   <morph>.<since>.<bar>.<drain at>.<drain ticks>.<skills>`, `-` untransformed): the specialists system keeps these
-  as times its map tick reads, so a transformation, its drain and its cooldown replay
+  as times its map tick reads, so a transformation, its drain and its cooldown replay; and (format 12, task 6.4) its
+  companions (`companion` lines after its items and events, counted by `companions=`: kind and slot, monster, level,
+  experience, loyalty, HP, MP, name, team mark, skin), its limits (`mate_limits=<pets>,<partners>`) and its team
+  order waiting for its bar (`team_delay=<kind>:<slot>:<summon>:<ends>`, `-` without); each instance's **mates**
+  (`mate key=… owner=<player slot> at=<kind>:<slot> id=… cell=… dir=… sitting=… effects=…`, the table's free slots
+  `free_mates`), restored after the players (each links its owner's record back); an entering character's
+  companions and limits ride its `enter` line the same way
   (`docs/spec/specialists/transformation.md` §1); each item's card progress (`sp=<level>,<xp>,<attack>,<defence>,
   <element>,<hp>,<wings>` and `partner=<agility>,<skill>:<rank>|-,…`, `-` for none); an entering character's pool
   too; the snapshot's `day` and the `day_changed day=<n>` message (`docs/spec/specialists/points.md` §3). *Plan D72: sheets are derived and recomputed on replay, so
