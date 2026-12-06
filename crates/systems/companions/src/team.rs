@@ -317,16 +317,22 @@ fn bring_back(ctx: &mut Ctx<'_>, player: PlayerKey, mate: MateKey, follow: u32) 
     let Some(owner) = ctx.player(player).and_then(Player::location) else {
         return;
     };
-    // A fallen mate waiting for its saver stays where it fell: its revival places it.
     let Some((cell, kind, id)) = ctx
-        .world()
-        .mate_record(mate)
-        .filter(|(_, record)| record.is_alive())
-        .map(|(m, _)| (m.cell(), m.companion().kind, m.client_id().get()))
+        .mate(mate)
+        .map(|m| (m.cell(), m.companion().kind, m.client_id().get()))
     else {
         return;
     };
     if rules::position::octile_distance(cell, owner.cell) < follow {
+        return;
+    }
+    // A fallen mate waiting for its saver stays where it fell: its revival places it. Its record is looked up only
+    // here, for a mate out of range (the tick visits every team mate).
+    if !ctx
+        .world()
+        .mate_record(mate)
+        .is_some_and(|(_, record)| record.is_alive())
+    {
         return;
     }
     let Some(grid) = ctx.view::<Reads>().grid(owner.map) else {
