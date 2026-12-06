@@ -736,3 +736,50 @@ fn bench_skill_dispatch() {
     assert!(landed(&bench));
     check("skill_dispatch_ns", per_use.round()).unwrap();
 }
+
+/// A buffs bench: one player of the town with card 4 running.
+fn buff_bench() -> StepBench {
+    let mut bench = StepBench::fighters(synthetic_content(), 1, TOWN, SQUARE).unwrap();
+    bench.send(1, &[testkit::budgets::BUFF_AGAIN]);
+    bench
+}
+
+/// Whether card 4 runs on the bench's player.
+fn buffed(bench: &StepBench) -> bool {
+    let world = bench.shard().world();
+    world.players().any(|(_, p)| {
+        p.effects
+            .as_deref()
+            .is_some_and(|effects| effects.buffs().iter().any(|buff| buff.card.get() == 4))
+    })
+}
+
+/// A card landing over itself (task 5.7, `docs/spec/combat/buffs.md` §8): `CardApplied`, the running card ended and
+/// started again (its slots copied, its group checked), `bf`, `BuffsChanged`, the sheet rebuilt and what changed of
+/// the window sent. No allocation once warm (`buff_cycle_allocations`).
+#[test]
+fn a_buff_cycle_allocates_nothing_once_warm() {
+    let mut bench = buff_bench();
+    let per_cycle = per_round(100, 1000, |_| bench.send(1, &[testkit::budgets::BUFF_AGAIN]));
+    assert!(buffed(&bench), "card 4 runs");
+    assert_eq!(bench.shard().stats().refused_packets, 0);
+    check("buff_cycle_allocations", per_cycle).unwrap();
+}
+
+/// The time of one buff cycle through the shard, optimised (`buff_cycle_ns`). Nightly, `xtask bench`.
+#[test]
+#[ignore = "a timing: run optimised, with `xtask bench`"]
+fn bench_buff_cycle() {
+    let mut bench = buff_bench();
+    for _ in 0..10_000 {
+        bench.send(1, &[testkit::budgets::BUFF_AGAIN]);
+    }
+    let rounds = 100_000u32;
+    let started = std::time::Instant::now();
+    for _ in 0..rounds {
+        bench.send(1, &[testkit::budgets::BUFF_AGAIN]);
+    }
+    let per_cycle = started.elapsed().as_nanos() as f64 / f64::from(rounds);
+    assert!(buffed(&bench));
+    check("buff_cycle_ns", per_cycle.round()).unwrap();
+}
