@@ -194,6 +194,78 @@ name = 1
 kind = "passive"
 class = 0
 effects = [{ bcard = "3.1", first = 7 }]
+
+# Council P5B (invented numbers): a skill of a special area (the target, then the enemies within 6 cells of it), and
+# a buff aimed at "self or target" (card 4 on whom it is cast).
+
+[[skill]]
+id = 205
+name = 1
+kind = "player"
+cast_id = 5
+class = 0
+hit = "special_area"
+range = 2
+area = 6
+cooldown = 10
+hit_animation = 14
+hit_effect = 4011
+
+[[skill]]
+id = 206
+name = 1
+kind = "player"
+cast_id = 6
+class = 0
+target = "self_or_target"
+range = 4
+cooldown = 30
+hit_animation = 15
+hit_effect = 4012
+effects = [{ bcard = "25.1", first = 100, second = 4, cast = 1 }]
+
+# Council P5B: a skill whose card goes to every target it hits (cast type 3: card 1).
+
+[[skill]]
+id = 209
+name = 1
+kind = "player"
+cast_id = 9
+class = 0
+range = 2
+cooldown = 10
+hit_animation = 18
+hit_effect = 4015
+effects = [{ bcard = "25.1", first = 100, second = 1, cast = 3 }]
+
+# Council P5B, monster skills (invented numbers): a debuff with a cast time (card 1 on its target), and a buff the
+# monster casts on itself (card 4).
+
+[[skill]]
+id = 207
+name = 1
+kind = "monster"
+affects = "debuff_for_enemies"
+range = 3
+cast_time = 10
+cooldown = 50
+mp_cost = 30
+cast_animation = 22
+cast_effect = 4101
+hit_animation = 16
+hit_effect = 4013
+effects = [{ bcard = "25.1", first = 100, second = 1, cast = 1 }]
+
+[[skill]]
+id = 208
+name = 1
+kind = "monster"
+target = "self"
+affects = "buff_for_allies"
+cooldown = 100
+hit_animation = 17
+hit_effect = 4014
+effects = [{ bcard = "25.1", first = 100, second = 4 }]
 ]==]
 assert_eq(content.edit({ ["skills/00.toml"] = skills }).result, "applied", "the tattoo skill changed")
 assert_eq(g:expect_next("sc").words[3], tostring(before + 30), "+30 from the tattoo")

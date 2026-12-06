@@ -49,5 +49,8 @@ id = 2
 name = 2
 level = 1
 race = { race = 8 }
+# Offsets that cancel its level's base: it gives no experience.
+xp = -60
+job_xp = -120
 speed = 4
 ai = { notice_range = 0 }
