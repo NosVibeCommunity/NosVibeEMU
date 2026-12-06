@@ -481,6 +481,22 @@ impl Player {
         self.companions.get_or_insert_with(Box::default)
     }
 
+    /// The live state of its companion `at` (never saved: [`crate::CompanionLive`]), to change: unlike
+    /// [`Player::companions_mut`], it does not mark the companions for the next save, so the ticks that read and clear
+    /// it (cooldowns, bars, revivals) leave an idle player unsaved.
+    pub fn companion_live_mut(&mut self, at: crate::CompanionRef) -> Option<&mut crate::CompanionLive> {
+        self.companions
+            .as_deref_mut()?
+            .get_mut(at)
+            .map(|record| &mut record.live)
+    }
+
+    /// Its team order waiting for its bar (never saved: [`crate::TeamDelay`]), to change without marking the companions
+    /// for the next save; `None` while it has no companions.
+    pub fn team_delay_mut(&mut self) -> Option<&mut Option<crate::TeamDelay>> {
+        self.companions.as_deref_mut().map(|companions| &mut companions.delay)
+    }
+
     /// Whether its progress changed since the last snapshot.
     #[must_use]
     pub const fn progress_changed(&self) -> bool {
