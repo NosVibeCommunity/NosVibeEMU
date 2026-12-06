@@ -15,7 +15,7 @@ The combat system (`crates/systems/combat/src/death.rs`, task 5.6).
 | Rule | Source |
 |---|---|
 | At 0 HP: dead from now; its cast is dropped, it stops regenerating and stands up; its MP goes to 0 | reference server: character death (MP set to 0, a second later there: question 2) |
-| `die 1 <id> <killer type> <killer id>` to its map (itself as the killer for damage without a dealer); `Died { killer, first_damager: None }` | reference server: death packet |
+| `die 1 <id> <killer type> <killer id>` to its map (itself as the killer for damage without a dealer), to its instance only when the killer is a monster (a client ID only the instance knows: a linked map would read another); `Died { killer, first_damager: None }` | reference server: death packet; council P5B (the audience) |
 | The dead do not walk (`walk`), sit (`rest`), use skills (`u_s`, `u_as`: `dead`), take damage or heals; monsters do not target them and the chase ends | reference server: alive checks |
 | A player that arrives on a map with 0 HP and not dead (saved dead: it left between its death and its revival) is dead from its arrival, and its revival follows | ours (the reference server revives the dead it saves; question 6) |
 | `player.kill [player]` (`$die`) kills a player through the damage path without a dealer: for testing deaths and revivals | ours |

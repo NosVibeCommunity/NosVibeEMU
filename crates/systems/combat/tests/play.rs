@@ -512,3 +512,30 @@ fn explain_names_each_modifier_with_its_source_and_text() {
     assert!(modifier.contains("\"verification\":\"verified"), "{modifier}");
     assert!(modifier.contains("\"source\":\"buff 21\",\"text\":\"Morale is increased by 5.\""), "{modifier}");
 }
+
+/// A player killed by a monster: `die` names the monster by its client ID, which only its instance knows, so it goes
+/// to the instance and not to a linked map (the town's twin, map 5).
+#[test]
+fn a_death_by_a_monster_is_told_on_its_instance_only() {
+    let mut sim = game();
+    let (town, _) = enter(&mut sim, hero(1, 1, 1, TOWN, (12, 6)));
+    let (twin, _) = enter(&mut sim, hero(2, 1, 100, ids::MapId::new(5), (12, 6)));
+    let answer = command(&mut sim, "monster.spawn", "vnum=1 player=Hero1");
+    let id: u32 = answer
+        .split_once("\"id\":")
+        .map(|(_, rest)| rest.chars().take_while(char::is_ascii_digit).collect::<String>())
+        .and_then(|digits| digits.parse().ok())
+        .unwrap_or_else(|| panic!("{answer}"));
+    sim.received(town).unwrap();
+    sim.received(twin).unwrap();
+    let mut died = Vec::new();
+    for _ in 0..100 {
+        sim.advance(100).unwrap();
+        died = with(&sim.received(town).unwrap(), "die 1 1 ");
+        if !died.is_empty() {
+            break;
+        }
+    }
+    assert_eq!(died, [format!("die 1 1 3 {id}")]);
+    assert!(with(&sim.received(twin).unwrap(), "die ").is_empty());
+}

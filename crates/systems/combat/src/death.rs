@@ -203,8 +203,13 @@ pub fn player_died(ctx: &mut Ctx<'_>, key: PlayerKey, killer: Option<Entity>) {
     p.mp = 0;
     let me = EntityRef::player(p.character());
     let killer_ref = killer.and_then(|k| entity_ref(ctx.world(), k)).unwrap_or(me);
+    // A monster is named by its client ID, which only its own instance knows: a linked map would read another.
+    let audience = match killer {
+        Some(Entity::Monster(_) | Entity::Npc(_)) => Audience::Instance(instance),
+        _ => Audience::Map(instance),
+    };
     ctx.broadcast(
-        Audience::Map(instance),
+        audience,
         &Died {
             entity: me,
             killer: killer_ref,
