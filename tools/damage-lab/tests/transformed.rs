@@ -1,7 +1,8 @@
 //! A transformed attacker (task 6.3, D110, D115): its card's numbers are in its sheet's attack, and its bar in its
 //! side. The fixture builds a swordsman's sheet on the synthetic content transformed with card 50 (attack level 10:
 //! 40 by the effect table, 5 at level 1 and 5 at level 10 from the bonuses), writes the side the lab reads from it,
-//! and explains a hit with a rage effect (60.41: the bar's points × the value) on a bar of 7.
+//! and explains a hit with a rage effect (60.41: the bar's points × the value, as flat attack before defence) on a bar
+//! of 7.
 
 use std::path::Path;
 
@@ -103,11 +104,17 @@ fn a_transformed_attackers_hit_is_explained() {
         "the card's attack shows in the damage"
     );
     let raging = replay(&observation(&card, Some(7)), &formula).expect("a hit");
-    assert!(raging.min > transformed.min, "the rage bar adds");
+    // 60.41's value (2) times the bar (7) is flat attack before defence (reference server): +14 on the base attack,
+    // not +14 % of the damage. The target has no defence and the hit no multiplier, so the damage rises by 14.
+    assert_eq!(raging.min - transformed.min, 14, "the rage bar adds 14 flat attack");
+    assert_eq!(raging.max - transformed.max, 14, "the rage bar adds 14 flat attack");
     let text = explain(&observation(&card, Some(7)), &formula).expect("explained");
-    // 60.41's value (2) times the bar (7), in its bucket.
     assert!(
-        text.contains("attacker dmg.total.common 14"),
+        text.contains("attacker attack.flat.all 14"),
         "the rage modifier is in the breakdown:\n{text}"
+    );
+    assert!(
+        !text.contains("dmg.total.common"),
+        "the rage bonus is not a damage percent:\n{text}"
     );
 }

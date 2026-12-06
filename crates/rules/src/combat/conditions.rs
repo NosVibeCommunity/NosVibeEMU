@@ -129,7 +129,7 @@ pub fn holds(effect: &Effect, side: Side, ctx: &HitContext<'_>) -> bool {
         },
         C::PerDebuffOnHolder | C::PerBuffOnHolder | C::PerDebuffOnTarget | C::PerBuffOnTarget => true,
         // D115: the holder's bar, a transformed player's. Source: reference server, "attack increased by the rage bar"
-        // (60.41: the bar's points × the value).
+        // (60.41: the bar's points × the value, as flat attack before defence).
         C::ByRage => holder.bar.is_some(),
         // What the hit cannot see yet: areas, hidden states, factions, mates, card and skill groups; the heat, fuel,
         // token and gravitation bars (each card's own rule: `docs/spec/specialists/skills.md` question 3).

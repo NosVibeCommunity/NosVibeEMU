@@ -226,8 +226,8 @@ Each is decoded as written in its row (`assumed` unless stated) until a source s
 
 | Kind | `x1` rows | `x2` rows | All |
 |---|---:|---:|---:|
-| stat | 150 | 153 | 303 |
-| damage | 126 | 122 | 248 |
+| stat | 151 | 154 | 305 |
+| damage | 125 | 121 | 246 |
 | proc | 264 | 266 | 530 |
 | state | 60 | 60 | 120 |
 | special | 42 | 42 | 84 |
@@ -236,11 +236,11 @@ Each is decoded as written in its row (`assumed` unless stated) until a source s
 
 | Verification | Rows |
 |---|---:|
-| verified (reference) | 459 |
+| verified (reference) | 460 |
 | verified (owner) | 7 |
 | verified (game) | 0 |
 | verified (calculator) | 5 |
-| assumed | 837 |
+| assumed | 836 |
 | unknown | 6 |
 
 | Coverage class | Rows |
@@ -1106,8 +1106,8 @@ One row per server id. *Values*: what the first / second stored values are (`-am
 | 60.22 | 1 | proc | `resource(rage)` | -amount / - | by container |  | unique_per_source | assumed |
 | 60.31 | 1 | proc | `reset_cooldown(opponent)` | chance / - | skill_hit_taken |  | unique_per_source | assumed |
 | 60.32 | 1 | proc | `reset_cooldown(opponent)` | chance / - | skill_hit_taken |  | unique_per_source | assumed |
-| 60.41 | 1 | damage | `dmg.total.common` | amount / - | held | by.rage | sum | assumed |
-| 60.42 | 1 | damage | `dmg.total.common` | -amount / - | held | by.rage | sum | assumed |
+| 60.41 | 1 | stat | `attack.flat.all` | amount / - | held | by.rage | sum | verified (reference) |
+| 60.42 | 1 | stat | `attack.flat.all` | -amount / - | held | by.rage | sum | assumed |
 | 60.51 | 1 | proc | `resource(rage)` | amount / - | by container |  | unique_per_source | assumed |
 | 60.52 | 1 | proc | `resource(rage)` | -amount / - | by container |  | unique_per_source | assumed |
 | 61.11 | 1 | inert | unknown | unknown / unknown | held |  | unique_per_source | unknown |

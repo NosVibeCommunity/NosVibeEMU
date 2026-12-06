@@ -37,7 +37,7 @@ A transformed player's skills (task 6.3, D111), its bar (D115) and its card's ex
 |---|---|
 | One value per transformation (`Transformation::bar`), 0 at transforming, gone on turning back | plan D115 |
 | The decoded bar actions (`Action::Resource(<bar>)`, e.g. 60.21 "rage bar increased", 60.22 decreased, 122.51 heat) order `Order::Bar` on their holder; combat (a hit's procs) and buffs (a tick) add the amount to a transformed player's bar, never below 0. The specialist point pool is not a bar a hit fills (`sp_points`: a shell's points on a kill, Phase 7) | ref: the rage bar's BCards (increase, decrease) |
-| A transformed player's fighter carries its bar (`Fighter::bar`); `by.rage` holds for it and scales the effect's value by the bar (60.41 "attack increased by the rage bar": the bar's points × the value) | ref: the damage's rage bar bonus |
+| A transformed player's fighter carries its bar (`Fighter::bar`); `by.rage` holds for it and scales the effect's value by the bar (60.41 "attack increased by the rage bar": the bar's points × the value, added to the flat attack before defence with the "all attacks increased" values, `attack.flat.all`: value 8 at 10 rage is +80 attack, not +80 %) | ref: the damage's rage bar bonus (added to the final attack) |
 | The other bars' conditions (`by.heat`, `by.fuel`, `by.tokens`, `by.grav`) do not hold: each is its card's own rule (an interpolation, a threshold, a spent amount), written when the owner's play test reaches the card (plan §8.4) | plan D115 |
 
 ## 5. Open questions
