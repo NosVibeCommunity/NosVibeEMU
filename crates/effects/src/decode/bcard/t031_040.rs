@@ -537,7 +537,7 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::Move(Movement::PushBack)),
         F::Cells,
-        F::None,
+        F::Param,
     )
     .by_container()
     .ok(),
@@ -548,13 +548,13 @@ pub(super) static ROWS: [Row; 100] = [
         1,
         Meaning::Proc(A::Move(Movement::PushBack)),
         F::Cells,
-        F::None,
+        F::Param,
     )
     .by_container(),
-    r(40, 2, X1, 1, Meaning::Proc(A::Move(Movement::Pull)), F::Cells, F::None)
+    r(40, 2, X1, 1, Meaning::Proc(A::Move(Movement::Pull)), F::Cells, F::Param)
         .by_container()
         .ok(),
-    r(40, 2, X2, 1, Meaning::Proc(A::Move(Movement::Pull)), F::Cells, F::None).by_container(),
+    r(40, 2, X2, 1, Meaning::Proc(A::Move(Movement::Pull)), F::Cells, F::Param).by_container(),
     r(40, 3, X1, 1, Meaning::Proc(A::Move(Movement::Rush)), F::Cells, F::None).by_container(),
     r(40, 3, X2, 1, Meaning::Proc(A::Move(Movement::Rush)), F::Cells, F::None).by_container(),
     r(40, 4, X1, 0, Meaning::Proc(A::Move(Movement::Flee)), F::None, F::None).by_container(),

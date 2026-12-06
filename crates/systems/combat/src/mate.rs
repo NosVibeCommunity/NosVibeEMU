@@ -228,18 +228,16 @@ pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
             on_self
         }
         SkillAffects::DebuffForEnemies => {
-            let first = (!on_self).then_some(target);
-            let mut hits = 0;
-            if let Some(first) = first {
-                cast::show(ctx, me, first, shown, cast::NO_DAMAGE);
-                procs::on_target(ctx, me, def, first, ranked);
-                hits += 1;
+            // Aimed at an enemy: `su` on it without damage; on itself: `su` of the companion on itself first (no
+            // damage, mode -2), as a player's debuff (`cast.rs`).
+            if on_self {
+                cast::show(ctx, me, me, shown, cast::NO_DAMAGE_FAIL);
+            } else {
+                cast::show(ctx, me, target, shown, cast::NO_DAMAGE);
+                procs::on_target(ctx, me, def, target, ranked);
             }
             if def.hit == SkillHit::EnemiesInArea && def.area > 0 {
-                hits += debuff_area(ctx, mate, def, target, shown, ranked);
-            }
-            if hits == 0 {
-                cast::show(ctx, me, me, shown, cast::NO_DAMAGE);
+                debuff_area(ctx, mate, def, target, shown, ranked);
             }
             false
         }

@@ -39,6 +39,7 @@ pub mod death;
 pub mod hit;
 pub mod mate;
 pub mod monster;
+pub mod moves;
 pub mod procs;
 pub mod regen;
 pub mod skills;

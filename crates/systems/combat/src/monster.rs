@@ -271,6 +271,11 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
         }
         SkillAffects::DebuffForEnemies => {
             let first = (!cast.on_self).then_some(aimed);
+            // On itself: `su` of the monster on itself first (no damage, mode -2), as a player's debuff (`cast.rs`).
+            if first.is_none() {
+                cast::show(ctx, me, me, shown, cast::NO_DAMAGE_FAIL);
+                hits += 1;
+            }
             if let Some(first) = first {
                 cast::show(ctx, me, first, shown, NO_DAMAGE);
                 procs::on_target(ctx, me, def, first, None);

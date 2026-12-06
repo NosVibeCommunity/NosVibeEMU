@@ -97,6 +97,8 @@ fn one(ctx: &mut Ctx<'_>, holder: Entity, caster: Option<Entity>, order: Order, 
             t.bar = t.bar.saturating_add(amount).max(0);
             true
         }
+        // A buff's tick moves no one (a pull or push is a skill's, carried by combat).
+        Order::Move { .. } => false,
     }
 }
 

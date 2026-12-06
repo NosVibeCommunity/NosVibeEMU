@@ -6,7 +6,7 @@
 //! holder)`, ... (`docs/spec/stats/api.md` question 4). The actions this phase carries out are those of
 //! [`order`]; every other one is inert and counted by its caller.
 
-use effects::{Action, Arg, Bar, Basis, Effect, Party, Pool};
+use effects::{Action, Arg, Bar, Basis, Effect, Movement, Party, Pool, Value};
 use ids::CardId;
 
 /// Who an order lands on, seen from the effect's holder.
@@ -65,6 +65,17 @@ pub enum Order {
         /// The amount, resolved.
         amount: i32,
     },
+    /// Someone moved by the holder: pulled to it or pushed back from it (`position::pulled_to`, `pushed_to`).
+    Move {
+        /// Who moves.
+        to: Whom,
+        /// Pulled or pushed back.
+        movement: Movement,
+        /// How many cells (at the holder's level).
+        cells: Value,
+        /// How fast the client slides it (the effect's second value).
+        speed: Value,
+    },
 }
 
 /// The orders of a fired action: none for an action this phase does not carry out (counted by the caller), one or
@@ -109,6 +120,22 @@ pub fn order(action: Action, effect: &Effect, amount: i32) -> [Option<Order>; 2]
         // A card's bar (D115): its holder's. The specialist point pool is not a bar a hit fills (`Bar::SpPoints`: a
         // shell's points on a kill, Phase 7's items).
         Action::Resource(bar) if bar != Bar::SpPoints => [Some(Order::Bar { bar, amount }), None],
+        // A pull or a push back moves the opponent (the decode table names no party): its cells first, its speed
+        // second. Source: reference server, the special actions "draws enemies" (40.2) and "push back" (40.1).
+        Action::Move(movement @ (Movement::Pull | Movement::PushBack)) => {
+            let (Arg::Cells(cells), Arg::Param(speed)) = (effect.args.first, effect.args.second) else {
+                return [None, None];
+            };
+            [
+                Some(Order::Move {
+                    to: Whom::Opponent,
+                    movement,
+                    cells,
+                    speed,
+                }),
+                None,
+            ]
+        }
         _ => [None, None],
     }
 }

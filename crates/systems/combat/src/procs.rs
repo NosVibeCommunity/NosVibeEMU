@@ -228,6 +228,19 @@ fn carry(ctx: &mut Ctx<'_>, holder: Entity, opponent: Option<Entity>, order: Ord
                 t.bar = t.bar.saturating_add(amount).max(0);
             }
         }
+        Order::Move {
+            to,
+            movement,
+            cells,
+            speed,
+        } => {
+            let Some(target) = whom(to) else {
+                return;
+            };
+            let level = u16::from(level_of(ctx, holder));
+            let cells = u32::try_from(cells.resolve(level)).unwrap_or(0);
+            crate::moves::carry(ctx, holder, target, movement, cells, speed.resolve(level));
+        }
         Order::Restore {
             to,
             pool,

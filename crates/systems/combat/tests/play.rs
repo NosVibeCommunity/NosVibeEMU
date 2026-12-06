@@ -856,3 +856,61 @@ fn a_change_to_adventurer_caps_the_job_level_and_hair() {
         (Class::Adventurer, HairStyle::new(0), 20)
     );
 }
+
+/// Skill 214, a debuff around its caster within 8 cells (a taunt's shape), deals no damage: `su` of the caster on
+/// itself (mode -2), then `su` without damage on each enemy (mode 5) with card 1, card 4 on the caster; monster 3,
+/// 5 cells away, is drawn to 1 cell of the hero (`guri 3`, the push smoke) and takes the hero as a target (`eff 3 3
+/// 5000`).
+///
+/// Source: reference server, the debuff path (no damage; `su` -2 on the caster of a skill aimed at its user, 5 on
+/// each target; the BCards on each target) and the "draws enemies" effect (40.2: the cell 1 from the caster on the
+/// line, `guri 3`, the push smoke 212, the puller among the monster's targets with its "targeted" effect); owner's
+/// play test 6 (2026-12-06: the taunt dealt damage and drew no one).
+#[test]
+fn a_taunt_draws_the_enemies_around_without_damage() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    command(&mut sim, "skill.learn", "skill=214 player=Hero1");
+    sim.received(hero).unwrap();
+    let full = monster_of(&sim, 3).1.hp;
+    sim.send(hero, &["u_s 10 1 1"]).unwrap();
+    sim.advance(200).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let shown = with(&lines, "su 1 1 ");
+    assert!(shown.first().is_some_and(|line| line.starts_with("su 1 1 1 1 214 ")), "{lines:?}");
+    assert_eq!(mode(&shown[0]), -2, "{shown:?}");
+    assert!(shown.iter().all(|line| line.split(' ').nth(13) == Some("0")), "no damage: {shown:?}");
+    let on_three: Vec<_> = shown.iter().filter(|line| line.starts_with("su 1 1 3 3 214 ")).collect();
+    assert_eq!(on_three.len(), 1, "{shown:?}");
+    assert_eq!(mode(on_three[0]), 5, "{shown:?}");
+    assert_eq!(with(&lines, "guri 3 3 3 "), ["guri 3 3 3 14 7 3 8 2 -1 0"], "{lines:?}");
+    assert_eq!(with(&lines, "eff 3 3 "), ["eff 3 3 5000", "eff 3 3 212"], "{lines:?}");
+    let (key, m) = monster_of(&sim, 3);
+    assert_eq!((m.cell().x, m.cell().y), (14, 7));
+    assert_eq!(m.hp, full, "no damage");
+    let world = sim.shard(0).expect("one shard").world();
+    let cards: Vec<u16> = world
+        .effects(game_api::Entity::Monster(key))
+        .expect("its buffs")
+        .buffs()
+        .iter()
+        .map(|buff| buff.card.get())
+        .collect();
+    assert_eq!(cards, [1], "card 1 on the target");
+    assert!(
+        world.attackers(key).iter().any(|a| matches!(a.entity, game_api::Entity::Player(_))),
+        "the hero is its target"
+    );
+    assert_eq!(with(&lines, "bf 1 1 0.4."), ["bf 1 1 0.4.50 1"], "card 4 on the caster: {lines:?}");
+}
+
+/// The monster of a client ID on the field.
+fn monster_of(sim: &testkit::sim::Simulator, id: u32) -> (game_api::MonsterKey, game_api::Monster) {
+    let world = sim.shard(0).expect("one shard").world();
+    world
+        .instances()
+        .flat_map(|(instance, _)| world.monsters(instance))
+        .find(|(_, m)| m.client_id().get() == id)
+        .map(|(key, m)| (key, *m))
+        .expect("the monster")
+}

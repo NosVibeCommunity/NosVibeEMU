@@ -92,7 +92,8 @@ pub enum Event {
     },
     /// An entity took damage from another (a hit, a reflection, a periodic effect with a caster). Raised by combat's
     /// damage path after the HP changed (`docs/spec/combat/hits.md` §2), also for a hit that killed (then followed by
-    /// [`Event::Died`]); the monsters system reads it for a monster's attention: whoever hits a monster becomes or
+    /// [`Event::Died`]); also, with 0 HP, for a monster pulled by a skill (`docs/spec/combat/buffs.md` §6: the puller
+    /// becomes its target). The monsters system reads it for a monster's attention: whoever hits a monster becomes or
     /// stays its target for the attention window (`docs/spec/monsters/ai.md` §3).
     Damaged {
         /// Who took it.

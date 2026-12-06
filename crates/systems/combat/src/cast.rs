@@ -3,7 +3,7 @@
 
 use crate::hit::{self, Draw, Weapon};
 use crate::{Reads, entity_ref, procs, regen, trace};
-use content::{CellPos, MonsterDef, SkillAttack, SkillDef, SkillHit, SkillTarget};
+use content::{CellPos, MonsterDef, SkillAffects, SkillAttack, SkillDef, SkillHit, SkillTarget};
 use effects::{StatId, StateFlag};
 use game_api::{
     Aim, Audience, Cast, Cooldown, Ctx, Entity, EntityKind, EntityKinds, Event, MapInstanceId, PacketError, PlayerKey,
@@ -466,6 +466,12 @@ pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
         SkillTarget::SelfOrTarget => matches!(aim, Aim::Entity { target, .. } if target == attacker),
         _ => false,
     };
+    // A debuff deals no damage: its effects land on its targets.
+    if def.affects == SkillAffects::DebuffForEnemies {
+        debuff(ctx, player, def, aim, shown, at.instance);
+        procs::on_cast(ctx, attacker, def, false, None);
+        return;
+    }
     let mut hits = 0;
     // A skill on a cell lands there first (`bs`, also when the area holds no one); an area around its caster shows
     // on the caster first (`su` on itself, no damage, mode -2).
@@ -589,6 +595,50 @@ pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
     }
     let ally = on_self || matches!(def.hit, SkillHit::AlliesInArea | SkillHit::PlayerAndMates);
     procs::on_cast(ctx, attacker, def, ally, None);
+}
+
+/// A player's debuff for enemies lands: no damage roll, `su` without damage on each target and its effects aimed at
+/// the targets on each (`procs::on_target`). Aimed at a monster: that monster (mode -1) then, for an area, the enemies
+/// around it (mode 5); an area around the caster or a cell: `su` of the caster on itself (mode -2), then each enemy
+/// within the area (mode 5).
+///
+/// Source: reference server, the debuff path of a skill (no damage; `su` of the caster on its target, the caster
+/// itself for a skill aimed at its user or a position, "no damage, fail"; then each target of the area, 5 but the
+/// main target's -1; the BCards "after attack, all targets" on each); its double `su` to a main target is one here,
+/// as a monster's debuff sends it (`hits.md` question 6); owner's play test 6 (2026-12-06: Provoke dealt damage and
+/// drew no one).
+fn debuff(ctx: &mut Ctx<'_>, player: PlayerKey, def: &SkillDef, aim: Aim, shown: Shown, instance: MapInstanceId) {
+    let me = Entity::Player(player);
+    let (main, centre) = match aim {
+        Aim::Entity { target, .. } if target == me => (None, hit::cell_of(ctx.world(), me)),
+        Aim::Entity { target, .. } => {
+            let main =
+                (matches!(target, Entity::Monster(_)) && on_instance(ctx, target, instance) && enemy(ctx, target))
+                    .then_some(target);
+            (main, hit::cell_of(ctx.world(), target))
+        }
+        Aim::Cell(cell) => (None, Some(cell)),
+    };
+    match main {
+        Some(main) => {
+            show(ctx, me, main, shown, NO_DAMAGE);
+            procs::on_target(ctx, me, def, main, None);
+        }
+        None => show(ctx, me, me, shown, NO_DAMAGE_FAIL),
+    }
+    let (true, Some(centre)) = (def.hit == SkillHit::EnemiesInArea, centre) else {
+        return;
+    };
+    for target in enemies_around(ctx, instance, centre, def.area, main)
+        .into_iter()
+        .take(MAX_TARGETS - usize::from(main.is_some()))
+        .flatten()
+    {
+        if enemy(ctx, target) {
+            show(ctx, me, target, shown, crate::monster::AREA_HIT);
+            procs::on_target(ctx, me, def, target, None);
+        }
+    }
 }
 
 /// What `su` shows of the skill: its number, cooldown, hit animation and effect.
