@@ -5,7 +5,8 @@ use content::parts::{BaseSpeed, BaseStats, Cellons, ItemStats as ItemStatsPart, 
 use content::{
     CellonOptionDef, ClassStats, Content, ItemStats, ReadsNow, RuneDef, ShellOptionDef, SkillKind, Slot, View,
 };
-use ids::{CellonOptionId, Class, EquipSlot, ItemInstanceId, ItemVnum, RuneId, ShellOptionId, SkillVnum};
+use effects::Effect;
+use ids::{CardId, CellonOptionId, Class, EquipSlot, ItemInstanceId, ItemVnum, RuneId, ShellOptionId, SkillVnum};
 
 /// Whose sheet it is: what the base and the level-scaled values read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -51,6 +52,20 @@ pub struct WornItem {
     pub fairy_rate: Option<u16>,
 }
 
+/// One effect of a running buff, as the sheet reads it (`docs/spec/combat/buffs.md` §3): the card, the level its values
+/// resolve with (its caster's, not the holder's: catalogue §0, plan §8.4), the slot it came from and the effect.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct BuffSlot {
+    /// The card.
+    pub card: CardId,
+    /// The level its values resolve with.
+    pub level: u8,
+    /// Its slot in the card (the effects, then the side effects), from 0.
+    pub slot: u8,
+    /// The effect.
+    pub effect: Effect,
+}
+
 /// A character's worn items and tattoos, as the sheet reads them. Every accessor is a lookup; none allocates.
 pub trait Gear {
     /// The item worn in a slot.
@@ -66,6 +81,12 @@ pub trait Gear {
     /// Learned skill `index` (from 0, in a fixed order); the passive ones enter the sheet. None by default: gear
     /// alone knows no skills.
     fn skill(&self, index: usize) -> Option<SkillVnum> {
+        let _ = index;
+        None
+    }
+    /// Active effect `index` (from 0, in a fixed order) of the running buffs. None by default: gear alone runs no
+    /// buff.
+    fn buff(&self, index: usize) -> Option<BuffSlot> {
         let _ = index;
         None
     }

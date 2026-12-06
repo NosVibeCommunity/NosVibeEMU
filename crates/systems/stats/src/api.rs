@@ -237,6 +237,11 @@ fn source(json: &mut Json, source: Source) {
         Source::Passive { skill, effect } => {
             json.field_num("skill", skill.get()).field_num("effect", effect);
         }
+        Source::Buff { card, level, effect } => {
+            json.field_num("card", card.get())
+                .field_num("level", level)
+                .field_num("effect", effect);
+        }
         _ => {}
     }
     json.end();
@@ -629,6 +634,7 @@ fn short_source(source: Source) -> String {
         },
         Source::Tattoo { index, .. } => format!("tattoo {index}"),
         Source::Passive { skill, .. } => format!("passive {}", skill.get()),
+        Source::Buff { card, .. } => format!("buff {}", card.get()),
         _ => "other".to_owned(),
     }
 }
