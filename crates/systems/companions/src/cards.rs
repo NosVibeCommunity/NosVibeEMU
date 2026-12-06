@@ -308,6 +308,13 @@ pub fn send_card_skills(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) 
 ///
 /// Source: reference server, the mate specialist untransform event (that order, the 30 s cooldown: content).
 pub fn turn_back(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) {
+    turn_back_with(ctx, player, at, true);
+}
+
+/// [`turn_back`]; `redraw` false when the partner is leaving the team: neither its sheet, `cond`, `c_mode`, `out 2` and
+/// `in 2` nor its window and the party list (the leave sends its single `out 2`, the windows and the party list, so
+/// the partner does not flash back on the map before it goes).
+fn turn_back_with(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef, redraw_it: bool) {
     let buff = owner_buff(ctx, player, at);
     let cooldown_ms = ctx.view::<Reads>().companions().doc().partner_cards.cooldown_ms;
     let ready_at = ctx.now().plus_millis(u64::from(cooldown_ms));
@@ -335,14 +342,16 @@ pub fn turn_back(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) {
         .and_then(|c| c.get(at))
         .and_then(game_api::Companion::mate)
         .filter(|&mate| ctx.mate(mate).is_some());
-    if let Some(mate) = mate {
+    if redraw_it && let Some(mate) = mate {
         crate::sheet::rebuild(ctx, mate);
         redraw(ctx, player, at, mate);
     }
     ctx.send(player, &ClearCardSkills { mode: 0 });
-    look::send_window(ctx, player, at);
-    if mate.is_some() {
-        look::send_party(ctx, player);
+    if redraw_it {
+        look::send_window(ctx, player, at);
+        if mate.is_some() {
+            look::send_party(ctx, player);
+        }
     }
     ctx.send(player, &CardCooldown { seconds });
 }
@@ -568,8 +577,10 @@ pub fn send_ready(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef, now: G
     }
 }
 
-/// `player`'s partner leaves the map transformed (out of the team, back to the kennel): it turns back first, so a
-/// kennel partner is never transformed.
+/// `player`'s partner leaves the team transformed (sent back, removed, fallen to the kennel): it turns back first, so a
+/// kennel partner is never transformed, without being drawn again (the leave takes it off the map).
+///
+/// Source: reference server, the mate leave team event (the mate off the map first, then its card taken off).
 pub fn on_leave_team(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) {
     let transformed = ctx
         .player(player)
@@ -577,6 +588,6 @@ pub fn on_leave_team(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) {
         .and_then(|c| c.get(at))
         .is_some_and(|record| record.live.transformed);
     if transformed {
-        turn_back(ctx, player, at);
+        turn_back_with(ctx, player, at, false);
     }
 }

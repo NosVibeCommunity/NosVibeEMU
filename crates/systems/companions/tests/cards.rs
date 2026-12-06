@@ -322,3 +322,25 @@ fn a_transformed_partners_basic_attack_shows_the_effect_of_its_cards_look() {
     assert_eq!(hits.len(), 1, "{lines:?}");
     assert_eq!(hits[0].split(' ').nth(8), Some("4000"), "{}", hits[0]);
 }
+
+/// A transformed partner sent back turns back without being drawn again: one `out 2`, no `c_mode`, no `in 2`, its
+/// window and the party list once; its card's cooldown starts and its card skills leave the bar.
+///
+/// Source: reference server, the mate leave team event (the mate off the map, then its card taken off).
+#[test]
+fn a_transformed_partner_sent_back_leaves_without_flashing_back() {
+    let (mut sim, session, id) = carded(None, Role::GameMaster);
+    transform(&mut sim, session);
+    send(&mut sim, session, &[&format!("n_run 4 5 3 {id}")]);
+    sim.advance(3_000).unwrap();
+    sim.received(session).unwrap();
+    let lines = send(&mut sim, session, &[&format!("n_run 4 6 3 {id}")]);
+    assert!(!transformed(&sim));
+    assert_eq!(with(&lines, "out "), [format!("out 2 {id}")], "{lines:?}");
+    assert!(with(&lines, "c_mode").is_empty(), "{lines:?}");
+    assert!(with(&lines, "in 2").is_empty(), "{lines:?}");
+    assert_eq!(with(&lines, "sc_n").len(), 1, "{lines:?}");
+    assert_eq!(with(&lines, "pinit").len(), 1, "{lines:?}");
+    assert_eq!(with(&lines, "dpski"), ["dpski 0"]);
+    assert_eq!(with(&lines, "psd"), ["psd 30"]);
+}
