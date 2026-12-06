@@ -10,6 +10,7 @@ mod credential;
 mod drops;
 mod items;
 mod launcher;
+mod mates;
 mod names;
 mod postgres;
 mod repositories;

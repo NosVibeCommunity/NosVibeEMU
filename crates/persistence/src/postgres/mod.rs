@@ -7,6 +7,7 @@
 mod accounts;
 mod characters;
 mod items;
+mod mates;
 mod rows;
 
 use crate::error::DatabaseError;

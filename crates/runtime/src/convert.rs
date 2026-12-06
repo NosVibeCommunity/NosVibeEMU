@@ -5,9 +5,9 @@ use content::{CellPos, ShellGrade};
 use ids::{CardId, CellonOptionId, CharacterId, RuneId, ShellOptionId, SkillVnum};
 use persistence::{
     Character, CharacterSnapshot, CharacterStats, ItemEventKind as StoredKind, ItemLines, ItemPlace as StoredPlace,
-    ItemValues, NewItemEvent, Position, StoredBonus, StoredBuff, StoredItem, StoredOptionLine, StoredPartner,
-    StoredPartnerSkill, StoredQuickSlot, StoredRuneLine, StoredRunes, StoredShell, StoredShellGrade, StoredShellLine,
-    StoredSpecialist, StoredTattoo, Timestamp,
+    ItemValues, MateKind, NewItemEvent, Position, StoredBonus, StoredBuff, StoredItem, StoredMate, StoredOptionLine,
+    StoredPartner, StoredPartnerSkill, StoredQuickSlot, StoredRuneLine, StoredRunes, StoredShell, StoredShellGrade,
+    StoredShellLine, StoredSpecialist, StoredTattoo, Timestamp,
 };
 use shard::{CharacterRecord, SaveSnapshot};
 use world::items::{
@@ -15,7 +15,9 @@ use world::items::{
     PendingEvent, RarityBonus, RuneLine, RuneLines, ShellLine, ShellLines, SpecialistProgress, TATTOO_SLOTS, Tattoo,
     WallTime,
 };
-use world::{BuffRecord, Earned, MateLimits, PointPool, ProgressRecord, QuickEntry};
+use world::{
+    BuffRecord, Companion, CompanionKind, CompanionRef, Earned, MateLimits, PointPool, ProgressRecord, QuickEntry,
+};
 
 /// The shard's record of a stored character, as stored, with the item events an older session left to store (a
 /// takeover hands them over).
@@ -48,7 +50,10 @@ pub(crate) fn record(character: &Character, handed_over: Vec<PendingEvent>) -> C
             }),
             events: handed_over,
         }),
-        progress: Box::new(progress_of(stats)),
+        progress: Box::new(ProgressRecord {
+            companions: character.mates.iter().map(companion_of).collect(),
+            ..progress_of(stats)
+        }),
         save_version: character.save_version,
     }
 }
@@ -134,6 +139,46 @@ fn store_progress(stats: &mut CharacterStats, progress: &ProgressRecord) {
         .collect();
 }
 
+/// A stored companion as the world keeps it (not on a map).
+fn companion_of(mate: &StoredMate) -> Companion {
+    let kind = match mate.kind {
+        MateKind::Partner => CompanionKind::Partner,
+        MateKind::Pet => CompanionKind::Pet,
+    };
+    Companion::new(
+        CompanionRef::new(kind, mate.slot),
+        mate.vnum,
+        mate.level,
+        mate.xp,
+        mate.loyalty,
+        (mate.hp, mate.mp),
+        mate.name.as_deref().map(Into::into),
+        mate.in_team,
+        mate.skin,
+    )
+}
+
+/// A companion as stored.
+fn stored_mate(companion: &Companion) -> StoredMate {
+    let at = companion.at();
+    StoredMate {
+        kind: match at.kind {
+            CompanionKind::Partner => MateKind::Partner,
+            CompanionKind::Pet => MateKind::Pet,
+        },
+        slot: at.slot,
+        vnum: companion.vnum,
+        level: companion.level,
+        xp: companion.xp,
+        loyalty: companion.loyalty,
+        hp: companion.hp,
+        mp: companion.mp,
+        name: companion.name.as_deref().map(Into::into),
+        in_team: companion.in_team,
+        skin: companion.skin,
+    }
+}
+
 /// The world's role of a stored role.
 pub(crate) const fn role(role: persistence::Role) -> world::Role {
     match role {
@@ -190,11 +235,13 @@ pub(crate) fn snapshot(
             })
         })
         .collect();
+    let mates = saved.progress.companions.iter().map(stored_mate).collect();
     CharacterSnapshot {
         id: character,
         stats,
         items: Some(items.iter().map(|(place, item)| row_of_item(*place, item)).collect()),
         events,
+        mates: Some(mates),
     }
 }
 
@@ -428,7 +475,35 @@ pub(crate) fn row_of_item(place: ItemPlace, item: &ItemInstance) -> StoredItem {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use ids::{EquipSlot, ItemInstanceId, ItemVnum, Pocket, Rarity};
+    use ids::{EquipSlot, ItemInstanceId, ItemVnum, MonsterVnum, Pocket, Rarity};
+
+    /// A companion's every value goes to its `mates` row and back (a partner named, a pet with its monster's name);
+    /// a partner's equipment place goes to its `items.place` and back.
+    #[test]
+    fn a_companion_and_a_partner_place_round_trip() {
+        for (at, name) in [
+            (CompanionRef::partner(31), Some("Berry".into())),
+            (CompanionRef::pet(89), None),
+        ] {
+            let companion = Companion::new(
+                at,
+                MonsterVnum::new(317),
+                110,
+                9_999,
+                1000,
+                (u32::MAX, 3),
+                name,
+                true,
+                2105,
+            );
+            assert_eq!(companion_of(&stored_mate(&companion)), companion);
+        }
+        let place = ItemPlace::Partner {
+            mate: 3,
+            part: ids::PartnerPart::Gloves,
+        };
+        assert_eq!(place_of(stored_place(place)), place);
+    }
 
     #[test]
     fn an_item_with_every_value_round_trips_and_empty_lines_are_none() {

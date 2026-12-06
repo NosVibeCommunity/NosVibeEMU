@@ -100,6 +100,7 @@ impl CharacterRepository for FakeStore {
                     hair_color: ids::HairColor::new(0),
                     stats,
                     items: Vec::new(),
+                    mates: Vec::new(),
                     save_version: version,
                 }
             }))
