@@ -38,6 +38,14 @@ remove it here and settle its spec question.
    searches and the pathfinder's first page faults in one tick). *Spec:* `docs/spec/toolkit/budgets.md`. *When:*
    before the showcase video (spread the enter, revive and activation work over steps).
 
+5. **A partner can transform again with a card a reload made invalid.** *Found:* Devin on pull request #17,
+   2026-12-06. A reload that turns a worn partner card into a non-partner item turns the partner back (2c0e173), but
+   after the cooldown `psl` accepts the same item again and puts its learned skills on the bar; using them does
+   nothing (`u_ps` checks the card). *Wanted:* check the worn card against its definition before starting and
+   completing a partner transformation; extend the reload test to retry after the cooldown. *Brain, 2026-12-06:* not
+   worth a review round (needs an operator reload of a worn card). *Spec:*
+   [`spec/companions/partner-cards.md`](spec/companions/partner-cards.md).
+
 ## Decided to leave as they are
 
 - **Region 7 (Russian) text encoding:** mapped to Windows-1251, which the reference server does not support; owner,
