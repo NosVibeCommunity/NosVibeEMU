@@ -49,6 +49,8 @@ fn psl_waits_for_its_bar_transforms_and_turns_back_with_a_cooldown() {
     assert_eq!(with(&lines, "pdelay"), ["pdelay 5000 3 #psl^1"]);
     assert_eq!(with(&lines, "guri"), [format!("guri 2 2 {id}")]);
     sim.advance(4000).unwrap();
+    // What came meanwhile (the partner's regeneration: task 6.6).
+    sim.received(session).unwrap();
     assert!(send(&mut sim, session, &["psl 1"]).is_empty(), "the bar is not over");
     sim.advance(1000).unwrap();
     let lines = send(&mut sim, session, &["psl 1"]);
