@@ -218,8 +218,8 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `content.overlay` | [`clear`: `yes`, `no`] [`drop_plan`: `yes`, `no` (drop the staged plan too)] [`files` (JSON: path → text, or `null` to remove; `grids/<n>.txt` is a grid drawing)] | admin | W | Dev | the overlay's paths (each with its bytes, or removed), or every path refused (then nothing changed); applies nothing ([`../content/reload.md`](../content/reload.md) §8). Registered by `runtime` |
 | `fixture.apply` | `fixture` (JSON) | admin | W | Dev | §10 |
 | `wait.log` | `text` [`timeout_ms`] [`after`] | admin | | | §11 |
-| `stats.get` | [`player`] [`stat`] [`lang`] [`raw`: `yes`, `no`] | gm | | | the player's stat sheet: the window, every total with its sources and texts, conditional bonuses apart (`../stats/api.md` §3). Registered by `stats` |
-| `stats.show` (`stats`) | [`player`] [`stat`] [`lang`] | gm | | | the same as short chat lines, a JSON array of strings (`../stats/api.md` §4) |
+| `stats.get` | [`player`] [`stat`] [`mate`: `pet`, `partner`] [`lang`] [`raw`: `yes`, `no`] | gm | | | the player's stat sheet, or with `mate` its team companion's standing on its map: the window, every total with its sources and texts, conditional bonuses apart (`../stats/api.md` §3). Registered by `stats` |
+| `stats.show` (`stats`) | [`player`] [`stat`] [`mate`: `pet`, `partner`] [`lang`] | gm | | | the same as short chat lines, a JSON array of strings (`../stats/api.md` §4) |
 | `stats.schema` | | gm | | | every stat, bucket and profile name with its group, unit and description, versioned (`../stats/api.md` §5) |
 | `monster.inspect` | `vnum` | gm | | | a monster's data and its decoded effects (`../stats/api.md` §6) |
 | `monster.spawn` (`mob`) | `vnum` [`amount`: 1 to 50] [`moves`: `yes`, `no`] [`player`] | gm | W | | the monsters put on walkable cells drawn within 3 of the player (client ID and cell each), the vnum and the map; they stand for no placement and never respawn ([`../monsters/entities.md`](../monsters/entities.md) §8) |

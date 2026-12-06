@@ -256,3 +256,14 @@ fn a_ranked_buff_is_its_card_plus_the_rank_from_the_ranked_cards_on() {
     assert_eq!(ranked_card(CardId::new(2010), 1, rules), CardId::new(2010));
     assert_eq!(ranked_card(CardId::new(1999), 7, rules), CardId::new(1999));
 }
+
+#[test]
+fn stats_get_and_show_answer_with_a_partners_own_sheet() {
+    let (mut sim, _, _) = carded(None, Role::GameMaster);
+    let answer = command(&mut sim, "stats.get", "player=Hero1 mate=partner");
+    assert!(answer.contains("\"mate\":\"partner\",\"monster\":1,\"level\":5"), "{answer}");
+    assert!(answer.contains("\"kind\":\"companion\",\"monster\":1,\"level\":5"), "{answer}");
+    let lines = command(&mut sim, "stats.show", "player=Hero1 mate=partner");
+    assert!(lines.contains("Hero1's partner (monster 1, level 5): HP "), "{lines}");
+    assert!(crate::support::try_command(&mut sim, "stats.get", "player=Hero1 mate=pet").is_err());
+}
