@@ -14,6 +14,13 @@ pub const CANT_WEAR: &str = "You can't wear this item.";
 /// A `wear` of a destroyed specialist card (`ITEM_SHOUTMESSAGE_CANT_WEAR_SP_DESTROYED`), in the middle of the screen.
 pub const CARD_DESTROYED: &str = "You can't wear destroyed Specialist Card.";
 
+/// A fairy of another element than the card worn transformed (`ITEM_SHOUTMESSAGE_FAIRY_WRONG_ELEMENT`), in the middle
+/// of the screen.
+pub const FAIRY_ELEMENT: &str = "The fairy element is different than the SP element!";
+
+/// Taking the specialist card off while transformed (`SPECIALIST_CHATMESSAGE_SP_BLOCKED`), in the chat in yellow.
+pub const CARD_BLOCKED: &str = "You can't change Specialist Card now!";
+
 /// A `wear` below the item's job level (`INFORMATION_MESSAGE_LOW_JOB`), in the chat in yellow.
 pub const LOW_JOB: &str = "Your job level is too low!";
 

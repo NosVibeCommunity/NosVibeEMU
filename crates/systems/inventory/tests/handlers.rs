@@ -404,9 +404,11 @@ fn eqinfo_answers_the_form_of_each_kind() {
     assert_eq!(exchange(&mut sim, session, "eqinfo 1 5"), ["e_info 4 69 0 3 0 0 0"]);
     // An archer's bow is the ranged form.
     assert!(exchange(&mut sim, session, "eqinfo 1 6")[0].starts_with("e_info 1 67 "));
+    // `slinfo` shows the card's item morph (none on the synthetic card), not `specialist.morph` (reference server:
+    // `slinfo` generation; `docs/spec/items/packets.md` §3.2).
     assert_eq!(
         exchange(&mut sim, session, "eqinfo 10 0"),
-        ["slinfo 0 50 1 1 10 0 0 2 0 0 0 0 0 5 5 0 0 3 0 0 -1 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"]
+        ["slinfo 0 50 0 1 10 0 0 2 0 0 0 0 0 5 5 0 0 3 0 0 -1 0 0 0 0 0 0 0 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0"]
     );
     assert!(
         exchange(&mut sim, session, "eqinfo 1 7").is_empty(),

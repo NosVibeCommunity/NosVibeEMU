@@ -48,6 +48,7 @@ content::declare_reads!(
         Tattoos: ReadAtUse,        // which skills `player.tattoo` gives
         Progression: ReadAtUse,    // the ground's owner-only time and the gold item (`get`)
         Texts: ReadAtUse,          // an item's name in the "acquired" line of `get`
+        Skills: ReadAtUse,         // a specialist card's skills in `slinfo`
     }
 );
 
@@ -66,6 +67,8 @@ pub fn register(r: &mut Registrar<'_>) {
     r.packet("b_i", destroy::destroy);
     r.packet("eqinfo", info::item_info);
     r.packet("get", pickup::pick_up);
+
+    r.on(game_api::EventKind::ItemChanged, info::on_card_changed);
 
     commands::register(r);
 }
