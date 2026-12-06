@@ -23,6 +23,7 @@
 pub mod commands;
 pub mod companions;
 pub mod drops;
+pub mod economy;
 pub mod experience;
 pub mod ground;
 

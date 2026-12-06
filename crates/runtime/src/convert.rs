@@ -4,10 +4,11 @@ use crate::clock::Clock;
 use content::{CellPos, ShellGrade};
 use ids::{CardId, CellonOptionId, CharacterId, RuneId, ShellOptionId, SkillVnum};
 use persistence::{
-    Character, CharacterSnapshot, CharacterStats, ItemEventKind as StoredKind, ItemLines, ItemPlace as StoredPlace,
-    ItemValues, MateKind, NewGoldEvent, NewItemEvent, Position, SavedLooks, StoredBonus, StoredBuff, StoredItem,
-    StoredMate, StoredOptionLine, StoredPartner, StoredPartnerSkill, StoredQuickSlot, StoredRuneLine, StoredRunes,
-    StoredShell, StoredShellGrade, StoredShellLine, StoredSpecialist, StoredTattoo, Timestamp,
+    AuditData, Character, CharacterSnapshot, CharacterStats, ItemEventKind as StoredKind, ItemLines,
+    ItemPlace as StoredPlace, ItemValues, MateKind, NewGoldEvent, NewItemEvent, Position, SavedLooks, StoredBonus,
+    StoredBuff, StoredItem, StoredMate, StoredOptionLine, StoredPartner, StoredPartnerSkill, StoredQuickSlot,
+    StoredRuneLine, StoredRunes, StoredShell, StoredShellGrade, StoredShellLine, StoredSpecialist, StoredTattoo,
+    Timestamp,
 };
 use shard::{CharacterRecord, SaveSnapshot};
 use world::items::{
@@ -322,6 +323,55 @@ pub(crate) fn pending_events(events: &[NewItemEvent], clock: &Clock) -> Vec<Pend
             key: Some(event.key),
         })
         .collect()
+}
+
+/// What an audit checks of a character a world without a store keeps (the simulator, D142): its record as stored and
+/// the item and gold events stored for it, by key. The events' times are not read by the audit: they stay game time.
+#[must_use]
+pub fn audit_data<'a>(
+    character: &CharacterRecord,
+    item_events: impl Iterator<Item = (&'a (u64, u32), &'a ItemEvent)>,
+    gold_events: impl Iterator<Item = (&'a (u64, u32), &'a GoldEvent)>,
+) -> AuditData {
+    let at = |time: world::GameTime| Timestamp::from_unix_micros(i64::try_from(time.as_millis()).unwrap_or(i64::MAX));
+    AuditData {
+        character: character.id,
+        name: character.name.to_string(),
+        gold: character.progress.gold,
+        items: character
+            .items
+            .items
+            .iter()
+            .map(|(place, item)| row_of_item(*place, item))
+            .collect(),
+        gold_events: gold_events
+            .map(|(&key, event)| NewGoldEvent {
+                key,
+                at: at(event.at),
+                delta: event.delta,
+                balance: event.balance,
+                source: event.source.to_string(),
+                detail: event.detail.as_deref().map(Into::into),
+            })
+            .collect(),
+        item_events: item_events
+            .map(|(&key, event)| NewItemEvent {
+                key,
+                at: at(event.at),
+                kind: match event.kind {
+                    ItemEventKind::Created => StoredKind::Created,
+                    ItemEventKind::Destroyed => StoredKind::Destroyed,
+                    ItemEventKind::Changed => StoredKind::Changed,
+                    ItemEventKind::Tattoo => StoredKind::Tattoo,
+                },
+                item: event.item,
+                vnum: event.vnum,
+                amount: event.amount,
+                source: event.source.to_string(),
+                detail: event.detail.as_deref().map(Into::into),
+            })
+            .collect(),
+    }
 }
 
 fn stored_tattoos(tattoos: &[Option<Tattoo>; TATTOO_SLOTS]) -> [Option<StoredTattoo>; 2] {
