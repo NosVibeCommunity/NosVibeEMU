@@ -309,7 +309,7 @@ fn every_change_is_marked_for_the_save_and_events_keep_their_key_until_stored() 
         detail: None,
     });
     // Stored: what a snapshot carried goes; what was logged since stays.
-    world.items_stored(key);
+    world.events_stored(key);
     assert_eq!(keys(&mut world), [None]);
 }
 

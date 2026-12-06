@@ -500,7 +500,10 @@ impl Shard {
         // is written, or handed to a newer session on a takeover, and each must hold the whole state
         // (`docs/spec/world/saves.md` §4). The store writes only the rows that changed.
         let items = self.state.world.take_items_snapshot(player, version)?;
-        let progress = self.state.world.take_progress_snapshot(player, self.state.now)?;
+        let progress = self
+            .state
+            .world
+            .take_progress_snapshot(player, version, self.state.now)?;
         self.state.outbound.push(Outbound::Save {
             character,
             snapshot: SaveSnapshot {

@@ -620,7 +620,7 @@ impl Shard {
                 // The newest snapshot sent is stored (an older one answered Ok may have been replaced by a newer one,
                 // which carries the same events again): every event a snapshot carried is stored.
                 if newest {
-                    self.state.world.items_stored(player);
+                    self.state.world.events_stored(player);
                 }
             }
             // Saved again at the next save (the host's worker already retried), the events with it: the items are

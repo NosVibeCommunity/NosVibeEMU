@@ -327,7 +327,7 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
         " vitals={},{} earned={} points={} skills={} quick={} buffs={} progress_changed={}",
         s.vitals.0,
         s.vitals.1,
-        earned_text(progress.earned),
+        earned_text(progress.earned, progress.gold()),
         points_text(progress.points),
         skills_text(progress.skills()),
         quick_text(progress.quick()),
@@ -952,19 +952,19 @@ fn points_of(text: &str) -> Option<PointPool> {
 }
 
 /// What a character earned as `<level xp>,<job xp>,<hero xp>,<gold>`.
-fn earned_text(e: Earned) -> String {
-    format!("{},{},{},{}", e.level_xp, e.job_xp, e.hero_xp, e.gold)
+fn earned_text(e: Earned, gold: u64) -> String {
+    format!("{},{},{},{gold}", e.level_xp, e.job_xp, e.hero_xp)
 }
 
-fn earned_of(text: &str) -> Option<Earned> {
+fn earned_of(text: &str) -> Option<(Earned, u64)> {
     let mut n = text.split(',');
     let earned = Earned {
         level_xp: n.next()?.parse().ok()?,
         job_xp: n.next()?.parse().ok()?,
         hero_xp: n.next()?.parse().ok()?,
-        gold: n.next()?.parse().ok()?,
     };
-    n.next().is_none().then_some(earned)
+    let gold = n.next()?.parse().ok()?;
+    n.next().is_none().then_some((earned, gold))
 }
 
 fn quick_of(text: &str) -> Option<Vec<QuickEntry>> {
@@ -1220,7 +1220,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 character.cell.x,
                 character.cell.y,
                 character.save_version,
-                earned_text(character.progress.earned),
+                earned_text(character.progress.earned, character.progress.gold),
                 points_text(character.progress.points),
                 skills_text(&character.progress.skills),
                 quick_text(&character.progress.quick),
@@ -2490,9 +2490,11 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         save,
         items,
         progress: {
+            let (earned, gold) = f.mapped("earned", earned_of)?;
             let mut progress = Progress::restore(
                 &ProgressRecord {
-                    earned: f.mapped("earned", earned_of)?,
+                    earned,
+                    gold,
                     points: f.mapped("points", points_of)?,
                     skills: f.mapped("skills", skills_of)?,
                     quick: f.mapped("quick", quick_of)?,
@@ -2641,7 +2643,9 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
                         companions: read_companions(lines, &f)?,
                         mate_limits: mate_limits(&f)?,
                         auto_revive: auto_revive(&f)?,
-                        earned: f.mapped("earned", earned_of)?,
+                        earned: f.mapped("earned", earned_of)?.0,
+                        gold: f.mapped("earned", earned_of)?.1,
+                        gold_events: Vec::new(),
                         points: f.mapped("points", points_of)?,
                         skills: f.mapped("skills", skills_of)?,
                         quick: f.mapped("quick", quick_of)?,

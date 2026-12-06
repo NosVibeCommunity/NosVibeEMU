@@ -69,8 +69,9 @@ fn progress_of(stats: &CharacterStats) -> ProgressRecord {
             level_xp: stats.level_xp,
             job_xp: stats.job_level_xp,
             hero_xp: stats.hero_xp,
-            gold: stats.gold,
         },
+        gold: stats.gold,
+        gold_events: Vec::new(),
         points: PointPool {
             normal: extra.sp_points,
             additional: extra.sp_additional_points,
@@ -115,7 +116,7 @@ fn store_progress(stats: &mut CharacterStats, progress: &ProgressRecord) {
     stats.level_xp = progress.earned.level_xp;
     stats.job_level_xp = progress.earned.job_xp;
     stats.hero_xp = progress.earned.hero_xp;
-    stats.gold = progress.earned.gold;
+    stats.gold = progress.gold;
     let extra = &mut stats.extra;
     extra.sp_points = progress.points.normal;
     extra.sp_additional_points = progress.points.additional;

@@ -153,7 +153,7 @@ fn player_inspect(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Co
         "level_xp": player.progress().earned.level_xp,
         "job_xp": player.progress().earned.job_xp,
         "hero_xp": player.progress().earned.hero_xp,
-        "gold": player.progress().earned.gold,
+        "gold": player.progress().gold(),
         "speed": player.speed,
         "direction": player.direction,
         "sitting": player.flags.sitting,
