@@ -15,7 +15,8 @@ pub mod requests;
 
 pub use info::{
     AmuletInfo, ArmorInfo, CellonEntry, CellonList, CostumeHatInfo, CostumeSuitInfo, FairyInfo, FashionInfo,
-    JewelryInfo, Numbers, RuneEntry, RuneList, ShellEntry, ShellList, SkillList, SpecialistCardInfo, WeaponInfo,
+    JewelryInfo, Numbers, PartnerCardInfo, RuneEntry, RuneList, ShellEntry, ShellList, SkillList, SpecialistCardInfo,
+    WeaponInfo,
 };
 pub use pocket::{PocketEntry, PocketList, PocketSizes, PocketSlot};
 pub use requests::{DestroyItem, ItemInfoRequest, MoveBetweenPockets, MoveItem, TakeOff, Wear, WearCard};
