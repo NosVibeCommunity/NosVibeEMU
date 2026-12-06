@@ -11,8 +11,8 @@ use packets::world::MapClear;
 use proto::Codepage;
 use world::items::Inventory;
 use world::{
-    Appearance, Audience, LANDING_RADIUS, Levels, MapInstanceId, NewPlayer, Player, PlayerKey, Rng, Role, SessionId,
-    first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell,
+    Appearance, Audience, LANDING_RADIUS, Levels, MapInstanceId, NewPlayer, Player, PlayerKey, Progress, Rng, Role,
+    SessionId, first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell,
 };
 
 /// A character entering, as [`crate::Inbound::Enter`] gives it.
@@ -87,6 +87,7 @@ impl Shard {
             mp: character.mp,
             speed: self.env.view().base_speed(character.class),
             items,
+            progress: Progress::restore(&character.progress, self.state.now),
             save_version: character.save_version.max(save_floor),
         };
         let Ok(player) = self.state.world.insert_player(Player::new(new)) else {
@@ -437,7 +438,9 @@ impl Shard {
         let view = self.env.view();
         let saving = self.state.world.player(player)?;
         let character = saving.character();
-        let items_changed = saving.items().is_changed();
+        // Items, tattoos, skills, the quick bar, saved buffs, HP and MP are saved wherever the player stands.
+        let vitals = (saving.hp, saving.mp);
+        let items_changed = saving.items().is_changed() || saving.progress_changed() || saving.save().vitals != vitals;
         let on_base = saving
             .location()
             .filter(|location| view.map(location.map).is_some_and(|map| map.flags().is_base()));
@@ -485,17 +488,22 @@ impl Shard {
             save.dirty = false;
         }
         save.saved_at = Some((place.map, place.cell));
+        save.vitals = vitals;
         let version = save.version;
         // Every item in every snapshot, not only when they changed: a snapshot may be replaced by a newer one before it
         // is written, or handed to a newer session on a takeover, and each must hold the whole state
         // (`docs/spec/world/saves.md` §4). The store writes only the rows that changed.
         let items = self.state.world.take_items_snapshot(player, version)?;
+        let progress = self.state.world.take_progress_snapshot(player, self.state.now)?;
         self.state.outbound.push(Outbound::Save {
             character,
             snapshot: SaveSnapshot {
                 map: place.map,
                 cell: place.cell,
+                hp: vitals.0,
+                mp: vitals.1,
                 items,
+                progress,
             },
             version,
         });

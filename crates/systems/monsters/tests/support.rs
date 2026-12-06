@@ -120,6 +120,7 @@ fn hit(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketErr
     ctx.emit(Event::Damaged {
         target: Entity::Monster(monster),
         attacker: Entity::Player(player),
+        amount: 1,
     });
     Ok(())
 }
@@ -154,6 +155,7 @@ pub fn character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
         map,
         cell,
         items: Default::default(),
+        progress: Default::default(),
         save_version: 1,
     }
 }

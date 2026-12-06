@@ -46,6 +46,7 @@ fn record(n: u64, class: Class, map: MapId, cell: (u16, u16)) -> CharacterRecord
         map,
         cell: CellPos::new(cell.0, cell.1),
         items: Default::default(),
+        progress: Default::default(),
         save_version: 1,
     }
 }

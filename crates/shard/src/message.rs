@@ -7,7 +7,7 @@ use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle
 use proto::Region;
 use std::sync::Arc;
 use world::items::{IdRun, ItemsSnapshot};
-use world::{Role, SessionId};
+use world::{ProgressRecord, Role, SessionId};
 
 /// A character as stored, as the shard receives it on entry. The shard's own type: the host converts from the
 /// database's, so game crates never see `persistence`.
@@ -42,6 +42,8 @@ pub struct CharacterRecord {
     /// Its items and tattoos as stored, and the item events of an older session it carries on (a takeover). Boxed:
     /// every inbox message is as large as the largest.
     pub items: Box<ItemsSnapshot>,
+    /// Its learned skills, quick bar and saved buffs as stored (`characters.extra` version 3). Boxed, as the items.
+    pub progress: Box<ProgressRecord>,
     /// The stored save version (0: never saved by the world, a new character).
     pub save_version: u64,
 }
@@ -177,16 +179,22 @@ pub enum Inbound {
 }
 
 /// The part of a character the world saves: its position on a base map (`docs/spec/world/runtime.md`, "Saves"), its
-/// items and tattoos, and the item events not known to be stored (`docs/spec/world/saves.md` §4). Later phases add
-/// their fields.
+/// HP and MP, its items and tattoos, the item events not known to be stored (`docs/spec/world/saves.md` §4), and its
+/// skills, quick bar and saved buffs. Later phases add their fields.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SaveSnapshot {
     /// The map.
     pub map: MapId,
     /// The cell.
     pub cell: CellPos,
+    /// Hit points.
+    pub hp: u32,
+    /// Mana points.
+    pub mp: u32,
     /// Every item, the tattoos, and every event not known to be stored, each keyed.
     pub items: ItemsSnapshot,
+    /// The learned skills, the quick bar, the saved buffs with the time each has left.
+    pub progress: ProgressRecord,
 }
 
 /// A fault contained by the shard: a handler (or the engine) panicked (`docs/spec/world/runtime.md`, "Faults").

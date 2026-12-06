@@ -38,6 +38,7 @@ pub fn player_in_session(n: u64, session: u64, codepage: Codepage) -> Player {
         mp: 60,
         speed: 11,
         items: world::items::Inventory::new(),
+        progress: world::Progress::default(),
         save_version: 0,
     })
 }

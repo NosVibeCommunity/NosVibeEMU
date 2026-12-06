@@ -2,6 +2,7 @@
 
 use crate::instance::MapInstanceId;
 use crate::items::Inventory;
+use crate::progress::Progress;
 use crate::slab::SlabKey;
 use crate::time::GameTime;
 use content::CellPos;
@@ -143,6 +144,9 @@ pub struct SaveState {
     /// The place the newest snapshot sent holds, else the stored one at entry: a save off a base map keeps it, since
     /// only a base map's place is saved (`docs/spec/world/saves.md`).
     pub saved_at: Option<(MapId, CellPos)>,
+    /// The HP and MP the newest snapshot sent holds, else the stored ones at entry: a save writes when they differ
+    /// from the player's (`docs/spec/world/saves.md`).
+    pub vitals: (u32, u32),
 }
 
 impl SaveState {
@@ -231,6 +235,8 @@ pub struct NewPlayer {
     pub speed: u8,
     /// What it carries and wears, and its tattoos.
     pub items: Inventory,
+    /// Its learned skills, quick bar and saved buffs.
+    pub progress: Progress,
     /// The stored save version.
     pub save_version: u64,
 }
@@ -277,6 +283,10 @@ pub struct Player {
     pub(crate) items: Box<Inventory>,
     /// Its stat sheet and what its client was shown of it: the stats system's (boxed: rare to change, read often).
     pub stats: Box<CharacterStats>,
+    /// Its learned skills, quick bar and saved buffs (boxed: rare to change).
+    pub(crate) progress: Box<Progress>,
+    /// Whether its progress changed since the last snapshot (or that snapshot failed).
+    pub(crate) progress_changed: bool,
     pub(crate) map_changed_at: GameTime,
     pub(crate) save: SaveState,
     pub(crate) location: Option<Location>,
@@ -300,6 +310,7 @@ impl Player {
             mp,
             speed,
             items,
+            progress,
             save_version,
         } = new;
         Self {
@@ -321,6 +332,8 @@ impl Player {
             rested_at: None,
             items: Box::new(items),
             stats: Box::default(),
+            progress: Box::new(progress),
+            progress_changed: false,
             map_changed_at: GameTime::ZERO,
             save: SaveState {
                 version: save_version,
@@ -329,6 +342,7 @@ impl Player {
                 confirmed: save_version,
                 dirty: false,
                 saved_at: None,
+                vitals: (hp, mp),
             },
             location: None,
         }
@@ -406,6 +420,30 @@ impl Player {
         &mut self.items
     }
 
+    /// Its learned skills, quick bar and saved buffs.
+    #[must_use]
+    pub fn progress(&self) -> &Progress {
+        &self.progress
+    }
+
+    /// Its learned skills, quick bar and saved buffs, to change (the combat system's skills and quick bar, the buffs
+    /// system's saved buffs): marks them for the next save.
+    pub fn progress_mut(&mut self) -> &mut Progress {
+        self.progress_changed = true;
+        &mut self.progress
+    }
+
+    /// Whether its progress changed since the last snapshot.
+    #[must_use]
+    pub const fn progress_changed(&self) -> bool {
+        self.progress_changed
+    }
+
+    /// Marks its progress changed (the engine's, after a failed save, or a restored recording).
+    pub fn mark_progress_changed(&mut self) {
+        self.progress_changed = true;
+    }
+
     /// Rebuilds its stat sheet from its class, level, worn items and tattoos and `content` (the stats system's view, or
     /// a whole version), and answers the window the sheet gives. Sends nothing and changes nothing else: what the
     /// client is told, and the speed, are the stats system's.
@@ -421,7 +459,12 @@ impl Player {
     /// The bytes it holds on the heap: its name, its inventory and its stat sheet.
     #[must_use]
     pub fn heap_bytes(&self) -> usize {
-        self.name.len() + size_of::<Inventory>() + self.items.heap_bytes() + self.sheet_bytes()
+        self.name.len()
+            + size_of::<Inventory>()
+            + self.items.heap_bytes()
+            + self.sheet_bytes()
+            + size_of::<Progress>()
+            + self.progress.heap_bytes()
     }
 
     /// The bytes its stat sheet takes (its box and the sheet's lists): measured on its own (`stat_sheet_bytes`,

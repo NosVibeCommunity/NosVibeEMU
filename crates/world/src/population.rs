@@ -213,6 +213,11 @@ impl Population {
     /// Notes an attacker of a monster at `at` ([`Attackers::note`]), giving the monster a place in the pool if it has
     /// none. Whether the monster exists.
     pub(crate) fn note_attacker(&mut self, slot: SlabKey, entity: Entity, at: GameTime) -> bool {
+        self.note_damage(slot, entity, at, 0)
+    }
+
+    /// [`Population::note_attacker`], adding `damage` to what `entity` dealt ([`Attackers::note_damage`]).
+    pub(crate) fn note_damage(&mut self, slot: SlabKey, entity: Entity, at: GameTime, damage: u64) -> bool {
         if self.monsters.get(slot).is_none() {
             return false;
         }
@@ -234,7 +239,7 @@ impl Population {
             }
         };
         if let Some(list) = self.engaged.get_mut(place as usize) {
-            list.note(entity, at);
+            list.note_damage(entity, at, damage);
         }
         true
     }

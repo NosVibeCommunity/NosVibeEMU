@@ -408,6 +408,7 @@ pub fn bench_character(n: u64, map: MapId, cell: CellPos) -> CharacterRecord {
         map,
         cell,
         items: Box::default(),
+        progress: Default::default(),
         save_version: 1,
     }
 }

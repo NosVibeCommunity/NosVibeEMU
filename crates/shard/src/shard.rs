@@ -628,6 +628,7 @@ impl Shard {
                 save.dirty = true;
                 if let Some(saving) = self.state.world.player_mut(player) {
                     saving.items_mut().mark_changed();
+                    saving.mark_progress_changed();
                 }
             }
         }

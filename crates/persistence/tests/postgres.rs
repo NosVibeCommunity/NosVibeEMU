@@ -65,8 +65,8 @@ fn a_newer_extra_version_is_refused_not_misread() {
                 &StartingValues::adventurer(),
             );
             repos.characters.create_character(new).await.unwrap();
-            // A newer server wrote version 3 with a field this one does not know.
-            sqlx::query("UPDATE characters SET extra_version = 3, extra = extra || '{\"new_field\": 1}'")
+            // A newer server wrote version 4 with a field this one does not know.
+            sqlx::query("UPDATE characters SET extra_version = 4, extra = extra || '{\"new_field\": 1}'")
                 .execute(&mut connection)
                 .await
                 .unwrap();
@@ -84,7 +84,8 @@ fn a_newer_extra_version_is_refused_not_misread() {
     });
 }
 
-/// `extra` version 1 (Phase 1 to 3) reads as version 2 without tattoos; `lines` of a newer version is refused.
+/// `extra` version 1 (Phase 1 to 3) reads as version 3 without tattoos, skills, quick bar or buffs; version 2 (Phase 4)
+/// without skills, quick bar or buffs; `lines` of a newer version is refused.
 #[test]
 fn older_extra_reads_and_newer_lines_are_refused() {
     with_scratch(|scratch| {
@@ -121,12 +122,18 @@ fn older_extra_reads_and_newer_lines_are_refused() {
                 },
             );
             let created = repos.characters.create_character(new).await.unwrap();
+            sqlx::query("UPDATE characters SET extra_version = 2, extra = extra - 'skills' - 'quick_bar' - 'buffs'")
+                .execute(&mut connection)
+                .await
+                .unwrap();
+            let read = repos.characters.list_characters(account.id).await.unwrap();
+            assert_eq!(read[0].stats, created.stats, "version 2");
             sqlx::query("UPDATE characters SET extra_version = 1, extra = extra - 'tattoos'")
                 .execute(&mut connection)
                 .await
                 .unwrap();
             let read = repos.characters.list_characters(account.id).await.unwrap();
-            assert_eq!(read[0].stats, created.stats);
+            assert_eq!(read[0].stats, created.stats, "version 1");
 
             sqlx::query("UPDATE items SET lines = '{\"future\": 1}', lines_version = 2 WHERE place = 100")
                 .execute(&mut connection)

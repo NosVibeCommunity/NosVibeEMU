@@ -54,6 +54,7 @@ fn character(n: u64) -> CharacterRecord {
         map: CORRIDOR,
         cell,
         items: Default::default(),
+        progress: Default::default(),
         save_version: 1,
     }
 }

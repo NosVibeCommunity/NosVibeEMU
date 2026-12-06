@@ -681,6 +681,7 @@ pub fn damaged(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::Damaged {
         target: Entity::Monster(key),
         attacker,
+        ..
     } = *event
     else {
         return;

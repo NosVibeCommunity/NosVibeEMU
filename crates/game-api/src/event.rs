@@ -90,14 +90,66 @@ pub enum Event {
         /// The skill, `None` for the basic attack.
         skill: Option<SkillVnum>,
     },
-    /// An entity took damage from another (a hit, a reflection, a periodic effect with a caster). Raised by combat
-    /// (task 5.6); the monsters system reads it for a monster's attention: whoever hits a monster becomes or stays
-    /// its target for the attention window (`docs/spec/monsters/ai.md` §3).
+    /// An entity took damage from another (a hit, a reflection, a periodic effect with a caster). Raised by combat's
+    /// damage path after the HP changed (`docs/spec/combat/hits.md` §2), also for a hit that killed (then followed by
+    /// [`Event::Died`]); the monsters system reads it for a monster's attention: whoever hits a monster becomes or
+    /// stays its target for the attention window (`docs/spec/monsters/ai.md` §3).
     Damaged {
         /// Who took it.
         target: Entity,
         /// Who dealt it.
         attacker: Entity,
+        /// The HP it lost (0 for a hit that landed for nothing: a miss is no damage and raises nothing).
+        amount: u32,
+    },
+    /// An entity's HP reached 0 (`docs/spec/combat/death.md`). Raised by combat's damage path once per death, after
+    /// the `Damaged` of the killing hit. A monster still stands on its instance with 0 HP and its attackers' damage
+    /// record (`hits.md` §5) while the subscribers run: [`Event::DespawnMonster`] follows in the same step. A player
+    /// stays in the world, dead, until it revives ([`Event::Revived`]).
+    Died {
+        /// Who died.
+        entity: Entity,
+        /// Who dealt the killing hit; `None` for damage without a dealer (a game master's kill of nobody's, a
+        /// periodic effect without a caster).
+        killer: Option<Entity>,
+        /// A monster's first damager (the first of its attackers that dealt it damage; experience and drop ownership:
+        /// `hits.md` §5); `None` for a player, or a monster nobody damaged.
+        first_damager: Option<Entity>,
+    },
+    /// A dead player came back to life (`docs/spec/combat/death.md` §3): it stands where it revived with its HP and
+    /// MP set, `revive` was broadcast. Raised by combat.
+    Revived {
+        /// The player.
+        player: PlayerKey,
+    },
+    /// A player's learned skills changed (learned, forgotten): the sheet's passive source changes (the stats system
+    /// rebuilds it), `ski` was sent again. Raised by combat (`docs/spec/combat/skills.md` §1).
+    SkillsChanged {
+        /// The player.
+        player: PlayerKey,
+    },
+    /// Asks combat's heal path to give an entity HP and MP (a buff's periodic heal, a proc, a game master's heal):
+    /// clamped to its maxima, nothing for the dead (`hits.md` §3). Raised by any system; combat answers it.
+    HealRequested {
+        /// Who is healed.
+        target: Entity,
+        /// HP to give.
+        hp: u32,
+        /// MP to give.
+        mp: u32,
+        /// Who heals, if anyone.
+        healer: Option<Entity>,
+    },
+    /// Asks combat's damage path to take HP from an entity outside a hit (a buff's periodic damage, a reflection, a
+    /// proc's damage): `Damaged` and, at 0 HP, `Died` follow as for a hit (`hits.md` §2). Raised by any system; combat
+    /// answers it.
+    DamageRequested {
+        /// Who takes it.
+        target: Entity,
+        /// Who deals it, if anyone (the kill credit and the monster's attention follow it).
+        attacker: Option<Entity>,
+        /// The HP to take.
+        amount: u32,
     },
     /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
     /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
@@ -129,6 +181,11 @@ impl Event {
             Self::MonsterAttacks { .. } => EventKind::MonsterAttacks,
             Self::Damaged { .. } => EventKind::Damaged,
             Self::DespawnMonster { .. } => EventKind::DespawnMonster,
+            Self::Died { .. } => EventKind::Died,
+            Self::Revived { .. } => EventKind::Revived,
+            Self::SkillsChanged { .. } => EventKind::SkillsChanged,
+            Self::HealRequested { .. } => EventKind::HealRequested,
+            Self::DamageRequested { .. } => EventKind::DamageRequested,
         }
     }
 }
@@ -164,11 +221,21 @@ pub enum EventKind {
     Damaged,
     /// [`Event::DespawnMonster`].
     DespawnMonster,
+    /// [`Event::Died`].
+    Died,
+    /// [`Event::Revived`].
+    Revived,
+    /// [`Event::SkillsChanged`].
+    SkillsChanged,
+    /// [`Event::HealRequested`].
+    HealRequested,
+    /// [`Event::DamageRequested`].
+    DamageRequested,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 14] = [
+    pub const ALL: [Self; 19] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -183,6 +250,11 @@ impl EventKind {
         Self::MonsterAttacks,
         Self::Damaged,
         Self::DespawnMonster,
+        Self::Died,
+        Self::Revived,
+        Self::SkillsChanged,
+        Self::HealRequested,
+        Self::DamageRequested,
     ];
 
     /// Its position in [`EventKind::ALL`].

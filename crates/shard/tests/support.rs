@@ -575,6 +575,7 @@ pub fn record(n: u64, map: MapId, at: CellPos) -> CharacterRecord {
         map,
         cell: at,
         items: Box::default(),
+        progress: Default::default(),
         save_version: 3,
     }
 }

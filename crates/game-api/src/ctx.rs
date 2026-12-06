@@ -381,6 +381,18 @@ impl<'s> Ctx<'s> {
             .map_err(|_| EntityError::NoEntity)
     }
 
+    /// Notes that `entity` dealt a monster `damage` now: its attackers list as [`Ctx::note_attacker`], and the damage
+    /// added to what it dealt while listed (the combat system's damage path; experience and drop ownership read it:
+    /// `docs/spec/combat/hits.md` §5).
+    ///
+    /// # Errors
+    /// [`EntityError::NoEntity`] when the monster is gone.
+    pub fn note_damage(&mut self, key: MonsterKey, entity: Entity, damage: u64) -> Result<(), EntityError> {
+        self.world
+            .note_damage(key, entity, self.now, damage)
+            .map_err(|_| EntityError::NoEntity)
+    }
+
     /// Keeps the attackers of a monster that `keep` accepts (the monsters system's).
     pub fn retain_attackers(&mut self, key: MonsterKey, keep: impl FnMut(&Attacker) -> bool) {
         self.world.retain_attackers(key, keep);

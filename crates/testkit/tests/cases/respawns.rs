@@ -57,6 +57,7 @@ fn a_respawn_that_cannot_come_back_stays_listed_and_is_counted() {
         // Far from every monster's notice.
         cell: CellPos::new(2, 18),
         items: Default::default(),
+        progress: Default::default(),
         save_version: 1,
     });
     let hero = sim

@@ -69,15 +69,17 @@ What decides the shard's next outputs, captured between two steps:
   MP; a monster's AI state, next think and attackers; an item's amount, owner and drop time) in table order with
   their slots,
   each table's free slots in free-list order, the **client ID counter** (the next ID: never given twice) and the
-  **respawns due** in due order. *Plan D102.* The shared monster sheets are derived (D88) and rebuilt on replay, as
+  **respawns due** in due order, and (format 9, task 5.6) each monster attacker's damage dealt while listed. *Plan
+  D102.* The shared monster sheets are derived (D88) and rebuilt on replay, as
   the players' stat sheets;
 - every player in table order with every field of the world's `Player`: session, account, role, channel, codepage,
   character, name, appearance, levels, points, speed, direction, flags, last accepted walk (and when the client is
   expected on its target), when it last sat down or stood up, when it last changed map, save state, cell; and (task
   4.4) its **inventory**: every item at its place with every value (number, definition, amount, rarity, upgrade,
   rarity bonus, binding, expiry, shell, runes, cellons, fairy rate), its two tattoos, the item events waiting to be
-  stored with their keys, and whether it changed since the last save. *Plan D72: sheets are derived and recomputed
-  on replay, so they are not in the snapshot;*
+  stored with their keys, and whether it changed since the last save; and (format 9, task 5.6) the HP and MP its
+  last save held, its learned skills, quick bar and saved buffs (each with when it ends) and whether they changed
+  since the last save. *Plan D72: sheets are derived and recomputed on replay, so they are not in the snapshot;*
 - the engine's timers in firing order (deadline, then scheduling order, so ties fire as they would have): each
   player's periodic save, each warm instance's wind-down. Timers that would fire as no-ops (a player gone, an instance
   woken since) are left out;
@@ -137,12 +139,12 @@ every change after it. It exits 0 when the replay did what the recording says, 1
 differs, 2 when it could not run (no file, a malformed file, a folder that does not load, other content, a change
 set that does not prepare to the recorded version). *Plan D46: one folder replays any number of reloads.*
 
-## 4. File format (version 8)
+## 4. File format (version 9)
 
 UTF-8 text, one item per line, so a recording can be read, cut down by hand into a test, and diffed:
 
 ```text
-nosvibe-recording 8
+nosvibe-recording 9
 content version=1 maps=4 portals=4 grid_bytes=1512 digest=<16 hex digits>
 shard index=0 seed=1 tick_ms=100 channels=1
 snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1 item_ids=1025+1023 asked=0 item_block=0:-
@@ -150,15 +152,16 @@ instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0,1 next_id=6 free_
   free_ground=-                                                                 (one line in the file)
 monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60
   ai=chasing:9800:player:0#1 next_think=1300 next_attack=0 route=3:c8:12,7
-  attackers=player:0#1@1250 maxima=1                                            (one line in the file)
+  attackers=player:0#1@1250:412 maxima=1                                        (one line in the file)
 npc key=0#0 vnum=2 spawn=npc:2 id=4 cell=16,1 spawn_cell=16,1 dir=0 moves=1 hp=7 mp=4 next_think=900 route=-
   maxima=1                                                                      (one line in the file)
 ground key=0#0 vnum=1012 amount=3 id=5 cell=14,9 owner=1 dropped_at=1100        (task 5.8 fills it)
 respawn due=6200 spawn=monster:3
 player key=0#0 session=1 account=1 role=player channel=1 codepage=1252 character=1 name=Hero1 class=0 gender=0
   hair_style=0 hair_color=0 level=1 job=1 hero=0 hp=221 mp=60 speed=11 direction=2 sitting=0 invisible=0
-  last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 saved_at=1,11,6 tattoos=-,700:9 items=2 events=1
-  changed=1 cell=11,6                                                           (one line in the file)
+  last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 saved_at=1,11,6 vitals=221,60 skills=200,201,220
+  quick=0.0.1.1.0 buffs=- progress_changed=0 tattoos=-,700:9 items=2 events=1 changed=1 cell=11,6
+                                                                                (one line in the file)
 item place=worn:main_weapon id=40 vnum=1 amount=1 rarity=7 upgrade=13 bonus=0,30,0,0,0,0,0 bound=1 expires=-
   lines=1 shell=85,s:1:180 runes=2,4:1 cellons=- fairy=-                        (one line in the file)
 item place=etc:0 id=1024 vnum=2024 amount=10 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0

@@ -1,4 +1,5 @@
-//! [`Attackers`]: whom a monster remembers as its targets (`docs/spec/monsters/ai.md` §3): a bounded list kept in its
+//! [`Attackers`]: whom a monster remembers as its targets (`docs/spec/monsters/ai.md` §3), and the damage each dealt
+//! it while listed (`docs/spec/combat/hits.md` §5: experience and drop ownership read it): a bounded list kept in its
 //! instance's pool, so an idle monster's row stays small and an engaged one allocates nothing once the pool is warm.
 
 use crate::entity::Entity;
@@ -12,19 +13,26 @@ use crate::time::GameTime;
 /// players and their companions while the list stays allocation-free.
 pub const ATTACKERS: usize = 8;
 
-/// One remembered attacker: who, and when it last hit (or was noticed, or was in reach).
+/// One remembered attacker: who, when it last hit (or was noticed, or was in reach), and the damage it dealt while
+/// listed.
+///
+/// Source: reference server, a monster's targets and its damage per player (added on each hit, forgotten with the
+/// target when its attention ends or the monster forgets all).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Attacker {
     /// Who.
     pub entity: Entity,
     /// When it was last seen to fight the monster: its attention runs from then.
     pub last: GameTime,
+    /// The damage it dealt the monster while listed (0: noticed, never hit).
+    pub damage: u64,
 }
 
 /// A free place of the list.
 const EMPTY: Attacker = Attacker {
     entity: Entity::Player(PlayerKey(SlabKey::new(u32::MAX, u32::MAX))),
     last: GameTime::ZERO,
+    damage: 0,
 };
 
 /// A monster's attackers, in the order first seen; at most [`ATTACKERS`], each entity once.
@@ -59,12 +67,22 @@ impl Attackers {
     /// Notes `entity` at `at`: its time is refreshed when it is listed; else it is added at the end, taking the place
     /// of the one seen longest ago when the list is full (the first listed among equals).
     pub fn note(&mut self, entity: Entity, at: GameTime) {
+        self.note_damage(entity, at, 0);
+    }
+
+    /// [`Attackers::note`], adding `damage` to what `entity` dealt (a newcomer starts from it).
+    pub fn note_damage(&mut self, entity: Entity, at: GameTime, damage: u64) {
         let len = usize::from(self.len);
         if let Some(known) = self.list.iter_mut().take(len).find(|known| known.entity == entity) {
             known.last = known.last.max(at);
+            known.damage = known.damage.saturating_add(damage);
             return;
         }
-        let new = Attacker { entity, last: at };
+        let new = Attacker {
+            entity,
+            last: at,
+            damage,
+        };
         if len < ATTACKERS {
             if let Some(free) = self.list.get_mut(len) {
                 *free = new;
@@ -82,6 +100,16 @@ impl Attackers {
         if let Some(last) = self.list.last_mut() {
             *last = new;
         }
+    }
+
+    /// The first attacker in the order first seen that dealt damage: the monster's first damager (experience and drop
+    /// owner, `hits.md` §5).
+    #[must_use]
+    pub fn first_damager(&self) -> Option<Entity> {
+        self.as_slice()
+            .iter()
+            .find(|attacker| attacker.damage > 0)
+            .map(|attacker| attacker.entity)
     }
 
     /// Keeps only the attackers `keep` accepts, in their order.

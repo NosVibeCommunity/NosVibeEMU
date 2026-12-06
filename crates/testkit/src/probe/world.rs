@@ -286,6 +286,7 @@ impl ProbeWorld {
             map,
             cell,
             items: Box::new(gear(&self.current, n)),
+            progress: Default::default(),
             save_version: u64::from(place.is_some()),
         });
         let login = Login {

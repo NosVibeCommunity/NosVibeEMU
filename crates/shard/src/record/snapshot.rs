@@ -21,8 +21,8 @@ use std::sync::Arc;
 use world::items::{Inventory, ItemBlock, ItemIds};
 use world::{
     Appearance, Attackers, GameTime, GroundItem, Levels, Lifecycle, MapInstanceId, Monster, NewPlayer, Npc, Player,
-    PlayerFlags, PlayerKey, PopulationLayout, Respawn, Rng, Role, SaveState, SessionId, SlabKey, SlabLayoutError, Walk,
-    WorldError,
+    PlayerFlags, PlayerKey, PopulationLayout, Progress, Respawn, Rng, Role, SaveState, SessionId, SlabKey,
+    SlabLayoutError, Walk, WorldError,
 };
 
 /// A shard between two messages (see the module documentation).
@@ -151,6 +151,10 @@ pub struct PlayerState {
     pub save: SaveState,
     /// Its items, tattoos and item events waiting to be stored, and whether they changed since its last save.
     pub items: Inventory,
+    /// Its learned skills, quick bar and saved buffs.
+    pub progress: Progress,
+    /// Whether its progress changed since its last save.
+    pub progress_changed: bool,
     /// Its cell, on the instance that lists it; `None` when it stands on no map.
     pub cell: Option<CellPos>,
 }
@@ -343,6 +347,8 @@ impl Shard {
                 last_walk: player.last_walk,
                 rested_at: player.rested_at,
                 map_changed_at: player.map_changed_at(),
+                progress: player.progress().clone(),
+                progress_changed: player.progress_changed(),
                 save: player.save(),
                 items: player.items().clone(),
                 cell: player.location().map(|at| at.cell),
@@ -442,8 +448,12 @@ impl Shard {
                 mp: saved.mp,
                 speed: saved.speed,
                 items: saved.items.clone(),
+                progress: saved.progress.clone(),
                 save_version: saved.save.version,
             });
+            if saved.progress_changed {
+                player.mark_progress_changed();
+            }
             player.direction = saved.direction;
             player.flags = saved.flags;
             // The sheet is derived: rebuilt from the recording's content, as its client was last shown it (a placed

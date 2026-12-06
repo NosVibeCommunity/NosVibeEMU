@@ -39,6 +39,7 @@ fn character(n: u64, map: u16, x: u16, y: u16) -> CharacterRecord {
         map: MapId::new(map),
         cell: CellPos::new(x, y),
         items: Default::default(),
+        progress: Default::default(),
         save_version: 1,
     }
 }

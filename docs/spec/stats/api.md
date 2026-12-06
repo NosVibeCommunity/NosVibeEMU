@@ -446,7 +446,7 @@ client's `sc`, `stat` maxima and `cond` speed are its sheet's, and the activity 
    ...), except in the first five seconds after the character entered; here every rebuild once the client was shown
    a window cuts them, and the world entry's join shows the stored values (a new character's MP 221 above its level-1
    maximum of 60 is shown at entry and cut at the next rebuild, as the reference server does after its five seconds).
-   The cut values are not saved (the world saves no HP or MP until Phase 5).
+   The cut values are saved from Phase 5 with the rest of HP and MP (task 5.6: `characters/data.md`).
 2. **The player's client language.** The world keeps the client's code page, not its language (code page 1252 is
    English, German, French, Spanish and Italian alike), so `stats.get` and `$stats` default to `uk`. The lobby knows the
    client's region at login; carrying it to the world is a small change when the owner wants it.

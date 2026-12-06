@@ -12,6 +12,7 @@ use crate::output::{Audience, CODEPAGES, Flushed, Output, codepage_index};
 use crate::path::{PathFinder, PathStats, Search};
 use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
 use crate::population::{PopulationLayout, Respawn};
+use crate::progress::ProgressRecord;
 use crate::sheets::MonsterSheets;
 use crate::slab::{Slab, SlabKey, SlabLayoutError};
 use crate::time::GameTime;
@@ -240,6 +241,13 @@ impl World {
         let items = &mut self.players.get_mut(key.0)?.player.items;
         items.take_snapshot(version);
         Some(items.snapshot())
+    }
+
+    /// For the engine's save: a player's progress as a snapshot taken at `now` writes it, its change mark cleared.
+    pub fn take_progress_snapshot(&mut self, key: PlayerKey, now: GameTime) -> Option<ProgressRecord> {
+        let player = &mut self.players.get_mut(key.0)?.player;
+        player.progress_changed = false;
+        Some(player.progress.record(now))
     }
 
     /// For the engine's save: the newest snapshot of a player sent is stored, so are the events it carried.
@@ -609,6 +617,24 @@ impl World {
             .instances
             .get_mut(key.instance.0)
             .is_some_and(|map| map.population.note_attacker(key.slot, entity, at));
+        noted.then_some(()).ok_or(WorldError::NoEntity(Entity::Monster(key)))
+    }
+
+    /// Notes an attacker of a monster at `at` that dealt it `damage` ([`crate::Attackers::note_damage`]).
+    ///
+    /// # Errors
+    /// [`WorldError::NoEntity`] when the monster is gone.
+    pub fn note_damage(
+        &mut self,
+        key: MonsterKey,
+        entity: Entity,
+        at: GameTime,
+        damage: u64,
+    ) -> Result<(), WorldError> {
+        let noted = self
+            .instances
+            .get_mut(key.instance.0)
+            .is_some_and(|map| map.population.note_damage(key.slot, entity, at, damage));
         noted.then_some(()).ok_or(WorldError::NoEntity(Entity::Monster(key)))
     }
 
