@@ -595,6 +595,20 @@ impl Companions {
         Some(CardId::new(buff + average - 1))
     }
 
+    /// The card a partner card skill's buff lands as at `rank` (1 to 7): from `ranked_buffs_from` on, a ranked buff is
+    /// its card plus the rank − 1; any other card is itself.
+    ///
+    /// Source: reference server, a partner skill's buff (the cards from 2000 are ranked: the card + rank − 1).
+    #[must_use]
+    pub fn ranked_card(&self, card: CardId, rank: u8) -> CardId {
+        let from = self.doc.partner_cards.ranked_buffs_from;
+        if from > 0 && card.get() >= from {
+            CardId::new(card.get().saturating_add(u16::from(rank.max(1)) - 1))
+        } else {
+            card
+        }
+    }
+
     /// The buffs a pet's owner holds while it is in the team.
     pub fn pet_buffs(&self, pet: MonsterVnum) -> impl ExactSizeIterator<Item = CardId> + '_ {
         let cards = self

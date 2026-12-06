@@ -53,17 +53,10 @@ pub fn roll_rank(ctx: &mut Ctx<'_>, rules: &Companions) -> u8 {
     rank_of_roll(ranks, roll)
 }
 
-/// The card a skill's buff names at a rank: from `ranked_buffs_from` on, a ranked buff is its card plus the rank − 1.
-///
-/// Source: reference server, a partner skill's buff (the cards from 2000 are ranked: the card + rank − 1).
+/// The card a skill's buff names at a rank ([`Companions::ranked_card`]: combat lands it so).
 #[must_use]
 pub fn ranked_card(card: CardId, rank: u8, rules: &Companions) -> CardId {
-    let from = rules.doc().partner_cards.ranked_buffs_from;
-    if from > 0 && card.get() >= from {
-        CardId::new(card.get() + u16::from(rank.max(1)) - 1)
-    } else {
-        card
-    }
+    rules.ranked_card(card, rank)
 }
 
 /// The skill a card of `upgrade_type` teaches in `slot`: the partner skill whose `upgrade_type` is the card's morph
