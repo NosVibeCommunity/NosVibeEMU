@@ -720,7 +720,9 @@ rollback to the version before (the files back: a new version with the first one
   4. **the standard activity**: every client walks to a walkable cell next to it, turns, sits down and stands up,
      asks the information window of its worn probe item (`eqinfo 0 <slot>`); the item commands set its lines again
      (`item.shell`, `item.cellon`, `player.tattoo`, task 4.7) and `stats.get`, `stats.show` and `monster.inspect` run
-     for it; is
+     for it; the standing player's team fights a monster put next to it (its partner, moved to its owner's cell with
+     `ptctl`, casts its card's ranked debuff with `u_ps`: combat's read of `CompanionRules`; its mates attack with
+     `suctl`; its pet falls with `mate.kill`); every client is
      teleported (`player.teleport`) onto an open portal of the focus map and takes it (`preq`) once the cooldown is
      over; moves to the other channel (`channel.move`, entering there); then a character never saved enters (at the
      start), and time advances past the save interval and the idle time;
