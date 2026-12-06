@@ -6,8 +6,8 @@ use content::CellPos;
 use ids::{CharacterId, ItemVnum, MapId, MonsterVnum, SpawnId};
 use proto::Codepage;
 use world::{
-    Attackers, ClientId, Entity, EntityKind, EntityKinds, GameTime, MapInstanceId, MonsterKey, NewGroundItem, NewMonster, NewNpc,
-    World,
+    Attackers, ClientId, Entity, EntityKind, EntityKinds, GameTime, MapInstanceId, MonsterKey, NewGroundItem,
+    NewMonster, NewNpc, World,
 };
 
 fn monster(n: u32, x: u16, y: u16) -> NewMonster {

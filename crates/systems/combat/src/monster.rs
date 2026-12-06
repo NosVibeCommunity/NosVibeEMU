@@ -213,7 +213,10 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
                 _ => false,
             };
             if go_on && def.area > 0 {
-                for player in players_around(ctx, monster, aimed, def.area, first).into_iter().flatten() {
+                for player in players_around(ctx, monster, aimed, def.area, first)
+                    .into_iter()
+                    .flatten()
+                {
                     if cast::deliver(ctx, me, player, weapon, shown, true).is_some() {
                         hits += 1;
                     }
@@ -228,7 +231,10 @@ pub fn land(ctx: &mut Ctx<'_>, monster: MonsterKey, cast: MonsterCast) {
                 hits += 1;
             }
             if def.hit == SkillHit::EnemiesInArea && def.area > 0 {
-                for player in players_around(ctx, monster, aimed, def.area, first).into_iter().flatten() {
+                for player in players_around(ctx, monster, aimed, def.area, first)
+                    .into_iter()
+                    .flatten()
+                {
                     cast::show(ctx, me, player, shown, AREA_HIT);
                     procs::on_target(ctx, me, def, player);
                     hits += 1;

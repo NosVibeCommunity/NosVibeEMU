@@ -220,7 +220,10 @@ fn a_special_area_hits_its_target_then_the_enemies_around() {
     let lines = sim.received(hero).unwrap();
     let hits = with(&lines, "su 1 1 3 ");
     let mode = |line: &str| line.split(' ').nth(14).unwrap().parse::<i8>().unwrap();
-    assert!(hits.first().is_some_and(|line| line.starts_with("su 1 1 3 1 205 ")), "{lines:?}");
+    assert!(
+        hits.first().is_some_and(|line| line.starts_with("su 1 1 3 1 205 ")),
+        "{lines:?}"
+    );
     assert!([0, 1, 3].contains(&mode(&hits[0])), "{hits:?}");
     if mode(&hits[0]) == 1 {
         assert_eq!(hits.len(), 1, "a miss stops the others: {hits:?}");
@@ -344,7 +347,10 @@ fn a_monster_casts_a_debuff_with_a_cast_time() {
         let lines = sim.received(hero).unwrap();
         cast = with(&lines, &format!("ct 3 {id} 1 1 "));
         if !cast.is_empty() {
-            assert!(with(&lines, &format!("su 3 {id} ")).is_empty(), "not before its cast time: {lines:?}");
+            assert!(
+                with(&lines, &format!("su 3 {id} ")).is_empty(),
+                "not before its cast time: {lines:?}"
+            );
             break;
         }
     }
@@ -485,7 +491,10 @@ fn cannot_die_stops_the_damage_at_one_hp() {
     assert_eq!(p.hp, 1);
     assert!(!p.fight.is_dead());
     command(&mut sim, "buff.apply", "card=20 monster=1 player=Hero1");
-    assert_eq!(command(&mut sim, "monster.kill", "radius=1 player=Hero1"), "{\"killed\":[]}");
+    assert_eq!(
+        command(&mut sim, "monster.kill", "radius=1 player=Hero1"),
+        "{\"killed\":[]}"
+    );
     let world = sim.shard(0).expect("one shard").world();
     let hp = world
         .instances()
@@ -508,9 +517,15 @@ fn explain_names_each_modifier_with_its_source_and_text() {
     let expected = "{\"step\":\"hit\",\"side\":\"attacker\",\"layer\":0,\"index\":";
     let at = answer.find(expected).unwrap_or_else(|| panic!("{answer}"));
     let modifier = &answer[at..answer[at..].find('}').map_or(answer.len(), |end| at + end + 1)];
-    assert!(modifier.contains("\"target\":\"morale\",\"value\":5,\"via\":\"total\""), "{modifier}");
+    assert!(
+        modifier.contains("\"target\":\"morale\",\"value\":5,\"via\":\"total\""),
+        "{modifier}"
+    );
     assert!(modifier.contains("\"verification\":\"verified"), "{modifier}");
-    assert!(modifier.contains("\"source\":\"buff 21\",\"text\":\"Morale is increased by 5.\""), "{modifier}");
+    assert!(
+        modifier.contains("\"source\":\"buff 21\",\"text\":\"Morale is increased by 5.\""),
+        "{modifier}"
+    );
 }
 
 /// A player killed by a monster: `die` names the monster by its client ID, which only its instance knows, so it goes

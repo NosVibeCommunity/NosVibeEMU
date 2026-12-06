@@ -143,9 +143,8 @@ impl Sums<'_, '_> {
         let mut sum: i64 = 0;
         let side = if side == Side::Skill { Side::Attacker } else { side };
         let other = self.other_weapon(side);
-        let excluded = |layer: &dyn Layer, contribution: u16| {
-            other.is_some() && layer.contribution_weapon(contribution) == other
-        };
+        let excluded =
+            |layer: &dyn Layer, contribution: u16| other.is_some() && layer.contribution_weapon(contribution) == other;
         for (index, layer) in (0u8..).zip(self.layers(side)) {
             let Some(layer) = layer else { continue };
             if totals {

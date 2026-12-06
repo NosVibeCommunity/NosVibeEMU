@@ -417,7 +417,10 @@ pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
             let Some(centre) = centre else {
                 return;
             };
-            for target in enemies_around(ctx, at.instance, centre, def.area, None).into_iter().flatten() {
+            for target in enemies_around(ctx, at.instance, centre, def.area, None)
+                .into_iter()
+                .flatten()
+            {
                 if enemy(ctx, target) && deliver(ctx, attacker, target, weapon, shown, true).is_some() {
                     hits += 1;
                 }
@@ -444,8 +447,14 @@ pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
                 },
                 None => true,
             };
-            if go_on && def.area > 0 && let Some(centre) = centre {
-                for target in enemies_around(ctx, at.instance, centre, def.area, first).into_iter().flatten() {
+            if go_on
+                && def.area > 0
+                && let Some(centre) = centre
+            {
+                for target in enemies_around(ctx, at.instance, centre, def.area, first)
+                    .into_iter()
+                    .flatten()
+                {
                     if enemy(ctx, target) && deliver(ctx, attacker, target, weapon, shown, true).is_some() {
                         hits += 1;
                     }

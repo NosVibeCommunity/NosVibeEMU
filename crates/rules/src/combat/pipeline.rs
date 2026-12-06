@@ -512,8 +512,11 @@ pub fn hit(ctx: &HitContext<'_>, constants: &Constants, rolls: &mut dyn Rolls, t
     } else {
         0
     };
-    let m = physical::morale_side(i32::from(a.level), morale_a, counts_a)
-        .saturating_sub(physical::morale_side(i32::from(d.level), morale_d, counts_d));
+    let m = physical::morale_side(i32::from(a.level), morale_a, counts_a).saturating_sub(physical::morale_side(
+        i32::from(d.level),
+        morale_d,
+        counts_d,
+    ));
     stage!(t, Step::Morale, Rounding::Exact, m, "attacker_level" => a.level, "attacker_morale" => morale_a,
         "target_level" => d.level, "target_morale" => morale_d, "attacker_counts" => counts_a,
         "target_counts" => counts_d);

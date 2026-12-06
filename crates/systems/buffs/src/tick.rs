@@ -5,8 +5,8 @@
 
 use crate::actions::carry_out;
 use crate::apply::start_effects;
-use crate::{Reads, changed};
 use crate::end::{Why, end};
+use crate::{Reads, changed};
 use game_api::{BuffEffect, Ctx, Entity, MapInstanceId, MonsterKey, PlayerKey};
 
 /// The most entities of one instance a tick visits without a buffer (any past it wait for the next tick).
