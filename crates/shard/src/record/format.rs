@@ -48,14 +48,14 @@ use ids::{
 use proto::{Codepage, Region};
 use world::items::{
     CellonLine, IdRun, Inventory, ItemBlock, ItemEvent, ItemEventKind, ItemIds, ItemInstance, ItemPlace, ItemsSnapshot,
-    Lines as ItemLines, PendingEvent, RarityBonus, RuneLine, RuneLines, ShellLine, ShellLines, TATTOO_SLOTS, Tattoo,
-    WallTime,
+    Lines as ItemLines, PartnerProgress, PartnerSkill, PendingEvent, RarityBonus, RuneLine, RuneLines, ShellLine,
+    ShellLines, SpecialistProgress, TATTOO_SLOTS, Tattoo, WallTime,
 };
 use world::{
     Ai, AiState, Aim, Appearance, Attackers, BuffRecord, Cast, ClientId, Cooldown, Earned, Entity, Fight, GameTime,
     GroundItem, GroundKey, Levels, MapInstanceId, Monster, MonsterCast, MonsterKey, NewGroundItem, NewMonster, NewNpc,
-    Npc, NpcKey, PlayerFlags, PlayerKey, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff,
-    SessionId, SlabKey, Walk, path::Route,
+    Npc, NpcKey, PlayerFlags, PlayerKey, PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState,
+    SavedBuff, SessionId, SlabKey, Transformation, Walk, path::Route,
 };
 
 /// The first word of a recording file.
@@ -85,7 +85,11 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// end, side effects' start, version, each effect's next tick; the rest comes from the card in the recording's
 /// content).
 /// 11: each monster's skill being cast (`cast`) and when its MP may next regenerate (`mp_regen`).
-pub const FORMAT_VERSION: u32 = 11;
+/// 12: each player's and each entering character's specialist point pool (`points`) and quick bar slots by morph
+/// (`quick` words start with the morph); each player's specialist bar and cooldown (`sp_bar`, `sp_ready`) and its
+/// transformation (`transform`); each item's specialist and partner card progress (`sp`, `partner`); the
+/// `day_changed` message and the day of an entering character (`day`).
+pub const FORMAT_VERSION: u32 = 12;
 
 /// Why a recording file does not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -307,10 +311,11 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     let progress = &p.progress;
     write!(
         out,
-        " vitals={},{} earned={} skills={} quick={} buffs={} progress_changed={}",
+        " vitals={},{} earned={} points={} skills={} quick={} buffs={} progress_changed={}",
         s.vitals.0,
         s.vitals.1,
         earned_text(progress.earned),
+        points_text(progress.points),
         skills_text(progress.skills()),
         quick_text(progress.quick()),
         dashed(
@@ -337,6 +342,15 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
                 .iter()
                 .map(|c| format!("{}.{}.{}", c.skill.get(), c.cast_id, c.ready.as_millis()))
         ),
+    )?;
+    write!(
+        out,
+        " sp_bar={} sp_ready={} transform={}",
+        optional(fight.specialist_bar.map(GameTime::as_millis)),
+        optional(fight.specialist_ready.map(GameTime::as_millis)),
+        p.specialist
+            .as_ref()
+            .map_or_else(|| "-".to_owned(), transformation_text),
     )?;
     write!(out, " effects={}", effects_text(&p.effects))?;
     let items = &p.items;
@@ -424,7 +438,126 @@ fn write_item(out: &mut String, place: ItemPlace, item: &ItemInstance) -> fmt::R
         }
         write!(out, "{}:{}", line.option.get(), line.value)?;
     }
-    writeln!(out, " fairy={}", optional(lines.fairy_rate.map(u64::from)))
+    write!(out, " fairy={} sp=", optional(lines.fairy_rate.map(u64::from)))?;
+    match lines.specialist {
+        Some(card) => {
+            let [a, d, e, h] = card.points;
+            write!(out, "{},{},{},{},{},{},{}", card.level, card.xp, a, d, e, h, card.wings)?;
+        }
+        None => out.push('-'),
+    }
+    out.push_str(" partner=");
+    match lines.partner {
+        Some(card) => {
+            write!(out, "{}", card.agility)?;
+            for slot in card.skills {
+                match slot {
+                    Some(learned) => write!(out, ",{}:{}", learned.skill.get(), learned.rank)?,
+                    None => out.push_str(",-"),
+                }
+            }
+        }
+        None => out.push('-'),
+    }
+    out.push('\n');
+    Ok(())
+}
+
+/// A transformation as `<card>.<vnum>.<morph>.<since>.<bar>.<drain at>.<drain ticks>.<skills>`, the skills joined by
+/// `:` (`-` for none), a drain not running `-`.
+fn transformation_text(t: &Transformation) -> String {
+    let skills = t.skills.iter().map(|skill| skill.get().to_string()).collect::<Vec<_>>();
+    format!(
+        "{}.{}.{}.{}.{}.{}.{}.{}",
+        t.card.get(),
+        t.vnum.get(),
+        t.morph,
+        t.since.as_millis(),
+        t.bar,
+        optional(t.drain_at.map(GameTime::as_millis)),
+        t.drain_ticks,
+        if skills.is_empty() {
+            "-".to_owned()
+        } else {
+            skills.join(":")
+        },
+    )
+}
+
+fn transformation_of(text: &str) -> Option<Option<Transformation>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let mut n = text.split('.');
+    let mut t = Transformation::new(
+        ItemInstanceId::new(n.next()?.parse().ok()?),
+        ItemVnum::new(n.next()?.parse().ok()?),
+        n.next()?.parse().ok()?,
+        GameTime::from_millis(n.next()?.parse().ok()?),
+    );
+    t.bar = n.next()?.parse().ok()?;
+    t.drain_at = match n.next()? {
+        "-" => None,
+        at => Some(GameTime::from_millis(at.parse().ok()?)),
+    };
+    t.drain_ticks = n.next()?.parse().ok()?;
+    match n.next()? {
+        "-" => {}
+        skills => {
+            for skill in skills.split(':') {
+                if !t.skills.push(SkillVnum::new(skill.parse().ok()?)) {
+                    return None;
+                }
+            }
+        }
+    }
+    n.next().is_none().then_some(Some(t))
+}
+
+/// A specialist card's progress as [`write_item`] writes it: `<level>,<xp>,<a>,<d>,<e>,<h>,<wings>`, or `-`.
+fn specialist_of(text: &str) -> Option<Option<SpecialistProgress>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let mut n = text.split(',');
+    let card = SpecialistProgress {
+        level: n.next()?.parse().ok()?,
+        xp: n.next()?.parse().ok()?,
+        points: [
+            n.next()?.parse().ok()?,
+            n.next()?.parse().ok()?,
+            n.next()?.parse().ok()?,
+            n.next()?.parse().ok()?,
+        ],
+        wings: n.next()?.parse().ok()?,
+    };
+    n.next().is_none().then_some(Some(card))
+}
+
+/// A partner card's progress as [`write_item`] writes it: `<agility>` and each slot's `,<skill>:<rank>` or `,-`, or
+/// `-`.
+fn partner_of(text: &str) -> Option<Option<PartnerProgress>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let mut n = text.split(',');
+    let mut card = PartnerProgress {
+        agility: n.next()?.parse().ok()?,
+        ..PartnerProgress::NEW
+    };
+    for slot in &mut card.skills {
+        *slot = match n.next()? {
+            "-" => None,
+            word => {
+                let (skill, rank) = word.split_once(':')?;
+                Some(PartnerSkill {
+                    skill: SkillVnum::new(skill.parse().ok()?),
+                    rank: rank.parse().ok()?,
+                })
+            }
+        };
+    }
+    n.next().is_none().then_some(Some(card))
 }
 
 fn write_pending(out: &mut String, pending: &PendingEvent) -> fmt::Result {
@@ -508,13 +641,28 @@ fn skills_of(text: &str) -> Option<Vec<SkillVnum>> {
         .collect()
 }
 
-/// Quick bar slots as `<bar>.<slot>.<kind>.<group>.<value>` joined by `,`; `-` for none.
+/// Quick bar slots as `<morph>.<bar>.<slot>.<kind>.<group>.<value>` joined by `,`; `-` for none.
 fn quick_text(quick: &[QuickEntry]) -> String {
     dashed(
         quick
             .iter()
-            .map(|q| format!("{}.{}.{}.{}.{}", q.bar, q.slot, q.kind, q.group, q.value)),
+            .map(|q| format!("{}.{}.{}.{}.{}.{}", q.morph, q.bar, q.slot, q.kind, q.group, q.value)),
     )
+}
+
+/// A specialist point pool as `<normal>,<additional>,<refilled day>`.
+fn points_text(p: PointPool) -> String {
+    format!("{},{},{}", p.normal, p.additional, p.refilled_day)
+}
+
+fn points_of(text: &str) -> Option<PointPool> {
+    let mut n = text.split(',');
+    let pool = PointPool {
+        normal: n.next()?.parse().ok()?,
+        additional: n.next()?.parse().ok()?,
+        refilled_day: n.next()?.parse().ok()?,
+    };
+    n.next().is_none().then_some(pool)
 }
 
 /// What a character earned as `<level xp>,<job xp>,<hero xp>,<gold>`.
@@ -541,6 +689,7 @@ fn quick_of(text: &str) -> Option<Vec<QuickEntry>> {
         .map(|word| {
             let mut n = word.split('.');
             let entry = QuickEntry {
+                morph: n.next()?.parse().ok()?,
                 bar: n.next()?.parse().ok()?,
                 slot: n.next()?.parse().ok()?,
                 kind: n.next()?.parse().ok()?,
@@ -770,7 +919,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
             writeln!(
                 out,
                 " class={} gender={} hair_style={} hair_color={} level={} job={} hero={} hp={} mp={} map={} x={} y={} \
-                 save_version={} earned={} skills={} quick={} buffs={} tattoos={} items={} events={}",
+                 save_version={} earned={} points={} skills={} quick={} buffs={} tattoos={} items={} events={}",
                 character.class.code(),
                 character.gender.code(),
                 character.hair_style.code(),
@@ -785,6 +934,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 character.cell.y,
                 character.save_version,
                 earned_text(character.progress.earned),
+                points_text(character.progress.points),
                 skills_text(&character.progress.skills),
                 quick_text(&character.progress.quick),
                 dashed(character.progress.buffs.iter().map(|b| format!(
@@ -1764,6 +1914,8 @@ fn read_item(f: &Fields<'_>) -> Result<(ItemPlace, ItemInstance), FormatError> {
                 .map(u16::try_from)
                 .transpose()
                 .map_err(|_| f.error(FormatErrorKind::BadValue("fairy")))?,
+            specialist: f.mapped("sp", specialist_of)?,
+            partner: f.mapped("partner", partner_of)?,
         }))
     } else {
         None
@@ -1963,6 +2115,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
             let mut progress = Progress::restore(
                 &ProgressRecord {
                     earned: f.mapped("earned", earned_of)?,
+                    points: f.mapped("points", points_of)?,
                     skills: f.mapped("skills", skills_of)?,
                     quick: f.mapped("quick", quick_of)?,
                     buffs: Vec::new(),
@@ -1993,8 +2146,11 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
             },
             cooldowns: f.mapped("cooldowns", cooldowns_of)?,
             trace: None,
+            specialist_bar: f.optional("sp_bar")?.map(GameTime::from_millis),
+            specialist_ready: f.optional("sp_ready")?.map(GameTime::from_millis),
         },
         effects: f.mapped("effects", effects_of)?,
+        specialist: f.mapped("transform", transformation_of)?,
         cell: match f.raw("cell")? {
             "-" => None,
             _ => {
@@ -2096,6 +2252,7 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
                     items: Box::new(read_items(lines, &f)?),
                     progress: Box::new(ProgressRecord {
                         earned: f.mapped("earned", earned_of)?,
+                        points: f.mapped("points", points_of)?,
                         skills: f.mapped("skills", skills_of)?,
                         quick: f.mapped("quick", quick_of)?,
                         buffs: f

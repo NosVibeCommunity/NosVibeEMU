@@ -22,7 +22,7 @@ use world::items::{Inventory, ItemBlock, ItemIds};
 use world::{
     Appearance, Attackers, Fight, GameTime, GroundItem, Levels, Lifecycle, MapInstanceId, Monster, NewPlayer, Npc,
     Player, PlayerFlags, PlayerKey, PopulationLayout, Progress, Respawn, Rng, Role, SaveState, SessionId, SlabKey,
-    SlabLayoutError, Walk, WorldError,
+    SlabLayoutError, Transformation, Walk, WorldError,
 };
 
 /// A shard between two messages (see the module documentation).
@@ -229,6 +229,8 @@ pub struct PlayerState {
     pub fight: Fight,
     /// Its running buffs.
     pub effects: Vec<BuffState>,
+    /// Its transformation by its specialist card.
+    pub specialist: Option<Transformation>,
     /// Its cell, on the instance that lists it; `None` when it stands on no map.
     pub cell: Option<CellPos>,
 }
@@ -444,6 +446,7 @@ impl Shard {
                     ..(*player.fight).clone()
                 },
                 effects: BuffState::all(player.effects.as_deref()),
+                specialist: player.specialist.as_deref().cloned(),
                 save: player.save(),
                 items: player.items().clone(),
                 cell: player.location().map(|at| at.cell),
@@ -552,6 +555,7 @@ impl Shard {
             player.direction = saved.direction;
             player.flags = saved.flags;
             player.effects = restore_effects(&shard.env.content, &saved.effects)?;
+            player.specialist = saved.specialist.clone().map(Box::new);
             // The sheet is derived: rebuilt from the recording's content, as its client was last shown it (a placed
             // player's window is its sheet's after every change; a player between maps gets it at its next join).
             let shown = player.rebuild_stats(&*shard.env.content);
