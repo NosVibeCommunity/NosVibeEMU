@@ -1,6 +1,6 @@
 //! Picking up an item from the ground (`get`, `docs/spec/items/inventory.md` §6): within reach, its owner only for a
-//! while, into the first free slot of its pocket (or onto a stack), in parts of a stack while there is room (the rest
-//! stays on the ground); gold to the character.
+//! while, into the first free slot of its pocket (or onto a stack); a drop above its stack limit tops up the equal
+//! stacks, then fills free slots, and what does not fit stays on the ground; gold to the character.
 //!
 //! The items on the ground are laid by the rewards system (`docs/spec/rewards/drops.md`); a pickup is ordinary
 //! progress: the item is made here, from nothing, with an item event `created` whose source names the monster.
@@ -9,7 +9,7 @@ use crate::{Reads, listing};
 use content::{CellPos, Lang, POCKET_SLOTS};
 use game_api::items::{Added, ItemEvent, ItemEventKind, ItemInstance, ItemPlace};
 use game_api::{Audience, Ctx, EntityKind, GroundItem, PacketError, Player, PlayerKey};
-use ids::{CharacterId, ItemKind, ItemVnum, Pocket, TextKey, TextTable};
+use ids::{CharacterId, ItemInstanceId, ItemKind, ItemVnum, Pocket, TextKey, TextTable};
 use packets::chat::{ChatColor, ChatText, Speech};
 use packets::entity::{EntityKind as PacketKind, EntityRef};
 use packets::rewards::{Gold, Icon, PickUp, PickedUp};
@@ -82,7 +82,18 @@ pub fn pick_up(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
     // A wearable is one item, whatever amount its drop names (`docs/spec/items/inventory.md` §9 question 5).
     let total = if stats.kind.is_wearable() { 1 } else { item.amount };
     let first = u16::try_from(total).unwrap_or(u16::MAX).min(stack);
-    if !room(ctx, player, item.vnum, stats.kind, pocket, first, stack) {
+    // A drop above its stack limit is taken in parts: any room at all will do (a free slot, or an equal stack not
+    // full). Within the limit, the whole amount must fit, as the reference server checks.
+    let parted = total > u32::from(stack);
+    let fits = if parted {
+        open_stack(ctx, player, item.vnum, stats.upgrade, pocket, stack).is_some()
+            || ctx
+                .player(player)
+                .is_some_and(|p| p.items().first_free(pocket).is_some())
+    } else {
+        room(ctx, player, item.vnum, stats.kind, pocket, first, stack)
+    };
+    if !fits {
         crate::messages::say(ctx, player, crate::messages::NO_ROOM);
         crate::messages::middle(ctx, player, crate::messages::NO_ROOM);
         return Ok(());
@@ -92,11 +103,28 @@ pub fn pick_up(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
         return Ok(());
     }
     let source = source(item.dropped_by.map(ids::MonsterVnum::get));
-    // In parts of at most a stack, each as the inventory takes it (each but the last fills a slot of its own), while
-    // there is room.
+    // Above the stack limit, the equal stacks with room are topped up first, in slot order; then parts of at most a
+    // stack, each as the inventory takes it (each but the last fills a slot of its own), while there is room. Each
+    // place is listed once: a stack topped up is full after, or the drop is all taken.
     let mut places = [None::<ItemPlace>; POCKET_SLOTS as usize + 1];
     let mut granted = 0u32;
-    for slot in &mut places {
+    if parted {
+        for slot in &mut places {
+            let left = total - granted;
+            let Some((place, space)) =
+                open_stack(ctx, player, item.vnum, stats.upgrade, pocket, stack).filter(|_| left > 0)
+            else {
+                break;
+            };
+            let part = u16::try_from(left).unwrap_or(u16::MAX).min(space);
+            if !top_up(ctx, player, place, part, &source) {
+                break;
+            }
+            *slot = Some(place);
+            granted += u32::from(part);
+        }
+    }
+    for slot in places.iter_mut().filter(|slot| slot.is_none()) {
         let part = u16::try_from(total - granted).unwrap_or(u16::MAX).min(stack);
         if part == 0 || !room(ctx, player, item.vnum, stats.kind, pocket, part, stack) {
             break;
@@ -188,6 +216,49 @@ fn grant(
         detail: Some(detail.into()),
     });
     Some(place)
+}
+
+/// The first stack of `vnum` in the player's `pocket` that a new item of it (rarity 0, `upgrade`) joins and that is
+/// not full, with the room it has left.
+fn open_stack(
+    ctx: &Ctx<'_>,
+    player: PlayerKey,
+    vnum: ItemVnum,
+    upgrade: u8,
+    pocket: Pocket,
+    stack: u16,
+) -> Option<(ItemPlace, u16)> {
+    // A new item as `grant` makes it; its number does not count for stacking.
+    let mut probe = ItemInstance::new(ItemInstanceId::new(0), vnum, 1);
+    probe.upgrade = upgrade;
+    ctx.player(player)?
+        .items()
+        .pocket(pocket)
+        .find(|(_, held)| held.stacks_with(&probe) && held.amount < stack)
+        .map(|(slot, held)| (ItemPlace::Pocket(pocket, slot), stack - held.amount))
+}
+
+/// Adds `amount` to the stack at `place` (which has room for it) and logs it as `grant` logs a stack; whether it did.
+fn top_up(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace, amount: u16, source: &str) -> bool {
+    let now = ctx.now();
+    let Some(p) = ctx.player_mut(player) else {
+        return false;
+    };
+    let Some(held) = p.items_mut().get_mut(place) else {
+        return false;
+    };
+    held.amount += amount;
+    let (instance, vnum, total) = (held.id, held.vnum, held.amount);
+    p.items_mut().log(ItemEvent {
+        at: now,
+        kind: ItemEventKind::Changed,
+        item: Some(instance),
+        vnum,
+        amount,
+        source: source.into(),
+        detail: Some(format!("{{\"added\":{amount},\"amount\":{total}}}").into()),
+    });
+    true
 }
 
 /// Gold from the ground: refused to another before its time is over, or when it would pass [`MAX_GOLD`]; else taken
