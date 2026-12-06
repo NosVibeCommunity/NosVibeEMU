@@ -785,6 +785,53 @@ impl ProbeWorld {
         let args = format!("npc={}", spawn.get());
         self.command(channel, "npc.inspect", &args)
             .map_err(|e| ProbeFailure::setup(format!("npc.inspect {args}: {e}")))?;
+        self.pump()?;
+        // The dialog's first button the upgrade window (`n_run 2`): an attempt in it (task 7.5).
+        if let Some(&(kind @ 2, arg)) = buttons.and_then(|d| d.runs.first()) {
+            self.upgrade(index, &format!("n_run {kind} {arg} 2 {id}"))?;
+        }
+        Ok(())
+    }
+
+    /// Client `index` opens its NPC's upgrade window again (`open`: the crafting list replaced it), then tries an equipment upgrade on a new weapon of the first kind the
+    /// table upgrades, without its materials (the upgrades system's reads: the table, the item's definition, its name
+    /// for the missing material), then uses the cellon eraser with nothing to point at (the upgrade items' table: the
+    /// perfume and the eraser). Nothing for what the content has not.
+    fn upgrade(&mut self, index: usize, open: &str) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let Some(client) = self.clients.get(index) else {
+            return Ok(());
+        };
+        let (channel, name, character) = (client.channel, client.name.clone(), client.character.get());
+        let rules = content.upgrade_rules();
+        let weapon = content.items().iter().find(|item| {
+            let stats = item.stats();
+            stats.slot == Some(EquipSlot::MainWeapon) && rules.upgrade(stats.heroic, 0).is_some()
+        });
+        let eraser = content.cellons().costs().eraser;
+        let mut lines = vec![open.to_owned()];
+        for (vnum, upgrade) in [(weapon.map(|item| item.id().get()), true), (Some(eraser), false)] {
+            let Some(vnum) = vnum.filter(|&vnum| vnum != 0) else {
+                continue;
+            };
+            let args = format!("vnum={vnum} player={name}");
+            let made = self
+                .command(channel, "item.create", &args)
+                .map_err(|e| ProbeFailure::setup(format!("item.create {args}: {e}")))?;
+            let Some(slot) = made
+                .split_once("\"slot\":")
+                .and_then(|(_, rest)| rest.split(|c: char| !c.is_ascii_digit()).next()?.parse::<u8>().ok())
+            else {
+                continue;
+            };
+            lines.push(if upgrade {
+                format!("up_gr 1 0 {slot}")
+            } else {
+                format!("u_i 1 {character} 1 {slot}")
+            });
+        }
+        let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+        self.send(index, &lines)?;
         self.pump().map(drop)
     }
 

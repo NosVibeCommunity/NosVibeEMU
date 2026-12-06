@@ -745,7 +745,10 @@ rollback to the version before (the files back: a new version with the first one
      (`item.shell`, `item.cellon`, `player.tattoo`, task 4.7) and `stats.get`, `stats.show` and `monster.inspect` run
      for it; the standing player's team fights a monster put next to it (its partner, moved to its owner's cell with
      `ptctl`, casts its card's ranked debuff with `u_ps`: combat's read of `CompanionRules`; its mates attack with
-     `suctl`; its pet falls with `mate.kill`); every client is
+     `suctl`; its pet falls with `mate.kill`); the first client talks to an NPC (`npc_req`, its dialog's buttons, its
+     shop's tabs and a purchase, its crafting list, `npc.inspect`) and, when the dialog's first button opens the upgrade
+     window, tries an upgrade on a new weapon without its materials (`up_gr 1`) and uses the cellon eraser with
+     nothing to point at (the upgrades system's reads, task 7.5); every client is
      teleported (`player.teleport`) onto an open portal of the focus map and takes it (`preq`) once the cooldown is
      over; moves to the other channel (`channel.move`, entering there); then a character never saved enters (at the
      start), and time advances past the save interval and the idle time;
