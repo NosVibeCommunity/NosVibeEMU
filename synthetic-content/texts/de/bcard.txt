@@ -12,3 +12,5 @@
 12	Kann sich nicht bewegen.
 13	Maximale TP um %s erhöht.
 14	Maximale TP um %s verringert.
+15	Kann nicht angreifen.
+16	Kann nicht angreifen.

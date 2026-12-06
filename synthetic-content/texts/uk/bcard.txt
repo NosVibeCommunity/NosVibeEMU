@@ -12,3 +12,5 @@
 12	Cannot move.
 13	Maximum HP is increased by %s.
 14	Maximum HP is decreased by %s.
+15	Cannot attack.
+16	Cannot attack.

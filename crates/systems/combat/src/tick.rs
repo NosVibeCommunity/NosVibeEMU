@@ -3,7 +3,7 @@
 //! recording restores it as data, and nothing is left to cancel when a player dies or leaves. The deadlines land on
 //! the tick at or after them (the shard ticks every 100 ms; cast times and cooldowns are in tenths of a second).
 
-use crate::{cast, death, regen};
+use crate::{Reads, cast, death, regen};
 use game_api::{Ctx, MapInstanceId, PlayerKey};
 use packets::combat::SkillReady;
 
@@ -34,10 +34,18 @@ fn one(ctx: &mut Ctx<'_>, player: PlayerKey) {
         return;
     };
     let fight = &p.fight;
-    let cast_due = fight.cast.filter(|cast| cast.ends <= now);
+    // A cast in progress whose caster a state now holds is cancelled before it can land.
+    let held = fight
+        .cast
+        .and_then(|cast| ctx.view::<Reads>().skill(cast.skill))
+        .is_some_and(|def| cast::held(p.stats.sheet.states(), def));
+    let cast_due = fight.cast.filter(|cast| !held && cast.ends <= now);
     let cooled = fight.cooldowns.iter().any(|cooldown| cooldown.ready <= now);
     let regen_due = fight.regen_at.is_some_and(|at| at <= now);
     let dead = fight.is_dead();
+    if held {
+        cast::interrupt(ctx, player);
+    }
     if let Some(cast) = cast_due {
         if let Some(p) = ctx.player_mut(player) {
             p.fight.cast = None;

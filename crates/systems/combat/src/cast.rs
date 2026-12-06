@@ -12,7 +12,7 @@ use ids::SkillVnum;
 use packets::combat::{Cancel, CastStart, SkillHit as Hit, UseAreaSkill, UseSkill};
 use packets::entity::{EntityKind as RefKind, EntityRef};
 use rules::position::octile_distance;
-use rules::stats::{FIXED_RACE, StatSheet};
+use rules::stats::{FIXED_RACE, StatSheet, StateSet};
 
 /// The most entities an area skill hits.
 ///
@@ -185,14 +185,7 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
             usable.then_some((skill, def))
         })
         .ok_or(Refusal::Unknown)?;
-    // Ours: a state that forbids one kind of attack refuses the skills of that kind (`buffs.md` question 5).
-    let forbidden = match def.attack {
-        SkillAttack::Melee => Some(StateFlag::CannotAttackMelee),
-        SkillAttack::Ranged => Some(StateFlag::CannotAttackRanged),
-        SkillAttack::Magic => Some(StateFlag::CannotAttackMagic),
-        SkillAttack::Other | SkillAttack::Charge | SkillAttack::Dash => None,
-    };
-    if forbidden.is_some_and(|flag| states.contains(flag)) {
+    if held(states, def) {
         return Err(Refusal::Held);
     }
     let mp = mp_cost(def, &p.stats.sheet);
@@ -234,6 +227,35 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
         }
     };
     Ok(Ready { skill, aim, mp })
+}
+
+/// Whether a state of the caster's buffs keeps it from using `def`: `cannot_attack`, or (ours, `buffs.md` question 5)
+/// the state that forbids the skill's kind of attack.
+///
+/// Source: reference server, the skill handler's first check (a character that cannot attack does not use a skill).
+#[must_use]
+pub fn held(states: StateSet, def: &SkillDef) -> bool {
+    let forbidden = match def.attack {
+        SkillAttack::Melee => Some(StateFlag::CannotAttackMelee),
+        SkillAttack::Ranged => Some(StateFlag::CannotAttackRanged),
+        SkillAttack::Magic => Some(StateFlag::CannotAttackMagic),
+        SkillAttack::Other | SkillAttack::Charge | SkillAttack::Dash => None,
+    };
+    states.contains(StateFlag::CannotAttack) || forbidden.is_some_and(|flag| states.contains(flag))
+}
+
+/// A cast in progress stopped by a state of the caster's buffs ([`held`]) before it landed: dropped, no cooldown,
+/// `cancel` to the caster.
+///
+/// Source: reference server, a cast cancelled (`cancel 0 0 1`; the hit and its cooldown never come); plan ("a cast in
+/// progress is cancelled by a state that stops casting").
+pub fn interrupt(ctx: &mut Ctx<'_>, player: PlayerKey) {
+    let Some(cast) = ctx.player_mut(player).and_then(|p| p.fight.cast.take()) else {
+        return;
+    };
+    ctx.send(player, &Cancel::SKILL);
+    let cast_id = ctx.view::<Reads>().skill(cast.skill).map_or(0, |def| def.cast_id);
+    trace::refused(ctx, player, cast_id, Refusal::Held);
 }
 
 /// The entity a client names on the player's instance: a player by its character, a monster or NPC by its client ID.

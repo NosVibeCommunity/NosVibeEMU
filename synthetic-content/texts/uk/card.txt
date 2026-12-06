@@ -5,3 +5,4 @@
 5	Strong Arm
 6	Rooted
 7	Vigour
+8	Stunned

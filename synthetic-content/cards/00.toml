@@ -59,3 +59,14 @@ group = 6
 duration = 36000
 saved = true
 effects = [{ bcard = "33.1", first = 100 }]
+
+# Council P5B: a stun (cannot attack for 3 s).
+
+[[card]]
+id = 7
+name = 8
+level = 1
+group = 7
+duration = 30
+disposition = "bad"
+effects = [{ bcard = "1.1" }]

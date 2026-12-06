@@ -263,3 +263,24 @@ fn a_self_skill_that_hits_no_one_shows_without_damage() {
     assert_eq!(hits.len(), 1, "{lines:?}");
     assert_eq!(hits[0].split(' ').nth(14), Some("-1"), "{hits:?}");
 }
+
+/// A cast in progress is cancelled when its caster is stunned before it lands (card 7, cannot attack): `cancel`, no
+/// hit, no cooldown (the skill is usable once the stun is over).
+///
+/// Source: plan ("a cast in progress is cancelled by a state that stops casting"); reference server, a cancelled cast
+/// (`cancel`, no hit, no cooldown).
+#[test]
+fn a_stun_cancels_a_cast_in_progress() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    sim.send(hero, &["u_s 3 3 1"]).unwrap();
+    sim.received(hero).unwrap();
+    command(&mut sim, "buff.apply", "card=7 player=Hero1");
+    sim.advance(1_000).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "cancel "), ["cancel 0 0 1"], "{lines:?}");
+    assert!(with(&lines, "su 1 1 3 1 203 ").is_empty(), "{lines:?}");
+    let p = player(&sim, 1);
+    assert!(p.fight.cast.is_none());
+    assert!(p.fight.cooldowns.is_empty(), "{:?}", p.fight.cooldowns);
+}

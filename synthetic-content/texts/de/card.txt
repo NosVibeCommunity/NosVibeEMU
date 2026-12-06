@@ -5,3 +5,4 @@
 5	Starker Arm
 6	Verwurzelt
 7	Kraft
+8	Betäubt

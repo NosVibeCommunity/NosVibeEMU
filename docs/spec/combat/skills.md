@@ -60,6 +60,7 @@ plays a sound and writes "Not enough mana points!" for a refusal of MP: not sent
 | A use that passed pays its MP (`stat` to the player when it cost any) and marks the player's last skill use (regeneration waits after it: [`hits.md`](hits.md) §6) | reference server: the skill's execution |
 | `ct <caster> <target> <cast animation> <cast effect> <skill>` to the instance (each `-1` when 0), for a skill aimed at an entity | reference server: cast packet generator |
 | A skill with a cast time lands `cast_time × 100` ms later; meanwhile another use is refused (`casting`). A player that leaves its map drops the cast (it never lands) | reference server: cast end time (`cast_time × 100` ms); ours (the cast dropped on a map change) |
+| A cast in progress whose caster a state of its buffs now holds (check 2b: `cannot_attack`, or the state of the skill's kind) is cancelled on the next tick: `cancel 0 0 1` to the caster, no hit, no cooldown (its MP stays paid). A death drops it too | plan ("a cast in progress is cancelled by the caster's death or a state that stops casting"); reference server: a cancelled cast (`cancel`, no hit, no cooldown) |
 | A skill without a cast time lands at once | same |
 
 ## 5. The landing and the cooldown
