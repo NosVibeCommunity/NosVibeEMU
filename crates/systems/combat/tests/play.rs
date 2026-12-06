@@ -670,3 +670,22 @@ fn a_monster_area_skill_aimed_at_a_player_hits_it_and_those_around() {
     );
     assert!(targets.contains(&"1") && targets.contains(&"2"), "{skill:?}");
 }
+
+/// The target window answers only for a player the asker sees: Hero2, an invisible game master, gets no `st`; seen
+/// again, it does.
+///
+/// Source: `docs/spec/world/visibility.md` §4 (an invisible game master is in no one's view).
+#[test]
+fn the_target_window_hides_an_invisible_game_master() {
+    let mut sim = game();
+    let (asker, _) = enter(&mut sim, hero(1, 1, 1_000, TOWN, (12, 6)));
+    enter(&mut sim, hero(2, 1, 1_000, TOWN, (12, 7)));
+    command(&mut sim, "player.invisible", "state=on player=Hero2");
+    sim.received(asker).unwrap();
+    sim.send(asker, &["ncif 1 2"]).unwrap();
+    assert!(with(&sim.received(asker).unwrap(), "st ").is_empty());
+    command(&mut sim, "player.invisible", "state=off player=Hero2");
+    sim.received(asker).unwrap();
+    sim.send(asker, &["ncif 1 2"]).unwrap();
+    assert_eq!(with(&sim.received(asker).unwrap(), "st 1 2 ").len(), 1);
+}

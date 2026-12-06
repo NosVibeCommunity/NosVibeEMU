@@ -8,11 +8,13 @@ use packets::entity::EntityRef;
 use rules::stats::MonsterSheet;
 use std::borrow::Cow;
 
-/// `ncif <type> <id>`: `st` for a living player or monster on the player's instance, other than itself, with its
-/// running buffs (card and caster level, in the order they landed; `docs/spec/combat/buffs.md` §4).
+/// `ncif <type> <id>`: `st` for a living player or monster on the player's instance, other than itself and one it sees
+/// (not an invisible game master: presence's rule, `docs/spec/world/visibility.md`), with its running buffs (card
+/// and caster level, in the order they landed; `docs/spec/combat/buffs.md` §4).
 ///
 /// Source: reference server, the target information handler (nothing for the player itself, the dead, or an entity not
-/// there) and the status generator.
+/// there) and the status generator; the invisible game master is ours (its `in` was never sent, so it answers as
+/// one not there).
 ///
 /// # Errors
 /// [`PacketError::Malformed`] when the line is not an `ncif`; [`PacketError::NotNow`] when nothing is answered.
@@ -28,7 +30,7 @@ pub fn target_info(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(
             let (hp_max, mp_max) = hit::maxima_of_player(ctx, key);
             let p = ctx
                 .player(key)
-                .filter(|p| !p.fight.is_dead())
+                .filter(|p| !p.fight.is_dead() && !p.flags.invisible)
                 .ok_or(PacketError::NotNow)?;
             status(
                 EntityRef::player(p.character()),

@@ -86,8 +86,10 @@ owner (the first of its damagers); council P5A (the bounded list).*
 ## 7. The target window
 
 `ncif <type> <id>` is answered with `st <type> <id> <level> <hero level> <hp %> <mp %> <hp> <mp> <hp max> <mp max> 0`
-for a living player (not the player itself) or monster on the player's instance; nothing otherwise. Its running buffs
-follow as `<card>.<caster level>`, in the order they landed (task 5.7, [`buffs.md`](buffs.md) §4). *Reference server: target information handler, status generator.*
+for a living player (not the player itself, nor an invisible game master: no one sees it, [`../world/visibility.md`](../world/visibility.md)
+§4) or monster on the player's instance; nothing otherwise. Its running buffs follow as `<card>.<caster level>`, in
+the order they landed (task 5.7, [`buffs.md`](buffs.md) §4). *Reference server: target information handler, status
+generator; the invisible game master is ours (the reference server answers for it, revealing what its view hides).*
 
 ## 8. Open questions
 
