@@ -69,7 +69,7 @@ pub use kinds::companion::{
     PartnerGear, PetBuffs, RaceStats, Rank, Revival, Shares,
 };
 pub use kinds::cost::{Material, RATE_UNIT};
-pub use kinds::dialog::{DialogDef, DialogDoc, Dialogs, DialogsDoc};
+pub use kinds::dialog::{DialogDef, DialogDoc, Dialogs, DialogsDoc, SERVICE_RUNS, SignDef, SignDoc};
 pub use kinds::drop::{Drop, DropDoc, MapDropDef, MapDropDoc, MapDrops, MapDropsDoc, MonsterDrops, MonsterDropsDoc};
 pub use kinds::effect::{CardEffectDoc, EffectDoc, MonsterEffectDoc, ScaleName, Slot, parse_bcard};
 pub use kinds::format::{FORMAT, FormatDoc};

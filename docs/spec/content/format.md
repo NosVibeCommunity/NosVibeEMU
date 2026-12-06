@@ -567,12 +567,20 @@ One document (`UpgradeRules`, D143–D146), optional (`UpgradeRules::is_present`
 [[dialog]]
 id = 7                    # the dialog number placements name (`[[npc]] dialog`)
 run = [[2, 0], [12, 41]]  # the `n_run <kind> <arg>` its buttons send, each once
-shopping = [0]            # the `shopping <tab>` its buttons send
+shopping = [3]            # the `shopping <n>` its buttons send: n is the shop's sign, whose window the client opens
+
+[[sign]]
+id = 3                    # a shop sign (`shops/<map>.toml` `sign`, the client's `shoptype.dat`)
+services = [1, 2, 4]      # the services its shop window offers as tabs
 ```
 
-What the server may answer for an NPC (D131–D133): an `n_run` or `shopping` that the NPC's dialog does not list is
-refused, so a client can only ask for what its buttons offer. Written by `importer game-data` from the client's
-`npctalk.dat` (`import.md` §18); page turns (`n_talk`) stay on the client. A dialog number twice is refused
+What the server may answer for an NPC (D131–D133): an `n_run` that neither the NPC's dialog nor its shop's sign
+offers is refused, so a client can only ask for what its buttons and the shop window's tabs offer. A sign's services
+send these runs (`content::SERVICE_RUNS`): 4 `n_run 2` (upgrade, any argument), 6 `n_run 12 7` (rarity), 10 `n_run
+10` (jewellery), 12 `n_run 12 8` (sum), 13 and 21 `n_run 14` (production), 20 `n_run 12 9` (specialist upgrade), 45
+`n_run 12 41` (perfection); the other services are item or skill tabs (`shopping <tab>`, checked against the shop's
+own tabs) or systems of later phases. Written by `importer game-data` from the client's `npctalk.dat` and
+`shoptype.dat` (`import.md` §18); page turns (`n_talk`) stay on the client. A dialog or sign number twice is refused
 (`Duplicate`); a placement naming a dialog the file lacks is a gap, not a refusal (`Gaps::missing_dialogs`).
 
 ### `shops/<map>.toml` (format 5)
