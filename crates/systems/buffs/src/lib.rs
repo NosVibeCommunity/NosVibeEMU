@@ -100,10 +100,7 @@ pub fn changed(ctx: &mut Ctx<'_>, entity: Entity) {
                 .and_then(|vnum| ctx.monster_sheet::<Reads>(vnum).map(|sheet| sheet.level))
                 .unwrap_or(1);
             if let Some(effects) = ctx.effects_mut(entity) {
-                // Kept when the last buff ends (empty): its buffers stay warm for the next one.
-                let mut overlay = effects.overlay.take().unwrap_or_default();
-                overlay.rebuild_overlay(level, effects);
-                effects.overlay = Some(overlay);
+                effects.rebuild_overlay(level);
             }
         }
         Entity::Player(player) => saved::sync(ctx, player),

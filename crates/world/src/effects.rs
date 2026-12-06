@@ -303,6 +303,14 @@ impl Effects {
         }
     }
 
+    /// Rebuilds a monster's overlay from its running buffs, for a holder of `level` (its kind's): kept when no buff
+    /// runs, so its buffers stay warm for the next one.
+    pub fn rebuild_overlay(&mut self, level: u8) {
+        let mut overlay = self.overlay.take().unwrap_or_default();
+        overlay.rebuild_overlay(level, self);
+        self.overlay = Some(overlay);
+    }
+
     /// The bytes it holds on the heap (its lists, the overlay).
     #[must_use]
     pub fn heap_bytes(&self) -> usize {

@@ -106,6 +106,76 @@ pub struct PopulationState {
     pub respawns: Vec<Respawn>,
     /// The attackers of each monster that remembers any, by slot, in table order (`ai.md` §3).
     pub attackers: Vec<(SlabKey, Attackers)>,
+    /// The running buffs of each monster that has any, by slot, in table order (`buffs.md` §1).
+    pub effects: Vec<(SlabKey, Vec<BuffState>)>,
+}
+
+/// A running buff of a [`Snapshot`] (`docs/spec/combat/buffs.md` §1): what a restore cannot take from its card, and
+/// the next tick of each of its effects in the order they were made. The rest (its group, level, marks, slots) is the
+/// card's in the recording's content: a snapshot refuses buffs of an older version ([`SnapshotError::OlderBuffs`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct BuffState {
+    /// The card.
+    pub card: ids::CardId,
+    /// Its caster's level.
+    pub level: u8,
+    /// Its caster.
+    pub caster: Option<world::Entity>,
+    /// When it landed or started over.
+    pub started: GameTime,
+    /// When it ends.
+    pub ends: Option<GameTime>,
+    /// When its side effects start, while they wait.
+    pub side_at: Option<GameTime>,
+    /// The version its slots were copied from.
+    pub version: content::ContentVersion,
+    /// Each effect's next periodic tick.
+    pub next: Vec<Option<GameTime>>,
+}
+
+impl BuffState {
+    /// The states of an entity's running buffs.
+    #[must_use]
+    pub fn all(effects: Option<&world::Effects>) -> Vec<Self> {
+        effects
+            .into_iter()
+            .flat_map(|effects| {
+                effects.buffs().iter().map(|buff| Self {
+                    card: buff.card,
+                    level: buff.level,
+                    caster: buff.caster,
+                    started: buff.started,
+                    ends: buff.ends,
+                    side_at: buff.side_at,
+                    version: buff.version,
+                    next: effects
+                        .effects()
+                        .iter()
+                        .filter(|effect| effect.card == buff.card)
+                        .map(|effect| effect.next)
+                        .collect(),
+                })
+            })
+            .collect()
+    }
+}
+
+/// An entity's running buffs from their states and `content`; `None` for none.
+fn restore_effects(content: &Content, states: &[BuffState]) -> Result<Option<Box<world::Effects>>, RestoreError> {
+    if states.is_empty() {
+        return Ok(None);
+    }
+    let mut effects = Box::<world::Effects>::default();
+    for state in states {
+        let def = content.card(state.card).ok_or(RestoreError::Inconsistent(
+            "a running buff's card is not in the content",
+        ))?;
+        let mut buff = world::Buff::new(def, state.level, state.caster, state.started, state.version);
+        buff.ends = state.ends;
+        buff.side_at = state.side_at;
+        effects.restore(buff, def, &state.next);
+    }
+    Ok(Some(effects))
 }
 
 /// A player of a [`Snapshot`]: every field of the world's [`Player`].
@@ -157,6 +227,8 @@ pub struct PlayerState {
     pub progress_changed: bool,
     /// Its state in combat (a game master's trace left out).
     pub fight: Fight,
+    /// Its running buffs.
+    pub effects: Vec<BuffState>,
     /// Its cell, on the instance that lists it; `None` when it stands on no map.
     pub cell: Option<CellPos>,
 }
@@ -195,6 +267,9 @@ pub enum SnapshotError {
     Reconciling(usize),
     /// This many pins hold a version older than the one the shard runs on, which a recording cannot carry.
     OlderPins(usize),
+    /// This many running buffs were copied from a version older than the one the shard runs on, which a recording
+    /// cannot carry (it restores a buff from its card in the recording's content).
+    OlderBuffs(usize),
 }
 
 impl core::fmt::Display for SnapshotError {
@@ -208,6 +283,10 @@ impl core::fmt::Display for SnapshotError {
             Self::OlderPins(n) => write!(
                 f,
                 "{n} pins hold an older content version, which a recording cannot restore"
+            ),
+            Self::OlderBuffs(n) => write!(
+                f,
+                "{n} running buffs come from an older content version, which a recording cannot restore"
             ),
         }
     }
@@ -275,6 +354,10 @@ impl Shard {
         if older > 0 {
             return Err(SnapshotError::OlderPins(older));
         }
+        let older_buffs = older_buffs(&state.world, version);
+        if older_buffs > 0 {
+            return Err(SnapshotError::OlderBuffs(older_buffs));
+        }
         let pins = state
             .pins
             .iter()
@@ -320,10 +403,15 @@ impl Shard {
                         .map(|(key, _)| {
                             let mut list = Attackers::default();
                             for attacker in world.attackers(key) {
-                                list.note(attacker.entity, attacker.last);
+                                list.note_damage(attacker.entity, attacker.last, attacker.damage);
                             }
                             (key.slab_key(), list)
                         })
+                        .collect(),
+                    effects: world
+                        .buffed_monsters(id)
+                        .map(|(key, effects)| (key.slab_key(), BuffState::all(Some(effects))))
+                        .filter(|(_, states)| !states.is_empty())
                         .collect(),
                 },
             })
@@ -355,6 +443,7 @@ impl Shard {
                     trace: None,
                     ..(*player.fight).clone()
                 },
+                effects: BuffState::all(player.effects.as_deref()),
                 save: player.save(),
                 items: player.items().clone(),
                 cell: player.location().map(|at| at.cell),
@@ -435,7 +524,7 @@ impl Shard {
             if id.slab_key() != instance.key {
                 return Err(RestoreError::Inconsistent("an instance did not get its recorded slot"));
             }
-            restore_population(&mut state.world, id, &instance.population)?;
+            restore_population(&mut state.world, &shard.env.content, id, &instance.population)?;
             instances.push(id);
         }
         let mut players = Vec::with_capacity(snapshot.players.len());
@@ -462,6 +551,7 @@ impl Shard {
             }
             player.direction = saved.direction;
             player.flags = saved.flags;
+            player.effects = restore_effects(&shard.env.content, &saved.effects)?;
             // The sheet is derived: rebuilt from the recording's content, as its client was last shown it (a placed
             // player's window is its sheet's after every change; a player between maps gets it at its next join).
             let shown = player.rebuild_stats(&*shard.env.content);
@@ -558,6 +648,7 @@ fn keys<T>(rows: &[(SlabKey, T)]) -> Vec<SlabKey> {
 /// respawns, before any player stands on it.
 fn restore_population(
     world: &mut world::World,
+    content: &Content,
     id: MapInstanceId,
     population: &PopulationState,
 ) -> Result<(), RestoreError> {
@@ -599,10 +690,40 @@ fn restore_population(
     for &(key, list) in &population.attackers {
         let monster = world::MonsterKey::from_parts(id, key);
         for attacker in list.as_slice() {
-            world.note_attacker(monster, attacker.entity, attacker.last)?;
+            world.note_damage(monster, attacker.entity, attacker.last, attacker.damage)?;
         }
     }
+    // Each buffed monster's buffs, and its overlay rebuilt from them at its kind's level.
+    for (key, states) in &population.effects {
+        let monster = world::MonsterKey::from_parts(id, *key);
+        let level = world
+            .monster(monster)
+            .and_then(|m| content.monster(m.vnum))
+            .map_or(1, |def| def.level);
+        let Some(mut restored) = restore_effects(content, states)? else {
+            continue;
+        };
+        restored.rebuild_overlay(level);
+        let entity = world::Entity::Monster(monster);
+        let slot = world
+            .effects_mut(entity)
+            .ok_or(RestoreError::Inconsistent("a buffed monster is not on its instance"))?;
+        *slot = *restored;
+    }
     Ok(())
+}
+
+/// How many running buffs of the world were copied from another version than `version`.
+fn older_buffs(world: &world::World, version: content::ContentVersion) -> usize {
+    let players = world.players().filter_map(|(_, p)| p.effects.as_deref());
+    let monsters = world
+        .instances()
+        .flat_map(|(id, _)| world.buffed_monsters(id).map(|(_, effects)| effects));
+    players
+        .chain(monsters)
+        .flat_map(world::Effects::buffs)
+        .filter(|buff| buff.version != version)
+        .count()
 }
 
 /// The registry's name of a system (a `'static` name, as pins hold).
