@@ -37,6 +37,14 @@ pub trait Layer {
     fn contribution_weapon(&self, _index: u16) -> Option<u8> {
         None
     }
+    /// Direct slices of the always-on stat and bucket totals when backed by dense arrays.
+    fn dense_totals(&self) -> Option<(&[i32; StatId::COUNT], &[i32; Bucket::COUNT])> {
+        None
+    }
+    /// Bitmask of weapons (bit 0 = main, bit 1 = secondary) whose shell contributions live on this layer.
+    fn weapon_shells_mask(&self) -> u8 {
+        0
+    }
 }
 
 impl Layer for StatSheet {
@@ -74,6 +82,14 @@ impl Layer for StatSheet {
 
     fn contribution_weapon(&self, index: u16) -> Option<u8> {
         StatSheet::contribution_weapon(self, index)
+    }
+
+    fn dense_totals(&self) -> Option<(&[i32; StatId::COUNT], &[i32; Bucket::COUNT])> {
+        Some(StatSheet::raw_totals(self))
+    }
+
+    fn weapon_shells_mask(&self) -> u8 {
+        StatSheet::weapon_shells_mask(self)
     }
 }
 
@@ -159,6 +175,10 @@ impl Layer for Plain {
 
     fn states(&self) -> StateSet {
         self.states
+    }
+
+    fn dense_totals(&self) -> Option<(&[i32; StatId::COUNT], &[i32; Bucket::COUNT])> {
+        Some((&self.stats, &self.buckets))
     }
 }
 

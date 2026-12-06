@@ -9,7 +9,7 @@ use effects::{Bucket, Op, StatId, StateFlag, TriggerEvent};
 
 use super::constants::{Constants, matrix_index};
 use super::context::{Direction, Fighter, FighterKind, HitContext, Mode, Range};
-use super::modifiers::{FiredModifiers, Sums};
+use super::modifiers::{EMPTY_FIRED, FiredModifiers, Sums};
 use super::outcome::{Actions, HitOutcome, Landing, Side, Values};
 use super::procs::{Collected, roll_side, roll_skill};
 use super::rolls::{Chance, Rolls};
@@ -101,8 +101,7 @@ pub fn hit(ctx: &HitContext<'_>, constants: &Constants, rolls: &mut dyn Rolls, t
 
     // 0. Hit or miss. Morale is read without procs here (none has fired yet); its modifiers are traced as the
     // others are.
-    let unfired = FiredModifiers::new();
-    let early = Sums { ctx, fired: &unfired };
+    let early = Sums::new(ctx, &EMPTY_FIRED);
     // Each side's `level + morale`, 0 for a side whose morale does not count (§2.10), as at Step 9.
     let counts_a = !has(a, StateFlag::MoraleNoEffect);
     let counts_d = !has(d, StateFlag::MoraleNoEffect) && !has(a, StateFlag::MoraleIgnoreTarget);
@@ -230,7 +229,7 @@ pub fn hit(ctx: &HitContext<'_>, constants: &Constants, rolls: &mut dyn Rolls, t
         roll_side(ctx, tgt, &target_events, rolls, &mut t, &mut into);
     }
     stage!(t, Step::Procs, Rounding::Exact, actions.len() as u32, "dropped" => fired.dropped);
-    let s = Sums { ctx, fired: &fired };
+    let s = early.with_fired(&fired);
 
     // 2. The upgrade lead. Without a weapon (a monster) the whole damage is the weapon's part.
     let attack_level = if has(a, StateFlag::AttackLevelZero) {

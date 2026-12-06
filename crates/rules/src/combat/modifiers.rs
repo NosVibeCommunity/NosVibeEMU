@@ -9,7 +9,7 @@ use super::conditions::{holds, scale};
 use super::context::{HitContext, Layer};
 use super::outcome::{Side, SourceRef};
 use super::trace::{ModifierRecord, Sink, Step, Via};
-use crate::stats::Target;
+use crate::stats::{Entry, Target};
 
 /// A modifier a proc gave for this hit.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,7 +57,72 @@ impl FiredModifiers {
     }
 
     fn iter(&self) -> impl Iterator<Item = &FiredModifier> {
-        self.items.iter().flatten()
+        self.items.get(..self.len).unwrap_or(&[]).iter().flatten()
+    }
+
+    pub(super) const fn is_empty(&self) -> bool {
+        self.len == 0
+    }
+}
+
+/// Empty fired modifiers shared by step 0 (before procs roll).
+pub(super) static EMPTY_FIRED: FiredModifiers = FiredModifiers::new();
+
+/// Whether a skill effect can ever contribute to an additive stat or bucket modifier.
+fn is_skill_modifier(effect: &Effect) -> bool {
+    let counted = matches!(
+        effect.when,
+        Activation::Passive
+            | Activation::Cast(
+                CastTarget::Caster | CastTarget::Target | CastTarget::AllAround | CastTarget::TargetAndCaster
+            )
+    );
+    counted
+        && matches!(
+            effect.what,
+            EffectKind::Stat { op: Op::Add, .. } | EffectKind::Damage { op: Op::Add, .. }
+        )
+}
+
+/// Cached direct references for one [`Layer`], gathered once per hit to avoid repeated virtual dispatch.
+#[derive(Clone, Copy)]
+struct LayerCache<'a> {
+    layer: &'a dyn Layer,
+    stats: Option<&'a [i32; StatId::COUNT]>,
+    buckets: Option<&'a [i32; Bucket::COUNT]>,
+    conditional: &'a [Entry],
+    apart: &'a [Entry],
+    /// Whether the excluded weapon (`other`) has shell entries on this layer.
+    excludes_other: bool,
+}
+
+impl<'a> LayerCache<'a> {
+    fn of(layer: &'a dyn Layer, other: Option<u8>) -> Self {
+        let dense = layer.dense_totals();
+        let excludes_other = other.is_some_and(|w| layer.weapon_shells_mask() & (1u8 << w.min(1)) != 0);
+        Self {
+            layer,
+            stats: dense.map(|(s, _)| s),
+            buckets: dense.map(|(_, b)| b),
+            conditional: layer.conditional(),
+            apart: layer.apart(),
+            excludes_other,
+        }
+    }
+
+    #[inline]
+    fn total(&self, target: Target) -> i32 {
+        match target {
+            Target::Stat(stat) => match self.stats {
+                Some(stats) => stats.get(stat.index()).copied().unwrap_or(0),
+                None => self.layer.stat(stat),
+            },
+            Target::Bucket(bucket) => match self.buckets {
+                Some(buckets) => buckets.get(bucket.index()).copied().unwrap_or(0),
+                None => self.layer.bucket(bucket),
+            },
+            _ => 0,
+        }
     }
 }
 
@@ -95,16 +160,43 @@ fn skill_value(effect: &Effect, target: Target, level: u16) -> Option<i32> {
 
 /// A side's modifiers for one hit.
 pub(super) struct Sums<'h, 'a> {
-    pub ctx: &'h HitContext<'a>,
-    pub fired: &'h FiredModifiers,
+    ctx: &'h HitContext<'a>,
+    fired: &'h FiredModifiers,
+    attacker: [Option<LayerCache<'a>>; 2],
+    target: [Option<LayerCache<'a>>; 2],
+    has_skill_modifiers: bool,
 }
 
-impl Sums<'_, '_> {
-    /// The layers of a side.
-    fn layers(&self, side: Side) -> [Option<&dyn Layer>; 2] {
+impl<'h, 'a> Sums<'h, 'a> {
+    pub fn new(ctx: &'h HitContext<'a>, fired: &'h FiredModifiers) -> Self {
+        let other = ctx.attacker.weapon.map(|weapon| 1 - weapon.min(1));
+        Self {
+            ctx,
+            fired,
+            attacker: ctx.attacker.layers.map(|layer| layer.map(|l| LayerCache::of(l, other))),
+            target: ctx.target.layers.map(|layer| layer.map(|l| LayerCache::of(l, None))),
+            has_skill_modifiers: ctx.skill.effects.iter().any(is_skill_modifier),
+        }
+    }
+
+    pub fn with_fired<'f>(&self, fired: &'f FiredModifiers) -> Sums<'f, 'a>
+    where
+        'h: 'f,
+    {
+        Sums {
+            ctx: self.ctx,
+            fired,
+            attacker: self.attacker,
+            target: self.target,
+            has_skill_modifiers: self.has_skill_modifiers,
+        }
+    }
+
+    /// The cached layers of a side.
+    fn layers(&self, side: Side) -> [Option<LayerCache<'a>>; 2] {
         match side {
-            Side::Target => self.ctx.target.layers,
-            Side::Attacker | Side::Skill => self.ctx.attacker.layers,
+            Side::Target => self.target,
+            Side::Attacker | Side::Skill => self.attacker,
         }
     }
 
@@ -143,65 +235,70 @@ impl Sums<'_, '_> {
         let mut sum: i64 = 0;
         let side = if side == Side::Skill { Side::Attacker } else { side };
         let other = self.other_weapon(side);
-        let excluded =
-            |layer: &dyn Layer, contribution: u16| other.is_some() && layer.contribution_weapon(contribution) == other;
-        for (index, layer) in (0u8..).zip(self.layers(side)) {
-            let Some(layer) = layer else { continue };
+        for (index, cached) in (0u8..).zip(self.layers(side)) {
+            let Some(cached) = cached else { continue };
             if totals {
-                let all = match target {
-                    Target::Stat(stat) => layer.stat(stat),
-                    Target::Bucket(bucket) => layer.bucket(bucket),
-                    _ => 0,
+                let all = cached.total(target);
+                let total = match other {
+                    Some(other) if cached.excludes_other => {
+                        all.saturating_sub(cached.layer.weapon_share(target, other))
+                    }
+                    _ => all,
                 };
-                let total = other.map_or(all, |other| all.saturating_sub(layer.weapon_share(target, other)));
                 sum += i64::from(total);
                 if t.on && total != 0 {
-                    trace_totals(layer, side, index, target, other, step, t);
+                    trace_totals(cached.layer, side, index, target, other, step, t);
                 }
             }
-            for entry in layer.conditional() {
-                if entry.target != target
-                    || entry.op() != Op::Add
-                    || excluded(layer, entry.contribution)
-                    || !holds(&entry.effect, side, ctx)
-                {
+            if !cached.conditional.is_empty() {
+                for entry in cached.conditional {
+                    if entry.target != target || entry.op() != Op::Add {
+                        continue;
+                    }
+                    if cached.excludes_other && cached.layer.contribution_weapon(entry.contribution) == other {
+                        continue;
+                    }
+                    if !holds(&entry.effect, side, ctx) {
+                        continue;
+                    }
+                    let value = entry.value.saturating_mul(scale(&entry.effect, side, ctx));
+                    sum += i64::from(value);
+                    if t.on {
+                        t.modifier(&ModifierRecord {
+                            step,
+                            source: SourceRef {
+                                side,
+                                layer: index,
+                                index: entry.contribution,
+                            },
+                            target,
+                            value,
+                            via: Via::Conditional,
+                            status: Some(entry.effect.status),
+                        });
+                    }
+                }
+            }
+        }
+        if !self.fired.is_empty() {
+            for fired in self.fired.iter() {
+                if fired.side != side || fired.target != target {
                     continue;
                 }
-                let value = entry.value.saturating_mul(scale(&entry.effect, side, ctx));
-                sum += i64::from(value);
-                {
+                sum += i64::from(fired.value);
+                if t.on {
                     t.modifier(&ModifierRecord {
                         step,
-                        source: SourceRef {
-                            side,
-                            layer: index,
-                            index: entry.contribution,
-                        },
+                        source: fired.source,
                         target,
-                        value,
-                        via: Via::Conditional,
-                        status: Some(entry.effect.status),
+                        value: fired.value,
+                        via: Via::Proc,
+                        status: Some(fired.status),
                     });
                 }
             }
         }
-        for fired in self.fired.iter() {
-            if fired.side != side || fired.target != target {
-                continue;
-            }
-            sum += i64::from(fired.value);
-            {
-                t.modifier(&ModifierRecord {
-                    step,
-                    source: fired.source,
-                    target,
-                    value: fired.value,
-                    via: Via::Proc,
-                    status: Some(fired.status),
-                });
-            }
-        }
-        if side == Side::Attacker {
+        if side == Side::Attacker && self.has_skill_modifiers {
             let level = u16::from(ctx.attacker.level);
             for (index, effect) in (0u16..).zip(ctx.skill.effects) {
                 let Some(value) = skill_value(effect, target, level) else {
@@ -212,7 +309,7 @@ impl Sums<'_, '_> {
                 }
                 let value = value.saturating_mul(scale(effect, Side::Skill, ctx));
                 sum += i64::from(value);
-                {
+                if t.on {
                     t.modifier(&ModifierRecord {
                         step,
                         source: SourceRef {
@@ -236,17 +333,22 @@ impl Sums<'_, '_> {
     pub fn apart(&self, side: Side, target: Target, op: Op, step: Step, t: &mut Sink<'_>, mut each: impl FnMut(i32)) {
         let ctx = self.ctx;
         let other = self.other_weapon(side);
-        for (index, layer) in (0u8..).zip(self.layers(side)) {
-            let Some(layer) = layer else { continue };
-            let lists = [(layer.apart(), Via::Apart), (layer.conditional(), Via::Conditional)];
+        for (index, cached) in (0u8..).zip(self.layers(side)) {
+            let Some(cached) = cached else { continue };
+            let lists = [(cached.apart, Via::Apart), (cached.conditional, Via::Conditional)];
             for (list, via) in lists {
                 for entry in list {
-                    let excluded = other.is_some() && layer.contribution_weapon(entry.contribution) == other;
-                    if entry.target != target || entry.op() != op || excluded || !holds(&entry.effect, side, ctx) {
+                    if entry.target != target || entry.op() != op {
+                        continue;
+                    }
+                    if cached.excludes_other && cached.layer.contribution_weapon(entry.contribution) == other {
+                        continue;
+                    }
+                    if !holds(&entry.effect, side, ctx) {
                         continue;
                     }
                     each(entry.value);
-                    {
+                    if t.on {
                         t.modifier(&ModifierRecord {
                             step,
                             source: SourceRef {

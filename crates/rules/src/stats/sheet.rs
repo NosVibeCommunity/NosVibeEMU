@@ -621,6 +621,20 @@ impl StatSheet {
         self.buckets.get(bucket.index()).copied().unwrap_or(0)
     }
 
+    /// Direct slices of the always-on stat and bucket totals, for the combat pipeline.
+    pub(crate) const fn raw_totals(&self) -> (&[i32; StatId::COUNT], &[i32; Bucket::COUNT]) {
+        (&self.totals, &self.buckets)
+    }
+
+    /// Bitmask of weapons (bit 0 = main, bit 1 = secondary) with shell contributions on this sheet.
+    pub(crate) fn weapon_shells_mask(&self) -> u8 {
+        let mut mask = 0u8;
+        for &(weapon, _, _) in &self.shells {
+            mask |= 1u8 << weapon.min(1);
+        }
+        mask
+    }
+
     /// A profile number's sum.
     #[must_use]
     pub fn profile(&self, field: ProfileField) -> i32 {
