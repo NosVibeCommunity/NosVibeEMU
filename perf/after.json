@@ -42,7 +42,7 @@
     "full_content_idle_server_rss_bytes": 79757312.0,
     "full_content_start_ms": 257.0,
     "idle_server_rss_bytes": 15908864.0,
-    "idle_session_bytes": 20211.0,
+    "idle_session_bytes": 20869.0,
     "item_reload_one_ms": 31.025,
     "start_ms": 51.0,
     "swarm_enter_p99_ms": 1829.0
@@ -77,10 +77,10 @@
     "swarm_received": 199900.0
   },
   "instructions": {
-    "packet_dispatch_instructions": 5182,
-    "walk_dispatch_instructions": 6347,
-    "equip_dispatch_instructions": 24479,
-    "hit_pipeline_instructions": 3051
+    "packet_dispatch_instructions": 5201,
+    "walk_dispatch_instructions": 6349,
+    "equip_dispatch_instructions": 24676,
+    "hit_pipeline_instructions": 3029
   },
   "swarm_single_map": {
     "waves": [

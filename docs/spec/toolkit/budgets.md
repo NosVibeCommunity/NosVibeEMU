@@ -40,21 +40,21 @@ movement (task 2.13).
 | `active_map_50_monsters_bytes` (warm, no player, the kind's sheet included) | 256000 (plan §11) | 7656 | 11484 | `World::instance_bytes` of 50 monsters plus the shared sheet's bytes | every pull request |
 | `cold_map_bytes` | 0 beyond the grid | 0 | 0 | `World::heap_bytes` of a shard nobody visited | every pull request |
 | `idle_out_residue_bytes` | back to baseline | 0 | 0 | §5 | every pull request |
-| `idle_session_bytes` | 32768 | 28224; 20211 after the Phase 5 performance pass (demand-grown receive buffer, 1 KiB idle outbox keep) | 32768 (ceiling) | allocator delta over 100 bots, live (§6) | nightly (`xtask mem`) |
+| `idle_session_bytes` | 32768 | 28224; 20869 after the Phase 5 performance pass (demand-grown receive buffer, 1 KiB idle outbox keep) | 32768 (ceiling) | allocator delta over 100 bots, live (§6) | nightly (`xtask mem`) |
 | `idle_server_rss_bytes` (1 channel) | 125829120 | 9609216; 14757888 at task 5.1 (binary growth, Phases 4–5) | 22136832 (re-based at 5.1, brain) | `VmRSS`, live | nightly (`xtask mem`) |
 | `extra_channel_rss_bytes` | 5242880 | 63488; then 0 | 5242880 (ceiling) | `VmRSS` with 3 channels minus 1, halved, medians of 5 readings (§6) | nightly (`xtask mem`) |
 | `start_ms` | 2000 | 51 | 77 | spawn to the login port accepting | nightly (`xtask mem`) |
 | `full_content_idle_server_rss_bytes` (1 channel, the full content) | 125829120 | 21729280 (maps only); 98361344 with the game data (task 4.3); 79757312 after the Phase 5 performance pass (`trim_heap`) | 125829120 (ceiling) | as `idle_server_rss_bytes`, on the full content (§2) | nightly (`xtask mem`) |
 | `full_content_start_ms` (every map) | 2000 | 103; 513 with game data; 257 after the Phase 5 performance pass | 2000 (ceiling, D33) | as `start_ms`, on the full content (§2) | nightly (`xtask mem`) |
 | `packet_dispatch_ns` | 2000 | 325 | 488 | wall time of one walk-shaped packet through the shard (§4) | nightly (`xtask bench`) |
-| `packet_dispatch_instructions` | ~27000 (§4) | 4429; 5182 after the Phase 5 performance pass | 6644 | callgrind's instruction count of the same packet (§4) | nightly (`xtask bench`) |
+| `packet_dispatch_instructions` | ~27000 (§4) | 4429; 5201 after the Phase 5 performance pass | 6644 | callgrind's instruction count of the same packet (§4) | nightly (`xtask bench`) |
 | `walk_dispatch_ns` | 2000 | 446 | 669 | wall time of one movement `walk` through the shard (§4) | nightly (`xtask bench`) |
-| `walk_dispatch_instructions` | ~27000 (§4) | 6045; 6347 after the Phase 5 performance pass | 9068 | callgrind's instruction count of the same `walk` (§4) | nightly (`xtask bench`) |
+| `walk_dispatch_instructions` | ~27000 (§4) | 6045; 6349 after the Phase 5 performance pass | 9068 | callgrind's instruction count of the same `walk` (§4) | nightly (`xtask bench`) |
 | `equip_dispatch_ns` | — (§4) | 2814 (2344 again); 1966 after the Phase 5 performance pass | 4221 | wall time of one `wear` with a swap through the shard (§4) | nightly (`xtask bench`) |
-| `equip_dispatch_instructions` | — (§4) | 31246; 24479 after the Phase 5 performance pass | 36719 (tightened × 1.5) | callgrind's instruction count of the same `wear` (§4) | nightly (`xtask bench`) |
+| `equip_dispatch_instructions` | — (§4) | 31246; 24676 after the Phase 5 performance pass | 36719 (tightened × 1.5) | callgrind's instruction count of the same `wear` (§4) | nightly (`xtask bench`) |
 | `skill_dispatch_ns` (one `u_s` on a monster) | — (phase 5 D102) | 2329 (2311 again); 1817 after the Phase 5 performance pass | 2726 (tightened × 1.5) | wall time of one `bench_rearm` and `u_s` through the shard (§4) | nightly (`xtask bench`) |
 | `buff_cycle_ns` (one card landing over itself) | — | 699 (697 again); 628 after the Phase 5 performance pass | 1049 | wall time of one `bench_buff 4` through the shard (§4) | nightly (`xtask bench`) |
-| `hit_pipeline_instructions` (player → monster, full gear, trace off) | — (phase 5 D102) | 3700; 3051 after the Phase 5 performance pass | 4577 (tightened × 1.5) | callgrind's instruction count of one `rules::combat::hit` (§4) | nightly (`xtask bench`) |
+| `hit_pipeline_instructions` (player → monster, full gear, trace off) | — (phase 5 D102) | 3700; 3029 after the Phase 5 performance pass | 4577 (tightened × 1.5) | callgrind's instruction count of one `rules::combat::hit` (§4) | nightly (`xtask bench`) |
 | `stat_recompute_ns` (full gear, warm) | — | 1189 (1117 again); 856 after the Phase 5 performance pass | 1284 (tightened × 1.5) | wall time of one `StatSheet::rebuild` (§4) | nightly (`xtask bench`) |
 | `ai_tick_allocations` (per map tick, 200 monsters chasing 100 players) | 0 | 0 | 0 | counting allocator around `StepBench::tick` after a minute's warm-up (task 5.3) | every pull request |
 | `ai_tick_ns` (one instance's map tick, 200 monsters chasing 100 players who walk back and forth, p99) | 2000000 (plan §11) | 57329 (17000–57000 over eight runs); 90918 and 78779 at batch B's council fixes (monsters cast and fight; one at a time) | 136377 (re-based, brain) | `bench_ai_tick`, the tick alone (`StepBench::tick`), synthetic field (task 5.3, [`../monsters/ai.md`](../monsters/ai.md) §7) | nightly (`xtask bench`) |
