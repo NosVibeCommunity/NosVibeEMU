@@ -53,6 +53,8 @@ pub struct WornItem {
     pub bonus: Bonus,
     /// A fairy's element rate beyond its definition's.
     pub fairy_rate: Option<u16>,
+    /// The resistances a sum fused into it: fire, water, light, shadow (D146).
+    pub resistances: [i16; 4],
 }
 
 /// One effect of a running buff, as the sheet reads it (`docs/spec/combat/buffs.md` §3): the card, the level its values

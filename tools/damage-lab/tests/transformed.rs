@@ -28,6 +28,7 @@ impl Gear for Card {
             upgrade: 0,
             bonus: Bonus::default(),
             fairy_rate: None,
+            resistances: [0; 4],
         })
     }
 

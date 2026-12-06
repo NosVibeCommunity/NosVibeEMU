@@ -490,6 +490,7 @@ pub(crate) fn item_of_row(row: &StoredItem) -> (ItemPlace, ItemInstance) {
         }),
         fixed: stored.fixed,
         charges: stored.charges,
+        resistances: stored.resistances,
     };
     let item = ItemInstance {
         id: row.id,
@@ -588,6 +589,7 @@ pub(crate) fn row_of_item(place: ItemPlace, item: &ItemInstance) -> StoredItem {
         });
         lines.fixed = held.fixed;
         lines.charges = held.charges;
+        lines.resistances = held.resistances;
     }
     StoredItem {
         id: item.id,
@@ -715,6 +717,7 @@ mod tests {
             }),
             fixed: true,
             charges: Some(2),
+            resistances: [1, -2, 3, 0],
         }));
         let place = ItemPlace::Worn(EquipSlot::MainWeapon);
         assert_eq!(item_of_row(&row_of_item(place, &item)), (place, item.clone()));

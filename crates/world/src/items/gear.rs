@@ -23,6 +23,7 @@ fn worn_of(item: &ItemInstance) -> WornItem {
             dodge: bonus.dodge,
         },
         fairy_rate: item.lines.as_deref().and_then(|lines| lines.fairy_rate),
+        resistances: item.lines.as_deref().map_or([0; 4], |lines| lines.resistances),
     }
 }
 

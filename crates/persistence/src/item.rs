@@ -145,7 +145,7 @@ pub struct NewItem {
 /// The `lines` column: an item's values that are never queried, versioned (`lines_version`). Empty for most items,
 /// then stored as `NULL`.
 ///
-/// Version 3 (D145: the fixed mark, charges, the shell weights and marks, the rune marks, a card's destroyed mark,
+/// Version 3 (D145: the fixed mark, charges, a sum's resistances (D146), the shell weights and marks, the rune marks, a card's destroyed mark,
 /// perfection, gem element and wings look; version 2 reads with none of them, version 1 also without card progress:
 /// a card at level 1 with nothing spent, D106). As for `characters.extra`, every change of the fields raises
 /// [`ItemLines::VERSION`], and a row with a newer version is refused as [`RepoError::Corrupt`], never read without
@@ -180,6 +180,9 @@ pub struct ItemLines {
     /// The uses left of an item with uses (version 3); absent: a new one's.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub charges: Option<u16>,
+    /// The resistances a sum fused into it: fire, water, light, shadow (version 3).
+    #[serde(default, skip_serializing_if = "is_zero_resistances")]
+    pub resistances: [i16; 4],
 }
 
 impl ItemLines {
@@ -304,6 +307,10 @@ const fn is_zero_u8(value: &u8) -> bool {
 )]
 const fn is_false(value: &bool) -> bool {
     !*value
+}
+
+fn is_zero_resistances(values: &[i16; 4]) -> bool {
+    *values == [0; 4]
 }
 
 fn is_zeros(values: &[u8; 8]) -> bool {

@@ -106,7 +106,7 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// the version `-` while its save is not sent) and forced outcomes (`forced`: `<outcome>x<count>` words); the timer of
 /// a held answer's next save (`timer durable_retry`); `save_done`'s session and its result `stored:<version>`,
 /// `superseded` or `failed` (D140, D141, D143). Each item's lines version 3 values (D145, task 7.5): a shell line's
-/// weight (`:<weight>` after its value, absent when 0), `fixed`, `charges`, `shell_marks`, `rune_marks`, `sp_v3`;
+/// weight (`:<weight>` after its value, absent when 0), `fixed`, `charges`, `res`, `shell_marks`, `rune_marks`, `sp_v3`;
 /// absent from a recording of the format's first writer (batch A of phase 7), they read as none.
 pub const FORMAT_VERSION: u32 = 13;
 
@@ -911,9 +911,13 @@ fn write_item(out: &mut String, place: ItemPlace, item: &ItemInstance) -> fmt::R
     // Lines version 3 (D145): absent from a recording of format 13's first writer, read as none.
     write!(
         out,
-        " fixed={} charges={} shell_marks={} rune_marks={} sp_v3=",
+        " fixed={} charges={} res={},{},{},{} shell_marks={} rune_marks={} sp_v3=",
         u8::from(lines.fixed),
         optional(lines.charges.map(u64::from)),
+        lines.resistances[0],
+        lines.resistances[1],
+        lines.resistances[2],
+        lines.resistances[3],
         lines.shell.as_ref().map_or_else(
             || "-".to_owned(),
             |shell| format!(
@@ -2517,6 +2521,12 @@ fn read_item(f: &Fields<'_>) -> Result<(ItemPlace, ItemInstance), FormatError> {
                     .map_err(|_| f.error(FormatErrorKind::BadValue("charges")))?
             } else {
                 None
+            },
+            resistances: if f.has("res") {
+                let values: Vec<i16> = f.numbers("res")?;
+                <[i16; 4]>::try_from(values).map_err(|_| f.error(FormatErrorKind::BadValue("res")))?
+            } else {
+                [0; 4]
             },
         }))
     } else {

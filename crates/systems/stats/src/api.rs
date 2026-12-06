@@ -855,6 +855,7 @@ pub fn schema() -> String {
         ItemPart::Rune { line: 0 },
         ItemPart::Cellon { line: 0 },
         ItemPart::FairyRate,
+        ItemPart::Sum,
     ] {
         json.str(part.name());
     }

@@ -177,6 +177,7 @@ fn full_item(id: ItemInstanceId, bound_to: CharacterId) -> StoredItem {
                 partner: None,
                 fixed: true,
                 charges: Some(3),
+                resistances: [4, 4, 0, -1],
             },
         },
     }

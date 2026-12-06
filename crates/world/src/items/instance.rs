@@ -179,6 +179,9 @@ pub struct Lines {
     /// The uses left of an item with uses (the rarity amulets: D145, version 3); `None` reads as a new one's, the
     /// content's.
     pub charges: Option<u16>,
+    /// The resistances a glove and boot sum fused into it, beyond its definition's: fire, water, light, shadow (D146,
+    /// version 3).
+    pub resistances: [i16; 4],
 }
 
 impl Lines {
@@ -193,6 +196,7 @@ impl Lines {
             && self.partner.is_none()
             && !self.fixed
             && self.charges.is_none()
+            && self.resistances == [0; 4]
     }
 
     /// The bytes it holds on the heap.

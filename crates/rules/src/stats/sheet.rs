@@ -186,6 +186,8 @@ pub enum ItemPart {
     },
     /// A fairy's element rate beyond its definition's.
     FairyRate,
+    /// The resistances a glove and boot sum fused into it (D146).
+    Sum,
 }
 
 impl ItemPart {
@@ -201,6 +203,7 @@ impl ItemPart {
             Self::Rune { .. } => "rune",
             Self::Cellon { .. } => "cellon",
             Self::FairyRate => "fairy_rate",
+            Self::Sum => "sum",
         }
     }
 
@@ -211,7 +214,7 @@ impl ItemPart {
             Self::Effect { index: line } | Self::Shell { line } | Self::Rune { line } | Self::Cellon { line } => {
                 Some(line)
             }
-            Self::Definition | Self::Rarity | Self::Upgrade | Self::FairyRate => None,
+            Self::Definition | Self::Rarity | Self::Upgrade | Self::FairyRate | Self::Sum => None,
         }
     }
 }

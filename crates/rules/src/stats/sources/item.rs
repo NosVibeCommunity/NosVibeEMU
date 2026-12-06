@@ -124,6 +124,18 @@ pub(super) fn add(
     ] {
         sheet.number(definition, Target::Stat(stat), i32::from(value));
     }
+    if worn.resistances != [0; 4] {
+        let fused = source(ItemPart::Sum);
+        let stats = [
+            StatId::ResistanceFire,
+            StatId::ResistanceWater,
+            StatId::ResistanceLight,
+            StatId::ResistanceShadow,
+        ];
+        for (stat, value) in stats.into_iter().zip(worn.resistances) {
+            sheet.number(fused, Target::Stat(stat), i32::from(value));
+        }
+    }
     let level = sheet.holder.level;
     for (index, effect_slot) in (0u8..).zip(def.effects.iter()) {
         let text = TextRef::BCard {

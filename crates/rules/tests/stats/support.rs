@@ -63,6 +63,7 @@ impl Worn {
                 upgrade: 0,
                 bonus: Bonus::default(),
                 fairy_rate: None,
+                resistances: [0; 4],
             },
             shells: Vec::new(),
             runes: Vec::new(),
