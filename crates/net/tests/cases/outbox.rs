@@ -122,6 +122,62 @@ fn an_idle_queue_gives_back_the_memory_of_a_burst() {
     });
 }
 
+/// Ordinary traffic (a few KiB per step, drained between steps) reuses warm buffers instead of allocating one per
+/// batch; only after [`net::OUTPUT_IDLE_RECLAIM`] without output do they shrink to the idle size.
+#[test]
+fn a_busy_queue_keeps_warm_buffers_across_short_gaps() {
+    runtime().block_on(async {
+        let (seen, mut seen_rx) = mpsc::unbounded_channel();
+        let settings = ConnectionSettings {
+            output_limit: MIB,
+            ..ConnectionSettings::default()
+        };
+        let served = serve_channel(settings, move |connection| {
+            let seen = seen.clone();
+            async move {
+                let outbox = connection.outbox();
+                let drained = |outbox: &net::Outbox| {
+                    let outbox = outbox.clone();
+                    async move {
+                        let deadline = Instant::now() + Duration::from_secs(10);
+                        while outbox.queued() > 0 && Instant::now() < deadline {
+                            tokio::time::sleep(Duration::from_millis(1)).await;
+                        }
+                        // Let the writer reach its idle wait.
+                        tokio::time::sleep(Duration::from_millis(20)).await;
+                    }
+                };
+                let mut warm = Vec::new();
+                for _ in 0..4 {
+                    outbox.push(&[0x43; 3 * 1024]).unwrap();
+                    drained(&outbox).await;
+                    warm.push(outbox.held());
+                }
+                let deadline = Instant::now() + net::OUTPUT_IDLE_RECLAIM * 5;
+                while outbox.held() > 2 * net::OUTPUT_KEEP && Instant::now() < deadline {
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                }
+                seen.send((warm, outbox.held())).unwrap();
+                drop(connection);
+            }
+        })
+        .await;
+        let mut client = TcpStream::connect(served.addr).await.unwrap();
+        let reader = tokio::spawn(async move {
+            let mut sink = Vec::new();
+            let _ = client.read_to_end(&mut sink).await;
+            sink.len()
+        });
+        let (warm, idle) = seen_rx.recv().await.unwrap();
+        // The buffer a batch was written from comes back as the queue's buffer and keeps its capacity across the gaps,
+        // so the next batch is written without allocating.
+        assert!(warm.iter().all(|&held| held >= 3 * 1024), "{warm:?}");
+        assert!(warm.iter().all(|&held| held <= 2 * net::OUTPUT_WARM), "{warm:?}");
+        assert!(idle <= 2 * net::OUTPUT_KEEP, "{idle}");
+        assert_eq!(reader.await.unwrap(), 4 * 3 * 1024);
+    });
+}
+
 /// Only the bounded encoders write into the queue's buffer (council round 3: a public callback given the raw buffer
 /// could reserve past the limit and still pass the length check), so a queue filled to its limit by every public push
 /// holds no more than the limit.

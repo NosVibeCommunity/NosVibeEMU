@@ -22,6 +22,6 @@ pub use connection::{ChannelConnection, ClientPacket, ConnectionSettings, LoginC
 pub use listener::{
     Admission, AdmissionTicket, ChannelHandler, HandlerFuture, Listener, ListenerContext, LoginHandler, Refusal,
 };
-pub use outbox::{Closed, OUTPUT_KEEP, Outbox, OutputEnd};
+pub use outbox::{Closed, OUTPUT_IDLE_RECLAIM, OUTPUT_KEEP, OUTPUT_WARM, Outbox, OutputEnd};
 pub use rate::{MAX_TRACKED, RateLimit, RateLimiter};
 pub use shutdown::{Shutdown, ShutdownSignal, TaskGuard};
