@@ -408,12 +408,12 @@ fn companions_are_in_range() {
     );
     // What the tables name exists.
     assert_eq!(
-        refused(&content, path, "delayed_saver = 1083", "delayed_saver = 1084"),
+        refused(&content, path, "delayed_saver = 1083", "delayed_saver = 1099"),
         [at(
             "revival.delayed_saver",
             Reason::Unknown {
                 kind: ContentKind::Item,
-                id: 1084
+                id: 1099
             }
         )]
     );
@@ -448,9 +448,9 @@ fn a_specialist_skill_names_a_card() {
         &content,
         path,
         "cast_id = 2\nrange = 1\ncooldown = 60\nupgrade_type = 5",
-        "cast_id = 2\nrange = 1\ncooldown = 60\nupgrade_type = 6",
+        "cast_id = 2\nrange = 1\ncooldown = 60\nupgrade_type = 7",
     );
-    assert_eq!(problems[0].3, Reason::NoCard { morph: 6 });
+    assert_eq!(problems[0].3, Reason::NoCard { morph: 7 });
 }
 
 #[test]
