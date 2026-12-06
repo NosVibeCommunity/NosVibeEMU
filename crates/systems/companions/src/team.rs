@@ -156,6 +156,15 @@ pub fn join_with_owner(ctx: &mut Ctx<'_>, player: PlayerKey) {
 /// Source: reference server, the mate control packet (`ctl 2 <id> 3 0`) and the mate's `cond` (free to attack and
 /// move, its speed).
 pub fn send_control(ctx: &mut Ctx<'_>, player: PlayerKey, mate: MateKey) {
+    let Some(id) = ctx.mate(mate).map(|m| m.client_id().get()) else {
+        return;
+    };
+    ctx.send(player, &Control::of(id));
+    send_condition(ctx, player, mate);
+}
+
+/// `cond 2` of `player`'s own mate: free to attack and move, its sheet's speed.
+pub fn send_condition(ctx: &mut Ctx<'_>, player: PlayerKey, mate: MateKey) {
     let Some((id, at)) = ctx
         .world()
         .mate_record(mate)
@@ -164,7 +173,6 @@ pub fn send_control(ctx: &mut Ctx<'_>, player: PlayerKey, mate: MateKey) {
         return;
     };
     let speed = crate::sheet::numbers(ctx, player, at).speed;
-    ctx.send(player, &Control::of(id));
     ctx.send(
         player,
         &Condition {

@@ -3,6 +3,7 @@
 
 mod commands;
 mod follow;
+mod gear;
 mod orders;
 mod support;
 mod team;

@@ -72,6 +72,7 @@ pub fn register(r: &mut Registrar<'_>) {
 
     r.on(EventKind::JoinedMap, team::show_to_others);
     r.on(EventKind::LeftMap, team::leave_with_owner);
+    r.on(EventKind::PartnerGearChanged, sheet::on_gear_changed);
 
     r.tick(team::tick);
 

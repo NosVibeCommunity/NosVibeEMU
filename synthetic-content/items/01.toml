@@ -69,6 +69,39 @@ slot = "armor"
 level = 1
 defence = { melee = 10, ranged = 10, magic = 5 }
 
+# More partner gear for the partner equipment rules (`docs/spec/items/equipment.md` §6): a heroic partner weapon, a
+# partner armour for archers' partners, a ranged partner's card.
+[[item]]
+id = 1084
+name = 1
+pocket = "equipment"
+kind = "weapon"
+slot = "main_weapon"
+level = 5
+heroic = true
+attack = "melee"
+damage = [20, 30]
+
+[[item]]
+id = 1085
+name = 4
+pocket = "equipment"
+kind = "armor"
+slot = "armor"
+classes = ["archer"]
+level = 1
+defence = { melee = 6, ranged = 12, magic = 4 }
+
+[[item]]
+id = 1086
+name = 8
+pocket = "specialist"
+kind = "specialist"
+sub_kind = 4
+slot = "specialist"
+level = 1
+specialist = { partner = true, morph = 6, element = "fire", element_rate = 10, partner_class = 1 }
+
 # The companions' savers (`companions.toml` `[revival]`): the instant one (1082) and the delayed one (1083).
 [[item]]
 id = 1082

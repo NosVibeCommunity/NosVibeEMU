@@ -148,3 +148,28 @@ pub fn starting_vitals(ctx: &Ctx<'_>, vnum: ids::MonsterVnum, partner: bool, lev
     let shown = Shown::of(&sheet);
     (shown.hp_max.max(1), shown.mp_max)
 }
+
+/// [`game_api::Event::PartnerGearChanged`]: the partner's sheet rebuilt when it stands on a map, then its window
+/// (`sc_n`), and on the map its gauges and `cond` (its speed may have changed).
+///
+/// Source: reference server, the partner equip and take-off handlers (the mate windows, the mate's information and
+/// its `cond` after the move).
+pub fn on_gear_changed(ctx: &mut Ctx<'_>, event: &game_api::Event) {
+    let game_api::Event::PartnerGearChanged { player, partner } = *event else {
+        return;
+    };
+    let mate = ctx
+        .player(player)
+        .and_then(Player::companions)
+        .and_then(|c| c.get(partner))
+        .and_then(game_api::Companion::mate)
+        .filter(|&mate| ctx.mate(mate).is_some());
+    if let Some(mate) = mate {
+        rebuild(ctx, mate);
+    }
+    crate::look::send_window(ctx, player, partner);
+    if let Some(mate) = mate {
+        crate::look::send_gauges(ctx, player, mate);
+        crate::team::send_condition(ctx, player, mate);
+    }
+}
