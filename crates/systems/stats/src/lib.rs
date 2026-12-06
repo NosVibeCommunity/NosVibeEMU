@@ -41,6 +41,7 @@ content::declare_reads!(
         Tattoos: Reconcile,   // which skills are tattoos
         BaseStats: Reconcile, // the class's base-stat constants
         BaseSpeed: Reconcile, // the class's base speed (taken over from the engine, D70)
+        SpecialistRules: Reconcile, // a transformed player's card: free points, cost and effect tables, bonuses (D110)
         Texts: ReadAtUse,     // the client texts of `stats.get` and `$stats`
         Cards: ReadAtUse,     // card names in those texts
         Monsters: ReadAtUse,  // `monster.inspect`

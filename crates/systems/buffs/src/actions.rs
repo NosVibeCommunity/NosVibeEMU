@@ -84,6 +84,17 @@ fn one(ctx: &mut Ctx<'_>, holder: Entity, caster: Option<Entity>, order: Order, 
             }
             _ => false,
         },
+        // D115: a buff's tick fills or spends its transformed holder's bar, never below 0.
+        Order::Bar { amount, .. } => {
+            let Entity::Player(player) = holder else {
+                return false;
+            };
+            let Some(t) = ctx.player_mut(player).and_then(|p| p.specialist.as_deref_mut()) else {
+                return false;
+            };
+            t.bar = t.bar.saturating_add(amount).max(0);
+            true
+        }
     }
 }
 

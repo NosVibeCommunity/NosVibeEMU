@@ -31,14 +31,15 @@ mod window;
 pub use base::{BaseStats, ClassKinds, HitKind, base, base_hp, base_mp, class_kinds};
 pub use caps::{bucket_bounds, stat_bounds};
 pub use explain::{Explained, StatsTexts, explain};
-pub use input::{Bonus, BuffSlot, Gear, Holder, StatsContent, WornItem, WornLines};
+pub use input::{Bonus, BuffSlot, Gear, Holder, StatsContent, Transformed, WornItem, WornLines};
 pub use monster::{
     FIXED_RACE, MonsterSheet, base_attack, base_defence, base_dodge, base_hit_rate, base_hp as monster_base_hp,
     base_mp as monster_base_mp,
 };
 pub use sheet::{
     ArmourNumbers, AttackProfile, Contribution, DefenceProfile, Entry, FairyProfile, ItemPart, ProcEntry, ProfileField,
-    Source, SpecialEntry, StatSheet, StateSet, Target, TextRef, Vitals, WeaponNumbers,
+    Source, SpecialEntry, SpecialistPart, SpecialistProfile, StatSheet, StateSet, Target, TextRef, Vitals, WeaponNumbers,
 };
+pub use sources::specialist::{effective_levels, free_points};
 pub use upgrade::{MAX_UPGRADE_LEAD, UPGRADE_BONUS_PCT, upgrade_bonus_pct};
 pub use window::{Window, WindowAttack, window};

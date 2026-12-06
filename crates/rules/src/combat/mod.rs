@@ -21,7 +21,7 @@ mod rolls;
 pub mod stages;
 mod trace;
 
-pub use conditions::{holds, is_small};
+pub use conditions::{holds, is_small, scale};
 pub use constants::{Constants, matrix_index};
 pub use context::{
     Attack, Defence, Direction, Fighter, FighterKind, HitContext, Layer, Mode, Plain, Race, Range, SkillUse,

@@ -171,6 +171,8 @@ fn fighter<'w>(
             let hp = i32::try_from(p.hp).unwrap_or(i32::MAX);
             let mut fighter = Fighter::player(stats, profile, hp);
             fighter.weapon = Some(u8::from(secondary));
+            // D115: a transformed player's bar, for the `by.<bar>` conditions.
+            fighter.bar = p.specialist.as_deref().map(|t| t.bar);
             if let Some(effects) = p.effects.as_deref() {
                 (fighter.buffs, fighter.debuffs) = effects.counts();
             }
@@ -237,6 +239,7 @@ pub fn monster_fighter(sheet: &MonsterSheet, hp: u32) -> Fighter<'static> {
         states: rules::stats::StateSet::default(),
         layers: [None, None],
         weapon: None,
+        bar: None,
     }
 }
 

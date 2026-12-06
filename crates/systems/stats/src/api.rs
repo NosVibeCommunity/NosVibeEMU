@@ -13,7 +13,8 @@ use game_api::{
 };
 use ids::EquipSlot;
 use rules::stats::{
-    Contribution, Gear, ItemPart, ProfileField, Source, StatSheet, Target, TextRef, WindowAttack, explain, window,
+    Contribution, Gear, ItemPart, ProfileField, Source, SpecialistPart, StatSheet, Target, TextRef, WindowAttack, explain,
+    window,
 };
 
 /// The version of the answers' shape: raised on any change a reader would notice (a name renamed or removed, a field
@@ -241,6 +242,24 @@ fn source(json: &mut Json, source: Source) {
             json.field_num("card", card.get())
                 .field_num("level", level)
                 .field_num("effect", effect);
+        }
+        Source::Specialist { instance, vnum, part } => {
+            json.field_num("vnum", vnum.get())
+                .field_num("instance", i64::try_from(instance.get()).unwrap_or(i64::MAX));
+            json.field_object("part").field_str("kind", part.name());
+            match part {
+                SpecialistPart::Effect { index } => {
+                    json.field_num("line", index);
+                }
+                SpecialistPart::Points { kind } => {
+                    json.field_str("point_kind", kind.name());
+                }
+                SpecialistPart::Bonus { kind, level } => {
+                    json.field_str("point_kind", kind.name()).field_num("level", level);
+                }
+                SpecialistPart::Definition | SpecialistPart::Level | SpecialistPart::Upgrade => {}
+            }
+            json.end();
         }
         _ => {}
     }
@@ -504,6 +523,36 @@ fn render_window(json: &mut Json, sheet: &StatSheet) {
             json.key("fairy").null();
         }
     }
+    // A transformed player's card (D110): the points spent, what `sp_points.*` add, the effective levels and their cap,
+    // the free points left.
+    match sheet.specialist() {
+        Some(card) => {
+            json.field_object("specialist")
+                .field_num("vnum", card.vnum.get())
+                .field_str("element", &format!("{:?}", card.element).to_lowercase())
+                .field_num("cap", card.cap)
+                .field_num(
+                    "free_points",
+                    sheet.profile(ProfileField::SpecialistFreePoints)
+                        - card.spent.iter().map(|&points| i32::from(points)).sum::<i32>(),
+                );
+            for (key, values) in [
+                ("spent", card.spent.map(i32::from)),
+                ("added", card.added),
+                ("levels", card.levels.map(i32::from)),
+            ] {
+                json.field_object(key);
+                for (kind, value) in content::PointKind::ALL.into_iter().zip(values) {
+                    json.field_num(kind.name(), value);
+                }
+                json.end();
+            }
+            json.end();
+        }
+        None => {
+            json.key("specialist").null();
+        }
+    }
     json.end();
 }
 
@@ -635,7 +684,18 @@ fn short_source(source: Source) -> String {
         Source::Tattoo { index, .. } => format!("tattoo {index}"),
         Source::Passive { skill, .. } => format!("passive {}", skill.get()),
         Source::Buff { card, .. } => format!("buff {}", card.get()),
+        Source::Specialist { part, .. } => specialist_part(part),
         _ => "other".to_owned(),
+    }
+}
+
+/// A part of a transformed player's card in words: `specialist attack`, `specialist attack bonus 30`.
+fn specialist_part(part: SpecialistPart) -> String {
+    match part {
+        SpecialistPart::Points { kind } => format!("specialist {}", kind.name()),
+        SpecialistPart::Bonus { kind, level } => format!("specialist {} bonus {level}", kind.name()),
+        SpecialistPart::Effect { index } => format!("specialist effect {index}"),
+        other => format!("specialist {}", other.name()),
     }
 }
 

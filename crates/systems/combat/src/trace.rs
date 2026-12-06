@@ -11,7 +11,7 @@ use ids::SkillVnum;
 use packets::chat::{ChatColor, ChatText, Speech};
 use packets::entity::EntityRef;
 use rules::combat::{Event, HitOutcome, Recorded, Side, SourceRef};
-use rules::stats::{Contribution, Source, StatSheet, TextRef, explain};
+use rules::stats::{Contribution, Source, SpecialistPart, StatSheet, TextRef, explain};
 use std::fmt::Write as _;
 
 /// The most characters of a trace's chat line (the chat window's width; ours).
@@ -235,6 +235,14 @@ fn source_name(source: Source) -> String {
         Source::Tattoo { skill, level, .. } => format!("tattoo {} {level}", skill.get()),
         Source::Passive { skill, .. } => format!("passive {}", skill.get()),
         Source::Buff { card, .. } => format!("buff {}", card.get()),
+        Source::Specialist { vnum, part, .. } => match part {
+            SpecialistPart::Points { kind } => format!("specialist {} ({})", kind.name(), vnum.get()),
+            SpecialistPart::Bonus { kind, level } => {
+                format!("specialist {} bonus {level} ({})", kind.name(), vnum.get())
+            }
+            SpecialistPart::Effect { index } => format!("specialist effect {index} ({})", vnum.get()),
+            other => format!("specialist {} ({})", other.name(), vnum.get()),
+        },
         _ => source.kind_name().to_owned(),
     }
 }

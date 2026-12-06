@@ -384,6 +384,11 @@ Schema version 1.
 | `hp.base` |
 | `mp.base` |
 | `speed.base` |
+| `hp.specialist_pct` |
+| `hp.specialist` |
+| `mp.specialist_pct` |
+| `mp.specialist` |
+| `specialist.free_points` |
 <!-- END GENERATED: stats.schema -->
 
 ## 6. `monster.inspect`

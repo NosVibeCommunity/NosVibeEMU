@@ -5,6 +5,7 @@ mod base;
 mod explain;
 mod monster;
 mod sources;
+mod specialist;
 mod stacking;
 pub mod support;
 mod window;

@@ -13,7 +13,7 @@ use core::fmt;
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
 use ids::{CellonOptionId, EquipSlot, RuneId, ShellOptionId, SkillVnum};
 use proto::Codepage;
-use rules::stats::{BuffSlot, Gear, Holder, StatSheet, StatsContent, Window, WornItem, window};
+use rules::stats::{BuffSlot, Gear, Holder, StatSheet, StatsContent, Transformed, Window, WornItem, window};
 
 /// A player of a shard: its row in the players table. Shard-local and never reused: a key kept after the player left
 /// misses.
@@ -492,6 +492,7 @@ impl Player {
             items: &self.items,
             skills: self.progress.skills(),
             buffs: self.effects.as_deref(),
+            specialist: self.specialist.as_deref(),
         };
         self.stats.sheet.rebuild(holder, &held, content);
         window(&self.stats.sheet)
@@ -508,6 +509,7 @@ impl Player {
             items: &self.items,
             skills: self.progress.skills(),
             buffs: self.effects.as_deref(),
+            specialist: self.specialist.as_deref(),
         };
         sheet.rebuild(holder, &held, content);
     }
@@ -538,12 +540,13 @@ impl Player {
     }
 }
 
-/// What the sheet reads of a player: its worn items and tattoos, its learned skills (the passive ones count) and its
-/// running buffs.
+/// What the sheet reads of a player: its worn items and tattoos, its learned skills (the passive ones count), its
+/// running buffs and, transformed, its card (D110).
 struct Held<'a> {
     items: &'a Inventory,
     skills: &'a [SkillVnum],
     buffs: Option<&'a Effects>,
+    specialist: Option<&'a Transformation>,
 }
 
 impl Gear for Held<'_> {
@@ -577,5 +580,21 @@ impl Gear for Held<'_> {
 
     fn buff(&self, index: usize) -> Option<BuffSlot> {
         self.buffs.and_then(|buffs| buffs.buff(index))
+    }
+
+    fn transformed(&self) -> Option<Transformed> {
+        let transformation = self.specialist?;
+        let card = self
+            .items
+            .worn_in(EquipSlot::Specialist)
+            .filter(|card| card.id == transformation.card)?;
+        let progress = card.specialist();
+        Some(Transformed {
+            instance: card.id,
+            vnum: card.vnum,
+            upgrade: card.upgrade,
+            level: progress.level,
+            points: progress.points,
+        })
     }
 }

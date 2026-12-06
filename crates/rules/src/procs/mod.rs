@@ -6,7 +6,7 @@
 //! holder)`, ... (`docs/spec/stats/api.md` question 4). The actions this phase carries out are those of
 //! [`order`]; every other one is inert and counted by its caller.
 
-use effects::{Action, Arg, Basis, Effect, Party, Pool};
+use effects::{Action, Arg, Bar, Basis, Effect, Party, Pool};
 use ids::CardId;
 
 /// Who an order lands on, seen from the effect's holder.
@@ -58,6 +58,13 @@ pub enum Order {
         /// Whose.
         to: Whom,
     },
+    /// The holder's specialist bar filled (positive) or spent (negative) (D115): a transformed player's only.
+    Bar {
+        /// Which bar the effect names (one value per transformation holds whichever its card uses).
+        bar: Bar,
+        /// The amount, resolved.
+        amount: i32,
+    },
 }
 
 /// The orders of a fired action: none for an action this phase does not carry out (counted by the caller), one or
@@ -99,6 +106,9 @@ pub fn order(action: Action, effect: &Effect, amount: i32) -> [Option<Order>; 2]
         }),
         // The decode table names no party: "end the target's transformation", the opponent of the attack it fires on.
         Action::AbortTransformation => [Some(Order::TurnBack { to: Whom::Opponent }), None],
+        // A card's bar (D115): its holder's. The specialist point pool is not a bar a hit fills (`Bar::SpPoints`: a
+        // shell's points on a kill, Phase 7's items).
+        Action::Resource(bar) if bar != Bar::SpPoints => [Some(Order::Bar { bar, amount }), None],
         _ => [None, None],
     }
 }
