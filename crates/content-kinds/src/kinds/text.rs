@@ -135,6 +135,12 @@ impl TextChunk {
         })
     }
 
+    /// Whether a key exists in this chunk (avoids UTF-8 slicing).
+    #[must_use]
+    pub fn contains(&self, number: u32) -> bool {
+        self.index.binary_search_by_key(&number, |&(key, _, _)| key).is_ok()
+    }
+
     /// The text of a key.
     pub fn get(&self, number: u32) -> Option<&str> {
         let position = self.index.binary_search_by_key(&number, |&(key, _, _)| key).ok()?;
@@ -142,6 +148,11 @@ impl TextChunk {
         let start = usize::try_from(offset).ok()?;
         let end = start.checked_add(usize::try_from(length).ok()?)?;
         core::str::from_utf8(self.bytes.get(start..end)?).ok()
+    }
+
+    /// The whole file's UTF-8 text (validated on read).
+    fn as_str(&self) -> Option<&str> {
+        core::str::from_utf8(&self.bytes).ok()
     }
 
     /// Every key, in order.
@@ -356,7 +367,7 @@ impl Texts {
     #[must_use]
     pub fn has(&self, key: TextKey) -> bool {
         self.chunk(Lang::Uk, key.table())
-            .is_some_and(|chunk| chunk.get(key.number()).is_some())
+            .is_some_and(|chunk| chunk.contains(key.number()))
     }
 
     /// The BCard templates.
@@ -428,32 +439,86 @@ impl Texts {
     /// The fallbacks and the placeholder differences, from every file against `uk`'s.
     fn compute_report(&self) -> TextReport {
         let mut report = TextReport::default();
-        for lang in Lang::ALL.into_iter().filter(|&lang| lang != Lang::Uk) {
-            if !self.files.iter().any(|((at, _), _)| *at == lang) {
-                report.absent.push(lang);
-                continue;
+        let non_uk: [Lang; 7] = [
+            Lang::Cz,
+            Lang::De,
+            Lang::Es,
+            Lang::Fr,
+            Lang::It,
+            Lang::Pl,
+            Lang::Tr,
+        ];
+        let mut present = [false; 7];
+        for ((at, _), _) in &self.files {
+            if let Some(pos) = non_uk.iter().position(|lang| lang == at) {
+                present[pos] = true;
             }
-            let mut missing = 0;
-            for table in TextTable::ALL {
-                let Some(uk) = self.chunk(Lang::Uk, table) else {
+        }
+        let mut missing = [0usize; 7];
+        let mut per_lang_placeholders: [Vec<TextKey>; 7] = core::array::from_fn(|_| Vec::new());
+        let mut uk_counts: Vec<u16> = Vec::new();
+        for table in TextTable::ALL {
+            let Some(uk) = self.chunk(Lang::Uk, table) else {
+                continue;
+            };
+            let Some(uk_text) = uk.as_str() else {
+                continue;
+            };
+            uk_counts.clear();
+            uk_counts.reserve(uk.index.len());
+            for &(_, off, len) in &uk.index {
+                let start = off as usize;
+                let end = start + len as usize;
+                let count = uk_text
+                    .get(start..end)
+                    .map_or(0, |s| u16::try_from(placeholders(s)).unwrap_or(u16::MAX));
+                uk_counts.push(count);
+            }
+            for (li, &lang) in non_uk.iter().enumerate() {
+                if !present[li] {
+                    continue;
+                }
+                let Some(theirs) = self.chunk(lang, table) else {
+                    missing[li] += uk.index.len();
                     continue;
                 };
-                let theirs = self.chunk(lang, table);
-                for number in uk.keys() {
-                    match theirs.and_then(|chunk| chunk.get(number)) {
-                        None => missing += 1,
-                        Some(text) => {
-                            if uk
-                                .get(number)
-                                .is_some_and(|english| placeholders(english) != placeholders(text))
-                            {
-                                report.placeholders.push((lang, TextKey::new(table, number)));
-                            }
+                let Some(their_text) = theirs.as_str() else {
+                    missing[li] += uk.index.len();
+                    continue;
+                };
+                // Linear two-pointer merge over the two sorted indexes (avoids O(N log N) binary searches and
+                // repeated UTF-8 checks).
+                let mut ti = 0usize;
+                let t_entries = &*theirs.index;
+                for (&(key, _, _), &uk_ph) in uk.index.iter().zip(&uk_counts) {
+                    while ti < t_entries.len() && t_entries[ti].0 < key {
+                        ti += 1;
+                    }
+                    if ti < t_entries.len() && t_entries[ti].0 == key {
+                        let (_, off, len) = t_entries[ti];
+                        let start = off as usize;
+                        let end = start + len as usize;
+                        if let Some(s) = their_text.get(start..end)
+                            && u16::try_from(placeholders(s)).unwrap_or(u16::MAX) != uk_ph
+                        {
+                            per_lang_placeholders[li].push(TextKey::new(table, key));
                         }
+                        ti += 1;
+                    } else {
+                        missing[li] += 1;
                     }
                 }
             }
-            report.fallbacks.push((lang, missing));
+        }
+        for (li, &lang) in non_uk.iter().enumerate() {
+            if !present[li] {
+                report.absent.push(lang);
+            } else {
+                report.fallbacks.push((lang, missing[li]));
+                report
+                    .placeholders
+                    .extend(per_lang_placeholders[li].iter().map(|&key| (lang, key)));
+            }
         }
         report
     }
@@ -462,5 +527,16 @@ impl Texts {
 /// How many `%s` a template has.
 #[must_use]
 pub fn placeholders(text: &str) -> usize {
-    text.matches("%s").count()
+    let bytes = text.as_bytes();
+    let mut count = 0;
+    let mut i = 0;
+    while i + 1 < bytes.len() {
+        if bytes[i] == b'%' && bytes[i + 1] == b's' {
+            count += 1;
+            i += 2;
+        } else {
+            i += 1;
+        }
+    }
+    count
 }

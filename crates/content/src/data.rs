@@ -21,7 +21,7 @@ use effects::Coverage;
 use std::sync::Arc;
 
 /// The game-data tables of a version.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) struct Data {
     pub items: Arc<ChunkedTable<ItemDef>>,
     pub cards: Arc<ChunkedTable<CardDef>>,
@@ -134,10 +134,10 @@ impl Data {
             _ => Arc::new(Texts::new(sources.texts, templates)),
         };
         let mut data = Self {
-            items: Arc::new(ChunkedTable::new(sources.items)),
-            cards: Arc::new(ChunkedTable::new(sources.cards)),
-            skills: Arc::new(ChunkedTable::new(sources.skills)),
-            monsters: Arc::new(ChunkedTable::new(sources.monsters)),
+            items: reuse_or_build(sources.items, base.map(|b| &b.items)),
+            cards: reuse_or_build(sources.cards, base.map(|b| &b.cards)),
+            skills: reuse_or_build(sources.skills, base.map(|b| &b.skills)),
+            monsters: reuse_or_build(sources.monsters, base.map(|b| &b.monsters)),
             shells: sources.shells.unwrap_or_default(),
             runes: sources.runes.unwrap_or_default(),
             cellons: sources.cellons.unwrap_or_default(),
@@ -150,22 +150,41 @@ impl Data {
                 Some(base) if base.spawns.files_are(&sources.spawns) => Arc::clone(&base.spawns),
                 _ => Arc::new(Spawns::new(sources.spawns)),
             },
-            drops: Arc::new(ChunkedTable::new(sources.drops)),
+            drops: reuse_or_build(sources.drops, base.map(|b| &b.drops)),
             map_drops: sources.map_drops.unwrap_or_default(),
             progression: sources.progression.unwrap_or_default(),
             coverage: Arc::default(),
             tattoo_effects: Arc::default(),
             gaps: Arc::default(),
         };
-        let (coverage, tattoo_effects) = data.coverage();
-        data.coverage = Arc::new(coverage);
-        data.tattoo_effects = Arc::new(tattoo_effects);
+        let same_tattoos = base.is_some_and(|base| {
+            Arc::ptr_eq(&data.skills, &base.skills) && Arc::ptr_eq(&data.tattoos, &base.tattoos)
+        });
+        let same_coverage = same_tattoos
+            && base.is_some_and(|base| {
+                Arc::ptr_eq(&data.items, &base.items)
+                    && Arc::ptr_eq(&data.cards, &base.cards)
+                    && Arc::ptr_eq(&data.monsters, &base.monsters)
+                    && Arc::ptr_eq(&data.runes, &base.runes)
+            });
+        if same_coverage && let Some(base) = base {
+            data.coverage = Arc::clone(&base.coverage);
+            data.tattoo_effects = Arc::clone(&base.tattoo_effects);
+        } else {
+            let (coverage, tattoo_effects) = data.coverage(if same_tattoos {
+                base.map(|b| &b.tattoo_effects)
+            } else {
+                None
+            });
+            data.coverage = Arc::new(coverage);
+            data.tattoo_effects = tattoo_effects;
+        }
         data
     }
 
     /// The coverage report of its tables (every chunk's counts, the runes' and the tattoo skills' as tattoos, merged)
     /// and the tattoo skills' slots it counted.
-    fn coverage(&self) -> (Coverage, TattooEffects) {
+    fn coverage(&self, reuse_tattoos: Option<&Arc<TattooEffects>>) -> (Coverage, Arc<TattooEffects>) {
         let mut coverage = Coverage::new();
         for chunk in self.items.chunks() {
             coverage.merge(chunk.coverage());
@@ -180,12 +199,20 @@ impl Data {
             coverage.merge(chunk.coverage());
         }
         coverage.merge(self.runes.coverage());
-        let skills = &self.skills;
-        let tattoos = TattooEffects::build(
-            &self.tattoos,
-            |skill| skills.get(skill).map(|def| &*def.effects),
-            &mut coverage,
-        );
+        let tattoos = match reuse_tattoos {
+            Some(existing) => {
+                existing.count_into(&mut coverage);
+                Arc::clone(existing)
+            }
+            None => {
+                let skills = &self.skills;
+                Arc::new(TattooEffects::build(
+                    &self.tattoos,
+                    |skill| skills.get(skill).map(|def| &*def.effects),
+                    &mut coverage,
+                ))
+            }
+        };
         (coverage, tattoos)
     }
 
@@ -444,6 +471,23 @@ impl Data {
              spawns {spawns:016x} drops {drops:016x} map drops {map_drops:016x} progression {progression:016x}"
         );
     }
+}
+
+/// Reuses `base` when `chunks` holds the exact same chunk allocations (avoiding sorting and re-digesting).
+fn reuse_or_build<D: Definition>(
+    chunks: Vec<Arc<Chunk<D>>>,
+    base: Option<&Arc<ChunkedTable<D>>>,
+) -> Arc<ChunkedTable<D>>
+where
+    D::Id: NumberedId,
+{
+    if let Some(base) = base
+        && base.chunks().len() == chunks.len()
+        && base.chunks().iter().zip(&chunks).all(|(a, b)| Arc::ptr_eq(a, b))
+    {
+        return Arc::clone(base);
+    }
+    Arc::new(ChunkedTable::new(chunks))
 }
 
 /// The table of `new`'s chunks, each equal to `base`'s of the same thousands taken from `base` (D35: equality decides;

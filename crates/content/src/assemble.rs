@@ -52,6 +52,9 @@ pub(crate) struct Sources<'a> {
     /// The placements and maps of the version the candidate is made from, when its monsters are the candidate's: what
     /// they hold unchanged passed the placement checks there.
     pub base_spawns: Option<(Arc<crate::kinds::spawn::Spawns>, Arc<Table<MapDef>>)>,
+    /// Whether `data` was reused wholesale from `base` with no game-data file changed (so reference checks already
+    /// passed and `data.gaps` is already current).
+    pub data_unchanged: bool,
 }
 
 impl Default for Data {
@@ -80,6 +83,7 @@ pub(crate) fn assemble(sources: Sources<'_>) -> Result<Tables, Refused> {
         mut data,
         base_gaps,
         base_spawns,
+        data_unchanged,
     } = sources;
     let maps = map_table(maps, &grids, &mut problems);
     let portals = portal_table(portals, &maps, &mut problems);
@@ -92,8 +96,10 @@ pub(crate) fn assemble(sources: Sources<'_>) -> Result<Tables, Refused> {
             None
         }
     };
-    let gaps = crate::references::check(&data, base_gaps.as_deref(), &mut problems);
-    data.gaps = std::sync::Arc::new(gaps);
+    if !data_unchanged {
+        let gaps = crate::references::check(&data, base_gaps.as_deref(), &mut problems);
+        data.gaps = std::sync::Arc::new(gaps);
+    }
     match world {
         Some(world) if problems.is_empty() => Ok(Tables {
             maps,

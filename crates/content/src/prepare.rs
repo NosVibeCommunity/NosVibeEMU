@@ -161,6 +161,12 @@ pub fn prepare_recorded(current: &Content, changes: ChangeSet) -> Result<Prepare
     prepare_from(Some(current), changes, current.version().next(), None)
 }
 
+/// Loads content from scratch without building a [`Diff`] (the initial folder load and [`crate::ContentBuilder`]).
+pub(crate) fn load_content(changes: ChangeSet, version: ContentVersion) -> Result<Content, Refused> {
+    let (content, _, _, _) = prepare_core(None, changes, version, None, false)?;
+    Ok(content)
+}
+
 /// [`prepare`] from `base`, or from nothing, as `version`.
 pub(crate) fn prepare_as(
     base: Option<&Content>,
@@ -179,10 +185,38 @@ fn prepare_from(
     version: ContentVersion,
     allowed_gaps: Option<Arc<crate::data::Gaps>>,
 ) -> Result<Prepared, Refused> {
+    let (content, diff, effective, timings) = prepare_core(base, changes, version, allowed_gaps, true)?;
+    Ok(Prepared {
+        content,
+        diff: diff.expect("want_diff was true"),
+        base: base.map(Base::of),
+        changes: effective,
+        timings,
+    })
+}
+
+/// Whether a file kind feeds into [`Data`] (anything other than format, world, maps, portals, grids, or ignored).
+const fn is_data_kind(kind: FileKind) -> bool {
+    !matches!(
+        kind,
+        FileKind::Format | FileKind::World | FileKind::Maps | FileKind::Portals | FileKind::Grid(_) | FileKind::Other
+    )
+}
+
+/// Shared implementation of [`prepare_from`] and [`load_content`].
+fn prepare_core(
+    base: Option<&Content>,
+    changes: ChangeSet,
+    version: ContentVersion,
+    allowed_gaps: Option<Arc<crate::data::Gaps>>,
+    want_diff: bool,
+) -> Result<(Content, Option<Diff>, ChangeSet, Timings), Refused> {
     let started = Instant::now();
     let mut files = base.map_or_else(BTreeMap::new, |base| base.source().entries().clone());
     let mut effective = ChangeSet::new();
     let mut failed: Vec<(u8, Arc<str>, Vec<Problem>)> = Vec::new();
+    let mut to_read: Vec<(Arc<str>, FileKind, Arc<[u8]>)> = Vec::new();
+    let mut data_touched = false;
     for (path, bytes) in changes.into_entries() {
         let kind = FileKind::of(&path);
         if kind == FileKind::Other {
@@ -200,6 +234,7 @@ fn prepare_from(
                 let problem = Problem::new(Location::file(&*path), reason);
                 failed.push((rank(&path), path, vec![problem]));
             } else if files.remove(&path).is_some() {
+                data_touched |= is_data_kind(kind);
                 effective.remove(path);
             }
             continue;
@@ -207,16 +242,69 @@ fn prepare_from(
         if files.get(&path).is_some_and(|file| same_bytes(&file.bytes, &bytes)) {
             continue;
         }
-        match SourceFile::read(&path, kind, Arc::clone(&bytes)) {
-            Ok(file) => {
-                files.insert(Arc::clone(&path), Arc::new(file));
+        data_touched |= is_data_kind(kind);
+        to_read.push((Arc::clone(&path), kind, Arc::clone(&bytes)));
+        effective.write(path, bytes);
+    }
+    if to_read.len() >= 8 {
+        let workers = std::thread::available_parallelism()
+            .map_or(1, usize::from)
+            .min(4)
+            .min(to_read.len());
+        let mut results: Vec<Option<Result<Arc<SourceFile>, Vec<Problem>>>> = (0..to_read.len()).map(|_| None).collect();
+        std::thread::scope(|scope| {
+            let mut handles = Vec::with_capacity(workers.saturating_sub(1));
+            for worker in 1..workers {
+                let slice = &to_read;
+                handles.push(scope.spawn(move || {
+                    let mut local = Vec::new();
+                    let mut idx = worker;
+                    while idx < slice.len() {
+                        let (path, kind, bytes) = &slice[idx];
+                        local.push((idx, SourceFile::read(path, *kind, Arc::clone(bytes)).map(Arc::new)));
+                        idx += workers;
+                    }
+                    local
+                }));
             }
-            Err(problems) => {
-                files.remove(&path);
-                failed.push((rank(&path), Arc::clone(&path), problems));
+            // Worker 0 runs on the calling thread to avoid an extra OS thread and allocator arena.
+            let mut idx = 0;
+            while idx < to_read.len() {
+                let (path, kind, bytes) = &to_read[idx];
+                results[idx] = Some(SourceFile::read(path, *kind, Arc::clone(bytes)).map(Arc::new));
+                idx += workers;
+            }
+            for handle in handles {
+                if let Ok(local) = handle.join() {
+                    for (idx, res) in local {
+                        results[idx] = Some(res);
+                    }
+                }
+            }
+        });
+        for ((path, _, _), res) in to_read.into_iter().zip(results) {
+            match res.expect("every entry read") {
+                Ok(file) => {
+                    files.insert(path, file);
+                }
+                Err(problems) => {
+                    files.remove(&path);
+                    failed.push((rank(&path), path, problems));
+                }
             }
         }
-        effective.write(path, bytes);
+    } else {
+        for (path, kind, bytes) in to_read {
+            match SourceFile::read(&path, kind, bytes) {
+                Ok(file) => {
+                    files.insert(path, Arc::new(file));
+                }
+                Err(problems) => {
+                    files.remove(&path);
+                    failed.push((rank(&path), path, problems));
+                }
+            }
+        }
     }
     failed.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
     check_format(&files, &failed)?;
@@ -225,32 +313,51 @@ fn prepare_from(
         problems: failed.into_iter().flat_map(|(_, _, problems)| problems).collect(),
         ..Sources::default()
     };
-    let mut data = DataSources::default();
-    for file in files.values() {
-        match &file.parsed {
-            Parsed::World(world) if !refused_world => sources.world = WorldSlot::Ready(world),
-            Parsed::Maps(maps) => sources.maps.extend(maps.iter()),
-            Parsed::Portals(portals) => sources.portals.extend(portals.iter()),
-            Parsed::Items(chunk) => data.items.push(Arc::clone(chunk)),
-            Parsed::Cards(chunk) => data.cards.push(Arc::clone(chunk)),
-            Parsed::Skills(chunk) => data.skills.push(Arc::clone(chunk)),
-            Parsed::Templates(table) => data.templates = Some(Arc::clone(table)),
-            Parsed::Text(lang, table, chunk) => data.texts.push(((*lang, *table), Arc::clone(chunk))),
-            Parsed::Monsters(chunk) => data.monsters.push(Arc::clone(chunk)),
-            Parsed::Shells(table) => data.shells = Some(Arc::clone(table)),
-            Parsed::Runes(table) => data.runes = Some(Arc::clone(table)),
-            Parsed::Cellons(table) => data.cellons = Some(Arc::clone(table)),
-            Parsed::Tattoos(table) => data.tattoos = Some(Arc::clone(table)),
-            Parsed::Classes(table) => data.classes = Some(Arc::clone(table)),
-            Parsed::Spawns(spawns) => data.spawns.push(Arc::clone(spawns)),
-            Parsed::MonsterDrops(chunk) => data.drops.push(Arc::clone(chunk)),
-            Parsed::MapDrops(table) => data.map_drops = Some(Arc::clone(table)),
-            Parsed::Progression(table) => data.progression = Some(Arc::clone(table)),
-            Parsed::Formula(table) => data.formula = Some(Arc::clone(table)),
-            Parsed::World(_) | Parsed::Format | Parsed::Grid(_) => {}
+    let reuse_data = base.filter(|base| {
+        !data_touched
+            && allowed_gaps
+                .as_ref()
+                .is_some_and(|gaps| Arc::ptr_eq(gaps, &base.data().gaps))
+    });
+    if let Some(base) = reuse_data {
+        for file in files.values() {
+            match &file.parsed {
+                Parsed::World(world) if !refused_world => sources.world = WorldSlot::Ready(world),
+                Parsed::Maps(maps) => sources.maps.extend(maps.iter()),
+                Parsed::Portals(portals) => sources.portals.extend(portals.iter()),
+                _ => {}
+            }
         }
+        sources.data = base.data().clone();
+        sources.data_unchanged = true;
+    } else {
+        let mut data = DataSources::default();
+        for file in files.values() {
+            match &file.parsed {
+                Parsed::World(world) if !refused_world => sources.world = WorldSlot::Ready(world),
+                Parsed::Maps(maps) => sources.maps.extend(maps.iter()),
+                Parsed::Portals(portals) => sources.portals.extend(portals.iter()),
+                Parsed::Items(chunk) => data.items.push(Arc::clone(chunk)),
+                Parsed::Cards(chunk) => data.cards.push(Arc::clone(chunk)),
+                Parsed::Skills(chunk) => data.skills.push(Arc::clone(chunk)),
+                Parsed::Templates(table) => data.templates = Some(Arc::clone(table)),
+                Parsed::Text(lang, table, chunk) => data.texts.push(((*lang, *table), Arc::clone(chunk))),
+                Parsed::Monsters(chunk) => data.monsters.push(Arc::clone(chunk)),
+                Parsed::Shells(table) => data.shells = Some(Arc::clone(table)),
+                Parsed::Runes(table) => data.runes = Some(Arc::clone(table)),
+                Parsed::Cellons(table) => data.cellons = Some(Arc::clone(table)),
+                Parsed::Tattoos(table) => data.tattoos = Some(Arc::clone(table)),
+                Parsed::Classes(table) => data.classes = Some(Arc::clone(table)),
+                Parsed::Spawns(spawns) => data.spawns.push(Arc::clone(spawns)),
+                Parsed::MonsterDrops(chunk) => data.drops.push(Arc::clone(chunk)),
+                Parsed::MapDrops(table) => data.map_drops = Some(Arc::clone(table)),
+                Parsed::Progression(table) => data.progression = Some(Arc::clone(table)),
+                Parsed::Formula(table) => data.formula = Some(Arc::clone(table)),
+                Parsed::World(_) | Parsed::Format | Parsed::Grid(_) => {}
+            }
+        }
+        sources.data = Data::new(data, base.map(Content::data));
     }
-    sources.data = Data::new(data, base.map(Content::data));
     sources.base_gaps = allowed_gaps;
     sources.base_spawns = base
         .filter(|base| base.data().monsters.same_chunks(&sources.data.monsters))
@@ -264,27 +371,24 @@ fn prepare_from(
     drop_unused_grids(&mut files, &used, base, &mut effective);
     let validated = Instant::now();
     let content = share(base, tables, Source::from_files(files), version);
-    let diff = Diff::of(
-        base.map(|base| (base.maps_arc(), base.portals_arc(), base.world_arc(), base.data())),
-        (
-            content.maps_arc(),
-            content.portals_arc(),
-            content.world_arc(),
-            content.data(),
-        ),
-    );
+    let diff = want_diff.then(|| {
+        Diff::of(
+            base.map(|base| (base.maps_arc(), base.portals_arc(), base.world_arc(), base.data())),
+            (
+                content.maps_arc(),
+                content.portals_arc(),
+                content.world_arc(),
+                content.data(),
+            ),
+        )
+    });
     let done = Instant::now();
-    Ok(Prepared {
-        content,
-        diff,
-        base: base.map(Base::of),
-        changes: effective,
-        timings: Timings {
-            parse: parsed.duration_since(started),
-            validate: validated.duration_since(parsed),
-            diff: done.duration_since(validated),
-        },
-    })
+    let timings = Timings {
+        parse: parsed.duration_since(started),
+        validate: validated.duration_since(parsed),
+        diff: done.duration_since(validated),
+    };
+    Ok((content, diff, effective, timings))
 }
 
 /// Refuses a candidate whose `content.toml` is missing or names another format, with that problem alone: the other
