@@ -47,10 +47,13 @@ pub fn on_card_applied(ctx: &mut Ctx<'_>, event: &Event) {
         caster,
         level,
         while_transformed,
+        while_companion,
     } = *event
     {
         if while_transformed {
             land_while_transformed(ctx, target, card, caster, level);
+        } else if while_companion {
+            land_while_companion(ctx, target, card, caster, level);
         } else {
             land(ctx, target, card, caster, level);
         }
@@ -84,12 +87,31 @@ pub fn land_while_transformed(
 ) -> Landing {
     let transformed = match target {
         Entity::Player(key) => ctx.player(key).is_some_and(|p| p.specialist.is_some()),
-        Entity::Monster(_) | Entity::Npc(_) | Entity::Ground(_) => false,
+        Entity::Monster(_) | Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => false,
     };
     if !transformed {
         return Landing::Refused;
     }
     land_as(ctx, target, card, caster, level, Lifetime::WhileTransformed)
+}
+
+/// [`land`] for as long as the companion that grants it stays (a team pet's owner buffs, a transformed partner's card
+/// buff, D123, D124): no end, kept on death and on a specialist change, never saved; the companions system ends it
+/// (`CardEndRequested`). Nothing for a holder that is not a player.
+///
+/// Source: reference server, the pet and partner buffs (`BuffFlag.PET`, `BuffFlag.PARTNER`: no duration, added while
+/// the pet is in the team or the partner uses its card, removed when it leaves or turns back).
+pub fn land_while_companion(
+    ctx: &mut Ctx<'_>,
+    target: Entity,
+    card: CardId,
+    caster: Option<Entity>,
+    level: u8,
+) -> Landing {
+    if !matches!(target, Entity::Player(_)) {
+        return Landing::Refused;
+    }
+    land_as(ctx, target, card, caster, level, Lifetime::WhileCompanion)
 }
 
 /// [`land`], ending at `ends` rather than after the card's duration (a saved buff started again at an entry).
@@ -114,6 +136,8 @@ enum Lifetime {
     Until(game_api::GameTime),
     /// While its holder stays transformed.
     WhileTransformed,
+    /// While a companion grants it.
+    WhileCompanion,
 }
 
 fn land_as(
@@ -126,7 +150,7 @@ fn land_as(
 ) -> Landing {
     let ends = match lifetime {
         Lifetime::Until(ends) => Some(ends),
-        Lifetime::Card | Lifetime::WhileTransformed => None,
+        Lifetime::Card | Lifetime::WhileTransformed | Lifetime::WhileCompanion => None,
     };
     let now = ctx.now();
     let view = ctx.view::<Reads>();
@@ -172,6 +196,10 @@ fn land_as(
     if lifetime == Lifetime::WhileTransformed {
         buff.ends = None;
         buff.while_transformed = true;
+    }
+    if lifetime == Lifetime::WhileCompanion {
+        buff.ends = None;
+        buff.while_companion = true;
     }
     if let Landing::Replaced(other) = landing {
         end::end_quietly(ctx, target, other);
@@ -229,12 +257,13 @@ pub fn start_one(ctx: &mut Ctx<'_>, target: Entity, caster: Option<Entity>, leve
 fn on_a_map(ctx: &Ctx<'_>, target: Entity) -> bool {
     match target {
         Entity::Player(key) => ctx.player(key).is_some_and(|p| p.location().is_some()),
-        Entity::Monster(_) | Entity::Npc(_) | Entity::Ground(_) => false,
+        Entity::Monster(_) | Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => false,
     }
 }
 
 /// Whether a card of `element` may land on `target`: a card without one on anyone, else only on a holder of that
-/// element (a player's fairy's, a monster's own).
+/// element (a player's fairy's, a monster's own, a mate's sheet's: its monster's, or its partner card's while
+/// transformed).
 ///
 /// Source: reference server, the buff add handler (a card whose element is not neutral is skipped unless the entity's
 /// element is the card's).
@@ -253,6 +282,11 @@ fn same_element(ctx: &mut Ctx<'_>, target: Entity, element: Option<Element>) -> 
             };
             ctx.monster_sheet::<Reads>(vnum).map(|sheet| sheet.element)
         }
+        Entity::Mate(key) => ctx
+            .world()
+            .mate_sheet(key)
+            .and_then(rules::stats::StatSheet::fairy)
+            .map(|fairy| fairy.element),
         Entity::Npc(_) | Entity::Ground(_) => None,
     };
     own == Some(element)
@@ -276,6 +310,11 @@ fn resisted(ctx: &mut Ctx<'_>, target: Entity, def: &CardDef) -> bool {
             None => return false,
         },
         Entity::Monster(_) => (ctx.effects(target).and_then(|effects| effects.overlay.as_deref()), 1),
+        // A mate's resistances are its sheet's (its monster's, its partner's gear and card, its buffs), at its level.
+        Entity::Mate(key) => match ctx.world().mate_record(key) {
+            Some((mate, record)) => (mate.sheet.as_deref(), record.level),
+            None => return false,
+        },
         Entity::Npc(_) | Entity::Ground(_) => return false,
     };
     let Some(sheet) = sheet else {
@@ -311,6 +350,7 @@ pub fn entity_ref(ctx: &Ctx<'_>, entity: Entity) -> Option<packets::entity::Enti
     match entity {
         Entity::Player(key) => ctx.player(key).map(|p| EntityRef::player(p.character())),
         Entity::Monster(key) => ctx.monster(key).map(|m| EntityRef::monster(m.client_id().get())),
+        Entity::Mate(key) => ctx.mate(key).map(|m| EntityRef::npc(m.client_id().get())),
         Entity::Npc(_) | Entity::Ground(_) => None,
     }
 }
@@ -322,5 +362,6 @@ pub fn instance_of(ctx: &Ctx<'_>, entity: Entity) -> Option<game_api::MapInstanc
         Entity::Monster(key) => Some(key.instance()),
         Entity::Npc(key) => Some(key.instance()),
         Entity::Ground(key) => Some(key.instance()),
+        Entity::Mate(key) => Some(key.instance()),
     }
 }

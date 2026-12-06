@@ -50,6 +50,7 @@ same), the monsters and NPCs come after them.
 | fairy | `pairy` | `pairy 1 <character> 0 0 0 0` without a fairy; with one `4`, element, rate, look ([`../items/packets.md`](../items/packets.md) §2); sent on every join, with or without a fairy | reference server: map join (its fairy refresh) |
 | portals | `gp` each | the portal's cell, destination map, type, number and disabled mark, in the content's order ([`portals.md`](portals.md) §1) | reference server: map join (the map's entities packets start with its portals) |
 | players | `in` each | [`visibility.md`](visibility.md); each player's worn items, marks and fairy ([`../items/packets.md`](../items/packets.md) §2) | reference server: map join |
+| mates (companions) | `in 2` each, then the joiner's `ctl`, `cond`, its windows again when one was placed, `pinit`, `pst` | the joiner's living team placed next to it, then every mate of the instance in table order ([`../companions/entities.md`](../companions/entities.md) §3) | reference server: map join's party information |
 | monsters (monsters) | `in 3` each | every monster of the instance in table order, without the appearing effect ([`../monsters/entities.md`](../monsters/entities.md) §6) | reference server: map join (the map's entity packets: portals, monsters, drops, NPCs, after the players present) |
 | ground items (rewards) | `in 9` each | every item on the instance's ground in table order ([`../rewards/drops.md`](../rewards/drops.md) §3) | the same |
 | NPCs (monsters) | `in 2` each | every NPC of the instance in table order, with its placement's dialog | the same |
@@ -86,6 +87,10 @@ extensions (`exts`), static bonuses, the miniland, two packets of the warehouse 
 faction, the message under the chat, mate and partner lists (`scp`, `scn`, twice), the inventory, the gold, three
 rankings, four `skyinit`, `tbf`, specialist points, `rage`, `rank_cool`, `evtb`, empty mate skills, the battle pass
 when enabled, the family packets for a member, and the quick list; after the map join, `scr` and the fish packet.
+
+**Filled in task 6.4:** the mate slot counts and windows (`sc_p_stc`, each pet's `sc_p`, each partner's `sc_n`), by
+the companions system, once (the reference sends both lists twice; the second adds nothing) and before the
+inventory ([`../companions/entities.md`](../companions/entities.md) §5).
 
 **Filled in Phase 4:** inventory extensions (`exts 0 48 48 48 0`) and inventory (one `inv` per pocket, in the
 reference server's order, empty pockets too), by the inventory system ([`../items/inventory.md`](../items/inventory.md)

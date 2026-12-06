@@ -45,6 +45,7 @@ const SIM: Run = Run {
         "ai_tick_allocations",
         "hit_pipeline_allocations",
         "skill_dispatch_allocations",
+        "mate_attack_allocations",
         "transform_allocations",
         "buff_cycle_allocations",
         "player_entity_bytes",
@@ -52,6 +53,8 @@ const SIM: Run = Run {
         "stat_sheet_transformed_bytes",
         "map_instance_bytes",
         "monster_entity_bytes",
+        "mate_entity_bytes",
+        "mate_sheet_bytes",
         "active_map_50_monsters_bytes",
         "cold_map_bytes",
         "idle_out_residue_bytes",
@@ -116,7 +119,8 @@ const DISPATCH: Run = Run {
         "test(=cases::budgets::bench_packet_dispatch) | test(=cases::budgets::bench_walk_dispatch) \
          | test(=cases::budgets::bench_equip_dispatch) | test(=cases::budgets::bench_stat_recompute) \
          | test(=cases::budgets::bench_ai_tick) | test(=cases::budgets::bench_path_search) \
-         | test(=cases::budgets::bench_skill_dispatch) | test(=cases::budgets::bench_buff_cycle)",
+         | test(=cases::budgets::bench_skill_dispatch) | test(=cases::budgets::bench_buff_cycle) \
+         | test(=cases::budgets::bench_mate_attack)",
     ],
     budgeted: &[
         "packet_dispatch_ns",
@@ -127,6 +131,7 @@ const DISPATCH: Run = Run {
         "path_search_ns",
         "skill_dispatch_ns",
         "buff_cycle_ns",
+        "mate_attack_ns",
     ],
 };
 

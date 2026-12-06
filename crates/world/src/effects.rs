@@ -58,6 +58,10 @@ pub struct Buff {
     /// Lasts while its holder stays transformed (a card's wings, D114): no end, kept on death, ended on turning back
     /// whatever its card's marks; never saved.
     pub while_transformed: bool,
+    /// Lasts while a companion of its holder grants it (a team pet's owner buffs, a transformed partner's card buff,
+    /// D123, D124): no end, kept on death and on a specialist change; the companions system ends it when the companion
+    /// leaves the team, falls or turns back; never saved.
+    pub while_companion: bool,
     /// The card that may follow it when it runs out, and the chance in percent (`on_expiry`).
     pub on_expiry: Option<(CardId, u8)>,
     /// The content version its slots were copied from.
@@ -90,6 +94,7 @@ impl Buff {
             kept_on_death: def.kept_on_death,
             kept_on_specialist_change: def.kept_on_specialist_change,
             while_transformed: false,
+            while_companion: false,
             on_expiry: def.on_expiry,
             version,
         }

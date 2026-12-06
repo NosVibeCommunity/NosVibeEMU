@@ -95,6 +95,11 @@ impl ItemInstance {
             .unwrap_or(PartnerProgress::NEW)
     }
 
+    /// Sets a partner card's progress (lines are made when it has none).
+    pub fn set_partner(&mut self, progress: PartnerProgress) {
+        self.lines.get_or_insert_with(Box::default).partner = Some(progress);
+    }
+
     /// The bytes it holds on the heap: its lines.
     #[must_use]
     pub fn heap_bytes(&self) -> usize {

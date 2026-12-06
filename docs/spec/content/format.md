@@ -403,7 +403,7 @@ tables compare exactly; problems name them in ten-thousandths.
 | | `agility = [{ within, gain }]` | a kill adds `gain` while the owner's level is below the monster's + `within` (first row that holds; `within` rising): `Companions::agility_gain` |
 | | `ranks = [{ rank, chance, scale }]` | the seven ranks (1 F to 7 S, each once): the roll's weight and the scale of the skill's effect values (`scale` at most 10) |
 | | `ranked_buffs_from` | a partner skill's buff card from this number on is ranked: the card + rank − 1 |
-| `[[partner_card]]` | `morph`, `buff`, `attack_effect` | by the partner card's `specialist.morph`: the owner's buff while transformed (the card + the average rank over three skills, at least 1, − 1: `Companions::partner_owner_buff`), the transformed basic attack's effect |
+| `[[partner_card]]` | `morph`, `buff`, `attack_effect` | by the partner card's look (its item `morph`, not `specialist.morph`): the owner's buff while transformed (the card + the average rank over three skills, at least 1, − 1: `Companions::partner_owner_buff`), the transformed basic attack's effect |
 | `[[pet_buffs]]` | `pet`, `cards` | a pet's monster and the buffs its owner holds while it is in the team (`Companions::pet_buffs`) |
 
 Shares, multipliers and factors are 0 to 2. *Source:* both files of the content repository were converted once from

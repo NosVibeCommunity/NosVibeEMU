@@ -5,7 +5,7 @@ use effects::{
     Activation, Bucket, Condition, Effect, EffectKind, Inert, Op, RawBCard, SpecialId, Stacking, StatId, StateFlag,
     Verification,
 };
-use ids::{CardId, Class, EquipSlot, ItemInstanceId, ItemVnum, SkillVnum, TextKey};
+use ids::{CardId, Class, EquipSlot, ItemInstanceId, ItemVnum, MonsterVnum, SkillVnum, TextKey};
 
 use super::base::{ClassKinds, HitKind, class_kinds};
 use super::caps::{bucket_bounds, stat_bounds};
@@ -71,6 +71,13 @@ pub enum Source {
         /// Which part of it.
         part: SpecialistPart,
     },
+    /// A companion's base: its monster's numbers at its level (task 6.5, `docs/spec/companions/stats.md`).
+    CompanionBase {
+        /// Its monster.
+        vnum: MonsterVnum,
+        /// Its level.
+        level: u8,
+    },
 }
 
 /// Which part of a transformed player's specialist card gave a contribution (D110).
@@ -118,7 +125,7 @@ impl SpecialistPart {
 }
 
 impl Source {
-    /// The stable name of its kind (the stats API): `base`, `item`, `tattoo`, `passive`, `buff`, `specialist`.
+    /// The stable name of its kind (the stats API): `base`, `item`, `tattoo`, `passive`, `buff`, `specialist`, `companion`.
     #[must_use]
     pub const fn kind_name(self) -> &'static str {
         match self {
@@ -128,6 +135,7 @@ impl Source {
             Self::Passive { .. } => "passive",
             Self::Buff { .. } => "buff",
             Self::Specialist { .. } => "specialist",
+            Self::CompanionBase { .. } => "companion",
         }
     }
 
@@ -140,7 +148,8 @@ impl Source {
             | Self::Tattoo { .. }
             | Self::Passive { .. }
             | Self::Buff { .. }
-            | Self::Specialist { .. } => None,
+            | Self::Specialist { .. }
+            | Self::CompanionBase { .. } => None,
         }
     }
 }
@@ -270,7 +279,7 @@ profile_fields! {
     HpBase = "hp.base",
     /// The MP base of the class and level.
     MpBase = "mp.base",
-    /// The class's base speed.
+    /// The class's base speed (a companion's: its monster's).
     SpeedBase = "speed.base",
     /// A transformed player's HP percent from its card's HP and MP level (applied to the HP base first).
     HpSpecialistPct = "hp.specialist_pct",
@@ -282,6 +291,16 @@ profile_fields! {
     MpSpecialist = "mp.specialist",
     /// The points a transformed player's card has to spend (before what it spent): its level's and its upgrade's.
     SpecialistFreePoints = "specialist.free_points",
+    /// A companion's least damage before its weapon (its only attack: the main one).
+    CompanionMin = "companion.min",
+    /// A companion's most damage before its weapon.
+    CompanionMax = "companion.max",
+    /// A companion's hit rate before its weapon.
+    CompanionHit = "companion.hit",
+    /// A companion's critical chance before its weapon.
+    CompanionCritChance = "companion.crit_chance",
+    /// A companion's critical damage before its weapon.
+    CompanionCritDamage = "companion.crit_damage",
 }
 
 /// What a contribution adds to.
@@ -622,6 +641,8 @@ pub struct StatSheet {
     pub(super) armour: Option<(ItemInstanceId, ItemVnum, [i32; 4])>,
     pub(super) fairy: Option<Element>,
     pub(super) specialist: Option<SpecialistProfile>,
+    /// Its two attacks' kinds: the class's, or a companion's one kind twice.
+    pub(super) kinds: ClassKinds,
     main: AttackProfile,
     secondary: AttackProfile,
     defence: DefenceProfile,
@@ -678,6 +699,7 @@ impl StatSheet {
             armour: None,
             fairy: None,
             specialist: None,
+            kinds,
             main: empty_attack(kinds.main, kinds.main_hit, kinds.main_code),
             secondary: empty_attack(kinds.secondary, kinds.secondary_hit, kinds.secondary_code),
             defence: DefenceProfile::default(),
@@ -874,6 +896,7 @@ impl StatSheet {
         self.armour = None;
         self.fairy = None;
         self.specialist = None;
+        self.kinds = kinds;
         self.main = empty_attack(kinds.main, kinds.main_hit, kinds.main_code);
         self.secondary = empty_attack(kinds.secondary, kinds.secondary_hit, kinds.secondary_code);
         self.defence = DefenceProfile::default();
@@ -1095,7 +1118,7 @@ impl StatSheet {
 
     /// Computes the profiles from the totals and profile numbers (`docs/spec/stats/sheet.md` §4).
     pub(super) fn finish(&mut self) {
-        let kinds = class_kinds(self.holder.class);
+        let kinds = self.kinds;
         self.main = self.attack(&kinds, 0);
         self.secondary = self.attack(&kinds, 1);
         let total = |stat| self.total(stat);
@@ -1211,14 +1234,20 @@ impl StatSheet {
             HitKind::Ranged => total(StatId::HitFlatRanged),
             HitKind::Concentration => total(StatId::ConcentrationFlat),
         });
+        // A companion's base numbers count for its one attack, the main one (0 for a character).
+        let companion = |field: P| if which == 0 { self.profile(field) } else { 0 };
         let crits = hit_kind != HitKind::Concentration;
         let crit_chance_total = if crits {
-            crit_chance.saturating_add(shared(total(StatId::CritChance), 1))
+            crit_chance
+                .saturating_add(companion(P::CompanionCritChance))
+                .saturating_add(shared(total(StatId::CritChance), 1))
         } else {
             0
         };
         let crit_damage_total = if crits {
-            crit_damage.saturating_add(shared(self.bucket(Bucket::PhysicalCritDamage), 2))
+            crit_damage
+                .saturating_add(companion(P::CompanionCritDamage))
+                .saturating_add(shared(self.bucket(Bucket::PhysicalCritDamage), 2))
         } else {
             0
         };
@@ -1226,9 +1255,9 @@ impl StatSheet {
             kind,
             hit_kind,
             code,
-            min: min.saturating_add(attack),
-            max: max.saturating_add(attack),
-            hit: hit.saturating_add(hit_bonus),
+            min: min.saturating_add(companion(P::CompanionMin)).saturating_add(attack),
+            max: max.saturating_add(companion(P::CompanionMax)).saturating_add(attack),
+            hit: hit.saturating_add(companion(P::CompanionHit)).saturating_add(hit_bonus),
             crit_chance: crit_chance_total,
             crit_damage: crit_damage_total,
             upgrade: upgrade(upgrade_field),

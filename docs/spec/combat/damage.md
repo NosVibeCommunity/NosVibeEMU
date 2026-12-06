@@ -34,7 +34,12 @@ cut morale.
 | `constants.rs` | `Constants` = `content::Formula` |
 
 **Direction.** Player → monster (§2, hidden defence), monster → player (§2.17, the monster's level bonus after
-everything; no hidden defence), player → player (PvP: §2.15; no level correction), monster → monster (none). PvP is
+everything; no hidden defence), player → player (PvP: §2.15; no level correction), monster → monster (none).
+Companions (task 6.6, D120): companion → monster (`MateToMonster`) runs the player → monster stages with the
+companion's side (its morale is its level, as a player's: reference), the hidden defence behind the switch
+`mate_hidden_defence` (`Assumed`); monster → companion (`MonsterToMate`) runs the monster → player stages, the
+monster's level bonus included. A companion and a player never hit each other (a pair of them would be PvP's).
+Condition `Mates` (BCard 104.4) holds for a companion holder only. PvP is
 written and tested; no map allows it in Phase 5 (owner question 3, D91).
 
 **What the context holds.** `Attack.own` and `.hit`, `.crit_chance`, `.crit_damage` and `Defence` hold every
@@ -123,6 +128,7 @@ Each default is the owner's decision where one exists, else the research's most 
 | `element_mismatch` | `nothing` (was `energies_only`) | `energies_only`, `everything` | **calculator** (§8.2). For energies kept: the reference server, S4 | Q-new-4 |
 | `element_taken` | `element` | `total` | a guess (the client text: "element damage taken") | catalogue `98.x` |
 | `pct_max_hp` | `replace` | `add` | the reference server | Q-new-12 |
+| `mate_hidden_defence` (task 6.6) | `true` | `false` | plan D120 (`Assumed`: as for a player; the reference server's mate → monster hit takes the player's path) | [`../companions/combat.md`](../companions/combat.md) question 1 |
 | `pvp_display` | `halved` | `full` | the reference server | §6.2 |
 | `monster_plus15` | `true` | `false` | the reference server | — |
 

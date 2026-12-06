@@ -48,6 +48,7 @@ content::declare_reads!(
 pub fn register(r: &mut Registrar<'_>) {
     r.reads::<Reads>();
     r.on(EventKind::CardApplied, apply::on_card_applied);
+    r.on(EventKind::CardEndRequested, end::on_end_requested);
     r.on(EventKind::Died, end::on_died);
     r.on(EventKind::Transformed, end::on_specialist_change);
     r.on(EventKind::TurnedBack, end::on_specialist_change);
@@ -90,6 +91,10 @@ pub fn alive(ctx: &Ctx<'_>, entity: Entity) -> bool {
             .player(key)
             .is_some_and(|p| !p.fight.is_dead() && p.location().is_some()),
         Entity::Monster(key) => ctx.monster(key).is_some_and(|m| m.hp > 0),
+        Entity::Mate(key) => ctx
+            .world()
+            .mate_record(key)
+            .is_some_and(|(_, record)| record.is_alive()),
         Entity::Npc(_) | Entity::Ground(_) => false,
     }
 }
@@ -109,6 +114,8 @@ pub fn changed(ctx: &mut Ctx<'_>, entity: Entity) {
             }
         }
         Entity::Player(player) => saved::sync(ctx, player),
+        // A mate's buffs are never saved; its sheet follows `BuffsChanged` (task 6.5).
+        Entity::Mate(_) => {}
         Entity::Npc(_) | Entity::Ground(_) => return,
     }
     ctx.emit(game_api::Event::BuffsChanged { entity });

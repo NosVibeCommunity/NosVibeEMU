@@ -409,7 +409,7 @@ pub struct Rank {
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct PartnerCard {
-    /// The card's morph (`specialist.morph`).
+    /// The card's look: its item `morph` (not `specialist.morph`, its skills' upgrade type).
     pub morph: u16,
     /// The owner's buff while the partner is transformed: this card plus the average rank − 1.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -593,6 +593,20 @@ impl Companions {
         let buff = self.partner_card(morph)?.buff?;
         let average = (rank_sum / 3).max(1);
         Some(CardId::new(buff + average - 1))
+    }
+
+    /// The card a partner card skill's buff lands as at `rank` (1 to 7): from `ranked_buffs_from` on, a ranked buff is
+    /// its card plus the rank − 1; any other card is itself.
+    ///
+    /// Source: reference server, a partner skill's buff (the cards from 2000 are ranked: the card + rank − 1).
+    #[must_use]
+    pub fn ranked_card(&self, card: CardId, rank: u8) -> CardId {
+        let from = self.doc.partner_cards.ranked_buffs_from;
+        if from > 0 && card.get() >= from {
+            CardId::new(card.get().saturating_add(u16::from(rank.max(1)) - 1))
+        } else {
+            card
+        }
     }
 
     /// The buffs a pet's owner holds while it is in the team.

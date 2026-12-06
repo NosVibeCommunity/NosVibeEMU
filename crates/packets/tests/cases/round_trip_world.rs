@@ -11,8 +11,8 @@ use packets::handshake::CrossChannelLogin;
 use packets::movement::{Condition, Moved, Rest, RestEntities, RestState, TakePortal, Teleported, Turn, Turned, Walk};
 use packets::world::{
     Appearance, CharacterInfo, CharacterMode, ClientMap, EntityOut, EquipmentList, EquippedItem, EquippedItems,
-    FamilyRef, Levels, MapArrival, PaddedUpgradeRarity, PlayerIn, PlayerTag, PortalOnMap, Statistics, UpgradeRarity,
-    Vitals, WornItems,
+    FamilyRef, Levels, MapArrival, OptionToggle, PaddedUpgradeRarity, PlayerIn, PlayerTag, PortalOnMap, Statistics,
+    UpgradeRarity, Vitals, WornItems,
 };
 use proto::Nullable;
 
@@ -253,6 +253,13 @@ fn world_packets() {
                 options: g.u32(),
             },
             Vitals
+        );
+        round_trip!(
+            OptionToggle {
+                option: g.u8(),
+                on: g.bool(),
+            },
+            OptionToggle
         );
         round_trip!(
             Statistics {

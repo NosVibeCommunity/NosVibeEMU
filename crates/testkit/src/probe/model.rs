@@ -81,8 +81,11 @@ impl ClientModel {
                     self.portals.insert(id, line.to_owned());
                 }
             }
-            "tp" if mine(1) => self.cell = cell(2, 3),
-            "cond" if mine(1) => self.speed = numbers.get(4).and_then(|&speed| u8::try_from(speed).ok()),
+            // A player's (kind 1): a mate's `tp 2` or `cond 2` may carry the same number as its client ID.
+            "tp" if numbers.first() == Some(&1) && mine(1) => self.cell = cell(2, 3),
+            "cond" if numbers.first() == Some(&1) && mine(1) => {
+                self.speed = numbers.get(4).and_then(|&speed| u8::try_from(speed).ok())
+            }
             "sc" => self.statistics = Some(line.to_owned()),
             "stat" => {
                 let number = |at: usize| numbers.get(at).and_then(|&n| u32::try_from(n).ok());

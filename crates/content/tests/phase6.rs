@@ -154,10 +154,10 @@ fn the_companion_tables_answer_at_their_boundaries() {
         Some(25_000)
     );
     assert!(companions.rank(8).is_none());
-    // The owner's buff: the card + the average rank (at least 1) − 1.
-    assert_eq!(companions.partner_owner_buff(5, 0), Some(CardId::new(21)));
-    assert_eq!(companions.partner_owner_buff(5, 21), Some(CardId::new(27)));
-    assert_eq!(companions.partner_owner_buff(6, 21), None);
+    // The owner's buff, by the card's look (7): the card + the average rank (at least 1) − 1.
+    assert_eq!(companions.partner_owner_buff(7, 0), Some(CardId::new(21)));
+    assert_eq!(companions.partner_owner_buff(7, 21), Some(CardId::new(27)));
+    assert_eq!(companions.partner_owner_buff(5, 21), None);
     assert_eq!(
         companions.pet_buffs(MonsterVnum::new(40)).collect::<Vec<_>>(),
         [CardId::new(21)]
@@ -408,12 +408,12 @@ fn companions_are_in_range() {
     );
     // What the tables name exists.
     assert_eq!(
-        refused(&content, path, "delayed_saver = 1083", "delayed_saver = 1084"),
+        refused(&content, path, "delayed_saver = 1083", "delayed_saver = 1099"),
         [at(
             "revival.delayed_saver",
             Reason::Unknown {
                 kind: ContentKind::Item,
-                id: 1084
+                id: 1099
             }
         )]
     );
@@ -448,9 +448,9 @@ fn a_specialist_skill_names_a_card() {
         &content,
         path,
         "cast_id = 2\nrange = 1\ncooldown = 60\nupgrade_type = 5",
-        "cast_id = 2\nrange = 1\ncooldown = 60\nupgrade_type = 6",
+        "cast_id = 2\nrange = 1\ncooldown = 60\nupgrade_type = 7",
     );
-    assert_eq!(problems[0].3, Reason::NoCard { morph: 6 });
+    assert_eq!(problems[0].3, Reason::NoCard { morph: 7 });
 }
 
 #[test]

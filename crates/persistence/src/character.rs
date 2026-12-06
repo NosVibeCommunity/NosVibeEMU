@@ -2,6 +2,7 @@
 
 use crate::error::RepoError;
 use crate::item::{self, NewItem, NewItemEvent, StoredItem};
+use crate::mate::{self, StoredMate};
 use crate::starting::StartingValues;
 use ids::{AccountId, CharacterId, CharacterSlot, Class, Gender, HairColor, HairStyle, MapId};
 use serde::{Deserialize, Serialize};
@@ -302,6 +303,9 @@ pub struct Character {
     /// ([`CharacterRepository::character_in_slot`](crate::CharacterRepository::character_in_slot)), the worn ones in
     /// a list ([`CharacterRepository::list_characters`](crate::CharacterRepository::list_characters)).
     pub items: Vec<StoredItem>,
+    /// Its pets and partners (`mates`, migration 0005), by kind then slot: read with the character alone
+    /// ([`CharacterRepository::character_in_slot`](crate::CharacterRepository::character_in_slot)), empty in a list.
+    pub mates: Vec<StoredMate>,
     /// Incremented by every save; a save carrying an older version than the stored one is refused, so a late
     /// periodic save cannot overwrite a newer transactional one (plan §9). A new character has version 0.
     pub save_version: u64,
@@ -393,6 +397,7 @@ impl NewCharacter {
             hair_color: self.hair_color,
             stats: self.stats,
             items,
+            mates: Vec::new(),
             save_version: 0,
         }
     }
@@ -411,6 +416,8 @@ pub struct CharacterSnapshot {
     pub items: Option<Vec<StoredItem>>,
     /// Item events to log; one stored before under the same key is not stored again.
     pub events: Vec<NewItemEvent>,
+    /// Every companion it owns, when the save writes them: its `mates` rows become these. `None` leaves them.
+    pub mates: Option<Vec<StoredMate>>,
 }
 
 impl CharacterSnapshot {
@@ -422,6 +429,7 @@ impl CharacterSnapshot {
             stats,
             items: None,
             events: Vec::new(),
+            mates: None,
         }
     }
 
@@ -430,6 +438,9 @@ impl CharacterSnapshot {
         self.stats.check_storable()?;
         if let Some(items) = &self.items {
             item::check_items(items.iter().map(|item| (Some(item.id), item.place, &item.values)))?;
+        }
+        if let Some(mates) = &self.mates {
+            mate::check_mates(mates)?;
         }
         item::check_events(&self.events)
     }

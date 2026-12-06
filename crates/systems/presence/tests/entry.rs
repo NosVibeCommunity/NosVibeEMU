@@ -7,13 +7,14 @@ use game_api::Role;
 use ids::Class;
 
 /// What a level-1 swordsman `Hero1` without items on (11, 6) of the town receives on entering, line by line: the
-/// world entry's skill list (the combat system), pockets (the inventory system), gold (the rewards system), specialist
+/// world entry's skill list (the combat system), the mate slots (the companions system), pockets (the inventory system), gold (the rewards system), specialist
 /// points (the specialists system: a new character's pool, 10,000, above the synthetic table's 1,000 and kept) and quick bars
 /// (combat), the map join of presence with the equipment window (the inventory system) and the levels (rewards), then the town's portals (the portals system) and its
 /// NPC (the monsters system).
-const HERO1_IN_TOWN: [&str; 26] = [
+const HERO1_IN_TOWN: [&str; 27] = [
     "ski 0 220 221",
     "exts 0 48 48 48 0",
+    "sc_p_stc 0 0",
     "inv 0",
     "inv 1",
     "inv 2",
@@ -43,8 +44,9 @@ const HERO1_IN_TOWN: [&str; 26] = [
     "in 2 2 1 20 2 6 100 100 0 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0",
 ];
 
-/// The world entry's lines before the map join: `ski`, `exts`, the six pockets, `gold`, `sp` and the two quick bars.
-const WORLD_ENTRY: usize = 12;
+/// The world entry's lines before the map join: `ski`, `exts`, `sc_p_stc`, the six pockets, `gold`, `sp` and the two
+/// quick bars.
+const WORLD_ENTRY: usize = 13;
 
 /// An empty quick bar 0 and 1.
 const QUICK_BAR_0: &str = "qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1";

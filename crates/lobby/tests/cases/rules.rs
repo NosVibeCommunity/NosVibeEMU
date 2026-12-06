@@ -115,6 +115,7 @@ fn character(class: Class, level: u8) -> Character {
         hair_color: HairColor::new(0),
         stats: start.stats,
         items: Vec::new(),
+        mates: Vec::new(),
         save_version: 0,
     }
 }

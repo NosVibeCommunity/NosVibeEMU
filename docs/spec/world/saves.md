@@ -95,6 +95,11 @@ changed it through `Player::progress_mut`), or a saved buff runs (its time left 
 wherever the player stands, a base map or not; a failed save marks the progress changed again. A saved buff is kept in the world with the time it ends and saved with the time it
 has left at the snapshot; an entry starts it again from that time. *Ours; plan phase 5, D97.*
 
+**Companions in saves** (task 6.4, [`../companions/entities.md`](../companions/entities.md) §2). The records are
+progress: a change through `Player::companions_mut` marks the progress changed, and every snapshot sent carries them
+all (`CharacterSnapshot::mates`), written in the versioned save like the items (every row replaced; a stale save
+writes none). The mates' cells are not saved. *Plan D117.*
+
 **Levels, experience and gold** (task 5.8). The levels (`SaveSnapshot::levels`), the experience towards each next
 level and the gold (`Earned` on the player's progress) are written to their columns (`level`, `job_level`,
 `hero_level`, `level_xp`, `job_level_xp`, `hero_xp`, `gold`). The rewards system and the pickup change them through

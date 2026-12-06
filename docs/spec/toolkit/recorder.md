@@ -99,12 +99,27 @@ What decides the shard's next outputs, captured between two steps:
   (`points=<normal>,<additional>,<refilled day>`), each quick bar slot's form (`quick` entries begin with the morph),
   the bar's start and the cooldown's end (`sp_bar`, `sp_ready`) and its transformation (`transform=<card>.<vnum>.
   <morph>.<since>.<bar>.<drain at>.<drain ticks>.<skills>`, `-` untransformed): the specialists system keeps these
-  as times its map tick reads, so a transformation, its drain and its cooldown replay
+  as times its map tick reads, so a transformation, its drain and its cooldown replay; and (format 12, task 6.4) its
+  companions (`companion` lines after its items and events, counted by `companions=`: kind and slot, monster, level,
+  experience, loyalty, HP, MP, name, team mark, skin), its limits (`mate_limits=<pets>,<partners>`) and its team
+  order waiting for its bar (`team_delay=<kind>:<slot>:<summon>:<ends>`, `-` without); each instance's **mates**
+  (`mate key=… owner=<player slot> at=<kind>:<slot> id=… cell=… dir=… sitting=… effects=… fight=…`, the table's free
+  slots `free_mates`), restored after the players (each links its owner's record back); an entering character's
+  companions and limits ride its `enter` line the same way; and (format 12, task 6.6) a mate's fight times
+  (`fight=<hurt>,<attacked>,<basic ready>,<skill ready>,<regenerates at>`, milliseconds, `-` for never), a
+  companion's pending revival (`revival=<at>:<percent>`, `-` without) and the player's auto-revive options
+  (`auto_revive=<pets>,<partners>`, 1 or 0): the companions system reads them at its map tick, so a revival, the
+  cooldowns of `suctl` and the regeneration replay (`docs/spec/companions/combat.md` §10)
   (`docs/spec/specialists/transformation.md` §1); each item's card progress (`sp=<level>,<xp>,<attack>,<defence>,
   <element>,<hp>,<wings>` and `partner=<agility>,<skill>:<rank>|-,…`, `-` for none); an entering character's pool
   too; the snapshot's `day` and the `day_changed day=<n>` message (`docs/spec/specialists/points.md` §3); a running
-  buff that lasts while its holder stays transformed ends with `/t` (the wings' buffs: no end, council P6A). *Plan D72: sheets are derived and recomputed on replay, so
-  they are not in the snapshot;*
+  buff that lasts while its holder stays transformed ends with `/t` (the wings' buffs: no end, council P6A), one that
+  lasts while a companion grants it with `/c` (a team pet's owner buffs, a transformed partner's card buff: council
+  P6B). Format 12
+  was released before tasks 6.4 to 6.6 (batch A of phase 6): their fields are additive, so a recording of that first
+  writer still reads — without `free_mates`, `companions`, `mate_limits`, `auto_revive` or `team_delay` an instance
+  has no free mate slots, a player or an entering character no companions, a new character's limits and options, no
+  team order (council P6B). *Plan D72: sheets are derived and recomputed on replay, so they are not in the snapshot;*
 - the engine's timers in firing order (deadline, then scheduling order, so ties fire as they would have): each
   player's periodic save, each warm instance's wind-down. Timers that would fire as no-ops (a player gone, an instance
   woken since) are left out;

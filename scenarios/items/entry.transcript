@@ -1,6 +1,7 @@
 # items/entry: the simulator's transcript (`cargo run -p scenario -- run --bless` rewrites it)
 [    0.000] #1 < ski 0 200 201 700|3 702|9
 [    0.000] #1 < exts 0 48 48 48 0
+[    0.000] #1 < sc_p_stc 0 0
 [    0.000] #1 < inv 0 3.12.0.0.0.0
 [    0.000] #1 < inv 1
 [    0.000] #1 < inv 2 0.1002.5.0
@@ -28,6 +29,7 @@
 [    0.000] #1 x client left
 [    0.000] #2 < ski 0 200 201 700|3 702|9
 [    0.000] #2 < exts 0 48 48 48 0
+[    0.000] #2 < sc_p_stc 0 0
 [    0.000] #2 < inv 0 3.12.0.0.0.0
 [    0.000] #2 < inv 1
 [    0.000] #2 < inv 2 0.1002.5.0

@@ -87,3 +87,63 @@ impl Gear for Inventory {
         Some((tattoo.skill, tattoo.level))
     }
 }
+
+/// What a companion's sheet reads (task 6.5): a partner's worn items (its places in its owner's inventory, each part
+/// under the slot the client names it by: `ids::PartnerPart::slot`) and its running buffs. A pet wears nothing.
+pub struct MateGear<'a> {
+    /// The owner's inventory and the partner's slot, for a partner.
+    pub partner: Option<(&'a Inventory, u8)>,
+    /// Its running buffs.
+    pub buffs: Option<&'a crate::Effects>,
+}
+
+impl MateGear<'_> {
+    fn item(&self, slot: EquipSlot) -> Option<&ItemInstance> {
+        let (items, mate) = self.partner?;
+        let part = ids::PartnerPart::of_slot(slot).filter(|part| part.slot() == slot)?;
+        items.get(crate::items::ItemPlace::Partner { mate, part })
+    }
+
+    fn lines(&self, slot: EquipSlot) -> Option<&Lines> {
+        self.item(slot)?.lines.as_deref()
+    }
+}
+
+impl Gear for MateGear<'_> {
+    fn worn(&self, slot: EquipSlot) -> Option<WornItem> {
+        self.item(slot).map(worn_of)
+    }
+
+    fn visit_worn(&self, visit: &mut dyn FnMut(EquipSlot, WornItem, &dyn WornLines)) {
+        let Some((items, mate)) = self.partner else {
+            return;
+        };
+        for (part, item) in items.partner(mate) {
+            let lines = DirectLines(item.lines.as_deref());
+            visit(part.slot(), worn_of(item), &lines);
+        }
+    }
+
+    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32)> {
+        let line = self.lines(slot)?.shell.as_ref()?.lines.get(index)?;
+        Some((line.option, line.value))
+    }
+
+    fn rune_line(&self, slot: EquipSlot, index: usize) -> Option<(RuneId, u8)> {
+        let line = self.lines(slot)?.runes.as_ref()?.lines.get(index)?;
+        Some((line.rune, line.tier))
+    }
+
+    fn cellon_line(&self, slot: EquipSlot, index: usize) -> Option<(CellonOptionId, i32)> {
+        let line = self.lines(slot)?.cellons.get(index)?;
+        Some((line.option, line.value))
+    }
+
+    fn tattoo(&self, _: usize) -> Option<(SkillVnum, u8)> {
+        None
+    }
+
+    fn buff(&self, index: usize) -> Option<rules::stats::BuffSlot> {
+        self.buffs.and_then(|buffs| Gear::buff(buffs, index))
+    }
+}

@@ -8,15 +8,20 @@
 //!   on the ground for their owner.
 //! - [`ground`]: the items on an instance's ground: `drop` when one falls, `in 9` at a map join, at most
 //!   `[ground] per_instance` (the oldest goes), gone after `lifetime_ms` (the map tick). Picking up is the inventory's.
+//! - [`companions`] (task 6.6): a kill's part for the owner's companions: the team's multiplier on the owner's
+//!   experience, each living team member's share into its own table (never past its owner's level), a partner card's
+//!   agility.
 //! - [`commands`]: `player.level` (`$level`), `player.xp` (`$xp`).
 //!
-//! The rewards are the first damager's, as the reference server's are (`docs/spec/combat/hits.md` §5): groups and the
+//! A companion's kill is its owner's (D120). The rewards are the first damager's, as the reference server's are
+//! (`docs/spec/combat/hits.md` §5): groups and the
 //! experience split between members are Phase 8's (D104); [`drops::owner`] is the seam.
 //!
 //! Every rule reads its numbers at use (`progression.toml`, the monster's definition, the drop lists). A ground
 //! item's deadlines are data (`dropped_at`), read by the map tick: no timer, so a recording replays them.
 
 pub mod commands;
+pub mod companions;
 pub mod drops;
 pub mod experience;
 pub mod ground;
@@ -37,6 +42,7 @@ content::declare_reads!(
         MapGrid: ReadAtUse,     // the walkable cells a drop lands on
         SpecialistRules: ReadAtUse, // a card's experience tables, low-level multipliers, the character's job share
         ItemStats: ReadAtUse,   // a card's experience table (`specialist.xp_table`)
+        CompanionRules: ReadAtUse, // the team's multipliers, the companions' shares and tables, agility
     }
 );
 

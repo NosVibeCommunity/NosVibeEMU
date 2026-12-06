@@ -38,6 +38,7 @@ fn one(ctx: &mut Ctx<'_>, holder: Entity, caster: Option<Entity>, order: Order, 
                 caster: Some(holder),
                 level,
                 while_transformed: false,
+                while_companion: false,
             });
             true
         }
@@ -123,6 +124,19 @@ pub fn pools(ctx: &mut Ctx<'_>, entity: Entity) -> Pools {
                     mp_max: sheet.max_mp,
                 })
         }
+        // A mate's maxima come with its sheet (task 6.5); its points are its record's.
+        Entity::Mate(key) => ctx
+            .world()
+            .mate_record(key)
+            .map_or_else(Pools::default, |(mate, record)| {
+                let vitals = mate.sheet.as_ref().map(|sheet| sheet.vitals());
+                Pools {
+                    hp: record.hp,
+                    hp_max: vitals.map_or(0, |v| u32::try_from(v.hp_max).unwrap_or(0)),
+                    mp: record.mp,
+                    mp_max: vitals.map_or(0, |v| u32::try_from(v.mp_max).unwrap_or(0)),
+                }
+            }),
         Entity::Npc(_) | Entity::Ground(_) => Pools::default(),
     }
 }

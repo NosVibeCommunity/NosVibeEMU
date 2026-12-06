@@ -7,9 +7,9 @@ use ids::{CharacterId, ItemVnum, Pocket, SkillVnum};
 use packets::chat::ChatText;
 use packets::items::{
     AmuletInfo, ArmorInfo, CellonEntry, CellonList, CostumeHatInfo, CostumeSuitInfo, DestroyItem, FairyInfo,
-    FashionInfo, ItemInfoRequest, JewelryInfo, MoveBetweenPockets, MoveItem, Numbers, PocketEntry, PocketList,
-    PocketSizes, PocketSlot, RuneEntry, RuneList, ShellEntry, ShellList, SkillList, SpecialistCardInfo, TakeOff,
-    WeaponInfo, Wear,
+    FashionInfo, ItemInfoRequest, JewelryInfo, MoveBetweenPockets, MoveItem, Numbers, PartnerCardInfo, PocketEntry,
+    PocketList, PocketSizes, PocketSlot, RuneEntry, RuneList, ShellEntry, ShellList, SkillList, SpecialistCardInfo,
+    TakeOff, WeaponInfo, Wear,
 };
 use packets::ui::{Dialog, DialogAnswer, Question};
 use packets::world::FairyLook;
@@ -524,6 +524,35 @@ fn slinfo_of_a_card_without_points() {
         ..card
     };
     round_trip!(with_skills, SpecialistCardInfo<'_>);
+}
+
+/// `pslinfo`: a partner card with one skill learned at rank 7 (the reference's layout: `0.0` for an empty slot).
+#[test]
+fn pslinfo_of_a_partner_card() {
+    use packets::companions::{PartnerSkillMark, PartnerSkillMarks};
+    let card = PartnerCardInfo {
+        item: vnum(1055),
+        element: 2,
+        element_rate: 20,
+        level: 1,
+        speed: 2,
+        fire: 0,
+        water: 7,
+        light: 0,
+        shadow: 0,
+        skills: PartnerSkillMarks(Some([
+            PartnerSkillMark::default(),
+            PartnerSkillMark { skill: 311, rank: 7 },
+            PartnerSkillMark::default(),
+        ])),
+        stone_upgrade: 0,
+        stones: Numbers::default(),
+    };
+    wire!(
+        card,
+        "pslinfo 1055 2 20 1 2 0 7 0 0 0.0 311.7 0.0 0 0 0 0 0 0 0 0 0",
+        PartnerCardInfo
+    );
 }
 
 #[test]

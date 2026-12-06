@@ -17,12 +17,18 @@ use std::fmt::Write as _;
 /// The most characters of a trace's chat line (the chat window's width; ours).
 pub const LINE_WIDTH: usize = 100;
 
-/// Whether `entity` is a traced player.
+/// Whether `entity` is a traced player, or the companion of one (its hits go to its owner's trace).
 #[must_use]
 pub fn is_traced(ctx: &Ctx<'_>, entity: Entity) -> bool {
+    traced_player(ctx, entity).is_some_and(|key| ctx.player(key).is_some_and(|p| p.fight.trace.is_some()))
+}
+
+/// The player whose trace a side's hits go to: itself, or a companion's owner (D120).
+fn traced_player(ctx: &Ctx<'_>, entity: Entity) -> Option<game_api::PlayerKey> {
     match entity {
-        Entity::Player(key) => ctx.player(key).is_some_and(|p| p.fight.trace.is_some()),
-        _ => false,
+        Entity::Player(key) => Some(key),
+        Entity::Mate(key) => ctx.mate(key).map(game_api::Mate::owner),
+        _ => None,
     }
 }
 
@@ -59,7 +65,7 @@ pub fn record(
     };
     let full = breakdown(&names, outcome, trace, &sources);
     for side in [attacker, target] {
-        let Entity::Player(key) = side else {
+        let Some(key) = traced_player(ctx, side) else {
             continue;
         };
         let Some(log) = ctx.player_mut(key).and_then(|p| p.fight.trace.as_mut()) else {
@@ -117,6 +123,10 @@ pub fn name(world: &World, entity: Entity) -> String {
             || "?".to_owned(),
             |m| format!("#{}({})", m.vnum.get(), m.client_id().get()),
         ),
+        Entity::Mate(key) => world.mate_record(key).map_or_else(
+            || "?".to_owned(),
+            |(m, record)| format!("mate #{}({})", record.vnum.get(), m.client_id().get()),
+        ),
         Entity::Npc(_) | Entity::Ground(_) => "?".to_owned(),
     }
 }
@@ -160,8 +170,8 @@ pub struct Resolved {
 }
 
 impl Sources<'_, '_> {
-    /// A modifier's source and text: the contribution of the side's layer it names (a player's sheet, a monster's
-    /// buff overlay), or the skill's effect. `None` when it names nothing that is there.
+    /// A modifier's source and text: the contribution of the side's layer it names (a player's or a companion's
+    /// sheet, a monster's buff overlay), or the skill's effect. `None` when it names nothing that is there.
     ///
     /// Source: plan §8.2 (every modifier with its source and client text); the stats API's texts
     /// (`rules::stats::explain`).
@@ -202,6 +212,7 @@ impl Sources<'_, '_> {
         let layer: &StatSheet = match (entity, source.layer) {
             (Entity::Player(key), 0) => &world.player(key)?.stats.sheet,
             (Entity::Monster(_), 0) => world.effects(entity)?.overlay.as_deref()?,
+            (Entity::Mate(key), 0) => world.mate_sheet(key)?,
             _ => return None,
         };
         let contribution = layer.contributions().get(usize::from(source.index))?;
@@ -219,6 +230,7 @@ impl Sources<'_, '_> {
                 .monster(key)
                 .and_then(|m| self.ctx.view::<Reads>().monster(m.vnum))
                 .map_or(1, |def| def.level),
+            Entity::Mate(key) => self.ctx.world().mate_record(key).map_or(1, |(_, record)| record.level),
             Entity::Npc(_) | Entity::Ground(_) => 1,
         }
     }

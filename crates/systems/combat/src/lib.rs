@@ -10,6 +10,9 @@
 //! - [`hit`]: the hit context built from the world (the two sides' sheets, the skill's decoded effects, the distance),
 //!   the call to `rules::combat::hit`, and the two HP paths every system relies on: damage (`Damaged`, at 0 HP
 //!   `Died`) and heal.
+//! - [`mate`] (task 6.6): `MateAttacks` answered (a companion's checked order landed through the same pipeline), a
+//!   companion's gauges after its HP changed, its death (`die`, its owner's `MateDeath` and `AllMatesDown` effects,
+//!   `Died`).
 //! - [`monster`]: `MonsterAttacks` answered: the skill the AI chose, or its basic attack when the skill is cooling down
 //!   or the monster lacks the MP, through the same pipeline.
 //! - [`death`]: a monster's death (`die`, `Died` with its first damager, the despawn) and a player's (`die`, the
@@ -34,6 +37,7 @@ pub mod cast;
 pub mod commands;
 pub mod death;
 pub mod hit;
+pub mod mate;
 pub mod monster;
 pub mod procs;
 pub mod regen;
@@ -61,6 +65,7 @@ content::declare_reads!(
         MapGrid: ReadAtUse, // the cells a revival lands on
         Texts: ReadAtUse,  // a traced modifier's client text
         Cards: ReadAtUse,  // a traced modifier's card name
+        CompanionRules: ReadAtUse, // a ranked partner card skill's buffs (`ranked_buffs_from`)
     }
 );
 
@@ -86,6 +91,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.on(EventKind::TurnedBack, card::on_turned_back);
     r.on(EventKind::ItemChanged, card::on_item_changed);
     r.on(EventKind::MonsterAttacks, monster::attacks);
+    r.on(EventKind::MateAttacks, mate::attacks);
     r.on(EventKind::DamageRequested, hit::on_damage_requested);
     r.on(EventKind::HealRequested, hit::on_heal_requested);
     r.on(EventKind::JoinedMap, regen::on_joined);
@@ -116,6 +122,7 @@ pub fn entity_ref(world: &World, entity: Entity) -> Option<EntityRef> {
         Entity::Player(key) => world.player(key).map(|p| EntityRef::player(p.character())),
         Entity::Monster(key) => world.monster(key).map(|m| EntityRef::monster(m.client_id().get())),
         Entity::Npc(key) => world.npc(key).map(|n| EntityRef::npc(n.client_id().get())),
+        Entity::Mate(key) => world.mate(key).map(|m| EntityRef::npc(m.client_id().get())),
         Entity::Ground(_) => None,
     }
 }

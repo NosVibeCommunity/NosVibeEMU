@@ -388,6 +388,8 @@ fn changed(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace, command: &str
     match place {
         ItemPlace::Worn(_) => listing::send_equipment(ctx, player),
         ItemPlace::Pocket(..) => listing::send_slot(ctx, player, place),
+        // A partner's window (`sc_n`) is the companions system's, which follows `ItemChanged` (task 6.5).
+        ItemPlace::Partner { .. } => {}
     }
     ctx.emit(Event::ItemChanged { player, instance });
 }
@@ -945,6 +947,7 @@ fn list(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError
         let (pocket, slot) = match place {
             ItemPlace::Pocket(pocket, slot) => (pocket.name(), i64::from(slot)),
             ItemPlace::Worn(slot) => ("worn", i64::from(slot.code())),
+            ItemPlace::Partner { part, .. } => ("partner", i64::from(part.code())),
         };
         let _ = write!(
             answer,

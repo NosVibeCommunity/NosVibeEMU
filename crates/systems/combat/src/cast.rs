@@ -221,7 +221,10 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
             let entity = resolve(ctx, at.instance, target).ok_or(Refusal::NoTarget)?;
             match entity {
                 Entity::Player(key) if key == player && def.target == SkillTarget::SelfOrTarget => {}
-                Entity::Player(_) | Entity::Npc(_) | Entity::Ground(_) => return Err(Refusal::NotEnemy),
+                // A mate is never a player's enemy (no PvP: `docs/spec/companions/combat.md`).
+                Entity::Player(_) | Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => {
+                    return Err(Refusal::NotEnemy);
+                }
                 Entity::Monster(key) => {
                     let monster = ctx.monster(key).filter(|m| m.hp > 0).ok_or(Refusal::NoTarget)?;
                     let kind = view.monster(monster.vnum).ok_or(Refusal::NoTarget)?;
@@ -537,7 +540,7 @@ pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
         }
     }
     let ally = on_self || matches!(def.hit, SkillHit::AlliesInArea | SkillHit::PlayerAndMates);
-    procs::on_cast(ctx, attacker, def, ally);
+    procs::on_cast(ctx, attacker, def, ally, None);
 }
 
 /// What `su` shows of the skill: its number, cooldown, hit animation and effect.
@@ -560,12 +563,13 @@ fn on_instance(ctx: &Ctx<'_>, target: Entity, instance: MapInstanceId) -> bool {
     match target {
         Entity::Monster(key) => key.instance() == instance && ctx.monster(key).is_some(),
         Entity::Player(key) => ctx.player(key).and_then(game_api::Player::instance) == Some(instance),
+        Entity::Mate(key) => key.instance() == instance && ctx.mate(key).is_some(),
         Entity::Npc(_) | Entity::Ground(_) => false,
     }
 }
 
 /// Whether a monster found in an area is one a player's skill hits: alive, not of the fixed race.
-fn enemy(ctx: &Ctx<'_>, target: Entity) -> bool {
+pub(crate) fn enemy(ctx: &Ctx<'_>, target: Entity) -> bool {
     let Entity::Monster(key) = target else {
         return false;
     };
@@ -578,7 +582,7 @@ fn enemy(ctx: &Ctx<'_>, target: Entity) -> bool {
 
 /// The monsters within `area` cells (octile distance) of `centre` on `instance`, but `except`, [`MAX_TARGETS`] at
 /// most, in the spatial index's order.
-fn enemies_around(
+pub(crate) fn enemies_around(
     ctx: &Ctx<'_>,
     instance: MapInstanceId,
     centre: CellPos,
@@ -650,7 +654,7 @@ pub fn deliver(
     }
     if let Some(log) = struck.trace {
         let skill = match weapon {
-            Weapon::Skill(skill) => Some(skill),
+            Weapon::Skill(skill) | Weapon::Ranked(skill, _) => Some(skill),
             Weapon::Basic => None,
         };
         trace::record(ctx, attacker, target, skill, &outcome, &log);
@@ -658,7 +662,7 @@ pub fn deliver(
     if taken.lost > 0 || taken.killed {
         hit::after_damage(ctx, target, Some(attacker), taken);
     }
-    procs::after_hit(ctx, attacker, target, &outcome);
+    procs::after_hit(ctx, attacker, target, &outcome, weapon.ranked());
     Some(outcome.landing)
 }
 
@@ -667,6 +671,7 @@ fn current(ctx: &mut Ctx<'_>, target: Entity) -> Option<hit::Taken> {
     let (hp, hp_max) = match target {
         Entity::Player(key) => (ctx.player(key)?.hp, hit::maxima_of_player(ctx, key).0),
         Entity::Monster(key) => (ctx.monster(key)?.hp, hit::maxima_of_monster(ctx, key)?.0),
+        Entity::Mate(key) => (ctx.world().mate_record(key)?.1.hp, crate::mate::maxima(ctx, key)?.0),
         Entity::Npc(_) | Entity::Ground(_) => return None,
     };
     Some(hit::Taken {
@@ -684,6 +689,10 @@ fn alive(ctx: &Ctx<'_>, entity: Entity) -> bool {
             .player(key)
             .is_some_and(|p| !p.fight.is_dead() && p.location().is_some()),
         Entity::Monster(key) => ctx.monster(key).is_some_and(|m| m.hp > 0),
+        Entity::Mate(key) => ctx
+            .world()
+            .mate_record(key)
+            .is_some_and(|(_, record)| record.is_alive()),
         Entity::Npc(_) | Entity::Ground(_) => false,
     }
 }
@@ -695,6 +704,7 @@ fn instance_of(ctx: &Ctx<'_>, entity: Entity) -> Option<MapInstanceId> {
         Entity::Monster(key) => Some(key.instance()),
         Entity::Npc(key) => Some(key.instance()),
         Entity::Ground(key) => Some(key.instance()),
+        Entity::Mate(key) => Some(key.instance()),
     }
 }
 
@@ -723,6 +733,15 @@ pub fn show(ctx: &mut Ctx<'_>, caster: Entity, target: Entity, shown: Shown, mod
                 return;
             };
             let Some((hp_max, _)) = hit::maxima_of_monster(ctx, key) else {
+                return;
+            };
+            (hp, hp_max)
+        }
+        Entity::Mate(key) => {
+            let Some(hp) = ctx.world().mate_record(key).map(|(_, record)| record.hp) else {
+                return;
+            };
+            let Some((hp_max, _)) = crate::mate::maxima(ctx, key) else {
                 return;
             };
             (hp, hp_max)

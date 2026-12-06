@@ -1,5 +1,5 @@
-//! The buffs system's map tick (`docs/spec/combat/buffs.md` §3): for every player and buffed monster of an active
-//! instance, what fell due — a buff's end, its side effects' start, a periodic effect's tick. No timers: the deadlines
+//! The buffs system's map tick (`docs/spec/combat/buffs.md` §3): for every player, buffed monster and buffed mate of an
+//! active instance, what fell due — a buff's end, its side effects' start, a periodic effect's tick. No timers: the deadlines
 //! are data on the entity ([`game_api::Effects`]), checked here every shard tick (100 ms), so a recording restores
 //! them and nothing is left to cancel when a buff or its holder goes. A deadline acts on the first tick at or after it.
 
@@ -7,7 +7,7 @@ use crate::actions::carry_out;
 use crate::apply::start_one;
 use crate::changed;
 use crate::end::{Why, end};
-use game_api::{BuffEffect, Ctx, Entity, MapInstanceId, MonsterKey, PlayerKey};
+use game_api::{BuffEffect, Ctx, Entity, MapInstanceId, MateKey, MonsterKey, PlayerKey};
 
 /// The most entities of one instance a tick visits without a buffer (any past it wait for the next tick).
 pub const ENTITIES_PER_TICK: usize = 256;
@@ -21,7 +21,8 @@ pub const TICKS_PER_ENTITY: usize = 16;
 /// The most side effects of one card: its side effect slots, each decoded into at most two effects.
 const SIDE_EFFECTS: usize = content::CARD_EFFECTS[1] * 2;
 
-/// On every tick of an active instance: each of its players and buffed monsters whose next buff deadline fell due.
+/// On every tick of an active instance: each of its players, buffed monsters and buffed mates whose next buff deadline
+/// fell due.
 pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
     let now = ctx.now();
     let world = ctx.world();
@@ -32,7 +33,10 @@ pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
     let monsters = world
         .buffed_monsters(instance)
         .map(|(key, _): (MonsterKey, _)| Entity::Monster(key));
-    let any_due = players.chain(monsters).any(|entity| {
+    let mates = world
+        .buffed_mates(instance)
+        .map(|(key, _): (MateKey, _)| Entity::Mate(key));
+    let any_due = players.chain(monsters).chain(mates).any(|entity| {
         world
             .effects(entity)
             .and_then(game_api::Effects::next_due)
@@ -55,7 +59,10 @@ fn run_due(ctx: &mut Ctx<'_>, instance: MapInstanceId, now: game_api::GameTime) 
     let monsters = world
         .buffed_monsters(instance)
         .map(|(key, _): (MonsterKey, _)| Entity::Monster(key));
-    for entity in players.chain(monsters) {
+    let mates = world
+        .buffed_mates(instance)
+        .map(|(key, _): (MateKey, _)| Entity::Mate(key));
+    for entity in players.chain(monsters).chain(mates) {
         let next = world.effects(entity).and_then(game_api::Effects::next_due);
         if next.is_some_and(|next| next <= now)
             && let Some(slot) = due.get_mut(count)

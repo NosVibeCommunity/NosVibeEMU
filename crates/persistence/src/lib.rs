@@ -13,7 +13,7 @@
 //!   stored.
 //! - [`StartingValues`] are the values of a new character: content data, with defaults in code for now.
 //! - [`CharacterRepository::save_character`] writes what changes in play ([`CharacterSnapshot`]: core columns, `extra`,
-//!   item rows and item events) under a save version that must rise with every save, so a late save never overwrites
+//!   item rows and item events, companions' rows) under a save version that must rise with every save, so a late save never overwrites
 //!   a newer one (plan §9).
 //! - [`ItemRepository`] hands out item numbers in blocks (D66) and counts the saved instances of item definitions.
 
@@ -23,6 +23,7 @@ mod credential;
 mod error;
 mod item;
 mod launcher;
+mod mate;
 mod memory;
 mod postgres;
 mod repository;
@@ -47,6 +48,7 @@ pub use item::{
     StoredShell, StoredShellGrade, StoredShellLine, StoredSpecialist,
 };
 pub use launcher::{LauncherCodeDigest, NewLauncherToken};
+pub use mate::{MATE_NAME_MAX, MateKind, StoredMate};
 pub use memory::MemoryStore;
 pub use postgres::{Database, DatabaseConfig};
 pub use repository::{

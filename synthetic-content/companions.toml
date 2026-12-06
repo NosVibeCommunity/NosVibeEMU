@@ -56,8 +56,8 @@ standing = 20
 sitting = 50
 
 [partner_gear]
-weapons = [1080]
-armours = [1081]
+weapons = [1080, 1084]
+armours = [1081, 1085]
 heroic_level = 8
 
 [partner_cards]
@@ -78,8 +78,9 @@ ranks = [
 ]
 ranked_buffs_from = 2000
 
+# Keyed by the card's look (item `morph`, 7), not its skills' upgrade type (`specialist.morph`, 5).
 [[partner_card]]
-morph = 5
+morph = 7
 buff = 21
 attack_effect = 4000
 

@@ -17,22 +17,25 @@ pub fn register(r: &mut Registrar<'_>) {
     r.command(POINTS);
 }
 
-const SET_USAGE: &str =
-    "sp.set level <1-99> | xp <n> | points <attack> <defence> <element> <hp> | wings <design> [<player>]";
+const SET_USAGE: &str = "sp.set level <1-99> | xp <n> | points <attack> <defence> <element> <hp> | wings <design> | \
+                         agility <0-100> [<player>] [mate=<partner slot>]";
 
 /// `sp.set <what> <values...> [<player>]`: changes the worn specialist card's progress: its level, its experience,
 /// the points spent on each kind, its wings' design. The card's item event `changed` is logged and
 /// [`Event::ItemChanged`] emitted (the sheet, the look, `slinfo`). Spending is not checked against the free points:
 /// a game master sets what it wants (`docs/spec/specialists/cards.md` §3).
 ///
-/// Source: plan (`docs/plan/phase-6.md`, "GM commands"); `agility` (a partner's card) comes with partners (task 6.5).
+/// `agility <n>` sets a partner card's agility (0 to 100): the card of the partner of `mate` (its slot; the team
+/// partner's without it), task 6.5.
+///
+/// Source: plan (`docs/plan/phase-6.md`, "GM commands").
 pub const SET: CommandSpec = CommandSpec {
     name: "sp.set",
     aliases: &["sp"],
     summary: "Sets the worn specialist card's level, experience, spent points or wings.",
     params: const {
         &[
-            Param::required("what", ParamKind::Word, "`level`, `xp`, `points` or `wings`"),
+            Param::required("what", ParamKind::Word, "`level`, `xp`, `points`, `wings` or `agility`"),
             Param::required(
                 "value",
                 ParamKind::Integer,
@@ -42,6 +45,11 @@ pub const SET: CommandSpec = CommandSpec {
             Param::optional("element", ParamKind::Integer, "`points`: element points"),
             Param::optional("hp", ParamKind::Integer, "`points`: HP and MP points"),
             Param::optional("player", ParamKind::Player, "who (in game: yourself)"),
+            Param::optional(
+                "mate",
+                ParamKind::Integer,
+                "`agility`: the partner's slot (default: the team partner)",
+            ),
         ]
     },
     access: Access {
@@ -56,6 +64,9 @@ fn set(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError>
     let usage = |_| CommandError::Usage(SET_USAGE);
     let args = call.args();
     let player = by_name(ctx, args.required("player").map_err(usage)?).ok_or(CommandError::NotFound("player"))?;
+    if args.required("what").map_err(usage)? == "agility" {
+        return set_agility(ctx, &call, player);
+    }
     let place = ItemPlace::Worn(EquipSlot::Specialist);
     let view = ctx.view::<Reads>();
     let card = ctx
@@ -119,6 +130,59 @@ fn write(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace, progress: Speci
         detail: Some(answer(&progress).into()),
     });
     ctx.emit(Event::ItemChanged { player, instance });
+}
+
+/// `sp.set agility <n> [mate=<slot>]`: a partner card's agility, at most 100.
+fn set_agility(ctx: &mut Ctx<'_>, call: &CommandCall<'_>, player: PlayerKey) -> Result<String, CommandError> {
+    let usage = |_| CommandError::Usage(SET_USAGE);
+    let args = call.args();
+    let agility: u8 = args.required_number("value").map_err(usage)?;
+    let p = ctx.player(player).ok_or(CommandError::NotFound("player"))?;
+    let slot = match args.number::<u8>("mate").map_err(usage)? {
+        Some(slot) => slot,
+        None => p
+            .companions()
+            .and_then(|c| c.team(game_api::CompanionKind::Partner))
+            .map(|record| record.at().slot)
+            .ok_or(CommandError::Refused("no partner in the team"))?,
+    };
+    let place = ItemPlace::Partner {
+        mate: slot,
+        part: ids::PartnerPart::Specialist,
+    };
+    let card = p
+        .items()
+        .get(place)
+        .ok_or(CommandError::Refused("the partner wears no card"))?;
+    let mut progress = card.partner();
+    progress.agility = agility.min(game_api::items::MAX_AGILITY);
+    let source: Box<str> = match call.caller {
+        Caller::Player(key) => match ctx.player(key) {
+            Some(p) => format!("command sp.set by {}", p.character()).into(),
+            None => "command sp.set by operator".into(),
+        },
+        Caller::Operator => "command sp.set by operator".into(),
+    };
+    let now = ctx.now();
+    let p = ctx.player_mut(player).ok_or(CommandError::NotFound("player"))?;
+    let card = p
+        .items_mut()
+        .get_mut(place)
+        .ok_or(CommandError::Refused("the partner wears no card"))?;
+    card.set_partner(progress);
+    let (instance, vnum, amount) = (card.id, card.vnum, card.amount);
+    let detail = format!("{{\"agility\":{}}}", progress.agility);
+    p.items_mut().log(ItemEvent {
+        at: now,
+        kind: ItemEventKind::Changed,
+        item: Some(instance),
+        vnum,
+        amount,
+        source,
+        detail: Some(detail.clone().into()),
+    });
+    ctx.emit(Event::ItemChanged { player, instance });
+    Ok(detail)
 }
 
 /// A card's progress as JSON.

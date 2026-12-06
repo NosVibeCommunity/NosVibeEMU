@@ -264,7 +264,7 @@ fn stand_up(ctx: &mut Ctx<'_>, player: PlayerKey, instance: game_api::MapInstanc
         return;
     };
     p.flags.sitting = false;
-    p.rested_at = Some(now);
+    p.set_rested_at(Some(now));
     let state = RestState {
         entity: EntityRef::player(p.character()),
         sitting: false,
@@ -460,6 +460,7 @@ pub fn on_transformed(ctx: &mut Ctx<'_>, event: &Event) {
             caster: Some(Entity::Player(player)),
             level,
             while_transformed: true,
+            while_companion: false,
         });
     }
 }
@@ -505,6 +506,7 @@ pub fn on_card_changed_progress(ctx: &mut Ctx<'_>, event: &Event) {
             caster: Some(me),
             level,
             while_transformed: true,
+            while_companion: false,
         });
     }
 }

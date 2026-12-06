@@ -106,7 +106,7 @@ A card landing, starting over or ending allocates nothing once warm: the entity'
 sheet refills its own buffers, packets go through the engine's buffers (a monster's first buff makes its pool entry
 and its overlay, kept until it leaves). Measured: `buff_cycle_allocations` 0 (a card landing over itself: its end and
 its start, `bf`, the sheet rebuilt), `buff_cycle_ns` 699 (budget 1049) ([`../toolkit/budgets.md`](../toolkit/budgets.md)).
-The map tick reads each player's and buffed monster's earliest deadline and does nothing more for the others.
+The map tick reads each player's, buffed monster's and buffed mate's earliest deadline (a mate's buffs: debuffs from monsters, its own skills' cards; council P6B) and does nothing more for the others.
 `st` with buffs allocates its list (an answer to `ncif`, not a hot path).
 
 ## 9. Recording

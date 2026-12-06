@@ -10,6 +10,7 @@
 //! next save. A saved buff is kept with the
 //! time it ends; a save writes the time left, an entry starts it again from there.
 
+use crate::companions::{AutoRevive, Companion, MateLimits};
 use crate::time::GameTime;
 use ids::{CardId, SkillVnum};
 
@@ -164,6 +165,12 @@ pub struct ProgressRecord {
     pub quick: Vec<QuickEntry>,
     /// The saved buffs, with the time each has left.
     pub buffs: Vec<BuffRecord>,
+    /// How many pets and partners it may own.
+    pub mate_limits: MateLimits,
+    /// Whether its fallen companions come back by a saver.
+    pub auto_revive: AutoRevive,
+    /// Its pets and partners (`mates` rows, migration 0005), by kind then slot, none on a map.
+    pub companions: Vec<Companion>,
 }
 
 /// A character's skills, quick bar and saved buffs in the world (see the module documentation). Every list is kept
@@ -178,6 +185,10 @@ pub struct Progress {
     quick: Vec<QuickEntry>,
     /// The buffs that survive a logout, kept by the buffs system: the card and caster level of each, and when it ends.
     pub buffs: Vec<SavedBuff>,
+    /// How many pets and partners it may own (never changed in play yet: slot expansions are a later phase).
+    pub mate_limits: MateLimits,
+    /// Whether its fallen companions come back by a saver (never changed in play yet: the option packet is later).
+    pub auto_revive: AutoRevive,
 }
 
 impl Progress {
@@ -188,6 +199,8 @@ impl Progress {
         let mut progress = Self {
             earned: record.earned,
             points: record.points,
+            mate_limits: record.mate_limits,
+            auto_revive: record.auto_revive,
             ..Self::default()
         };
         for &skill in &record.skills {
@@ -208,12 +221,16 @@ impl Progress {
         progress
     }
 
-    /// The record a save writes at `now`: each buff with the time it has left (none for one that ended).
+    /// The record a save writes at `now`: each buff with the time it has left (none for one that ended). The
+    /// companions are the player's ([`crate::World::take_progress_snapshot`] adds them).
     #[must_use]
     pub fn record(&self, now: GameTime) -> ProgressRecord {
         ProgressRecord {
             earned: self.earned,
             points: self.points,
+            mate_limits: self.mate_limits,
+            auto_revive: self.auto_revive,
+            companions: Vec::new(),
             skills: self.skills.clone(),
             quick: self.quick.clone(),
             buffs: self

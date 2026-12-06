@@ -1,4 +1,4 @@
-//! What stands on a map instance besides its players: the keys of monsters, NPCs and ground items, the [`Entity`]
+//! What stands on a map instance besides its players: the keys of monsters, NPCs, ground items and mates, the [`Entity`]
 //! that names any of them, and the [`ClientId`] the client knows each by (`docs/spec/monsters/entities.md` §1).
 
 use crate::instance::MapInstanceId;
@@ -89,6 +89,12 @@ instance_key!(
     GroundKey,
     "ground item"
 );
+instance_key!(
+    /// A companion standing on its owner's map instance ([`crate::Mate`]); never reused, as [`MonsterKey`]: a mate
+    /// that leaves with its owner and comes back on the next map is a new entity with a new key.
+    MateKey,
+    "mate"
+);
 
 /// Anything that stands on a map instance: what events, targets and the spatial index name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -101,6 +107,8 @@ pub enum Entity {
     Npc(NpcKey),
     /// An item on the ground.
     Ground(GroundKey),
+    /// A companion of a player (a pet or a partner in its team).
+    Mate(MateKey),
 }
 
 impl Entity {
@@ -112,6 +120,7 @@ impl Entity {
             Self::Monster(_) => EntityKind::Monster,
             Self::Npc(_) => EntityKind::Npc,
             Self::Ground(_) => EntityKind::Ground,
+            Self::Mate(_) => EntityKind::Mate,
         }
     }
 }
@@ -123,6 +132,7 @@ impl fmt::Display for Entity {
             Self::Monster(key) => key.fmt(f),
             Self::Npc(key) => key.fmt(f),
             Self::Ground(key) => key.fmt(f),
+            Self::Mate(key) => key.fmt(f),
         }
     }
 }
@@ -138,6 +148,8 @@ pub enum EntityKind {
     Npc,
     /// An item on the ground.
     Ground,
+    /// A companion of a player.
+    Mate,
 }
 
 impl EntityKind {
@@ -161,8 +173,10 @@ impl EntityKinds {
     pub const NPCS: Self = Self(EntityKind::Npc.bit());
     /// Items on the ground.
     pub const GROUND: Self = Self(EntityKind::Ground.bit());
+    /// Companions.
+    pub const MATES: Self = Self(EntityKind::Mate.bit());
     /// Every kind.
-    pub const ALL: Self = Self(Self::PLAYERS.0 | Self::MONSTERS.0 | Self::NPCS.0 | Self::GROUND.0);
+    pub const ALL: Self = Self(Self::PLAYERS.0 | Self::MONSTERS.0 | Self::NPCS.0 | Self::GROUND.0 | Self::MATES.0);
 
     /// Both sets.
     #[must_use]
@@ -185,6 +199,7 @@ pub(crate) enum Local {
     Monster(SlabKey),
     Npc(SlabKey),
     Ground(SlabKey),
+    Mate(SlabKey),
 }
 
 impl Local {
@@ -194,6 +209,7 @@ impl Local {
             Self::Monster(_) => EntityKind::Monster,
             Self::Npc(_) => EntityKind::Npc,
             Self::Ground(_) => EntityKind::Ground,
+            Self::Mate(_) => EntityKind::Mate,
         }
     }
 
@@ -204,6 +220,7 @@ impl Local {
             Self::Monster(slot) => Entity::Monster(MonsterKey { instance, slot }),
             Self::Npc(slot) => Entity::Npc(NpcKey { instance, slot }),
             Self::Ground(slot) => Entity::Ground(GroundKey { instance, slot }),
+            Self::Mate(slot) => Entity::Mate(MateKey { instance, slot }),
         }
     }
 }

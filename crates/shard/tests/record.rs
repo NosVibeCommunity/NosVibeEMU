@@ -454,3 +454,48 @@ fn an_entrys_items_and_a_grants_runs_count_towards_the_limit() {
     h.handle(Inbound::ItemIds { runs });
     assert!(h.shard.recording_bytes().unwrap() - entered >= granted);
 }
+
+/// A recording of format 12's first writer (batch A of phase 6, released) reads: the companion fields task 6.4 added
+/// (`free_mates`, a player's `mate_limits`, `auto_revive`, `team_delay`, `companions`, an entry's `mate_limits`,
+/// `auto_revive`, `companions`) are absent from it and read as none, and a new character's limits and options.
+#[test]
+fn a_recording_of_format_12s_first_writer_reads() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(2, 3));
+    h.enter(2, FIELD, cell(0, 0));
+    answer_saves(&mut h);
+    h.advance_to(1_000);
+    h.shard.start_recording().unwrap();
+    h.enter(3, TOWN, cell(2, 3));
+    h.send(1, &["walk 3 3"]);
+    h.advance_to(2_000);
+    let recording = stop(&mut h);
+    assert!(!recording.snapshot.players.is_empty() && !recording.snapshot.instances.is_empty());
+    let text = recording.to_text();
+    // What the first writer did not write.
+    let first: String = text
+        .lines()
+        .map(|line| {
+            line.split(' ')
+                .filter(|word| {
+                    ![
+                        "free_mates=",
+                        "mate_limits=",
+                        "auto_revive=",
+                        "team_delay=",
+                        "companions=",
+                    ]
+                    .iter()
+                    .any(|field| word.starts_with(field))
+                })
+                .collect::<Vec<_>>()
+                .join(" ")
+        })
+        .map(|line| line + "\n")
+        .collect();
+    assert_ne!(first, text);
+    assert!(first.contains("\ninstance ") && first.contains("\nplayer ") && first.contains(" enter "));
+    let read = Recording::from_text(&first).unwrap();
+    assert_eq!(read, recording);
+    replay(&read, content(), registry()).unwrap();
+}

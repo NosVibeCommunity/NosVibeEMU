@@ -339,6 +339,38 @@ fn a_balance_above_a_lowered_maximum_is_kept_at_the_refill() {
     assert_eq!((pool.normal, pool.refilled_day), (10_000, testkit::sim::FIRST_DAY + 1));
 }
 
+#[test]
+fn a_first_refill_that_changes_only_the_day_is_saved_at_a_clean_logout() {
+    // A pool never refilled, already at the maximum: the first refill only sets the day. The logout must still save
+    // that day, or the next entry (here under a lowered maximum) takes it for a first refill and cuts the balance.
+    let mut sim = game();
+    let mut record = hero(1, None, None, TOWN, (5, 5));
+    record.progress.points.refilled_day = 0;
+    let (one, lines) = enter(&mut sim, record);
+    assert_eq!(with(&lines, "sp "), ["sp 0 5000 1000 1000"]);
+    sim.disconnect(one).unwrap();
+    sim.advance(1_000).unwrap();
+    let saved = sim.store_mut().get(ids::CharacterId::new(1)).unwrap().clone();
+    assert_eq!(saved.progress.points.refilled_day, testkit::sim::FIRST_DAY);
+
+    let mut lowered = testkit::sim::Simulator::with_game(lowered_maximum(), testkit::sim::SimConfig::default())
+        .expect("the game registers");
+    let (_, lines) = enter(&mut lowered, saved);
+    assert_eq!(with(&lines, "sp "), ["sp 0 5000 1000 500"]);
+    assert_eq!(player(&lowered, 1).progress().points.normal, MAX_NORMAL);
+}
+
+/// The test content with the daily maximum lowered to 500.
+fn lowered_maximum() -> std::sync::Arc<content::Content> {
+    let base = crate::support::content();
+    let file = std::str::from_utf8(base.source().file("specialists.toml").expect("the file"))
+        .expect("text")
+        .replace("max_normal = 1000", "max_normal = 500");
+    let mut changes = content::ChangeSet::new();
+    changes.write("specialists.toml", file.into_bytes());
+    std::sync::Arc::new(content::prepare(&base, changes).expect("it loads").into_content())
+}
+
 /// Hero 1 draining with `normal` and `additional` points: its first tick takes 5 (the card's cost); then a new day
 /// starts on the tick its second drain tick is due. Its pool after that tick, and whether it is still transformed.
 fn drain_across_a_new_day(normal: u32, additional: u32) -> (u32, u32, bool) {

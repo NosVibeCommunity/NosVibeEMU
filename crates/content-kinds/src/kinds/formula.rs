@@ -380,6 +380,9 @@ pub struct Switches {
     pub pvp_display: PvpDisplay,
     /// Whether a monster's base attack gets the +15 too (the reference server: yes).
     pub monster_plus15: bool,
+    /// Whether a monster hit by a companion has its hidden defence, as when a player hits it (D120: `Assumed`, the
+    /// reference server runs one formula for every attacker).
+    pub mate_hidden_defence: bool,
 }
 
 impl Default for Switches {
@@ -399,6 +402,7 @@ impl Default for Switches {
             pct_max_hp: PctMaxHp::Replace,
             pvp_display: PvpDisplay::Halved,
             monster_plus15: true,
+            mate_hidden_defence: true,
         }
     }
 }

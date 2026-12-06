@@ -4,10 +4,10 @@
 //! `next_think` is due; each think sets the next one. A think reads the monster's definition and the `[ai]` constants
 //! of `progression.toml` at use, draws from the shard's generator, and allocates nothing.
 //!
-//! - **Idle**: a hostile monster looks for a player within its notice range; else, when it moves, it wanders (60 % of
-//!   its thinks) toward a free cell within `wander_radius` of its spawn.
-//! - **Chasing** / **Attacking**: it follows the nearest of its attackers (every player it noticed or that hit it, at
-//!   most eight: `ai.md` §3); out of reach it walks a step batch toward it; in reach it attacks at its basic attack's
+//! - **Idle**: a hostile monster looks for a player within its notice range (its team members join with it: D120);
+//!   else, when it moves, it wanders (60 % of its thinks) toward a free cell within `wander_radius` of its spawn.
+//! - **Chasing** / **Attacking**: it follows the nearest of its attackers (every player or companion it noticed or
+//!   that hit it, with their side, at most eight: `ai.md` §3); out of reach it walks a step batch toward it; in reach it attacks at its basic attack's
 //!   rhythm (`Event::MonsterAttacks`, answered by combat). An attacker's attention runs out `attention_ms` after it was
 //!   last seen (noticed, a hit taken, in reach); with none left the monster returns.
 //! - **Returning**: it walks to its spawn cell; a batch that does not move it counts as blocked, and past
@@ -186,22 +186,64 @@ fn grid<'c>(ctx: &Ctx<'c>, instance: MapInstanceId) -> Option<&'c Grid> {
     ctx.view::<Reads>().grid(map)
 }
 
-/// The cell of a target a monster may keep: a living, visible player on the same instance, on a cell where monsters
-/// aggro. Other entities are no targets yet (pets, other monsters: later phases).
+/// The cell of a target a monster may keep: a living, visible player on the same instance, or a living companion
+/// there (D120) whose owner is visible, on a cell where monsters aggro. Other entities are no targets (other
+/// monsters: later phases).
 ///
 /// Source: reference server, a monster's target checks (alive, on its map, not hidden, not on a cell without monster
-/// aggro).
+/// aggro; a mate is a battle entity like a character).
 fn target_cell(ctx: &Ctx<'_>, instance: MapInstanceId, target: Entity, grid: &Grid) -> Option<CellPos> {
-    let Entity::Player(key) = target else {
-        return None;
+    let (cell, allowed) = match target {
+        Entity::Player(key) => {
+            let player = ctx.player(key)?;
+            let at = player.location()?;
+            let allowed = at.instance == instance && !player.fight.is_dead() && !player.flags.invisible;
+            (at.cell, allowed)
+        }
+        Entity::Mate(key) => {
+            let (mate, record) = ctx.world().mate_record(key)?;
+            let owner = ctx.player(mate.owner())?;
+            let allowed = key.instance() == instance && record.is_alive() && !owner.flags.invisible;
+            (mate.cell(), allowed)
+        }
+        _ => return None,
     };
-    let player = ctx.player(key)?;
-    let at = player.location()?;
-    let allowed = at.instance == instance
-        && !player.fight.is_dead()
-        && !player.flags.invisible
-        && grid.cell(at.cell).is_some_and(|flags| flags.allows_monster_aggro());
-    allowed.then_some(at.cell)
+    let allowed = allowed && grid.cell(cell).is_some_and(|flags| flags.allows_monster_aggro());
+    allowed.then_some(cell)
+}
+
+/// Notes `entity` among the monster's attackers with its side: a player's team members on the instance, a
+/// companion's owner and the other team member (each it may keep, [`target_cell`]).
+///
+/// Source: reference server, adding a player or mate target (a character's team members join its targets; a mate
+/// brings its owner and the other team member).
+fn note_with_team(ctx: &mut Ctx<'_>, key: MonsterKey, entity: Entity, grid: &Grid) {
+    let instance = key.instance();
+    let owner = match entity {
+        Entity::Player(player) => Some(player),
+        Entity::Mate(mate) => ctx.mate(mate).map(game_api::Mate::owner),
+        _ => None,
+    };
+    let _ = ctx.note_attacker(key, entity);
+    let Some(owner) = owner else {
+        return;
+    };
+    let mut side = [None::<Entity>; 3];
+    side[0] = Some(Entity::Player(owner));
+    if let Some(companions) = ctx.player(owner).and_then(game_api::Player::companions) {
+        for (slot, mate) in side
+            .iter_mut()
+            .skip(1)
+            .zip(companions.team_members().filter_map(game_api::Companion::mate))
+        {
+            *slot = Some(Entity::Mate(mate));
+        }
+    }
+    for other in side.into_iter().flatten() {
+        if other != entity && target_cell(ctx, instance, other, grid).is_some() {
+            let _ = ctx.note_attacker(key, other);
+        }
+    }
 }
 
 /// The player a hostile monster at `from` notices: the nearest within its notice zone (by [`distance`]; the first
@@ -384,7 +426,7 @@ fn think(ctx: &mut Ctx<'_>, key: MonsterKey, ai: &AiConstants) {
         && let Some((player, _)) = notice(ctx, instance, monster.cell(), kind.notice_range, grid)
     {
         let returning = matches!(state, AiState::Returning { .. });
-        let _ = ctx.note_attacker(key, Entity::Player(player));
+        note_with_team(ctx, key, Entity::Player(player), grid);
         state = AiState::Chasing {
             target: Entity::Player(player),
             until: now.plus_millis(u64::from(ai.attention_ms)),
@@ -702,9 +744,10 @@ fn choose_skill(ctx: &mut Ctx<'_>, def: &MonsterDef, monster: &game_api::Monster
     used.then_some((drawn.skill, reach))
 }
 
-/// On [`Event::Damaged`] of a monster by a player it may target: the player joins its attackers (or is seen again
-/// now), its attention runs `attention_ms` from now, and it thinks at the next tick, where it follows the nearest of
-/// its attackers. A monster that was not engaged turns to the attacker (a passive one too).
+/// On [`Event::Damaged`] of a monster by a player or a companion it may target: the attacker joins its attackers (or
+/// is seen again now) with its side (a player's team members, a companion's owner and other team member:
+/// [`note_with_team`]), its attention runs `attention_ms` from now, and it thinks at the next tick, where it follows
+/// the nearest of its attackers. A monster that was not engaged turns to the attacker (a passive one too).
 ///
 /// Source: reference server, a monster's target refresh on attack (the attacker joins its targets, its attention is
 /// set 15 s ahead, it thinks sooner, the nearest of its targets is the one it follows); plan ("every monster adds
@@ -727,6 +770,7 @@ pub fn damaged(ctx: &mut Ctx<'_>, event: &Event) {
     if target_cell(ctx, instance, attacker, grid).is_none() || ctx.note_attacker(key, attacker).is_err() {
         return;
     }
+    note_with_team(ctx, key, attacker, grid);
     let now = ctx.now();
     let until = now.plus_millis(attention);
     set(ctx, key, |m| {
@@ -854,7 +898,7 @@ pub fn first_think(ctx: &mut Ctx<'_>, entity: Entity) {
                 npc.next_think = at;
             }
         }
-        Entity::Player(_) | Entity::Ground(_) => {}
+        Entity::Player(_) | Entity::Ground(_) | Entity::Mate(_) => {}
     }
 }
 

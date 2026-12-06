@@ -76,6 +76,7 @@ use) plus the instance's: rarity bonus, upgrade, lines.
 | fairy | `4` | form, vnum, element, rate (definition + instance), `0`, xp `0`, price, trade (`0`; for a fairy of 70, 80 or 90 %: `1`, `2` when bound), state (`1` at its highest rate, else `2` when bound, else `0`), monsters left `0`, bound, runes downgraded `0`, fixed `0`, `0` |
 | necklace, ring, bracelet | `4` | form, vnum, level, max cellon level, max cellons, cellon count, price, then each cellon line `<option> <level> <value>` (nothing when none) |
 | specialist card | `slinfo 0 ...` | §3.2 |
+| partner card (`specialist.partner`) | `pslinfo ...` | §3.3 |
 
 The weapon form is picked by the item's class mask compared whole (*ref: `e_info` generator*: 4 archer, 8 mage; 1, 2
 adventurer, swordsman), so a weapon of two classes is form `0`. Hours left (costumes): the definition's duration in
@@ -112,6 +113,14 @@ from the card's progress (task 6.2, [`../specialists/cards.md`](../specialists/c
 stones and the shell points `0` (task 6.3 and later). Re-sent when a worn card's instance changes.
 *Ref: specialist card information packet.*
 
+### 3.3 `pslinfo`
+
+`pslinfo <vnum> <element> <element rate> <level> <speed> <fire> <water> <light> <shadow> <skill.rank ×3> <stone
+upgrade> <stones ×8>`: a partner card, worn by a partner (`eqinfo 7`) or in a pocket. Element, rate, level, speed and
+resistances are the definition's; the three skills are the card's progress by slot (`<skill>.<rank>`, `0.0` for an
+empty slot); the stone upgrade and stones `0` (a partner card has none). *Ref: the partner specialist information
+packet and its generator; council P6B.*
+
 ## 4. Questions
 
 | Packet | Form | Source |
@@ -127,12 +136,13 @@ Texts are the reference server's English game dialog texts ([`equipment.md`](equ
 
 | Packet | Form | Source |
 |---|---|---|
-| `wear` | `wear <slot> <pet> [<bind>]`: the equipment pocket's slot; `pet` `0` for the player; `bind` `1` answers the bind question | ref: `wear` handler |
-| `remove` | `remove <worn slot> <pet>` | ref: `remove` handler |
+| `wear` | `wear <slot> <pet> [<bind>]`: the equipment pocket's slot; `pet` `0` for the player, else a partner's slot plus one (`equipment.md` §8); `bind` `1` answers the bind question | ref: `wear` handler |
+| `wear_pc` | `wear_pc <slot> <partner>`: a partner puts on the card of the specialist pocket's slot; `partner` its slot plus one (`0` ignored) (task 6.5) | ref: the partner card wear packet |
+| `remove` | `remove <worn slot> <pet>`: `pet` as `wear`'s; for a partner the worn slot is the equipment slot of its part | ref: `remove` handler |
 | `mvi` | `mvi <pocket> <slot> <amount> <to>` | ref: `mvi` handler |
 | `mve` | `mve <pocket> <slot> <to pocket> <to>` | ref: `mve` handler |
 | `b_i` | `b_i <pocket> <slot> [<step>]`: none, the first ask; `1` the first Yes; `2` the second Yes; `5` a No | ref: `b_i` handler |
-| `eqinfo` | `eqinfo <kind> <slot> [...]`: `0` a worn slot, `1` the equipment pocket, `10` the specialist pocket, `11` the costume pocket; other kinds (shops, trade, partners, warehouses) are later phases | ref: `eqinfo` handler |
+| `eqinfo` | `eqinfo <kind> <slot> [...]`: `0` a worn slot, `1` the equipment pocket, `10` the specialist pocket, `11` the costume pocket; `7 <slot> <partner>` a partner's worn item (task 6.5: `partner` its slot plus one); other kinds (shops, trade, warehouses) are later phases | ref: `eqinfo` handler |
 
 Pockets travel as their codes; a code no pocket has is the handler's to refuse.
 
@@ -147,6 +157,7 @@ Pockets travel as their codes; a code no pocket has is the handler's to refuse.
 | `remove` | `equip`, `ivn` of the pocket slot; then `eq` (and `pairy` for a fairy) | ref: take-off handler |
 | `mvi`, `mve` | `ivn` of the slot moved from, then of the slot moved to; a swap by `mvi`: moved to first | ref: item move |
 | `b_i` step 2 | `ivn` emptied | ref: `b_i` handler |
+| a partner's `wear`, `wear_pc`, `remove` (task 6.5) | `ivn` of the pocket slot (emptied, or the item taken off in it); then the partner's window `sc_n`, and when it stands on the map its gauges `pst` and `cond` (from the companions system, on `PartnerGearChanged`) | ref: the partner equip and take-off handlers |
 
 `sc` (and `stat`) after an equipment change are the stats system's (task 4.7): it sends them on the event, after the
 packets above (the reference server sends `sc` before `equip`). *Ours: the stats system follows the event.*

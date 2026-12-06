@@ -17,5 +17,5 @@ pub mod map;
 pub use appearance::{
     Appearance, EquipmentList, EquippedItem, EquippedItems, FairyLook, PaddedUpgradeRarity, UpgradeRarity, WornItems,
 };
-pub use character::{CharacterInfo, CharacterMode, FamilyRef, Levels, Statistics, Vitals};
+pub use character::{CharacterInfo, CharacterMode, FamilyRef, Levels, OptionToggle, Statistics, Vitals};
 pub use map::{ClientMap, EntityOut, Invisibility, MapArrival, MapClear, MapLeft, PlayerIn, PlayerTag, PortalOnMap};
