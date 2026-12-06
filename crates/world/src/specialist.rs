@@ -78,8 +78,8 @@ pub struct Transformation {
     pub bar: i32,
     /// The point drain's next tick, while it drains (a skill used in the last 15 s); `None` while it does not.
     pub drain_at: Option<GameTime>,
-    /// The drain's ticks since the last `sp` it sent.
-    pub drain_ticks: u8,
+    /// The drain's ticks since the last `sp` it sent (back to 0 at each).
+    pub drain_ticks: u32,
 }
 
 impl Transformation {

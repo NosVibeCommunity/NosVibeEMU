@@ -130,6 +130,17 @@ fn give_xp(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandEr
     if ctx.player(player).is_some_and(|p| p.fight.is_dead()) {
         return Err(CommandError::Refused("the player is dead"));
     }
+    // Card experience goes to the card the player is transformed with, found as a kill finds it.
+    let view = ctx.view::<Reads>();
+    if gained.card > 0
+        && ctx
+            .player(player)
+            .is_none_or(|p| experience::card_level(view, p).is_none())
+    {
+        return Err(CommandError::Refused(
+            "the player is not transformed with a specialist card",
+        ));
+    }
     experience::give(ctx, player, gained);
     let p = ctx.player(player).ok_or(CommandError::NotFound("player"))?;
     let earned = p.progress().earned;

@@ -83,7 +83,7 @@ dead. *Plan, "GM commands".*
 | The card climbs by its table (`specialist.xp_table`: normal, fun or side job), the rest carried over, nothing at the highest card level (`max_level` 99, its experience then 0) | ref: the specialist's experience and level up |
 | A card level up: `ItemChanged` (the sheet's free points, `slinfo`, the card's skills: `ski` and "You learned a new skill!" when one opens: [`../specialists/skills.md`](../specialists/skills.md) §1), `msg 0 Specialist level increased!`, `eff 1 <character> 8` to the map; then `lev` | ref: the specialist level-up handler (`SPECIALIST_SHOUTMESSAGE_LEVELUP`, the job level-up effect, the card's skills learned again; `lev` after) |
 | `lev`'s job fields are the card's while transformed: its level, its experience, what its level needs; `lev` follows `Transformed` and `TurnedBack` | ref: the `lev` generator (`UseSp`: the card's level and experience) |
-| `player.xp <amount> card` gives the card experience (§5) | ours (a game master's test) |
+| `player.xp <amount> card` gives the card experience (§5); refused for a player not transformed with a card (the same lookup as a kill's), nothing given | ours (a game master's test) |
 | Quest job experience into the card waits for quests (Phase 9) | plan D112, D130 |
 
 ## 7. Tests

@@ -31,7 +31,8 @@ pub fn content() -> Arc<Content> {
     Arc::clone(content)
 }
 
-/// Character `n` of the corridor (see the constants), saved (version 1) at the start of its row.
+/// Character `n` of the corridor (see the constants), saved (version 1) at the start of its row, its specialist points
+/// refilled today.
 fn character(n: u64) -> CharacterRecord {
     let (class, cell) = match n {
         MAGE => (Class::Mage, CellPos::new(1, 1)),
@@ -54,7 +55,14 @@ fn character(n: u64) -> CharacterRecord {
         map: CORRIDOR,
         cell,
         items: Default::default(),
-        progress: Default::default(),
+        // Refilled today: its entry changes no points, so only what a test does marks it for a save.
+        progress: Box::new(game_api::ProgressRecord {
+            points: game_api::PointPool {
+                refilled_day: testkit::sim::FIRST_DAY,
+                ..game_api::PointPool::default()
+            },
+            ..game_api::ProgressRecord::default()
+        }),
         save_version: 1,
     }
 }

@@ -22,7 +22,7 @@ const HERO1_IN_TOWN: [&str; 27] = [
     "inv 6",
     "inv 7",
     "gold 0 0",
-    "sp 0 5000 10000 1000",
+    "sp 0 5000 1000 1000",
     QUICK_BAR_0,
     QUICK_BAR_1,
     "c_info Hero1 - -1 -1 - 1 0 0 0 0 1 0 0 0 0 0 0 0 0",

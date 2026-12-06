@@ -71,7 +71,8 @@ pub enum Refusal {
     Held,
     /// A dash's cell is refused: the skill is not a dash, the cell is not walkable or out of its reach.
     Dash,
-    /// The caster transformed or turned back while casting: the cast belonged to the other skill set.
+    /// The caster transformed or turned back while casting, or a reload took the skill out of its card's set: the cast
+    /// belonged to the other skill set.
     SpecialistChange,
 }
 
@@ -228,9 +229,13 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
                     let monster = ctx.monster(key).filter(|m| m.hp > 0).ok_or(Refusal::NoTarget)?;
                     let kind = view.monster(monster.vnum).ok_or(Refusal::NoTarget)?;
                     let reach = u32::from(def.range) + MONSTER_SLACK + cell_size(kind);
-                    // Source: reference server, the skill handler (a dash's target is not checked for reach: the
-                    // caster lands on the dash's cell).
-                    if def.attack != SkillAttack::Dash && octile_distance(at.cell, monster.cell()) > reach {
+                    // A dash with its cell is not checked for reach: the caster lands on that cell (checked above).
+                    // One sent without a cell does not move the caster, so it gets the normal check (ours: the
+                    // reference server skips it for every dash, which lets a dash hit from afar without moving).
+                    //
+                    // Source: reference server, the skill handler (a dash's target is not checked for reach).
+                    let lands = def.attack == SkillAttack::Dash && dash.is_some();
+                    if !lands && octile_distance(at.cell, monster.cell()) > reach {
                         return Err(Refusal::OutOfReach);
                     }
                     if kind.race.race == FIXED_RACE {

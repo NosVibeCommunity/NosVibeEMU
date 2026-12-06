@@ -150,8 +150,10 @@ fn tick_due(ctx: &mut Ctx<'_>, player: PlayerKey, now: GameTime, view: content::
     // The next tick a period after this one was due (never behind now: a late tick does not drain twice).
     let next = t.drain_at.unwrap_or(now).plus_millis(interval);
     t.drain_at = Some(next.max(now.plus_millis(1)));
-    t.drain_ticks = t.drain_ticks.wrapping_add(1);
-    if u32::from(t.drain_ticks) % show_every == 0 {
+    // Counted from the last `sp`, so it never wraps whatever the show interval.
+    t.drain_ticks += 1;
+    if t.drain_ticks >= show_every {
+        t.drain_ticks = 0;
         send(ctx, player);
     }
 }

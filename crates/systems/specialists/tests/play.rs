@@ -246,6 +246,31 @@ fn the_drain_takes_the_cards_points_each_second_while_fighting() {
     );
 }
 
+/// A long drain shows the pool every 5 ticks, past the 255th tick too (no `sp` twice in a row when a counter wraps).
+#[test]
+fn a_long_drain_keeps_showing_the_pool_every_five_ticks() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, FIELD, (14, 8)));
+    transform(&mut sim, one);
+    command(&mut sim, "sp.points", "normal=1000 additional=5000 player=Hero1");
+    // 993 without a cell (on its caster) keeps the drain running.
+    send(&mut sim, one, &["u_s 1 1 1"]);
+    sim.advance(100).unwrap();
+    sim.received(one).unwrap();
+    let mut shown = Vec::new();
+    for second in 1..=270 {
+        if second % 10 == 0 {
+            send(&mut sim, one, &["u_s 1 1 1"]);
+        }
+        sim.advance(1_000).unwrap();
+        if !with(&sim.received(one).unwrap(), "sp ").is_empty() {
+            shown.push(second);
+        }
+    }
+    assert!(shown.windows(2).all(|w| w[1] - w[0] == 5), "{shown:?}");
+    assert_eq!(shown.len(), 54, "{shown:?}");
+}
+
 #[test]
 fn the_drain_takes_the_daily_points_then_the_additional_ones_then_turns_back() {
     let mut sim = game();
@@ -288,6 +313,30 @@ fn a_new_day_refills_the_daily_points_online_and_at_entry() {
     record.progress.points.refilled_day = 0;
     let (_, lines) = enter(&mut sim, record);
     assert_eq!(with(&lines, "sp "), ["sp 0 5000 1000 1000"]);
+}
+
+#[test]
+fn a_new_character_gets_the_content_maximum_at_its_first_entry() {
+    // A new character's pool: the fixed 10,000, never refilled; the synthetic content's maximum is 1,000.
+    let mut sim = game();
+    let mut record = hero(1, None, None, TOWN, (5, 5));
+    record.progress.points = game_api::PointPool::default();
+    let (_, lines) = enter(&mut sim, record);
+    assert_eq!(with(&lines, "sp "), ["sp 0 5000 1000 1000"]);
+    assert_eq!(player(&sim, 1).progress().points.normal, 1000);
+}
+
+#[test]
+fn a_balance_above_a_lowered_maximum_is_kept_at_the_refill() {
+    // Refilled before (under a larger maximum): its balance above today's 1,000 stays.
+    let mut sim = game();
+    sim.change_day(testkit::sim::FIRST_DAY + 1);
+    let mut record = hero(1, None, None, TOWN, (5, 5));
+    record.progress.points.normal = 10_000;
+    let (_, lines) = enter(&mut sim, record);
+    assert_eq!(with(&lines, "sp "), ["sp 0 5000 10000 1000"]);
+    let pool = player(&sim, 1).progress().points;
+    assert_eq!((pool.normal, pool.refilled_day), (10_000, testkit::sim::FIRST_DAY + 1));
 }
 
 /// Hero 1 draining with `normal` and `additional` points: its first tick takes 5 (the card's cost); then a new day
