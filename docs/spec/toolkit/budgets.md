@@ -15,7 +15,11 @@ choice made in this task).
 ## 1. The numbers
 
 `xtask/budgets.json` has two sections: `build` (decision 0002's build times, read by `xtask buildtime`) and `runtime`
-(these). Names carry their unit. First measurement 2026-12-04 on the agent machine (Ryzen 5 5600X, WSL2), release
+(these). Names carry their unit. A budget is of one of two kinds: a **ceiling** (the Budget column says "ceiling": a
+fixed limit from the plan or a decision, such as the binary cache's trigger, D48, or plan §11's memory targets) never
+moves with a reading; any other is a regression alarm set by decision 0002's rule (a reading × 1.5, never above the
+plan's ceiling). The Phase 5 performance pass re-set only alarms of the second kind, at its new readings × 1.5 (marked
+"tightened × 1.5"), and left every ceiling as it was. First measurement 2026-12-04 on the agent machine (Ryzen 5 5600X, WSL2), release
 build for the live and timed ones, the synthetic content; the walking budgets the same day, once batch B brought
 movement (task 2.13).
 
@@ -36,11 +40,11 @@ movement (task 2.13).
 | `active_map_50_monsters_bytes` (warm, no player, the kind's sheet included) | 256000 (plan §11) | 7656 | 11484 | `World::instance_bytes` of 50 monsters plus the shared sheet's bytes | every pull request |
 | `cold_map_bytes` | 0 beyond the grid | 0 | 0 | `World::heap_bytes` of a shard nobody visited | every pull request |
 | `idle_out_residue_bytes` | back to baseline | 0 | 0 | §5 | every pull request |
-| `idle_session_bytes` | 32768 | 28224; 20211 after the Phase 5 performance pass (demand-grown receive buffer, 1 KiB idle outbox keep) | 30317 (tightened × 1.5) | allocator delta over 100 bots, live (§6) | nightly (`xtask mem`) |
+| `idle_session_bytes` | 32768 | 28224; 20211 after the Phase 5 performance pass (demand-grown receive buffer, 1 KiB idle outbox keep) | 32768 (ceiling) | allocator delta over 100 bots, live (§6) | nightly (`xtask mem`) |
 | `idle_server_rss_bytes` (1 channel) | 125829120 | 9609216; 14757888 at task 5.1 (binary growth, Phases 4–5) | 22136832 (re-based at 5.1, brain) | `VmRSS`, live | nightly (`xtask mem`) |
 | `extra_channel_rss_bytes` | 5242880 | 63488; then 0 | 5242880 (ceiling) | `VmRSS` with 3 channels minus 1, halved, medians of 5 readings (§6) | nightly (`xtask mem`) |
 | `start_ms` | 2000 | 51 | 77 | spawn to the login port accepting | nightly (`xtask mem`) |
-| `full_content_idle_server_rss_bytes` (1 channel, the full content) | 125829120 | 21729280 (maps only); 98361344 with the game data (task 4.3); 79757312 after the Phase 5 performance pass (`trim_heap`) | 119635968 (tightened × 1.5) | as `idle_server_rss_bytes`, on the full content (§2) | nightly (`xtask mem`) |
+| `full_content_idle_server_rss_bytes` (1 channel, the full content) | 125829120 | 21729280 (maps only); 98361344 with the game data (task 4.3); 79757312 after the Phase 5 performance pass (`trim_heap`) | 125829120 (ceiling) | as `idle_server_rss_bytes`, on the full content (§2) | nightly (`xtask mem`) |
 | `full_content_start_ms` (every map) | 2000 | 103; 513 with game data; 257 after the Phase 5 performance pass | 2000 (ceiling, D33) | as `start_ms`, on the full content (§2) | nightly (`xtask mem`) |
 | `packet_dispatch_ns` | 2000 | 325 | 488 | wall time of one walk-shaped packet through the shard (§4) | nightly (`xtask bench`) |
 | `packet_dispatch_instructions` | ~27000 (§4) | 4429; 5182 after the Phase 5 performance pass | 6644 | callgrind's instruction count of the same packet (§4) | nightly (`xtask bench`) |
@@ -59,7 +63,7 @@ movement (task 2.13).
 | `step_p99_ns` (100 bots, each walking twice a second) | 2000000 | 122879 (57343 before batch B, walks no system handled) | 184319 | `metrics` after the swarm (§7) | nightly (`xtask bench`) |
 | `content_version_unshared_bytes` (a version kept after one portal changed) | — | 2255 (of 8043); 2983 (of 70740) with the game data | 3382 | `Content::unshared_bytes`, simulator (§8) | every pull request |
 | `content_version_unshared_bytes_item` (a version kept after one item changed) | — | 16327 (of 70740) | 24490 | `Content::unshared_bytes`, simulator (§8) | every pull request |
-| `content_load_full_ms` (the full content from files) | 500 (D48: the binary cache's trigger) | 34.1 (maps only); 374 with the game data (task 4.3); 185.2 after the Phase 5 performance pass (parallel parse, skipped initial diff, linear text report) | 278 (tightened × 1.5) | `content::load` in the live test's process, median of 3 (§8) | nightly (`xtask mem`) |
+| `content_load_full_ms` (the full content from files) | 500 (D48: the binary cache's trigger) | 34.1 (maps only); 374 with the game data (task 4.3); 185.2 after the Phase 5 performance pass (parallel parse, skipped initial diff, linear text report) | 500 (ceiling, D48) | `content::load` in the live test's process, median of 3 (§8) | nightly (`xtask mem`) |
 | `content_text_bytes` (every language) | — | 18244163 | 27366245 | `Texts::heap_bytes` of the full content (§8) | nightly (`xtask mem`) |
 | `content_reload_one_ms` (one portal, full content, every shard settled) | 50 (plan §11) | 10.9; 10.4 with the game data | 17 | `content.apply` over MCP, median of 10 (§8) | nightly (`xtask mem`) |
 | `item_reload_one_ms` (one item's stats, full content, 100 bots wearing it, every shard settled) | 50 (plan §11) | 25.5 (nobody wearing it); 33.3 with 100 wearers (task 4.7) | 38 | `content.apply` over MCP after the file is written, median of 10 (§8) | nightly (`xtask mem`) |
