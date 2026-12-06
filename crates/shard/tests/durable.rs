@@ -148,6 +148,28 @@ fn a_later_periodic_save_stored_releases_a_delayed_answer_and_ends_the_retries()
     assert!(saves(&h.take_outbound()).is_empty(), "the retry was cancelled");
 }
 
+/// A retry sent while an earlier covering save is still in flight does not raise the version that releases the
+/// answer: that earlier save, stored, releases it (council P7A N3).
+#[test]
+fn a_covering_save_sent_before_a_retry_releases_the_answer() {
+    let mut h = entered();
+    h.send(1, &["attempt 5"]);
+    h.take(1);
+    assert_eq!(saves(&h.take_outbound()), [(1, 4)]);
+    answer(&mut h, 1, 4, Err(SaveFailed));
+    h.take(1);
+    h.send(1, &["walk 1 1", "go 2 1 1"]);
+    assert_eq!(saves(&h.take_outbound()), [(1, 5)], "a map change's save, in flight");
+    h.advance_to(DURABLE_RETRY_MS);
+    assert_eq!(saves(&h.take_outbound()), [(1, 6)], "the retry");
+    answer(&mut h, 1, 5, Ok(Saved::Stored(5)));
+    assert!(h.take(1).ends_with(&["gold 5 0".to_owned(), "msg 0 done".to_owned()]));
+    answer(&mut h, 1, 6, Ok(Saved::Stored(6)));
+    assert!(h.take(1).is_empty(), "released once");
+    h.advance_to(2 * DURABLE_RETRY_MS);
+    assert!(saves(&h.take_outbound()).is_empty(), "no retry once released");
+}
+
 #[test]
 fn leaving_with_a_held_answer_saves_it_and_drops_the_bytes() {
     let mut h = entered();

@@ -333,10 +333,13 @@ impl World {
         into.append(&mut self.holding);
     }
 
-    /// For the engine: the save of version `version` holds a player's held answer (sent now).
+    /// For the engine: the save of version `version` holds a player's held answer (sent now). The first such save is
+    /// kept: every snapshot from it on holds the outcome, so any of them stored releases the answer. A retry (a later,
+    /// higher version) never moves it up, or a save already sent between the two (a periodic one, a map change's) that
+    /// is stored would be ignored (council P7A N3).
     pub fn held_saved_as(&mut self, key: PlayerKey, version: u64) {
         if let Some(held) = self.held_mut(key) {
-            held.version = Some(version);
+            held.version.get_or_insert(version);
         }
     }
 
