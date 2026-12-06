@@ -233,8 +233,9 @@ fn the_players_of_a_removed_map_go_to_the_safe_place_without_a_new_portal_cooldo
         sim.store().position(CharacterId::new(1)),
         Some((SAFE_ROOM, CellPos::new(3, 3)))
     );
-    // The town's portal into the corridor went with it: the town is cleared and drawn again (its portal, its NPC).
-    assert_eq!(headers(&mut sim, elsewhere), ["mapclear", "gp", "in"]);
+    // The town's portal into the corridor went with it: the town is cleared and drawn again (its portal, its NPC and
+    // its shop's sign).
+    assert_eq!(headers(&mut sim, elsewhere), ["mapclear", "gp", "in", "shop"]);
     assert_eq!(
         reconciled(&sim),
         [
@@ -320,12 +321,12 @@ fn portals_added_or_changed_are_drawn_and_a_portal_gone_clears_the_map() {
     );
     assert_eq!(
         headers(&mut sim, field),
-        ["mapclear", "gp", "gp", "gp", "in", "in", "in", "in"],
-        "mapclear to the instance, then each player its gp list, the field's three monsters and its NPC"
+        ["mapclear", "gp", "gp", "gp", "in", "in", "in", "in", "shop"],
+        "mapclear to the instance, then each player its gp list, the field's three monsters, its NPC and its sign"
     );
     assert_eq!(
         headers(&mut sim, field_too),
-        ["mapclear", "gp", "gp", "gp", "in", "in", "in", "in"]
+        ["mapclear", "gp", "gp", "gp", "in", "in", "in", "in", "shop"]
     );
 
     // Removed: the same.
@@ -338,7 +339,7 @@ fn portals_added_or_changed_are_drawn_and_a_portal_gone_clears_the_map() {
     commit(&mut sim, &moved, removed);
     assert_eq!(
         headers(&mut sim, field),
-        ["mapclear", "gp", "gp", "in", "in", "in", "in"]
+        ["mapclear", "gp", "gp", "in", "in", "in", "in", "shop"]
     );
     assert!(headers(&mut sim, town).is_empty());
     // Nobody moved, nothing was saved.

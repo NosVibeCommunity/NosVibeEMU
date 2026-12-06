@@ -515,6 +515,12 @@ impl ProbeWorld {
             self.mates_fight(index)?;
         }
 
+        // The first client talks to an NPC with a dialog (task 7.3): next to it, `npc_req` and the dialog's first run
+        // (the engine's reads of its placement and dialog), then `npc.inspect` (the npcs system's reads).
+        if let Some(&index) = open.first() {
+            self.talk(index)?;
+        }
+
         // Onto an open portal of the focus map, then through it once the cooldown is over.
         let portal = view
             .portals_on(self.focus.map)
@@ -672,6 +678,51 @@ impl ProbeWorld {
             self.command(channel, command, &args)
                 .map_err(|e| ProbeFailure::setup(format!("{command} {args}: {e}")))?;
         }
+        self.pump().map(drop)
+    }
+
+    /// Client `index` talks to the first NPC placement with a dialog `dialogs.toml` has (D131): put on its cell by
+    /// `player.teleport`, then `npc_req 2 <id>`, the dialog's first `n_run` button, and `npc.inspect`. Nothing when the
+    /// content has none, or its NPC is not standing there.
+    fn talk(&mut self, index: usize) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let placement = content.spawns().iter().find_map(|file| {
+            let npc = file
+                .npcs()
+                .iter()
+                .find(|npc| npc.npc.dialog.is_some_and(|id| content.dialogs().get(id).is_some()))?;
+            Some((file.map(), npc.id, npc.cell, npc.npc.dialog?))
+        });
+        let (Some((map, spawn, cell, dialog)), Some(client)) = (placement, self.clients.get(index)) else {
+            return Ok(());
+        };
+        let (channel, name) = (client.channel, client.name.clone());
+        let args = format!("player={name} map={map} x={} y={}", cell.x, cell.y);
+        self.command(channel, "player.teleport", &args)
+            .map_err(|e| ProbeFailure::setup(format!("player.teleport {args}: {e}")))?;
+        self.pump()?;
+        let npc = self
+            .player(index)
+            .and_then(game_api::Player::instance)
+            .and_then(|instance| {
+                let world = self.shard_of(index)?.world();
+                world
+                    .npcs(instance)
+                    .find(|(_, npc)| npc.spawn() == Some(spawn))
+                    .map(|(_, npc)| npc.client_id().get())
+            });
+        let Some(id) = npc else {
+            return Ok(());
+        };
+        let mut lines = vec![format!("npc_req 2 {id}")];
+        if let Some(&(kind, arg)) = content.dialogs().get(dialog).and_then(|d| d.runs.first()) {
+            lines.push(format!("n_run {kind} {arg} 2 {id}"));
+        }
+        let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+        self.send(index, &lines)?;
+        let args = format!("npc={}", spawn.get());
+        self.command(channel, "npc.inspect", &args)
+            .map_err(|e| ProbeFailure::setup(format!("npc.inspect {args}: {e}")))?;
         self.pump().map(drop)
     }
 

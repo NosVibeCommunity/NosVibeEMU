@@ -154,12 +154,6 @@ pub fn potion(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> Re
     if p.fight.is_dead() {
         return Err(PacketError::NotNow);
     }
-    if p.fight
-        .last_potion
-        .is_some_and(|last| now < last.plus_millis(POTION_WAIT_MS))
-    {
-        return Err(PacketError::NotNow);
-    }
     let vitals = p.stats.sheet.vitals();
     let (hp_max, mp_max) = (
         u32::try_from(vitals.hp_max).unwrap_or(0),
@@ -168,9 +162,11 @@ pub fn potion(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> Re
     if p.hp >= hp_max && p.mp >= mp_max {
         return Err(PacketError::NotNow);
     }
-    if let Some(p) = ctx.player_mut(player) {
-        p.fight.last_potion = Some(now);
+    let p = ctx.player_mut(player).ok_or(PacketError::NotNow)?;
+    if !p.potion_ready(now, POTION_WAIT_MS) {
+        return Err(PacketError::NotNow);
     }
+    p.note_potion(now);
     ctx.emit(Event::HealRequested {
         target: Entity::Player(player),
         hp: u32::from(heal.hp),

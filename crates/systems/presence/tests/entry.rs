@@ -11,7 +11,7 @@ use ids::Class;
 /// points (the specialists system: a new character's pool, 10,000, above the synthetic table's 1,000 and kept) and quick bars
 /// (combat), the map join of presence with the equipment window (the inventory system) and the levels (rewards), then the town's portals (the portals system) and its
 /// NPC (the monsters system).
-const HERO1_IN_TOWN: [&str; 27] = [
+const HERO1_IN_TOWN: [&str; 28] = [
     "ski 0 220 221",
     "exts 0 48 48 48 0",
     "sc_p_stc 0 0",
@@ -42,6 +42,8 @@ const HERO1_IN_TOWN: [&str; 27] = [
     "gp 1 6 3 -1 2 0",
     // The synthetic town's NPC (placement 1, `spawns/1.toml`): client ID 1, full HP and MP, its dialog 100 (format 5).
     "in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0",
+    // Its shop's sign (`shops/1.toml`, D135), after its `in`.
+    "shop 2 1 1 0 1 Synthetic Goods",
 ];
 
 /// The world entry's lines before the map join: `ski`, `exts`, `sc_p_stc`, the six pockets, `gold`, `sp` and the two

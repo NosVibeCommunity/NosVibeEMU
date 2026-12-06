@@ -7,11 +7,12 @@ fn an_entry_reads_its_whole_map_join_and_leaves_nothing_unread() {
     simulate(
         r#"
         local ada = quick_login("ada")
-        -- The map join, whole: from `c_info` to the town's NPC (`in 2`), its last packet here.
+        -- The map join, whole: from `c_info` to the town's NPC (`in 2`) and its shop's sign, its last packet here.
         assert_eq(ada.join[1].header, "c_info")
-        assert_eq(ada.join[#ada.join].header, "in")
-        assert_eq(ada.join[#ada.join].kind, 2)
-        assert_eq(ada.join[#ada.join].vnum, 2)
+        assert_eq(ada.join[#ada.join].header, "shop")
+        assert_eq(ada.join[#ada.join - 1].header, "in")
+        assert_eq(ada.join[#ada.join - 1].kind, 2)
+        assert_eq(ada.join[#ada.join - 1].vnum, 2)
         assert_eq(find(ada.join, "at").x, 12)
         assert_eq(#ada:received(), 0, "nothing unread")
         -- Bo's join holds Ada's `in`; Ada gets Bo's, unread.

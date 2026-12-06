@@ -497,13 +497,22 @@ fn shared_headers_take_one_handler_per_kind() {
     builder.add("presence", |r| r.guri(10, handler));
     builder.add("inventory", |r| r.item_use(ItemKind::Potion, 0, use_handler));
     let registry = builder.build().unwrap();
-    assert_eq!(registry.npc_run(4).map(|r| (r.system, r.function.needs_npc)), Some(("companions", false)));
+    assert_eq!(
+        registry.npc_run(4).map(|r| (r.system, r.function.needs_npc)),
+        Some(("companions", false))
+    );
     assert_eq!(registry.npc_run(12).map(|r| r.system), Some("npcs"));
     assert!(registry.npc_run(14).is_none());
-    assert_eq!(registry.npc_runs().map(|(kind, _)| kind).collect::<Vec<_>>(), [2, 4, 12]);
+    assert_eq!(
+        registry.npc_runs().map(|(kind, _)| kind).collect::<Vec<_>>(),
+        [2, 4, 12]
+    );
     assert_eq!(registry.guri(10).map(|g| g.system), Some("presence"));
     assert!(registry.guri(204).is_none());
-    assert_eq!(registry.item_use(ItemKind::Potion, 0).map(|u| u.system), Some("inventory"));
+    assert_eq!(
+        registry.item_use(ItemKind::Potion, 0).map(|u| u.system),
+        Some("inventory")
+    );
     assert!(registry.item_use(ItemKind::Potion, 1).is_none());
     assert!(registry.item_use(ItemKind::Special, 0).is_none());
 

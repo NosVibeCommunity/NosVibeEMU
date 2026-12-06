@@ -54,7 +54,10 @@ fn an_item_without_a_use_does_nothing() {
 
 #[test]
 fn a_card_is_worn_from_the_specialist_pocket() {
-    let mut record = hero(1, vec![(ItemPlace::Pocket(Pocket::Specialist, 2), item(1, vnum::CARD, 1))]);
+    let mut record = hero(
+        1,
+        vec![(ItemPlace::Pocket(Pocket::Specialist, 2), item(1, vnum::CARD, 1))],
+    );
     record.class = Class::Swordsman;
     record.level = 30;
     record.job_level = 20;
@@ -64,7 +67,10 @@ fn a_card_is_worn_from_the_specialist_pocket() {
     sim.received(session).unwrap();
     let lines = exchange(&mut sim, session, "u_i 1 1 6 2");
     assert!(lines.iter().any(|l| l.starts_with("equip ")), "{lines:#?}");
-    assert_eq!(items_of(&sim, 1), [(ItemPlace::Worn(EquipSlot::Specialist), vnum::CARD, 1)]);
+    assert_eq!(
+        items_of(&sim, 1),
+        [(ItemPlace::Worn(EquipSlot::Specialist), vnum::CARD, 1)]
+    );
 }
 
 #[test]
@@ -72,11 +78,11 @@ fn a_timed_costume_asks_to_bind_with_a_u_i_answer_then_is_worn_from_the_costume_
     let place = ItemPlace::Pocket(Pocket::Costume, 1);
     let (mut sim, session) = entered(hero(1, vec![(place, item(1, vnum::SUIT, 1))]));
     let lines = exchange(&mut sim, session, "u_i 1 1 7 1");
-    assert!(
-        lines.iter().any(|l| l.starts_with("qna #u_i^1^1^7^1^1 ")),
-        "{lines:#?}"
-    );
+    assert!(lines.iter().any(|l| l.starts_with("qna #u_i^1^1^7^1^1 ")), "{lines:#?}");
     let lines = exchange(&mut sim, session, "u_i 1 1 7 1 1");
     assert!(lines.iter().any(|l| l.starts_with("equip ")), "{lines:#?}");
-    assert_eq!(items_of(&sim, 1), [(ItemPlace::Worn(EquipSlot::CostumeSuit), vnum::SUIT, 1)]);
+    assert_eq!(
+        items_of(&sim, 1),
+        [(ItemPlace::Worn(EquipSlot::CostumeSuit), vnum::SUIT, 1)]
+    );
 }
