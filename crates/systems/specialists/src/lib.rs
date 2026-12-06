@@ -8,6 +8,7 @@
 //! - [`points`]: the character's point pool: `sp` at world entry and on every change, the drain while transformed
 //!   and fighting, the daily refill (the shard's day, `Inbound::DayChanged`).
 //! - [`tick`]: the map tick: the cooldown's end, the drain, the refill of the day.
+//! - [`reconcile`]: a reload that changes the worn card's definition turns the player back or redraws its look.
 //! - [`commands`]: `sp.set` and `sp.points`.
 //!
 //! **Timers are data.** The bar's start and the cooldown's end are times on the player's [`game_api::Fight`], the
@@ -15,11 +16,12 @@
 //! has to be cancelled on death, logout, a map change or a reload, and a recording keeps them.
 //!
 //! **No allocation once warm** but the transformation's box: a transform and a turn back write their packets through
-//! the engine's buffers; the refusals' formatted messages allocate (not a hot path).
+//! the engine's buffers, the messages with a number are written on the stack (`transform_allocations`).
 
 pub mod commands;
 pub mod messages;
 pub mod points;
+pub mod reconcile;
 pub mod tick;
 pub mod timing;
 pub mod transform;
@@ -30,11 +32,11 @@ use game_api::{EventKind, Registrar, WorldEntrySlot};
 pub const NAME: &str = "specialists";
 
 content::declare_reads!(
-    /// What the specialists system reads, every part at use: a transformation keeps the card's number and morph only
-    /// (`docs/plan/phase-6.md`, the reload table).
+    /// What the specialists system reads (`docs/plan/phase-6.md`, the reload table): a transformation keeps its card's
+    /// number and item morph, which [`reconcile`] repairs when the card's definition changes; the rest at use.
     pub struct Reads {
-        ItemStats: ReadAtUse, // the worn card (kind, partner, points, element, reputation level), the fairy's element
-        ItemAttributes: ReadAtUse, // the card's item `morph`
+        ItemStats: Reconcile, // the worn card (kind, partner, points, element, reputation level), the fairy's element
+        ItemAttributes: Reconcile, // the card's item `morph`
         SpecialistRules: ReadAtUse, // the bar, the cooldown, the pools' maxima, the drain, the wings' buffs
     }
 );
@@ -42,6 +44,9 @@ content::declare_reads!(
 /// Registers the specialists system: its reads, entry slot, packet, subscribers, tick and commands.
 pub fn register(r: &mut Registrar<'_>) {
     r.reads::<Reads>();
+    for (part, reconciler) in reconcile::RECONCILERS {
+        r.reconcile(part, reconciler, Some(reconcile::check));
+    }
 
     r.world_entry(WorldEntrySlot::SpecialistPoints, points::send_on_entry);
 

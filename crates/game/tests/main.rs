@@ -73,8 +73,8 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_buffs::NAME, "Cards", "ReadAtUse"),
         (system_buffs::NAME, "Monsters", "ReadAtUse"),
         (system_inventory::NAME, "Skills", "ReadAtUse"),
-        (system_specialists::NAME, "ItemStats", "ReadAtUse"),
-        (system_specialists::NAME, "ItemAttributes", "ReadAtUse"),
+        (system_specialists::NAME, "ItemStats", "Reconcile"),
+        (system_specialists::NAME, "ItemAttributes", "Reconcile"),
         (system_specialists::NAME, "SpecialistRules", "ReadAtUse"),
     ]
     .into_iter()

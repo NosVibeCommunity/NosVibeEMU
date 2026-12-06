@@ -2,6 +2,7 @@
 //!
 //! Source of every text: reference server, its English game dialog texts (the key is named on each).
 
+use core::fmt::Write as _;
 use game_api::{Ctx, PlayerKey};
 use packets::chat::{ChatColor, ChatText, MessageKind, ScreenMessage, Speech};
 use packets::entity::EntityRef;
@@ -33,16 +34,50 @@ pub const NO_POINTS: &str = "You have no SP points left! You can't transform now
 /// `sl 10` untransformed (`SPECIALIST_SHOUTMESSAGE_USE_NEEDED`), in the middle of the screen.
 pub const USE_NEEDED: &str = "You need to be transformed into a Specialist to do this!";
 
+/// A short text written on the stack: a message with a number, sent without allocating (turning back is on the
+/// transform bench's path).
+pub struct Text {
+    bytes: [u8; 96],
+    len: usize,
+}
+
+impl Text {
+    /// The text written by `write` (cut at 96 bytes, never inside a character: the texts here are ASCII).
+    pub fn of(write: impl FnOnce(&mut Self) -> core::fmt::Result) -> Self {
+        let mut text = Self { bytes: [0; 96], len: 0 };
+        let _ = write(&mut text);
+        text
+    }
+
+    /// The text.
+    #[must_use]
+    pub fn as_str(&self) -> &str {
+        core::str::from_utf8(self.bytes.get(..self.len).unwrap_or_default()).unwrap_or_default()
+    }
+}
+
+impl core::fmt::Write for Text {
+    fn write_str(&mut self, s: &str) -> core::fmt::Result {
+        let end = (self.len + s.len()).min(self.bytes.len());
+        let take = end - self.len;
+        if let (Some(to), Some(from)) = (self.bytes.get_mut(self.len..end), s.as_bytes().get(..take)) {
+            to.copy_from_slice(from);
+        }
+        self.len = end;
+        Ok(())
+    }
+}
+
 /// The cooldown at `sl 0` or `sl 1` (`SPECIALIST_SHOUTMESSAGE_IN_COOLDOWN`), in the middle of the screen.
 #[must_use]
-pub fn in_cooldown(seconds: u64) -> String {
-    format!("Specialist Card is in cooldown - {seconds} second(s).")
+pub fn in_cooldown(seconds: u64) -> Text {
+    Text::of(|t| write!(t, "Specialist Card is in cooldown - {seconds} second(s)."))
 }
 
 /// The cooldown after turning back (`INFORMATION_CHATMESSAGE_SP_STAY_TIME`), in the chat in red.
 #[must_use]
-pub fn stay_time(seconds: u64) -> String {
-    format!("Specialist transformation in cooldown: {seconds} sec.")
+pub fn stay_time(seconds: u64) -> Text {
+    Text::of(|t| write!(t, "Specialist transformation in cooldown: {seconds} sec."))
 }
 
 /// A message in the middle of the screen (`msg 0`).

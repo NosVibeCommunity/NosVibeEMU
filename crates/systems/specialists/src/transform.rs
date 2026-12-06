@@ -282,7 +282,7 @@ fn refuse(ctx: &mut Ctx<'_>, player: PlayerKey, refusal: &Refusal) {
             *end
         }
         Refusal::Cooldown(seconds, end) => {
-            messages::middle(ctx, player, &messages::in_cooldown(*seconds));
+            messages::middle(ctx, player, messages::in_cooldown(*seconds).as_str());
             *end
         }
     };
@@ -408,7 +408,7 @@ pub fn on_turned_back(ctx: &mut Ctx<'_>, event: &Event) {
     };
     broadcast_end_dancing(ctx, player);
     let seconds = u64::from(ctx.view::<Reads>().specialists().transform().cooldown_ms) / 1000;
-    messages::say(ctx, player, ChatColor::RED, &messages::stay_time(seconds));
+    messages::say(ctx, player, ChatColor::RED, messages::stay_time(seconds).as_str());
     ctx.send(
         player,
         &SpecialistCooldown {

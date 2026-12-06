@@ -334,3 +334,45 @@ fn a_specialist_change_ends_the_buffs_not_kept_and_the_wings_give_theirs() {
     send(&mut sim, one, &["sl 0"]);
     assert_eq!(cards(&sim, 1), [6]);
 }
+
+/// D126: a reload that changes the worn card's look redraws the transformed player; one that makes it no longer a
+/// player's card turns the player back (and the cooldown runs).
+#[test]
+fn a_reload_of_the_card_redraws_the_look_or_turns_back() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
+    transform(&mut sim, one);
+    let current = crate::support::content();
+    let items = current.source().file("items/00.toml").unwrap();
+    let text = std::str::from_utf8(items).unwrap();
+
+    let looks = text.replacen(
+        "id = 990\nname = 8\npocket = \"specialist\"\nkind = \"specialist\"\nslot = \"specialist\"\nmorph = 2",
+        "id = 990\nname = 8\npocket = \"specialist\"\nkind = \"specialist\"\nslot = \"specialist\"\nmorph = 7",
+        1,
+    );
+    assert_ne!(looks, text);
+    let mut changes = content::ChangeSet::new();
+    changes.write("items/00.toml", looks.clone().into_bytes());
+    let (next, diff, _) = content::prepare(&current, changes).unwrap().into_parts();
+    let current = std::sync::Arc::new(next);
+    sim.commit_content(std::sync::Arc::clone(&current), std::sync::Arc::new(diff))
+        .unwrap();
+    assert_eq!(player(&sim, 1).specialist.as_deref().map(|t| t.morph), Some(7));
+    assert_eq!(
+        with(&sim.received(one).unwrap(), "c_mode"),
+        ["c_mode 1 1 7 0 0 0 100 0"]
+    );
+    assert!(sim.check_content().is_empty());
+
+    let removed = looks.replacen("morph = 7", "morph = -1", 1);
+    let mut changes = content::ChangeSet::new();
+    changes.write("items/00.toml", removed.into_bytes());
+    let (next, diff, _) = content::prepare(&current, changes).unwrap().into_parts();
+    sim.commit_content(std::sync::Arc::new(next), std::sync::Arc::new(diff))
+        .unwrap();
+    assert!(player(&sim, 1).specialist.is_none());
+    let lines = sim.received(one).unwrap();
+    assert_eq!(with(&lines, "c_mode"), ["c_mode 1 1 0 0 0 0 100 0"]);
+    assert_eq!(lines.last().map(String::as_str), Some("sd 10"));
+}
