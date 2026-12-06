@@ -133,7 +133,8 @@ impl Shard {
             | Event::Revived { player }
             | Event::SkillsChanged { player }
             | Event::Transformed { player }
-            | Event::TurnedBack { player } => self.state.world.player(player).and_then(Player::instance),
+            | Event::TurnedBack { player }
+            | Event::TurnBackRequested { player } => self.state.world.player(player).and_then(Player::instance),
             Event::Linked { instance, .. } | Event::InstanceOpened { instance } => Some(instance),
             Event::MonsterAttacks { monster, .. } | Event::DespawnMonster { monster, .. } => Some(monster.instance()),
             Event::Damaged { target, .. }
