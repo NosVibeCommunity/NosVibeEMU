@@ -402,3 +402,29 @@ fn gop_turns_the_pets_automatic_revival_off() {
     assert!(stat.iter().all(|line| line.ends_with(" 64")), "{stat:?}");
     assert!(!stat.is_empty());
 }
+
+/// A pet that fell before its owner logged out comes back in when its owner enters (it had no mate then, so the entry
+/// sent no `petski`): its revival puts its skill on the bar.
+///
+/// Source: reference server, the pet skill packets (sent whenever the pet stands with its owner).
+#[test]
+fn a_pet_revived_after_its_owners_entry_shows_its_skill() {
+    let mut sim = game();
+    let fallen = Companion::new(
+        CompanionRef::pet(0),
+        ids::MonsterVnum::new(40),
+        1,
+        0,
+        500,
+        (0, 50),
+        None,
+        true,
+        0,
+    );
+    let (one, entry) = enter(&mut sim, hero_at(1, 4, vec![fallen], Vec::new()));
+    assert!(with(&entry, "petski").is_empty(), "{entry:?}");
+    sim.advance(1_000).unwrap();
+    let lines = sim.received(one).unwrap();
+    assert!(record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().is_alive());
+    assert_eq!(with(&lines, "petski"), ["petski 320 -1 -1"], "{lines:?}");
+}

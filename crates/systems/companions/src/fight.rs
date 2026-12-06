@@ -504,8 +504,8 @@ pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
 }
 
 /// A dead team member comes back next to its owner with `percent` of its maxima: its fallen body taken off the map
-/// (`out 2`), placed again (`in 2`, `ctl`, `cond`), its window and the party list. Nothing while its owner stands on
-/// no map (it comes back at the owner's next map tick there).
+/// (`out 2`), placed again (`in 2`, `ctl`, `cond`, a pet's `petski`), its window and the party list. Nothing while its
+/// owner stands on no map (it comes back at the owner's next map tick there).
 ///
 /// Source: reference server, the mate revive event (HP and MP set, `out` twice, the teleport next to its owner,
 /// `in`, `cond`, the party list).
@@ -547,6 +547,10 @@ pub fn revive(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef, percent: u
             look::send_in(ctx, audience, mate);
         }
         team::send_control(ctx, player, mate);
+        // Its skill on the bar: a pet that fell before its owner's entry had no mate then, so the entry sent none.
+        if at.kind == CompanionKind::Pet {
+            crate::skills::send_pet_skill(ctx, player);
+        }
     }
     look::send_windows(ctx, player, None);
     look::send_party(ctx, player);
