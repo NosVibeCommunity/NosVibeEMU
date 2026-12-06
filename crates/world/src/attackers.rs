@@ -35,7 +35,8 @@ const EMPTY: Attacker = Attacker {
     damage: 0,
 };
 
-/// A monster's attackers, in the order first seen; at most [`ATTACKERS`], each entity once.
+/// A monster's attackers, at most [`ATTACKERS`], each entity once: those that dealt damage first, in the order of their
+/// first damage, then the others in the order first seen.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Attackers {
     list: [Attacker; ATTACKERS],
@@ -52,7 +53,8 @@ impl Default for Attackers {
 }
 
 impl Attackers {
-    /// The attackers, in the order first seen.
+    /// The attackers: those that dealt damage, in the order of their first damage, then the others in the order first
+    /// seen.
     #[must_use]
     pub fn as_slice(&self) -> &[Attacker] {
         self.list.get(..usize::from(self.len)).unwrap_or_default()
@@ -70,12 +72,20 @@ impl Attackers {
         self.note_damage(entity, at, 0);
     }
 
-    /// [`Attackers::note`], adding `damage` to what `entity` dealt (a newcomer starts from it).
+    /// [`Attackers::note`], adding `damage` to what `entity` dealt (a newcomer starts from it). An attacker's first
+    /// damage moves it after the others that dealt damage, before those that dealt none.
     pub fn note_damage(&mut self, entity: Entity, at: GameTime, damage: u64) {
         let len = usize::from(self.len);
-        if let Some(known) = self.list.iter_mut().take(len).find(|known| known.entity == entity) {
-            known.last = known.last.max(at);
-            known.damage = known.damage.saturating_add(damage);
+        if let Some(index) = self.list.iter().take(len).position(|known| known.entity == entity) {
+            let mut first = false;
+            if let Some(known) = self.list.get_mut(index) {
+                first = known.damage == 0 && damage > 0;
+                known.last = known.last.max(at);
+                known.damage = known.damage.saturating_add(damage);
+            }
+            if first {
+                self.lead(index);
+            }
             return;
         }
         let new = Attacker {
@@ -88,22 +98,40 @@ impl Attackers {
                 *free = new;
                 self.len += 1;
             }
-            return;
+        } else {
+            let oldest = (0..len)
+                .min_by_key(|&index| self.list.get(index).map(|a| a.last))
+                .unwrap_or(0);
+            // The rest move up, so the list keeps its order.
+            if let Some(tail) = self.list.get_mut(oldest..) {
+                tail.rotate_left(1);
+            }
+            if let Some(last) = self.list.last_mut() {
+                *last = new;
+            }
         }
-        let oldest = (0..len)
-            .min_by_key(|&index| self.list.get(index).map(|a| a.last))
-            .unwrap_or(0);
-        // The rest move up, so the list stays in the order first seen.
-        if let Some(tail) = self.list.get_mut(oldest..) {
-            tail.rotate_left(1);
-        }
-        if let Some(last) = self.list.last_mut() {
-            *last = new;
+        if damage > 0 {
+            self.lead(usize::from(self.len) - 1);
         }
     }
 
-    /// The first attacker in the order first seen that dealt damage: the monster's first damager (experience and drop
-    /// owner, `hits.md` §5).
+    /// Moves the attacker at `index`, which just dealt its first damage, after the others that dealt damage (they lead
+    /// the list, in the order of their first damage), before those that dealt none.
+    ///
+    /// Source: reference server, the drop owner is the first of its damagers (council P5B: not the first noticed).
+    fn lead(&mut self, index: usize) {
+        let to = self
+            .list
+            .iter()
+            .take(index)
+            .position(|attacker| attacker.damage == 0)
+            .unwrap_or(index);
+        if let Some(moved) = self.list.get_mut(to..=index) {
+            moved.rotate_right(1);
+        }
+    }
+
+    /// The first attacker to deal damage: the monster's first damager (experience and drop owner, `hits.md` §5).
     #[must_use]
     pub fn first_damager(&self) -> Option<Entity> {
         self.as_slice()

@@ -66,8 +66,8 @@ its damage.
 What rewards (task 5.8) read, during the subscribers of a monster's `Died`, while the monster still stands with 0 HP
 (its `DespawnMonster` runs after them):
 
-- `Died { entity, killer, first_damager }`: `first_damager` is the first of its attackers (in the order first seen)
-  that dealt damage (`Attackers::first_damager`): the drop owner;
+- `Died { entity, killer, first_damager }`: `first_damager` is the first of its attackers to deal damage (the list
+  keeps its damagers first, in the order of their first damage: council P5B) (`Attackers::first_damager`): the drop owner;
 - `ctx.attackers(monster)`: each attacker's damage, for shares of experience and the reference server's drop rule
   (a player receives a drop only if it dealt at least 5 % of the monster's maximum HP: its `ShouldReceiveDrop`).
 
