@@ -681,25 +681,59 @@ impl ProbeWorld {
         self.pump().map(drop)
     }
 
-    /// Client `index` talks to the first NPC placement with a dialog `dialogs.toml` has (D131): put on its cell by
-    /// `player.teleport`, then `npc_req 2 <id>`, the dialog's first `n_run` button, and `npc.inspect`. Nothing when the
-    /// content has none, or its NPC is not standing there.
+    /// Client `index` talks to the first NPC placement with a dialog `dialogs.toml` has (D131), then to the first one
+    /// with a skill shop: put on its cell by `player.teleport`, then `npc_req 2 <id>`, the dialog's first `n_run`
+    /// button, and `npc.inspect`; with gold given (`player.gold`), each shopping tab of its dialog listed and the tab's
+    /// first row bought (an item, or a skill: the shops system's reads, task 7.4), and its crafting list opened with
+    /// its first recipe's materials asked when the dialog has the button. Nothing when the content has none, or its
+    /// NPC is not standing there.
     fn talk(&mut self, index: usize) -> Result<(), ProbeFailure> {
         let content = Arc::clone(&self.current);
-        let placement = content.spawns().iter().find_map(|file| {
-            let npc = file
-                .npcs()
+        let with_dialog =
+            |npc: &&content::SpawnDef| npc.npc.dialog.is_some_and(|id| content.dialogs().get(id).is_some());
+        let first = content
+            .spawns()
+            .iter()
+            .find_map(|file| file.npcs().iter().find(with_dialog).map(|npc| (file.map(), npc)));
+        let teacher = content.spawns().iter().find_map(|file| {
+            file.npcs()
                 .iter()
-                .find(|npc| npc.npc.dialog.is_some_and(|id| content.dialogs().get(id).is_some()))?;
-            Some((file.map(), npc.id, npc.cell, npc.npc.dialog?))
+                .filter(with_dialog)
+                .find(|npc| {
+                    content
+                        .shops()
+                        .get(ids::SpawnId::npc(npc.id.get()))
+                        .is_some_and(|(_, shop)| shop.is_skill_shop())
+                })
+                .map(|npc| (file.map(), npc))
         });
-        let (Some((map, spawn, cell, dialog)), Some(client)) = (placement, self.clients.get(index)) else {
+        for (map, npc) in first.into_iter().chain(teacher) {
+            let (spawn, cell) = (ids::SpawnId::npc(npc.id.get()), npc.cell);
+            let Some(dialog) = npc.npc.dialog else {
+                continue;
+            };
+            self.talk_to(index, (map, spawn, cell, dialog))?;
+        }
+        Ok(())
+    }
+
+    /// [`Self::talk`] to one placement.
+    fn talk_to(
+        &mut self,
+        index: usize,
+        (map, spawn, cell, dialog): (ids::MapId, ids::SpawnId, content::CellPos, u32),
+    ) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let Some(client) = self.clients.get(index) else {
             return Ok(());
         };
         let (channel, name) = (client.channel, client.name.clone());
         let args = format!("player={name} map={map} x={} y={}", cell.x, cell.y);
         self.command(channel, "player.teleport", &args)
             .map_err(|e| ProbeFailure::setup(format!("player.teleport {args}: {e}")))?;
+        let args = format!("amount=1000000 player={name}");
+        self.command(channel, "player.gold", &args)
+            .map_err(|e| ProbeFailure::setup(format!("player.gold {args}: {e}")))?;
         self.pump()?;
         let npc = self
             .player(index)
@@ -715,8 +749,36 @@ impl ProbeWorld {
             return Ok(());
         };
         let mut lines = vec![format!("npc_req 2 {id}")];
-        if let Some(&(kind, arg)) = content.dialogs().get(dialog).and_then(|d| d.runs.first()) {
+        let buttons = content.dialogs().get(dialog);
+        if let Some(&(kind, arg)) = buttons.and_then(|d| d.runs.first()) {
             lines.push(format!("n_run {kind} {arg} 2 {id}"));
+        }
+        let shop = content.shops().get(spawn).map(|(_, shop)| shop);
+        for &tab in buttons.map_or(&[][..], |d| &d.shopping) {
+            lines.push(format!("shopping {tab} 0 2 {id}"));
+            // An item row's slot (one bought), or a skill (the purchase checked: the reads of the skill shop).
+            let first = shop.and_then(|shop| {
+                shop.items_on(tab)
+                    .next()
+                    .map(|row| format!("buy 2 {id} {} 1", row.slot))
+                    .or_else(|| {
+                        shop.skills_on(tab)
+                            .next()
+                            .map(|row| format!("buy 2 {id} {} 0", row.skill.get()))
+                    })
+            });
+            lines.extend(first);
+        }
+        if let Some(&(kind, arg)) = buttons.and_then(|d| d.runs.iter().find(|&&(kind, _)| kind == 14)) {
+            lines.push(format!("n_run {kind} {arg} 2 {id}"));
+            let recipes = content.recipes();
+            let made = recipes
+                .of(content::Producer::Npc(spawn))
+                .next()
+                .map(|recipe| recipe.item.get());
+            if let Some(item) = made {
+                lines.push(format!("pdtse 1 {item}"));
+            }
         }
         let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
         self.send(index, &lines)?;

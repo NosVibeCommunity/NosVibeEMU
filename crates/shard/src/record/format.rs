@@ -338,7 +338,7 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
         " vitals={},{} earned={} points={} skills={} quick={} buffs={} progress_changed={}",
         s.vitals.0,
         s.vitals.1,
-        earned_text(progress.earned, progress.gold(), progress.standing),
+        earned_text(progress.earned, progress.gold(), progress.standing()),
         points_text(progress.points),
         skills_text(progress.skills()),
         quick_text(progress.quick()),

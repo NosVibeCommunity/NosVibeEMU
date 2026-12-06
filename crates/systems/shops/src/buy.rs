@@ -123,14 +123,14 @@ fn buy_item(
     let character = p.character();
     let by_reputation = attributes.flags.contains(&ItemFlag::PriceInReputation);
     let unit = price::unit(row.price, attributes.price);
-    let tax = view.world().economy().tax_percent(p.progress().standing.dignity);
+    let tax = view.world().economy().tax_percent(p.progress().standing().dignity);
     let cost = if by_reputation {
         price::total(unit, amount)
     } else {
         price::total(price::taxed(unit, tax), amount)
     };
     if by_reputation {
-        let reputation = u64::try_from(p.progress().standing.reputation).unwrap_or(0);
+        let reputation = u64::try_from(p.progress().standing().reputation).unwrap_or(0);
         if cost == 0 || cost > reputation {
             memo_error(ctx, player, messages::NOT_ENOUGH_REPUTATION);
             return Ok(());
@@ -199,10 +199,11 @@ fn spend_reputation(ctx: &mut Ctx<'_>, player: PlayerKey, cost: u64) {
     let Some(p) = ctx.player_mut(player) else {
         return;
     };
-    let standing = &mut p.progress_mut().standing;
+    let mut standing = p.progress().standing();
     standing.reputation = standing
         .reputation
         .saturating_sub(i64::try_from(cost).unwrap_or(i64::MAX));
+    p.progress_mut().set_standing(standing);
     send_standing(ctx, player);
     messages::say(ctx, player, ChatColor::RED, &messages::reputation_spent(cost));
 }
@@ -212,7 +213,7 @@ fn spend_reputation(ctx: &mut Ctx<'_>, player: PlayerKey, cost: u64) {
 ///
 /// Source: reference server, the `fd` packet (reputation, its icon, dignity, the dignity icon).
 pub fn send_standing(ctx: &mut Ctx<'_>, player: PlayerKey) {
-    let Some(standing) = ctx.player(player).map(|p| p.progress().standing) else {
+    let Some(standing) = ctx.player(player).map(|p| p.progress().standing()) else {
         return;
     };
     ctx.send(
@@ -360,6 +361,8 @@ fn check_lesson(
     skill: SkillVnum,
     confirmed: bool,
 ) -> Result<Lesson, Refusal> {
+    // Read first, refused in the reference's place below: every purchase reads the skill (`ReadAtUse`).
+    let def = view.skill(skill);
     if p.specialist.is_some() {
         return Err(Refusal::Middle(messages::REMOVE_CARD));
     }
@@ -367,7 +370,7 @@ fn check_lesson(
     if p.fight.cooldowns.iter().any(|cooldown| cooldown.ready > now) {
         return Err(Refusal::Middle(messages::COOLDOWN));
     }
-    let def = view.skill(skill).ok_or(Refusal::Nothing)?;
+    let def = def.ok_or(Refusal::Nothing)?;
     let progress = p.progress();
     // A class's basic skills are always known (combat: they are not in the learned list).
     if progress.knows(skill) || BASIC_SKILLS.contains(&skill.get()) {

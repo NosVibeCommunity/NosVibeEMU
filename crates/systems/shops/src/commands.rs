@@ -3,7 +3,7 @@
 
 use crate::buy::send_standing;
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Registrar, Role,
+    Access, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Registrar, Role, Standing,
 };
 
 /// Registers the commands.
@@ -68,7 +68,11 @@ fn set_reputation(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Co
     let player = target_player(ctx, args.required("player").map_err(usage)?)?;
     let value = args.required_number::<i64>("value").map_err(usage)?;
     let p = ctx.player_mut(player).ok_or(CommandError::NotFound("player"))?;
-    p.progress_mut().standing.reputation = value;
+    let standing = Standing {
+        reputation: value,
+        ..p.progress().standing()
+    };
+    p.progress_mut().set_standing(standing);
     send_standing(ctx, player);
     Ok(format!("{{\"reputation\":{value}}}"))
 }
@@ -82,8 +86,12 @@ fn set_dignity(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Comma
         return Err(CommandError::Refused("the dignity is outside -1000..200"));
     }
     let p = ctx.player_mut(player).ok_or(CommandError::NotFound("player"))?;
-    p.progress_mut().standing.dignity = value;
-    let icon = p.progress().standing.dignity_icon();
+    let standing = Standing {
+        dignity: value,
+        ..p.progress().standing()
+    };
+    p.progress_mut().set_standing(standing);
+    let icon = p.progress().standing().dignity_icon();
     send_standing(ctx, player);
     Ok(format!("{{\"dignity\":{value},\"icon\":{icon}}}"))
 }

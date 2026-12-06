@@ -89,7 +89,7 @@ pub fn list(ctx: &mut Ctx<'_>, player: PlayerKey, npc: NpcKey, tab: u8) -> Resul
         );
         return Ok(());
     }
-    let dignity = ctx.player(player).map_or(0, |p| p.progress().standing.dignity);
+    let dignity = ctx.player(player).map_or(0, |p| p.progress().standing().dignity);
     let tax = view.world().economy().tax_percent(dignity);
     let rows: Vec<ShopRow> = shop
         .items_on(tab)

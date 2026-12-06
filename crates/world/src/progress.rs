@@ -179,6 +179,20 @@ impl Standing {
     }
 }
 
+/// What [`Progress`] keeps boxed and only while there is something in it: the gold events waiting to be stored and
+/// the standing when it is not the default.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Ledger {
+    gold_events: Vec<PendingGoldEvent>,
+    standing: Standing,
+}
+
+impl Ledger {
+    fn is_empty(&self) -> bool {
+        self.gold_events.is_empty() && self.standing == Standing::default()
+    }
+}
+
 /// The reference server's gold limit (1,000,000,000): the content's `world.toml` `[economy] max_gold` holds it, which
 /// the engine reads (`game_api::Ctx::gold_limit`); tests without content use this.
 ///
@@ -276,15 +290,9 @@ pub struct Progress {
     pub earned: Earned,
     /// Its gold: changed only by [`Progress::change_gold`].
     gold: u64,
-    /// The gold events not known to be stored yet, in the order logged; `None` while none waits (boxed: 8 bytes in
-    /// the box the player row points to, `player_entity_bytes`).
-    #[expect(
-        clippy::box_collection,
-        reason = "8 bytes on the progress box instead of a list's 24: the player's budget (`player_entity_bytes`)"
-    )]
-    gold_events: Option<Box<Vec<PendingGoldEvent>>>,
-    /// Its reputation and dignity (the shops system's; changed through `Player::progress_mut`).
-    pub standing: Standing,
+    /// The gold events not known to be stored yet and the reputation and dignity; `None` while no event waits and the
+    /// standing is the default (boxed: 8 bytes in the box the player row points to, `player_entity_bytes`).
+    ledger: Option<Box<Ledger>>,
     /// Its specialist point pool (the specialists system's).
     pub points: PointPool,
     skills: Vec<SkillVnum>,
@@ -305,13 +313,17 @@ impl Progress {
         let mut progress = Self {
             earned: record.earned,
             gold: record.gold,
-            gold_events: (!record.gold_events.is_empty()).then(|| Box::new(record.gold_events.clone())),
-            standing: record.standing,
+            ledger: None,
             points: record.points,
             mate_limits: record.mate_limits,
             auto_revive: record.auto_revive,
             ..Self::default()
         };
+        progress.ledger = Some(Box::new(Ledger {
+            gold_events: record.gold_events.clone(),
+            standing: record.standing,
+        }))
+        .filter(|ledger| !ledger.is_empty());
         for &skill in &record.skills {
             progress.learn(skill);
         }
@@ -339,7 +351,7 @@ impl Progress {
             earned: self.earned,
             gold: self.gold,
             gold_events: self.gold_events().to_vec(),
-            standing: self.standing,
+            standing: self.standing(),
             points: self.points,
             mate_limits: self.mate_limits,
             auto_revive: self.auto_revive,
@@ -396,8 +408,9 @@ impl Progress {
             return Ok(balance);
         }
         self.gold = balance;
-        self.gold_events
+        self.ledger
             .get_or_insert_with(Box::default)
+            .gold_events
             .push(PendingGoldEvent {
                 event: GoldEvent {
                     at,
@@ -414,14 +427,32 @@ impl Progress {
     /// The gold events not known to be stored yet, in the order logged.
     #[must_use]
     pub fn gold_events(&self) -> &[PendingGoldEvent] {
-        self.gold_events.as_deref().map_or(&[], Vec::as_slice)
+        self.ledger
+            .as_deref()
+            .map_or(&[], |ledger| ledger.gold_events.as_slice())
+    }
+
+    /// Its reputation and dignity.
+    #[must_use]
+    pub fn standing(&self) -> Standing {
+        self.ledger
+            .as_deref()
+            .map_or_else(Standing::default, |ledger| ledger.standing)
+    }
+
+    /// Sets its reputation and dignity (the caller marks the progress changed: `Player::progress_mut`).
+    pub fn set_standing(&mut self, standing: Standing) {
+        self.ledger.get_or_insert_with(Box::default).standing = standing;
+        if self.ledger.as_deref().is_some_and(Ledger::is_empty) {
+            self.ledger = None;
+        }
     }
 
     /// For the engine's save: gives each gold event not yet carried by a snapshot its key in the snapshot of
     /// `version` (its number, then the order among those), as [`crate::items::Inventory`] does its item events.
     pub(crate) fn key_gold_events(&mut self, version: u64) {
         let mut seq = 0u32;
-        for pending in self.gold_events.iter_mut().flat_map(|events| events.iter_mut()) {
+        for pending in self.ledger.iter_mut().flat_map(|ledger| ledger.gold_events.iter_mut()) {
             if pending.key.is_none() {
                 pending.key = Some((version, seq));
                 seq += 1;
@@ -431,10 +462,10 @@ impl Progress {
 
     /// For the engine's save: the newest snapshot sent is stored, so is every gold event a snapshot carried.
     pub(crate) fn gold_events_stored(&mut self) {
-        if let Some(events) = &mut self.gold_events {
-            events.retain(|pending| pending.key.is_none());
-            if events.is_empty() {
-                self.gold_events = None;
+        if let Some(ledger) = &mut self.ledger {
+            ledger.gold_events.retain(|pending| pending.key.is_none());
+            if ledger.is_empty() {
+                self.ledger = None;
             }
         }
     }
@@ -528,8 +559,8 @@ impl Progress {
         self.skills.capacity() * size_of::<SkillVnum>()
             + self.quick.capacity() * size_of::<QuickEntry>()
             + self.buffs.capacity() * size_of::<SavedBuff>()
-            + self.gold_events.as_ref().map_or(0, |events| {
-                size_of::<Vec<PendingGoldEvent>>() + events.capacity() * size_of::<PendingGoldEvent>()
+            + self.ledger.as_ref().map_or(0, |ledger| {
+                size_of::<Ledger>() + ledger.gold_events.capacity() * size_of::<PendingGoldEvent>()
             })
             + self
                 .gold_events()
