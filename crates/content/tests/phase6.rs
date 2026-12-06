@@ -480,3 +480,35 @@ fn each_new_part_has_its_diff() {
     assert!(!bare.content().companions().is_present());
     assert_eq!(bare.content().specialists().free_points(30, 5), 0);
 }
+
+/// The client's own data has specialist skills of no card: read from scratch they are gaps, listed by the status
+/// text; a change that keeps them is taken, one that makes a new one is refused (`format.md` §3, question 22).
+#[test]
+fn a_skill_of_no_card_from_the_client_is_a_gap() {
+    let content = synthetic();
+    let scratch = crate::support::Scratch::new("cardless-skill");
+    crate::data::copy_folder(&crate::support::synthetic_root(), scratch.root());
+    let skills = String::from_utf8(content.source().file("skills/00.toml").unwrap().to_vec()).unwrap();
+    let skills = skills.replacen(
+        "upgrade_type = 1\nspecialist_level = 4",
+        "upgrade_type = 9\nspecialist_level = 4",
+        1,
+    );
+    scratch.write("skills/00.toml", &skills);
+    let loaded = content::load(scratch.root()).unwrap();
+    assert_eq!(*loaded.gaps().cardless_skills, [SkillVnum::new(301)]);
+    assert!(
+        content::status::GapsText(&loaded)
+            .to_string()
+            .ends_with("specialist skills of no card: 1 301")
+    );
+    let kept = edited(&loaded, "specialists.toml", "cooldown_ms = 10000", "cooldown_ms = 9000").unwrap();
+    assert_eq!(*kept.content().gaps().cardless_skills, [SkillVnum::new(301)]);
+    let problems = refused(
+        &loaded,
+        "skills/00.toml",
+        "cooldown = 60\nupgrade_type = 5",
+        "cooldown = 60\nupgrade_type = 8",
+    );
+    assert_eq!(problems[0].3, Reason::NoCard { morph: 8 });
+}

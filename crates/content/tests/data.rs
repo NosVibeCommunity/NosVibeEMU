@@ -475,7 +475,7 @@ fn a_change_cannot_open_a_gap_but_the_clients_own_gaps_load() {
 }
 
 /// Copies a folder and everything under it.
-fn copy_folder(from: &std::path::Path, to: &std::path::Path) {
+pub(crate) fn copy_folder(from: &std::path::Path, to: &std::path::Path) {
     for entry in std::fs::read_dir(from).unwrap() {
         let entry = entry.unwrap();
         let target = to.join(entry.file_name());

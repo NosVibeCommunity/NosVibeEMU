@@ -67,6 +67,8 @@ pub struct Gaps {
     /// The definitions effect slots name that the content lacks (kind and ID), sorted, each once, with how many slots
     /// name each.
     pub definitions: Box<[(crate::reload::ContentKind, u32, u32)]>,
+    /// The specialist skills whose `upgrade_type` is no card's morph (format 4: the client's own data has some), sorted.
+    pub cardless_skills: Box<[ids::SkillVnum]>,
 }
 
 impl Gaps {
@@ -83,7 +85,7 @@ impl Gaps {
     /// Whether nothing is missing.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.texts.is_empty() && self.definitions.is_empty()
+        self.texts.is_empty() && self.definitions.is_empty() && self.cardless_skills.is_empty()
     }
 }
 

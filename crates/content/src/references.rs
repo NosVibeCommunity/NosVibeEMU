@@ -101,7 +101,7 @@ pub(crate) fn check(data: &Data, base: Option<&Gaps>, problems: &mut Vec<Problem
     if data.companions.is_present() {
         companions(&mut refs, &data.companions);
     }
-    specialist_skills(&mut refs);
+    let cardless_skills = specialist_skills(&mut refs, base);
     for option in data.shells.options() {
         refs.text(
             TextTable::Client,
@@ -149,6 +149,7 @@ pub(crate) fn check(data: &Data, base: Option<&Gaps>, problems: &mut Vec<Problem
         }
     }
     Gaps {
+        cardless_skills,
         texts: texts.into_iter().collect(),
         definitions: definitions
             .into_iter()
@@ -188,10 +189,11 @@ fn companions(refs: &mut Refs<'_>, companions: &crate::kinds::companion::Compani
     }
 }
 
-/// A player specialist skill (a `specialist_level` above 0, or of a specialist class and kind player) whose
-/// `upgrade_type` is no player card's `specialist.morph`, and a partner skill with an `upgrade_type` that is no partner
-/// card's: refused (`format.md` §3, D111).
-fn specialist_skills(refs: &mut Refs<'_>) {
+/// A player specialist skill (a `specialist_level` above 0) whose `upgrade_type` is no player card's
+/// `specialist.morph`, and a partner skill with an `upgrade_type` that is no partner card's (`format.md` §3, D111): the
+/// client's own data has some, so, as the effect slots' missing definitions (D67), each is a gap while the version the
+/// candidate is made from had it, and refused when a change makes a new one. Returns the gaps, sorted.
+fn specialist_skills(refs: &mut Refs<'_>, base: Option<&Gaps>) -> Box<[ids::SkillVnum]> {
     use crate::kinds::skill::SkillKind;
     let mut player = std::collections::BTreeSet::new();
     let mut partner = std::collections::BTreeSet::new();
@@ -205,6 +207,7 @@ fn specialist_skills(refs: &mut Refs<'_>) {
         }
     }
     let mut missing = Vec::new();
+    let mut gaps = Vec::new();
     each(&refs.data.skills, |skill, at| {
         let named = match skill.kind {
             SkillKind::Player if skill.specialist_level > 0 => Some(&player),
@@ -214,6 +217,11 @@ fn specialist_skills(refs: &mut Refs<'_>) {
         if let Some(morphs) = named
             && !morphs.contains(&skill.upgrade_type)
         {
+            let known = base.is_none_or(|base| base.cardless_skills.binary_search(&skill.id).is_ok());
+            if known {
+                gaps.push(skill.id);
+                return;
+            }
             missing.push(Problem::new(
                 at("upgrade_type"),
                 Reason::NoCard {
@@ -223,6 +231,8 @@ fn specialist_skills(refs: &mut Refs<'_>) {
         }
     });
     refs.problems.extend(missing);
+    gaps.sort_unstable();
+    gaps.into()
 }
 
 /// The checks' state: the candidate and where problems go.
