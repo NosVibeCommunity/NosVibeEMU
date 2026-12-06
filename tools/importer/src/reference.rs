@@ -232,15 +232,17 @@ pub fn convert_with(
     }
     let _ = writeln!(report, "map drops: {} (chance in {MAP_CHANCE_IN})", doc.drop.len());
     compare(&raw_drops, content, &mut report);
-    let (mut item_shops, mut skill_shops, mut rows) = (0, 0, 0);
+    let (mut item_shops, mut skill_shops, mut signs, mut rows) = (0, 0, 0, 0);
     for (map, on_map) in &shops {
         for shop in on_map {
             let skills: usize = shop.tab.iter().map(|tab| tab.skills.len()).sum();
             let items: usize = shop.tab.iter().map(|tab| tab.items.len()).sum();
             if skills > 0 {
                 skill_shops += 1;
-            } else {
+            } else if items > 0 {
                 item_shops += 1;
+            } else {
+                signs += 1;
             }
             rows += skills + items;
         }
@@ -251,7 +253,7 @@ pub fn convert_with(
     }
     let _ = writeln!(
         report,
-        "shops: {item_shops} item shops and {skill_shops} skill shops on {} maps, {rows} rows",
+        "shops: {item_shops} item shops, {skill_shops} skill shops and {signs} signs only on {} maps, {rows} rows",
         shops.len()
     );
     match &recipes {

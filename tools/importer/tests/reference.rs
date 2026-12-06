@@ -135,13 +135,14 @@ fn placements_and_map_drops_become_content_the_server_loads() {
     ];
     assert_eq!(run(&args), ExitCode::SUCCESS);
     let content = content::load(&scratch.path("content")).unwrap_or_else(|refused| panic!("{refused}"));
-    // Only the placements, the map drops and the two tables are replaced: the monsters' own drop lists are the
-    // client's.
+    // Only the placements, their shops (the town's NPC has a sign only), the map drops and the two tables are
+    // replaced: the monsters' own drop lists are the client's.
     assert_eq!(
         changed(&before, &snapshot(&scratch.path("content"))),
         [
             "companions.toml",
             "drops/maps.toml",
+            "shops/1.toml",
             "spawns/1.toml",
             "spawns/2.toml",
             "specialists.toml"
@@ -210,9 +211,8 @@ fn the_report_lists_what_is_left_out_and_compares_the_drop_lists() {
         "renumbered, monster placements: the number was an earlier map's placement's (1)",
         "  map_2_monsters.yaml: id 10, vnum 1, at 15, 8: now 12",
         "not converted, npc placements: can_attack (1)",
-        "shops: 0 item shops and 0 skill shops on 0 maps, 0 rows",
+        "shops: 0 item shops, 0 skill shops and 1 signs only on 1 maps, 0 rows",
         "recipes: systems/recipes has no list, recipes.toml kept",
-        "left out, shops: the shop has no row left (1)",
     ] {
         assert!(lines.contains(&expected), "{expected:?} in\n{report}");
     }
@@ -601,7 +601,10 @@ fn shops_recipes_and_the_upgrade_tables_become_content_the_server_loads() {
     let shells = content.shells().rules();
     assert_eq!(shells.upgrade_step(1).unwrap().downgrade, 1000);
     assert_eq!(shells.upgrade_modes.powerful.success_bonus, 300);
-    assert!(shells.upgrade_modes.divine.always_succeeds, "the hand-written modes are kept");
+    assert!(
+        shells.upgrade_modes.divine.always_succeeds,
+        "the hand-written modes are kept"
+    );
 
     let cards = content.specialists().cards();
     let step = cards.upgrade_step(0).unwrap();

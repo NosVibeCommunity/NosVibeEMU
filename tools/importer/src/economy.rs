@@ -723,6 +723,7 @@ pub fn cards(
             .collect()
     };
     let mut parts = Vec::new();
+    let mut missing_buffs: Vec<String> = Vec::new();
     let path = "systems/sp_upgrade_configuration.yaml";
     if let Some(node) = optional(files, path, errors) {
         let mut steps = Vec::new();
@@ -856,11 +857,19 @@ pub fn cards(
                 Some((upgrade, buff)) if content.card(CardId::new(buff)).is_some() => {
                     buffs.push(UpgradeBuff { upgrade, card: buff })
                 }
-                Some((_, buff)) => errors.push(format!("{path}: buff {buff} is not in the content")),
+                Some((upgrade, buff)) => missing_buffs.push(format!("+{upgrade}: card {buff}")),
                 None => errors.push(format!("{path}: `{}` is not `<upgrade>: <buff>`", pair.join(" "))),
             }
         }
         parts.push(format!("upgrade buffs {}", buffs.len()));
+        if !missing_buffs.is_empty() {
+            let _ = writeln!(
+                report,
+                "left out, specialist upgrade buffs: the card is not in the content ({})\n  {}",
+                missing_buffs.len(),
+                missing_buffs.join(", ")
+            );
+        }
         doc.upgrade_buff = buffs;
     }
     if parts.is_empty() {

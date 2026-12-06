@@ -247,6 +247,9 @@ fn npctalk_dat() -> String {
         "b zts70e  . n_run 12 9",
         "b zts71e  . n_run x 0",
         "b zts72e  . guri 4",
+        // A line the client's authors commented out: skipped, its text stays in dialog 7.
+        "% c",
+        "c zts73e",
         "",
     ]
     .join("\n")
@@ -935,6 +938,7 @@ fn the_dialogs_keep_only_what_their_buttons_send_the_server() {
     assert_eq!((report.runs, report.shopping, report.page_turns), (3, 1, 2));
     assert_eq!(report.other.get("guri"), Some(&1));
     assert_eq!(report.unread, [(17, "n_run x 0".to_owned())]);
+    assert_eq!(report.commented, 1);
     // A dialog twice, or a number that is none, refuses the file.
     let twice = npctalk_dat().replace("% 7", "% 2");
     assert!(
@@ -942,6 +946,9 @@ fn the_dialogs_keep_only_what_their_buttons_send_the_server() {
             .unwrap_err()
             .contains("dialog 2 again")
     );
-    let bad = npctalk_dat().replace("% 7", "% seven");
-    assert!(importer::gamedata::dialogs::dialogs(&bad).is_err());
+    // A `%` line without a number is a line commented out, not a dialog: its buttons stay in the dialog before.
+    let commented = npctalk_dat().replace("% 7", "% seven");
+    let (doc, report) = importer::gamedata::dialogs::dialogs(&commented).unwrap();
+    assert_eq!((doc.dialog.len(), report.commented), (2, 2));
+    assert_eq!(doc.dialog[1].run, [[12, 9]]);
 }

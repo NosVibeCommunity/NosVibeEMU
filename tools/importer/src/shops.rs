@@ -108,7 +108,8 @@ pub(crate) fn shop(entry: &Node, content: &Content, row: &str, notes: &mut Notes
             None => shop.tab.push(doc),
         }
     }
-    if shop.tab.is_empty() {
+    // A shop without a tab is a sign only: kept (the NPC shows it). One whose rows were all left out is not.
+    if shop.tab.is_empty() && !node.get("tabs").map(Node::items).unwrap_or_default().is_empty() {
         notes.leave(what, LeftOut::NoRows, row.to_owned());
         return None;
     }

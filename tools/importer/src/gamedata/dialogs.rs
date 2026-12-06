@@ -4,7 +4,9 @@
 //! The file is lines of one letter and a value: `% <id>` starts a dialog, `t`, `s` and `c` are its title, pages and
 //! their text (the client draws them), `b <text>  . <action>` is a button. An action `n_run <kind> <arg> …` or
 //! `shopping <tab> …` is sent to the server; `n_talk <page> …` turns a page on the client and is not kept. Some
-//! actions end in `&@` and a comment of the client's authors (`n_run 13 0&@`): the comment is dropped.
+//! actions end in `&@` and a comment of the client's authors (`n_run 13 0&@`): the comment is dropped. A `%` line
+//! whose value is not a number is a line its authors commented out (`% c`, `% //c …`: 38 in the owner's client): it
+//! is counted and skipped, and the lines after it stay in the dialog before.
 
 use content::{DialogDoc, DialogsDoc};
 use std::collections::BTreeMap;
@@ -16,8 +18,10 @@ pub const FILE: &str = "npctalk.dat";
 /// What the import read.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct DialogReport {
-    /// Dialogs read (every `%` line), and how many have a server action.
+    /// Dialogs read (every `%` line with a number), and how many have a server action.
     pub dialogs: (usize, usize),
+    /// `%` lines whose value is not a number: lines commented out, skipped.
+    pub commented: usize,
     /// `n_run` and `shopping` actions written (each once per dialog).
     pub runs: usize,
     /// See `runs`.
@@ -34,8 +38,9 @@ impl fmt::Display for DialogReport {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(
             f,
-            "dialogs: {} ({} with a server action), n_run {}, shopping {}; page turns not kept {}",
-            self.dialogs.0, self.dialogs.1, self.runs, self.shopping, self.page_turns
+            "dialogs: {} ({} with a server action), n_run {}, shopping {}; page turns not kept {}; lines commented out \
+             {}",
+            self.dialogs.0, self.dialogs.1, self.runs, self.shopping, self.page_turns, self.commented
         )?;
         if !self.other.is_empty() {
             let other: Vec<String> = self
@@ -56,7 +61,7 @@ impl fmt::Display for DialogReport {
 ///
 /// # Errors
 ///
-/// A message when a button comes before any dialog, a dialog number is not one, or a dialog comes twice.
+/// A message when a button comes before any dialog or a dialog comes twice.
 pub fn dialogs(text: &str) -> Result<(DialogsDoc, DialogReport), String> {
     let mut report = DialogReport::default();
     let mut dialogs: Vec<DialogDoc> = Vec::new();
@@ -65,10 +70,10 @@ pub fn dialogs(text: &str) -> Result<(DialogsDoc, DialogReport), String> {
         let number = index + 1;
         let line = line.strip_suffix('\r').unwrap_or(line);
         if let Some(id) = line.strip_prefix("% ") {
-            let id: u32 = id
-                .trim()
-                .parse()
-                .map_err(|_| format!("{FILE}:{number}: `{id}` is not a dialog number"))?;
+            let Ok(id) = id.trim().parse::<u32>() else {
+                report.commented += 1;
+                continue;
+            };
             if let Some(first) = seen.insert(id, number) {
                 return Err(format!("{FILE}:{number}: dialog {id} again (first at line {first})"));
             }
