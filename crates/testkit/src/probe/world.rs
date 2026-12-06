@@ -7,7 +7,8 @@ use crate::sim::{CharacterRecord, CommandCaller, Login, Region, Role, SessionId,
 use content::probe::Focus;
 use content::{CellPos, Content, View};
 use game_api::items::{
-    CellonLine, ItemInstance, ItemPlace, ItemsSnapshot, Lines, RuneLine, RuneLines, ShellLine, ShellLines, Tattoo,
+    CellonLine, ItemInstance, ItemPlace, ItemsSnapshot, Lines, PartnerProgress, PartnerSkill, RuneLine, RuneLines,
+    ShellLine, ShellLines, Tattoo,
 };
 use game_api::{Ctx, PacketError, PinKey, PlayerKey, Register, Registrar, Registry, RegistryErrors};
 use ids::{
@@ -765,7 +766,24 @@ impl ProbeWorld {
                 )
             })
             .unwrap_or_default();
+        let (map, owner_cell) = self
+            .shard_of(index)
+            .and_then(|shard| {
+                let world = shard.world();
+                let at = world.player(world.player_by_session(session)?)?.location()?;
+                Some((at.map.get(), Some(at.cell)))
+            })
+            .unwrap_or((0, None));
         if let Some(target) = first_id(&spawned) {
+            // The partner's card skill first (its first slot, `partner_gear`): a ranked debuff (combat's read of the
+            // companion rules), cast from its owner's cell (`ptctl`: the monster stands within 3 of it) before the
+            // mates' hits can kill the monster.
+            if let Some(partner) = mates.first() {
+                if let Some(cell) = owner_cell {
+                    self.send(index, &[&format!("ptctl {map} 1 {partner} {} {}", cell.x, cell.y)])?;
+                }
+                self.send(index, &[&format!("u_ps {partner} 3 {target} 0 0 0")])?;
+            }
             for mate in &mates {
                 self.send(index, &[&format!("suctl 0 1 {mate} 3 {target}")])?;
             }
@@ -913,10 +931,35 @@ fn partner_gear(content: &Content, mut items: ItemsSnapshot, character: u64) -> 
             mate: 0,
             part: ids::PartnerPart::Specialist,
         };
-        items.items.push((place, ItemInstance::new(id(13), card.id(), 1)));
+        let mut instance = ItemInstance::new(id(13), card.id(), 1);
+        if let Some(skill) = ranked_debuff(content, card.stats().specialist.map_or(0, |card| card.morph)) {
+            instance.set_partner(PartnerProgress {
+                agility: 0,
+                skills: [
+                    Some(PartnerSkill {
+                        skill: skill.id,
+                        rank: 1,
+                    }),
+                    None,
+                    None,
+                ],
+            });
+        }
+        items.items.push((place, instance));
     }
     items.items.sort_by_key(|(place, _)| *place);
     items
+}
+
+/// The content's first partner skill of the card skills `upgrade_type` that debuffs its enemies: the card learns it
+/// in its first slot at rank 1, and the partner casts it at the monster of [`ProbeWorld::mates_fight`], so combat
+/// reads the ranked card its debuff lands as (`CompanionRules`, council P6B T6).
+fn ranked_debuff(content: &Content, upgrade_type: u16) -> Option<&content::SkillDef> {
+    content.skills().iter().find(|skill| {
+        skill.kind == content::SkillKind::Partner
+            && skill.upgrade_type == upgrade_type
+            && skill.affects == content::SkillAffects::DebuffForEnemies
+    })
 }
 
 fn worn_probe_slot(content: &Content) -> Option<EquipSlot> {
