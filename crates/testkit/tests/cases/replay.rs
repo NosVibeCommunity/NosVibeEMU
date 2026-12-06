@@ -729,7 +729,12 @@ fn a_recording_with_running_buffs_replays() {
     sim.store_mut().insert(character(1, 2, 14, 8));
     let _one = sim.enter(login(1)).unwrap();
     let operator = shard::CommandCaller::Operator;
-    for args in ["card=3 player=Hero1", "card=6 player=Hero1", "card=2 player=Hero1", "card=4 monster=1 player=Hero1"] {
+    for args in [
+        "card=3 player=Hero1",
+        "card=6 player=Hero1",
+        "card=2 player=Hero1",
+        "card=4 monster=1 player=Hero1",
+    ] {
         let answer = sim.command(CH1, "buff.apply", args, operator).unwrap().unwrap();
         assert!(answer.contains("landed"), "{args}: {answer}");
     }
