@@ -14,8 +14,8 @@ use game_api::{
 };
 use ids::{EquipSlot, PartnerPart, TextKey, TextTable};
 use packets::companions::{
-    ClearMates, MateGauges, MateSlots, MateWindowRequest, Nullable, PartnerCardMark, PartnerGear, PartnerSkillMarks,
-    PartnerWindow, PartyList, PartyMate, PartyMates, PetWindow, PstBuffs, Zeros, mate_in,
+    ClearMates, MateGauges, MateSlots, MateWindowRequest, Nullable, PartnerCardMark, PartnerGear, PartnerSkillMark,
+    PartnerSkillMarks, PartnerWindow, PartyList, PartyMate, PartyMates, PetWindow, PstBuffs, Zeros, mate_in,
 };
 use packets::monsters::NpcTag;
 
@@ -101,11 +101,103 @@ pub fn send_in(ctx: &mut Ctx<'_>, audience: Audience, mate: MateKey) {
         return;
     };
     let shown = sheet::numbers(ctx, owner, at);
+    if let Some(card) = card_form(ctx, owner, at) {
+        ctx.broadcast_with(audience, |world, out| {
+            if let Some(packet) = card_in_packet(world, mate, shown, &card) {
+                out.packet(&packet);
+            }
+        });
+        return;
+    }
+    let morph = crate::cards::look_of(ctx, owner, at);
     ctx.broadcast_with(audience, |world, out| {
-        if let Some(packet) = in_packet(world, mate, shown) {
+        if let Some(mut packet) = in_packet(world, mate, shown) {
+            packet.morph = morph;
             out.packet(&packet);
         }
     });
+}
+
+/// What a transformed partner's `in 2` shows of its card: its look, its name, its learned skills and their rank S
+/// markers.
+struct CardForm {
+    morph: i32,
+    name: String,
+    skills: [u32; 3],
+    rank_s: [u32; 3],
+}
+
+fn card_form(ctx: &Ctx<'_>, owner: PlayerKey, at: CompanionRef) -> Option<CardForm> {
+    let p = ctx.player(owner)?;
+    if !p.companions()?.get(at)?.live.transformed {
+        return None;
+    }
+    let card = p.items().get(crate::cards::card_place(at.slot))?;
+    let view = ctx.view::<Reads>();
+    let name = view
+        .item_attributes(card.vnum)
+        .and_then(|attributes| view.text(Lang::Uk, TextKey::new(TextTable::Item, attributes.name)))
+        .map_or_else(|| "@".to_owned(), |text| text.replace(' ', "^"));
+    let mut skills = [0; 3];
+    let mut rank_s = [0; 3];
+    for (index, skill) in card.partner().skills.iter().enumerate() {
+        if let (Some(skill), Some(entry), Some(marker), Some(&mark)) = (
+            skill,
+            skills.get_mut(index),
+            rank_s.get_mut(index),
+            packets::companions::RANK_S_MARKERS.get(index),
+        ) {
+            *entry = u32::from(skill.skill.get());
+            if skill.rank == content::MAX_RANK {
+                *marker = mark;
+            }
+        }
+    }
+    Some(CardForm {
+        morph: crate::cards::look_of(ctx, owner, at),
+        name,
+        skills,
+        rank_s,
+    })
+}
+
+/// A transformed partner's `in 2` (its card's form).
+///
+/// Source: reference server, the partner-with-card `in` packet.
+fn card_in_packet<'a>(
+    world: &World,
+    key: MateKey,
+    shown: sheet::Shown,
+    card: &'a CardForm,
+) -> Option<packets::companions::PartnerCardIn<'a>> {
+    let (mate, record) = world.mate_record(key)?;
+    let owner = world.player(mate.owner())?;
+    let cell = mate.cell();
+    Some(packets::companions::PartnerCardIn {
+        kind: NpcTag,
+        vnum: record.vnum.get(),
+        id: mate.client_id().get(),
+        x: cell.x,
+        y: cell.y,
+        direction: mate.direction,
+        hp_percent: percent(record.hp, shown.hp_max),
+        mp_percent: percent(record.mp, shown.mp_max),
+        unknown_8: 0,
+        faction: 0,
+        owner_kind: packets::companions::OWNER_KIND,
+        owner: owner.character().get(),
+        unknown_12: 1,
+        sitting: mate.sitting,
+        morph: card.morph,
+        name: &card.name,
+        unknown_16: 1,
+        unknown_17: 0,
+        unknown_18: 1,
+        skills: packets::companions::Three(card.skills),
+        rank_s: packets::companions::Three(card.rank_s),
+        unknown_23: 0,
+        unknown_24: 0,
+    })
 }
 
 /// A mate's `in 2`, borrowing its name from its record.
@@ -279,6 +371,7 @@ pub fn send_window(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) {
         return;
     };
     let shown = sheet::numbers(ctx, player, at);
+    let form = crate::cards::look_of(ctx, player, at);
     ctx.send_with(player, |world, out| {
         let Some(record) = world
             .player(player)
@@ -384,14 +477,20 @@ pub fn send_window(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) {
                     in_team: record.in_team,
                     level_xp,
                     name: &label,
-                    morph: morph(record),
+                    morph: form,
                     summonable: !record.in_team,
                     card: Nullable(card.map(|card| PartnerCardMark {
                         vnum: card.vnum.get(),
                         agility: card.partner().agility,
                     })),
-                    // The card's learned skills come with partner cards (task 6.5); a card shows its empty slots.
-                    skills: PartnerSkillMarks(card.map(|_| Default::default())),
+                    skills: PartnerSkillMarks(card.map(|card| {
+                        card.partner().skills.map(|skill| {
+                            skill.map_or_else(PartnerSkillMark::default, |skill| PartnerSkillMark {
+                                skill: u32::from(skill.skill.get()),
+                                rank: skill.rank,
+                            })
+                        })
+                    })),
                     unknown_25: 0,
                     unknown_26: 0,
                     card_upgrade: card.map_or(0, |card| card.upgrade),

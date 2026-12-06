@@ -167,6 +167,15 @@ pub enum Event {
         /// on turning back (a card's wings, D114). Only for a transformed player; `false` for every other card.
         while_transformed: bool,
     },
+    /// Asks the buffs system to end a card's buff on an entity (a partner turning back ends its owner's card buff, a
+    /// pet leaving the team ends its owner's buffs: task 6.5): `bf` with time 0, [`Event::BuffsChanged`]; nothing when
+    /// it holds none. Raised by any system; the buffs system answers it.
+    CardEndRequested {
+        /// Whose.
+        target: Entity,
+        /// The card.
+        card: CardId,
+    },
     /// An entity's running buffs changed (one applied, refreshed, replaced, ended or removed): a player's sheet has a
     /// new `buff` source (the stats system rebuilds it), a monster's overlay was rebuilt. Raised by the buffs system
     /// (`docs/spec/combat/buffs.md`).
@@ -239,6 +248,16 @@ pub enum Event {
         /// The levels it gained (0: its experience or agility only).
         levels: u8,
     },
+    /// A partner put on or took off an item (`wear`, `wear_pc` or `remove` with its number): its places in its
+    /// owner's inventory changed. The inventory system raises it after its own packets
+    /// (`docs/spec/items/equipment.md` §6); the companions system rebuilds the partner's sheet when it stands on a map
+    /// and sends its window (task 6.5).
+    PartnerGearChanged {
+        /// The owner.
+        player: PlayerKey,
+        /// The partner.
+        partner: CompanionRef,
+    },
     /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
     /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
     /// placement, lists the placement's respawn after its respawn time (`docs/spec/monsters/entities.md` §5).
@@ -276,6 +295,7 @@ impl Event {
             Self::HealRequested { .. } => EventKind::HealRequested,
             Self::DamageRequested { .. } => EventKind::DamageRequested,
             Self::CardApplied { .. } => EventKind::CardApplied,
+            Self::CardEndRequested { .. } => EventKind::CardEndRequested,
             Self::BuffsChanged { .. } => EventKind::BuffsChanged,
             Self::Transformed { .. } => EventKind::Transformed,
             Self::TurnedBack { .. } => EventKind::TurnedBack,
@@ -283,6 +303,7 @@ impl Event {
             Self::MateJoined { .. } => EventKind::MateJoined,
             Self::CompanionChanged { .. } => EventKind::CompanionChanged,
             Self::CompanionProgressed { .. } => EventKind::CompanionProgressed,
+            Self::PartnerGearChanged { .. } => EventKind::PartnerGearChanged,
         }
     }
 }
@@ -332,6 +353,8 @@ pub enum EventKind {
     DamageRequested,
     /// [`Event::CardApplied`].
     CardApplied,
+    /// [`Event::CardEndRequested`].
+    CardEndRequested,
     /// [`Event::BuffsChanged`].
     BuffsChanged,
     /// [`Event::Transformed`].
@@ -346,11 +369,13 @@ pub enum EventKind {
     CompanionChanged,
     /// [`Event::CompanionProgressed`].
     CompanionProgressed,
+    /// [`Event::PartnerGearChanged`].
+    PartnerGearChanged,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 28] = [
+    pub const ALL: [Self; 30] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -372,6 +397,7 @@ impl EventKind {
         Self::HealRequested,
         Self::DamageRequested,
         Self::CardApplied,
+        Self::CardEndRequested,
         Self::BuffsChanged,
         Self::Transformed,
         Self::TurnedBack,
@@ -379,6 +405,7 @@ impl EventKind {
         Self::MateJoined,
         Self::CompanionChanged,
         Self::CompanionProgressed,
+        Self::PartnerGearChanged,
     ];
 
     /// Its position in [`EventKind::ALL`].

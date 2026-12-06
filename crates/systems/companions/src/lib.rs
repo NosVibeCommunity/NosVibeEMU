@@ -16,12 +16,15 @@
 //! The records are on the owner ([`game_api::Player::companions`]), the only copy of what is saved; a mate names its
 //! record. Nothing here is scheduled: the team's delays are times on the records' owner ([`game_api::TeamDelay`]).
 
+pub mod cards;
 pub mod commands;
 pub mod fight;
 pub mod look;
+pub mod messages;
 pub mod orders;
 pub mod reconcile;
 pub mod sheet;
+pub mod skills;
 pub mod team;
 
 use game_api::{EventKind, MapJoinSlot, Registrar, WorldEntrySlot};
@@ -39,10 +42,10 @@ content::declare_reads!(
         ItemStats: Reconcile,      // a partner's worn items and card on its sheet
         Shells: Reconcile,         // a partner's item's shell lines
         Runes: Reconcile,          // a partner's item's rune lines
+        ItemAttributes: ReadAtUse, // a partner card's look, a saver's name
+        Skills: ReadAtUse,         // a partner card's skills, a pet's skill and monster skill (`suctl`)
         MapGrid: ReadAtUse,        // the cells mates stand on and are ordered to
         Texts: ReadAtUse,          // a companion's monster name in its windows, a saver's name
-        ItemAttributes: ReadAtUse, // a saver's name
-        Skills: ReadAtUse,         // a pet's monster skill (`suctl`): its kind, range, cooldown, MP
     }
 );
 
@@ -75,11 +78,17 @@ pub fn register(r: &mut Registrar<'_>) {
     r.packet("suctl", fight::attack);
     r.packet("n_run", team::dialog);
     r.packet("npinfo", look::window_request);
+    r.packet("psl", cards::transform_request);
+    r.packet("ps_op", cards::learn);
+    r.packet("u_ps", cards::use_skill);
+    r.packet("u_pet", skills::use_pet_skill);
 
     r.on(EventKind::JoinedMap, team::show_to_others);
     r.on(EventKind::LeftMap, team::leave_with_owner);
     r.on(EventKind::Died, fight::on_died);
     r.on(EventKind::CompanionProgressed, fight::on_progressed);
+    r.on(EventKind::PartnerGearChanged, sheet::on_gear_changed);
+    r.on(EventKind::ItemChanged, sheet::on_card_changed);
 
     r.tick(team::tick);
     r.tick(fight::tick);

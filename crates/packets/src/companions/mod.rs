@@ -822,3 +822,246 @@ pub struct MateWindowRequest {
     /// The pet page.
     pub page: Option<u8>,
 }
+
+// Partner cards and pet skills (task 6.5, `docs/spec/companions/partner-cards.md`).
+//
+// Sources: reference server, its mate skill packet classes (`pdelay`, `pski`, `dpski`, `psd`, `psr`, `petski`,
+// `pet_cool2`, `petsr`), the mate `c_mode` and dance `guri`, and the client packets it reads (`psl`, `ps_op`, `u_ps`,
+// `u_pet`).
+
+/// `psl <type>`, client to server: `0` starts the partner's card bar (or turns a transformed partner back), `1`
+/// confirms once the bar is over.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "psl")]
+pub struct PartnerTransform {
+    /// `0` or `1`.
+    pub step: i32,
+}
+
+/// `ps_op <partner slot> <skill slot> <option>`, client to server: learn the card skill of a slot; option `0` starts
+/// the bar, `1` confirms once it is over.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "ps_op")]
+pub struct PartnerLearn {
+    /// The partner's slot.
+    pub partner: u8,
+    /// The card skill slot (0 to 2).
+    pub slot: u8,
+    /// `0` or `1`.
+    pub option: u8,
+}
+
+/// `u_ps <mate id> <target kind> <target id> <slot> <x> <y>`, client to server: a transformed partner uses the card
+/// skill of `slot` on a target (or a cell, for dashes and areas).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "u_ps")]
+pub struct PartnerSkillUse {
+    /// The partner's client ID.
+    pub mate: u32,
+    /// The target's entity kind.
+    pub target_kind: u8,
+    /// The target's ID.
+    pub target: u64,
+    /// The card skill slot.
+    pub slot: u8,
+    /// The cell's column.
+    pub x: u16,
+    /// The cell's row.
+    pub y: u16,
+}
+
+/// `u_pet <mate id> <target kind> <target id> 0`, client to server: a pet uses its skill on a target.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "u_pet")]
+pub struct PetSkillUse {
+    /// The pet's client ID.
+    pub mate: u32,
+    /// The target's entity kind.
+    pub target_kind: u8,
+    /// The target's ID.
+    pub target: u64,
+    /// Always `0`.
+    pub unknown_3: Option<i32>,
+}
+
+/// `pdelay <ms> <guri type> <answer>`, server to the owner: a bar before a mate's action; the client sends `answer`
+/// (`#psl^1`, `#ps_op^<partner>^<slot>^1`: `^` for spaces) when it is over.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "pdelay")]
+pub struct MateBar<'a> {
+    /// The bar's length.
+    pub delay_ms: u32,
+    /// The guri type: [`MateBar::TRANSFORMING`] or [`MateBar::IDENTIFYING`].
+    pub kind: u8,
+    /// What the client answers.
+    pub answer: &'a str,
+}
+
+impl MateBar<'_> {
+    /// The transform bar's guri type.
+    pub const TRANSFORMING: u8 = 3;
+    /// The learning bar's guri type.
+    pub const IDENTIFYING: u8 = 8;
+}
+
+/// `guri 2 2 <mate id>`, server to the map: a mate dances while its owner waits through a bar.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "guri")]
+pub struct MateDance {
+    /// Always `2`.
+    pub kind: u8,
+    /// `2`: a mate.
+    pub entity_kind: u8,
+    /// The mate's client ID.
+    pub id: u32,
+}
+
+impl MateDance {
+    /// The dance of mate `id`.
+    #[must_use]
+    pub const fn of(id: u32) -> Self {
+        Self {
+            kind: 2,
+            entity_kind: 2,
+            id,
+        }
+    }
+}
+
+/// `c_mode 2 <id> <morph> 0 0`, server to the map: a partner's look, its card's morph or `-1` for its own.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "c_mode")]
+pub struct MateMode {
+    /// `2`.
+    pub kind: NpcTag,
+    /// The mate's client ID.
+    pub id: u32,
+    /// The morph, `-1` for its own.
+    pub morph: i32,
+    /// Always `0`.
+    pub unknown_3: i32,
+    /// Always `0`.
+    pub unknown_4: i32,
+}
+
+/// The learned skills of a transformed partner's card, in slot order (`pski`): each followed by a space.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CardSkillList<'a>(pub &'a [u32]);
+
+impl<'a> Field<'a> for CardSkillList<'a> {
+    fn encode(&self, w: &mut Writer<'_>) {
+        for skill in self.0 {
+            skill.encode(w);
+            w.separator(b' ');
+        }
+    }
+
+    fn decode(r: &mut Reader<'a>) -> Result<Self, DecodeError> {
+        // Only the server writes it; a reader of recorded lines skips it.
+        while r.peek().is_some() {
+            r.token()?;
+        }
+        Ok(Self(&[]))
+    }
+}
+
+/// `pski <skill> ...`, server to the owner: the skills of its transformed partner's card.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "pski")]
+pub struct CardSkills<'a> {
+    /// The learned skills.
+    pub skills: CardSkillList<'a>,
+}
+
+/// `dpski 0`, server to the owner: its partner's card skills cleared (turned back).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "dpski")]
+pub struct ClearCardSkills {
+    /// `0`: the slots cleared.
+    pub mode: i32,
+}
+
+/// `psd <seconds>`, server to the owner: the partner card's cooldown after turning back.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "psd")]
+pub struct CardCooldown {
+    /// Seconds.
+    pub seconds: u32,
+}
+
+/// `psr <slot>`, server to the owner: a card skill's cooldown is over.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "psr")]
+pub struct CardSkillReady {
+    /// The card skill slot.
+    pub slot: u8,
+}
+
+/// `petski <skill> -1 -1` (`petski -2` without one), server to the owner: its pet's skill.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "petski")]
+pub struct PetSkill {
+    /// The skill, `-2` for none.
+    pub skill: i64,
+    /// `-1` with a skill.
+    pub unknown_1: Option<i32>,
+    /// `-1` with a skill.
+    pub unknown_2: Option<i32>,
+}
+
+impl PetSkill {
+    /// The packet of a pet's skill, or of none.
+    #[must_use]
+    pub fn of(skill: Option<u32>) -> Self {
+        skill.map_or(
+            Self {
+                skill: -2,
+                unknown_1: None,
+                unknown_2: None,
+            },
+            |skill| Self {
+                skill: i64::from(skill),
+                unknown_1: Some(-1),
+                unknown_2: Some(-1),
+            },
+        )
+    }
+}
+
+/// An empty field: nothing between two separators.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Empty;
+
+impl<'a> Field<'a> for Empty {
+    fn encode(&self, _: &mut Writer<'_>) {}
+
+    fn decode(r: &mut Reader<'a>) -> Result<Self, DecodeError> {
+        if r.peek() == Some("") {
+            r.token()?;
+        }
+        Ok(Self)
+    }
+}
+
+/// `pet_cool2  <tenths> 0 0`, server to the owner: its pet's skill cooldown in tenths of a second (the first field
+/// empty).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "pet_cool2")]
+pub struct PetSkillCooldown {
+    /// Empty.
+    pub unknown_0: Empty,
+    /// Tenths of a second.
+    pub tenths: u32,
+    /// Always `0`.
+    pub unknown_2: i32,
+    /// Always `0`.
+    pub unknown_3: i32,
+}
+
+/// `petsr 0`, server to the owner: its pet's skill may be used again.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "petsr")]
+pub struct PetSkillReady {
+    /// Always `0`.
+    pub unknown_0: i32,
+}

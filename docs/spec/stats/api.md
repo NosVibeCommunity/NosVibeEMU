@@ -53,7 +53,11 @@ player.rs` (`CharacterStats`, `Player::rebuild_stats`), `crates/control/src/game
 
 ## 3. `stats.get`
 
-`stats.get [player] [stat=<name>] [lang=<code>] [raw=yes|no]` (gm, read-only, `Reach::Find`). `stat` is a stat, bucket
+`stats.get [player] [stat=<name>] [mate=pet|partner] [lang=<code>] [raw=yes|no]` (gm, read-only, `Reach::Find`).
+`mate` answers with the player's team pet's or partner's own sheet when it stands on a map (task 6.5, D119;
+`not_found` `mate` otherwise): `"mate": "partner", "monster": <vnum>` replace `class`, `level` is the companion's, and
+its base is the source `{"kind": "companion", "monster": <vnum>, "level": <level>}`
+([`../companions/stats.md`](../companions/stats.md)). `stat` is a stat, bucket
 or profile number by name (§5); an unknown name is refused. `lang`: `cz`, `de`, `es`, `fr`, `it`, `pl`, `tr`, `uk`
 (default `uk`: open question 2). `raw=yes` lists every stat and bucket, zeros included, with its uncapped total
 (`uncapped`: a stat's sum before its cap, a bucket's before its bounds, `StatSheet::raw_bucket`; council P4B, Y15).
@@ -108,7 +112,7 @@ or profile number by name (§5); an unknown name is refused. `lang`: `cz`, `de`,
 
 ## 4. `stats.show` and `$stats`
 
-`stats.show [player] [stat] [lang=<code>]` (alias `stats`; gm, read-only): short chat lines, answered as a JSON array
+`stats.show [player] [stat] [mate=pet|partner] [lang=<code>]` (alias `stats`; gm, read-only; `mate` as `stats.get`'s, the first line `Ada's partner (monster 1, level 5): HP …`, a source `companion`): short chat lines, answered as a JSON array
 of strings. The `$` front end shows an answer that is a JSON array of strings one string per chat line (each cut at
 120 characters, 20 lines in all: `commands.md` §6). *Plan D64 ("`$stats`… one line each… cut at the chat's 20
 lines"); ours for the array form: one command answers both front ends without knowing which.*

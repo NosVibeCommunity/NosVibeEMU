@@ -136,7 +136,8 @@ impl Shard {
             | Event::TurnedBack { player }
             | Event::TurnBackRequested { player }
             | Event::CompanionChanged { player, .. }
-            | Event::CompanionProgressed { player, .. } => self.state.world.player(player).and_then(Player::instance),
+            | Event::CompanionProgressed { player, .. }
+            | Event::PartnerGearChanged { player, .. } => self.state.world.player(player).and_then(Player::instance),
             Event::Linked { instance, .. } | Event::InstanceOpened { instance } => Some(instance),
             Event::MonsterAttacks { monster, .. } | Event::DespawnMonster { monster, .. } => Some(monster.instance()),
             Event::MateJoined { mate } | Event::MateAttacks { mate, .. } => Some(mate.instance()),
@@ -145,6 +146,7 @@ impl Shard {
             | Event::HealRequested { target, .. }
             | Event::DamageRequested { target, .. }
             | Event::CardApplied { target, .. }
+            | Event::CardEndRequested { target, .. }
             | Event::BuffsChanged { entity: target } => match target {
                 Entity::Player(player) => self.state.world.player(player).and_then(Player::instance),
                 Entity::Monster(key) => Some(key.instance()),

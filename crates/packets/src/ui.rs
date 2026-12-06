@@ -18,6 +18,18 @@ pub struct Info<'a> {
     pub message: Rest<'a>,
 }
 
+/// `modal <type> <message>`, server to client: a message box (`1`: closed with OK).
+///
+/// Source: reference server, the modal packet (its type: `0` cancel, `1` confirm).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "modal")]
+pub struct Modal<'a> {
+    /// `1`: closed with OK.
+    pub kind: u8,
+    /// The text shown.
+    pub message: ChatText<'a>,
+}
+
 /// The packet a dialog sends back when the player answers: `#<header>^<argument>^...` (the client sends it as a
 /// line with `^` between the fields, and the dispatcher drops the `#`).
 ///

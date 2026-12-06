@@ -859,3 +859,57 @@ fn a_mate_fits_its_budget() {
     let mate = size_of::<world::Mate>();
     check("mate_entity_bytes", mate as f64).unwrap();
 }
+
+/// A partner's sheet (task 6.5, D119), inline and on the heap after a rebuild: a level 50 partner wearing a weapon
+/// with shell and rune lines, armour, gloves, boots and its card, transformed (`mate_sheet_bytes`). A rebuild of it,
+/// once warm, allocates nothing (`stat_recompute_allocations`).
+#[test]
+fn a_partner_sheet_fits_its_budget() {
+    use game_api::items::{ItemInstance, ItemPlace, MateGear};
+    use ids::{ItemInstanceId, ItemVnum, MonsterVnum, PartnerPart};
+    use rules::stats::CompanionHolder;
+
+    let content = synthetic_content();
+    let gear = super::sheet::synthetic_gear();
+    let mut items = world::items::Inventory::new();
+    let worn = |slot| gear.get(ItemPlace::Worn(slot)).cloned().unwrap();
+    let parts = [
+        (PartnerPart::Weapon, worn(ids::EquipSlot::MainWeapon)),
+        (PartnerPart::Armor, worn(ids::EquipSlot::Armor)),
+        (
+            PartnerPart::Gloves,
+            ItemInstance::new(ItemInstanceId::new(90), ItemVnum::new(62), 1),
+        ),
+        (
+            PartnerPart::Boots,
+            ItemInstance::new(ItemInstanceId::new(91), ItemVnum::new(63), 1),
+        ),
+        (
+            PartnerPart::Specialist,
+            ItemInstance::new(ItemInstanceId::new(92), ItemVnum::new(1055), 1),
+        ),
+    ];
+    for (part, item) in parts {
+        items.insert(ItemPlace::Partner { mate: 0, part }, item).unwrap();
+    }
+    let vnum = MonsterVnum::new(1);
+    let holder = CompanionHolder {
+        vnum,
+        def: content.monster(vnum).unwrap(),
+        rules: content.companions(),
+        partner: true,
+        level: 50,
+        transformed: true,
+    };
+    let gear = MateGear {
+        partner: Some((&items, 0)),
+        buffs: None,
+    };
+    let mut sheet = StatSheet::new();
+    sheet.rebuild_companion(&holder, &gear, &*content);
+    assert!(sheet.fairy().is_some(), "the card's element");
+    let per_rebuild = per_round(10, 1000, |_| sheet.rebuild_companion(&holder, &gear, &*content));
+    check("stat_recompute_allocations", per_rebuild).unwrap();
+    let bytes = size_of::<StatSheet>() + sheet.heap_bytes();
+    check("mate_sheet_bytes", bytes as f64).unwrap();
+}

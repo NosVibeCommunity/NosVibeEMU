@@ -292,7 +292,7 @@ impl ProbeWorld {
             map,
             cell,
             items: Box::new(if role == "standing" {
-                partner_gear(gear(&self.current, n), n)
+                partner_gear(&self.current, gear(&self.current, n), n)
             } else {
                 gear(&self.current, n)
             }),
@@ -460,15 +460,34 @@ impl ProbeWorld {
             if let Some(slot) = worn_probe_slot(&content) {
                 self.send(index, &[&format!("eqinfo 0 {}", slot.code())])?;
             }
-            // The worn specialist card: its window (its skills) and its bar (its definition and look).
-            self.send(index, &[&format!("eqinfo 0 {}", EquipSlot::Specialist.code()), "sl 0"])?;
+            // The worn specialist card: its window (its skills) and its bar (its definition and look); the partner's
+            // card bar (task 6.5) and the partner's `wear` of the pocket's first item (its rules: the partner's monster
+            // and the companion tables).
+            self.send(
+                index,
+                &[
+                    &format!("eqinfo 0 {}", EquipSlot::Specialist.code()),
+                    "sl 0",
+                    "psl 0",
+                    "wear 0 1",
+                ],
+            )?;
         }
         // The bar over, every client transforms (task 6.3): the sheet reads the card's tables, combat its skills, the
         // rewards its level (`lev`); the rest of the activity runs transformed, and the channel change ends it.
+        // The partner's bar over too, the standing player's partner transforms with its card (its look: the item
+        // attributes).
         if view.specialists().is_present() {
             self.advance(u64::from(view.specialists().transform().bar_ms) + 100)?;
             for &index in &open {
                 self.send(index, &["sl 1"])?;
+            }
+        }
+        let partner_bar = u64::from(content.companions().doc().partner_cards.bar_ms);
+        if content.companions().is_present() {
+            self.advance(partner_bar + 100)?;
+            for &index in &open {
+                self.send(index, &["psl 1"])?;
             }
         }
 
@@ -857,23 +876,44 @@ fn team(content: &Content) -> Vec<game_api::Companion> {
         .collect()
 }
 
-/// The standing player's partner wears a copy of its owner's armour with the same shell and rune lines, so a partner's
-/// sheet reads the item, shell and rune parts (`docs/spec/companions/stats.md`); its number is the armour's plus 15.
-fn partner_gear(mut items: ItemsSnapshot, character: u64) -> ItemsSnapshot {
+/// The standing player's partner wears a copy of its owner's armour with the same shell and rune lines and the
+/// content's first partner card, and a second copy of the armour waits in the equipment pocket's first slot: a
+/// partner's sheet reads the item, shell and rune parts, its card's look the item attributes, and the partner's
+/// `wear` the monsters and the companion tables (`docs/spec/companions/stats.md`). Their numbers are the armour's
+/// plus 13 to 15.
+fn partner_gear(content: &Content, mut items: ItemsSnapshot, character: u64) -> ItemsSnapshot {
+    let id = |k: u64| ItemInstanceId::new(1_000_000 + character * 16 + k);
     let armour = items
         .items
         .iter()
         .find(|(place, _)| *place == ItemPlace::Worn(EquipSlot::Armor))
         .map(|(_, item)| item.clone());
-    if let Some(mut armour) = armour {
-        armour.id = ItemInstanceId::new(1_000_000 + character * 16 + 15);
+    if let Some(armour) = armour {
+        let mut worn = armour.clone();
+        worn.id = id(15);
         let place = ItemPlace::Partner {
             mate: 0,
             part: ids::PartnerPart::Armor,
         };
-        items.items.push((place, armour));
-        items.items.sort_by_key(|(place, _)| *place);
+        items.items.push((place, worn));
+        let mut spare = armour;
+        spare.id = id(14);
+        let pocket = ItemPlace::Pocket(ids::Pocket::Equipment, 0);
+        if items.items.iter().all(|(place, _)| *place != pocket) {
+            items.items.push((pocket, spare));
+        }
     }
+    let card = content.items().iter().find(|item| {
+        item.stats().slot == Some(EquipSlot::Specialist) && item.stats().specialist.is_some_and(|card| card.partner)
+    });
+    if let Some(card) = card {
+        let place = ItemPlace::Partner {
+            mate: 0,
+            part: ids::PartnerPart::Specialist,
+        };
+        items.items.push((place, ItemInstance::new(id(13), card.id(), 1)));
+    }
+    items.items.sort_by_key(|(place, _)| *place);
     items
 }
 

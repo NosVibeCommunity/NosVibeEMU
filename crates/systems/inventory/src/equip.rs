@@ -53,8 +53,8 @@ impl Wearer {
 /// Why a `wear` does not put the item on.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Refusal {
-    /// Refused without a word: not something worn, a partner's specialist card, a specialist card while transformed,
-    /// or an answer to the bind question for an item already bound.
+    /// Refused without a word: not something worn, a partner's specialist card (a partner's own: `wear_pc`), a
+    /// specialist card while transformed, or an answer to the bind question for an item already bound.
     Silent,
     /// A fairy whose element does not fit the card the wearer is transformed with (D113).
     FairyElement,
@@ -192,12 +192,12 @@ const fn sex_fits(sex: Option<Sex>, gender: Gender) -> bool {
 /// after it).
 ///
 /// # Errors
-/// [`PacketError::Malformed`] when the line is not a `wear`; [`PacketError::NotNow`] for a partner (`pet` ≠ 0, Phase
-/// 7), a player on no map, an empty slot, and every refusal.
+/// [`PacketError::Malformed`] when the line is not a `wear`; [`PacketError::NotNow`] for a player on no map, an empty
+/// slot, and every refusal. A partner's number (`pet` ≠ 0) is a partner's `wear` ([`crate::partner::wear`]).
 pub fn wear(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: Wear = game_api::decode(line)?;
     if packet.pet != 0 {
-        return Err(PacketError::NotNow);
+        return crate::partner::wear(ctx, player, &packet);
     }
     let place = ItemPlace::Pocket(Pocket::Equipment, packet.slot);
     let view = ctx.view::<Reads>();
@@ -276,12 +276,13 @@ fn refuse(ctx: &mut Ctx<'_>, player: PlayerKey, slot: u8, refusal: Refusal) {
 /// `ivn`).
 ///
 /// # Errors
-/// [`PacketError::Malformed`] when the line is not a `remove`; [`PacketError::NotNow`] for a partner (`pet` ≠ 0), a
-/// slot code no slot has, a player on no map, nothing worn there, and a full pocket.
+/// [`PacketError::Malformed`] when the line is not a `remove`; [`PacketError::NotNow`] for a slot code no slot has, a
+/// player on no map, nothing worn there, and a full pocket. A partner's number (`pet` ≠ 0) is a partner's `remove`
+/// ([`crate::partner::take_off`]).
 pub fn take_off(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: TakeOff = game_api::decode(line)?;
     if packet.pet != 0 {
-        return Err(PacketError::NotNow);
+        return crate::partner::take_off(ctx, player, &packet);
     }
     let slot = EquipSlot::from_code(packet.slot).ok_or(PacketError::NotNow)?;
     let view = ctx.view::<Reads>();

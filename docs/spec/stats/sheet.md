@@ -233,6 +233,16 @@ Rules: [`../specialists/points.md`](../specialists/points.md) §4–§6.
 - Tests: `crates/rules/tests/stats/specialist.rs` (each table's boundaries, the cap, the sheet's points, HP and MP,
   the element).
 
+### 3.7 A companion's base (`sources/companion.rs`, task 6.5, D119)
+
+`StatSheet::rebuild_companion(&CompanionHolder, &dyn Gear, &dyn StatsContent)`: a team companion's own sheet, on its
+mate. `Source::CompanionBase { vnum, level }` (kind `companion`) adds its monster's numbers at its level (pet and
+partner branches, HP and MP curves) to the profile fields `companion.min`, `companion.max`, `companion.hit`,
+`companion.crit_chance`, `companion.crit_damage` (folded into the main attack) and to defences, dodge, resistances,
+HP, MP and speed; both attacks are its monster's one kind (`StatSheet::kinds`). A partner's worn items are
+`Source::Item` as a player's; a transformed partner's card gives its element (the fairy slot) and its effects. Rules,
+formulas and sources: [`../companions/stats.md`](../companions/stats.md). Tests: `crates/rules/tests/stats/companion.rs`.
+
 ## 4. Profiles: what the window shows and the pipeline reads
 
 ### 4.1 Attacks

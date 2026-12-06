@@ -48,6 +48,7 @@ content::declare_reads!(
 pub fn register(r: &mut Registrar<'_>) {
     r.reads::<Reads>();
     r.on(EventKind::CardApplied, apply::on_card_applied);
+    r.on(EventKind::CardEndRequested, end::on_end_requested);
     r.on(EventKind::Died, end::on_died);
     r.on(EventKind::Transformed, end::on_specialist_change);
     r.on(EventKind::TurnedBack, end::on_specialist_change);

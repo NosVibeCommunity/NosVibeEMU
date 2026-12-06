@@ -18,4 +18,4 @@ pub use info::{
     JewelryInfo, Numbers, RuneEntry, RuneList, ShellEntry, ShellList, SkillList, SpecialistCardInfo, WeaponInfo,
 };
 pub use pocket::{PocketEntry, PocketList, PocketSizes, PocketSlot};
-pub use requests::{DestroyItem, ItemInfoRequest, MoveBetweenPockets, MoveItem, TakeOff, Wear};
+pub use requests::{DestroyItem, ItemInfoRequest, MoveBetweenPockets, MoveItem, TakeOff, Wear, WearCard};

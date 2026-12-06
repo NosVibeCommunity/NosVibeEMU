@@ -1,0 +1,261 @@
+//! A companion's skills (task 6.5; `docs/spec/companions/partner-cards.md` §4–§5): the checks of the client's skill
+//! orders (`u_ps` in [`crate::cards`], `u_pet` here), a pet's one skill (`petski`, `pet_cool2`, `petsr`), its owner's
+//! buffs while it is in the team, and the seam the hit goes through ([`cast`], task 6.6 fills it).
+
+use crate::{Reads, look};
+use content::{Decimal, SkillAttack, SkillDef, SkillKind, View};
+use game_api::{CompanionKind, CompanionRef, Ctx, Entity, EntityKind, Event, MateKey, PacketError, Player, PlayerKey};
+use ids::{CardId, MonsterVnum, SkillVnum};
+use packets::companions::{PetSkill, PetSkillCooldown, PetSkillUse};
+use rules::position::octile_distance;
+
+/// The client's entity kind of a monster in a skill order.
+pub const MONSTER_TARGET: u8 = 3;
+
+/// Cells a companion's skill reaches past its range when aimed at a monster.
+///
+/// Source: reference server, the skill handler's range check (`range + 3` and the monster's cell size; the size is
+/// the hit's, task 6.6).
+pub const MONSTER_SLACK: u32 = 3;
+
+/// Cells a dash may land past its skill's range.
+///
+/// Source: reference server, the skill handler (`range + 2` for the dash's cell).
+pub const DASH_SLACK: u32 = 2;
+
+/// What a checked skill order aims at.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Aim {
+    /// A living monster of the mate's instance.
+    Monster(game_api::MonsterKey),
+    /// A walkable cell of the mate's map (a dash).
+    Cell(content::CellPos),
+    /// The mate itself (a skill aimed at its user).
+    User,
+}
+
+/// A companion's skill order that passed its checks: what the hit needs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Cast {
+    /// The mate that casts.
+    pub mate: MateKey,
+    /// The skill.
+    pub skill: SkillVnum,
+    /// What it aims at.
+    pub aim: Aim,
+    /// A partner card skill's rank (1 to 7); `None` for a pet's skill.
+    pub rank: Option<u8>,
+    /// The scale of the skill's effect values at that rank (`companions.toml` `[partner_cards].ranks`; 1 for a pet):
+    /// applied where the effects are resolved (plan §8.4, D123), and a ranked buff card is
+    /// [`crate::cards::ranked_card`].
+    pub scale: Decimal,
+}
+
+/// The hit of a checked companion skill: combat's dispatcher (task 6.6, `docs/spec/companions/combat.md`). Its
+/// cooldown has started; its MP is the hit's to take. Until combat answers it, nothing more happens.
+pub fn cast(ctx: &mut Ctx<'_>, cast: Cast) {
+    let _ = (ctx, cast);
+}
+
+/// Where a companion skill order aims, if the server's state allows it: the skill's own user; a dash's walkable
+/// cell within its range + [`DASH_SLACK`]; else a living monster of the mate's instance (entity kind
+/// [`MONSTER_TARGET`]) within its range + [`MONSTER_SLACK`].
+#[must_use]
+pub fn aim(ctx: &Ctx<'_>, mate: MateKey, def: &SkillDef, kind: u8, target: u64, (x, y): (u16, u16)) -> Option<Aim> {
+    let at = ctx.mate(mate)?.cell();
+    if def.target == content::SkillTarget::User {
+        return Some(Aim::User);
+    }
+    if def.attack == SkillAttack::Dash {
+        let cell = content::CellPos::new(x, y);
+        let map = ctx.world().instance(mate.instance())?.map();
+        let walkable = ctx.view::<Reads>().grid(map).is_some_and(|grid| grid.is_walkable(cell));
+        return (walkable && octile_distance(at, cell) <= u32::from(def.range) + DASH_SLACK).then_some(Aim::Cell(cell));
+    }
+    if kind != MONSTER_TARGET {
+        return None;
+    }
+    let id = game_api::ClientId::new(u32::try_from(target).ok()?);
+    let Entity::Monster(monster) = ctx
+        .world()
+        .entity_by_client_id(mate.instance(), EntityKind::Monster, id)?
+    else {
+        return None;
+    };
+    let m = ctx.world().monster(monster)?;
+    (m.hp > 0 && octile_distance(at, m.cell()) <= u32::from(def.range) + MONSTER_SLACK).then_some(Aim::Monster(monster))
+}
+
+/// A pet's skill: the first of its monster's skills that is a partner skill.
+///
+/// Source: reference server, a mate's pet skill (its skills of type partner skill).
+#[must_use]
+pub fn pet_skill(view: View<'_, Reads>, vnum: MonsterVnum) -> Option<&SkillDef> {
+    view.monster(vnum)?
+        .skills
+        .iter()
+        .filter_map(|skill| view.skill(skill.skill))
+        .find(|def| def.kind == SkillKind::Partner)
+}
+
+/// `u_pet <mate> <target kind> <target> 0`: a pet uses its skill.
+///
+/// Checked: the mate is the player's own pet on its map, alive, with loyalty; it has a skill; its cooldown is over; it
+/// has the skill's MP; the aim as [`aim`]. Accepted, the cooldown starts and the hit goes to combat ([`cast`]).
+///
+/// Source: reference server, the `u_pet` handler (a pet without loyalty does not attack: plan D124).
+///
+/// # Errors
+/// [`PacketError::Malformed`] when the line is not a `u_pet`; [`PacketError::NotNow`] for every refusal.
+pub fn use_pet_skill(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let packet: PetSkillUse = game_api::decode(line)?;
+    let mate = look::own_mate(ctx.world(), player, packet.mate).ok_or(PacketError::NotNow)?;
+    let (at, vnum, ok, ready, mp) = ctx
+        .world()
+        .mate_record(mate)
+        .map(|(_, r)| {
+            (
+                r.at(),
+                r.vnum,
+                r.is_alive() && r.loyalty > 0,
+                r.live.skill_ready_at[0],
+                r.mp,
+            )
+        })
+        .ok_or(PacketError::NotNow)?;
+    if at.kind != CompanionKind::Pet || !ok {
+        return Err(PacketError::NotNow);
+    }
+    let now = ctx.now();
+    if ready.is_some_and(|ready| ready > now) {
+        return Err(PacketError::NotNow);
+    }
+    let view = ctx.view::<Reads>();
+    let def = pet_skill(view, vnum).ok_or(PacketError::NotNow)?;
+    if mp < u32::from(def.mp_cost) {
+        return Err(PacketError::NotNow);
+    }
+    let aim = aim(ctx, mate, def, packet.target_kind, packet.target, (0, 0)).ok_or(PacketError::NotNow)?;
+    let (skill, cooldown) = (def.id, u64::from(def.cooldown) * 100);
+    if let Some(record) = ctx
+        .player_mut(player)
+        .map(Player::companions_mut)
+        .and_then(|c| c.get_mut(at))
+    {
+        record.live.skill_ready_at[0] = Some(now.plus_millis(cooldown));
+    }
+    cast(
+        ctx,
+        Cast {
+            mate,
+            skill,
+            aim,
+            rank: None,
+            scale: Decimal::from_ten_thousandths(Decimal::ONE),
+        },
+    );
+    Ok(())
+}
+
+/// `petski` of `player`'s team pet standing on its map (`petski -2` without a skill), then `pet_cool2` with what is
+/// left of its cooldown in tenths of a second.
+///
+/// Source: reference server, the pet skill packets and their generators.
+pub fn send_pet_skill(ctx: &mut Ctx<'_>, player: PlayerKey) {
+    let Some((vnum, ready)) = ctx
+        .player(player)
+        .and_then(Player::companions)
+        .and_then(|c| c.team(CompanionKind::Pet))
+        .filter(|record| record.mate().is_some())
+        .map(|record| (record.vnum, record.live.skill_ready_at[0]))
+    else {
+        return;
+    };
+    let skill = pet_skill(ctx.view::<Reads>(), vnum).map(|def| u32::from(def.id.get()));
+    ctx.send(player, &PetSkill::of(skill));
+    if skill.is_some() {
+        let left = ready.map_or(0, |ready| ready.millis_since(ctx.now()));
+        ctx.send(
+            player,
+            &PetSkillCooldown {
+                unknown_0: packets::companions::Empty,
+                tenths: u32::try_from(left / 100).unwrap_or(u32::MAX),
+                unknown_2: 0,
+                unknown_3: 0,
+            },
+        );
+    }
+}
+
+/// The buffs a pet gives its owner while in the team (`companions.toml` `[[pet_buffs]]`), on its owner: applied when
+/// it stands on the owner's map ([`give_owner_buffs`]), ended when it leaves the team ([`end_owner_buffs`]).
+fn owner_cards(ctx: &Ctx<'_>, vnum: MonsterVnum) -> OwnerCards {
+    OwnerCards::of(ctx.view::<Reads>().companions().pet_buffs(vnum))
+}
+
+/// The pet `at` of `player` stands on its map: its owner gets its pet's buffs, at the owner's level.
+///
+/// Source: reference server, the mate's owner buffs (added when the pet joins the team).
+pub fn give_owner_buffs(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) {
+    if at.kind != CompanionKind::Pet {
+        return;
+    }
+    let Some((vnum, level)) = ctx
+        .player(player)
+        .and_then(|p| Some((p.companions()?.get(at)?.vnum, p.levels.level)))
+    else {
+        return;
+    };
+    for card in owner_cards(ctx, vnum).iter() {
+        ctx.emit(Event::CardApplied {
+            target: Entity::Player(player),
+            card,
+            caster: Some(Entity::Player(player)),
+            level,
+            while_transformed: false,
+        });
+    }
+}
+
+/// The pet `at` of `player` leaves the team: its buffs on its owner end.
+///
+/// Source: reference server, the mate's owner buffs (removed when the pet leaves the team).
+pub fn end_owner_buffs(ctx: &mut Ctx<'_>, player: PlayerKey, at: CompanionRef) {
+    if at.kind != CompanionKind::Pet {
+        return;
+    }
+    let Some(vnum) = ctx
+        .player(player)
+        .and_then(Player::companions)
+        .and_then(|c| c.get(at))
+        .map(|record| record.vnum)
+    else {
+        return;
+    };
+    for card in owner_cards(ctx, vnum).iter() {
+        ctx.emit(Event::CardEndRequested {
+            target: Entity::Player(player),
+            card,
+        });
+    }
+}
+
+/// At most this many owner buffs a pet gives (the reference data's pets give one).
+const OWNER_CARDS: usize = 4;
+
+/// A pet's few owner buffs, copied out of the view so the context can be changed while they are given.
+struct OwnerCards([Option<CardId>; OWNER_CARDS]);
+
+impl OwnerCards {
+    fn of(cards: impl Iterator<Item = CardId>) -> Self {
+        let mut out = [None; OWNER_CARDS];
+        for (slot, card) in out.iter_mut().zip(cards) {
+            *slot = Some(card);
+        }
+        Self(out)
+    }
+
+    fn iter(&self) -> impl Iterator<Item = CardId> + '_ {
+        self.0.iter().flatten().copied()
+    }
+}

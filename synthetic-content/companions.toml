@@ -56,8 +56,8 @@ standing = 20
 sitting = 50
 
 [partner_gear]
-weapons = [1080]
-armours = [1081]
+weapons = [1080, 1084]
+armours = [1081, 1085]
 heroic_level = 8
 
 [partner_cards]

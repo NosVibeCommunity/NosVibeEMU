@@ -27,6 +27,7 @@ pub mod info;
 pub mod listing;
 pub mod messages;
 pub mod moves;
+pub mod partner;
 pub mod pickup;
 pub mod rarity;
 
@@ -50,6 +51,8 @@ content::declare_reads!(
         Texts: ReadAtUse,           // an item's name in the "acquired" line of `get`
         Skills: ReadAtUse,          // a specialist card's skills in `slinfo`
         SpecialistRules: ReadAtUse, // a card's free points, levels and experience need in `slinfo`
+        Monsters: ReadAtUse,        // a partner's attack kind (its equipment rules)
+        CompanionRules: ReadAtUse,  // the partner weapons and armours, the heroic level
     }
 );
 
@@ -63,6 +66,7 @@ pub fn register(r: &mut Registrar<'_>) {
 
     r.packet("wear", equip::wear);
     r.packet("remove", equip::take_off);
+    r.packet("wear_pc", partner::wear_card);
     r.packet("mvi", moves::move_item);
     r.packet("mve", moves::move_between_pockets);
     r.packet("b_i", destroy::destroy);

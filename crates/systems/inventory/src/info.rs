@@ -56,12 +56,13 @@ pub const MAX_RUNE_LINES: usize = 16;
 pub const MAX_CELLON_LINES: usize = 8;
 
 /// Where `eqinfo`'s `kind` says the item is, for the kinds of this phase; `None` for the others (an NPC's shop, the
-/// trade window, a player's shop, a partner, the warehouses: their phases).
+/// trade window, a player's shop, the warehouses: their phases). A partner's item (`7`) is named by the partner's slot
+/// plus one in `slot` and its part's equipment slot code in `partner_slot`.
 ///
-/// Source: reference server, `eqinfo` handler (`0` a worn slot, `1` the equipment pocket, `10` the specialist pocket,
-/// `11` the costume pocket).
+/// Source: reference server, `eqinfo` handler (`0` a worn slot, `1` the equipment pocket, `7` a partner's worn item,
+/// `10` the specialist pocket, `11` the costume pocket).
 #[must_use]
-pub fn place_of(kind: u8, slot: u16) -> Option<ItemPlace> {
+pub fn place_of(kind: u8, slot: u16, partner_slot: Option<u8>) -> Option<ItemPlace> {
     let pocket = |pocket| u8::try_from(slot).ok().map(|slot| ItemPlace::Pocket(pocket, slot));
     match kind {
         0 => u8::try_from(slot)
@@ -71,6 +72,12 @@ pub fn place_of(kind: u8, slot: u16) -> Option<ItemPlace> {
         1 => pocket(Pocket::Equipment),
         10 => pocket(Pocket::Specialist),
         11 => pocket(Pocket::Costume),
+        7 => {
+            let mate = u8::try_from(slot.checked_sub(1)?).ok()?;
+            let equip = EquipSlot::from_code(partner_slot?)?;
+            let part = ids::PartnerPart::of_slot(equip).filter(|part| part.slot() == equip)?;
+            Some(ItemPlace::Partner { mate, part })
+        }
         _ => None,
     }
 }
@@ -98,7 +105,7 @@ pub fn on_card_changed(ctx: &mut Ctx<'_>, event: &game_api::Event) {
 /// an empty place, an inert item, an item without a form.
 pub fn item_info(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: ItemInfoRequest = game_api::decode(line)?;
-    let place = place_of(packet.kind, packet.slot).ok_or(PacketError::NotNow)?;
+    let place = place_of(packet.kind, packet.slot, packet.partner_slot).ok_or(PacketError::NotNow)?;
     if send_info(ctx, player, place) {
         Ok(())
     } else {
