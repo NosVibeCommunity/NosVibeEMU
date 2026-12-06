@@ -63,9 +63,9 @@ weights = [
     { rarity = 8, weight = 50 },
 ]
 amulet = [
-    { item = 1206, effect = "protection", charges = 3 },
+    { item = 1206, effect = "protection", bonus = 1000, charges = 3 },
     { item = 1207, effect = "increase" },
-    { item = 1208, effect = "random", heroic = true, charges = 3 },
+    { item = 1208, effect = "protection", heroic = true, bonus = 1000, shell = true, charges = 3 },
 ]
 
 [[sum]]
@@ -92,6 +92,7 @@ gold_per_level = 300
 material = 1203
 result = [
     { slot = "weapon", classes = ["adventurer", "swordsman", "archer", "mage", "martial_artist"], item = 1080 },
+    { slot = "secondary_weapon", classes = ["swordsman"], item = 1081 },
     { slot = "armor", classes = ["adventurer", "swordsman", "archer", "mage", "martial_artist"], item = 1081 },
 ]
 

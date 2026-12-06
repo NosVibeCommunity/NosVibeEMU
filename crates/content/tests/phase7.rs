@@ -83,6 +83,16 @@ fn shop_rows_are_numbered_across_tabs_and_found_by_placement() {
     assert!(teacher.skill(SkillVnum::new(202)).is_none());
     assert!(shops.get(SpawnId::npc(3)).is_none());
     assert!(shops.get(SpawnId::monster(1)).is_none());
+    // A shop without a tab is a sign only (the reference data has 50): accepted, with nothing to sell.
+    let sign = edited(
+        &content,
+        "shops/2.toml",
+        "\n[[shop.tab]]\ntab = 0\nskills = [200, 201]\n",
+        "\n",
+    )
+    .unwrap_or_else(|refused| panic!("{refused}"));
+    let (_, shop) = sign.content().shops().get(SpawnId::npc(2)).unwrap();
+    assert!(shop.items.is_empty() && shop.skills.is_empty() && !shop.has_tab(0));
 }
 
 #[test]
@@ -128,8 +138,8 @@ fn the_upgrade_rules_answer_at_their_boundaries() {
     assert_eq!(rules.rarity_weights(true).map(|row| row.rarity).max(), Some(8));
     let amulet = rules.amulet(ItemVnum::new(1208)).unwrap();
     assert_eq!(
-        (amulet.effect, amulet.heroic, amulet.charges),
-        (AmuletEffect::Random, true, 3)
+        (amulet.effect, amulet.heroic, amulet.bonus, amulet.shell, amulet.charges),
+        (AmuletEffect::Protection, true, 1000, true, 3)
     );
     assert_eq!(rules.amulet(ItemVnum::new(1207)).unwrap().charges, 1);
     assert_eq!(rules.sum(2).unwrap().success, 5000);
@@ -139,6 +149,14 @@ fn the_upgrade_rules_answer_at_their_boundaries() {
         Some(ItemVnum::new(1081))
     );
     assert_eq!(rules.partner_item(ConvertSlot::Weapon, Class::Mage, true), None);
+    assert_eq!(
+        rules.partner_item(ConvertSlot::SecondaryWeapon, Class::Swordsman, false),
+        Some(ItemVnum::new(1081))
+    );
+    assert_eq!(
+        rules.partner_item(ConvertSlot::SecondaryWeapon, Class::Mage, false),
+        None
+    );
     assert_eq!(rules.perfume_band(49, false).unwrap().gold, 500);
     assert!(rules.perfume_band(50, false).is_none());
     assert_eq!(rules.perfume_band(50, true).unwrap().gold, 5000);

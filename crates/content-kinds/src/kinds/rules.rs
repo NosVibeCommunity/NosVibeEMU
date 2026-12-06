@@ -5,7 +5,8 @@
 //! rate is in parts of 10,000 ([`RATE_UNIT`]); the rules that read the tables live in `systems/upgrades`.
 
 use crate::kinds::cost::{
-    Material, check_materials, check_never_falling, check_range, check_rates, check_rising, is_false, materials_bytes,
+    Material, RATE_UNIT, check_materials, check_never_falling, check_range, check_rates, check_rising, is_false,
+    materials_bytes,
 };
 use crate::kinds::names::Name;
 use crate::problem::{Location, Problem, Reason};
@@ -143,11 +144,7 @@ pub enum AmuletEffect {
     /// A failure keeps the item; a charge is spent.
     #[default]
     Protection,
-    /// Protection, and the success rate raised (the reference's "enhanced" amulets).
-    Blessing,
-    /// Protection, drawing the new rarity at random (the reference's random heroic amulet).
-    Random,
-    /// Raises the rarity by one and never lowers it.
+    /// Raises the rarity by one, without a draw; the amulet is spent.
     Increase,
 }
 
@@ -162,6 +159,12 @@ pub struct RarityAmulet {
     /// Only on heroic items (else only on normal ones).
     #[serde(default, skip_serializing_if = "is_false")]
     pub heroic: bool,
+    /// The rate added to the success rate (the reference's "enhanced" amulets add 1,000).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub bonus: u16,
+    /// A success also gives the item a random shell (the reference's random and first increase champion amulets).
+    #[serde(default, skip_serializing_if = "is_false")]
+    pub shell: bool,
     /// The charges a new one has.
     #[serde(default = "one")]
     pub charges: u8,
@@ -169,6 +172,14 @@ pub struct RarityAmulet {
 
 const fn one() -> u8 {
     1
+}
+
+#[allow(
+    clippy::trivially_copy_pass_by_ref,
+    reason = "serde's skip_serializing_if passes a reference"
+)]
+const fn is_zero(value: &u16) -> bool {
+    *value == 0
 }
 
 /// `[[sum]]`: summing two gloves or two boots whose upgrades sum to `upgrade`.
@@ -208,9 +219,12 @@ pub struct PartnerConversion {
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[serde(rename_all = "snake_case")]
 pub enum ConvertSlot {
-    /// A main or secondary weapon.
+    /// A main weapon.
     #[default]
     Weapon,
+    /// A secondary weapon (the reference turns a swordsman's into the ranged partner weapon, an archer's into the
+    /// melee one).
+    SecondaryWeapon,
     /// An armour.
     Armor,
 }
@@ -535,6 +549,14 @@ fn rarity(rarity: &mut Rarity, location: &Location, problems: &mut Vec<Problem>)
             problems.push(Problem::new(
                 location.field("rarity.amulet.item"),
                 Reason::DuplicateName(format!("item {}", amulet.item)),
+            ));
+        }
+        if amulet.bonus > RATE_UNIT {
+            problems.push(Problem::new(
+                location.field("rarity.amulet.bonus"),
+                Reason::Rates {
+                    sum: u32::from(amulet.bonus),
+                },
             ));
         }
         if amulet.charges == 0 {

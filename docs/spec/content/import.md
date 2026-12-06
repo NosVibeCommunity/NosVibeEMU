@@ -382,8 +382,8 @@ drop lists (`drops/monsters/`) are the client's (§7) and not touched.
 - **Numbers.** The reference data numbers placements per map: the same `map_monster_id` is on several maps (903
   placements). The first in map order keeps its number; each later one gets the next number above the highest of its
   kind, listed (`renumbered`). The IDs are ours from then on (`format.md` §2).
-- **Fields not converted** are counted per key: shop data (Phase 6), quest dialogs (Phase 9), `can_attack` (Phase 11),
-  `custom_name`.
+- **Fields not converted** are counted per key: quest dialogs (Phase 9), `can_attack` (Phase 11), `custom_name`. The
+  shops (`item_shop`, `skill_shop`) are converted since format 5 (§18).
 - The YAML is read by the importer's reader (`upgrades/yaml.rs`, §10), which also takes flow sequences over several
   lines (the map drops' map lists, with a comment at each line's end) and the empty mapping `{}` (an empty drop slot).
   Of a monster definition only its `id` and `drops` block are read.
@@ -460,8 +460,8 @@ from the reference server (D69's rule), then ours and edited by hand. Each file 
   listed; a wings design or a pet left without a card too; a partner card with neither a buff nor an attack effect is
   not written.
 - **Not converted:** the partner cards' names (`sp_partner.yaml` `name`, the reference's own keys), the loyalty lost at
-  a companion's death (`loyalty_death_penalization_*`: disabled in the reference's code, D122), the +18 to +20 upgrade
-  buffs and the +20 blessing (Phase 7).
+  a companion's death (`loyalty_death_penalization_*`: disabled in the reference's code, D122). The card upgrade
+  tables, the +18 to +20 upgrade buffs and the +20 blessing are format 5's (§18).
 
 **Run on the owner's data (2026-12-06, content `ecd6d5f`):** written: pools 10,000 and 1,000,000, card level 99,
 41 wings designs, mate level 110 and loyalty 1,000, the 7 rank chances, 22 partner cards (buffs and basic-attack
@@ -498,3 +498,91 @@ a card (the angler's, the chef's) are the angler 4562 and 8429's and the chef 45
 - card `kept_on_specialist_change`: cards 4310–4316 (the Act 10 owner-only equipment buffs, the reference's only
   "not removed on specialist change" flag); every `saved` and `kept_on_death` card survives a change as well (the
   reference keeps its "big" buffs), so the definition derives it from them.
+
+## 18. Format 5: dialogs, shops, recipes and the upgrade tables
+
+Task 7.1 of [`../../plan/phase-7.md`](../../plan/phase-7.md) (D131–D150). Three sources, each converted once (D69's
+rule) and ours from then on but the dialogs, which are the client's and re-imported.
+
+### `importer game-data`: `npctalk.dat` → `dialogs.toml`
+
+The record `npctalk.dat` of `NSgtdData.NOS` (`gamedata::dialogs`), text lines decoded as the other records (§1):
+`% <id>` starts a dialog; `t`, `s`, `c` are its title, pages and text (the client draws them, not kept);
+`b <text>  . <action>` is a button. Of the actions, `n_run <kind> <arg> …` and `shopping <tab> …` go to the server and
+are kept, each once per dialog, sorted; `n_talk <page> …` turns a page on the client and is counted, not kept; any
+other first word is counted by word. An action's `&@…` suffix is a comment of the client's authors (`n_run 13 0&@`):
+dropped. A `%` line whose value is not a number is a line its authors commented out (`% c`, `% //c …`): counted and
+skipped, the lines after it staying in the dialog before. A dialog number twice, or a button before any dialog, fails
+the import; a button whose numbers do not read is listed (`unread`). `dialogs.toml` is replaced whole (`OWNED`).
+*Source:* the client's file; what the reference server answers for `n_run` and `shopping` (D131–D133).
+
+### `importer reference-data`: shops and recipes
+
+- **Shops** (`shops.rs`): an NPC placement's `item_shop` or `skill_shop` mapping becomes its `[[shop]]` in
+  `shops/<map>.toml`: `name`, `menu_type` → `menu`, `shop_type` → `sign`, each of `tabs` a `[[shop.tab]]`
+  (`shop_tab_id` → `tab`, 0 when absent; tabs of one number merged), `item_vnum` (and `price`, kept only when written)
+  or `skill_vnum` rows in order. A shop follows its placement: a placement left out (§15) leaves its shop out
+  (listed), a renumbered one takes its shop to its new number. A placement with both keeps the skill shop (none in
+  the reference data). A row whose item or skill the content lacks, or whose price is not above 0, is left out and
+  listed; a tab left empty goes, a shop whose tabs all went too; a shop written without a tab is a sign only and kept.
+  `shops/` is replaced whole (`reference::OWNED`).
+- **Recipes** (`systems/recipes/*.yaml`): `recipes`, each `item_vnum` → `item`, `quantity` → `amount`,
+  `producer_item_vnum` → `producer_item` or `producer_map_npc_id` → `npc`, `items` → `materials`; numbered from 1 in
+  file and list order. A producer NPC is mapped through the conversion's own numbers: a reference number that several
+  placements had (renumbered, §15) is ambiguous and left out, as is one whose placement is not converted; an item or
+  material the content lacks, an amount of 0, or a recipe without materials is left out. Without a recipes folder,
+  `recipes.toml` is kept.
+
+### `importer reference-data`: the upgrade tables (`economy.rs`)
+
+Each upgrade file also holds tables that live in the reference server's code (the scrolls, amulets and protection
+items, the cellon chances, identification and application, free scrolls, the blessing, the wings looks): those are
+**written by hand once** in the destination (`format.md` §2 names each value's source) and kept. The conversion
+replaces only the tables the reference data holds, in a destination file that exists (a missing one is not written and
+the report says so; its hand-written tables come first). A reference file that is absent leaves its part as the
+destination has it (a rune side's steps included). Every item a converted row names must be in the content, else the
+command fails, nothing written. The items the reference's code names for a row are constants of `economy.rs`: the
+cella 1014, the soul gems 1015 (below +5) and 1016, river sand 1027, the feather 2282 and full moon 1030, the limited
+card scrolls 9463 and 9464 (tried before 1363 and 1364), the cellons 1017–1026.
+
+| Reference file (`systems/`) | Becomes |
+|---|---|
+| `upgrade_normal_item_configuration.yaml`, `upgrade_phenomenal_item_configuration.yaml` | `upgrades/equipment.toml` `[[upgrade]]`, `[[upgrade_heroic]]`: `up_fix` → `fixed`, `up_fail` → `fail`, `gold`, `cella` and `gem` → `materials` |
+| `gambling_configuration.yaml` | `[rarity]` `gold` (`gold_price`), `materials` (`cella_used`), `success` (`gambling_success`), `weights` (`gambling_rarities`) |
+| `item_sum_configuration.yaml` | `[[sum]]` (`success_chance` in percent × 100; `river_sand`) |
+| `perfume_configuration.yaml` | `[perfume]` bands (a band without a row is not written: none perfumes there); the heroic bands from its code |
+| `carve_rune/carve_rune_{weapon,armor}_upgrade_configuration.yaml` | `upgrades/runes.toml` `[carving]` (`item_level_minimum`, `needs_hero`, `premium_scroll_chance`, `super_premium_scroll_chance` when written) and `[[step]]` (`upgrade` → `level`, `fail`, `ruin`, `gold`, `required_items`) |
+| `cellon_configuration.yaml` | `upgrades/cellons.toml` `[[cost]]` (`cellon_level`, `price`) |
+| `tattoo/tattoo_add_configuration.yaml`, `tattoo/tattoo_upgrade_configuration.yaml` | `upgrades/tattoos.toml` `[learn]` `gold`, `materials`; `[[step]]` |
+| `sp_upgrade_configuration.yaml` | `specialists.toml` `[[upgrade]]` (`sp_upgrade_range.minimum` → `upgrade`, `sp_level_needed` → `level`, `success_chance`, `destroy_chance`, `gold_needed`, feathers and full moons, `special_items_needed` → `souls` by group, `scroll_vnum` → `scrolls`) and `[[card_group]]` |
+| `sp_perfection_configuration.yaml` | `[[perfection]]` (percents × 100), `[perfection_weights]`, `[[stones]]` and their groups |
+| `sp_upgrade_buff_configuration.yaml` | `[[upgrade_buff]]` (a card the content lacks left out and listed) |
+| second reference server: `shell_upgrade_configuration.yaml`, `shell_option_type_configuration.yaml` | `upgrades/shells.toml` `[[upgrade]]` (`upgrade` → `weight`, `ruin` → `downgrade`), the powerful mode's `success_bonus`, `gold_reduction`, `keep_materials`; each option's `upgrade_bonus` by its code (the comment of its `- id:` line) |
+
+- **Card groups**: one group per distinct `sp_vnums` list, named by role and order (`souls_1`, `stones_3`); the cards
+  the content lacks are left out of a group and listed; a soul row without `sp_vnums` applies to every card.
+- **The second reference server** is the optional third argument (owner question 2 of the phase 7 plan): only its
+  shell upgrade is read. Without it, the shell upgrade is not converted and the report says so.
+- The destination files are rewritten whole in the compact form of §17 (sections, then lists of rows), their header
+  comment kept: the first conversion reorders the hand-written keys alphabetically.
+
+**Run on the owner's data (2026-12-07, content `1570cf5`):** first the hand-written tables (`format.md` §2) and
+`[economy]`, `content.toml` format 5; then `game-data` into a scratch copy (only `dialogs.toml` changed: 4,506
+dialogs, 1,529 with a server action, 2,356 `n_run` and 97 `shopping`, 1,643 page turns not kept, 38 lines commented
+out), then `reference-data` with the second folder into another, and the new and changed files taken (`spawns/` and
+`drops/maps.toml` came out equal to the content's, so the shops' NPC numbers are the content's):
+
+| | Converted | Left out |
+|---|---|---|
+| shops (90 in the reference data) | 87 on 22 maps: 34 item shops, 3 skill shops, 50 signs only; 744 rows (533 items, 211 skills) | 3 on NPCs not placed (maps 2111, 2112 and 2631) |
+| recipes (10) | 10 (5 at NPC 1892, 5 with producer item 1035) | none |
+| equipment | upgrade 10 and heroic 10 rows, rarity success 11 and weights 8, sum 6, perfume 7 bands and 44 heroic | the band of levels 1–24 (no row) |
+| runes, cellons, tattoos | 42 carving steps, 10 cellon costs, 9 tattoo steps, learning's gold and 5 materials | none |
+| specialist cards | 20 upgrade steps, 10 perfection steps, 11 stones, 14 card groups | the upgrade buffs 4516–4518 (not in the client) |
+| shells (second server) | 8 upgrade steps, `upgrade_bonus` on all 80 options | none |
+
+`importer check` accepts the result (`economy: 4506 dialogs; 87 shops (533 item rows, 211 skill rows); 10 recipes;
+upgrade rules: present`); the gap list gains the dialogs placements name that `dialogs.toml` lacks (10: 9, 99, 999,
+20007, 20010, 20011, 20014, 20015, 20016, 20020; the reference data's own numbers, which the client has no dialog
+for: a warning, `format.md` §3). Tests: `tests/gamedata.rs` (dialogs), `tests/reference.rs` (shops, recipes, every
+table, the second folder).

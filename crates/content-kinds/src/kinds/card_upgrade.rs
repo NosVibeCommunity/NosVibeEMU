@@ -225,7 +225,8 @@ pub struct Blessing {
     /// The gems: `{ item = 9288, element = 1 }`.
     #[serde(default)]
     pub gem: Vec<BlessingGem>,
-    /// The blessing card of each element: `{ element = 1, card = 942 }`.
+    /// The blessing card of each element: `{ element = 1, card = 943 }`; element 0, a card without a gem (the reference
+    /// blesses every +20 card: 942 without a gem).
     #[serde(default)]
     pub card: Vec<BlessingCard>,
 }
@@ -244,7 +245,7 @@ pub struct BlessingGem {
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct BlessingCard {
-    /// The element.
+    /// The element the gem set, 0 for none.
     pub element: u8,
     /// The buff card.
     pub card: u16,
@@ -415,7 +416,7 @@ impl CardUpgrades {
     /// destroy` at most 10,000, the gold never falling, each soul's group named; free scrolls each `up_gr` type once
     /// with a card; the perfection ranges rising and within [`PERFECTION_LIMITS`], each with stones and its points
     /// `[least, most]` above 0; the weights not all 0; each stone's group named; the buffs' upgrades 1 to +20 once;
-    /// the blessing's elements 1 to 4; the wings items' designs in order. Sorts the rows.
+    /// the blessing gems' elements 1 to 4, its cards' 0 (no gem) to 4; the wings items' designs in order. Sorts the rows.
     pub(crate) fn check(&mut self, location: &Location, problems: &mut Vec<Problem>) {
         let mut names = BTreeSet::new();
         for group in &self.card_group {
@@ -534,14 +535,11 @@ impl CardUpgrades {
             check_range(i64::from(row.upgrade), 1, i64::from(MAX_CARD_UPGRADE), &at, problems);
         }
         let at = location.field("blessing");
-        for element in self
-            .blessing
-            .gem
-            .iter()
-            .map(|row| row.element)
-            .chain(self.blessing.card.iter().map(|row| row.element))
-        {
-            check_range(i64::from(element), 1, 4, &at, problems);
+        for row in &self.blessing.gem {
+            check_range(i64::from(row.element), 1, 4, &at, problems);
+        }
+        for row in &self.blessing.card {
+            check_range(i64::from(row.element), 0, 4, &at, problems);
         }
         for row in &self.wings_item {
             let [first, last] = row.designs;

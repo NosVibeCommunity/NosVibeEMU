@@ -19,10 +19,10 @@ usage: importer <command> <arguments>
 
 commands:
   game-data <NostaleData-dir> <content-dir>
-      Imports the client's items, buff cards, skills, monsters, BCard templates and the texts of every
-      language (NSgtdData.NOS, NSlangData_<LANG>.NOS, NScliData_<LANG>.NOS) into <content-dir>: items/,
-      cards/, skills/, monsters/, the monsters' drop lists (drops/monsters/) and bcards.toml are replaced
-      whole, each text file it writes over the content's. Nothing is replaced if any row is refused or the
+      Imports the client's items, buff cards, skills, monsters, BCard templates, NPC dialogs and the texts
+      of every language (NSgtdData.NOS, NSlangData_<LANG>.NOS, NScliData_<LANG>.NOS) into <content-dir>:
+      items/, cards/, skills/, monsters/, the monsters' drop lists (drops/monsters/), bcards.toml and
+      dialogs.toml are replaced whole, each text file it writes over the content's. Nothing is replaced if any row is refused or the
       content refuses the result; a write that fails part-way undoes the others. Prints what was imported and what was kept in `unknown`.
   upgrades <reference-systems-dir> <content-dir>
       Converts the reference server's shell, carved rune, cellon and tattoo configuration (its systems/
@@ -30,11 +30,15 @@ commands:
       D69: run once; the files are ours from then on). The tattoo designs' cast numbers come from the
       content's skills. Nothing is written if any file is refused or the content refuses the result
       (a tattoo design naming a skill or item the content lacks).
-  reference-data <reference-content-dir> <content-dir>
-      Converts the reference data's placements of monsters and NPCs and its map drops
+  reference-data <reference-content-dir> <content-dir> [<second-reference-content-dir>]
+      Converts the reference data's placements of monsters and NPCs, their shops and its map drops
       (systems/map_monster_placement, systems/map_npc_placement, systems/global_drops) into
-      <content-dir>/spawns/, replaced whole, and <content-dir>/drops/maps.toml (decision D80: run once; the
-      files are ours from then on). The monsters' own drop lists (drops/monsters/) are game-data's: the
+      <content-dir>/spawns/ and shops/, replaced whole, and <content-dir>/drops/maps.toml (decision D80: run
+      once; the files are ours from then on); its recipes (systems/recipes) into recipes.toml; its
+      specialist, companion and upgrade tables into the tables of specialists.toml, companions.toml and
+      upgrades/ the reference data holds, keeping the hand-written ones (a destination file that is
+      missing is not written). The second reference folder, when given, gives the shell upgrade
+      (systems/shell_upgrade_configuration.yaml and each option's upgrade_bonus). The monsters' own drop lists (drops/monsters/) are game-data's: the
       reference's (definitions/monsters) are only compared with them in the report. Every one of these four
       folders must exist with a .yaml file, else nothing is written. A row the content would refuse (a map,
       monster or item it lacks, a blocked cell, an id twice) is left out and listed. Prints the counts, what
@@ -96,7 +100,8 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let result = match (command, args.get(1..).unwrap_or_default()) {
         (Some("game-data"), [client, content]) => import_game_data(client, content),
         (Some("upgrades"), [systems, content]) => import_upgrades(systems, content),
-        (Some("reference-data"), [reference, content]) => import_reference(reference, content),
+        (Some("reference-data"), [reference, content]) => import_reference(reference, content, None),
+        (Some("reference-data"), [reference, content, second]) => import_reference(reference, content, Some(second)),
         (Some("maps"), [archive, content]) => import_maps(archive, content),
         (Some("portals"), [folder, content]) => import_portals(folder, content),
         (Some("grid-from-text"), [drawing, grid]) => grid_from_text(drawing, grid),
@@ -244,12 +249,20 @@ impl reference::Files for ReferenceContent<'_> {
     }
 }
 
-fn import_reference(folder: &Path, content: &Path) -> Result<(), String> {
-    if !folder.is_dir() {
-        return Err(format!("{}: not a folder, nothing written", folder.display()));
+fn import_reference(folder: &Path, content: &Path, second: Option<&Path>) -> Result<(), String> {
+    for folder in std::iter::once(folder).chain(second) {
+        if !folder.is_dir() {
+            return Err(format!("{}: not a folder, nothing written", folder.display()));
+        }
     }
     let loaded = content::load(content).map_err(|refused| format!("{}: {refused}", content.display()))?;
-    let converted = reference::convert(&ReferenceContent(folder), &loaded).map_err(|errors| {
+    let destination = ReferenceContent(content);
+    let second = second.map(ReferenceContent);
+    let others = crate::economy::Others {
+        destination: Some(&destination),
+        second: second.as_ref().map(|second| second as &dyn reference::Files),
+    };
+    let converted = reference::convert_with(&ReferenceContent(folder), &loaded, others).map_err(|errors| {
         let mut message = format!("{} problems, nothing written:", errors.len());
         for error in &errors {
             message.push_str("\n  ");

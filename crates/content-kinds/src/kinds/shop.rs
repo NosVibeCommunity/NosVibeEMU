@@ -37,7 +37,8 @@ pub struct ShopDoc {
     /// The sign's look (the client's `shoptype.dat`).
     #[serde(default)]
     pub sign: u8,
-    /// Its tabs, each items or skills; every tab of a shop is of one kind.
+    /// Its tabs, each items or skills; every tab of a shop is of one kind. None: a sign only (the reference data's
+    /// "bet shop" and others: the NPC shows its name and sign, `shopping` finds nothing).
     #[serde(default)]
     pub tab: Vec<ShopTabDoc>,
 }
@@ -300,9 +301,6 @@ fn read_shop(shop: &ShopDoc, location: &Location, problems: &mut Vec<Problem>) -
                 skill: SkillVnum::new(skill),
             });
         }
-    }
-    if items.is_empty() && skills.is_empty() {
-        problems.push(Problem::new(location.field("shop.tab"), Reason::Missing));
     }
     if !items.is_empty() && !skills.is_empty() {
         problems.push(Problem::new(
