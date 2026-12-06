@@ -439,7 +439,7 @@ impl Shard {
                 direction: player.direction,
                 flags: player.flags,
                 last_walk: player.last_walk,
-                rested_at: player.rested_at,
+                rested_at: player.rested_at(),
                 map_changed_at: player.map_changed_at(),
                 progress: player.progress().clone(),
                 progress_changed: player.progress_changed(),
@@ -550,6 +550,7 @@ impl Shard {
                 speed: saved.speed,
                 items: saved.items.clone(),
                 progress: saved.progress.clone(),
+                companions: world::Companions::default(),
                 save_version: saved.save.version,
             });
             if saved.progress_changed {
@@ -564,7 +565,7 @@ impl Shard {
             let shown = player.rebuild_stats(&*shard.env.content);
             player.stats.shown = saved.cell.is_some().then_some(shown);
             player.last_walk = saved.last_walk;
-            player.rested_at = saved.rested_at;
+            player.set_rested_at(saved.rested_at);
             *player.fight = saved.fight.clone();
             let key = state.world.insert_player(player)?;
             if key.slab_key() != saved.key {
@@ -672,6 +673,8 @@ fn restore_population(
         free_npcs: &population.free_npcs,
         ground: &ground,
         free_ground: &population.free_ground,
+        mates: &[],
+        free_mates: &[],
         next_client_id: population.next_client_id,
     };
     world.prepare_population(id, &layout).map_err(RestoreError::Layout)?;

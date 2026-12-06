@@ -4,6 +4,7 @@ mod cells;
 mod effects;
 mod entities;
 mod items;
+mod mates;
 mod memory;
 mod output;
 mod path;

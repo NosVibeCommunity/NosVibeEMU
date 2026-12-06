@@ -88,6 +88,10 @@ pub fn alive(ctx: &Ctx<'_>, entity: Entity) -> bool {
             .player(key)
             .is_some_and(|p| !p.fight.is_dead() && p.location().is_some()),
         Entity::Monster(key) => ctx.monster(key).is_some_and(|m| m.hp > 0),
+        Entity::Mate(key) => ctx
+            .world()
+            .mate_record(key)
+            .is_some_and(|(_, record)| record.is_alive()),
         Entity::Npc(_) | Entity::Ground(_) => false,
     }
 }
@@ -107,6 +111,8 @@ pub fn changed(ctx: &mut Ctx<'_>, entity: Entity) {
             }
         }
         Entity::Player(player) => saved::sync(ctx, player),
+        // A mate's buffs are never saved; its sheet follows `BuffsChanged` (task 6.5).
+        Entity::Mate(_) => {}
         Entity::Npc(_) | Entity::Ground(_) => return,
     }
     ctx.emit(game_api::Event::BuffsChanged { entity });

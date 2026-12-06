@@ -86,7 +86,7 @@ pub fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
 #[must_use]
 pub fn expected_start(player: &Player, cell: CellPos, now: GameTime) -> CellPos {
     let rested_lately = player
-        .rested_at
+        .rested_at()
         .is_some_and(|rested| now.millis_since(rested) <= REST_WINDOW_MS);
     match player.last_walk {
         Some(walk) if rested_lately && now <= walk.until && walk.to == cell => expected_cell(

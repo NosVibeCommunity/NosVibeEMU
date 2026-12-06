@@ -123,6 +123,9 @@ pub enum MapJoinSlot {
     Portals,
     /// The other players on the map (`in` each).
     Players,
+    /// The mates on the map (`in 2` each), the joiner's team placed next to it first, then its own mates' control,
+    /// conditions and the party list (`ctl`, `cond`, `pst`, `pinit`) (`docs/spec/companions/entities.md` §3).
+    Mates,
     /// The monsters of the map (`in 3` each).
     Monsters,
     /// The items on the ground of the map (`in 9` each).
@@ -133,7 +136,7 @@ pub enum MapJoinSlot {
 
 impl MapJoinSlot {
     /// Every slot, in the order sent.
-    pub const ALL: [Self; 25] = [
+    pub const ALL: [Self; 26] = [
         Self::CharacterInfo,
         Self::CharacterMode,
         Self::Equipment,
@@ -156,19 +159,24 @@ impl MapJoinSlot {
         Self::MapObjects,
         Self::Portals,
         Self::Players,
+        Self::Mates,
         Self::Monsters,
         Self::GroundItems,
         Self::Npcs,
     ];
 
-    /// Whether the slot draws entities of the map (portals; monsters, NPCs and drops) rather than the joiner itself or
-    /// the other players: the slots the engine sends again after a `mapclear` (`Request::RefreshEntities`).
+    /// Whether the slot draws entities of the map (portals; mates, monsters, NPCs and drops) rather than the joiner
+    /// itself or the other players: the slots the engine sends again after a `mapclear` (`Request::RefreshEntities`).
     ///
     /// Source: reference server, a map's entity packets (the list its map clear sends again: each portal's `gp`, then
-    /// monsters, drops and NPCs, never a player).
+    /// monsters, drops and NPCs, never a player). Mates are ours: a `mapclear` takes every `in 2` entity off the
+    /// client, so each player is sent the mates again (per player: its own team's control packets with them).
     #[must_use]
     pub const fn is_entity(self) -> bool {
-        matches!(self, Self::Portals | Self::Monsters | Self::GroundItems | Self::Npcs)
+        matches!(
+            self,
+            Self::Portals | Self::Mates | Self::Monsters | Self::GroundItems | Self::Npcs
+        )
     }
 
     /// Whether an entity slot draws the same packets for every player of the instance (monsters, ground items, NPCs;

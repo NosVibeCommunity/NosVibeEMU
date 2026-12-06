@@ -172,7 +172,7 @@ pub fn start_one(ctx: &mut Ctx<'_>, target: Entity, caster: Option<Entity>, leve
 fn on_a_map(ctx: &Ctx<'_>, target: Entity) -> bool {
     match target {
         Entity::Player(key) => ctx.player(key).is_some_and(|p| p.location().is_some()),
-        Entity::Monster(_) | Entity::Npc(_) | Entity::Ground(_) => false,
+        Entity::Monster(_) | Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => false,
     }
 }
 
@@ -196,7 +196,8 @@ fn same_element(ctx: &mut Ctx<'_>, target: Entity, element: Option<Element>) -> 
             };
             ctx.monster_sheet::<Reads>(vnum).map(|sheet| sheet.element)
         }
-        Entity::Npc(_) | Entity::Ground(_) => None,
+        // A mate's element comes with its sheet (task 6.5).
+        Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => None,
     };
     own == Some(element)
 }
@@ -219,7 +220,8 @@ fn resisted(ctx: &mut Ctx<'_>, target: Entity, def: &CardDef) -> bool {
             None => return false,
         },
         Entity::Monster(_) => (ctx.effects(target).and_then(|effects| effects.overlay.as_deref()), 1),
-        Entity::Npc(_) | Entity::Ground(_) => return false,
+        // A mate's resistances come with its sheet (task 6.5).
+        Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => return false,
     };
     let Some(sheet) = sheet else {
         return false;
@@ -254,6 +256,7 @@ pub fn entity_ref(ctx: &Ctx<'_>, entity: Entity) -> Option<packets::entity::Enti
     match entity {
         Entity::Player(key) => ctx.player(key).map(|p| EntityRef::player(p.character())),
         Entity::Monster(key) => ctx.monster(key).map(|m| EntityRef::monster(m.client_id().get())),
+        Entity::Mate(key) => ctx.mate(key).map(|m| EntityRef::npc(m.client_id().get())),
         Entity::Npc(_) | Entity::Ground(_) => None,
     }
 }
@@ -265,5 +268,6 @@ pub fn instance_of(ctx: &Ctx<'_>, entity: Entity) -> Option<game_api::MapInstanc
         Entity::Monster(key) => Some(key.instance()),
         Entity::Npc(key) => Some(key.instance()),
         Entity::Ground(key) => Some(key.instance()),
+        Entity::Mate(key) => Some(key.instance()),
     }
 }

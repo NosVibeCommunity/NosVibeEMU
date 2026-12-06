@@ -1,11 +1,12 @@
-//! [`Population`]: what stands on one map instance besides its players' rows — its monsters, NPCs and ground items,
-//! the client ID counter and its index, the respawns due, and the spatial index of everything on it, players included
-//! (`docs/spec/monsters/entities.md`). The instance owns it, so a dropped instance takes all of it along (plan §6).
+//! [`Population`]: what stands on one map instance besides its players' rows — its monsters, NPCs, ground items and
+//! the players' mates, the client ID counter and its index, the respawns due, and the spatial index of everything on
+//! it, players included (`docs/spec/monsters/entities.md`). The instance owns it, so a dropped instance takes all of it along (plan §6).
 
 use crate::attackers::{Attacker, Attackers};
 use crate::effects::Effects;
 use crate::entity::{ClientId, Entity, EntityKind, Local};
 use crate::ground::{GroundItem, NewGroundItem};
+use crate::mates::{Mate, NewMate};
 use crate::monsters::{Monster, NewMonster};
 use crate::npcs::{NewNpc, Npc};
 use crate::slab::{Slab, SlabKey, SlabLayoutError};
@@ -32,11 +33,12 @@ pub(crate) struct Population {
     pub(crate) monsters: Slab<Monster>,
     pub(crate) npcs: Slab<Npc>,
     pub(crate) ground: Slab<GroundItem>,
+    pub(crate) mates: Slab<Mate>,
     /// The client ID the next entity gets; 0 once the last (`u32::MAX`) was given: the instance has none left.
     next_client_id: u32,
     /// Whether a spawn was refused for want of a client ID already (reported once: [`Population::first_refusal`]).
     refused: bool,
-    /// Every monster, NPC and ground item by client ID. IDs only grow, so a new one goes at the end.
+    /// Every monster, NPC, ground item and mate by client ID. IDs only grow, so a new one goes at the end.
     by_client_id: Vec<(ClientId, Local)>,
     /// The respawns due, by due time then placement.
     respawns: Vec<Respawn>,
@@ -58,6 +60,7 @@ impl Default for Population {
             monsters: Slab::new(),
             npcs: Slab::new(),
             ground: Slab::new(),
+            mates: Slab::new(),
             next_client_id: 1,
             refused: false,
             by_client_id: Vec::new(),
@@ -196,6 +199,36 @@ impl Population {
         self.unindex(item.client_id());
         self.spatial.remove(Local::Ground(slot), item.cell());
         Some(item)
+    }
+
+    pub(crate) fn add_mate(&mut self, new: NewMate) -> Option<SlabKey> {
+        let id = self.take_client_id()?;
+        Some(self.insert_mate(Mate::new(new, id)))
+    }
+
+    pub(crate) fn insert_mate(&mut self, mate: Mate) -> SlabKey {
+        let (id, cell) = (mate.client_id(), mate.cell());
+        let slot = self.mates.insert(mate);
+        self.index(id, Local::Mate(slot));
+        self.spatial.insert(Local::Mate(slot), cell);
+        slot
+    }
+
+    pub(crate) fn remove_mate(&mut self, slot: SlabKey) -> Option<Mate> {
+        let mate = self.mates.remove(slot)?;
+        self.unindex(mate.client_id());
+        self.spatial.remove(Local::Mate(slot), mate.cell());
+        Some(mate)
+    }
+
+    pub(crate) fn move_mate(&mut self, slot: SlabKey, cell: CellPos) -> bool {
+        let Some(mate) = self.mates.get_mut(slot) else {
+            return false;
+        };
+        let from = mate.cell();
+        mate.set_cell(cell);
+        self.spatial.moved(Local::Mate(slot), from, cell);
+        true
     }
 
     // Attackers (`ai.md` §3).
@@ -342,15 +375,19 @@ impl Population {
         self.monsters.prepare_layout(layout.monsters, layout.free_monsters)?;
         self.npcs.prepare_layout(layout.npcs, layout.free_npcs)?;
         self.ground.prepare_layout(layout.ground, layout.free_ground)?;
+        self.mates.prepare_layout(layout.mates, layout.free_mates)?;
         self.next_client_id = layout.next_client_id;
         Ok(())
     }
 
-    /// The bytes it holds on the heap (its rows are inline in the tables: monsters and NPCs own nothing else).
+    /// The bytes it holds on the heap (its rows are inline in the tables: monsters and NPCs own nothing else; a
+    /// mate's buffs and sheet are its own).
     pub(crate) fn heap_bytes(&self) -> usize {
         self.monsters.heap_bytes()
             + self.npcs.heap_bytes()
             + self.ground.heap_bytes()
+            + self.mates.heap_bytes()
+            + self.mates.iter().map(|(_, mate)| mate.heap_bytes()).sum::<usize>()
             + self.by_client_id.capacity() * size_of::<(ClientId, Local)>()
             + self.respawns.capacity() * size_of::<Respawn>()
             + self.engaged.capacity() * size_of::<Attackers>()
@@ -382,6 +419,10 @@ pub struct PopulationLayout<'a> {
     pub ground: &'a [SlabKey],
     /// The ground table's free slots.
     pub free_ground: &'a [SlabKey],
+    /// The mates' slots.
+    pub mates: &'a [SlabKey],
+    /// The mates table's free slots.
+    pub free_mates: &'a [SlabKey],
     /// The client ID the next entity gets.
     pub next_client_id: u32,
 }

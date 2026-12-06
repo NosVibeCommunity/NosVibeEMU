@@ -210,7 +210,10 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
             let entity = resolve(ctx, at.instance, target).ok_or(Refusal::NoTarget)?;
             match entity {
                 Entity::Player(key) if key == player && def.target == SkillTarget::SelfOrTarget => {}
-                Entity::Player(_) | Entity::Npc(_) | Entity::Ground(_) => return Err(Refusal::NotEnemy),
+                // A mate is never a player's enemy (no PvP: `docs/spec/companions/combat.md`).
+                Entity::Player(_) | Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => {
+                    return Err(Refusal::NotEnemy);
+                }
                 Entity::Monster(key) => {
                     let monster = ctx.monster(key).filter(|m| m.hp > 0).ok_or(Refusal::NoTarget)?;
                     let kind = view.monster(monster.vnum).ok_or(Refusal::NoTarget)?;
@@ -488,6 +491,7 @@ fn on_instance(ctx: &Ctx<'_>, target: Entity, instance: MapInstanceId) -> bool {
     match target {
         Entity::Monster(key) => key.instance() == instance && ctx.monster(key).is_some(),
         Entity::Player(key) => ctx.player(key).and_then(game_api::Player::instance) == Some(instance),
+        Entity::Mate(key) => key.instance() == instance && ctx.mate(key).is_some(),
         Entity::Npc(_) | Entity::Ground(_) => false,
     }
 }
@@ -595,7 +599,8 @@ fn current(ctx: &mut Ctx<'_>, target: Entity) -> Option<hit::Taken> {
     let (hp, hp_max) = match target {
         Entity::Player(key) => (ctx.player(key)?.hp, hit::maxima_of_player(ctx, key).0),
         Entity::Monster(key) => (ctx.monster(key)?.hp, hit::maxima_of_monster(ctx, key)?.0),
-        Entity::Npc(_) | Entity::Ground(_) => return None,
+        // Mates in combat: task 6.6.
+        Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => return None,
     };
     Some(hit::Taken {
         lost: 0,
@@ -612,6 +617,10 @@ fn alive(ctx: &Ctx<'_>, entity: Entity) -> bool {
             .player(key)
             .is_some_and(|p| !p.fight.is_dead() && p.location().is_some()),
         Entity::Monster(key) => ctx.monster(key).is_some_and(|m| m.hp > 0),
+        Entity::Mate(key) => ctx
+            .world()
+            .mate_record(key)
+            .is_some_and(|(_, record)| record.is_alive()),
         Entity::Npc(_) | Entity::Ground(_) => false,
     }
 }
@@ -623,6 +632,7 @@ fn instance_of(ctx: &Ctx<'_>, entity: Entity) -> Option<MapInstanceId> {
         Entity::Monster(key) => Some(key.instance()),
         Entity::Npc(key) => Some(key.instance()),
         Entity::Ground(key) => Some(key.instance()),
+        Entity::Mate(key) => Some(key.instance()),
     }
 }
 
@@ -655,7 +665,8 @@ pub fn show(ctx: &mut Ctx<'_>, caster: Entity, target: Entity, shown: Shown, mod
             };
             (hp, hp_max)
         }
-        Entity::Npc(_) | Entity::Ground(_) => return,
+        // Mates in combat: task 6.6.
+        Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => return,
     };
     let (Some(from), Some(whom), Some(instance)) = (
         entity_ref(ctx.world(), caster),

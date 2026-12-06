@@ -4,7 +4,7 @@
 use crate::items::events::{ItemEvent, PendingEvent};
 use crate::items::instance::ItemInstance;
 use core::fmt;
-use ids::{EquipSlot, ItemInstanceId, Pocket, SkillVnum};
+use ids::{EquipSlot, ItemInstanceId, PartnerPart, Pocket, SkillVnum};
 
 /// How many slots a pocket has: the content's ([`content::POCKET_SLOTS`], which checks the starting items against it).
 pub const POCKET_SLOTS: u8 = content::POCKET_SLOTS;
@@ -12,16 +12,24 @@ pub const POCKET_SLOTS: u8 = content::POCKET_SLOTS;
 /// How many tattoos a character has at most.
 pub const TATTOO_SLOTS: usize = 2;
 
-/// Where an item is: a slot of a pocket, or worn in an equipment slot.
+/// Where an item is: a slot of a pocket, worn in an equipment slot, or worn by one of the character's partners.
 ///
-/// Ordered pockets first (by pocket code, then slot), then worn slots by code: the order of every walk over an
-/// inventory, of its saved rows and of a recording.
+/// Ordered pockets first (by pocket code, then slot), then worn slots by code, then the partners' places by partner
+/// slot and part: the order of every walk over an inventory, of its saved rows and of a recording.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ItemPlace {
     /// A slot of a pocket, below [`POCKET_SLOTS`].
     Pocket(Pocket, u8),
     /// Worn.
     Worn(EquipSlot),
+    /// Worn by the partner in slot `mate` of the character's partners ([`crate::CompanionRef::partner`]), in `part`
+    /// (D118; the moves to and from it are the inventory system's partner rules, task 6.5).
+    Partner {
+        /// The partner's slot.
+        mate: u8,
+        /// The part it wears the item in.
+        part: PartnerPart,
+    },
 }
 
 impl ItemPlace {
@@ -30,16 +38,18 @@ impl ItemPlace {
     pub const fn pocket(self) -> Option<Pocket> {
         match self {
             Self::Pocket(pocket, _) => Some(pocket),
-            Self::Worn(_) => None,
+            Self::Worn(_) | Self::Partner { .. } => None,
         }
     }
 
-    /// Whether it is a place an inventory has: a worn slot, or a pocket slot below [`POCKET_SLOTS`].
+    /// Whether it is a place an inventory has: a worn slot, a pocket slot below [`POCKET_SLOTS`], or a part of a
+    /// partner slot below the storage bound ([`crate::CompanionKind::max_slots`]).
     #[must_use]
     pub const fn exists(self) -> bool {
         match self {
             Self::Pocket(_, slot) => slot < POCKET_SLOTS,
             Self::Worn(_) => true,
+            Self::Partner { mate, .. } => mate < crate::CompanionKind::Partner.max_slots(),
         }
     }
 }
@@ -49,6 +59,7 @@ impl fmt::Display for ItemPlace {
         match self {
             Self::Pocket(pocket, slot) => write!(f, "{} {slot}", pocket.name()),
             Self::Worn(slot) => write!(f, "worn {}", slot.name()),
+            Self::Partner { mate, part } => write!(f, "partner {mate} {}", part.name()),
         }
     }
 }
@@ -261,7 +272,22 @@ impl Inventory {
             .iter()
             .filter_map(|(place, item)| match *place {
                 ItemPlace::Worn(slot) => Some((slot, item)),
-                ItemPlace::Pocket(..) => None,
+                ItemPlace::Pocket(..) | ItemPlace::Partner { .. } => None,
+            })
+    }
+
+    /// The items the partner in slot `mate` wears, by part.
+    pub fn partner(&self, mate: u8) -> impl Iterator<Item = (PartnerPart, &ItemInstance)> {
+        let start = self
+            .items
+            .partition_point(|(place, _)| !matches!(place, ItemPlace::Partner { mate: m, .. } if *m >= mate));
+        self.items
+            .get(start..)
+            .unwrap_or(&[])
+            .iter()
+            .map_while(move |(place, item)| match *place {
+                ItemPlace::Partner { mate: m, part } if m == mate => Some((part, item)),
+                _ => None,
             })
     }
 

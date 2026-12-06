@@ -105,6 +105,7 @@ pub fn entity_ref(world: &World, entity: Entity) -> Option<EntityRef> {
         Entity::Player(key) => world.player(key).map(|p| EntityRef::player(p.character())),
         Entity::Monster(key) => world.monster(key).map(|m| EntityRef::monster(m.client_id().get())),
         Entity::Npc(key) => world.npc(key).map(|n| EntityRef::npc(n.client_id().get())),
+        Entity::Mate(key) => world.mate(key).map(|m| EntityRef::npc(m.client_id().get())),
         Entity::Ground(_) => None,
     }
 }

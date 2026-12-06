@@ -30,7 +30,7 @@ pub fn rest(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
             return Err(PacketError::NotNow);
         };
         row.flags.sitting = !row.flags.sitting;
-        row.rested_at = Some(now);
+        row.set_rested_at(Some(now));
         let state = RestState {
             entity: EntityRef::player(row.character()),
             sitting: row.flags.sitting,

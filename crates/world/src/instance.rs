@@ -59,7 +59,7 @@ pub struct MapInstance {
     lifecycle: Lifecycle,
     /// Counts the times it went warm: a wind-down timer scheduled for an earlier one is stale.
     warm_epoch: u32,
-    /// Its monsters, NPCs and ground items, the respawns due and the spatial index (players included).
+    /// Its monsters, NPCs, ground items and mates, the respawns due and the spatial index (players included).
     pub(crate) population: Population,
 }
 
@@ -128,6 +128,12 @@ impl MapInstance {
     #[must_use]
     pub fn npc_count(&self) -> usize {
         self.population.npcs.len()
+    }
+
+    /// How many mates stand on it.
+    #[must_use]
+    pub fn mate_count(&self) -> usize {
+        self.population.mates.len()
     }
 
     /// How many items lie on its ground.

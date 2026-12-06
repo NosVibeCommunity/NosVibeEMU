@@ -255,7 +255,7 @@ fn stand_up(ctx: &mut Ctx<'_>, player: PlayerKey, instance: game_api::MapInstanc
         return;
     };
     p.flags.sitting = false;
-    p.rested_at = Some(now);
+    p.set_rested_at(Some(now));
     let state = RestState {
         entity: EntityRef::player(p.character()),
         sitting: false,

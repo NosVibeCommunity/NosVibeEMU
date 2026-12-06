@@ -117,6 +117,10 @@ pub fn name(world: &World, entity: Entity) -> String {
             || "?".to_owned(),
             |m| format!("#{}({})", m.vnum.get(), m.client_id().get()),
         ),
+        Entity::Mate(key) => world.mate_record(key).map_or_else(
+            || "?".to_owned(),
+            |(m, record)| format!("mate #{}({})", record.vnum.get(), m.client_id().get()),
+        ),
         Entity::Npc(_) | Entity::Ground(_) => "?".to_owned(),
     }
 }
@@ -219,6 +223,7 @@ impl Sources<'_, '_> {
                 .monster(key)
                 .and_then(|m| self.ctx.view::<Reads>().monster(m.vnum))
                 .map_or(1, |def| def.level),
+            Entity::Mate(key) => self.ctx.world().mate_record(key).map_or(1, |(_, record)| record.level),
             Entity::Npc(_) | Entity::Ground(_) => 1,
         }
     }

@@ -225,6 +225,8 @@ fn an_instance_at_the_counters_end_refuses_further_spawns() {
         free_npcs: &[],
         ground: &[],
         free_ground: &[],
+        mates: &[],
+        free_mates: &[],
         next_client_id: u32::MAX,
     };
     world.prepare_population(instance, &layout).unwrap();

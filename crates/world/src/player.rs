@@ -1,5 +1,6 @@
 //! [`Player`]: a character in the world, one row of the players table.
 
+use crate::companions::Companions;
 use crate::effects::Effects;
 use crate::fight::Fight;
 use crate::instance::MapInstanceId;
@@ -10,6 +11,7 @@ use crate::specialist::Transformation;
 use crate::time::GameTime;
 use content::CellPos;
 use core::fmt;
+use core::num::NonZeroU64;
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
 use ids::{CellonOptionId, EquipSlot, RuneId, ShellOptionId, SkillVnum};
 use proto::Codepage;
@@ -241,6 +243,8 @@ pub struct NewPlayer {
     pub items: Inventory,
     /// Its learned skills, quick bar and saved buffs.
     pub progress: Progress,
+    /// Its pets and partners.
+    pub companions: Companions,
     /// The stored save version.
     pub save_version: u64,
 }
@@ -281,8 +285,9 @@ pub struct Player {
     pub flags: PlayerFlags,
     /// The last walk the server accepted.
     pub last_walk: Option<Walk>,
-    /// When it last sat down or stood up (`rest`); `None` until it does.
-    pub rested_at: Option<GameTime>,
+    /// When it last sat down or stood up (`rest`), as its milliseconds plus one; `None` until it does
+    /// ([`Player::rested_at`]: eight bytes, not sixteen, so the row keeps its budget with the companions' pointer).
+    pub(crate) rested: Option<NonZeroU64>,
     /// What it carries and wears, and its tattoos: boxed, so a player row stays small (D62's sheet sits beside it).
     pub(crate) items: Box<Inventory>,
     /// Its stat sheet and what its client was shown of it: the stats system's (boxed: rare to change, read often).
@@ -297,6 +302,9 @@ pub struct Player {
     pub effects: Option<Box<Effects>>,
     /// Its transformation by its worn specialist card: the specialists system's (D107); `None` while untransformed.
     pub specialist: Option<Box<Transformation>>,
+    /// Its pets and partners (D117): the companions system's; `None` while it has none. Changed through
+    /// [`Player::companions_mut`], which marks them for the next save.
+    pub(crate) companions: Option<Box<Companions>>,
     pub(crate) map_changed_at: GameTime,
     pub(crate) save: SaveState,
     pub(crate) location: Option<Location>,
@@ -321,6 +329,7 @@ impl Player {
             speed,
             items,
             progress,
+            companions,
             save_version,
         } = new;
         Self {
@@ -339,7 +348,7 @@ impl Player {
             direction: START_DIRECTION,
             flags: PlayerFlags::default(),
             last_walk: None,
-            rested_at: None,
+            rested: None,
             items: Box::new(items),
             stats: Box::default(),
             progress: Box::new(progress),
@@ -347,6 +356,7 @@ impl Player {
             fight: Box::default(),
             effects: None,
             specialist: None,
+            companions: (!companions.is_empty()).then(|| Box::new(companions)),
             map_changed_at: GameTime::ZERO,
             save: SaveState {
                 version: save_version,
@@ -446,6 +456,31 @@ impl Player {
         &mut self.progress
     }
 
+    /// When it last sat down or stood up (`rest`); `None` until it does.
+    #[must_use]
+    pub fn rested_at(&self) -> Option<GameTime> {
+        self.rested.map(|millis| GameTime::from_millis(millis.get() - 1))
+    }
+
+    /// Notes that it sat down or stood up at `at` (`None`: never).
+    pub fn set_rested_at(&mut self, at: Option<GameTime>) {
+        self.rested = at.and_then(|at| NonZeroU64::new(at.as_millis().saturating_add(1)));
+    }
+
+    /// Its pets and partners, if it has any.
+    #[must_use]
+    pub fn companions(&self) -> Option<&Companions> {
+        self.companions.as_deref()
+    }
+
+    /// Its pets and partners, to change (the companions system's records, the values other systems keep in them: HP,
+    /// experience, ...): marks them for the next save, as its progress. Where its mates stand is the world's
+    /// ([`crate::World::spawn_mate`]).
+    pub fn companions_mut(&mut self) -> &mut Companions {
+        self.progress_changed = true;
+        self.companions.get_or_insert_with(Box::default)
+    }
+
     /// Whether its progress changed since the last snapshot.
     #[must_use]
     pub const fn progress_changed(&self) -> bool {
@@ -512,7 +547,8 @@ impl Player {
         sheet.rebuild(holder, &held, content);
     }
 
-    /// The bytes it holds on the heap: its name, its inventory and its stat sheet.
+    /// The bytes it holds on the heap: its name, its inventory, its stat sheet, its progress, combat state, buffs,
+    /// transformation and companions.
     #[must_use]
     pub fn heap_bytes(&self) -> usize {
         self.name.len()
@@ -528,6 +564,10 @@ impl Player {
                 .as_ref()
                 .map_or(0, |effects| size_of::<Effects>() + effects.heap_bytes())
             + self.specialist.as_ref().map_or(0, |_| size_of::<Transformation>())
+            + self
+                .companions
+                .as_ref()
+                .map_or(0, |companions| size_of::<Companions>() + companions.heap_bytes())
     }
 
     /// The bytes its stat sheet takes (its box and the sheet's lists): measured on its own (`stat_sheet_bytes`,

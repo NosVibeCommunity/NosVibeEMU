@@ -16,9 +16,9 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 use world::path::Search;
 use world::{
-    Attacker, Audience, Entity, EntityKinds, GameTime, GroundItem, GroundKey, MapInstanceId, Monster, MonsterKey,
-    MonsterSheet, NewGroundItem, NewMonster, NewNpc, Npc, NpcKey, Player, PlayerKey, Respawn, Rng, TimerKey, Timers,
-    World, WorldError,
+    Attacker, Audience, Entity, EntityKinds, GameTime, GroundItem, GroundKey, MapInstanceId, Mate, MateKey, Monster,
+    MonsterKey, MonsterSheet, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, Player, PlayerKey, Respawn, Rng,
+    TimerKey, Timers, World, WorldError,
 };
 
 /// What a handler sees while it runs: the time of the step, the content version through the parts its system declared
@@ -491,6 +491,52 @@ impl<'s> Ctx<'s> {
         self.world.npc(key).ok_or(EntityError::NoEntity)?;
         self.check_cell(key.instance(), cell)?;
         self.world.move_npc(key, cell).map_err(|_| EntityError::NoEntity)
+    }
+
+    /// A mate.
+    #[must_use]
+    pub fn mate(&self, key: MateKey) -> Option<&Mate> {
+        self.world.mate(key)
+    }
+
+    /// A mate, to change (its cell through [`Ctx::move_mate`]; its saved values are its record's:
+    /// [`Player::companions_mut`]).
+    pub fn mate_mut(&mut self, key: MateKey) -> Option<&mut Mate> {
+        self.world.mate_mut(key)
+    }
+
+    /// Puts a team member on its owner's map instance, with the instance's next client ID, and links its record to
+    /// it. Nothing is sent.
+    ///
+    /// # Errors
+    /// [`EntityError::NoEntity`] when the owner stands on no map, has no such companion, or the companion stands on
+    /// a map already; [`EntityError::Blocked`]; [`EntityError::NoClientId`].
+    pub fn spawn_mate(&mut self, new: NewMate) -> Result<MateKey, EntityError> {
+        let instance = self
+            .world
+            .player(new.owner)
+            .and_then(Player::instance)
+            .ok_or(EntityError::NoEntity)?;
+        self.check_cell(instance, new.cell)?;
+        self.world.spawn_mate(new).map_err(|error| match error {
+            WorldError::ClientIdsExhausted(_) => EntityError::NoClientId,
+            _ => EntityError::NoEntity,
+        })
+    }
+
+    /// Takes a mate off its instance and unlinks its record. Nothing is sent: the caller tells the instance (`out 2`).
+    pub fn remove_mate(&mut self, key: MateKey) -> Option<Mate> {
+        self.world.remove_mate(key)
+    }
+
+    /// Moves a mate to another cell of its instance.
+    ///
+    /// # Errors
+    /// [`EntityError::NoEntity`], [`EntityError::Blocked`].
+    pub fn move_mate(&mut self, key: MateKey, cell: CellPos) -> Result<(), EntityError> {
+        self.world.mate(key).ok_or(EntityError::NoEntity)?;
+        self.check_cell(key.instance(), cell)?;
+        self.world.move_mate(key, cell).map_err(|_| EntityError::NoEntity)
     }
 
     /// Puts an item on the ground of a map instance, with the instance's next client ID. Nothing is sent.

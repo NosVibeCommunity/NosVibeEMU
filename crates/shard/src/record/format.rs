@@ -43,7 +43,8 @@ use core::str::FromStr;
 use game_api::PinKey;
 use ids::{
     AccountId, CardId, CellonOptionId, ChannelId, CharacterId, Class, EquipSlot, Gender, HairColor, HairStyle,
-    ItemInstanceId, ItemVnum, MapId, MonsterVnum, Pocket, Rarity, RuneId, ShellOptionId, SkillVnum, SpawnId, SpawnKind,
+    ItemInstanceId, ItemVnum, MapId, MonsterVnum, PartnerPart, Pocket, Rarity, RuneId, ShellOptionId, SkillVnum,
+    SpawnId, SpawnKind,
 };
 use proto::{Codepage, Region};
 use world::items::{
@@ -53,9 +54,9 @@ use world::items::{
 };
 use world::{
     Ai, AiState, Aim, Appearance, Attackers, BuffRecord, Cast, ClientId, Cooldown, Earned, Entity, Fight, GameTime,
-    GroundItem, GroundKey, Levels, MapInstanceId, Monster, MonsterCast, MonsterKey, NewGroundItem, NewMonster, NewNpc,
-    Npc, NpcKey, PlayerFlags, PlayerKey, PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState,
-    SavedBuff, SessionId, SlabKey, Transformation, Walk, path::Route,
+    GroundItem, GroundKey, Levels, MapInstanceId, MateKey, Monster, MonsterCast, MonsterKey, NewGroundItem, NewMonster,
+    NewNpc, Npc, NpcKey, PlayerFlags, PlayerKey, PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role,
+    SaveState, SavedBuff, SessionId, SlabKey, Transformation, Walk, path::Route,
 };
 
 /// The first word of a recording file.
@@ -586,11 +587,12 @@ fn write_pending(out: &mut String, pending: &PendingEvent) -> fmt::Result {
     Ok(())
 }
 
-/// A place as `<pocket>:<slot>` or `worn:<slot>`, by the names of content files.
+/// A place as `<pocket>:<slot>`, `worn:<slot>` or `partner:<partner slot>:<part>`, by the names of content files.
 fn place_text(place: ItemPlace) -> String {
     match place {
         ItemPlace::Pocket(pocket, slot) => format!("{}:{slot}", pocket.name()),
         ItemPlace::Worn(slot) => format!("worn:{}", slot.name()),
+        ItemPlace::Partner { mate, part } => format!("partner:{mate}:{}", part.name()),
     }
 }
 
@@ -598,6 +600,13 @@ fn place_of(text: &str) -> Option<ItemPlace> {
     let (kind, rest) = text.split_once(':')?;
     if kind == "worn" {
         return Some(ItemPlace::Worn(EquipSlot::from_name(rest)?));
+    }
+    if kind == "partner" {
+        let (mate, part) = rest.split_once(':')?;
+        return Some(ItemPlace::Partner {
+            mate: mate.parse().ok()?,
+            part: PartnerPart::from_name(part)?,
+        });
     }
     Some(ItemPlace::Pocket(Pocket::from_name(kind)?, rest.parse().ok()?))
 }
@@ -1113,13 +1122,14 @@ fn spawn_of(text: &str) -> Option<Option<SpawnId>> {
     Some(Some(SpawnId::new(kind, number.parse().ok()?)))
 }
 
-/// An entity as `player:<slot>`, `monster:<instance slot>:<slot>`, `npc:…`, `ground:…`.
+/// An entity as `player:<slot>`, `monster:<instance slot>:<slot>`, `npc:…`, `ground:…`, `mate:…`.
 fn entity_text(entity: Entity) -> String {
     match entity {
         Entity::Player(key) => format!("player:{}", key.slab_key()),
         Entity::Monster(key) => format!("monster:{}:{}", key.instance().slab_key(), key.slab_key()),
         Entity::Npc(key) => format!("npc:{}:{}", key.instance().slab_key(), key.slab_key()),
         Entity::Ground(key) => format!("ground:{}:{}", key.instance().slab_key(), key.slab_key()),
+        Entity::Mate(key) => format!("mate:{}:{}", key.instance().slab_key(), key.slab_key()),
     }
 }
 
@@ -1282,6 +1292,7 @@ fn entity_of(text: &str) -> Option<Entity> {
         "monster" => Entity::Monster(MonsterKey::from_parts(instance, slot)),
         "npc" => Entity::Npc(NpcKey::from_parts(instance, slot)),
         "ground" => Entity::Ground(GroundKey::from_parts(instance, slot)),
+        "mate" => Entity::Mate(MateKey::from_parts(instance, slot)),
         _ => return None,
     })
 }
@@ -2123,6 +2134,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
                     skills: f.mapped("skills", skills_of)?,
                     quick: f.mapped("quick", quick_of)?,
                     buffs: Vec::new(),
+                    ..ProgressRecord::default()
                 },
                 GameTime::ZERO,
             );
@@ -2268,6 +2280,7 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
                                 remaining_ms,
                             })
                             .collect(),
+                        ..ProgressRecord::default()
                     }),
                     save_version: f.num("save_version")?,
                 },

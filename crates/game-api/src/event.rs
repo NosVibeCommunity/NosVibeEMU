@@ -1,7 +1,7 @@
 //! [`Event`]: what happened, for the systems that subscribed to it.
 
 use ids::{CardId, EquipSlot, ItemInstanceId, SkillVnum};
-use world::{Entity, Location, MapInstanceId, MonsterKey, PlayerKey};
+use world::{CompanionRef, Entity, Location, MapInstanceId, MateKey, MonsterKey, PlayerKey};
 
 /// Something that happened in a shard. The engine raises the lifecycle events at fixed points of its sequences
 /// (`docs/spec/world/runtime.md`, "Sequences") and runs their subscribers there and then; an event a system emits
@@ -191,6 +191,22 @@ pub enum Event {
         /// The player.
         player: PlayerKey,
     },
+    /// A companion stands on its owner's map instance as `mate`: it came along with its owner's map join, joined
+    /// the team there, or came back. Raised by the companions system after the instance was told (`in 2`); the stats
+    /// system builds its sheet (task 6.5). Its record is [`world::World::mate_record`]'s.
+    MateJoined {
+        /// The mate.
+        mate: MateKey,
+    },
+    /// A companion's record changed in what its sheet or its windows show (its level, its definition, its team
+    /// mark), or it was added or removed (`companion` then names no record): the stats system rebuilds a mate's sheet
+    /// (task 6.5); the companions system sends the windows. Raised by what changed it.
+    CompanionChanged {
+        /// The owner.
+        player: PlayerKey,
+        /// The companion.
+        companion: CompanionRef,
+    },
     /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
     /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
     /// placement, lists the placement's respawn after its respawn time (`docs/spec/monsters/entities.md` §5).
@@ -231,6 +247,8 @@ impl Event {
             Self::Transformed { .. } => EventKind::Transformed,
             Self::TurnedBack { .. } => EventKind::TurnedBack,
             Self::TurnBackRequested { .. } => EventKind::TurnBackRequested,
+            Self::MateJoined { .. } => EventKind::MateJoined,
+            Self::CompanionChanged { .. } => EventKind::CompanionChanged,
         }
     }
 }
@@ -286,11 +304,15 @@ pub enum EventKind {
     TurnedBack,
     /// [`Event::TurnBackRequested`].
     TurnBackRequested,
+    /// [`Event::MateJoined`].
+    MateJoined,
+    /// [`Event::CompanionChanged`].
+    CompanionChanged,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 24] = [
+    pub const ALL: [Self; 26] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -315,6 +337,8 @@ impl EventKind {
         Self::Transformed,
         Self::TurnedBack,
         Self::TurnBackRequested,
+        Self::MateJoined,
+        Self::CompanionChanged,
     ];
 
     /// Its position in [`EventKind::ALL`].

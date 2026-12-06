@@ -192,7 +192,8 @@ fn fighter<'w>(
                 kind_of_main: kind,
             })
         }
-        Entity::Npc(_) | Entity::Ground(_) => None,
+        // A mate's side: task 6.6.
+        Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => None,
     }
 }
 
@@ -311,6 +312,7 @@ pub fn cell_of(world: &game_api::World, entity: Entity) -> Option<content::CellP
         Entity::Player(key) => world.player(key)?.location().map(|at| at.cell),
         Entity::Monster(key) => Some(world.monster(key)?.cell()),
         Entity::Npc(key) => Some(world.npc(key)?.cell()),
+        Entity::Mate(key) => Some(world.mate(key)?.cell()),
         Entity::Ground(_) => None,
     }
 }
@@ -382,7 +384,7 @@ pub fn take_hp(ctx: &mut Ctx<'_>, target: Entity, attacker: Option<Entity>, amou
             }
             taken
         }
-        Entity::Npc(_) | Entity::Ground(_) => return None,
+        Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => return None,
     };
     if let Some(attacker) = attacker {
         ctx.emit(Event::Damaged {
@@ -477,7 +479,7 @@ pub fn heal(ctx: &mut Ctx<'_>, target: Entity, hp: u32, mp: u32) {
                 m.mp = m.mp.saturating_add(mp).min(mp_max);
             }
         }
-        Entity::Npc(_) | Entity::Ground(_) => {}
+        Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => {}
     }
 }
 

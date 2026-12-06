@@ -854,7 +854,7 @@ pub fn first_think(ctx: &mut Ctx<'_>, entity: Entity) {
                 npc.next_think = at;
             }
         }
-        Entity::Player(_) | Entity::Ground(_) => {}
+        Entity::Player(_) | Entity::Ground(_) | Entity::Mate(_) => {}
     }
 }
 

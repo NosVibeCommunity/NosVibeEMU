@@ -15,7 +15,7 @@ use world::items::{
     PendingEvent, RarityBonus, RuneLine, RuneLines, ShellLine, ShellLines, SpecialistProgress, TATTOO_SLOTS, Tattoo,
     WallTime,
 };
-use world::{BuffRecord, Earned, PointPool, ProgressRecord, QuickEntry};
+use world::{BuffRecord, Earned, MateLimits, PointPool, ProgressRecord, QuickEntry};
 
 /// The shard's record of a stored character, as stored, with the item events an older session left to store (a
 /// takeover hands them over).
@@ -92,6 +92,11 @@ fn progress_of(stats: &CharacterStats) -> ProgressRecord {
                 remaining_ms: buff.remaining_ms,
             })
             .collect(),
+        mate_limits: MateLimits {
+            pets: extra.max_pets,
+            partners: extra.max_partners,
+        },
+        companions: Vec::new(),
     }
 }
 
@@ -233,6 +238,7 @@ const fn place_of(place: StoredPlace) -> ItemPlace {
     match place {
         StoredPlace::Pocket(pocket, slot) => ItemPlace::Pocket(pocket, slot),
         StoredPlace::Worn(slot) => ItemPlace::Worn(slot),
+        StoredPlace::Partner { mate, part } => ItemPlace::Partner { mate, part },
     }
 }
 
@@ -240,6 +246,7 @@ const fn stored_place(place: ItemPlace) -> StoredPlace {
     match place {
         ItemPlace::Pocket(pocket, slot) => StoredPlace::Pocket(pocket, slot),
         ItemPlace::Worn(slot) => StoredPlace::Worn(slot),
+        ItemPlace::Partner { mate, part } => StoredPlace::Partner { mate, part },
     }
 }
 

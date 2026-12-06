@@ -200,6 +200,7 @@ fn level_of(ctx: &mut Ctx<'_>, entity: Entity) -> u8 {
             };
             ctx.monster_sheet::<Reads>(vnum).map_or(1, |sheet| sheet.level)
         }
+        Entity::Mate(key) => ctx.world().mate_record(key).map_or(1, |(_, record)| record.level),
         Entity::Npc(_) | Entity::Ground(_) => 1,
     }
 }
@@ -227,6 +228,6 @@ fn pools(ctx: &mut Ctx<'_>, entity: Entity) -> Pools {
                 mp_max,
             })
         }
-        Entity::Npc(_) | Entity::Ground(_) => Pools::default(),
+        Entity::Npc(_) | Entity::Ground(_) | Entity::Mate(_) => Pools::default(),
     }
 }
