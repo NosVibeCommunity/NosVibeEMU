@@ -105,6 +105,11 @@ const DISPATCH: Run = Run {
         "testkit",
         "--run-ignored",
         "only",
+        // One at a time: wall-clock timings measured in parallel slow each other down (an AI tick read 301 µs in
+        // parallel against 75-99 µs alone, task 5.6's council fixes).
+        "--test-threads",
+        "1",
+        "--no-fail-fast",
         "-E",
         "test(=cases::budgets::bench_packet_dispatch) | test(=cases::budgets::bench_walk_dispatch) \
          | test(=cases::budgets::bench_equip_dispatch) | test(=cases::budgets::bench_stat_recompute) \
