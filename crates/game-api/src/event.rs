@@ -219,10 +219,12 @@ pub enum Event {
         /// The companion.
         companion: CompanionRef,
     },
-    /// Asks combat to land a companion's attack on a monster (`docs/spec/companions/combat.md` §2): the system that
-    /// took the client's order checked it (`suctl`, `u_pet`, `u_ps`: its mate alive and its owner's, the target an
-    /// enemy within reach, cooldowns and costs); combat runs the hit through the pipeline (one path for every caster,
-    /// D120), `su` to the instance, the damage path. The target is checked again (alive, on the mate's instance).
+    /// Asks combat to land a companion's attack or skill (`docs/spec/companions/combat.md` §2): the system that took
+    /// the client's order checked it (`suctl`, `u_pet`, `u_ps`: its mate alive and its owner's, the target an enemy,
+    /// or an ally for a skill that buffs allies, within reach, cooldowns and costs; a dash moved the mate); combat
+    /// lands it by what the skill affects (one path for every caster, D120): a hit through the pipeline, a debuff
+    /// without damage, a buff on the ally; `su` to the instance. The target is checked again (alive, on the mate's
+    /// instance).
     MateAttacks {
         /// The attacker.
         mate: MateKey,
@@ -238,6 +240,8 @@ pub enum Event {
         /// The hit effect a basic attack shows instead of its monster's (a transformed partner's card's, D123);
         /// `None`: its monster's.
         effect: Option<i32>,
+        /// The cell a dash landed the mate on (its `su` names it); `None` for any other attack.
+        dash: Option<content::CellPos>,
     },
     /// A companion's progress changed in play (task 6.6): its experience by a kill (`levels` gained, its level and
     /// loyalty raised already), or a partner card's agility. Raised by the rewards system after it changed the record;

@@ -107,6 +107,7 @@ pub fn cast(ctx: &mut Ctx<'_>, cast: Cast) {
         rank: cast.rank.unwrap_or(0),
         scale: cast.scale,
         effect: None,
+        dash: None,
     });
 }
 

@@ -125,6 +125,7 @@ pub fn attack(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
         rank: 0,
         scale: content::Decimal::from_ten_thousandths(content::Decimal::ONE),
         effect,
+        dash: None,
     });
     Ok(())
 }

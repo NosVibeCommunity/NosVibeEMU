@@ -132,6 +132,7 @@ pub fn attacks(ctx: &mut Ctx<'_>, event: &Event) {
         rank,
         scale,
         effect,
+        ..
     } = *event
     else {
         return;
