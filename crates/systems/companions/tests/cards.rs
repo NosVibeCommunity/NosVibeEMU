@@ -732,8 +732,17 @@ fn a_reload_that_unmakes_a_worn_partner_card_turns_the_partner_back() {
     assert!(owner_cards(&sim).is_empty());
     let lines = sim.received(session).unwrap();
     assert!(lines.iter().any(|line| line == "dpski 0"), "{lines:?}");
-    let ready = record(&sim, 0, 1, CompanionRef::partner(0)).unwrap().live.skill_ready_at;
+    let ready = record(&sim, 0, 1, CompanionRef::partner(0))
+        .unwrap()
+        .live
+        .skill_ready_at;
     let (monster, _) = still_monster(&mut sim, 1);
     send(&mut sim, session, &[&format!("u_ps {id} 3 {monster} 0 0 0")]);
-    assert_eq!(record(&sim, 0, 1, CompanionRef::partner(0)).unwrap().live.skill_ready_at, ready);
+    assert_eq!(
+        record(&sim, 0, 1, CompanionRef::partner(0))
+            .unwrap()
+            .live
+            .skill_ready_at,
+        ready
+    );
 }

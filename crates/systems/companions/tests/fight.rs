@@ -497,7 +497,10 @@ fn a_pet_revived_while_its_owner_is_dead_buffs_it_once_it_revives_in_place() {
     command(&mut sim, "mate.kill", "kind=pet player=Hero1");
     assert!(!owner_holds(&sim, 21), "the fallen pet's buff ended");
     sim.advance(1_600).unwrap();
-    assert!(record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().is_alive(), "the saver brought it back");
+    assert!(
+        record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().is_alive(),
+        "the saver brought it back"
+    );
     assert!(!owner_holds(&sim, 21), "its dead owner took no buff");
     sim.received(one).unwrap();
     sim.send(one, &["revival 0"]).unwrap();
@@ -516,13 +519,13 @@ fn a_reload_that_lowers_a_pets_maxima_cuts_its_hp() {
     let (one, _) = enter(&mut sim, hero_at(1, 4, vec![pet(1)], Vec::new()));
     sim.advance(20_000).unwrap();
     let (hp_max, _) = full_vitals(&sim);
-    assert_eq!(record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().hp, hp_max, "regenerated");
-    sim.received(one).unwrap();
-    crate::support::reload(
-        &mut sim,
-        "monsters/00.toml",
-        &[("hp = 40\n", "hp = 20\n")],
+    assert_eq!(
+        record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().hp,
+        hp_max,
+        "regenerated"
     );
+    sim.received(one).unwrap();
+    crate::support::reload(&mut sim, "monsters/00.toml", &[("hp = 40\n", "hp = 20\n")]);
     let (lower, _) = full_vitals(&sim);
     assert!(lower < hp_max);
     assert_eq!(record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().hp, lower);
