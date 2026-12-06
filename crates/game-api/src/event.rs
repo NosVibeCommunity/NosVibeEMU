@@ -261,6 +261,15 @@ pub enum Event {
         /// The partner.
         partner: CompanionRef,
     },
+    /// A game master turned invisible or visible again (`player.invisible`): the presence system already took it off
+    /// or drew it again for the others of its map; the systems that draw what it brings with it (its mates) do the same
+    /// (`docs/spec/world/visibility.md` §4).
+    VisibilityChanged {
+        /// The player.
+        player: PlayerKey,
+        /// Whether it is invisible now.
+        invisible: bool,
+    },
     /// A monster leaves its map instance for good: it died (task 5.6 sends `die` first) or was taken away. The monsters
     /// system takes it off the instance, tells the instance (`out`) and, when `respawn` holds and it stands for a
     /// placement, lists the placement's respawn after its respawn time (`docs/spec/monsters/entities.md` §5).
@@ -307,6 +316,7 @@ impl Event {
             Self::CompanionChanged { .. } => EventKind::CompanionChanged,
             Self::CompanionProgressed { .. } => EventKind::CompanionProgressed,
             Self::PartnerGearChanged { .. } => EventKind::PartnerGearChanged,
+            Self::VisibilityChanged { .. } => EventKind::VisibilityChanged,
         }
     }
 }
@@ -374,11 +384,13 @@ pub enum EventKind {
     CompanionProgressed,
     /// [`Event::PartnerGearChanged`].
     PartnerGearChanged,
+    /// [`Event::VisibilityChanged`].
+    VisibilityChanged,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 30] = [
+    pub const ALL: [Self; 31] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -409,6 +421,7 @@ impl EventKind {
         Self::CompanionChanged,
         Self::CompanionProgressed,
         Self::PartnerGearChanged,
+        Self::VisibilityChanged,
     ];
 
     /// Its position in [`EventKind::ALL`].
