@@ -208,6 +208,7 @@ fn bench_buff(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
         card,
         caster: Some(holder),
         level,
+        while_transformed: false,
     });
     Ok(())
 }

@@ -141,6 +141,7 @@ fn carry(ctx: &mut Ctx<'_>, holder: Entity, opponent: Option<Entity>, order: Ord
                 card,
                 caster: Some(holder),
                 level,
+                while_transformed: false,
             });
         }
         Order::TurnBack { to } => {

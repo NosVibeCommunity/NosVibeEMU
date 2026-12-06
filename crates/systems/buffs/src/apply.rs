@@ -46,6 +46,7 @@ pub fn on_card_applied(ctx: &mut Ctx<'_>, event: &Event) {
         card,
         caster,
         level,
+        ..
     } = *event
     {
         land(ctx, target, card, caster, level);

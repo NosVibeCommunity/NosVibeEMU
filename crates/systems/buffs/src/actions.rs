@@ -37,6 +37,7 @@ fn one(ctx: &mut Ctx<'_>, holder: Entity, caster: Option<Entity>, order: Order, 
                 card,
                 caster: Some(holder),
                 level,
+                while_transformed: false,
             });
             true
         }

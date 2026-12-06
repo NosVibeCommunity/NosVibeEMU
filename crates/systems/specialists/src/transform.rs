@@ -448,6 +448,7 @@ pub fn on_transformed(ctx: &mut Ctx<'_>, event: &Event) {
             card,
             caster: Some(Entity::Player(player)),
             level,
+            while_transformed: false,
         });
     }
 }
