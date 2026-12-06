@@ -24,6 +24,24 @@ const SIDE_EFFECTS: usize = content::CARD_EFFECTS[1] * 2;
 /// On every tick of an active instance: each of its players and buffed monsters whose next buff deadline fell due.
 pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
     let now = ctx.now();
+    let world = ctx.world();
+    let Some(map) = world.instance(instance) else {
+        return;
+    };
+    let players = map.players().iter().map(|&key: &PlayerKey| Entity::Player(key));
+    let monsters = world
+        .buffed_monsters(instance)
+        .map(|(key, _): (MonsterKey, _)| Entity::Monster(key));
+    let any_due = players
+        .chain(monsters)
+        .any(|entity| world.effects(entity).and_then(game_api::Effects::next_due).is_some_and(|next| next <= now));
+    if any_due {
+        run_due(ctx, instance, now);
+    }
+}
+
+#[cold]
+fn run_due(ctx: &mut Ctx<'_>, instance: MapInstanceId, now: game_api::GameTime) {
     let mut due = [None::<Entity>; ENTITIES_PER_TICK];
     let mut count = 0;
     let world = ctx.world();
@@ -43,7 +61,7 @@ pub fn tick(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
             count += 1;
         }
     }
-    for entity in due.into_iter().flatten() {
+    for entity in due[..count].iter().copied().flatten() {
         one(ctx, entity);
     }
 }

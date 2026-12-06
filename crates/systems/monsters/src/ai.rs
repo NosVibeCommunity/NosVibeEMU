@@ -87,27 +87,29 @@ struct Kind {
 
 impl Kind {
     fn of(def: &MonsterDef) -> Self {
-        let row = |name: &str| ai_row(def, name);
+        let (mut hostility, mut notice_range, mut behaviour, mut hit_chance, mut cast_tenths) = (0, 0, 0, 0, 0);
+        for (name, value) in &def.ai {
+            match &**name {
+                "hostility" => hostility = *value,
+                "notice_range" => notice_range = *value,
+                "behaviour" => behaviour = *value,
+                "basic_hit_chance" => hit_chance = *value,
+                "basic_cast_time" => cast_tenths = *value,
+                _ => {}
+            }
+        }
         Self {
-            hostile: row("hostility") == HOSTILE_TO_PLAYERS,
-            notice_range: u16::try_from(row("notice_range")).unwrap_or(0),
-            walks: row("behaviour") & CANNOT_WALK == 0 && def.speed > 0,
+            hostile: hostility == HOSTILE_TO_PLAYERS,
+            notice_range: u16::try_from(notice_range).unwrap_or(0),
+            walks: behaviour & CANNOT_WALK == 0 && def.speed > 0,
             speed: def.speed,
             range: def.attack.range,
-            hit_chance: u64::try_from(row("basic_hit_chance")).unwrap_or(0),
-            cast_tenths: u64::try_from(row("basic_cast_time")).unwrap_or(0),
+            hit_chance: u64::try_from(hit_chance).unwrap_or(0),
+            cast_tenths: u64::try_from(cast_tenths).unwrap_or(0),
             cooldown_tenths: u64::from(def.attack.cooldown),
             unmarked: matches!(def.race.race, OTHER_RACE | FIXED_RACE),
         }
     }
-}
-
-/// A row of a definition's `ai` map; 0 when it is not written (the content leaves zeros out).
-fn ai_row(def: &MonsterDef, name: &str) -> i64 {
-    def.ai
-        .iter()
-        .find(|(row, _)| &**row == name)
-        .map_or(0, |&(_, value)| value)
 }
 
 /// The speed of a monster chasing or returning: `chase_speed_percent` of its own, rounded down.
