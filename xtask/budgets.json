@@ -47,7 +47,7 @@
     "hit_pipeline_instructions": 5550,
     "stat_recompute_ns": 1784,
     "step_p99_ns": 184319,
-    "content_version_unshared_bytes": 3382,
+    "content_version_unshared_bytes": 4036,
     "content_version_unshared_bytes_item": 24490,
     "content_load_full_ms": 500,
     "content_reload_one_ms": 17,
