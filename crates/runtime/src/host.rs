@@ -381,7 +381,7 @@ fn game_answer_packets(character: CharacterId, text: &str, color: ChatColor) -> 
         .into_iter()
         .map(|line| {
             let speech = Speech {
-                speaker: EntityRef::player(character),
+                speaker: EntityRef::player(character).into(),
                 color,
                 message: ChatText::new(&line),
             };

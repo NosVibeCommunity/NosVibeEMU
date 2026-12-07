@@ -430,7 +430,7 @@ fn already_in_team(ctx: &mut Ctx<'_>, player: PlayerKey, kind: CompanionKind) ->
 pub fn tell_chat(ctx: &mut Ctx<'_>, player: PlayerKey, text: &str) {
     if let Some(character) = ctx.player(player).map(Player::character) {
         let line = Speech {
-            speaker: EntityRef::player(character),
+            speaker: EntityRef::player(character).into(),
             color: ChatColor::RED,
             message: ChatText::new(text),
         };
@@ -442,7 +442,7 @@ pub fn tell_chat(ctx: &mut Ctx<'_>, player: PlayerKey, text: &str) {
 pub fn tell(ctx: &mut Ctx<'_>, player: PlayerKey, text: &str, chat: bool) {
     if chat && let Some(character) = ctx.player(player).map(Player::character) {
         let line = Speech {
-            speaker: EntityRef::player(character),
+            speaker: EntityRef::player(character).into(),
             color: ChatColor::RED,
             message: ChatText::new(text),
         };

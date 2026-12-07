@@ -39,7 +39,7 @@ pub fn take_portal(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(
     let at = taker.location().ok_or(PacketError::NotNow)?;
     if in_cooldown(taker, ctx.now(), settings.portal_cooldown_ms()) {
         let too_early = Speech {
-            speaker: EntityRef::player(taker.character()),
+            speaker: EntityRef::player(taker.character()).into(),
             color: ChatColor::YELLOW,
             message: ChatText::new(TOO_EARLY),
         };

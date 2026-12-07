@@ -19,6 +19,8 @@ mod combat;
 mod companions;
 #[path = "cases/derive.rs"]
 mod derive;
+#[path = "cases/friends.rs"]
+mod friends;
 #[path = "cases/hostile.rs"]
 mod hostile;
 #[path = "cases/items.rs"]
