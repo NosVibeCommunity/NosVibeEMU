@@ -133,6 +133,9 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_groups::NAME, "SocialRules", "ReadAtUse"),
         (system_groups::NAME, "Monsters", "ReadAtUse"), // a team member's name in the party list
         (system_groups::NAME, "Texts", "ReadAtUse"),
+        (system_trade::NAME, "ItemAttributes", "ReadAtUse"), // `cannot_trade`, the pocket and stack received (task 8.7)
+        (system_trade::NAME, "WorldSettings", "ReadAtUse"),  // `max_gold`, the net gold of a side
+        (system_trade::NAME, "MapAttributes", "ReadAtUse"),  // base maps only
     ]
     .into_iter()
     .map(|(reader, part, policy)| (reader, part.to_owned(), policy.to_owned()))
