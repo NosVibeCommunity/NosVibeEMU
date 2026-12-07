@@ -112,6 +112,27 @@ pub fn item_text(text: &str) -> String {
     }
 }
 
+/// An item speaker's line ([`item_text`]) cut to `max` characters, never inside the item's placeholder (`{%s}`, or a
+/// `%s` the player typed: a cut one would leave the client a broken format); `None` when nothing is left (an empty or
+/// blank text is no line: it would shift the item's `IconInfo` into the text's place in the packet).
+#[must_use]
+pub fn item_line(raw: &str, max: u16) -> Option<String> {
+    let text = item_text(raw);
+    let mut end = text
+        .char_indices()
+        .nth(usize::from(max))
+        .map_or(text.len(), |(at, _)| at);
+    for placeholder in ["{%s}", "%s"] {
+        for (start, _) in text.match_indices(placeholder) {
+            if start < end && start + placeholder.len() > end {
+                end = start;
+            }
+        }
+    }
+    let cut = text.get(..end).unwrap_or_default().trim_matches('|');
+    (!cut.is_empty()).then(|| cut.to_owned())
+}
+
 /// The shout's scope: every channel, or the player's own.
 fn scope(rule: ChatScope, ctx: &Ctx<'_>, player: PlayerKey) -> Option<ShoutScope> {
     Some(match rule {
@@ -122,7 +143,8 @@ fn scope(rule: ChatScope, ctx: &Ctx<'_>, player: PlayerKey) -> Option<ShoutScope
 
 /// `guri 4 3 <user> <data> <text>` (a speaker) or `guri 4 <argument> <user> 999 <pocket> <slot> <text>` (an item
 /// speaker): the player holds a speaker; not muted (the mute's line); not within `[chat] speaker_cooldown_ms` (20 s)
-/// of its last one (dropped, the speaker kept); for an item speaker, an item at that pocket and slot. Then the speaker
+/// of its last one (dropped, the speaker kept); for an item speaker, an item at that pocket and slot and a text
+/// ([`item_line`]: an empty one dropped, the speaker kept; cut never inside the item's placeholder). Then the speaker
 /// is spent (the limited one first), and the line shouted through the realm (`[chat] speaker_scope`).
 ///
 /// Source: reference servers, the interaction guri handler (cases 3 and 999: the speaker held, the mute, the item at
@@ -164,10 +186,10 @@ pub fn speak(ctx: &mut Ctx<'_>, player: PlayerKey, raw: &str) -> Result<(), Pack
         else {
             return Ok(());
         };
-        let text: String = item_text(words.next().unwrap_or(""))
-            .chars()
-            .take(usize::from(rules.speaker_max_chars))
-            .collect();
+        // An empty or blank text is dropped before anything is spent, as a plain speaker's is.
+        let Some(text) = item_line(words.next().unwrap_or(""), rules.speaker_max_chars) else {
+            return Ok(());
+        };
         let info = format!("IconInfo {vnum}");
         (
             ShoutKind::ItemSpeaker {

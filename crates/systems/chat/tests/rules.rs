@@ -2,7 +2,7 @@
 //! time left. The flows across channels are the scenarios' (`scenarios/chat/`).
 
 use system_chat::messages::{line, time_left};
-use system_chat::speaker::item_text;
+use system_chat::speaker::{item_line, item_text};
 use system_chat::whisper::split;
 
 /// A line is read with `^` as a space, cut to its characters, then trimmed; nothing left is no line.
@@ -40,6 +40,39 @@ fn an_item_speaker_text_reads_safely() {
     assert_eq!(item_text("{"), "{");
     assert_eq!(item_text(""), "");
     assert_eq!(item_text("a{b}c{d}e"), "a{%s}e");
+}
+
+/// Review R1-6: an item speaker's line is cut to its characters but never inside the item's placeholder (the cut goes
+/// before it), and an empty or blank one is no line (dropped before the speaker is spent).
+#[test]
+fn an_item_speaker_line_is_never_cut_inside_its_placeholder_nor_empty() {
+    assert_eq!(
+        item_line("look at {Sword} now", 60).as_deref(),
+        Some("look|at|{%s}|now")
+    );
+    // `look|at|{%s}`: 12 characters; a cut at 9, 10 or 11 would split the placeholder.
+    for max in 9..=11 {
+        assert_eq!(
+            item_line("look at {Sword} now", max).as_deref(),
+            Some("look|at"),
+            "cut at {max}"
+        );
+    }
+    assert_eq!(item_line("look at {Sword} now", 12).as_deref(), Some("look|at|{%s}"));
+    assert_eq!(
+        item_line("50%s off", 3).as_deref(),
+        Some("50"),
+        "a typed %s is not split either"
+    );
+    assert_eq!(item_line("{Sword}", 2), None, "nothing left before the placeholder");
+    assert_eq!(
+        item_line("{Sword}", 4).as_deref(),
+        Some("{%s}"),
+        "the item alone is a line"
+    );
+    assert_eq!(item_line("", 60), None);
+    assert_eq!(item_line("   ", 60), None);
+    assert_eq!(item_line("^^ ^", 60), None);
 }
 
 /// The mute's time left, `hh:mm:ss`.
