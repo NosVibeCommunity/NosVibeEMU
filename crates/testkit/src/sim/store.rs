@@ -1,7 +1,8 @@
 //! [`SimStore`]: the characters the simulator knows, and the saves it applies to them.
 
 use content::CellPos;
-use ids::{CharacterId, MapId};
+use ids::{CharacterId, FamilyId, MapId};
+use realm::family_msg::{FamilyRow, FamilyWrite, StashItem};
 use realm::{RealmWrite, RelationType};
 use shard::{CharacterRecord, SavePart, SaveSnapshot};
 use std::collections::BTreeMap;
@@ -29,6 +30,19 @@ pub struct SimStore {
     relations: BTreeMap<(CharacterId, CharacterId), RelationType>,
     /// The notes and parcels stored (`mail_notes`, `mail_parcels`).
     mail: super::mail::SimMail,
+    /// The families stored (migration 0008), by number: each with its warehouse and whether it is disbanded.
+    families: BTreeMap<FamilyId, SimFamily>,
+}
+
+/// A family as the simulator's store keeps it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SimFamily {
+    /// Its rows.
+    pub row: FamilyRow,
+    /// Its warehouse, by slot.
+    pub stash: BTreeMap<u16, StashItem>,
+    /// Disbanded.
+    pub deleted: bool,
 }
 
 /// A save refused by the version rule.
@@ -138,12 +152,139 @@ impl SimStore {
             return Err(SaveRefused::Failed);
         }
         self.check(part.character, &part.snapshot, part.version)?;
-        if !self.mail.fits(write, |id| self.characters.contains_key(&id)) {
+        if !self.mail.fits(write, |id| self.characters.contains_key(&id)) || !self.fits(write) {
             return Err(SaveRefused::Unstorable);
         }
         self.write(part.character, part.snapshot.clone(), part.version);
         self.apply_realm(write);
         Ok(())
+    }
+
+    /// Whether a realm write's family rows fit the store: a durable operation's version is the family's (the
+    /// database's check), a new family's number and name (without case) are free, a warehouse item's number is held by
+    /// one slot only.
+    fn fits(&self, write: &RealmWrite) -> bool {
+        let RealmWrite::Family(write) = write else {
+            return true;
+        };
+        let live = |id: &FamilyId| self.families.get(id).filter(|f| !f.deleted);
+        match &**write {
+            FamilyWrite::Create { family } => {
+                !self.families.contains_key(&family.id)
+                    && !self
+                        .families
+                        .values()
+                        .any(|f| !f.deleted && f.row.name.eq_ignore_ascii_case(&family.name))
+            }
+            FamilyWrite::Upgrade { family, version, .. } => live(family).is_some_and(|f| f.row.version == *version),
+            // The database's `family_warehouse_items.item_id UNIQUE`: no item number twice among the slots after the
+            // write (the slots it touches cleared first).
+            FamilyWrite::Stash {
+                family, version, slots, ..
+            } => {
+                let mut ids = std::collections::BTreeSet::new();
+                let distinct = slots
+                    .iter()
+                    .filter_map(|slot| slot.item.as_ref())
+                    .all(|item| ids.insert(item.id));
+                let touched = |id: &FamilyId, slot: u16| id == family && slots.iter().any(|s| s.slot == slot);
+                live(family).is_some_and(|f| f.row.version == *version)
+                    && distinct
+                    && !self.families.iter().any(|(id, f)| {
+                        f.stash
+                            .iter()
+                            .any(|(&slot, item)| !touched(id, slot) && ids.contains(&item.id))
+                    })
+            }
+            _ => true,
+        }
+    }
+
+    /// The families stored, by number (the realm's load at a simulated restart, the scenarios' checks).
+    pub fn families(&self) -> impl Iterator<Item = &SimFamily> + '_ {
+        self.families.values()
+    }
+
+    fn apply_family(&mut self, write: &FamilyWrite) {
+        match write {
+            FamilyWrite::Create { family } => {
+                self.families.insert(
+                    family.id,
+                    SimFamily {
+                        row: (**family).clone(),
+                        stash: BTreeMap::new(),
+                        deleted: false,
+                    },
+                );
+            }
+            FamilyWrite::Upgrade { family, vnum, .. } => {
+                if let Some(f) = self.families.get_mut(family) {
+                    f.row.version += 1;
+                    let mut upgrades = f.row.upgrades.to_vec();
+                    upgrades.push(*vnum);
+                    upgrades.sort_unstable();
+                    f.row.upgrades = upgrades.into_boxed_slice();
+                }
+            }
+            FamilyWrite::Stash { family, slots, .. } => {
+                if let Some(f) = self.families.get_mut(family) {
+                    f.row.version += 1;
+                    for slot in slots {
+                        match &slot.item {
+                            Some(item) => {
+                                f.stash.insert(slot.slot, item.clone());
+                            }
+                            None => {
+                                f.stash.remove(&slot.slot);
+                            }
+                        }
+                    }
+                }
+            }
+            FamilyWrite::Family {
+                family,
+                level,
+                experience,
+                faction,
+                head_gender,
+                notice,
+                rights,
+            } => {
+                if let Some(f) = self.families.get_mut(family) {
+                    f.row.level = *level;
+                    f.row.experience = *experience;
+                    f.row.faction = *faction;
+                    f.row.head_gender = *head_gender;
+                    f.row.notice = notice.clone();
+                    f.row.rights = *rights;
+                }
+            }
+            FamilyWrite::Member {
+                family,
+                character,
+                member,
+            } => {
+                if let Some(f) = self.families.get_mut(family) {
+                    let mut members: Vec<_> = f
+                        .row
+                        .members
+                        .iter()
+                        .filter(|m| m.character != *character)
+                        .cloned()
+                        .collect();
+                    members.extend(member.clone());
+                    members.sort_by_key(|m| m.character);
+                    f.row.members = members.into_boxed_slice();
+                }
+            }
+            FamilyWrite::Log { .. } => {}
+            FamilyWrite::Disband { family, .. } => {
+                if let Some(f) = self.families.get_mut(family) {
+                    f.deleted = true;
+                    f.row.members = Box::new([]);
+                }
+            }
+        }
     }
 
     /// Writes realm rows alone (the realm's write-behind).
@@ -155,6 +296,7 @@ impl SimStore {
             | RealmWrite::MailParcelDelete { .. } => {
                 self.mail.apply(write);
             }
+            RealmWrite::Family(write) => self.apply_family(write),
             RealmWrite::Relations(changes) => {
                 for change in changes {
                     match change.relation {
@@ -323,7 +465,18 @@ impl SimStore {
             })
             .filter(|(item, _)| transfers.iter().any(|event| event.item == *item))
             .collect();
-        let escrow = self.mail.escrow();
+        // Every escrow row: the active parcels (task 8.6) and the family warehouse (task 8.5).
+        let mut escrow = self.mail.escrow();
+        escrow.extend(
+            self.families
+                .values()
+                .flat_map(|f| f.stash.values())
+                .map(|item| persistence::EscrowRow {
+                    table: "family_warehouse_items",
+                    item: item.id,
+                    reference: (item.reference != 0).then(|| item.reference.to_string()),
+                }),
+        );
         let stored = stored
             .into_iter()
             .chain(self.characters.values().flat_map(|character| {

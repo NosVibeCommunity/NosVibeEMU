@@ -150,6 +150,10 @@ pub fn numbers(ctx: &Ctx<'_>, player: PlayerKey, at: CompanionRef) -> Shown {
         partner,
         level: record.level,
         transformed: record.live.transformed,
+        family: world
+            .social()
+            .cache(player)
+            .map_or(0, game_api::social::SocialCache::family_percent),
     };
     let gear = MateGear {
         partner: partner.then(|| (p.items(), at.slot)),
@@ -175,6 +179,7 @@ pub fn starting_vitals(ctx: &Ctx<'_>, vnum: ids::MonsterVnum, partner: bool, lev
         partner,
         level,
         transformed: false,
+        family: 0,
     };
     let gear = MateGear {
         partner: None,
@@ -229,6 +234,27 @@ pub fn on_buffs_changed(ctx: &mut Ctx<'_>, event: &game_api::Event) {
         && let Some((owner, _)) = crate::look::owner_of(ctx.world(), mate)
     {
         crate::look::send_gauges(ctx, owner, mate);
+    }
+}
+
+/// [`game_api::Event::FamilyChanged`] (task 8.5): the family's attack and defence upgrade counts for the player's
+/// companions too ("for family members and their NosMates"): each mate on a map is rebuilt and, when what its sheet
+/// shows changed, its window and `cond` sent.
+///
+/// Source: the client's upgrade texts (items 9679–9684).
+pub fn on_family_changed(ctx: &mut Ctx<'_>, event: &game_api::Event) {
+    let game_api::Event::FamilyChanged { player } = *event else {
+        return;
+    };
+    let mates: Vec<game_api::MateKey> = ctx
+        .player(player)
+        .and_then(Player::companions)
+        .map(|c| c.all().iter().filter_map(game_api::Companion::mate).collect())
+        .unwrap_or_default();
+    for mate in mates {
+        if ctx.mate(mate).is_some() {
+            refresh(ctx, mate);
+        }
     }
 }
 

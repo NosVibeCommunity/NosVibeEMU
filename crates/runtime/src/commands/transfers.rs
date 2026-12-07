@@ -210,7 +210,7 @@ fn probe_answered(ctx: &mut Ctx<'_>, answer: &RealmAnswer) {
     match answer {
         RealmAnswer::Reserved { op_id, op, .. } => {
             hold_line(ctx, player, &format!("Realm probe {} stored.", op_id.0));
-            ctx.save_with(player, *op_id, op.write().clone());
+            ctx.save_with(player, *op_id, op.write());
         }
         RealmAnswer::Refused { why, .. } => {
             let text = match why {
@@ -230,6 +230,10 @@ fn probe_answered(ctx: &mut Ctx<'_>, answer: &RealmAnswer) {
                 );
             }
         }
-        RealmAnswer::Deliver { .. } | RealmAnswer::Chat(_) | RealmAnswer::Friends(_) | RealmAnswer::Mail(_) => {}
+        RealmAnswer::Deliver { .. }
+        | RealmAnswer::Chat(_)
+        | RealmAnswer::Friends(_)
+        | RealmAnswer::Mail(_)
+        | RealmAnswer::Families(_) => {}
     }
 }

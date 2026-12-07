@@ -229,10 +229,14 @@ pub(crate) fn start(
 ) -> std::io::Result<(JoinHandle<()>, WriteBehind)> {
     let to_realm = Arc::clone(&hub);
     let loaded: Loaded = Arc::new(move |message| to_realm.realm.behind(message));
+    let families = Arc::clone(&repository);
+    let handle = tokio.clone();
     let (queue, writes) = spawn_write_behind(repository, loaded, tokio);
-    let thread = std::thread::Builder::new()
-        .name("realm-0".to_owned())
-        .spawn(move || run(&inbox, &hub, &clock, &queue))?;
+    let thread = std::thread::Builder::new().name("realm-0".to_owned()).spawn(move || {
+        // The families as stored, before the first message (D163): the realm decides on nothing older.
+        let families = handle.block_on(load_families(&*families));
+        run(&inbox, &hub, &clock, &queue, families);
+    })?;
     Ok((thread, writes))
 }
 
@@ -275,8 +279,37 @@ impl Queue {
     }
 }
 
-fn run(inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clock, persist: &Queue) {
+/// The families as stored, read again a few times when the store fails, then none (logged: founding then refuses
+/// the numbers the store holds, nothing is overwritten).
+async fn load_families(repository: &dyn RealmRepository) -> realm::family_msg::LoadedFamilies {
+    const ATTEMPTS: u32 = 5;
+    for attempt in 1..=ATTEMPTS {
+        match repository.families().await {
+            Ok(rows) => {
+                tracing::info!(families = rows.families.len(), "families loaded");
+                return crate::family_convert::loaded_families(&rows);
+            }
+            Err(error) if attempt == ATTEMPTS => {
+                tracing::error!(%error, "reading the families failed: the realm starts without them");
+            }
+            Err(error) => {
+                tracing::warn!(%error, attempt, "reading the families failed; retrying");
+                tokio::time::sleep(Duration::from_millis(100 << attempt)).await;
+            }
+        }
+    }
+    realm::family_msg::LoadedFamilies::default()
+}
+
+fn run(
+    inbox: &Receiver<RealmEnvelope>,
+    hub: &Hub,
+    clock: &Clock,
+    persist: &Queue,
+    families: realm::family_msg::LoadedFamilies,
+) {
     let mut realm = Realm::new();
+    realm.load_families(families);
     while let Ok(envelope) = inbox.recv() {
         match envelope {
             RealmEnvelope::Message { message, admitted } => {

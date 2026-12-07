@@ -6,6 +6,9 @@
 //! Every type here is plain data: the shard, the host and the simulator carry it, and the recorder writes it as text
 //! ([`crate::text`]). Later tasks extend it where marked (*extension point*), each variant in its own contract commit.
 
+/// The families' part of the contract, for the systems (`game_api::realm::families`).
+pub use crate::family_msg as families;
+use crate::family_msg::{FamiliesAnswer, FamiliesRequest, FamilyOp, FamilyWrite};
 pub use crate::mail::{
     GIFT_NORMAL, LoadedParcel, MailAnswer, MailDone, MailJob, MailNotice, MailRequest, NoteContent, NoteLimits,
     NoteLine, NoteList, NoteLook, ParcelAction, ParcelLine, ParcelOp, ParcelRow, SendNote, SentNote,
@@ -219,6 +222,8 @@ pub enum RealmWrite {
         /// When, in microseconds since the Unix epoch.
         at: i64,
     },
+    /// Family rows (task 8.5): with a save (founding, an upgrade, the warehouse) or written behind (the rest).
+    Family(Box<FamilyWrite>),
 }
 
 impl RealmWrite {
@@ -231,6 +236,7 @@ impl RealmWrite {
             Self::MailParcelCreate(_) => "mail_parcel_create",
             Self::MailParcelClaim { .. } => "mail_parcel_claim",
             Self::MailParcelDelete { .. } => "mail_parcel_delete",
+            Self::Family(write) => write.name(),
         }
     }
 }
@@ -262,6 +268,8 @@ pub enum RealmOp {
     },
     /// A parcel made, claimed or deleted (task 8.6): the shard of the character it is for writes the rows.
     MailParcel(Box<ParcelOp>),
+    /// A family's durable operation (task 8.5): founding, an upgrade bought, a warehouse action.
+    Family(Box<FamilyOp>),
 }
 
 /// The probe key whose reservation panics inside the realm: the fault containment's test ([`RealmOp::Probe`]).
@@ -274,6 +282,7 @@ impl RealmOp {
         match self {
             Self::Probe { .. } => RealmAnswerKind::Probe,
             Self::MailParcel(_) => RealmAnswerKind::Mail,
+            Self::Family(_) => RealmAnswerKind::Families,
         }
     }
 
@@ -292,16 +301,21 @@ impl RealmOp {
                 },
                 id: op.id,
             },
+            Self::Family(op) => ReservationKey {
+                domain: "family",
+                id: op.key(),
+            },
         }
     }
 
     /// The realm rows the character's save writes with it, when the realm knows them (a parcel's are the shard's to
     /// make: [`RealmWrite::None`] here).
     #[must_use]
-    pub const fn write(&self) -> &RealmWrite {
+    pub fn write(&self) -> RealmWrite {
         match self {
-            Self::Probe { write, .. } => write,
-            Self::MailParcel(_) => &RealmWrite::None,
+            Self::Probe { write, .. } => write.clone(),
+            Self::MailParcel(_) => RealmWrite::None,
+            Self::Family(op) => RealmWrite::Family(Box::new(op.write())),
         }
     }
 }
@@ -341,6 +355,8 @@ pub enum RealmRequest {
     Friends(FriendsRequest),
     /// A note or parcel request (task 8.6, D165).
     Mail(MailRequest),
+    /// A family request (task 8.5, D163, D164).
+    Families(Box<FamiliesRequest>),
 }
 
 /// What the chat system asks the realm (D160, `docs/spec/chat/chat.md`): the lines that cross channels. The shard
@@ -484,6 +500,12 @@ impl RealmRequest {
                 kind: RealmAnswerKind::Mail,
                 why,
             }),
+            Self::Families(request) => Some(RealmAnswer::Families(Box::new(
+                crate::family_msg::FamiliesAnswer::Refused {
+                    to: request.character(),
+                    why: crate::family_msg::FamilyRefusal::Busy,
+                },
+            ))),
             Self::Presence(_) | Self::Broadcast { .. } | Self::Chat(_) | Self::Friends(_) | Self::Mail(_) => None,
         }
     }
@@ -537,6 +559,8 @@ pub enum RealmAnswerKind {
     Friends,
     /// Mail's answers ([`MailAnswer`], the parcels' reservations).
     Mail,
+    /// Families' answers ([`FamiliesAnswer`]) and their operations.
+    Families,
 }
 
 impl RealmAnswerKind {
@@ -549,6 +573,7 @@ impl RealmAnswerKind {
             Self::Chat => "chat",
             Self::Friends => "friends",
             Self::Mail => "mail",
+            Self::Families => "families",
         }
     }
 
@@ -561,6 +586,7 @@ impl RealmAnswerKind {
             "chat" => Self::Chat,
             "friends" => Self::Friends,
             "mail" => Self::Mail,
+            "families" => Self::Families,
             _ => return None,
         })
     }
@@ -601,6 +627,8 @@ pub enum RealmAnswer {
     Friends(FriendsAnswer),
     /// Notes and parcels for a player of the shard.
     Mail(MailAnswer),
+    /// Families for players of the shard.
+    Families(Box<FamiliesAnswer>),
 }
 
 /// Why a whisper did not go (the sender is told; nothing is echoed: D160).
@@ -797,6 +825,7 @@ impl RealmAnswer {
             Self::Chat(_) => RealmAnswerKind::Chat,
             Self::Friends(_) => RealmAnswerKind::Friends,
             Self::Mail(_) => RealmAnswerKind::Mail,
+            Self::Families(_) => RealmAnswerKind::Families,
         }
     }
 
@@ -809,6 +838,7 @@ impl RealmAnswer {
             Self::Chat(answer) => answer.character(),
             Self::Friends(answer) => answer.character(),
             Self::Mail(answer) => Some(answer.character()),
+            Self::Families(answer) => answer.character(),
         }
     }
 }

@@ -90,9 +90,10 @@ item is stored, in one repeatable-read snapshot, and answers:
 | `received_without_sent` | each `received` has its `sent` |
 
 The first mismatch, in item order. The simulator audits its store with the same rules (`SimStore::audit_realm`; the
-scenario API's `world.audit_realm`). The escrow rows: the active mail parcels (`mail_parcels`, task 8.6: a `sent` to
-`"mail"` pairs with its active parcel, or with its `received` once claimed or deleted, [`../mail/parcels.md`](../mail/parcels.md)
-§5); the bazaar and the family warehouse add theirs. *Plan D155.*
+scenario API's `world.audit_realm`). The escrow rows: the family warehouse's (`family_warehouse_items`, task 8.5:
+[`../families/warehouse.md`](../families/warehouse.md) §4) and the active mail parcels (`mail_parcels`, task 8.6: a
+`sent` to `"mail"` pairs with its active parcel, or with its `received` once claimed or deleted,
+[`../mail/parcels.md`](../mail/parcels.md) §5); the bazaar adds its own. *Plan D155.*
 
 ## 4. Open questions
 

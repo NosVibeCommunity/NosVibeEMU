@@ -2,6 +2,8 @@
 -- docs/spec/economy/audit.md): `sent` and `received` item events with the transfer's number, both answers held until
 -- the joint save is stored. The database is down for the first write: both are told once, the retry writes both at
 -- once (never one without the other), and the audits are clean after.
+-- The realm audit's counts are the store's (a live server's holds earlier scenarios' transfers): read as changes.
+local base = world.audit_realm()
 local ada = quick_login("ada")
 local bo = quick_login("bo")
 world.create_item("Ada", 1)

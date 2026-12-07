@@ -51,6 +51,7 @@ mod timer;
 pub mod listing;
 pub mod party;
 pub mod skills;
+pub mod stash;
 
 pub use command::{
     Access, Args, BadArg, Caller, CommandCall, CommandError, CommandHandler, CommandSpec, Param, ParamKind, Reach,

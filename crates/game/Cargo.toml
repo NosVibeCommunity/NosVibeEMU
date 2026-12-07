@@ -38,4 +38,5 @@ system-stats.workspace = true
 system-groups.workspace = true
 system-chat.workspace = true
 system-friends.workspace = true
+system-families.workspace = true
 system-mail.workspace = true

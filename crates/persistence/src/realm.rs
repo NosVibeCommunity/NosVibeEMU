@@ -3,6 +3,7 @@
 //! item transfers (D155, `docs/spec/economy/audit.md` §4).
 
 use crate::error::RepoError;
+use crate::family::FamilyWriteRow;
 use crate::mail::StoredParcel;
 use crate::time::Timestamp;
 use ids::{CharacterId, ItemInstanceId};
@@ -69,6 +70,9 @@ pub enum RealmWrite {
         /// When.
         at: Timestamp,
     },
+    /// Family rows (migration 0008): with a save (founding, an upgrade, the warehouse, each checking the family's
+    /// version) or alone (the write-behind).
+    Family(FamilyWriteRow),
 }
 
 impl RealmWrite {
@@ -108,6 +112,7 @@ impl RealmWrite {
                     })
                 }
             }
+            Self::Family(write) => write.check_storable(),
             Self::Relations(rows) => {
                 if rows.iter().any(|row| row.character == row.related) {
                     return Err(RepoError::Unstorable {
@@ -164,7 +169,8 @@ pub struct RealmAuditData {
     pub transfers: Vec<TransferEvent>,
     /// The owner of each transferred item that is stored in `items`.
     pub stored: Vec<(ItemInstanceId, CharacterId)>,
-    /// Every escrow row: the active parcels (`mail_parcels`, task 8.6); the family warehouse and the bazaar add theirs.
+    /// Every escrow row: the active parcels (`mail_parcels`, task 8.6) and the family warehouse
+    /// (`family_warehouse_items`, task 8.5); the bazaar adds its own.
     pub escrow: Vec<EscrowRow>,
 }
 

@@ -140,9 +140,9 @@ fn spend_one(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) {
 ///
 /// Source: reference server, the potion handler (500 ms between potions; nothing at full HP and MP; the item's HP
 /// and MP healed; its full HP, full MP and full HP and MP potions by number heal the maximum; then one removed);
-/// council P7A N8 (the full potions are content; a potion restoring nothing is kept). Not here: mates healed with the
-/// owner, the recovery item modifiers of BCards, shells and families, Act 4's 30 s and its refusal of full potions,
-/// the map flags (`use.md` §5).
+/// council P7A N8 (the full potions are content; a potion restoring nothing is kept); the family's potion upgrade
+/// adds its percent ([`with_family_bonus`], task 8.5). Not here: mates healed with the owner, the recovery item
+/// modifiers of BCards and shells, Act 4's 30 s and its refusal of full potions, the map flags (`use.md` §5).
 ///
 /// # Errors
 /// [`PacketError::NotNow`] for a refusal.
@@ -169,15 +169,22 @@ pub fn potion(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> Re
         u32::try_from(vitals.mp_max).unwrap_or(0),
     );
     // A full potion fills its pools to their maxima (the heal path clamps to the missing part).
+    // The family's potion upgrade adds its percent to what the potion restores (not to a full potion's maximum).
+    let bonus = ctx
+        .world()
+        .social()
+        .cache(player)
+        .and_then(|cache| cache.family.as_ref())
+        .map_or(0, |family| family.potion);
     let hp = if full.is_some_and(|full| full.hp) {
         hp_max
     } else {
-        u32::from(heal.hp)
+        with_family_bonus(heal.hp, bonus)
     };
     let mp = if full.is_some_and(|full| full.mp) {
         mp_max
     } else {
-        u32::from(heal.mp)
+        with_family_bonus(heal.mp, bonus)
     };
     // Kept when it restores nothing the player lacks: an HP potion at full HP, an MP potion at full MP (PR #18 F4).
     if (hp == 0 || p.hp >= hp_max) && (mp == 0 || p.mp >= mp_max) {
@@ -195,6 +202,16 @@ pub fn potion(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> Re
         healer: None,
     });
     Ok(ItemUsed::One)
+}
+
+/// What a potion restoring `amount` restores with the family's potion upgrade of `percent`: `amount × (100 +
+/// percent) / 100`, rounded down.
+///
+/// Source: reference servers, the potion handler (the family's potion value added to what the potion restores;
+/// research 2 §1.7); the client's Salim texts (not to divine potions: a full potion fills to the maximum here).
+#[must_use]
+pub fn with_family_bonus(amount: u16, percent: u8) -> u32 {
+    u32::from(amount) * (100 + u32::from(percent)) / 100
 }
 
 /// Refuses a use with "You can't use this item." in the chat (for the handlers that answer it).

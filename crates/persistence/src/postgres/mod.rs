@@ -6,6 +6,7 @@
 
 mod accounts;
 mod characters;
+mod families;
 mod gold;
 mod items;
 mod mail;
@@ -73,6 +74,7 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
         "social_transfers",
         include_str!("../../migrations/0007_social_transfers.sql"),
     ),
+    (8, "families", include_str!("../../migrations/0008_families.sql")),
     (9, "mail", include_str!("../../migrations/0009_mail.sql")),
 ];
 

@@ -73,6 +73,15 @@ pub fn buy(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Packe
         return Err(PacketError::NotNow);
     }
     let npc = ctx.npc_at_hand(player, packet.owner).map_err(|_| PacketError::NotNow)?;
+    if let Some(shop) = crate::family::shop_of(ctx, npc) {
+        let Listed { tab, .. } = shop_window(ctx, player, npc).ok_or(PacketError::NotNow)?;
+        if ctx.busy(player) {
+            messages::memo_busy(ctx, player);
+            return Ok(());
+        }
+        let slot = u16::try_from(packet.slot).map_err(|_| PacketError::NotNow)?;
+        return crate::family::buy(ctx, player, shop, tab, slot);
+    }
     let Listed { tab, tax, version } = allowed_window(ctx, player, npc).ok_or(PacketError::NotNow)?;
     if ctx.busy(player) {
         messages::memo_busy(ctx, player);

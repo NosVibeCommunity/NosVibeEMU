@@ -72,6 +72,7 @@ pub fn register(r: &mut Registrar<'_>) {
         EventKind::BuffsChanged,
         EventKind::Transformed,
         EventKind::TurnedBack,
+        EventKind::FamilyChanged,
     ] {
         r.on(kind, window::on_source_changed);
     }

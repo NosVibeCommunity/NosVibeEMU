@@ -1,0 +1,12 @@
+# A character the members scenario invites into its family, on the plaza. Fixtures take the form of `fixture.apply` (docs/spec/toolkit/commands.md §10).
+account = "scn_fam_gid"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Gid"
+class = "swordsman"
+level = 10
+map = 7
+x = 5
+y = 4

@@ -35,6 +35,7 @@ pub(crate) fn realm_write(write: &realm::RealmWrite) -> persistence::RealmWrite 
                 })
                 .collect(),
         ),
+        realm::RealmWrite::Family(write) => persistence::RealmWrite::Family(crate::family_convert::family_write(write)),
         realm::RealmWrite::MailParcelCreate(row) => {
             // An item that does not read (a bug) makes a row the store refuses as unstorable (an empty sender), never
             // a parcel without its item.

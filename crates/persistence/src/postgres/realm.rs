@@ -24,6 +24,7 @@ pub(super) async fn apply(connection: &mut PgConnection, write: &RealmWrite) -> 
         RealmWrite::MailParcelCreate(_) | RealmWrite::MailParcelClaim { .. } | RealmWrite::MailParcelDelete { .. } => {
             super::mail::apply(connection, write).await
         }
+        RealmWrite::Family(write) => super::families::apply(connection, write).await,
         RealmWrite::Relations(changes) => {
             for change in changes {
                 let unknown = || RepoError::Unstorable {
@@ -128,6 +129,19 @@ impl RealmRepository for Database {
     fn parcels(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredParcel>> {
         Box::pin(async move { super::mail::parcels(self.pool(), character).await })
     }
+
+    fn families(&self) -> RepoFuture<'_, crate::family::LoadedFamilyRows> {
+        Box::pin(async move {
+            let mut tx = self.pool().begin().await.map_err(database("starting a transaction"))?;
+            sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+                .execute(&mut *tx)
+                .await
+                .map_err(database("starting a snapshot"))?;
+            let loaded = super::families::load(&mut tx).await?;
+            tx.commit().await.map_err(database("ending a snapshot"))?;
+            Ok(loaded)
+        })
+    }
 }
 
 /// The relations of a character with the related characters' names now (a join: never a stale copy).
@@ -191,7 +205,9 @@ pub(super) async fn audit_realm(connection: &mut PgConnection) -> Result<RealmAu
             reference: TransferEvent::reference_of(detail.as_deref()),
         });
     }
-    let escrow = super::mail::escrow(&mut *connection).await?;
+    // Every escrow row: the active parcels (task 8.6) and the family warehouse (task 8.5).
+    let mut escrow = super::mail::escrow(&mut *connection).await?;
+    escrow.extend(super::families::escrow(&mut *connection).await?);
     // The escrowed items too: one both stored and in escrow is a duplicate.
     let mut ids: Vec<i64> = transfers
         .iter()
@@ -201,7 +217,7 @@ pub(super) async fn audit_realm(connection: &mut PgConnection) -> Result<RealmAu
         .collect();
     ids.sort_unstable();
     ids.dedup();
-    let stored = sqlx::query(STORED)
+    let mut stored = sqlx::query(STORED)
         .bind(&ids)
         .fetch_all(&mut *connection)
         .await
@@ -214,6 +230,7 @@ pub(super) async fn audit_realm(connection: &mut PgConnection) -> Result<RealmAu
             ))
         })
         .collect::<Result<Vec<_>, RepoError>>()?;
+    stored.sort_unstable();
     Ok(RealmAuditData {
         transfers,
         stored,

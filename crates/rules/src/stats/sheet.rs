@@ -78,6 +78,11 @@ pub enum Source {
         /// Its level.
         level: u8,
     },
+    /// The family's attack and defence upgrade (task 8.5, `docs/spec/stats/sheet.md` §3.9).
+    Family {
+        /// Its percent.
+        percent: u8,
+    },
 }
 
 /// Which part of a transformed player's specialist card gave a contribution (D110).
@@ -147,6 +152,7 @@ impl Source {
             Self::Buff { .. } => "buff",
             Self::Specialist { .. } => "specialist",
             Self::CompanionBase { .. } => "companion",
+            Self::Family { .. } => "family",
         }
     }
 
@@ -160,7 +166,8 @@ impl Source {
             | Self::Passive { .. }
             | Self::Buff { .. }
             | Self::Specialist { .. }
-            | Self::CompanionBase { .. } => None,
+            | Self::CompanionBase { .. }
+            | Self::Family { .. } => None,
         }
     }
 }

@@ -365,7 +365,7 @@ pub(super) async fn apply(connection: &mut PgConnection, write: &RealmWrite) -> 
                 Err(unstorable("mail_parcels.claimed_at"))
             }
         }
-        RealmWrite::None | RealmWrite::Relations(_) => Ok(()),
+        RealmWrite::None | RealmWrite::Relations(_) | RealmWrite::Family(_) => Ok(()),
     }
 }
 

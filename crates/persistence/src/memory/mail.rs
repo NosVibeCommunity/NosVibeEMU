@@ -216,7 +216,7 @@ impl State {
                     unstorable("mail_parcels.claimed_at")
                 }
             }
-            RealmWrite::None | RealmWrite::Relations(_) => Ok(()),
+            RealmWrite::None | RealmWrite::Relations(_) | RealmWrite::Family(_) => Ok(()),
         }
     }
 
@@ -243,7 +243,7 @@ impl State {
                     p.deleted_at = Some(at);
                 }
             }
-            RealmWrite::None | RealmWrite::Relations(_) => {}
+            RealmWrite::None | RealmWrite::Relations(_) | RealmWrite::Family(_) => {}
         }
     }
 

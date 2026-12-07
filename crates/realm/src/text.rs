@@ -10,6 +10,7 @@ use crate::msg::{
     Presence, Profile, RealmAnswer, RealmAnswerKind, RealmAudience, RealmInbound, RealmOp, RealmOpId, RealmRequest,
     RealmWrite, Refusal, RelationChange, RelationType, ShoutKind, ShoutScope, WhisperRefusal, WriteResult,
 };
+use crate::wire;
 use core::fmt::Write as _;
 use ids::{ChannelId, CharacterId, Class, FamilyId, Gender, MapId};
 
@@ -171,6 +172,7 @@ pub fn write_text(write: &RealmWrite) -> String {
             item,
             at,
         } => format!("parcel_delete:{parcel}:{}:{item}:{at}", receiver.get()),
+        RealmWrite::Family(write) => format!("family.{}", wire::to_word(&**write)),
     }
 }
 
@@ -214,6 +216,9 @@ pub fn write_of(text: &str) -> Option<RealmWrite> {
             });
         }
     }
+    if let Some(word) = text.strip_prefix("family.") {
+        return wire::of_word(word).map(|w| RealmWrite::Family(Box::new(w)));
+    }
     let changes = text.strip_prefix("relations:")?;
     let changes = if changes.is_empty() {
         Vec::new()
@@ -229,11 +234,18 @@ pub fn op_text(op: &RealmOp) -> String {
     match op {
         RealmOp::Probe { key, write } => format!("probe key={key} write={}", write_text(write)),
         RealmOp::MailParcel(op) => format!("parcel op={}", crate::mail::op_text(op)),
+        RealmOp::Family(op) => format!("family {}", wire::to_word(&**op)),
     }
 }
 
 fn op_of(words: &[&str]) -> Option<RealmOp> {
     let (&name, rest) = words.split_first()?;
+    if name == "family" {
+        let [word] = rest else {
+            return None;
+        };
+        return wire::of_word(word).map(|op| RealmOp::Family(Box::new(op)));
+    }
     let f = Fields::of(rest)?;
     match name {
         "probe" => Some(RealmOp::Probe {
@@ -336,6 +348,7 @@ pub fn answer_text(answer: &RealmAnswer) -> String {
         RealmAnswer::Chat(answer) => format!("chat {}", chat_answer_text(answer)),
         RealmAnswer::Friends(answer) => format!("friends {}", friends_answer_text(answer)),
         RealmAnswer::Mail(answer) => format!("mail {}", crate::mail::answer_text(answer)),
+        RealmAnswer::Families(answer) => format!("families {}", wire::to_word(&**answer)),
     }
 }
 
@@ -826,6 +839,10 @@ pub fn answer_of(line: &str) -> Option<RealmAnswer> {
         "chat" => chat_answer_of(rest).map(RealmAnswer::Chat),
         "friends" => friends_answer_of(rest).map(RealmAnswer::Friends),
         "mail" => crate::mail::answer_of(rest).map(RealmAnswer::Mail),
+        "families" => match rest {
+            [word] => wire::of_word(word).map(|a| RealmAnswer::Families(Box::new(a))),
+            _ => None,
+        },
         _ => None,
     }
 }
@@ -891,6 +908,7 @@ pub fn inbound_text(message: &RealmInbound) -> String {
                 RealmRequest::Chat(request) => format!("chat {}", chat_request_text(request)),
                 RealmRequest::Friends(request) => format!("friends {}", friends_request_text(request)),
                 RealmRequest::Mail(request) => format!("mail {}", crate::mail::request_text(request)),
+                RealmRequest::Families(request) => format!("families {}", wire::to_word(&**request)),
             };
             format!("request shard={shard} {request}")
         }
@@ -967,6 +985,10 @@ pub fn inbound_of(line: &str) -> Option<RealmInbound> {
                 "chat" => RealmRequest::Chat(chat_request_of(rest)?),
                 "friends" => RealmRequest::Friends(friends_request_of(rest)?),
                 "mail" => RealmRequest::Mail(crate::mail::request_of(rest)?),
+                "families" => match rest {
+                    [word] => RealmRequest::Families(Box::new(wire::of_word(word)?)),
+                    _ => return None,
+                },
                 _ => return None,
             };
             Some(RealmInbound::Request { shard, request })

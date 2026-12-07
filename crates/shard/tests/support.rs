@@ -395,7 +395,7 @@ pub fn probe(r: &mut Registrar<'_>) {
                     panic!("the reserved answer broke");
                 }
                 ctx.hold(player).send_text(&format!("reserved {}", op_id.0));
-                ctx.save_with(player, *op_id, op.write().clone());
+                ctx.save_with(player, *op_id, op.write());
             }
             game_api::realm::RealmAnswer::Refused { why, .. } => {
                 ctx.send_text_now(player, &format!("refused {why:?}"));

@@ -10,6 +10,7 @@ use crate::character::{Character, CharacterSnapshot, NewCharacter};
 use crate::error::{
     CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError, SaveJointError,
 };
+use crate::family::LoadedFamilyRows;
 use crate::gold::AuditData;
 use crate::item::{IdRun, StoredItemEvent};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken};
@@ -216,6 +217,11 @@ pub trait RealmRepository: Send + Sync {
 
     /// The parcels of `character` neither claimed nor deleted, by date then number.
     fn parcels(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredParcel>>;
+
+    /// Every family not disbanded with its members (each with its character's name, level, hero level, class and
+    /// gender now), upgrades, warehouse and newest [`crate::LOADED_LOGS`] history entries of each kind, by number; and
+    /// the number the next family takes (above every family stored). Read in one snapshot: the realm's start (D163).
+    fn families(&self) -> RepoFuture<'_, LoadedFamilyRows>;
 }
 
 /// The account of [`CharacterRepository::replace_characters`].

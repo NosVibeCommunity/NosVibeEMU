@@ -6,6 +6,7 @@
 //! which the recording keeps.
 
 use crate::directory::Directory;
+use crate::families::Families;
 use crate::friends::Relations;
 use crate::mail::{self, Mail};
 use crate::msg::{RealmInbound, RealmOpId, RealmOutbound, Tick};
@@ -38,6 +39,7 @@ pub enum RealmEvent {
 pub struct RealmRecording {
     directory: Directory,
     relations: Relations,
+    families: Families,
     reservations: Reservations,
     mail: Mail,
     start: Tick,
@@ -57,6 +59,7 @@ impl RealmRecorder {
             recording: RealmRecording {
                 directory: realm.directory().clone(),
                 relations: realm.relations().clone(),
+                families: realm.families().clone(),
                 reservations: realm.reservations().clone(),
                 mail: realm.mail().clone(),
                 start: realm.now(),
@@ -122,6 +125,7 @@ impl RealmRecording {
         let mut realm = Realm::restored(
             self.directory.clone(),
             self.relations.clone(),
+            self.families.clone(),
             self.reservations.clone(),
             self.mail.clone(),
             self.start,
@@ -209,6 +213,23 @@ impl RealmRecording {
         for (character, name) in self.relations.names() {
             let _ = writeln!(out, "name {} {}", character.get(), text::escape(name));
         }
+        for family in self.families.iter() {
+            let _ = writeln!(out, "family {}", crate::wire::to_word(&family.loaded()));
+        }
+        let _ = writeln!(out, "family_next {}", self.families.next_id());
+        let (invitations, left) = self.families.memory();
+        for ((inviter, invitee), family) in invitations {
+            let _ = writeln!(
+                out,
+                "family_invitation {} {} {}",
+                inviter.get(),
+                invitee.get(),
+                family.get()
+            );
+        }
+        for (character, at) in left {
+            let _ = writeln!(out, "family_left {} {at}", character.get());
+        }
         let _ = writeln!(out, "next_op {}", self.reservations.last());
         for (id, r) in self.reservations.iter() {
             let _ = writeln!(
@@ -256,6 +277,7 @@ impl RealmRecording {
         let mut recording = Self {
             directory: Directory::default(),
             relations: Relations::default(),
+            families: Families::default(),
             reservations: Reservations::default(),
             mail: Mail::default(),
             start: Tick(start),
@@ -263,9 +285,15 @@ impl RealmRecording {
             truncated,
         };
         let mut next_op = 0;
+        let mut families = Vec::new();
+        let mut family_next = 0;
+        let mut invitations = Vec::new();
+        let mut left = Vec::new();
         loop {
             let (n, line) = next().map_err(|_| text.lines().count())?;
             if line == "end" {
+                recording.families.restore(core::mem::take(&mut families), family_next);
+                recording.families.restore_memory(invitations, left);
                 return Ok(recording);
             }
             let read = (|| -> Option<()> {
@@ -301,6 +329,19 @@ impl RealmRecording {
                     recording
                         .relations
                         .learn(ids::CharacterId::new(character.parse().ok()?), &text::unescape(name)?);
+                } else if let Some(rest) = line.strip_prefix("family ") {
+                    families.push(crate::wire::of_word(rest)?);
+                } else if let Some(rest) = line.strip_prefix("family_next ") {
+                    family_next = rest.parse().ok()?;
+                } else if let Some(rest) = line.strip_prefix("family_invitation ") {
+                    let mut f = rest.split(' ');
+                    let inviter = ids::CharacterId::new(f.next()?.parse().ok()?);
+                    let invitee = ids::CharacterId::new(f.next()?.parse().ok()?);
+                    let family = ids::FamilyId::new(f.next()?.parse().ok()?);
+                    invitations.push(((inviter, invitee), family));
+                } else if let Some(rest) = line.strip_prefix("family_left ") {
+                    let (character, at) = rest.split_once(' ')?;
+                    left.push((ids::CharacterId::new(character.parse().ok()?), at.parse().ok()?));
                 } else if let Some(rest) = line.strip_prefix("next_op ") {
                     next_op = rest.parse().ok()?;
                     recording.reservations.set_last(next_op);

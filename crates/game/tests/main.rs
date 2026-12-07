@@ -106,6 +106,12 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_chat::NAME, "SocialRules", "ReadAtUse"),
         (system_chat::NAME, "WorldSettings", "ReadAtUse"),
         (system_friends::NAME, "SocialRules", "ReadAtUse"),
+        // The family rules give the members' bonuses and capacities: each summary is worked out again (task 8.5).
+        (system_families::NAME, "FamilyRules", "Reconcile"),
+        (system_families::NAME, "SocialRules", "ReadAtUse"),
+        (system_families::NAME, "ItemAttributes", "ReadAtUse"),
+        (system_families::NAME, "ItemStats", "ReadAtUse"),
+        (system_families::NAME, "Shops", "ReadAtUse"),
         (system_mail::NAME, "SocialRules", "ReadAtUse"),
         (system_mail::NAME, "ItemAttributes", "ReadAtUse"),
         (system_mail::NAME, "ItemStats", "ReadAtUse"),

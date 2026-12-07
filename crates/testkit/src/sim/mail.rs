@@ -61,7 +61,7 @@ impl SimMail {
                 .parcels
                 .get(parcel)
                 .is_some_and(|p| p.active && p.row.receiver == *receiver && p.item.get() == *item),
-            RealmWrite::None | RealmWrite::Relations(_) => true,
+            RealmWrite::None | RealmWrite::Relations(_) | RealmWrite::Family(_) => true,
         }
     }
 
@@ -87,7 +87,7 @@ impl SimMail {
                     p.active = false;
                 }
             }
-            RealmWrite::None | RealmWrite::Relations(_) => {}
+            RealmWrite::None | RealmWrite::Relations(_) | RealmWrite::Family(_) => {}
         }
     }
 
