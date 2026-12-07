@@ -1,6 +1,7 @@
 -- The ends of a trade without a transfer (docs/spec/trade/exchange.md §2, §6): a declined request (yellow lines to
--- both), an expired one, `req_exc 4`, the walk held while trading, the inventory's moves refused, and a side that dies,
--- leaves its map or leaves the world: each closes both windows with `exc_close 0` and nothing moves.
+-- both), an expired one, `req_exc 4`, an open bazaar window closed at the acceptance and the bazaar and warehouse
+-- refused, the walk held while trading, the inventory's moves refused, and a side that dies, leaves its map or leaves
+-- the world: each closes both windows with `exc_close 0` and nothing moves.
 local ada = quick_login("ada")
 local bo = quick_login("bo")
 world.create_item("Ada", 1001, 20)
@@ -43,6 +44,25 @@ assert_eq(bo:expect("exc_close").line, "exc_close 0")
 -- Nothing to cancel any more.
 ada:send("req_exc 4")
 ada:expect_none("exc_close")
+
+-- An open bazaar window (a medal: `c_skill` anywhere on a general map) closes at the acceptance, and nothing reopens
+-- it while trading: neither `c_skill` nor the bazaar's or the family warehouse's actions do anything.
+world.command("bazaar.medal", { player = "Ada", days = 1 })
+ada:send("c_skill")
+assert_eq(ada:expect("wopen").line, "wopen 32 2 24")
+ada:received()
+open()
+ada:send("c_skill")
+ada:expect_none("wopen")
+ada:send("c_slist 0 0")
+ada:expect_none("rc_slist")
+ada:send("c_reg 0 1 0 0 0 1 0 5 100 500 0")
+ada:expect_none("rc_reg")
+ada:send("f_deposit 1 0 1 0")
+ada:expect_none("f_stash")
+ada:send("req_exc 4")
+ada:expect("exc_close")
+bo:expect("exc_close")
 
 -- While trading, the walk is held (put back where it stands) and the potions do not move.
 open()

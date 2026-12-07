@@ -132,8 +132,11 @@ that **leaves its map** (`LeftMap`: a portal, a teleport, a channel move), **lea
 
 While a player trades: `walk` is held (refused, the client put back with `tp`; `../world/movement.md`); `mvi`, `mve`,
 `b_i`, `u_i`, `wear` and `wear_pc` are refused silently; `n_run` and `shopping` are refused, so no NPC window opens (and
-the one open was closed at the acceptance). `remove` and `get` stay allowed: they take room the transfer checks again.
-*Ref (each of these handlers refuses in an exchange).*
+the one open was closed at the acceptance); the family warehouse's `f_deposit`, `f_withdraw` and `f_repos`
+([`../families/warehouse.md`](../families/warehouse.md)) and NosBazaar's `c_skill`, `c_reg`, `c_buy`, `c_scalc` and
+`c_mod` ([`../bazaar/bazaar.md`](../bazaar/bazaar.md)) are refused too, and the acceptance closes an open bazaar window
+as it closes an NPC's (`n_run 60` cannot open it again meanwhile). `remove` and `get` stay allowed: they take room the
+transfer checks again. *Ref (each of these handlers refuses in an exchange).*
 
 ## 7. Reads
 

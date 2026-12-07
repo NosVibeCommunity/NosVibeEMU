@@ -31,6 +31,16 @@ fn at_window(ctx: &Ctx<'_>, player: PlayerKey) -> Option<NpcKey> {
     window_npc(ctx, player, STASH_WINDOW)
 }
 
+/// The warehouse's window at hand for an action (`f_deposit`, `f_withdraw`, `f_repos`): none while the player trades
+/// (D166, `docs/spec/trade/exchange.md` §6: nothing moves in or out of the inventory during a trade; reference
+/// server, the warehouse handlers refuse in an exchange).
+fn acting_at_window(ctx: &Ctx<'_>, player: PlayerKey) -> Option<NpcKey> {
+    if ctx.player(player).is_some_and(|p| p.trade().is_some()) {
+        return None;
+    }
+    at_window(ctx, player)
+}
+
 /// `n_run 1600` at Salim: the warehouse (`f_stash_all`) for a member with the right to put items in, its family
 /// with a warehouse (its warehouse upgrade: `[[upgrade]] warehouse`), not while trading.
 ///
@@ -238,11 +248,11 @@ fn act(ctx: &mut Ctx<'_>, player: PlayerKey, action: StashAction, vnum: ItemVnum
 /// equal stacks merged to 9999); D164 (the item leaves the inventory only with the warehouse's row, in one write).
 ///
 /// # Errors
-/// [`PacketError::Malformed`] when the line is not an `f_deposit`; [`PacketError::NotNow`] without the window open, a
-/// pocket that is not one of the three, an empty slot, an amount beyond the stack.
+/// [`PacketError::Malformed`] when the line is not an `f_deposit`; [`PacketError::NotNow`] without the window open, in
+/// a trade, a pocket that is not one of the three, an empty slot, an amount beyond the stack.
 pub fn deposit(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: StashDeposit = game_api::decode(line)?;
-    at_window(ctx, player).ok_or(PacketError::NotNow)?;
+    acting_at_window(ctx, player).ok_or(PacketError::NotNow)?;
     if ctx.busy(player) {
         info(ctx, player, messages::BUSY);
         return Ok(());
@@ -310,10 +320,10 @@ pub fn stash_item(item: &ItemInstance, pocket: Pocket) -> StashItem {
 /// not the whole stack; nothing overflows to the mail).
 ///
 /// # Errors
-/// [`PacketError::Malformed`] when the line is not an `f_withdraw`; [`PacketError::NotNow`] without the window open.
+/// [`PacketError::Malformed`] when the line is not an `f_withdraw`; [`PacketError::NotNow`] without the window open, in a trade.
 pub fn withdraw(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: StashWithdraw = game_api::decode(line)?;
-    at_window(ctx, player).ok_or(PacketError::NotNow)?;
+    acting_at_window(ctx, player).ok_or(PacketError::NotNow)?;
     if ctx.busy(player) {
         info(ctx, player, messages::BUSY);
         return Ok(());
@@ -331,10 +341,10 @@ pub fn withdraw(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), 
 /// onto an equal stack: merged to 9999).
 ///
 /// # Errors
-/// [`PacketError::Malformed`] when the line is not an `f_repos`; [`PacketError::NotNow`] without the window open.
+/// [`PacketError::Malformed`] when the line is not an `f_repos`; [`PacketError::NotNow`] without the window open, in a trade.
 pub fn reposition(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: StashMove = game_api::decode(line)?;
-    at_window(ctx, player).ok_or(PacketError::NotNow)?;
+    acting_at_window(ctx, player).ok_or(PacketError::NotNow)?;
     if ctx.busy(player) {
         info(ctx, player, messages::BUSY);
         return Ok(());

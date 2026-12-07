@@ -86,6 +86,24 @@
 [   60.000] #1 < exc_close 0
 [   60.000] #2 < exc_close 0
 [   60.000] #1 > req_exc 4
+[   60.000] #1 > c_skill
+[   60.000] #1 < wopen 32 2 24
+[   60.000] #1 < msg 0 Please note that you can be attacked while you have the NosBazaar open.
+[   60.000] #1 > req_exc 1 2
+[   60.000] #1 < modal 0 You asked for a trade with Bo.
+[   60.000] #2 < dlg #req_exc^2^1 #req_exc^5^1 Player Ada [1(+0)Lv.] wants to trade with you.
+[   60.000] #2 > req_exc^2^1
+[   60.000] #2 < exc_list 1 1 -1
+[   60.000] #2 < gbex 0 0 0 0
+[   60.000] #1 < exc_list 1 2 -1
+[   60.000] #1 < gbex 0 0 0 0
+[   60.000] #1 > c_skill
+[   60.000] #1 > c_slist 0 0
+[   60.000] #1 > c_reg 0 1 0 0 0 1 0 5 100 500 0
+[   60.000] #1 > f_deposit 1 0 1 0
+[   60.000] #1 > req_exc 4
+[   60.000] #1 < exc_close 0
+[   60.000] #2 < exc_close 0
 [   60.000] #1 > req_exc 1 2
 [   60.000] #1 < modal 0 You asked for a trade with Bo.
 [   60.000] #2 < dlg #req_exc^2^1 #req_exc^5^1 Player Ada [1(+0)Lv.] wants to trade with you.

@@ -22,7 +22,7 @@ Sources: **reference** (the reference servers; two of them turn the warehouse of
 
 | Rule | Source |
 |---|---|
-| `n_run 1600` at Salim (within reach): a member of a family with a warehouse (its upgrade: `[[upgrade]] warehouse`, official 21 then 49 slots; none without it), with at least the **put** right, not trading. The window is kept on the player; `f_stash_end` or leaving the map closes it; every action needs it open and Salim within reach | reference (capacity above 0, the put right, no trade; research 2 §1.10) |
+| `n_run 1600` at Salim (within reach): a member of a family with a warehouse (its upgrade: `[[upgrade]] warehouse`, official 21 then 49 slots; none without it), with at least the **put** right, not trading. The window is kept on the player; `f_stash_end` or leaving the map closes it, and so does accepting a trade; every action needs it open and Salim within reach, and is refused while trading (`../trade/exchange.md` §6) | reference (capacity above 0, the put right, no trade; research 2 §1.10) |
 | Rights: the head and deputies put and withdraw; keepers and members as `fauth` sets them (0 none, 1 put, 2 put and withdraw). Moving inside the warehouse needs the put right; reading its history the history right | reference; client ("The Family Head and Family Deputy can set permissions") |
 
 ## 3. Actions
