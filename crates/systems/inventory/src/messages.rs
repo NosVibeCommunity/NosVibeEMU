@@ -65,6 +65,15 @@ pub fn busy(ctx: &mut Ctx<'_>, player: PlayerKey) -> bool {
     true
 }
 
+/// Whether `player` is in a trade (D166, `docs/spec/trade/exchange.md` §6): moving, wearing, destroying and using
+/// pocket items is refused silently then, so what the other side was shown is what the trade moves.
+///
+/// Source: reference server, the item move, destroy and use handlers (each refuses while the player is in an exchange).
+#[must_use]
+pub fn trading(ctx: &Ctx<'_>, player: PlayerKey) -> bool {
+    ctx.player(player).is_some_and(|p| p.trade().is_some())
+}
+
 /// The first question of `b_i` (`INVENTORY_DIALOG_ASK_TO_DELETE`).
 pub const ASK_DESTROY: &str = "Do you want to delete this item?";
 

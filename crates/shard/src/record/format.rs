@@ -3191,7 +3191,9 @@ fn social_of(text: &str) -> Option<Social> {
 }
 
 /// A player's side of a trade (format 14): `<partner>/<gold>/<registered>/<confirmed>/<items>`, the items as
-/// `<pocket>:<slot>:<amount>` joined by `+` (`~` for none), the partner `-` for none.
+/// `<pocket>:<slot>:<amount>:<item>` joined by `+` (`~` for none), the partner `-` for none. The item's number was
+/// added with the trade system (task 8.7); a recording of format 14's first writer has none (read as 0: no item, so
+/// such a trade closes at its confirmation).
 fn trade_text(trade: &TradeSide) -> String {
     let items = if trade.items.is_empty() {
         "~".to_owned()
@@ -3199,7 +3201,15 @@ fn trade_text(trade: &TradeSide) -> String {
         trade
             .items
             .iter()
-            .map(|item| format!("{}:{}:{}", item.pocket.code(), item.slot, item.amount))
+            .map(|item| {
+                format!(
+                    "{}:{}:{}:{}",
+                    item.pocket.code(),
+                    item.slot,
+                    item.amount,
+                    item.item.get()
+                )
+            })
             .collect::<Vec<_>>()
             .join("+")
     };
@@ -3231,12 +3241,18 @@ fn trade_of(text: &str) -> Option<Option<TradeSide>> {
             .map(|word| {
                 let mut f = word.split(':');
                 let pocket = Pocket::from_code(f.next()?.parse().ok()?)?;
-                let item = TradeItem {
-                    pocket,
-                    slot: f.next()?.parse().ok()?,
-                    amount: f.next()?.parse().ok()?,
+                let slot = f.next()?.parse().ok()?;
+                let amount = f.next()?.parse().ok()?;
+                let item = match f.next() {
+                    Some(word) => ItemInstanceId::new(word.parse().ok()?),
+                    None => ItemInstanceId::new(0),
                 };
-                f.next().is_none().then_some(item)
+                f.next().is_none().then_some(TradeItem {
+                    pocket,
+                    slot,
+                    item,
+                    amount,
+                })
             })
             .collect::<Option<Vec<_>>>()?,
     };

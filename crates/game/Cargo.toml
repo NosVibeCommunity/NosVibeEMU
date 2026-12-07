@@ -35,6 +35,7 @@ system-portals.workspace = true
 system-specialists.workspace = true
 system-companions.workspace = true
 system-stats.workspace = true
+system-trade.workspace = true
 system-groups.workspace = true
 system-chat.workspace = true
 system-friends.workspace = true

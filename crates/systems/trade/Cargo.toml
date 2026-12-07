@@ -1,0 +1,24 @@
+[package]
+name = "system-trade"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+description = "Trade (player-to-player exchange): req_exc, exc_list, exc_close, the checks, and the atomic transfer of both sides in one joint save."
+# One integration-test binary (AGENTS.md §5).
+autotests = false
+
+[[test]]
+name = "main"
+path = "tests/main.rs"
+
+[lints]
+workspace = true
+
+[dependencies]
+content.workspace = true
+game-api.workspace = true
+ids.workspace = true
+packets.workspace = true
+workspace-hack.workspace = true

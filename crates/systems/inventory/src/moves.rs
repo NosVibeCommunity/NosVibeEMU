@@ -57,7 +57,7 @@ pub fn plan(pocket: Pocket, amount: u16, held: u16, onto: Option<(bool, Option<u
 /// holds, a split of an item with lines or without a new number, a stack already full.
 pub fn move_item(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: MoveItem = game_api::decode(line)?;
-    if crate::messages::busy(ctx, player) {
+    if crate::messages::trading(ctx, player) || crate::messages::busy(ctx, player) {
         return Err(PacketError::NotNow);
     }
     let pocket = Pocket::from_code(packet.pocket).ok_or(PacketError::NotNow)?;
@@ -162,7 +162,7 @@ pub const fn may_lie_in(kind: ItemKind, pocket: Pocket) -> bool {
 /// not take, a swap with an item the first pocket does not take.
 pub fn move_between_pockets(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: MoveBetweenPockets = game_api::decode(line)?;
-    if crate::messages::busy(ctx, player) {
+    if crate::messages::trading(ctx, player) || crate::messages::busy(ctx, player) {
         return Err(PacketError::NotNow);
     }
     let special = |code| {

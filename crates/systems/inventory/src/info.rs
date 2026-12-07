@@ -82,6 +82,29 @@ pub fn place_of(kind: u8, slot: u16, partner_slot: Option<u8>) -> Option<ItemPla
     }
 }
 
+/// `eqinfo`'s kind of the trade window: the slot is an index into the partner's listed items.
+///
+/// Source: reference server, `eqinfo` handler (`5`: the exchange partner's item).
+pub const TRADE_WINDOW: u8 = 5;
+
+/// The item `player`'s trade partner listed at `index` (0-based, in the order listed), as its owner and place: only
+/// while both trade with each other, the partner's list is registered, the index is below its count (the reference
+/// reads one past the end, research A4.6), and the place still holds the item listed. Read from the world's trade
+/// state, so the inventory needs nothing of the trade system (D166).
+#[must_use]
+pub fn traded_place(ctx: &Ctx<'_>, player: PlayerKey, index: u16) -> Option<(PlayerKey, ItemPlace)> {
+    let me = ctx.player(player)?;
+    let partner = ctx.world().player_by_character(me.trade()?.partner?)?;
+    let side = ctx.player(partner)?.trade()?;
+    if side.partner != Some(me.character()) || !side.registered {
+        return None;
+    }
+    let listed = side.items.get(usize::from(index))?;
+    let place = ItemPlace::Pocket(listed.pocket, listed.slot);
+    let item = ctx.player(partner)?.items().get(place)?;
+    (item.id == listed.item).then_some((partner, place))
+}
+
 /// On [`game_api::Event::ItemChanged`] of the worn specialist card (its progress set by `sp.set`, its points spent,
 /// its upgrade): its `slinfo` again, as the reference server sends it after a change of the card.
 pub fn on_card_changed(ctx: &mut Ctx<'_>, event: &game_api::Event) {
@@ -98,13 +121,22 @@ pub fn on_card_changed(ctx: &mut Ctx<'_>, event: &game_api::Event) {
     }
 }
 
-/// `eqinfo <kind> <slot>`: the player's own item at that place, answered with its form ([`send_info`]).
+/// `eqinfo <kind> <slot>`: the player's own item at that place, answered with its form ([`send_info`]); `eqinfo 5
+/// <index>` the item its trade partner listed at that index ([`traded_place`]).
 ///
 /// # Errors
 /// [`PacketError::Malformed`] when the line is not an `eqinfo`; [`PacketError::NotNow`] for a kind of a later phase,
-/// an empty place, an inert item, an item without a form.
+/// an empty place, an inert item, an item without a form, an index the partner did not list.
 pub fn item_info(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: ItemInfoRequest = game_api::decode(line)?;
+    if packet.kind == TRADE_WINDOW {
+        let (owner, place) = traded_place(ctx, player, packet.slot).ok_or(PacketError::NotNow)?;
+        return if send_info_of(ctx, player, owner, place) {
+            Ok(())
+        } else {
+            Err(PacketError::NotNow)
+        };
+    }
     let place = place_of(packet.kind, packet.slot, packet.partner_slot).ok_or(PacketError::NotNow)?;
     if send_info(ctx, player, place) {
         Ok(())
@@ -161,11 +193,17 @@ impl Values {
 /// Sends the information window of the item at `place` of `player`'s inventory; whether there was one to send.
 /// Nothing is allocated: the lines go into arrays on the stack.
 pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool {
+    send_info_of(ctx, player, player, place)
+}
+
+/// Sends `player` the information window of the item at `place` of `owner`'s inventory (its own, or what a trade
+/// partner listed: `eqinfo 5`); whether there was one to send.
+pub fn send_info_of(ctx: &mut Ctx<'_>, player: PlayerKey, owner: PlayerKey, place: ItemPlace) -> bool {
     let view = ctx.view::<Reads>();
     let mut shells = [EMPTY_SHELL; MAX_SHELL_LINES];
     let mut runes = [EMPTY_RUNE; MAX_RUNE_LINES];
     let mut cellons = [EMPTY_CELLON; MAX_CELLON_LINES];
-    let Some(item) = ctx.player(player).and_then(|p| p.items().get(place)) else {
+    let Some(item) = ctx.player(owner).and_then(|p| p.items().get(place)) else {
         return false;
     };
     // A converted partner item shows its original's numbers, kind and price, its own number (its look), and the

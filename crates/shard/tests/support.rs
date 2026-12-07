@@ -298,6 +298,25 @@ pub fn probe(r: &mut Registrar<'_>) {
         cache.last_speaker = Some(now);
         Ok(())
     });
+    // `tradeside <n>`: the player trades with character `n` and has listed one item (task 8.7, the recorder's trade).
+    r.packet("tradeside", |ctx, player, line| {
+        let other = line
+            .split(' ')
+            .nth(1)
+            .and_then(|w| w.parse().ok())
+            .ok_or(PacketError::NotNow)?;
+        let side = ctx.player_mut(player).ok_or(PacketError::NotNow)?.trade_mut();
+        side.partner = Some(CharacterId::new(other));
+        side.gold = 25;
+        side.registered = true;
+        side.items.push(world::TradeItem {
+            pocket: ids::Pocket::Main,
+            slot: 3,
+            item: ids::ItemInstanceId::new(77),
+            amount: 4,
+        });
+        Ok(())
+    });
     // `showcache`: the player's social cache as a line (`cache <blacklist> <last speaker>`).
     r.packet("showcache", |ctx, player, _| {
         let line = ctx.world().social().cache(player).map_or_else(

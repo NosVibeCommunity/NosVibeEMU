@@ -145,7 +145,7 @@ Texts are the reference server's English game dialog texts ([`equipment.md`](equ
 | `mvi` | `mvi <pocket> <slot> <amount> <to>` | ref: `mvi` handler |
 | `mve` | `mve <pocket> <slot> <to pocket> <to>` | ref: `mve` handler |
 | `b_i` | `b_i <pocket> <slot> [<step>]`: none, the first ask; `1` the first Yes; `2` the second Yes; `5` a No | ref: `b_i` handler |
-| `eqinfo` | `eqinfo <kind> <slot> [...]`: `0` a worn slot, `1` the equipment pocket, `10` the specialist pocket, `11` the costume pocket; `7 <slot> <partner>` a partner's worn item (task 6.5: `partner` its slot plus one); other kinds (shops, trade, warehouses) are later phases | ref: `eqinfo` handler |
+| `eqinfo` | `eqinfo <kind> <slot> [...]`: `0` a worn slot, `1` the equipment pocket, `10` the specialist pocket, `11` the costume pocket; `7 <slot> <partner>` a partner's worn item (task 6.5: `partner` its slot plus one); `5 <index>` the trade partner's listed item (task 8.7); other kinds (shops, warehouses) are later phases | ref: `eqinfo` handler |
 
 Pockets travel as their codes; a code no pocket has is the handler's to refuse.
 
