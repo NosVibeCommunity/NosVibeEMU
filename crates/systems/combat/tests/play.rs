@@ -277,6 +277,46 @@ fn a_learned_upgrade_changes_its_skills_casts() {
     assert_eq!(player(&sim, 1).mp, mp - 3);
 }
 
+/// A skill's effects and its learned upgrades' together pass the old one-skill limit of 10: none is dropped. The
+/// basic attack 200 with three upgrades of it (a reload: 1804 and 1805 with five slots of BCard 3.1 each, 1806 last
+/// with skill 209's proc, card 1 at 100 %): the proc, the 11th effect or later, still rolls (PR #18 F1).
+///
+/// Source: reference server, the upgraded skill of a cast (every upgrade's BCards added to the skill's).
+#[test]
+fn every_effect_of_a_skill_and_its_upgrades_reaches_the_hit() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    let base = crate::support::content();
+    let path = "skills/01.toml";
+    let text = String::from_utf8(base.source().file(path).unwrap().to_vec()).unwrap();
+    let five = r#"effects = [{ bcard = "3.1", first = 1 }, { bcard = "3.1", first = 1 }, { bcard = "3.1", first = 1 }, { bcard = "3.1", first = 1 }, { bcard = "3.1", first = 1 }]"#;
+    let upgrade = |id: u16, kind: u8, effects: &str| {
+        format!(
+            "\n[[skill]]\nid = {id}\nname = 1\nkind = \"upgrade\"\ncast_id = 0\nclass = 0\nupgrade_of = 200\nupgrade_type = {kind}\n{effects}\n"
+        )
+    };
+    let from = r#"effects = [{ bcard = "3.1", first = 5, cast = 0 }]"#;
+    assert!(text.contains(from));
+    let mut edited = text.replacen(from, five, 1);
+    edited.push_str(&upgrade(1805, 1, five));
+    edited.push_str(&upgrade(
+        1806,
+        2,
+        r#"effects = [{ bcard = "25.1", first = 100, second = 1, cast = 3 }]"#,
+    ));
+    let mut changes = content::ChangeSet::new();
+    changes.write(path, edited.into_bytes());
+    let (content, diff, _) = content::prepare(&base, changes).expect("valid").into_parts();
+    sim.commit_content(std::sync::Arc::new(content), std::sync::Arc::new(diff))
+        .unwrap();
+    for skill in [1804, 1805, 1806] {
+        command(&mut sim, "skill.learn", &format!("skill={skill} player=Hero1"));
+    }
+    sim.received(hero).unwrap();
+    let answer = command(&mut sim, "combat.explain", "attacker=Hero1 target=1 skill=200");
+    assert!(answer.contains("{\"kind\":\"proc\""), "{answer}");
+}
+
 /// A row saved before skills were saved (`extra` version 2) knows no skill, but the class's base skills are always
 /// known (plan D89): its basic attack hits.
 #[test]

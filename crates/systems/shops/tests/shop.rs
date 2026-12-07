@@ -23,7 +23,10 @@ fn a_tab_lists_its_rows_with_the_tax_and_records_the_window() {
         exchange(&mut sim, session, "shopping 1 0 2 1"),
         ["n_inv 2 1 0 100 0.0.1.1.2.55.0.0 2.1.1200.-1.10 0.2.12.0.0.120.0.0"]
     );
-    assert_eq!(window(&sim).map(|w| w.window), Some(WindowKind::Shop { tab: 1 }));
+    assert_eq!(
+        window(&sim).map(|w| w.window),
+        Some(WindowKind::Shop { tab: 1, tax: 100 })
+    );
     // Reputation prices carry no tax.
     assert_eq!(
         exchange(&mut sim, session, "shopping 2 0 2 1"),
@@ -92,6 +95,30 @@ fn the_dignity_tax_is_shown_and_charged_alike() {
         exchange(&mut sim, session, "shopping 1 0 2 1"),
         ["n_inv 2 1 0 110 0.0.1.1.2.60.0.0 2.1.1200.-1.11 0.2.12.0.0.132.0.0"]
     );
+    let lines = exchange(&mut sim, session, "buy 2 1 1 3");
+    assert_eq!(of(&lines, "gold"), ["gold 967 0"], "3 × 11");
+}
+
+/// A dignity change between the listing and the buy (`player.dignity`) lists the tab again with its tax and spends
+/// nothing; the next buy pays the tax shown (PR #18 F5).
+#[test]
+fn a_dignity_change_since_the_listing_lists_again_before_charging() {
+    let (mut sim, session) = Hero::near(1000).enter();
+    exchange(&mut sim, session, "shopping 1 0 2 1");
+    sim.command(
+        ids::ChannelId::new(1),
+        "player.dignity",
+        "player=Buyer value=-200",
+        testkit::sim::CommandCaller::Operator,
+    )
+    .unwrap()
+    .unwrap();
+    sim.received(session).unwrap();
+    assert_eq!(
+        exchange(&mut sim, session, "buy 2 1 1 3"),
+        ["n_inv 2 1 0 110 0.0.1.1.2.60.0.0 2.1.1200.-1.11 0.2.12.0.0.132.0.0"]
+    );
+    assert_eq!(player(&sim).progress().gold(), 1000);
     let lines = exchange(&mut sim, session, "buy 2 1 1 3");
     assert_eq!(of(&lines, "gold"), ["gold 967 0"], "3 × 11");
 }
@@ -256,6 +283,97 @@ fn a_producer_item_opens_its_list_and_its_recipe_spends_it() {
     assert_eq!(window(&sim), None);
 }
 
+/// A recipe a reload changed since its materials were shown is not made: its materials are shown again and nothing
+/// is spent; the next request makes it (PR #18 F6). At an NPC (recipe 1 then takes 2 of 1003) and with a producer
+/// item (recipe 2 then takes 4).
+#[test]
+fn a_recipe_changed_since_it_was_shown_is_shown_again_not_made() {
+    let hero = Hero::near(0).with(ItemPlace::Pocket(Pocket::Main, 0), 1003, 5).with(
+        ItemPlace::Pocket(Pocket::Etc, 0),
+        1200,
+        2,
+    );
+    let (mut sim, session) = hero.enter();
+    exchange(&mut sim, session, "n_run 14 0 2 1");
+    assert_eq!(
+        exchange(&mut sim, session, "pdtse 1 8"),
+        ["m_list 3 1 1003 3 1200 2 -1"]
+    );
+    let changed = commit(
+        &mut sim,
+        &content(),
+        "recipes.toml",
+        "{ item = 1003, amount = 3 }",
+        "{ item = 1003, amount = 2 }",
+    );
+    sim.received(session).unwrap();
+    assert_eq!(
+        exchange(&mut sim, session, "pdtse 0 8"),
+        ["m_list 3 1 1003 2 1200 2 -1"]
+    );
+    assert_eq!((held(&sim, 1003), held(&sim, 1200), held(&sim, 8)), (5, 2, 0));
+    let lines = exchange(&mut sim, session, "pdtse 0 8");
+    assert_eq!(of(&lines, "pdti"), ["pdti 11 8 1 0 0 0"], "{lines:?}");
+    assert_eq!((held(&sim, 1003), held(&sim, 1200)), (3, 0));
+
+    let hero = Hero::near(0).with(ItemPlace::Pocket(Pocket::Main, 0), 1003, 5).with(
+        ItemPlace::Pocket(Pocket::Main, 1),
+        1242,
+        1,
+    );
+    let (mut sim, session) = hero.enter();
+    exchange(&mut sim, session, "u_i 1 1 1 1");
+    commit(
+        &mut sim,
+        &changed,
+        "recipes.toml",
+        "{ item = 1003, amount = 5 }",
+        "{ item = 1003, amount = 4 }",
+    );
+    sim.received(session).unwrap();
+    assert_eq!(
+        exchange(&mut sim, session, "pdtse 0 1201"),
+        ["m_list 3 2 1003 4 1242 1 -1"]
+    );
+    assert_eq!((held(&sim, 1003), held(&sim, 1242), held(&sim, 1201)), (5, 1, 0));
+    let lines = exchange(&mut sim, session, "pdtse 0 1201");
+    assert_eq!(of(&lines, "pdti"), ["pdti 11 1201 2 0 0 0"], "{lines:?}");
+    assert_eq!(held(&sim, 1003), 1);
+}
+
+/// An NPC's crafting window is usable while the NPC offers crafting: by its dialog's button or by its shop sign's
+/// crafting service (13). A reload that takes both away closes it (PR #18 F7).
+#[test]
+fn a_crafting_window_closes_when_a_reload_takes_its_offer_away() {
+    let hero = Hero::near(0).with(ItemPlace::Pocket(Pocket::Main, 0), 1003, 4);
+    let (mut sim, session) = hero.enter();
+    exchange(&mut sim, session, "n_run 14 0 2 1");
+    // The button gone, the sign's crafting service added: still offered.
+    let sign_only = commit(
+        &mut sim,
+        &content(),
+        "dialogs.toml",
+        "run = [[12, 0], [14, 0]]\nshopping = [1]\n\n[[sign]]\nid = 1\nservices = [1, 2, 4,",
+        "run = [[12, 0]]\nshopping = [1]\n\n[[sign]]\nid = 1\nservices = [1, 2, 4, 13,",
+    );
+    sim.received(session).unwrap();
+    assert_eq!(
+        exchange(&mut sim, session, "pdtse 1 8"),
+        ["m_list 3 1 1003 3 1200 2 -1"]
+    );
+    // The sign's service gone too: the window closes.
+    commit(
+        &mut sim,
+        &sign_only,
+        "dialogs.toml",
+        "services = [1, 2, 4, 13,",
+        "services = [1, 2, 4,",
+    );
+    sim.received(session).unwrap();
+    assert!(exchange(&mut sim, session, "pdtse 1 8").is_empty());
+    assert_eq!(window(&sim), None);
+}
+
 /// The result lands where the inventory puts it once the materials are taken: the slots they free come before the
 /// result's own stack, so it is a new item there, with a number of its own (council P7A N2: decided before the takes,
 /// it landed in slot 0 as item 0, and every later save failed).
@@ -388,4 +506,41 @@ fn selling_a_skill_forgets_it_and_its_upgrades_but_not_a_basic_one() {
     assert_eq!(of(&lines, "ski").len(), 1);
     assert!(!knows(&sim, 1800) && !knows(&sim, 1803) && knows(&sim, 200));
     assert_eq!(player(&sim).progress().gold(), 0, "no refund");
+}
+
+/// The class points are counted after the swap: 6 at job level 3, 1800 (4) and 1802 (2) known, 1803 (2) replaces 1802
+/// and fits (PR #18 F2).
+#[test]
+fn a_replacing_upgrade_counts_the_class_points_of_the_one_it_replaces() {
+    let mut hero = Hero::at_teacher(1000, 3);
+    hero.skills = vec![1800, 1802];
+    let (mut sim, session) = hero.enter();
+    exchange(&mut sim, session, "shopping 0 0 2 4");
+    let lines = exchange(&mut sim, session, "buy 2 4 1803 0");
+    assert_eq!(
+        lines,
+        ["qna #buy^2^4^1803^1 Do you want to replace the current skill upgrade of that type?"]
+    );
+    let lines = exchange(&mut sim, session, "buy 2 4 1803 1");
+    assert_eq!(of(&lines, "msg"), ["msg 0 You learned a new skill!"], "{lines:?}");
+    assert!(knows(&sim, 1803) && !knows(&sim, 1802));
+    // Without one to replace, the full cost counts: 1804 (2), an upgrade of 200, on 0 free is refused.
+    assert_eq!(exchange(&mut sim, session, "buy 2 4 1804 0"), ["msg 0 Not enough CP."]);
+}
+
+/// A cast in progress lands with the skills known when it lands: no skill is bought or sold under it, as under a
+/// cooldown (PR #18 F3).
+#[test]
+fn no_skill_is_bought_or_sold_during_a_cast() {
+    let mut hero = Hero::at_teacher(1000, 4);
+    hero.skills = vec![203];
+    let (mut sim, session) = hero.enter();
+    exchange(&mut sim, session, "shopping 0 0 2 4");
+    // Skill 203 takes 1 s to cast, aimed at monster 3 (12, 3), 4 cells away.
+    let lines = exchange(&mut sim, session, "u_s 3 3 3");
+    assert_eq!(of(&lines, "ct").len(), 1, "{lines:?}");
+    let wait = ["msg 0 You need to wait for skill cooldowns to finish before learning new ones."];
+    assert_eq!(exchange(&mut sim, session, "buy 2 4 1800 0"), wait);
+    assert_eq!(exchange(&mut sim, session, "sell 2 4 203"), wait);
+    assert!(!knows(&sim, 1800) && knows(&sim, 203));
 }

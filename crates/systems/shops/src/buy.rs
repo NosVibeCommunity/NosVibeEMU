@@ -17,14 +17,22 @@ use rules::items::rarity;
 use std::borrow::Cow;
 use std::fmt::Write as _;
 
-/// The shop window `player` has open at `npc`, its tab and the content version it was listed under.
-pub(crate) fn shop_window(ctx: &Ctx<'_>, player: PlayerKey, npc: NpcKey) -> Option<(u8, content::ContentVersion)> {
+/// A shop window as listed: its tab, the dignity tax and the content version it was listed under.
+#[derive(Clone, Copy)]
+pub(crate) struct Listed {
+    pub tab: u8,
+    pub tax: u16,
+    pub version: content::ContentVersion,
+}
+
+/// The shop window `player` has open at `npc`, as listed.
+pub(crate) fn shop_window(ctx: &Ctx<'_>, player: PlayerKey, npc: NpcKey) -> Option<Listed> {
     match ctx.player(player)?.window() {
         Some(&OpenWindow {
-            window: WindowKind::Shop { tab },
+            window: WindowKind::Shop { tab, tax },
             npc: Some(at),
             version,
-        }) if at == npc => Some((tab, version)),
+        }) if at == npc => Some(Listed { tab, tax, version }),
         _ => None,
     }
 }
@@ -33,14 +41,10 @@ pub(crate) fn shop_window(ctx: &Ctx<'_>, player: PlayerKey, npc: NpcKey) -> Opti
 /// reads: the NPC still has an item or skill shop with the listed tab ([`shop_of`], as `shopping` checks it). A
 /// window a reload took away (the shop or its tab removed, the menu changed) is closed (council P7A N9): nothing is
 /// listed again or sold under it.
-pub(crate) fn allowed_window(
-    ctx: &mut Ctx<'_>,
-    player: PlayerKey,
-    npc: NpcKey,
-) -> Option<(u8, content::ContentVersion)> {
-    let (tab, version) = shop_window(ctx, player, npc)?;
-    if shop_of(ctx, npc).is_some_and(|(shop, _)| shop.has_tab(tab)) {
-        return Some((tab, version));
+pub(crate) fn allowed_window(ctx: &mut Ctx<'_>, player: PlayerKey, npc: NpcKey) -> Option<Listed> {
+    let listed = shop_window(ctx, player, npc)?;
+    if shop_of(ctx, npc).is_some_and(|(shop, _)| shop.has_tab(listed.tab)) {
+        return Some(listed);
     }
     if let Some(p) = ctx.player_mut(player) {
         p.close_window();
@@ -50,7 +54,8 @@ pub(crate) fn allowed_window(
 
 /// `buy 2 <npc> <slot> <amount>`: the NPC within reach with its shop window open (`shopping` listed a tab of it) and
 /// still allowed ([`allowed_window`]: else the window is closed). A listing older than the content the step reads (a
-/// reload in between) is listed again and the buy refused: the player pays only for what it was shown. Then an item
+/// reload in between), or listed with another dignity tax than the player's now (PR #18 F5), is listed again and the
+/// buy refused: the player pays only for what it was shown. Then an item
 /// shop sells the row at `slot` of the listed tab ([`buy_item`]), a skill shop teaches the skill `slot` names
 /// ([`buy_skill`]). Refused while a durable answer is held (D141). A
 /// player's shop (`buy 1 …`) is Phase 8's.
@@ -67,12 +72,16 @@ pub fn buy(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Packe
         return Err(PacketError::NotNow);
     }
     let npc = ctx.npc_at_hand(player, packet.owner).map_err(|_| PacketError::NotNow)?;
-    let (tab, version) = allowed_window(ctx, player, npc).ok_or(PacketError::NotNow)?;
+    let Listed { tab, tax, version } = allowed_window(ctx, player, npc).ok_or(PacketError::NotNow)?;
     if ctx.busy(player) {
         memo_error(ctx, player, messages::BUSY);
         return Ok(());
     }
-    if ctx.view::<Reads>().version() != version {
+    let view = ctx.view::<Reads>();
+    let dignity = ctx.player(player).map_or(0, |p| p.progress().standing().dignity);
+    // Another content or another dignity tax (a dignity change since: `player.dignity`, a fight) than the listing's:
+    // listed again, nothing spent (PR #18 F5).
+    if view.version() != version || view.world().economy().tax_percent(dignity) != tax {
         return listing::list(ctx, player, npc, tab);
     }
     let (shop, placement) = shop_of(ctx, npc).ok_or(PacketError::NotNow)?;
@@ -276,7 +285,7 @@ struct Lesson {
 }
 
 /// Teaches `skill`, a skill of the shop: in the reference's order of checks, each refusal with its text before
-/// anything changes: transformed; a skill cooling down; known already; the gold; the class points (not for a passive
+/// anything changes: transformed; a skill cooling down or a cast in progress ([`skills_in_use`]); known already; the gold; the class points (not for a passive
 /// skill: [`skills::class_points`]); a passive skill's level by class and a higher one of its cast ID known; an active
 /// skill's class and job level; an upgrade's base skill, and an upgrade of the same kind known: a question first
 /// (`qna` whose Yes sends `buy 2 <npc> <skill> 1`), replaced once confirmed. Then the gold (source `npc shop
@@ -356,6 +365,16 @@ fn buy_skill(
     Ok(())
 }
 
+/// Whether `p`'s skills are in use: one cooling down, or a cast in progress (it lands with the skills known then, so
+/// none is bought or sold under it: PR #18 F3). Both refuse a skill purchase or sale with the cooldown text.
+///
+/// Source: reference server, the skill shop's and the sell handler's cooldown check; the cast in progress is ours (its
+/// cast lands at once).
+pub(crate) fn skills_in_use(ctx: &Ctx<'_>, p: &Player) -> bool {
+    let now = ctx.now();
+    p.fight.cast.is_some() || p.fight.cooldowns.iter().any(|cooldown| cooldown.ready > now)
+}
+
 /// Why a skill is not taught, and how the player is told.
 enum Refusal {
     /// A message in the middle of the screen.
@@ -381,8 +400,7 @@ fn check_lesson(
     if p.specialist.is_some() {
         return Err(Refusal::Middle(messages::REMOVE_CARD));
     }
-    let now = ctx.now();
-    if p.fight.cooldowns.iter().any(|cooldown| cooldown.ready > now) {
+    if skills_in_use(ctx, p) {
         return Err(Refusal::Middle(messages::COOLDOWN));
     }
     let def = def.ok_or(Refusal::Nothing)?;
@@ -395,7 +413,19 @@ fn check_lesson(
         return Err(Refusal::Middle(messages::NOT_ENOUGH_GOLD));
     }
     let passive = def.kind == SkillKind::Passive;
-    if !passive && skills::class_points(p, |known| view.skill(known)) < i64::from(def.cp_cost) {
+    // The upgrade of the same base and type a new upgrade replaces: its class points come back with the swap, so the
+    // check counts them as free (PR #18 F2).
+    let replaced = def.upgrade_of.and_then(|base| {
+        progress.skills().iter().copied().find(|&known| {
+            view.skill(known)
+                .is_some_and(|other| other.upgrade_of == Some(base) && other.upgrade_type == def.upgrade_type)
+        })
+    });
+    let freed = replaced
+        .and_then(|old| view.skill(old))
+        .filter(|old| old.kind != SkillKind::Passive)
+        .map_or(0, |old| i64::from(old.cp_cost));
+    if !passive && skills::class_points(p, |known| view.skill(known)) + freed < i64::from(def.cp_cost) {
         return Err(Refusal::Middle(messages::NOT_ENOUGH_CP));
     }
     let mut forgets = Vec::new();
@@ -432,10 +462,6 @@ fn check_lesson(
         if !skills::knows(p, base) {
             return Err(Refusal::Say(messages::NEED_BASE));
         }
-        let replaced = progress.skills().iter().copied().find(|&known| {
-            view.skill(known)
-                .is_some_and(|other| other.upgrade_of == Some(base) && other.upgrade_type == def.upgrade_type)
-        });
         if let Some(old) = replaced {
             if !confirmed {
                 return Err(Refusal::Ask);

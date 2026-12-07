@@ -9,7 +9,7 @@ use game_api::{Ctx, ItemUseCall, ItemUsed, NpcKey, NpcRunCall, OpenWindow, Packe
 use ids::{EquipSlot, ItemInstanceId, ItemVnum, Rarity};
 use packets::chat::ChatColor;
 use packets::entity::EntityRef;
-use packets::npcs::{self, window_code};
+use packets::npcs::{self, run_kind, window_code};
 use packets::shops::{CraftRequest, ItemWindow, NumberList, Produced, RecipeList, RecipeMaterials, ShopEnd, Sound};
 use rules::items::rarity;
 use std::borrow::Cow;
@@ -120,17 +120,48 @@ pub fn open_with_item(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_
     Ok(ItemUsed::Kept)
 }
 
-/// The producer of the crafting window `player` has open: an NPC's (still within reach, the player alive) or a
-/// producer item's (still at its place, the player alive and on a map); whether it is an item's.
-fn open_producer(ctx: &Ctx<'_>, view: View<'_, Reads>, player: PlayerKey) -> Option<(Producer, bool)> {
-    let window = *ctx.player(player)?.window()?;
-    match window.window {
+/// The crafting window `player` has open, usable now.
+struct Crafting {
+    /// Its producer.
+    producer: Producer,
+    /// Whether it is a producer item's.
+    by_item: bool,
+    /// The window, to record the content version whose requirements were shown last.
+    window: OpenWindow,
+}
+
+/// Why a crafting window is not usable now.
+enum Unusable {
+    /// None open, or not now (out of reach, dead, the item moved): refused, the window kept.
+    NotNow,
+    /// The NPC no longer offers crafting, or has no recipes left (a reload): the window is closed.
+    Gone,
+}
+
+/// Whether `npc` still offers its crafting list (`n_run 14`): a button of its dialog, with any argument, or its shop
+/// sign's crafting service (`Ctx::npc_offers_run`, as the npcs system checks the button at `n_run`).
+fn offers_crafting(ctx: &Ctx<'_>, player: PlayerKey, npc: NpcKey) -> bool {
+    let kind = i32::from(run_kind::CRAFTING);
+    ctx.npc_dialog(player, npc)
+        .is_some_and(|dialog| dialog.offers_run_kind(kind))
+        || ctx.npc_offers_run(player, npc, kind, 0)
+}
+
+/// The crafting window `player` has open: an NPC's (still within reach, the player alive, and still offering it: a
+/// reload that took the button, the sign's service or the recipes away closes it, PR #18 F7) or a producer item's
+/// (still at its place, the player alive and on a map).
+fn open_producer(ctx: &Ctx<'_>, view: View<'_, Reads>, player: PlayerKey) -> Result<Crafting, Unusable> {
+    let window = *ctx.player(player).and_then(|p| p.window()).ok_or(Unusable::NotNow)?;
+    let (producer, by_item) = match window.window {
         WindowKind::Npc {
             code: window_code::CRAFTING,
         } => {
-            let npc = window.npc?;
-            ctx.npc_in_reach(player, npc).ok()?;
-            Some((npc_producer(ctx, view, npc)?, false))
+            let npc = window.npc.ok_or(Unusable::NotNow)?;
+            ctx.npc_in_reach(player, npc).map_err(|_| Unusable::NotNow)?;
+            if !offers_crafting(ctx, player, npc) {
+                return Err(Unusable::Gone);
+            }
+            (npc_producer(ctx, view, npc).ok_or(Unusable::Gone)?, false)
         }
         WindowKind::Item {
             code: window_code::ITEM_CRAFTING,
@@ -138,20 +169,32 @@ fn open_producer(ctx: &Ctx<'_>, view: View<'_, Reads>, player: PlayerKey) -> Opt
             slot,
         } => {
             // As at its use (`u_i`): alive and on a map (council P7A N11; an NPC's window checks it with the reach).
-            let p = ctx.player(player)?;
+            let p = ctx.player(player).ok_or(Unusable::NotNow)?;
             if p.location().is_none() || p.hp == 0 || p.fight.is_dead() {
-                return None;
+                return Err(Unusable::NotNow);
             }
-            let item = p.items().get(game_api::items::ItemPlace::Pocket(pocket, slot))?;
-            Some((Producer::Item(item.vnum), true))
+            let item = p
+                .items()
+                .get(game_api::items::ItemPlace::Pocket(pocket, slot))
+                .ok_or(Unusable::NotNow)?;
+            (Producer::Item(item.vnum), true)
         }
-        _ => None,
-    }
+        _ => return Err(Unusable::NotNow),
+    };
+    Ok(Crafting {
+        producer,
+        by_item,
+        window,
+    })
 }
 
-/// `pdtse <kind> <item> …` in an open crafting window (its NPC within reach, or its producer item still in its slot):
-/// the producer's recipe that makes `item` (none: `m_list 3 0 -1`). Kind 1 answers its materials (`m_list 3 <amount>
-/// <material> <amount>… -1`); otherwise it is made ([`craft`]). Refused while a durable answer is held (D141).
+/// `pdtse <kind> <item> …` in an open crafting window (its NPC within reach and still offering it, or its producer item
+/// still in its slot; an NPC's window whose offer a reload took away is closed): the producer's recipe that makes
+/// `item` (none: `m_list 3 0 -1`). Kind 1 answers its materials (`m_list 3 <amount> <material> <amount>… -1`) and
+/// records the content version they were shown under on the window; otherwise it is made ([`craft`]), unless the
+/// content changed since the window was opened or the materials last shown (a reload): then its materials are shown
+/// again, the version recorded, and nothing is made (PR #18 F6: the player spends only what it was shown). Refused
+/// while a durable answer is held (D141).
 ///
 /// Source: reference server, the `pdtse` handler (the last producer item used, else the last NPC; the empty answer;
 /// type 1 the materials); the open window and the reach are ours (D133, D137: the reference remembers the last NPC or
@@ -162,7 +205,20 @@ fn open_producer(ctx: &Ctx<'_>, view: View<'_, Reads>, player: PlayerKey) -> Opt
 pub fn pdtse(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: CraftRequest = game_api::decode(line)?;
     let view = ctx.view::<Reads>();
-    let (producer, by_item) = open_producer(ctx, view, player).ok_or(PacketError::NotNow)?;
+    let Crafting {
+        producer,
+        by_item,
+        window,
+    } = match open_producer(ctx, view, player) {
+        Ok(open) => open,
+        Err(Unusable::NotNow) => return Err(PacketError::NotNow),
+        Err(Unusable::Gone) => {
+            if let Some(p) = ctx.player_mut(player) {
+                p.close_window();
+            }
+            return Err(PacketError::NotNow);
+        }
+    };
     if ctx.busy(player) {
         messages::say(ctx, player, ChatColor::YELLOW, messages::BUSY);
         return Ok(());
@@ -181,7 +237,14 @@ pub fn pdtse(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pac
         );
         return Ok(());
     };
-    if packet.kind == CraftRequest::MATERIALS {
+    let shown = window.version == view.version();
+    if packet.kind == CraftRequest::MATERIALS || !shown {
+        if !shown && let Some(p) = ctx.player_mut(player) {
+            p.open_window(OpenWindow {
+                version: view.version(),
+                ..window
+            });
+        }
         let mut materials: Vec<i32> = recipe
             .materials
             .iter()

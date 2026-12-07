@@ -60,6 +60,28 @@ fn a_full_potion_fills_both_pools_and_an_empty_one_is_kept() {
     );
 }
 
+/// A potion that heals only the pool that is full is kept: an HP potion when only MP is missing, an MP potion when
+/// only HP is (potion 1001 rewritten by a reload; PR #18 F4).
+#[test]
+fn a_potion_for_the_full_pool_only_is_kept() {
+    for (heal, hp, mp) in [("heal = { hp = 50 }", 221, 1), ("heal = { mp = 20 }", 10, 60)] {
+        let mut record = hero(1, vec![(main(0), item(1, vnum::POTION, 1))]);
+        (record.hp, record.mp) = (hp, mp);
+        let (mut sim, session) = entered(record);
+        let base = content();
+        let path = "items/01.toml";
+        let text = String::from_utf8(base.source().file(path).unwrap().to_vec()).unwrap();
+        let mut changes = content::ChangeSet::new();
+        changes.write(path, text.replacen("heal = { hp = 50, mp = 20 }", heal, 1).into_bytes());
+        let (content, diff, _) = content::prepare(&base, changes).expect("valid").into_parts();
+        sim.commit_content(std::sync::Arc::new(content), std::sync::Arc::new(diff))
+            .unwrap();
+        sim.received(session).unwrap();
+        assert!(exchange(&mut sim, session, "u_i 1 1 1 0").is_empty(), "{heal}");
+        assert_eq!(items_of(&sim, 1), [(main(0), vnum::POTION, 1)], "{heal}");
+    }
+}
+
 #[test]
 fn the_last_potion_leaves_the_slot_with_a_destroyed_event() {
     let mut record = hero(1, vec![(main(3), item(1, vnum::POTION, 1))]);
