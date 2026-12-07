@@ -836,6 +836,7 @@ impl Screen<'_> {
         {
             Ok(Some(character)) => {
                 tracing::info!(account = %account.id, %character, "character deleted");
+                shared.world.character_deleted(character);
                 self.send_list().await
             }
             Ok(None) => self.info(&self.shared.config.texts.no_character),

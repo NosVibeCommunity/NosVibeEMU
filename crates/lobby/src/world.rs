@@ -284,6 +284,12 @@ pub trait WorldGate: Send + Sync {
         false
     }
 
+    /// Tells the world that `character` was deleted on the character screen, so realm caches (friends, blacklists)
+    /// drop it and refresh online lists.
+    fn character_deleted(&self, character: CharacterId) {
+        let _ = character;
+    }
+
     /// The items a new character of `class` starts with, as the content the world runs says (`world.toml`'s
     /// `start.items`, D77): worn ones in their slots, the others in their pockets, with the world's hold on them that
     /// the lobby keeps until the character is stored or refused. A world without content gives none.

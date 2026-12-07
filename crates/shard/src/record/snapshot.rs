@@ -59,6 +59,10 @@ pub struct Snapshot {
     pub day: u32,
     /// The number of the last joint save the shard sent (format 14: the next one follows it).
     pub next_joint: u64,
+    /// The number of the last group the shard formed (format 14: the next one follows it).
+    pub next_group: u32,
+    /// Pending shard-local invitations with their kinds and expiry game times (format 14).
+    pub invitations: Vec<(CharacterId, CharacterId, world::social::InviteKind, GameTime)>,
 }
 
 /// A pin of a [`Snapshot`]: of the version the shard runs on.
@@ -575,6 +579,8 @@ impl Shard {
             item_block: world.item_block().clone(),
             day: world.day(),
             next_joint: state.next_joint,
+            next_group: world.social().groups.next_id(),
+            invitations: world.social().invitations.iter().collect(),
         })
     }
 
@@ -770,6 +776,10 @@ impl Shard {
         *state.world.item_block_mut() = snapshot.item_block.clone();
         state.world.set_day(snapshot.day);
         state.next_joint = snapshot.next_joint;
+        state.world.social_mut().groups.set_next_id(snapshot.next_group);
+        for &(from, to, kind, expires) in &snapshot.invitations {
+            state.world.social_mut().invitations.invite(from, to, kind, expires);
+        }
         let pins = &mut state.pins;
         pins.resume_at(snapshot.next_pin);
         for pin in &snapshot.pins {

@@ -92,6 +92,13 @@ impl Invitations {
             .filter(|&&(from, to, _)| from == character || to == character)
             .count()
     }
+
+    /// Every pending invitation, in order (for recorder snapshots).
+    pub fn iter(&self) -> impl Iterator<Item = (CharacterId, CharacterId, InviteKind, GameTime)> + '_ {
+        self.pending
+            .iter()
+            .map(|(&(from, to, kind), &expires)| (from, to, kind, expires))
+    }
 }
 
 /// A group's number on its shard, from 1.
@@ -275,6 +282,17 @@ impl Groups {
     pub fn is_empty(&self) -> bool {
         self.groups.is_empty()
     }
+
+    /// The last group ID allocated (the next formed group gets `next_id() + 1`, for recorder snapshots).
+    #[must_use]
+    pub const fn next_id(&self) -> u32 {
+        self.next
+    }
+
+    /// Restores the last group ID allocated (for recorder snapshots).
+    pub fn set_next_id(&mut self, next: u32) {
+        self.next = next;
+    }
 }
 
 /// What the shard knows of a player's family to draw it (`in`, `c_info`, `gidx`) and feed its stat sheet, as the
@@ -296,6 +314,8 @@ pub struct FamilySummary {
 pub struct SocialCache {
     /// The characters it blacklisted.
     pub blacklist: BTreeSet<CharacterId>,
+    /// Whether the realm has delivered this player's saved blacklist yet (fail-closed until `true`).
+    pub blacklist_ready: bool,
     /// Its family, if any.
     pub family: Option<FamilySummary>,
     /// When it last used a speaker (the chat system's cooldown, `social.toml` `speaker_cooldown_ms`).
@@ -331,6 +351,12 @@ impl SocialTables {
     /// A player's social cache, to fill (made empty when it has none).
     pub fn cache_mut(&mut self, player: PlayerKey) -> &mut SocialCache {
         self.cache.entry(player).or_default()
+    }
+
+    /// Whether the realm has delivered `player`'s saved blacklist yet.
+    #[must_use]
+    pub fn blacklist_ready(&self, player: PlayerKey) -> bool {
+        self.cache.get(&player).is_some_and(|cache| cache.blacklist_ready)
     }
 
     /// Whether `player` blacklisted `other` (by its cache; `false` without one).

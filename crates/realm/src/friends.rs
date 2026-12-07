@@ -189,6 +189,39 @@ impl Relations {
         true
     }
 
+    /// Marks `character`'s in-flight load as failed: kept unloaded (fail-closed) so a later login retries reading from
+    /// the database rather than caching an empty list.
+    pub fn load_failed(&mut self, character: CharacterId) {
+        self.loading.remove(&character);
+    }
+
+    /// Purges a deleted character from cached names, loaded/loading relations in both directions, and pending
+    /// invitations; returns every other character whose cached relation list changed.
+    pub fn forget_deleted(&mut self, character: CharacterId) -> Vec<CharacterId> {
+        self.names.remove(&character);
+        self.loaded.remove(&character);
+        self.loading.remove(&character);
+        self.of.remove(&character);
+        self.drop_invitations(character);
+        for pending in self.loading.values_mut() {
+            pending.retain(|change| change.character != character && change.related != character);
+        }
+        let mut affected = Vec::new();
+        let mut empty = Vec::new();
+        for (&owner, related) in &mut self.of {
+            if related.remove(&character).is_some() {
+                affected.push(owner);
+                if related.is_empty() {
+                    empty.push(owner);
+                }
+            }
+        }
+        for owner in empty {
+            self.of.remove(&owner);
+        }
+        affected
+    }
+
     /// Keeps a friend invitation the realm let through.
     pub fn invite(&mut self, inviter: CharacterId, invitee: CharacterId) {
         self.invitations.insert((inviter, invitee));
@@ -341,6 +374,27 @@ pub fn loaded(
 ) {
     if relations.load(character, read) && directory.get(character).is_some() {
         arrived(relations, directory, character, true, answers);
+    }
+}
+
+/// Reading `character`'s relations failed after retries: clear the in-flight marker without caching empty lists so
+/// blacklists stay fail-closed and a later entry retries.
+pub fn load_failed(relations: &mut Relations, character: CharacterId) {
+    relations.load_failed(character);
+}
+
+/// `character` was deleted on the character screen: purge it from every cached social list and refresh affected online
+/// characters so deleted characters stop occupying friend/blacklist slots.
+pub fn character_deleted(
+    relations: &mut Relations,
+    directory: &Directory,
+    character: CharacterId,
+    answers: &mut Vec<FriendsAnswer>,
+) {
+    for owner in relations.forget_deleted(character) {
+        if directory.get(owner).is_some() {
+            answers.push(lists(relations, directory, owner));
+        }
     }
 }
 

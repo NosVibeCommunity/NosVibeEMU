@@ -314,6 +314,56 @@ pub fn probe(r: &mut Registrar<'_>) {
         ctx.send_text(player, &line);
         Ok(())
     });
+    // `finvite <n>`: stores a pending friend invitation from `player` to character `n` for 60 s.
+    r.packet("finvite", |ctx, player, line| {
+        let to = line
+            .split(' ')
+            .nth(1)
+            .and_then(|w| w.parse().ok())
+            .ok_or(PacketError::NotNow)?;
+        let from = ctx.player(player).ok_or(PacketError::NotNow)?.character();
+        let expires = ctx.now().plus_millis(60_000);
+        ctx.social_mut()
+            .invitations
+            .invite(from, CharacterId::new(to), world::social::InviteKind::Friend, expires);
+        Ok(())
+    });
+    // `faccept <n>`: consumes a pending friend invitation from character `n` to `player`.
+    r.packet("faccept", |ctx, player, line| {
+        let from = line
+            .split(' ')
+            .nth(1)
+            .and_then(|w| w.parse().ok())
+            .ok_or(PacketError::NotNow)?;
+        let to = ctx.player(player).ok_or(PacketError::NotNow)?.character();
+        let now = ctx.now();
+        let ok = ctx
+            .social_mut()
+            .invitations
+            .take(CharacterId::new(from), to, world::social::InviteKind::Friend, now);
+        ctx.send_text(player, if ok { "accepted" } else { "missing" });
+        Ok(())
+    });
+    // `groupcycle <n>`: forms a group with character `n`, then leaves it (advancing next_group).
+    r.packet("groupcycle", |ctx, player, line| {
+        let other_id = line
+            .split(' ')
+            .nth(1)
+            .and_then(|w| w.parse().ok())
+            .ok_or(PacketError::NotNow)?;
+        let other = ctx
+            .world()
+            .player_by_character(CharacterId::new(other_id))
+            .ok_or(PacketError::NotNow)?;
+        let gid = ctx
+            .social_mut()
+            .groups
+            .form(&[player, other])
+            .ok_or(PacketError::NotNow)?;
+        ctx.social_mut().groups.leave(player);
+        ctx.send_text(player, &format!("group {}", gid.get()));
+        Ok(())
+    });
     // `reserve <key>`: asks the realm for a probe operation; its answer comes back as `Inbound::Realm`.
     r.packet("reserve", |ctx, player, line| {
         let key = line

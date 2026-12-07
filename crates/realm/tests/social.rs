@@ -818,3 +818,100 @@ fn a_recording_keeps_the_loads_in_flight_and_the_invitations() {
     assert_eq!(back, recording, "{text}");
     back.replay().unwrap();
 }
+
+/// PR #20 review: a character deletion purges cached relations in both directions, frees social list slots, and
+/// pushes fresh lists to online characters whose cache held the deleted character.
+#[test]
+fn character_deleted_purges_cached_relations_and_refreshes_online_lists() {
+    let mut realm = Realm::new();
+    enter_with(&mut realm, 0, 1, "Ada", 1, 0, &[friend(2, "Bo")]);
+    enter_with(&mut realm, 0, 2, "Bo", 1, 0, &[friend(1, "Ada")]);
+    ask(
+        &mut realm,
+        0,
+        RealmRequest::Presence(Presence::Left { character: c(2) }),
+    );
+    let out = realm.handle(RealmInbound::CharacterDeleted { character: c(2) }, Tick(0));
+    assert!(realm.relations().get(c(1), c(2)).is_none());
+    assert!(realm.relations().get(c(2), c(1)).is_none());
+    assert!(realm.relations().name(c(2)).is_none());
+    assert!(
+        answers(&out).iter().any(|(_, a)| matches!(
+            a,
+            RealmAnswer::Friends(FriendsAnswer::Lists {
+                character,
+                friends,
+                blacklist,
+            }) if *character == c(1) && friends.is_empty() && blacklist.is_empty()
+        )),
+        "Ada receives refreshed empty lists: {out:?}"
+    );
+    // Ada can now invite a new friend under a 1-friend limit because Bo no longer occupies the slot.
+    enter(&mut realm, 0, 3, "Cy", 1, 0);
+    let out = friends(
+        &mut realm,
+        FriendsRequest::Invite {
+            from: c(1),
+            to: c(3),
+            max_friends: 1,
+        },
+    );
+    assert!(
+        answers(&out)
+            .iter()
+            .any(|(_, a)| matches!(a, RealmAnswer::Friends(FriendsAnswer::Invited { .. }))),
+        "{out:?}"
+    );
+}
+
+/// PR #20 review: when loading a character's relations fails after retries, the character stays unloaded
+/// (fail-closed for whispers/speakers) and retries loading on its next entry instead of caching an empty list.
+#[test]
+fn load_failed_stays_unloaded_and_fails_closed_until_retry() {
+    let mut realm = Realm::new();
+    enter(&mut realm, 0, 1, "Ada", 1, 0);
+    enters_loading(&mut realm, 0, 2, "Bo", 1, 0);
+    let out = realm.handle(RealmInbound::LoadFailed { character: c(2) }, Tick(0));
+    assert!(out.is_empty(), "{out:?}");
+    assert!(!realm.relations().is_loaded(c(2)));
+    assert!(!realm.relations().is_loading(c(2)));
+    // Whispers to Bo remain refused (fail-closed) while Bo's relations are unloaded.
+    let out = ask(
+        &mut realm,
+        0,
+        RealmRequest::Chat(ChatRequest::Whisper {
+            from: c(1),
+            gm: false,
+            to: "Bo".into(),
+            text: "hi".into(),
+        }),
+    );
+    assert!(
+        answers(&out).iter().any(|(_, a)| matches!(
+            a,
+            RealmAnswer::Chat(ChatAnswer::WhisperRefused {
+                why: WhisperRefusal::Offline,
+                ..
+            })
+        )),
+        "{out:?}"
+    );
+    // On re-entry, the realm asks to load Bo's relations again.
+    ask(
+        &mut realm,
+        0,
+        RealmRequest::Presence(Presence::Left { character: c(2) }),
+    );
+    let out = ask(
+        &mut realm,
+        0,
+        RealmRequest::Presence(Presence::Entered {
+            character: c(2),
+            profile: profile("Bo", 1, 0, None),
+        }),
+    );
+    assert!(
+        out.iter().any(|o| matches!(o, RealmOutbound::Load(id) if *id == c(2))),
+        "re-entry retries loading Bo's relations: {out:?}"
+    );
+}

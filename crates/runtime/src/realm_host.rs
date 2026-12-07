@@ -138,8 +138,11 @@ impl RealmLink {
     }
 
     /// The write-behind's read of a character's relations: never refused.
-    pub(crate) fn loaded(&self, character: ids::CharacterId, relations: Box<[realm::LoadedRelation]>) {
-        let message = RealmInbound::Loaded { character, relations };
+    pub(crate) fn loaded(&self, character: ids::CharacterId, relations: Option<Box<[realm::LoadedRelation]>>) {
+        let message = match relations {
+            Some(relations) => RealmInbound::Loaded { character, relations },
+            None => RealmInbound::LoadFailed { character },
+        };
         if self
             .send(RealmEnvelope::Message {
                 message,
@@ -148,6 +151,20 @@ impl RealmLink {
             .is_err()
         {
             tracing::debug!(%character, "the realm is gone: a character's relations were dropped");
+        }
+    }
+
+    /// A character was deleted on the character screen: never refused.
+    pub(crate) fn character_deleted(&self, character: ids::CharacterId) {
+        let message = RealmInbound::CharacterDeleted { character };
+        if self
+            .send(RealmEnvelope::Message {
+                message,
+                admitted: false,
+            })
+            .is_err()
+        {
+            tracing::debug!(%character, "the realm is gone: a deletion notice was dropped");
         }
     }
 
@@ -223,8 +240,8 @@ pub(crate) fn start(
     Ok((thread, writes))
 }
 
-/// Where the write-behind's reads of a character's relations go: the realm's inbox.
-pub(crate) type Loaded = Arc<dyn Fn(ids::CharacterId, Box<[realm::LoadedRelation]>) + Send + Sync>;
+/// Where the write-behind's reads of a character's relations go: the realm's inbox (`None` when all reads failed).
+pub(crate) type Loaded = Arc<dyn Fn(ids::CharacterId, Option<Box<[realm::LoadedRelation]>>) + Send + Sync>;
 
 /// Starts the write-behind task on `tokio`: the realm thread's end of its queue, and the task as the stop waits for it.
 pub(crate) fn spawn_write_behind(
@@ -369,26 +386,27 @@ async fn store(repository: &dyn RealmRepository, write: &RealmWrite) {
     }
 }
 
-/// A character's relations as stored, for the realm; read again a few times when the store fails, then none (logged:
-/// the character's lists show empty until the realm restarts).
-async fn load(repository: &dyn RealmRepository, character: ids::CharacterId) -> Box<[realm::LoadedRelation]> {
+/// A character's relations as stored, for the realm; read again a few times when the store fails, then `None`
+/// (fail-closed: the character stays unloaded so a later entry retries rather than erasing saved blocks).
+async fn load(repository: &dyn RealmRepository, character: ids::CharacterId) -> Option<Box<[realm::LoadedRelation]>> {
     const ATTEMPTS: u32 = 5;
     for attempt in 1..=ATTEMPTS {
         match repository.named_relations(character).await {
             Ok(rows) => {
-                return rows
-                    .into_iter()
-                    .filter_map(|row| {
-                        Some(realm::LoadedRelation {
-                            related: row.related,
-                            relation: realm::RelationType::from_code(row.relation)?,
-                            name: row.name.into_boxed_str(),
+                return Some(
+                    rows.into_iter()
+                        .filter_map(|row| {
+                            Some(realm::LoadedRelation {
+                                related: row.related,
+                                relation: realm::RelationType::from_code(row.relation)?,
+                                name: row.name.into_boxed_str(),
+                            })
                         })
-                    })
-                    .collect();
+                        .collect(),
+                );
             }
             Err(error) if attempt == ATTEMPTS => {
-                tracing::error!(%error, %character, "reading a character's relations failed: none loaded");
+                tracing::error!(%error, %character, "reading a character's relations failed: staying unloaded");
             }
             Err(error) => {
                 tracing::warn!(%error, attempt, %character, "reading a character's relations failed; retrying");
@@ -396,7 +414,7 @@ async fn load(repository: &dyn RealmRepository, character: ids::CharacterId) -> 
             }
         }
     }
-    Box::new([])
+    None
 }
 
 /// The answer a shard gets for a request the realm's inbox refused.

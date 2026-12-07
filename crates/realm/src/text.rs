@@ -850,6 +850,8 @@ pub fn inbound_text(message: &RealmInbound) -> String {
                 loaded_text(relations)
             )
         }
+        RealmInbound::LoadFailed { character } => format!("load_failed character={}", character.get()),
+        RealmInbound::CharacterDeleted { character } => format!("character_deleted character={}", character.get()),
     }
 }
 
@@ -876,6 +878,18 @@ pub fn inbound_of(line: &str) -> Option<RealmInbound> {
             Some(RealmInbound::Loaded {
                 character: f.character("character")?,
                 relations: loaded_of(f.raw("relations")?)?,
+            })
+        }
+        ["load_failed", rest @ ..] => {
+            let f = Fields::of(rest)?;
+            Some(RealmInbound::LoadFailed {
+                character: f.character("character")?,
+            })
+        }
+        ["character_deleted", rest @ ..] => {
+            let f = Fields::of(rest)?;
+            Some(RealmInbound::CharacterDeleted {
+                character: f.character("character")?,
             })
         }
         ["request", shard, kind, rest @ ..] => {

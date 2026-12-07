@@ -211,7 +211,7 @@ impl Recording {
         writeln!(
             out,
             "snapshot now={} rng={a:x},{b:x},{c:x},{d:x} next_tick={} next_pin={} item_ids={} asked={} item_block={} \
-             day={} next_joint={}",
+             day={} next_joint={} next_group={} invitations={}",
             snapshot.now.as_millis(),
             optional(snapshot.next_tick.map(GameTime::as_millis)),
             snapshot.next_pin.get(),
@@ -219,7 +219,9 @@ impl Recording {
             u8::from(snapshot.item_ids.is_requested()),
             item_block_text(&snapshot.item_block),
             snapshot.day,
-            snapshot.next_joint
+            snapshot.next_joint,
+            snapshot.next_group,
+            invitations_text(&snapshot.invitations)
         )?;
         for instance in &snapshot.instances {
             let p = &instance.population;
@@ -2456,6 +2458,12 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
         day: f.num("day")?,
         // Absent from a recording of format 14's first writer (task 8.2): read as none sent.
         next_joint: if f.has("next_joint") { f.num("next_joint")? } else { 0 },
+        next_group: if f.has("next_group") { f.num("next_group")? } else { 0 },
+        invitations: if f.has("invitations") {
+            f.mapped("invitations", invitations_of)?
+        } else {
+            Vec::new()
+        },
     };
     while lines.peek_starts_with("instance") {
         let (n, rest) = lines.expect("instance")?;
@@ -2948,9 +2956,10 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
     })
 }
 
-/// A player's social cache (format 14, review R1-15): `<blacklist>/<last speaker>/<family>`, the blacklist's
-/// characters comma-separated or `-`, the last speaker's game time in milliseconds or `-`, the family
-/// `<id>:<level>:<rank>:<name escaped>` or `-`.
+/// A player's social cache (format 14, review R1-15): `<blacklist>/<last speaker>/<ready 0|1>/<family>`, the
+/// blacklist's characters comma-separated or `-`, the last speaker's game time in milliseconds or `-`, whether the
+/// realm has delivered the blacklist (`0|1`), and the family `<id>:<level>:<rank>:<name escaped>` or `-` (last so
+/// `/` in a family name cannot split earlier fields).
 fn social_cache_text(cache: &world::social::SocialCache) -> String {
     let blacklist = dashed(cache.blacklist.iter().map(|c| c.get().to_string()));
     let mut family = String::new();
@@ -2962,15 +2971,29 @@ fn social_cache_text(cache: &world::social::SocialCache) -> String {
         None => family.push('-'),
     }
     format!(
-        "{blacklist}/{}/{family}",
-        optional(cache.last_speaker.map(GameTime::as_millis))
+        "{blacklist}/{}/{}/{family}",
+        optional(cache.last_speaker.map(GameTime::as_millis)),
+        u8::from(cache.blacklist_ready)
     )
 }
 
 /// A social cache as [`social_cache_text`] writes it.
 fn social_cache_of(text: &str) -> Option<world::social::SocialCache> {
-    let mut parts = text.splitn(3, '/');
-    let (blacklist, last, family) = (parts.next()?, parts.next()?, parts.next()?);
+    let mut parts = text.splitn(4, '/');
+    let blacklist = parts.next()?;
+    let last = parts.next()?;
+    let third = parts.next()?;
+    let (blacklist_ready, family) = match parts.next() {
+        Some(family) => (
+            match third {
+                "0" => false,
+                "1" => true,
+                _ => return None,
+            },
+            family,
+        ),
+        None => (true, third),
+    };
     let blacklist = match blacklist {
         "-" => Default::default(),
         list => list
@@ -2996,9 +3019,60 @@ fn social_cache_of(text: &str) -> Option<world::social::SocialCache> {
     };
     Some(world::social::SocialCache {
         blacklist,
+        blacklist_ready,
         family,
         last_speaker,
     })
+}
+
+fn invite_kind_name(kind: world::social::InviteKind) -> &'static str {
+    match kind {
+        world::social::InviteKind::Group => "group",
+        world::social::InviteKind::Friend => "friend",
+        world::social::InviteKind::Family => "family",
+        world::social::InviteKind::Trade => "trade",
+    }
+}
+
+fn invite_kind_of(word: &str) -> Option<world::social::InviteKind> {
+    match word {
+        "group" => Some(world::social::InviteKind::Group),
+        "friend" => Some(world::social::InviteKind::Friend),
+        "family" => Some(world::social::InviteKind::Family),
+        "trade" => Some(world::social::InviteKind::Trade),
+        _ => None,
+    }
+}
+
+fn invitations_text(invitations: &[(CharacterId, CharacterId, world::social::InviteKind, GameTime)]) -> String {
+    dashed(invitations.iter().map(|&(from, to, kind, expires)| {
+        format!(
+            "{}:{}:{}:{}",
+            from.get(),
+            to.get(),
+            invite_kind_name(kind),
+            expires.as_millis()
+        )
+    }))
+}
+
+fn invitations_of(text: &str) -> Option<Vec<(CharacterId, CharacterId, world::social::InviteKind, GameTime)>> {
+    if text == "-" {
+        return Some(Vec::new());
+    }
+    text.split(',')
+        .map(|entry| {
+            let mut parts = entry.split(':');
+            let from = CharacterId::new(parts.next()?.parse().ok()?);
+            let to = CharacterId::new(parts.next()?.parse().ok()?);
+            let kind = invite_kind_of(parts.next()?)?;
+            let expires = GameTime::from_millis(parts.next()?.parse().ok()?);
+            if parts.next().is_some() {
+                return None;
+            }
+            Some((from, to, kind, expires))
+        })
+        .collect()
 }
 
 /// A character's social state (format 14): `<options>.<muted until>.<medal tier>:<until>.<family left at>`, each time

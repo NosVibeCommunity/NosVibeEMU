@@ -118,6 +118,8 @@ impl Realm {
                     "write done"
                 }
                 RealmInbound::Loaded { .. } => "loaded",
+                RealmInbound::LoadFailed { .. } => "load failed",
+                RealmInbound::CharacterDeleted { .. } => "character deleted",
             };
             out.push(RealmOutbound::Fault(RealmFault {
                 during,
@@ -147,6 +149,14 @@ impl Realm {
                     relations,
                     &mut answers,
                 );
+                self.friends_out(answers, out);
+            }
+            RealmInbound::LoadFailed { character } => {
+                friends::load_failed(&mut self.relations, *character);
+            }
+            RealmInbound::CharacterDeleted { character } => {
+                let mut answers = Vec::new();
+                friends::character_deleted(&mut self.relations, &self.directory, *character, &mut answers);
                 self.friends_out(answers, out);
             }
         }

@@ -801,6 +801,16 @@ pub enum RealmInbound {
         /// Its relations, by related character.
         relations: Box<[LoadedRelation]>,
     },
+    /// Reading `character`'s relations failed after retries: kept unloaded (fail-closed) so a later entry retries.
+    LoadFailed {
+        /// The character.
+        character: CharacterId,
+    },
+    /// A character was deleted from the character screen: purge cached relations referencing it and refresh online lists.
+    CharacterDeleted {
+        /// The deleted character.
+        character: CharacterId,
+    },
 }
 
 /// A fault the realm contained: a request's handling panicked (`docs/spec/realm/coordinator.md` §5).

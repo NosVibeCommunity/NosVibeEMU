@@ -425,6 +425,8 @@ mod tests {
                 item_block: world::items::ItemBlock::default(),
                 day: 0,
                 next_joint: 0,
+                next_group: 0,
+                invitations: Vec::new(),
             },
             events: Vec::new(),
             truncated: false,

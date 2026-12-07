@@ -449,6 +449,10 @@ impl WorldGate for Gate {
         self.0.saves.is_unsettled(character)
     }
 
+    fn character_deleted(&self, character: ids::CharacterId) {
+        self.0.realm.character_deleted(character);
+    }
+
     fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
         let hub = &self.0;
         let character = entry.character.id;

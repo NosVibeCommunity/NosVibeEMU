@@ -669,7 +669,44 @@ fn a_recording_keeps_the_joint_saves_number_and_the_social_caches() {
     assert_eq!(cached.last_speaker, Some(game_api::GameTime::from_millis(0)));
     let text = recording.to_text();
     assert!(text.contains(" next_joint=1"), "{text}");
-    assert!(text.contains(" social_cache=2/0/-"), "{text}");
+    assert!(text.contains(" social_cache=2/0/0/-"), "{text}");
+    let read = Recording::from_text(&text).unwrap();
+    assert_eq!(read, recording);
+    assert_eq!(read.to_text(), text);
+    replay(&read, content(), registry()).unwrap();
+}
+
+/// PR #20 review: a recording started mid-session preserves pending shard-local invitations (with kinds and deadlines)
+/// and the group ID counter so replay matches the live shard when accepting the invitation and forming the next group.
+#[test]
+fn a_recording_keeps_pending_invitations_and_next_group() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(2, 3));
+    h.enter(2, TOWN, cell(2, 3));
+    answer_saves(&mut h);
+    h.take(1);
+    h.take(2);
+    h.send(1, &["groupcycle 2", "finvite 2"]);
+    assert_eq!(h.take(1), ["group 1"]);
+    h.take(2);
+    h.shard.start_recording().unwrap();
+    h.send(2, &["faccept 1"]);
+    assert_eq!(h.take(2), ["accepted"]);
+    h.send(1, &["groupcycle 2"]);
+    assert_eq!(h.take(1), ["group 2"]);
+    let recording = stop(&mut h);
+    assert_eq!(recording.snapshot.next_group, 1);
+    assert_eq!(
+        recording.snapshot.invitations,
+        [(
+            CharacterId::new(1),
+            CharacterId::new(2),
+            world::social::InviteKind::Friend,
+            game_api::GameTime::from_millis(60_000),
+        )]
+    );
+    let text = recording.to_text();
+    assert!(text.contains(" next_group=1 invitations=1:2:friend:60000"), "{text}");
     let read = Recording::from_text(&text).unwrap();
     assert_eq!(read, recording);
     assert_eq!(read.to_text(), text);
