@@ -17,6 +17,7 @@ both_backends!(
     a_name_is_taken_without_case_and_a_character_is_in_one_family,
     an_upgrade_checks_and_raises_the_version,
     the_warehouse_holds_an_item_in_escrow_and_gives_it_back,
+    a_stack_changed_in_place_keeps_its_slot_and_number,
     the_write_behind_rows_and_the_load,
 );
 
@@ -482,4 +483,56 @@ async fn the_write_behind_rows_and_the_load(repos: Repositories) {
     .await
     .unwrap();
     assert!(loaded_family(&repos, 1).await.is_none());
+}
+
+/// A stack the warehouse keeps in its slot with another amount (a merge, a part withdrawn): the slot rewritten with
+/// the same item number, the version raised each time.
+async fn a_stack_changed_in_place_keeps_its_slot_and_number(repos: Repositories) {
+    let a = created(&repos, "Head").await;
+    save_with(
+        &repos,
+        &a,
+        1,
+        0,
+        FamilyWriteRow::Create(family(1, "Hearth", vec![member(a.id, 0)])),
+    )
+    .await
+    .unwrap();
+    let item = a.items[0].clone();
+    let stash = |amount: u16| StoredStashItem {
+        slot: 0,
+        item: StoredItem {
+            place: ItemPlace::Pocket(Pocket::Main, 0),
+            values: persistence::ItemValues {
+                amount,
+                ..item.values.clone()
+            },
+            ..item.clone()
+        },
+        stacks: true,
+        reference: 77,
+    };
+    let write = |version: u64, amount: u16| FamilyWriteRow::Stash {
+        family: FamilyId::new(1),
+        version,
+        slots: vec![(0, Some(stash(amount)))],
+        log: None,
+        max_logs: 10,
+    };
+    for (version, amount) in [(1, 4), (2, 10), (3, 7)] {
+        repos
+            .characters
+            .save_character_with(
+                CharacterSnapshot {
+                    items: Some(Vec::new()),
+                    ..CharacterSnapshot::of_stats(a.id, a.stats.clone())
+                },
+                version + 1,
+                RealmWrite::Family(write(version, amount)),
+            )
+            .await
+            .unwrap_or_else(|e| panic!("version {version}: {e}"));
+    }
+    let loaded = loaded_family(&repos, 1).await.unwrap();
+    assert_eq!(loaded.stash, vec![stash(7)]);
 }

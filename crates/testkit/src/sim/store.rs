@@ -159,7 +159,8 @@ impl SimStore {
     }
 
     /// Whether a realm write's family rows fit the store: a durable operation's version is the family's (the
-    /// database's check), a new family's number and name (without case) are free.
+    /// database's check), a new family's number and name (without case) are free, a warehouse item's number is held by
+    /// one slot only.
     fn fits(&self, write: &RealmWrite) -> bool {
         let RealmWrite::Family(write) = write else {
             return true;
@@ -173,8 +174,25 @@ impl SimStore {
                         .values()
                         .any(|f| !f.deleted && f.row.name.eq_ignore_ascii_case(&family.name))
             }
-            FamilyWrite::Upgrade { family, version, .. } | FamilyWrite::Stash { family, version, .. } => {
+            FamilyWrite::Upgrade { family, version, .. } => live(family).is_some_and(|f| f.row.version == *version),
+            // The database's `family_warehouse_items.item_id UNIQUE`: no item number twice among the slots after the
+            // write (the slots it touches cleared first).
+            FamilyWrite::Stash {
+                family, version, slots, ..
+            } => {
+                let mut ids = std::collections::BTreeSet::new();
+                let distinct = slots
+                    .iter()
+                    .filter_map(|slot| slot.item.as_ref())
+                    .all(|item| ids.insert(item.id));
+                let touched = |id: &FamilyId, slot: u16| id == family && slots.iter().any(|s| s.slot == slot);
                 live(family).is_some_and(|f| f.row.version == *version)
+                    && distinct
+                    && !self.families.iter().any(|(id, f)| {
+                        f.stash
+                            .iter()
+                            .any(|(&slot, item)| !touched(id, slot) && ids.contains(&item.id))
+                    })
             }
             _ => true,
         }

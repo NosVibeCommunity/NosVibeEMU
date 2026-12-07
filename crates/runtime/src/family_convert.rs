@@ -115,7 +115,12 @@ fn stash_log(l: &StashLog) -> StoredStashLog {
 
 /// A warehouse item as the store keeps it: `None` when its text does not read (never: the shard wrote it).
 fn stash_item(slot: u16, item: &StashItem) -> Option<StoredStashItem> {
-    let instance = game_api::stash::item_of_text(&item.data)?;
+    // The realm's number and amount win over the text's: the text is the item as it left its character, and a merge,
+    // a split or a part withdrawn changes them in the warehouse (a split part stored under the text's number would
+    // take the number of the stack it came from).
+    let mut instance = game_api::stash::item_of_text(&item.data)?;
+    instance.id = item.id;
+    instance.amount = item.amount;
     Some(StoredStashItem {
         slot,
         item: row_of_item(ItemPlace::Pocket(Pocket::Main, 0), &instance),
@@ -291,5 +296,28 @@ mod tests {
         let stored = stash_item(3, &item).unwrap();
         assert_eq!(stored.item.id, instance.id);
         assert_eq!(stash_item_of(&stored), item);
+    }
+
+    /// A part split off in the warehouse (or a stack merged, a part withdrawn) is stored with the realm's number and
+    /// amount, not its text's: its text is still the stack's it came from (the bug the live warehouse scenario found:
+    /// the split part took the stack's number, against `family_warehouse_items.item_id UNIQUE`).
+    #[test]
+    fn a_split_part_is_stored_under_its_own_number_and_amount() {
+        let stack = ItemInstance::new(ItemInstanceId::new(41), ItemVnum::new(1002), 7);
+        let part = StashItem {
+            id: ItemInstanceId::new(90),
+            vnum: 1002,
+            amount: 2,
+            stacks: true,
+            reference: 0,
+            data: game_api::stash::item_text(&stack),
+        };
+        let stored = stash_item(5, &part).unwrap();
+        assert_eq!(
+            (stored.item.id, stored.item.values.amount),
+            (ItemInstanceId::new(90), 2)
+        );
+        let back = stash_item_of(&stored);
+        assert_eq!((back.id, back.amount), (part.id, part.amount));
     }
 }
