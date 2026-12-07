@@ -311,6 +311,10 @@ pub fn probe(r: &mut Registrar<'_>) {
         };
         match answer {
             game_api::realm::RealmAnswer::Reserved { op_id, op, .. } => {
+                // Key 666: the handler breaks before it saves.
+                if let game_api::realm::RealmOp::Probe { key: 666, .. } = op {
+                    panic!("the reserved answer broke");
+                }
                 ctx.hold(player).send_text(&format!("reserved {}", op_id.0));
                 ctx.save_with(player, *op_id, op.write().clone());
             }

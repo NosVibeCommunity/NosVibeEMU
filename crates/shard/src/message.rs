@@ -351,6 +351,13 @@ pub enum Outbound {
         /// The operation.
         op_id: realm::RealmOpId,
     },
+    /// Tell the realm an operation it reserved for this shard will never be saved (`realm::RealmInbound::WriteDone`
+    /// with `realm::WriteResult::Abandoned`): its answer was handled without a [`Outbound::SaveWith`] (its character
+    /// left, its handler gave up or faulted) or reached a stopped shard. The realm releases its reservation (D156).
+    Abandoned {
+        /// The operation.
+        op_id: realm::RealmOpId,
+    },
     /// Carry a request to the realm's inbox (D154), in the order emitted; the host answers a refused one itself
     /// (`realm::RealmRequest::refused`).
     Realm {

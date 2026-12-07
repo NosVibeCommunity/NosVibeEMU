@@ -209,11 +209,19 @@ fn run(
                 for out in realm.handle(message, now) {
                     match out {
                         RealmOutbound::ToShard { shard, answer } => {
+                            let reserved = match &answer {
+                                realm::RealmAnswer::Reserved { op_id, .. } => Some(*op_id),
+                                _ => None,
+                            };
                             if hub
                                 .send(usize::from(shard), Envelope::Message(Inbound::Realm(answer)))
                                 .is_err()
                             {
                                 tracing::debug!(shard, "a realm answer for a shard that is gone was dropped");
+                                // Nobody saves the operation: its reservation is released (D156).
+                                if let Some(op_id) = reserved {
+                                    hub.realm.write_done(op_id, WriteResult::Abandoned);
+                                }
                             }
                         }
                         RealmOutbound::Persist(write) => {

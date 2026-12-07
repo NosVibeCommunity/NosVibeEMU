@@ -988,6 +988,10 @@ impl Simulator {
             Outbound::SaveWith { save, realm, op_id } => {
                 self.pending_saves.push(PendingSave::With(index, save, op_id, realm));
             }
+            Outbound::Abandoned { op_id } => self.realm_inbox.push(realm::RealmInbound::WriteDone {
+                op: op_id,
+                result: realm::WriteResult::Abandoned,
+            }),
             // The simulator's realm inbox has no bound: it never refuses (the runtime's does, `inbox_limit`).
             Outbound::Realm { request } => self.realm_inbox.push(realm::RealmInbound::Request {
                 shard: u16::try_from(index).unwrap_or(u16::MAX),

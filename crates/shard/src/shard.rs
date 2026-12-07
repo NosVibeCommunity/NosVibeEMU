@@ -238,6 +238,10 @@ impl Shard {
         }
         self.advance(now);
         if self.state.stopped && !matches!(message, Inbound::SaveDone { .. }) {
+            // An operation reserved for a shard that stopped is never saved here: the realm releases it (D156).
+            if let Inbound::Realm(realm::RealmAnswer::Reserved { op_id, .. }) = message {
+                self.state.outbound.push(Outbound::Abandoned { op_id });
+            }
             return;
         }
         match message {
@@ -281,7 +285,7 @@ impl Shard {
             Inbound::ItemLift { generation } => {
                 self.state.world.item_block_mut().lift(generation);
             }
-            Inbound::Realm(answer) => self.realm_answer(&answer),
+            Inbound::Realm(answer) => self.realm_answer(answer),
         }
         self.settle();
         self.sync_tick();
@@ -688,7 +692,29 @@ impl Shard {
     /// The realm's answer (D154): a delivery is written to the players it names, in their codepages; any other goes to
     /// the system registered for its kind, in the scope of its character's map instance. An answer for a character no
     /// longer here, or of a kind nobody handles, is dropped.
-    fn realm_answer(&mut self, answer: &realm::RealmAnswer) {
+    ///
+    /// An operation reserved ([`realm::RealmAnswer::Reserved`]) must be saved with its rows while its answer is handled
+    /// ([`Outbound::SaveWith`]): when it is not (its character left, its handler gave up or faulted, nobody handles its
+    /// kind), the realm is told it is abandoned ([`Outbound::Abandoned`]) so its reservation is released at once
+    /// (D156, `docs/spec/realm/coordinator.md` §5).
+    fn realm_answer(&mut self, answer: realm::RealmAnswer) {
+        let realm::RealmAnswer::Reserved { op_id, .. } = answer else {
+            self.dispatch_realm_answer(&answer);
+            return;
+        };
+        let mark = self.state.outbound.len();
+        self.dispatch_realm_answer(&answer);
+        self.settle();
+        let saved = self.state.outbound.get(mark..).is_some_and(|sent| {
+            sent.iter()
+                .any(|out| matches!(out, Outbound::SaveWith { op_id: id, .. } if *id == op_id))
+        });
+        if !saved {
+            self.state.outbound.push(Outbound::Abandoned { op_id });
+        }
+    }
+
+    fn dispatch_realm_answer(&mut self, answer: &realm::RealmAnswer) {
         use realm::{Deliver, RealmAnswer};
         use world::Audience;
         if let RealmAnswer::Deliver { to, text } = answer {

@@ -260,6 +260,7 @@ const fn refusal_of(name: &str) -> Option<Refusal> {
         b"busy" => Some(Refusal::Busy),
         b"taken" => Some(Refusal::Taken),
         b"failed" => Some(Refusal::Failed),
+        b"absent" => Some(Refusal::Absent),
         _ => None,
     }
 }

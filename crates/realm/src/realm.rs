@@ -197,7 +197,14 @@ impl Realm {
                     let _ = self.reservations.reserve(shard, *character, op.clone(), self.now);
                     panic!("the probe's fault (key {PROBE_FAULT})");
                 }
-                let answer = match self.reservations.reserve(shard, *character, op.clone(), self.now) {
+                // Only for a character in the world on the shard that asks: nobody else would save it (D156).
+                let here = self.directory.get(*character).is_some_and(|entry| entry.shard == shard);
+                let reserved = if here {
+                    self.reservations.reserve(shard, *character, op.clone(), self.now)
+                } else {
+                    Err(Refusal::Absent)
+                };
+                let answer = match reserved {
                     Ok(op_id) => {
                         self.stats.reserved += 1;
                         RealmAnswer::Reserved {
@@ -215,9 +222,8 @@ impl Realm {
                         }
                     }
                 };
-                // To the shard the character is on now; the requester's shard if it left meanwhile.
-                let to = self.directory.get(*character).map_or(shard, |entry| entry.shard);
-                out.push(RealmOutbound::ToShard { shard: to, answer });
+                // To the shard that asked (a reservation is only made for a character there).
+                out.push(RealmOutbound::ToShard { shard, answer });
             }
         }
     }

@@ -317,3 +317,42 @@ fn a_recording_reads_back_and_replays() {
     let edited = RealmRecording::from_text(&edited).unwrap();
     assert!(edited.replay().is_err());
 }
+
+/// Review R1-1: an operation is reserved only for a character in the world on the shard that asks; else it is refused
+/// "absent" to that shard and nothing is held (nobody would save it, so it would never be released).
+#[test]
+fn an_operation_for_a_character_elsewhere_or_gone_is_refused() {
+    let mut realm = three();
+    let absent = |shard, character| {
+        vec![RealmOutbound::ToShard {
+            shard,
+            answer: RealmAnswer::Refused {
+                character: CharacterId::new(character),
+                kind: RealmAnswerKind::Probe,
+                why: Refusal::Absent,
+            },
+        }]
+    };
+    assert_eq!(
+        reserve(&mut realm, 1, 1, 5, RealmWrite::None),
+        absent(1, 1),
+        "Alice is on shard 0"
+    );
+    assert_eq!(reserve(&mut realm, 0, 99, 5, RealmWrite::None), absent(0, 99), "nobody");
+    realm.handle(
+        request(
+            0,
+            RealmRequest::Presence(Presence::Left {
+                character: CharacterId::new(3),
+            }),
+        ),
+        Tick(6),
+    );
+    assert_eq!(
+        reserve(&mut realm, 0, 3, 5, RealmWrite::None),
+        absent(0, 3),
+        "Carol left"
+    );
+    assert!(realm.reservations().is_empty());
+    assert_eq!(realm.stats().refused, 3);
+}

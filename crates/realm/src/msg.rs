@@ -451,6 +451,9 @@ pub enum Refusal {
     Taken,
     /// The realm faulted while it ran (the fault is logged, its reservation released).
     Failed,
+    /// The character is not in the world on the shard that asked (it left, or a takeover moved it): nobody there could
+    /// save the operation, so nothing is reserved (D156).
+    Absent,
 }
 
 impl Refusal {
@@ -461,6 +464,7 @@ impl Refusal {
             Self::Busy => "busy",
             Self::Taken => "taken",
             Self::Failed => "failed",
+            Self::Absent => "absent",
         }
     }
 }

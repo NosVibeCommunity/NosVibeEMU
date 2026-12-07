@@ -1621,6 +1621,10 @@ impl ShardHost {
                     self.hub.realm.write_done(op_id, realm::WriteResult::Abandoned);
                 }
             },
+            Outbound::Abandoned { op_id } => {
+                tracing::debug!(shard = self.index, %op_id, "a reserved operation was not saved: released");
+                self.hub.realm.write_done(op_id, realm::WriteResult::Abandoned);
+            }
             Outbound::Realm { request } => {
                 let shard = u16::try_from(self.index).unwrap_or(u16::MAX);
                 if let Err(request) = self.hub.realm.request(shard, request) {

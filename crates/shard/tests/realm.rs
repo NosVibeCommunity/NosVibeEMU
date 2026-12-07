@@ -154,3 +154,45 @@ fn a_refused_operation_is_answered_at_once_and_an_answer_for_a_departed_characte
     assert!(h.take(2).is_empty() && h.take(1).is_empty());
     assert!(h.take_outbound().is_empty());
 }
+
+/// Review R1-1: an operation reserved and not saved while its answer is handled is told abandoned to the realm, so its
+/// reservation is released: its character left, its handler faulted, or the shard stopped.
+#[test]
+fn a_reserved_operation_never_saved_is_abandoned() {
+    let reserved = |key, op_id| {
+        Inbound::Realm(RealmAnswer::Reserved {
+            character: ONE,
+            op_id: RealmOpId(op_id),
+            op: RealmOp::Probe {
+                key,
+                write: RealmWrite::None,
+            },
+        })
+    };
+    let abandoned = |outbound: &[Outbound], op_id| {
+        outbound
+            .iter()
+            .any(|out| matches!(out, Outbound::Abandoned { op_id: id } if *id == RealmOpId(op_id)))
+    };
+    // The handler faults before it saves.
+    let mut h = two_players();
+    h.handle(reserved(666, 4));
+    let outbound = h.take_outbound();
+    assert!(abandoned(&outbound, 4), "{outbound:?}");
+    assert!(!outbound.iter().any(|out| matches!(out, Outbound::SaveWith { .. })));
+    // Saved: not abandoned.
+    h.handle(reserved(9, 5));
+    let outbound = h.take_outbound();
+    assert!(!abandoned(&outbound, 5), "{outbound:?}");
+    // The character left before the answer came.
+    let mut h = two_players();
+    h.exit(1);
+    h.take_outbound();
+    h.handle(reserved(9, 6));
+    assert_eq!(h.take_outbound(), [Outbound::Abandoned { op_id: RealmOpId(6) }]);
+    // The shard stopped.
+    h.handle(Inbound::Shutdown);
+    h.take_outbound();
+    h.handle(reserved(9, 7));
+    assert_eq!(h.take_outbound(), [Outbound::Abandoned { op_id: RealmOpId(7) }]);
+}

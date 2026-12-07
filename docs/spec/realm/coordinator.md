@@ -33,10 +33,11 @@ its reason).
 | | `Chat(Whisper \| Shout)` | task 8.3: a whisper to route by name, a speaker, item speaker or hero line to shout ([`../chat/chat.md`](../chat/chat.md)) |
 | | `Friends(Invite \| Answer \| Delete \| Block \| Unblock \| Talk)` | task 8.3: friends and blacklist ([`../social/friends.md`](../social/friends.md)) |
 | realm → shard | `Deliver { to, text }` | the shard's share of a broadcast: `All`, `AllExcept(character)`, `Channel(channel)`, `Characters(list)`; the engine writes the text to each player in its codepage (no system sees it) |
-| | `Reserved { character, op_id, op }` / `Refused { character, kind, why }` | the operation's answer, dispatched to the handler registered for its kind (`Registrar::realm_answer`); `why`: `Busy` (the inbox was full), `Taken` (its key is reserved), `Failed` (the realm faulted) |
+| | `Reserved { character, op_id, op }` / `Refused { character, kind, why }` | the operation's answer, dispatched to the handler registered for its kind (`Registrar::realm_answer`); `why`: `Busy` (the inbox was full), `Taken` (its key is reserved), `Failed` (the realm faulted), `Absent` (the character is not in the world on the shard that asked) |
 | realm → shard | `Chat(…)`, `Friends(…)` | task 8.3: whisper outcomes, shouts per shard, notices, invitations, lists, online status, friend chat |
 | write-behind → realm | `Loaded { character, relations }` | task 8.3: a character's relations as stored, with names now, answering `RealmOutbound::Load` after every write queued before it. Never refused |
 | save worker → realm | `WriteDone { op, result }` | `Stored`, `Failed` (kept: a later snapshot writes it), `Abandoned` (the session no longer held the character) |
+| shard → realm (through its host) | `Outbound::Abandoned { op_id }` → `WriteDone { op, Abandoned }` | a `Reserved` answer handled without a `SaveWith` for it (§5), or one that reached a stopped shard |
 
 The answer kinds are a closed list (`RealmAnswerKind`): `Deliver` is the engine's (a system registering it is refused
 at build time), `Probe` is the development probe's (§8); the later tasks add theirs. A kind registered twice is refused
@@ -75,13 +76,20 @@ server-wide; plan D154.* `scenarios/realm/upgrade_shout.luau` checks it across t
 A durable operation that touches realm rows (a bazaar listing, a parcel's claim, a family warehouse move) runs in
 three steps:
 
-1. **Reserve.** The shard asks (`Reserve { character, op }`). The realm checks the operation's key (`RealmOp::key`:
-   a domain and an id) against the ledger: taken, it answers `Refused(Taken)`; free, it records the reservation (its
-   shard, character, operation, number `op_id`, time) and answers `Reserved`. Concurrent operations on one key settle
-   in arrival order. *Plan D156.*
+1. **Reserve.** The shard asks (`Reserve { character, op }`). A character that is not in the directory on the shard
+   that asks (it left, or a takeover moved it) is answered `Refused(Absent)` and nothing is reserved: nobody there
+   could save it. Else the realm checks the operation's key (`RealmOp::key`: a domain and an id) against the ledger:
+   taken, it answers `Refused(Taken)`; free, it records the reservation (its shard, character, operation, number
+   `op_id`, time) and answers `Reserved`, always to the shard that asked. Concurrent operations on one key settle in
+   arrival order. *Plan D156; ours: `Absent` (review R1-1).*
 2. **Save with.** The shard's handler applies the character's side, holds its answer (D141) and asks
    `Ctx::save_with(player, op_id, write)`: one forced save of the player with the operation's realm rows, written in
-   one transaction (`CharacterRepository::save_character_with`, `../economy/durability.md` §6).
+   one transaction (`CharacterRepository::save_character_with`, `../economy/durability.md` §6). The save must be
+   asked while the `Reserved` answer is handled: the shard settles the answer's work and, when no `SaveWith` for
+   `op_id` came out of it (the character left before the answer came, the handler gave up or faulted, nobody handles
+   the kind), it outputs `Abandoned { op_id }`, which its host turns into `WriteDone { op, Abandoned }`. A stopped shard
+   does the same for every `Reserved` it receives, and the realm's host does it for an answer it cannot put in a
+   shard's inbox. So every reservation ends: final, or released. *Ours: review R1-1.*
 3. **Finalize.** The save worker tells the realm (`WriteDone`): `Stored` makes the operation final (the realm applies
    its rows to its own state and drops the reservation, freeing the key); `Failed` keeps the reservation (the key stays
    taken: the character's next snapshot writes the barrier again, D141's retry); `Abandoned` releases it. *Plan D156.*
@@ -119,7 +127,7 @@ it received as `realm` lines (`../toolkit/recorder.md`). *Plan D153.*
 
 `crates/realm/tests/` (directory rules, routing, reservations and finalize, fault containment and release, the
 recording's round trip and replay), `crates/shard/tests/realm.rs` (presence reports, deliveries, the joint save and
-the save with rows, answers for departed characters), `crates/runtime/tests/saves.rs` (barriers), the scenarios of
+the save with rows, answers for departed characters, a reservation never saved told abandoned), `crates/runtime/tests/saves.rs` (barriers), the scenarios of
 `scenarios/realm/` in both modes.
 
 ## 10. Open questions
