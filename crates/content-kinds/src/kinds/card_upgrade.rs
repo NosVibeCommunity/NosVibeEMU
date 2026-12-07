@@ -284,6 +284,13 @@ pub struct BlessingCard {
     pub element: u8,
     /// The buff card.
     pub card: u16,
+    /// The buff its dragon's extra hit gives its holder (`breath`, 0 for none: the neutral dragon gives none).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub breath: u16,
+}
+
+const fn is_zero(value: &u16) -> bool {
+    *value == 0
 }
 
 /// `[[wings_item]]`: an item that sets only the look, drawn among its designs.
@@ -382,6 +389,17 @@ impl CardUpgrades {
         row(element).or_else(|| row(0)).map(|row| ids::CardId::new(row.card))
     }
 
+    /// The buff a dragon's extra hit gives its holder when it comes from the blessing card `card` (its row's
+    /// `breath`); none for another card, or a row without one.
+    #[must_use]
+    pub fn blessing_breath(&self, card: ids::CardId) -> Option<ids::CardId> {
+        self.blessing
+            .card
+            .iter()
+            .find(|row| row.card == card.get() && row.breath != 0)
+            .map(|row| ids::CardId::new(row.breath))
+    }
+
     /// The element a blessing gem sets.
     #[must_use]
     pub fn gem_element(&self, item: ids::ItemVnum) -> Option<u8> {
@@ -445,6 +463,13 @@ impl CardUpgrades {
             .iter()
             .map(|row| ("upgrade_buff.card", row.card))
             .chain(self.blessing.card.iter().map(|row| ("blessing.card", row.card)))
+            .chain(
+                self.blessing
+                    .card
+                    .iter()
+                    .filter(|row| row.breath != 0)
+                    .map(|row| ("blessing.card.breath", row.breath)),
+            )
     }
 
     pub(crate) fn heap_bytes(&self) -> usize {
