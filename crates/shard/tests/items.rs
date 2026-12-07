@@ -337,7 +337,7 @@ fn a_blocked_item_is_not_made_until_the_block_is_lifted_or_a_commit_comes() {
     assert_eq!(made(&h), [2081, 2024, 2024, 2024], "a commit lifts it");
     let recording = h.shard.stop_recording().unwrap();
     let text = recording.to_text();
-    assert!(text.contains(" item_block=1:2024 day=0\n"), "{text}");
+    assert!(text.contains(" item_block=1:2024 day=0 next_joint=0\n"), "{text}");
     assert!(text.contains("item_lift generation=1\n"), "{text}");
     assert!(text.contains("item_block generation=2 vnums=2024\n"), "{text}");
     let read = Recording::from_text(&text).unwrap();

@@ -113,7 +113,9 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// 14 (Phase 8, D154, D157): each player's and each entering character's social state (`social`: options, mute, bazaar
 /// medal, family leave) and each player's side of a trade (`trade`); the realm's answers a shard takes (`realm`, its
 /// text as `realm::text` writes it); the joint saves and the saves with realm rows among the shard's messages (as their
-/// debug text, as every outbound message). The realm's own inbox is a recording of its own (`realm::record`).
+/// debug text, as every outbound message); each player's social cache (`social_cache`: blacklist, last speaker,
+/// family) and the snapshot's last joint save number (`next_joint`), absent from a recording of the format's first
+/// writers and read as none and 0 (review R1-15). The realm's own inbox is a recording of its own (`realm::record`).
 pub const FORMAT_VERSION: u32 = 14;
 
 /// Why a recording file does not read.
@@ -209,14 +211,15 @@ impl Recording {
         writeln!(
             out,
             "snapshot now={} rng={a:x},{b:x},{c:x},{d:x} next_tick={} next_pin={} item_ids={} asked={} item_block={} \
-             day={}",
+             day={} next_joint={}",
             snapshot.now.as_millis(),
             optional(snapshot.next_tick.map(GameTime::as_millis)),
             snapshot.next_pin.get(),
             runs_text(snapshot.item_ids.runs()),
             u8::from(snapshot.item_ids.is_requested()),
             item_block_text(&snapshot.item_block),
-            snapshot.day
+            snapshot.day,
+            snapshot.next_joint
         )?;
         for instance in &snapshot.instances {
             let p = &instance.population;
@@ -413,10 +416,13 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     )?;
     write!(
         out,
-        " window={} potion={} trade={}",
+        " window={} potion={} trade={} social_cache={}",
         p.window.map_or_else(|| "-".to_owned(), window_text),
         optional(p.potion.map(GameTime::as_millis)),
         p.trade.as_ref().map_or_else(|| "-".to_owned(), trade_text),
+        p.social_cache
+            .as_ref()
+            .map_or_else(|| "-".to_owned(), social_cache_text),
     )?;
     let items = &p.items;
     write!(
@@ -2448,6 +2454,8 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
         item_ids: ItemIds::restore(f.mapped("item_ids", runs_of)?, f.flag("asked")?),
         item_block: f.mapped("item_block", item_block_of)?,
         day: f.num("day")?,
+        // Absent from a recording of format 14's first writer (task 8.2): read as none sent.
+        next_joint: if f.has("next_joint") { f.num("next_joint")? } else { 0 },
     };
     while lines.peek_starts_with("instance") {
         let (n, rest) = lines.expect("instance")?;
@@ -2931,6 +2939,65 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         window: f.mapped("window", window_of)?,
         potion: f.optional("potion")?.map(GameTime::from_millis),
         trade: f.mapped("trade", trade_of)?,
+        // Absent from a recording of format 14's first writer (task 8.3): read as none.
+        social_cache: if f.has("social_cache") {
+            f.mapped_optional("social_cache", social_cache_of)?
+        } else {
+            None
+        },
+    })
+}
+
+/// A player's social cache (format 14, review R1-15): `<blacklist>/<last speaker>/<family>`, the blacklist's
+/// characters comma-separated or `-`, the last speaker's game time in milliseconds or `-`, the family
+/// `<id>:<level>:<rank>:<name escaped>` or `-`.
+fn social_cache_text(cache: &world::social::SocialCache) -> String {
+    let blacklist = dashed(cache.blacklist.iter().map(|c| c.get().to_string()));
+    let mut family = String::new();
+    match &cache.family {
+        Some(summary) => {
+            let _ = write!(family, "{}:{}:{}:", summary.id.get(), summary.level, summary.rank);
+            escape_into(&mut family, &summary.name, true);
+        }
+        None => family.push('-'),
+    }
+    format!(
+        "{blacklist}/{}/{family}",
+        optional(cache.last_speaker.map(GameTime::as_millis))
+    )
+}
+
+/// A social cache as [`social_cache_text`] writes it.
+fn social_cache_of(text: &str) -> Option<world::social::SocialCache> {
+    let mut parts = text.splitn(3, '/');
+    let (blacklist, last, family) = (parts.next()?, parts.next()?, parts.next()?);
+    let blacklist = match blacklist {
+        "-" => Default::default(),
+        list => list
+            .split(',')
+            .map(|word| word.parse().ok().map(CharacterId::new))
+            .collect::<Option<_>>()?,
+    };
+    let last_speaker = match last {
+        "-" => None,
+        ms => Some(GameTime::from_millis(ms.parse().ok()?)),
+    };
+    let family = match family {
+        "-" => None,
+        summary => {
+            let mut words = summary.splitn(4, ':');
+            Some(world::social::FamilySummary {
+                id: ids::FamilyId::new(words.next()?.parse().ok()?),
+                level: words.next()?.parse().ok()?,
+                rank: words.next()?.parse().ok()?,
+                name: unescape(words.next()?)?.into_boxed_str(),
+            })
+        }
+    };
+    Some(world::social::SocialCache {
+        blacklist,
+        family,
+        last_speaker,
     })
 }
 

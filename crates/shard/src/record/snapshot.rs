@@ -57,6 +57,8 @@ pub struct Snapshot {
     pub item_block: ItemBlock,
     /// The current day ([`crate::Inbound::DayChanged`]).
     pub day: u32,
+    /// The number of the last joint save the shard sent (format 14: the next one follows it).
+    pub next_joint: u64,
 }
 
 /// A pin of a [`Snapshot`]: of the version the shard runs on.
@@ -266,6 +268,9 @@ pub struct PlayerState {
     pub potion: Option<GameTime>,
     /// Its side of a trade (format 14, D157).
     pub trade: Option<world::TradeSide>,
+    /// Its social cache (format 14, D157): whom it blacklisted, its family, its last speaker; `None` when the realm
+    /// gave none yet.
+    pub social_cache: Option<world::social::SocialCache>,
 }
 
 /// An open window of a [`PlayerState`] (D133): its NPC by its instance's index in [`Snapshot::instances`] and its
@@ -533,6 +538,7 @@ impl Shard {
                 }),
                 potion: player.interaction().and_then(world::Interaction::potion),
                 trade: player.trade().cloned(),
+                social_cache: world.social().cache(key).cloned(),
             })
             .collect();
         // Timers that would fire as no-ops (a player gone, an instance woken since) are left out.
@@ -568,6 +574,7 @@ impl Shard {
             item_ids: world.item_ids().clone(),
             item_block: world.item_block().clone(),
             day: world.day(),
+            next_joint: state.next_joint,
         })
     }
 
@@ -689,6 +696,9 @@ impl Shard {
             if let Some(held) = saved.held.clone() {
                 state.world.restore_held(key, held);
             }
+            if let Some(cache) = saved.social_cache.clone() {
+                *state.world.social_mut().cache_mut(key) = cache;
+            }
             players.push(key);
         }
         let mut placed = vec![false; players.len()];
@@ -759,6 +769,7 @@ impl Shard {
         *state.world.item_ids_mut() = snapshot.item_ids.clone();
         *state.world.item_block_mut() = snapshot.item_block.clone();
         state.world.set_day(snapshot.day);
+        state.next_joint = snapshot.next_joint;
         let pins = &mut state.pins;
         pins.resume_at(snapshot.next_pin);
         for pin in &snapshot.pins {

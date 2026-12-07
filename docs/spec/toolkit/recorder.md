@@ -296,7 +296,7 @@ end truncated=0
   (with `lines=<n>` lines after it), `exit`, `command` (`caller=operator` or `session:<n>`), `save_done`
   (`session=<n>`, `result=stored:<version>`, `superseded` or `failed`: format 13), `realm` (the realm's answer: `deliver
   to=<all|except:<character>|channel:<n>|characters:<a>,<b>…> text=<escaped>`, `reserved character=<n> op_id=<n>
-  <operation>`, `refused character=<n> kind=<kind> why=<busy|taken|failed>`: format 14), `shutdown`. A commit is `content` (`version`, `digest`, `files=<k>` lines
+  <operation>`, `refused character=<n> kind=<kind> why=<busy|taken|failed|absent>`: format 14), `shutdown`. A commit is `content` (`version`, `digest`, `files=<k>` lines
   after it, in path order: `file path=<p> bytes=<lowercase hex, two digits a byte; - for an empty file>` or `removed
   path=<p>`); a run of reconcile work is `reconciles`.
 - Entities (version 8): the `instance` line carries `next_id` (the client ID the next entity gets) and the free slots
@@ -314,8 +314,13 @@ end truncated=0
 - Format 14 (task 8.2, D153): the `realm` message above; on the `player` (and `enter`) lines, `social=<options>.<muted
   until or ->.<medal tier:until or ->.<family left at or ->` (the social part of the ledger, D157) and `trade=` (the
   trade side in the interaction box: `<partner or ->/<gold>/<registered>/<confirmed>/<pocket:slot:amount>+…` (`~` for no
-  items), or `-` without one). A version-13 file is refused (its players lack the social state). The joint saves and saves with
-  realm rows the shard asked for are `<` lines, as every `Outbound`. *Plan D153.*
+  items), or `-` without one), and the player's social cache `social_cache=<blacklist>/<last speaker>/<family>` (the
+  blacklisted characters joined by `,` or `-`; the last speaker's game time in ms or `-`, the speaker cooldown's;
+  the family `<id>:<level>:<rank>:<escaped name>` or `-`; the whole field `-` before the realm gave one); the
+  `snapshot` line's `next_joint=<n>` (the last joint save's number: the next one follows it). Both are absent from a
+  recording of the format's first writers, and read as none and 0 (review R1-15). A version-13 file is refused (its
+  players lack the social state). The joint saves and saves with realm rows the shard asked for are `<` lines, as
+  every `Outbound`, and so are the reservations the shard tells the realm it abandons (`Abandoned`). *Plan D153.*
 - **The realm's own recording** (`realm.record.start`, `realm.record.stop`: `realm-<unix ms>.nvrealm` in the same
   folder) is a separate file, `nosvibe-realm-recording 14`: the realm's state when it started (the directory's
   entries with their profiles, the relations, the reservations and the next operation's number), then each inbound message

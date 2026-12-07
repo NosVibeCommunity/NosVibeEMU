@@ -424,6 +424,7 @@ mod tests {
                 item_ids: world::items::ItemIds::new(),
                 item_block: world::items::ItemBlock::default(),
                 day: 0,
+                next_joint: 0,
             },
             events: Vec::new(),
             truncated: false,

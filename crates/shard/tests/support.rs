@@ -285,6 +285,35 @@ pub fn probe(r: &mut Registrar<'_>) {
         ctx.save_joint(player, other);
         Ok(())
     });
+    // `blacklist <n>`: the player's social cache blacklists character `n` and notes a speaker used now.
+    r.packet("blacklist", |ctx, player, line| {
+        let other = line
+            .split(' ')
+            .nth(1)
+            .and_then(|w| w.parse().ok())
+            .ok_or(PacketError::NotNow)?;
+        let now = ctx.now();
+        let cache = ctx.social_mut().cache_mut(player);
+        cache.blacklist.insert(CharacterId::new(other));
+        cache.last_speaker = Some(now);
+        Ok(())
+    });
+    // `showcache`: the player's social cache as a line (`cache <blacklist> <last speaker>`).
+    r.packet("showcache", |ctx, player, _| {
+        let line = ctx.world().social().cache(player).map_or_else(
+            || "cache none".to_owned(),
+            |cache| {
+                let list: Vec<String> = cache.blacklist.iter().map(|c| c.get().to_string()).collect();
+                format!(
+                    "cache {} {:?}",
+                    list.join(","),
+                    cache.last_speaker.map(game_api::GameTime::as_millis)
+                )
+            },
+        );
+        ctx.send_text(player, &line);
+        Ok(())
+    });
     // `reserve <key>`: asks the realm for a probe operation; its answer comes back as `Inbound::Realm`.
     r.packet("reserve", |ctx, player, line| {
         let key = line

@@ -635,3 +635,64 @@ fn the_realms_answers_and_a_joint_save_are_recorded_and_replay() {
     assert_eq!(read.to_text(), text);
     replay(&read, content(), registry()).unwrap();
 }
+
+/// Review R1-15: a recording started mid-session keeps the number of the last joint save (the next one follows it) and
+/// each player's social cache (blacklist, last speaker): the file reads back as written, and the replay shows the same
+/// cache.
+#[test]
+fn a_recording_keeps_the_joint_saves_number_and_the_social_caches() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(2, 3));
+    h.enter(2, TOWN, cell(2, 3));
+    answer_saves(&mut h);
+    h.send(1, &["blacklist 2", "joint 2"]);
+    answer_joints(&mut h);
+    answer_saves(&mut h);
+    h.take(1);
+    h.take(2);
+    h.advance_to(500);
+    h.shard.start_recording().unwrap();
+    h.send(1, &["showcache"]);
+    assert_eq!(h.take(1), ["cache 2 Some(0)"]);
+    h.send(1, &["joint 2"]);
+    assert_eq!(answer_joints(&mut h), [2], "the joint saves' numbering goes on");
+    let recording = stop(&mut h);
+    assert_eq!(recording.snapshot.next_joint, 1);
+    let cached = recording
+        .snapshot
+        .players
+        .iter()
+        .find(|p| p.character == CharacterId::new(1))
+        .and_then(|p| p.social_cache.clone())
+        .expect("its cache");
+    assert!(cached.blacklist.contains(&CharacterId::new(2)));
+    assert_eq!(cached.last_speaker, Some(game_api::GameTime::from_millis(0)));
+    let text = recording.to_text();
+    assert!(text.contains(" next_joint=1"), "{text}");
+    assert!(text.contains(" social_cache=2/0/-"), "{text}");
+    let read = Recording::from_text(&text).unwrap();
+    assert_eq!(read, recording);
+    assert_eq!(read.to_text(), text);
+    replay(&read, content(), registry()).unwrap();
+}
+
+/// Answers every joint save the shard asked for as stored; their numbers.
+fn answer_joints(h: &mut Harness) -> Vec<u64> {
+    let mut ids = Vec::new();
+    let mut parts = Vec::new();
+    for message in h.take_outbound() {
+        if let shard::Outbound::SaveJoint { saves, id } = message {
+            ids.push(id.0);
+            parts.extend(saves.into_iter().map(|p| (p.character, p.session, p.version)));
+        }
+    }
+    for (character, session, version) in parts {
+        h.handle(Inbound::SaveDone {
+            character,
+            session,
+            version,
+            result: Ok(shard::Saved::Stored(version)),
+        });
+    }
+    ids
+}
