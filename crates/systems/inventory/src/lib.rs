@@ -53,6 +53,7 @@ content::declare_reads!(
         SpecialistRules: ReadAtUse, // a card's free points, levels and experience need in `slinfo`
         Monsters: ReadAtUse,        // a partner's attack kind (its equipment rules)
         CompanionRules: ReadAtUse,  // the partner weapons and armours, the heroic level
+        WorldSettings: ReadAtUse,   // the full potions (`[[full_potion]]`)
     }
 );
 

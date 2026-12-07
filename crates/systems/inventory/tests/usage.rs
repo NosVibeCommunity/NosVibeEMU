@@ -33,6 +33,33 @@ fn a_potion_at_full_hp_and_mp_is_kept() {
     assert_eq!(items_of(&sim, 1), [(main(0), vnum::POTION, 1)]);
 }
 
+/// A full potion (`world.toml` `[[full_potion]]`, synthetic 1246: both pools) fills HP and MP to their maxima; a
+/// potion restoring nothing (1247) is never spent (council P7A N8).
+#[test]
+fn a_full_potion_fills_both_pools_and_an_empty_one_is_kept() {
+    let mut record = hero(
+        1,
+        vec![
+            (main(0), item(1, ids::ItemVnum::new(1246), 1)),
+            (main(1), item(2, ids::ItemVnum::new(1247), 1)),
+        ],
+    );
+    record.hp = 10;
+    record.mp = 1;
+    let (mut sim, session) = entered(record);
+    let lines = exchange(&mut sim, session, "u_i 1 1 1 1");
+    assert_eq!(lines, ["say 1 1 10 You can't use this item."]);
+    assert_eq!(items_of(&sim, 1).len(), 2, "kept");
+    let lines = exchange(&mut sim, session, "u_i 1 1 1 0");
+    assert!(lines.contains(&"ivn 1 0.0.0.0.0".to_owned()), "{lines:#?}");
+    let p = sim.shard(0).unwrap().world().players().next().unwrap().1;
+    let vitals = p.stats.sheet.vitals();
+    assert_eq!(
+        (i64::from(p.hp), i64::from(p.mp)),
+        (vitals.hp_max.into(), vitals.mp_max.into())
+    );
+}
+
 #[test]
 fn the_last_potion_leaves_the_slot_with_a_destroyed_event() {
     let mut record = hero(1, vec![(main(3), item(1, vnum::POTION, 1))]);

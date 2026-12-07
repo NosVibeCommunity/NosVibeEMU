@@ -133,22 +133,31 @@ fn spend_one(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) {
     listing::send_slot(ctx, player, place);
 }
 
-/// The use of a recovery potion (kind `potion`, effect 0): the HP and MP of its `heal` to the player
-/// (`Event::HealRequested`: combat's heal path, clamped to the maxima), one spent. Refused, keeping the potion:
-/// dead; within [`POTION_WAIT_MS`] of the last potion; HP and MP both full.
+/// The use of a recovery potion (kind `potion`, effect 0): the HP and MP of its `heal` to the player, or a full pool
+/// for a full potion (`world.toml` `[[full_potion]]`: its maximum) (`Event::HealRequested`: combat's heal path,
+/// clamped to the maxima), one spent. Refused, keeping the potion: one that restores nothing ("You can't use this
+/// item."); dead; within [`POTION_WAIT_MS`] of the last potion; HP and MP both full.
 ///
 /// Source: reference server, the potion handler (500 ms between potions; nothing at full HP and MP; the item's HP
-/// and MP healed, then one removed). Not here: the full recovery potions by number, mates healed with the owner, the
-/// recovery item modifiers of BCards, shells and families, Act 4's 30 s, the map flags (`use.md` §5).
+/// and MP healed; its full HP, full MP and full HP and MP potions by number heal the maximum; then one removed);
+/// council P7A N8 (the full potions are content; a potion restoring nothing is kept). Not here: mates healed with the
+/// owner, the recovery item modifiers of BCards, shells and families, Act 4's 30 s and its refusal of full potions,
+/// the map flags (`use.md` §5).
 ///
 /// # Errors
 /// [`PacketError::NotNow`] for a refusal.
 pub fn potion(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> Result<ItemUsed, PacketError> {
-    let heal = ctx
-        .view::<Reads>()
+    let view = ctx.view::<Reads>();
+    let heal = view
         .item_attributes(call.vnum)
         .and_then(|attributes| attributes.heal)
         .unwrap_or_default();
+    let full = view.world().full_potion(call.vnum);
+    // A potion that restores nothing is never spent (council P7A N8).
+    if heal.hp == 0 && heal.mp == 0 && full.is_none() {
+        cant_use(ctx, player);
+        return Err(PacketError::NotNow);
+    }
     let now = ctx.now();
     let p = ctx.player(player).ok_or(PacketError::NotNow)?;
     if p.fight.is_dead() {
@@ -162,6 +171,17 @@ pub fn potion(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> Re
     if p.hp >= hp_max && p.mp >= mp_max {
         return Err(PacketError::NotNow);
     }
+    // A full potion fills its pools to their maxima (the heal path clamps to the missing part).
+    let hp = if full.is_some_and(|full| full.hp) {
+        hp_max
+    } else {
+        u32::from(heal.hp)
+    };
+    let mp = if full.is_some_and(|full| full.mp) {
+        mp_max
+    } else {
+        u32::from(heal.mp)
+    };
     let p = ctx.player_mut(player).ok_or(PacketError::NotNow)?;
     if !p.potion_ready(now, POTION_WAIT_MS) {
         return Err(PacketError::NotNow);
@@ -169,8 +189,8 @@ pub fn potion(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> Re
     p.note_potion(now);
     ctx.emit(Event::HealRequested {
         target: Entity::Player(player),
-        hp: u32::from(heal.hp),
-        mp: u32::from(heal.mp),
+        hp,
+        mp,
         healer: None,
     });
     Ok(ItemUsed::One)

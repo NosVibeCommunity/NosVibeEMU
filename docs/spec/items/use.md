@@ -34,15 +34,15 @@ pocket; it asks with `wear <slot> 0 1`, which names the equipment pocket's slot:
 
 | Item | Key | Rules | Source |
 |---|---|---|---|
-| Recovery potion | `potion`, effect 0 | dead: nothing; HP and MP both full: kept; a potion within **500 ms** of the last: kept; otherwise its `heal` (HP and MP) through `Event::HealRequested` (combat's heal path, clamped to the maxima, `stat`), one spent. The last potion's time is kept in the interaction box (not saved, recorded) | reference (the potion handler: 500 ms, full HP and MP, the item's HP and MP) |
+| Recovery potion | `potion`, effect 0 | dead: nothing; HP and MP both full: kept; a potion within **500 ms** of the last: kept; otherwise its `heal` (HP and MP), or for a full potion (`world.toml` `[[full_potion]]`) the maximum of each pool it fills, through `Event::HealRequested` (combat's heal path, clamped to the maxima, `stat`), one spent. A potion that restores nothing (no `heal`, not a full potion): "You can't use this item.", kept. The last potion's time is kept in the interaction box (not saved, recorded) | reference (the potion handler: 500 ms, full HP and MP, the item's HP and MP, its full potions by number); council P7A N8 |
 | Specialist point item | `special`, effects 150 and 152 | the additional pool full: "You can't use this item." in the chat, kept; otherwise `usage.value` points added, capped at the pool's maximum (`specialists.toml`), "You added <n> SP points!" in the middle, `sp`, one spent | reference (the specialist point potion handler; the points are its third data value, the importer's `usage.value`); plan D109 |
 | Upgrade items (shells, pearls, erasers, perfume, solvents, purifier, anvil, hammer, scrolls, wings, sigils, gems) | their kinds and effects | tasks 7.5–7.7 | plan D145–D149 |
 
 ## 5. Open questions
 
-1. **Potions not built.** The reference heals the player's mates with it, gives full HP or MP for its full recovery
-   potions (by item number), applies recovery modifiers (BCards, the armour shell, the family), refuses on PvP and
-   potion-free maps and waits 30 s in Act 4. None of those systems exists yet.
+1. **Potions not built.** The reference heals the player's mates with it, applies recovery modifiers (BCards, the
+   armour shell, the family), refuses on PvP and potion-free maps, waits 30 s in Act 4 and refuses full potions
+   there. None of those systems exists yet. *Full potions settled (council P7A N8): `[[full_potion]]`.*
 2. **The two point effects.** The reference treats 150 and 152 alike; what tells them apart in the client is not known.
-3. **Synthetic content.** It has no specialist point item and no costume in the costume pocket's definition, so the
-   scenarios cover the potion and the card refusal; the Rust tests put a costume in the costume pocket directly.
+3. **Synthetic content.** *Settled (council P7A N15):* it has a specialist point item (1248, effect 150) and a costume
+   kept in the costume pocket (76); `scenarios/items/use.luau` covers both.

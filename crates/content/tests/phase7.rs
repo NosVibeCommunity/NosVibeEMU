@@ -112,7 +112,7 @@ fn shop_rows_are_numbered_across_tabs_and_found_by_placement() {
     let sign = edited(
         &content,
         "shops/2.toml",
-        "\n[[shop.tab]]\ntab = 0\nskills = [200, 1800, 1801, 1802, 1803]\n",
+        "\n[[shop.tab]]\ntab = 0\nskills = [200, 1800, 1801, 1802, 1803, 1804]\n",
         "\n",
     )
     .unwrap_or_else(|refused| panic!("{refused}"));
@@ -405,4 +405,65 @@ fn each_new_part_has_its_diff() {
     assert_eq!(changed.parts().collect::<Vec<_>>(), [ContentPart::Runes]);
     let changed = diff("world.toml", "npc_reach = 5", "npc_reach = 6");
     assert_eq!(changed.parts().collect::<Vec<_>>(), [ContentPart::WorldSettings]);
+}
+
+/// `[economy]` and a recipe's rarity are range-checked (council P7A N12); `[[full_potion]]` names a potion once, with
+/// a pool (N8).
+#[test]
+fn economy_values_recipe_rarities_and_full_potions_are_checked() {
+    let content = synthetic();
+    let out_of_range = |value: i64, least: i64, most: i64| Reason::OutOfRange { value, least, most };
+    for (from, to, reason) in [
+        (
+            "durable_retry_ms = 10_000",
+            "durable_retry_ms = 0",
+            out_of_range(0, 1, 3_600_000),
+        ),
+        (
+            "durable_retry_ms = 10_000",
+            "durable_retry_ms = 3_600_001",
+            out_of_range(3_600_001, 1, 3_600_000),
+        ),
+        ("sell_divisor = 20", "sell_divisor = 0", Reason::Zero),
+        ("percent = 110", "percent = 0", Reason::Zero),
+        (
+            "max_gold = 1_000_000_000",
+            "max_gold = 9_223_372_036_854_775_808",
+            out_of_range(i64::MAX, 0, i64::MAX),
+        ),
+    ] {
+        let reasons = refused(&content, "world.toml", from, to);
+        assert!(reasons.contains(&reason), "{to}: {reasons:?}");
+    }
+    let reasons = refused(&content, "recipes.toml", "item = 8\n", "item = 8\nrarity = 9\n");
+    assert!(reasons.contains(&out_of_range(9, -2, 8)), "{reasons:?}");
+    assert!(edited(&content, "recipes.toml", "item = 8\n", "item = 8\nrarity = -2\n").is_ok());
+    for (to, reason) in [
+        (
+            "item = 9999",
+            Reason::Unknown {
+                kind: ContentKind::Item,
+                id: 9999,
+            },
+        ),
+        ("item = 1003", Reason::NotForKind(ids::ItemKind::Material)),
+    ] {
+        let reasons = refused(&content, "world.toml", "item = 1246", to);
+        assert!(reasons.contains(&reason), "{to}: {reasons:?}");
+    }
+    let reasons = refused(&content, "world.toml", "hp = true\nmp = true", "hp = false");
+    assert!(reasons.contains(&Reason::Missing), "{reasons:?}");
+    let full = content
+        .view::<Reads>()
+        .world()
+        .full_potion(ItemVnum::new(1246))
+        .unwrap();
+    assert!(full.hp && full.mp);
+    assert!(
+        content
+            .view::<Reads>()
+            .world()
+            .full_potion(ItemVnum::new(1001))
+            .is_none()
+    );
 }

@@ -155,6 +155,15 @@ impl Recipes {
             if recipe.amount == 0 {
                 problems.push(Problem::new(location.field("recipe.amount"), Reason::Zero));
             }
+            // A rarity the items take (council P7A N12): -2 to 8.
+            if ids::Rarity::new(recipe.rarity).is_none() {
+                let reason = Reason::OutOfRange {
+                    value: i64::from(recipe.rarity),
+                    least: i64::from(ids::Rarity::MIN.get()),
+                    most: i64::from(ids::Rarity::MAX.get()),
+                };
+                problems.push(Problem::new(location.field("recipe.rarity"), reason));
+            }
             if recipe.materials.is_empty() {
                 problems.push(Problem::new(location.field("recipe.materials"), Reason::Missing));
             }
