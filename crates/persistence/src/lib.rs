@@ -26,6 +26,7 @@ mod account;
 mod character;
 mod credential;
 mod error;
+mod family;
 mod gold;
 mod item;
 mod launcher;
@@ -48,6 +49,10 @@ pub use credential::{ClientPasswordDigest, CredentialHasher, DigestError, Hasher
 pub use error::{
     CreateAccountError, CreateCharacterError, CredentialError, DatabaseError, ReplaceCharactersError, RepoError,
     SaveCharacterError, SaveJointError,
+};
+pub use family::{
+    FamilyWriteRow, LOADED_LOGS, LoadedFamilyRow, LoadedFamilyRows, StoredFamily, StoredFamilyLog, StoredFamilyMember,
+    StoredFamilyRights, StoredStashItem, StoredStashLog, snapshot_json, snapshot_of,
 };
 pub use gold::{AuditData, AuditReport, Mismatch, NewGoldEvent, audit};
 pub use item::{

@@ -3,6 +3,7 @@
 //! item transfers (D155, `docs/spec/economy/audit.md` §4).
 
 use crate::error::RepoError;
+use crate::family::FamilyWriteRow;
 use ids::{CharacterId, ItemInstanceId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -41,6 +42,9 @@ pub enum RealmWrite {
     None,
     /// Relations set or cleared.
     Relations(Vec<RelationRow>),
+    /// Family rows (migration 0008): with a save (founding, an upgrade, the warehouse, each checking the family's
+    /// version) or alone (the write-behind).
+    Family(FamilyWriteRow),
 }
 
 impl RealmWrite {
@@ -51,6 +55,7 @@ impl RealmWrite {
     pub fn check_storable(&self) -> Result<(), RepoError> {
         match self {
             Self::None => Ok(()),
+            Self::Family(write) => write.check_storable(),
             Self::Relations(rows) => {
                 if rows.iter().any(|row| row.character == row.related) {
                     return Err(RepoError::Unstorable {

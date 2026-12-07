@@ -20,6 +20,7 @@ pub(super) async fn apply(connection: &mut PgConnection, write: &RealmWrite) -> 
     write.check_storable()?;
     match write {
         RealmWrite::None => Ok(()),
+        RealmWrite::Family(write) => super::families::apply(connection, write).await,
         RealmWrite::Relations(changes) => {
             for change in changes {
                 let unknown = || RepoError::Unstorable {
@@ -85,6 +86,19 @@ impl RealmRepository for Database {
 
     fn named_relations(&self, character: CharacterId) -> RepoFuture<'_, Vec<NamedRelation>> {
         Box::pin(async move { named_relations(self.pool(), character).await })
+    }
+
+    fn families(&self) -> RepoFuture<'_, crate::family::LoadedFamilyRows> {
+        Box::pin(async move {
+            let mut tx = self.pool().begin().await.map_err(database("starting a transaction"))?;
+            sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+                .execute(&mut *tx)
+                .await
+                .map_err(database("starting a snapshot"))?;
+            let loaded = super::families::load(&mut tx).await?;
+            tx.commit().await.map_err(database("ending a snapshot"))?;
+            Ok(loaded)
+        })
     }
 }
 
@@ -167,9 +181,27 @@ pub(super) async fn audit_realm(connection: &mut PgConnection) -> Result<RealmAu
             ))
         })
         .collect::<Result<Vec<_>, RepoError>>()?;
+    let escrow = super::families::escrow(connection).await?;
+    let mut stored = stored;
+    let escrowed: Vec<i64> = escrow.iter().filter_map(|row| i64::try_from(row.item.get()).ok()).collect();
+    let also = sqlx::query(STORED)
+        .bind(&escrowed)
+        .fetch_all(&mut *connection)
+        .await
+        .map_err(database("reading the escrowed items"))?;
+    for row in &also {
+        let pair = (
+            ItemInstanceId::new(rows::value::<i64, u64>(row, "id", "items.id")?),
+            CharacterId::new(rows::value::<i64, u64>(row, "character_id", "items.character_id")?),
+        );
+        if !stored.contains(&pair) {
+            stored.push(pair);
+        }
+    }
+    stored.sort_unstable();
     Ok(RealmAuditData {
         transfers,
         stored,
-        escrow: Vec::new(),
+        escrow,
     })
 }

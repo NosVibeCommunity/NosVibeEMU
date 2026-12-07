@@ -117,6 +117,10 @@ impl persistence::RealmRepository for SlowRealm {
     fn named_relations(&self, _: ids::CharacterId) -> persistence::RepoFuture<'_, Vec<persistence::NamedRelation>> {
         Box::pin(async { Ok(Vec::new()) })
     }
+
+    fn families(&self) -> persistence::RepoFuture<'_, persistence::LoadedFamilyRows> {
+        Box::pin(async { Ok(persistence::LoadedFamilyRows::default()) })
+    }
 }
 
 /// Queues `rows` realm writes on a write-behind over `store`, then lets go of the queue, as the realm's thread does at

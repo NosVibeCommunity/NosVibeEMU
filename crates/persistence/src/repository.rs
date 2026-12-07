@@ -13,6 +13,7 @@ use crate::error::{
 use crate::gold::AuditData;
 use crate::item::{IdRun, StoredItemEvent};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken};
+use crate::family::LoadedFamilyRows;
 use crate::realm::{NamedRelation, RealmAuditData, RealmWrite, RelationRow};
 use crate::time::Timestamp;
 use ids::{AccountId, CharacterId, CharacterSlot, ItemInstanceId, ItemVnum, MapId};
@@ -189,6 +190,11 @@ pub trait RealmRepository: Send + Sync {
     /// The relations of `character` with each related character's name as it is now (read from `characters` with the
     /// relation, never a copy: D162), by related character; deleted characters left out.
     fn named_relations(&self, character: CharacterId) -> RepoFuture<'_, Vec<NamedRelation>>;
+
+    /// Every family not disbanded with its members (each with its character's name, level, hero level, class and
+    /// gender now), upgrades, warehouse and newest [`crate::LOADED_LOGS`] history entries of each kind, by number; and
+    /// the number the next family takes (above every family stored). Read in one snapshot: the realm's start (D163).
+    fn families(&self) -> RepoFuture<'_, LoadedFamilyRows>;
 }
 
 /// The account of [`CharacterRepository::replace_characters`].
