@@ -828,6 +828,15 @@ impl Screen<'_> {
                         "deletion refused: the character heads a family");
                     return self.info(&self.shared.config.texts.deletion_family_head);
                 }
+                // Nor a seller with listings: they would stay buyable, and their gold stranded (review R1-5).
+                if self
+                    .wait("bazaar check", shared.world.has_bazaar_listings(character.id))
+                    .await?
+                {
+                    tracing::info!(account = %account.id, character = %character.id,
+                        "deletion refused: the character has bazaar listings");
+                    return self.info(&self.shared.config.texts.deletion_bazaar_listings);
+                }
             }
             Ok(None) => {}
             Err(error) => {
