@@ -18,7 +18,7 @@ use crate::msg::{RealmAnswer, RealmAnswerKind, RealmOp, ShardIndex, Tick};
 use crate::reservations::Reservations;
 use crate::text::{escape, unescape};
 use ids::CharacterId;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// A list of notes (`post`, `pst`): the notes received or the copies of the notes sent.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -552,6 +552,9 @@ pub struct Mail {
     last_note: BTreeMap<CharacterId, Tick>,
     parcels: BTreeMap<CharacterId, Vec<(u16, LoadedParcel)>>,
     next_fake: BTreeMap<CharacterId, u16>,
+    /// The parcels claimed or deleted while their receiver is online (R1-4): a read of its parcels that started before
+    /// the claim or the deletion was stored (an entry's, a refresh's) still holds them, and must not list them again.
+    settled: BTreeMap<CharacterId, BTreeSet<u64>>,
     created: u64,
 }
 
@@ -582,11 +585,17 @@ impl Mail {
     pub fn left(&mut self, character: CharacterId) {
         self.parcels.remove(&character);
         self.next_fake.remove(&character);
+        self.settled.remove(&character);
     }
 
     fn number(&mut self, character: CharacterId, parcels: &[LoadedParcel]) -> Vec<ParcelLine> {
         let mut lines = Vec::with_capacity(parcels.len());
+        let settled = self.settled.get(&character);
         for parcel in parcels {
+            // A read older than the claim or the deletion that settled it (R1-4).
+            if settled.is_some_and(|ids| ids.contains(&parcel.id)) {
+                continue;
+            }
             let held = self.parcels.entry(character).or_default();
             if held.iter().any(|(_, p)| p.id == parcel.id) {
                 continue;
@@ -872,6 +881,10 @@ impl Mail {
             ParcelAction::Claim | ParcelAction::Delete => {
                 if let Some(held) = self.parcels.get_mut(&op.receiver) {
                     held.retain(|(_, parcel)| parcel.id != op.id);
+                }
+                // Remembered while the receiver is online, so a read in flight cannot list it again (R1-4).
+                if directory.get(op.receiver).is_some() {
+                    self.settled.entry(op.receiver).or_default().insert(op.id);
                 }
             }
             ParcelAction::Create => {
@@ -1482,6 +1495,11 @@ pub fn state_text(mail: &Mail) -> Vec<String> {
     for (character, next) in &mail.next_fake {
         lines.push(format!("mail_next {} {next}", character.get()));
     }
+    for (character, ids) in &mail.settled {
+        for id in ids {
+            lines.push(format!("mail_settled {} {id}", character.get()));
+        }
+    }
     lines.push(format!("mail_created {}", mail.created));
     lines
 }
@@ -1501,6 +1519,9 @@ pub fn state_of(mail: &mut Mail, line: &str) -> Option<()> {
         }
         ["mail_next", character, next] => {
             mail.next_fake.insert(c(character)?, n(next)?);
+        }
+        ["mail_settled", character, id] => {
+            mail.settled.entry(c(character)?).or_default().insert(n(id)?);
         }
         ["mail_created", created] => mail.created = n(created)?,
         _ => return None,

@@ -199,10 +199,19 @@ impl Realm {
             RealmInbound::LoadFailed { character } => {
                 friends::load_failed(&mut self.relations, *character);
             }
-            RealmInbound::CharacterDeleted { character } => {
+            RealmInbound::CharacterDeleted { character, at } => {
                 let mut answers = Vec::new();
                 friends::character_deleted(&mut self.relations, &self.directory, *character, &mut answers);
                 self.friends_out(answers, out);
+                // The realm reads no content: the history keeps what the realm loads of it.
+                let limits = crate::family_msg::FamilyLimits {
+                    max_logs: u16::try_from(family_rules::LOAD_LOGS).unwrap_or(u16::MAX),
+                    ..crate::family_msg::FamilyLimits::default()
+                };
+                let mut decided = family_rules::Decided::default();
+                self.families
+                    .character_deleted(&self.directory, *character, &limits, *at, &mut decided);
+                self.families_out(decided, out);
             }
         }
     }

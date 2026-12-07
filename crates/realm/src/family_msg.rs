@@ -576,6 +576,8 @@ pub enum FamiliesRequest {
     Leave {
         /// The character.
         character: CharacterId,
+        /// The limits (the history's length).
+        limits: FamilyLimits,
         /// Now.
         wall: Wall,
     },
@@ -585,6 +587,8 @@ pub enum FamiliesRequest {
         character: CharacterId,
         /// The member's name.
         name: Box<str>,
+        /// The limits (the history's length).
+        limits: FamilyLimits,
         /// Now.
         wall: Wall,
     },
@@ -711,7 +715,8 @@ pub enum FamiliesRequest {
         /// Now.
         wall: Wall,
     },
-    /// The character's level or hero level changed: family experience for each level-up that gives it.
+    /// The character's level or hero level changed: family experience for each level-up that gives it, every level
+    /// passed since the level the realm knew counted (a jump of several levels at once misses none).
     Progressed {
         /// Who.
         character: CharacterId,
@@ -719,10 +724,11 @@ pub enum FamiliesRequest {
         level: u8,
         /// Its hero level now.
         hero_level: u8,
-        /// What reaching `level` gives (`families.toml`), if anything.
-        level_award: Option<u32>,
-        /// What reaching `hero_level` gives.
-        hero_award: u32,
+        /// What reaching each level up to `level` gives (`families.toml`): `(level, award)` for those that give
+        /// something, by level.
+        level_awards: Box<[(u8, u32)]>,
+        /// What reaching each hero level up to `hero_level` gives, the same way.
+        hero_awards: Box<[(u8, u32)]>,
         /// The family level table.
         levels: Box<[u64]>,
         /// The limits.
@@ -824,8 +830,8 @@ wire_enum!(FamiliesRequest {
     1 => Disband { character, wall },
     2 => Invite { character, name, limits, wall },
     3 => Answer { character, inviter, accept, left, limits, wall },
-    4 => Leave { character, wall },
-    5 => Dismiss { character, name, wall },
+    4 => Leave { character, limits, wall },
+    5 => Dismiss { character, name, limits, wall },
     6 => Rank { character, target, authority, confirmed, limits, wall },
     7 => RankByName { character, name, authority, limits, wall },
     8 => Swap { character, old, new, limits, wall },
@@ -838,7 +844,7 @@ wire_enum!(FamiliesRequest {
     15 => Title { character, name, title },
     16 => Gender { character, gender },
     17 => Window { character, window, wall },
-    18 => Progressed { character, level, hero_level, level_award, hero_award, levels, limits, wall },
+    18 => Progressed { character, level, hero_level, level_awards, hero_awards, levels, limits, wall },
     19 => Upgraded { character, vnum, upgrade, limits, wall },
     20 => Experience { character, family, amount, levels, limits, wall },
     21 => Buy { character, vnum, price, min_level, requires },
@@ -1458,6 +1464,15 @@ pub enum FamilyWrite {
         /// Its row; none deletes it.
         member: Option<Member>,
     },
+    /// Several members' rows set together, in one transaction (a head handing the family over, two members swapping
+    /// ranks): the store never holds two heads, nor none, between them. Written in order, so the realm puts the
+    /// member who stops being the head first: write-behind.
+    Members {
+        /// The family.
+        family: FamilyId,
+        /// Their rows, in order.
+        members: Box<[Member]>,
+    },
     /// A history entry, the oldest beyond `max_logs` dropped: write-behind.
     Log {
         /// The family.
@@ -1484,6 +1499,7 @@ wire_enum!(FamilyWrite {
     4 => Member { family, character, member },
     5 => Log { family, log, max_logs },
     6 => Disband { family, at },
+    7 => Members { family, members },
 });
 
 impl FamilyWrite {
@@ -1496,6 +1512,7 @@ impl FamilyWrite {
             Self::Stash { .. } => "family warehouse",
             Self::Family { .. } => "family",
             Self::Member { .. } => "family member",
+            Self::Members { .. } => "family members",
             Self::Log { .. } => "family log",
             Self::Disband { .. } => "family disband",
         }

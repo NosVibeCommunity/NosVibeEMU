@@ -218,13 +218,14 @@ impl RealmRecording {
         }
         let _ = writeln!(out, "family_next {}", self.families.next_id());
         let (invitations, left) = self.families.memory();
-        for ((inviter, invitee), family) in invitations {
+        for ((inviter, invitee), invitation) in invitations {
             let _ = writeln!(
                 out,
-                "family_invitation {} {} {}",
+                "family_invitation {} {} {} {}",
                 inviter.get(),
                 invitee.get(),
-                family.get()
+                invitation.family.get(),
+                invitation.capacity
             );
         }
         for (character, at) in left {
@@ -338,7 +339,9 @@ impl RealmRecording {
                     let inviter = ids::CharacterId::new(f.next()?.parse().ok()?);
                     let invitee = ids::CharacterId::new(f.next()?.parse().ok()?);
                     let family = ids::FamilyId::new(f.next()?.parse().ok()?);
-                    invitations.push(((inviter, invitee), family));
+                    // Format 14's first writers wrote no capacity (0: the answer's limits decide).
+                    let capacity = f.next().map_or(Some(0), |w| w.parse().ok())?;
+                    invitations.push(((inviter, invitee), crate::families::Invitation { family, capacity }));
                 } else if let Some(rest) = line.strip_prefix("family_left ") {
                     let (character, at) = rest.split_once(' ')?;
                     left.push((ids::CharacterId::new(character.parse().ok()?), at.parse().ok()?));

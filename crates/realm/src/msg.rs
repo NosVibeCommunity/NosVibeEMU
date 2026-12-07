@@ -510,10 +510,15 @@ impl RealmRequest {
         }
     }
 
-    /// Whether the host must never refuse it (a full inbox takes it all the same).
+    /// Whether the host must never refuse it (a full inbox takes it all the same): a presence report, and a family
+    /// member's entry or exit (its shard's family cache and the members' `gcon` would go stale; R1-14).
     #[must_use]
-    pub const fn is_never_refused(&self) -> bool {
-        matches!(self, Self::Presence(_))
+    pub fn is_never_refused(&self) -> bool {
+        match self {
+            Self::Presence(_) => true,
+            Self::Families(request) => matches!(**request, crate::family_msg::FamiliesRequest::Online { .. }),
+            _ => false,
+        }
     }
 }
 
@@ -897,10 +902,13 @@ pub enum RealmInbound {
         /// The character.
         character: CharacterId,
     },
-    /// A character was deleted from the character screen: purge cached relations referencing it and refresh online lists.
+    /// A character was deleted from the character screen: purge cached relations referencing it and refresh online
+    /// lists; it leaves its family (R1-2).
     CharacterDeleted {
         /// The deleted character.
         character: CharacterId,
+        /// When, in microseconds since the Unix epoch (its family's history line).
+        at: crate::family_msg::Wall,
     },
     /// The write-behind's answer to a [`RealmOutbound::Mail`] job (task 8.6). Never refused.
     Mail(MailDone),

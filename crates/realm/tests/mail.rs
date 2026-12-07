@@ -574,3 +574,75 @@ fn a_recording_keeps_the_mail_state() {
     assert_eq!(read, recording);
     read.replay().unwrap();
 }
+
+/// Review R1-4: a read of the receiver's parcels that started before a claim was stored (a new parcel's refresh) still
+/// holds the claimed parcel; once the claim is stored it is never listed again (no second number, no claim of a
+/// parcel the store no longer has).
+#[test]
+fn a_stale_read_never_lists_a_settled_parcel_again() {
+    let mut realm = two();
+    let out = mail(
+        &mut realm,
+        1,
+        MailRequest::Claim {
+            character: c(2),
+            fake: 1,
+        },
+        1,
+    );
+    let Some(op_id) = out.iter().find_map(|o| match o {
+        RealmOutbound::ToShard {
+            answer: RealmAnswer::Reserved { op_id, .. },
+            ..
+        } => Some(*op_id),
+        _ => None,
+    }) else {
+        panic!("{out:?}");
+    };
+    realm.handle(
+        RealmInbound::WriteDone {
+            op: op_id,
+            result: WriteResult::Stored,
+        },
+        Tick(2),
+    );
+    // The refresh read before the claim was stored: parcels 10 (claimed), 11 (held) and 12 (new).
+    let out = realm.handle(
+        RealmInbound::Mail(MailDone::Parcels {
+            character: c(2),
+            parcels: Box::new([parcel(10, 900), parcel(11, 12), parcel(12, 5)]),
+        }),
+        Tick(3),
+    );
+    let listed: Vec<(u16, u32)> = out
+        .iter()
+        .filter_map(|o| match o {
+            RealmOutbound::ToShard {
+                answer: RealmAnswer::Mail(MailAnswer::Parcels { parcels, .. }),
+                ..
+            } => Some(parcels.iter().map(|p| (p.fake, p.vnum)).collect::<Vec<_>>()),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    assert_eq!(listed, vec![(3, 5)], "only the new parcel, with the next number");
+    let held: Vec<u64> = realm.mail().parcels_of(c(2)).map(|(_, p)| p.id).collect();
+    assert_eq!(held, vec![11, 12]);
+    // The entry's own read, late too: the same.
+    realm.handle(
+        RealmInbound::Mail(MailDone::Loaded {
+            character: c(2),
+            notes: Box::new([]),
+            parcels: Box::new([parcel(10, 900), parcel(11, 12)]),
+        }),
+        Tick(4),
+    );
+    let held: Vec<u64> = realm.mail().parcels_of(c(2)).map(|(_, p)| p.id).collect();
+    assert_eq!(held, vec![11]);
+    // A recording keeps what is settled.
+    realm.start_recording();
+    let recording = realm.stop_recording().unwrap();
+    let text = recording.to_text();
+    assert!(text.contains("mail_settled 2 10"));
+    assert_eq!(RealmRecording::from_text(&text).unwrap().to_text(), text);
+}

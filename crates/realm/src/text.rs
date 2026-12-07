@@ -921,7 +921,9 @@ pub fn inbound_text(message: &RealmInbound) -> String {
             )
         }
         RealmInbound::LoadFailed { character } => format!("load_failed character={}", character.get()),
-        RealmInbound::CharacterDeleted { character } => format!("character_deleted character={}", character.get()),
+        RealmInbound::CharacterDeleted { character, at } => {
+            format!("character_deleted character={} at={at}", character.get())
+        }
         RealmInbound::Mail(done) => format!("mailed {}", crate::mail::done_text(done)),
     }
 }
@@ -961,6 +963,8 @@ pub fn inbound_of(line: &str) -> Option<RealmInbound> {
             let f = Fields::of(rest)?;
             Some(RealmInbound::CharacterDeleted {
                 character: f.character("character")?,
+                // Format 14's first writers wrote no time.
+                at: f.raw("at").map_or(Some(0), |at| at.parse().ok())?,
             })
         }
         ["mailed", rest @ ..] => crate::mail::done_of(rest).map(RealmInbound::Mail),

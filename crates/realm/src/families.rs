@@ -201,6 +201,14 @@ impl Family {
         }
     }
 
+    /// Several members' rows in one write, in the order given.
+    fn members_write(&self, characters: &[CharacterId]) -> FamilyWrite {
+        FamilyWrite::Members {
+            family: self.id,
+            members: characters.iter().filter_map(|c| self.members.get(c).cloned()).collect(),
+        }
+    }
+
     fn member_write(&self, character: CharacterId) -> FamilyWrite {
         FamilyWrite::Member {
             family: self.id,
@@ -217,8 +225,9 @@ pub struct Families {
     by_name: BTreeMap<Box<str>, FamilyId>,
     member_of: BTreeMap<CharacterId, FamilyId>,
     next_id: u64,
-    /// Invitations the realm let through: (inviter, invited) → the family.
-    invitations: BTreeMap<(CharacterId, CharacterId), FamilyId>,
+    /// Invitations the realm let through: (inviter, invited) → the family and the members it took when the
+    /// invitation was sent (its members upgrade's value, from the inviter's shard).
+    invitations: BTreeMap<(CharacterId, CharacterId), Invitation>,
     /// When characters left a family since the realm started.
     left: BTreeMap<CharacterId, Wall>,
 }
@@ -249,8 +258,18 @@ pub fn level_of(levels: &[u64], experience: u64) -> u8 {
     u8::try_from(reached.max(1)).unwrap_or(u8::MAX)
 }
 
-/// The pending family invitations, `((inviter, invited), family)`, in order.
-pub type Invitations = Vec<((CharacterId, CharacterId), FamilyId)>;
+/// A pending family invitation: the family, and the members it took when it was sent (`0`: unknown, the answer's own
+/// limits decide).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Invitation {
+    /// The family.
+    pub family: FamilyId,
+    /// Its capacity when the invitation was sent.
+    pub capacity: u16,
+}
+
+/// The pending family invitations, `((inviter, invited), invitation)`, in order.
+pub type Invitations = Vec<((CharacterId, CharacterId), Invitation)>;
 
 /// What a decision gives: answers for characters (the realm routes each to its shard), rows to write behind, and the
 /// durable operation to reserve, if any.
@@ -497,7 +516,11 @@ impl Families {
                 limits,
                 wall,
             } => self.answer(seen, *character, *inviter, *accept, *left, limits, *wall, decided),
-            FamiliesRequest::Leave { character, wall } => {
+            FamiliesRequest::Leave {
+                character,
+                limits,
+                wall,
+            } => {
                 let Some(family) = self.of(*character) else {
                     decided.refuse(*character, FamilyRefusal::NoFamily);
                     return;
@@ -511,9 +534,14 @@ impl Families {
                     .get(character)
                     .map(|m| m.name.clone())
                     .unwrap_or_default();
-                self.member_gone(seen, *character, name, false, *wall, decided);
+                self.member_gone(seen, *character, name, false, limits, *wall, decided);
             }
-            FamiliesRequest::Dismiss { character, name, wall } => {
+            FamiliesRequest::Dismiss {
+                character,
+                name,
+                limits,
+                wall,
+            } => {
                 let Some((family, actor)) = self.actor(*character, decided) else {
                     return;
                 };
@@ -530,7 +558,7 @@ impl Families {
                     return;
                 }
                 let (target, name) = (target.character, target.name.clone());
-                self.member_gone(seen, target, name, true, *wall, decided);
+                self.member_gone(seen, target, name, true, limits, *wall, decided);
             }
             FamiliesRequest::Rank {
                 character,
@@ -678,7 +706,8 @@ impl Families {
                     decided.refuse(*character, FamilyRefusal::NotFound);
                     return;
                 };
-                if !actor.authority.is_manager() || *title > 23 {
+                // The head only (reference servers: every `%Title` handler checks the head).
+                if actor.authority != Authority::Head || *title > 23 {
                     decided.refuse(*character, FamilyRefusal::NotAllowed);
                     return;
                 }
@@ -714,8 +743,8 @@ impl Families {
                 character,
                 level,
                 hero_level,
-                level_award,
-                hero_award,
+                level_awards,
+                hero_awards,
                 levels,
                 limits,
                 wall,
@@ -729,14 +758,24 @@ impl Families {
                 let (was_level, was_hero, name) = (member.level, member.hero_level, member.name.clone());
                 member.level = *level;
                 member.hero_level = *hero_level;
+                // Every level passed since the one the realm knew gives what it gives (a jump of several levels at once
+                // misses none of them).
                 let mut gained = Vec::new();
-                if *level > was_level
-                    && let Some(award) = level_award
+                for &(reached, award) in level_awards
+                    .iter()
+                    .filter(|(l, _)| (was_level + 1..=*level).contains(l))
                 {
-                    gained.push((u64::from(*award), log_kind::LEVEL_UP, level.to_string()));
+                    if award > 0 {
+                        gained.push((u64::from(award), log_kind::LEVEL_UP, reached.to_string()));
+                    }
                 }
-                if *hero_level > was_hero && *hero_award > 0 {
-                    gained.push((u64::from(*hero_award), log_kind::HERO_LEVEL_UP, hero_level.to_string()));
+                for &(reached, award) in hero_awards
+                    .iter()
+                    .filter(|(l, _)| (was_hero + 1..=*hero_level).contains(l))
+                {
+                    if award > 0 {
+                        gained.push((u64::from(award), log_kind::HERO_LEVEL_UP, reached.to_string()));
+                    }
                 }
                 decided.writes.push(self.families[&id].member_write(*character));
                 for (award, kind, value) in gained {
@@ -1092,7 +1131,7 @@ impl Families {
             return;
         };
         self.by_name.remove(&fold(&family.name));
-        self.invitations.retain(|_, f| *f != id);
+        self.invitations.retain(|_, invitation| invitation.family != id);
         let members: Vec<CharacterId> = family.members.keys().copied().collect();
         let online: Vec<CharacterId> = members
             .iter()
@@ -1140,8 +1179,8 @@ impl Families {
             Some(FamilyRefusal::InFamily)
         } else if entry.profile.options & FAMILY_REQUEST_BLOCKED != 0 {
             Some(FamilyRefusal::Blocked)
-        } else if seen.relations.blacklists(target, character) || seen.relations.blacklists(character, target) {
-            Some(FamilyRefusal::Blacklisted)
+        } else if let Some(why) = blacklist_refusal(seen, character, target) {
+            Some(why)
         } else if family.members.len() >= usize::from(limits.capacity) {
             Some(FamilyRefusal::Full)
         } else {
@@ -1157,7 +1196,13 @@ impl Families {
             actor.name.clone(),
             entry.profile.name.clone(),
         );
-        self.invitations.insert((character, target), id);
+        self.invitations.insert(
+            (character, target),
+            Invitation {
+                family: id,
+                capacity: limits.capacity,
+            },
+        );
         decided.answers.push(FamiliesAnswer::Invited {
             to: target,
             inviter: character,
@@ -1179,9 +1224,10 @@ impl Families {
         wall: Wall,
         decided: &mut Decided,
     ) {
-        let Some(id) = self.invitations.remove(&(inviter, character)) else {
+        let Some(invitation) = self.invitations.remove(&(inviter, character)) else {
             return;
         };
+        let id = invitation.family;
         let Some(entry) = seen.directory.get(character) else {
             return;
         };
@@ -1194,9 +1240,24 @@ impl Families {
             decided.refuse(character, FamilyRefusal::NotFound);
             return;
         };
+        // The family's capacity when the invitation was sent (the inviter's shard knows its members upgrade; the
+        // answer's limits carry the base only), never less than the answer's.
+        let capacity = invitation.capacity.max(limits.capacity);
+        // Everything the invitation was checked against is checked again (R1-10): the inviter is still a member allowed
+        // to invite, the invited character does not block invitations now, no blacklist came between them.
+        let may_invite = family
+            .members
+            .get(&inviter)
+            .is_some_and(|m| family.rights.may_invite(m.authority));
         let why = if self.member_of.contains_key(&character) || seen.founding.contains(&character) {
             Some(FamilyRefusal::InFamily)
-        } else if family.members.len() >= usize::from(limits.capacity) {
+        } else if !may_invite {
+            Some(FamilyRefusal::NotAllowed)
+        } else if entry.profile.options & FAMILY_REQUEST_BLOCKED != 0 {
+            Some(FamilyRefusal::Blocked)
+        } else if let Some(why) = blacklist_refusal(seen, inviter, character) {
+            Some(why)
+        } else if family.members.len() >= usize::from(capacity) {
             Some(FamilyRefusal::Full)
         } else if !self.cooldown_over(character, left, limits, wall) {
             Some(FamilyRefusal::Cooldown)
@@ -1259,21 +1320,19 @@ impl Families {
     }
 
     /// A member left (or was dismissed: `dismissed`).
+    #[expect(clippy::too_many_arguments, reason = "the request's fields")]
     fn member_gone(
         &mut self,
         seen: &Seen<'_>,
         character: CharacterId,
         name: Box<str>,
         dismissed: bool,
+        limits: &FamilyLimits,
         wall: Wall,
         decided: &mut Decided,
     ) {
         let Some(id) = self.remove_member(character, wall, decided) else {
             return;
-        };
-        let limits = FamilyLimits {
-            max_logs: u16::try_from(LOAD_LOGS).unwrap_or(u16::MAX),
-            ..FamilyLimits::default()
         };
         self.log(
             id,
@@ -1283,7 +1342,7 @@ impl Families {
                 args: [Box::from(""), Box::from(""), Box::from("")],
                 at: wall,
             },
-            &limits,
+            limits,
             decided,
         );
         let Some(family) = self.families.get(&id) else {
@@ -1350,8 +1409,8 @@ impl Families {
             if let Some(m) = family.members.get_mut(&character) {
                 m.authority = Authority::Deputy;
             }
-            decided.writes.push(family.member_write(target));
-            decided.writes.push(family.member_write(character));
+            // Both rows in one write, the old head's first: the store never holds two heads (R1-3).
+            decided.writes.push(family.members_write(&[character, target]));
             self.rank_changed(
                 seen,
                 id,
@@ -1462,8 +1521,8 @@ impl Families {
         if let Some(m) = family.members.get_mut(&bc) {
             m.authority = ar;
         }
-        decided.writes.push(family.member_write(ac));
-        decided.writes.push(family.member_write(bc));
+        // Both rows in one write (R1-3).
+        decided.writes.push(family.members_write(&[ac, bc]));
         self.rank_changed(seen, id, actor_name, new_name, Authority::Deputy, limits, wall, decided);
     }
 
@@ -1521,7 +1580,7 @@ impl Families {
                 actor: name,
                 args: [
                     rank.to_string().into_boxed_str(),
-                    (action + 1).to_string().into_boxed_str(),
+                    right_logged(rank, action).to_string().into_boxed_str(),
                     value.to_string().into_boxed_str(),
                 ],
                 at: wall,
@@ -1763,10 +1822,128 @@ impl Families {
         }
     }
 
+    /// A character was deleted on the character screen at `wall` (R1-2): its invitations go, and it leaves its family
+    /// as a member who left would (its row deleted, a history line, the members online told), with no rejoin cooldown
+    /// remembered. The character screen refuses to delete a family's head; should one be deleted all the same (it was
+    /// made head while its deletion ran), the family is not left without one: its first deputy (else its first member)
+    /// by join time becomes the head.
+    pub fn character_deleted(
+        &mut self,
+        directory: &Directory,
+        character: CharacterId,
+        limits: &FamilyLimits,
+        wall: Wall,
+        decided: &mut Decided,
+    ) {
+        self.invitations
+            .retain(|&(inviter, invited), _| inviter != character && invited != character);
+        self.left.remove(&character);
+        let Some(id) = self.member_of.remove(&character) else {
+            return;
+        };
+        let Some(family) = self.families.get_mut(&id) else {
+            return;
+        };
+        let Some(gone) = family.members.remove(&character) else {
+            return;
+        };
+        let successor = if gone.authority == Authority::Head {
+            let by_join = |m: &&Member| (m.joined_at, m.character);
+            let deputy = family
+                .members
+                .values()
+                .filter(|m| m.authority == Authority::Deputy)
+                .min_by_key(by_join);
+            deputy
+                .or_else(|| family.members.values().min_by_key(by_join))
+                .map(|m| m.character)
+        } else {
+            None
+        };
+        decided.writes.push(FamilyWrite::Member {
+            family: id,
+            character,
+            member: None,
+        });
+        let mut successor_name = None;
+        if let Some(next) = successor
+            && let Some(m) = family.members.get_mut(&next)
+        {
+            m.authority = Authority::Head;
+            successor_name = Some(m.name.clone());
+            decided.writes.push(family.member_write(next));
+        }
+        let name = gone.name;
+        self.log(
+            id,
+            FamilyLog {
+                kind: log_kind::MEMBER_LEAVE,
+                actor: name.clone(),
+                args: [Box::from(""), Box::from(""), Box::from("")],
+                at: wall,
+            },
+            limits,
+            decided,
+        );
+        if let Some(next) = successor_name {
+            self.log(
+                id,
+                FamilyLog {
+                    kind: log_kind::AUTHORITY_CHANGED,
+                    actor: name.clone(),
+                    args: [Authority::Head.code().to_string().into_boxed_str(), next, Box::from("")],
+                    at: wall,
+                },
+                limits,
+                decided,
+            );
+        }
+        let Some(family) = self.families.get(&id) else {
+            return;
+        };
+        if successor.is_some() {
+            self.cards(directory, family, decided);
+        }
+        self.refresh(directory, family, wall, decided);
+        self.history_changed(directory, family, decided);
+        let online = self.members_online(directory, family);
+        decided.notice(online, FamilyNotice::Left { name });
+    }
+
+    /// Whether `character` is the head of a family (the character screen refuses to delete it: R1-2).
+    #[must_use]
+    pub fn is_head(&self, character: CharacterId) -> bool {
+        self.of(character)
+            .and_then(|f| f.members.get(&character))
+            .is_some_and(|m| m.authority == Authority::Head)
+    }
+
     /// Replaces the families with a recording's (the recorder's restore).
     pub fn restore(&mut self, families: Vec<LoadedFamily>, next_id: u64) {
         self.load(LoadedFamilies { families, next_id });
     }
+}
+
+/// Why a blacklist stops a family invitation between `a` and `b`, if one does: either blacklists the other, or the
+/// realm has not read either's relations yet (it cannot tell: refused, try again; R1-10).
+fn blacklist_refusal(seen: &Seen<'_>, a: CharacterId, b: CharacterId) -> Option<FamilyRefusal> {
+    if !seen.relations.is_loaded(a) || !seen.relations.is_loaded(b) {
+        Some(FamilyRefusal::Busy)
+    } else if seen.relations.blacklists(a, b) || seen.relations.blacklists(b, a) {
+        Some(FamilyRefusal::Blacklisted)
+    } else {
+        None
+    }
+}
+
+/// The right a `fauth` change is logged as (`ghis` 8's second value): the keepers' actions 0..4 as 1 invite, 2 notice,
+/// 3 shout, 4 warehouse history, 5 warehouse; the members' actions 0, 1 (their warehouse history and warehouse) as the
+/// same 4 and 5.
+///
+/// Source: reference servers, the settings change's family log (the members' actions offset to the keepers' numbers).
+#[must_use]
+pub const fn right_logged(rank: u8, action: u8) -> u8 {
+    if rank == 3 { action + 4 } else { action + 1 }
 }
 
 /// The members' lines with whether each is online, by join time then character.

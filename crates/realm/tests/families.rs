@@ -5,11 +5,12 @@
 use ids::{ChannelId, CharacterId, Class, FamilyId, Gender, ItemInstanceId, MapId};
 use realm::families::{MAX_STACK, name_allowed, plan};
 use realm::family_msg::{
-    Authority, FamiliesAnswer, FamiliesRequest, FamilyLimits, FamilyOp, FamilyRefusal, FamilyWindow, StashAction,
-    StashItem,
+    Authority, FamiliesAnswer, FamiliesRequest, FamilyLimits, FamilyOp, FamilyRefusal, FamilyWindow, FamilyWrite,
+    StashAction, StashItem,
 };
 use realm::{
-    Presence, Profile, Realm, RealmAnswer, RealmInbound, RealmOp, RealmOutbound, RealmRequest, Tick, WriteResult,
+    Presence, Profile, Realm, RealmAnswer, RealmInbound, RealmOp, RealmOutbound, RealmRequest, RealmWrite, Tick,
+    WriteResult,
 };
 use std::collections::BTreeMap;
 
@@ -26,6 +27,19 @@ fn limits() -> FamilyLimits {
 }
 
 fn enter(realm: &mut Realm, id: u64, name: &str, options: u32) {
+    enter_unloaded(realm, id, name, options);
+    // Its relations read (none): the realm knows its blacklist.
+    realm.handle(
+        RealmInbound::Loaded {
+            character: CharacterId::new(id),
+            relations: Box::new([]),
+        },
+        Tick(0),
+    );
+}
+
+/// A character entered whose relations the realm has not read yet.
+fn enter_unloaded(realm: &mut Realm, id: u64, name: &str, options: u32) {
     realm.handle(
         RealmInbound::Request {
             shard: 0,
@@ -252,6 +266,7 @@ fn joining_checks_the_invitation_the_capacity_and_the_rejoin_cooldown() {
         &mut realm,
         FamiliesRequest::Leave {
             character: c(4),
+            limits: limits(),
             wall: 30 * HOUR,
         },
     );
@@ -338,6 +353,7 @@ fn ranks_keep_one_head_and_at_most_two_deputies() {
             &mut realm,
             FamiliesRequest::Leave {
                 character: c(2),
+                limits: limits(),
                 wall: 0
             }
         )),
@@ -568,4 +584,251 @@ fn a_recording_keeps_the_families_and_replays() {
     let read = realm::RealmRecording::from_text(&text).unwrap();
     assert_eq!(read.to_text(), text);
     read.replay().unwrap();
+}
+
+fn invite(by: u64, name: &str, capacity: u16) -> FamiliesRequest {
+    FamiliesRequest::Invite {
+        character: c(by),
+        name: name.into(),
+        limits: FamilyLimits { capacity, ..limits() },
+        wall: 0,
+    }
+}
+
+fn accept(character: u64, inviter: u64) -> FamiliesRequest {
+    FamiliesRequest::Answer {
+        character: c(character),
+        inviter: c(inviter),
+        accept: true,
+        left: None,
+        // The joining member's shard knows no family: the base capacity only.
+        limits: limits(),
+        wall: 0,
+    }
+}
+
+/// The family persisted rows of a step.
+fn writes(out: &[RealmOutbound]) -> Vec<FamilyWrite> {
+    out.iter()
+        .filter_map(|o| match o {
+            RealmOutbound::Persist(RealmWrite::Family(write)) => Some((**write).clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+/// Review R1-1: the answer is checked against the capacity the inviter's shard gave (its members upgrade), not the
+/// base capacity the joining member's shard knows.
+#[test]
+fn an_upgraded_family_takes_members_beyond_the_base_capacity() {
+    let mut realm = founded();
+    ask(&mut realm, invite(1, "Four", 4));
+    ask(&mut realm, accept(4, 1));
+    assert_eq!(realm.families().of(c(1)).unwrap().members.len(), 4);
+    // Full at the base capacity (4), but the family's members upgrade takes 5.
+    ask(&mut realm, invite(1, "Five", 5));
+    let out = ask(&mut realm, accept(5, 1));
+    assert!(refusals(&out).is_empty(), "{out:?}");
+    assert_eq!(realm.families().of(c(1)).unwrap().members.len(), 5);
+}
+
+/// Review R1-10: an invitation is refused while the realm has not read either side's blacklist; the answer checks
+/// again the inviter's right, the invited character's option and the blacklists.
+#[test]
+fn an_answer_checks_the_invitation_again() {
+    let mut realm = founded();
+    enter_unloaded(&mut realm, 6, "Six", 0);
+    assert_eq!(refusals(&ask(&mut realm, invite(1, "Six", 9))), [FamilyRefusal::Busy]);
+    // The inviter lost the right to invite meanwhile (a keeper whose invite right was taken).
+    ask(&mut realm, invite(1, "Four", 9));
+    ask(&mut realm, accept(4, 1));
+    let rank = FamiliesRequest::Rank {
+        character: c(1),
+        target: c(4),
+        authority: Authority::Keeper,
+        confirmed: false,
+        limits: limits(),
+        wall: 0,
+    };
+    ask(&mut realm, rank);
+    ask(&mut realm, invite(4, "Five", 9));
+    ask(
+        &mut realm,
+        FamiliesRequest::Rights {
+            character: c(1),
+            rank: 2,
+            action: 0,
+            value: 0,
+            limits: limits(),
+            wall: 0,
+        },
+    );
+    assert_eq!(refusals(&ask(&mut realm, accept(5, 4))), [FamilyRefusal::NotAllowed]);
+    // The invited character blocks family invitations now.
+    ask(&mut realm, invite(1, "Five", 9));
+    enter(&mut realm, 5, "Five", realm::families::FAMILY_REQUEST_BLOCKED);
+    assert_eq!(refusals(&ask(&mut realm, accept(5, 1))), [FamilyRefusal::Blocked]);
+    // A blacklist came between them.
+    enter(&mut realm, 5, "Five", 0);
+    ask(&mut realm, invite(1, "Five", 9));
+    realm.handle(
+        RealmInbound::Request {
+            shard: 0,
+            request: RealmRequest::Friends(realm::FriendsRequest::Block {
+                from: c(5),
+                target: c(1),
+                max_blacklist: 50,
+            }),
+        },
+        Tick(1),
+    );
+    assert_eq!(refusals(&ask(&mut realm, accept(5, 1))), [FamilyRefusal::Blacklisted]);
+    assert!(realm.families().of(c(5)).is_none());
+}
+
+/// Review R1-3: a head handing the family over writes both rows in one write, the old head's first.
+#[test]
+fn a_hand_over_is_one_write_the_old_head_first() {
+    let mut realm = founded();
+    let out = ask(
+        &mut realm,
+        FamiliesRequest::Rank {
+            character: c(1),
+            target: c(2),
+            authority: Authority::Head,
+            confirmed: true,
+            limits: limits(),
+            wall: 0,
+        },
+    );
+    let rows: Vec<(CharacterId, Authority)> = writes(&out)
+        .into_iter()
+        .filter_map(|w| match w {
+            FamilyWrite::Members { members, .. } => {
+                Some(members.iter().map(|m| (m.character, m.authority)).collect::<Vec<_>>())
+            }
+            FamilyWrite::Member { .. } => panic!("a member's row alone: {w:?}"),
+            _ => None,
+        })
+        .flatten()
+        .collect();
+    assert_eq!(rows, vec![(c(1), Authority::Deputy), (c(2), Authority::Head)]);
+}
+
+/// Review R1-2: a deleted member leaves its family (its row deleted, a history line); a deleted head (made head
+/// while its deletion ran) leaves its first deputy the head.
+#[test]
+fn a_deleted_character_leaves_its_family_never_headless() {
+    let mut realm = founded();
+    assert!(realm.families().is_head(c(1)));
+    assert!(!realm.families().is_head(c(2)));
+    let out = realm.handle(RealmInbound::CharacterDeleted { character: c(3), at: 7 }, Tick(3));
+    assert!(writes(&out).contains(&FamilyWrite::Member {
+        family: FamilyId::new(1),
+        character: c(3),
+        member: None,
+    }));
+    let family = realm.families().of(c(1)).unwrap();
+    assert_eq!(family.members.len(), 2);
+    assert_eq!(
+        (family.logs.back().unwrap().kind, &*family.logs.back().unwrap().actor),
+        (10, "Three")
+    );
+    assert!(realm.families().of(c(3)).is_none());
+    realm.handle(RealmInbound::CharacterDeleted { character: c(1), at: 8 }, Tick(4));
+    let family = realm.families().of(c(2)).unwrap();
+    assert_eq!(family.head().unwrap().character, c(2));
+    assert_eq!(family.members.len(), 1);
+}
+
+/// Review R1-11: a jump of several levels gives every level passed its experience and its history line.
+#[test]
+fn a_jump_of_levels_misses_no_award() {
+    let mut realm = founded();
+    ask(
+        &mut realm,
+        FamiliesRequest::Progressed {
+            character: c(1),
+            level: 41,
+            hero_level: 2,
+            level_awards: Box::new([(30, 600), (40, 800)]),
+            hero_awards: Box::new([(1, 20), (2, 40)]),
+            levels: Box::new([0, 100_000]),
+            limits: limits(),
+            wall: 0,
+        },
+    );
+    let family = realm.families().of(c(1)).unwrap();
+    assert_eq!(family.experience, 600 + 800 + 20 + 40);
+    let lines: Vec<(u8, &str)> = family.logs.iter().map(|l| (l.kind, &*l.args[0])).collect();
+    assert_eq!(lines, vec![(6, "30"), (6, "40"), (14, "1"), (14, "2")]);
+    // The levels the realm knows give nothing again.
+    ask(
+        &mut realm,
+        FamiliesRequest::Progressed {
+            character: c(1),
+            level: 42,
+            hero_level: 2,
+            level_awards: Box::new([(30, 600), (40, 800)]),
+            hero_awards: Box::new([(1, 20), (2, 40)]),
+            levels: Box::new([0, 100_000]),
+            limits: limits(),
+            wall: 0,
+        },
+    );
+    assert_eq!(realm.families().of(c(1)).unwrap().experience, 1_460);
+}
+
+/// Reviews R1-15, R1-16, R1-17: `%Title` is the head's; a member's right is logged as 4 or 5; leaving trims the
+/// history to the request's length.
+#[test]
+fn titles_rights_lines_and_a_leave_s_history() {
+    let mut realm = founded();
+    let title = |by| FamiliesRequest::Title {
+        character: c(by),
+        name: "Three".into(),
+        title: 3,
+    };
+    assert_eq!(refusals(&ask(&mut realm, title(2))), [FamilyRefusal::NotAllowed]);
+    assert!(refusals(&ask(&mut realm, title(1))).is_empty());
+    for (action, logged) in [(0, "4"), (1, "5")] {
+        ask(
+            &mut realm,
+            FamiliesRequest::Rights {
+                character: c(1),
+                rank: 3,
+                action,
+                value: 1,
+                limits: limits(),
+                wall: 0,
+            },
+        );
+        let last = realm.families().of(c(1)).unwrap().logs.back().unwrap().clone();
+        assert_eq!((last.kind, &*last.args[1]), (8, logged));
+    }
+    assert_eq!(realm::families::right_logged(2, 4), 5);
+    ask(
+        &mut realm,
+        FamiliesRequest::Leave {
+            character: c(3),
+            limits: FamilyLimits {
+                max_logs: 2,
+                ..limits()
+            },
+            wall: 0,
+        },
+    );
+    assert_eq!(realm.families().of(c(1)).unwrap().logs.len(), 2);
+}
+
+/// Review R1-14: a family member's entry and exit are never refused by a full inbox.
+#[test]
+fn a_member_s_entry_is_never_refused() {
+    let online = RealmRequest::Families(Box::new(FamiliesRequest::Online {
+        character: c(1),
+        online: true,
+        wall: 0,
+    }));
+    assert!(online.is_never_refused());
+    assert!(!RealmRequest::Families(Box::new(invite(1, "x", 1))).is_never_refused());
 }

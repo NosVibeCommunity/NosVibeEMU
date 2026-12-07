@@ -849,7 +849,7 @@ fn character_deleted_purges_cached_relations_and_refreshes_online_lists() {
         0,
         RealmRequest::Presence(Presence::Left { character: c(2) }),
     );
-    let out = realm.handle(RealmInbound::CharacterDeleted { character: c(2) }, Tick(0));
+    let out = realm.handle(RealmInbound::CharacterDeleted { character: c(2), at: 0 }, Tick(0));
     assert!(realm.relations().get(c(1), c(2)).is_none());
     assert!(realm.relations().get(c(2), c(1)).is_none());
     assert!(realm.relations().name(c(2)).is_none());
