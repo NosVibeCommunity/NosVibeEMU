@@ -15,7 +15,7 @@
 [    0.000] #1 < c_info Ada - -1 -1 - 1 0 0 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #1 < c_mode 1 1 0 0 0 0 100 0
 [    0.000] #1 < equip 0 0
-[    0.000] #1 < lev 1 0 1 0 100 40 0 0 0 0 10000 0
+[    0.000] #1 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
 [    0.000] #1 < stat 221 221 221 60 0 0
 [    0.000] #1 < at 1 1 12 6 2 0 1 -1
 [    0.000] #1 < cond 1 1 0 0 14
@@ -43,7 +43,7 @@
 [    0.000] #2 < c_info Cy - -1 -1 - 2 0 0 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #2 < c_mode 1 2 0 0 0 0 100 0
 [    0.000] #2 < equip 0 0
-[    0.000] #2 < lev 1 0 1 0 100 40 0 0 0 0 10000 0
+[    0.000] #2 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
 [    0.000] #2 < stat 221 221 221 60 0 0
 [    0.000] #2 < at 2 2 5 5 2 0 2 -1
 [    0.000] #2 < cond 1 2 0 0 14
@@ -59,11 +59,11 @@
 [    0.000] #2 < in 2 2 4 16 1 0 100 100 7 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #2 < shop 2 4 1 1 2 Synthetic Teacher
 [    0.000] content.overlay {"overlay":[{"bytes":551,"path":"portals/portals.toml"}]}
-[    0.000] content.apply {"caller":"operator","diff":{"parts":{"portals":{"added":[],"changed":[1],"maps":[1],"removed":[]}},"text":"portals: added none; removed none; changed 1; on maps 1"},"digest":"9c8d12057775df2e","files":[{"bytes":551,"path":"portals/portals.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["portals"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"portals","readers":[{"policy":"reconcile","system":"portals"}],"reconcilers":["portals"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"portals","queued":1,"ran":1,"system":"portals"}],"runs":[{"channel":1,"map":1,"part":"portals","system":"portals"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":0,"faults":0,"items":[{"part":"portals","queued":0,"ran":0,"system":"portals"}],"runs":[],"shard":1,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"portals":{"added":[],"changed":[1],"maps":[1],"removed":[]}},"text":"portals: added none; removed none; changed 1; on maps 1"},"digest":"5290f56376969eae","files":[{"bytes":551,"path":"portals/portals.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["portals"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"portals","readers":[{"policy":"reconcile","system":"portals"}],"reconcilers":["portals"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"portals","queued":1,"ran":1,"system":"portals"}],"runs":[{"channel":1,"map":1,"part":"portals","system":"portals"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":0,"faults":0,"items":[{"part":"portals","queued":0,"ran":0,"system":"portals"}],"runs":[],"shard":1,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
 [    0.000] #1 < gp 22 6 2 -1 1 1
 [    2.000] #2 < mv 3 1 12 7 10
 [    2.000] #1 < tp 1 1 21 6 0
 [    2.000] #1 > preq
 [    2.000] content.overlay {"overlay":[]}
-[    2.000] content.apply {"caller":"operator","diff":{"parts":{"portals":{"added":[],"changed":[1],"maps":[1],"removed":[]}},"text":"portals: added none; removed none; changed 1; on maps 1"},"digest":"105f2d2a516242e9","files":[{"bytes":951,"path":"portals/portals.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["portals"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":2,"readers":[{"part":"portals","readers":[{"policy":"reconcile","system":"portals"}],"reconcilers":["portals"]}],"result":"applied","saved":[],"shards":[{"at_ms":2000,"faults":0,"items":[{"part":"portals","queued":1,"ran":1,"system":"portals"}],"runs":[{"channel":1,"map":1,"part":"portals","system":"portals"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":2000,"faults":0,"items":[{"part":"portals","queued":0,"ran":0,"system":"portals"}],"runs":[],"shard":1,"stale":0,"state":"settled"}],"version":3,"warnings":[]}
+[    2.000] content.apply {"caller":"operator","diff":{"parts":{"portals":{"added":[],"changed":[1],"maps":[1],"removed":[]}},"text":"portals: added none; removed none; changed 1; on maps 1"},"digest":"9f42aba16239b8cd","files":[{"bytes":951,"path":"portals/portals.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["portals"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":2,"readers":[{"part":"portals","readers":[{"policy":"reconcile","system":"portals"}],"reconcilers":["portals"]}],"result":"applied","saved":[],"shards":[{"at_ms":2000,"faults":0,"items":[{"part":"portals","queued":1,"ran":1,"system":"portals"}],"runs":[{"channel":1,"map":1,"part":"portals","system":"portals"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":2000,"faults":0,"items":[{"part":"portals","queued":0,"ran":0,"system":"portals"}],"runs":[],"shard":1,"stale":0,"state":"settled"}],"version":3,"warnings":[]}
 [    2.000] #1 < gp 22 6 2 -1 1 0

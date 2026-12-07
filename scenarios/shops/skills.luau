@@ -6,7 +6,7 @@ world.command("player.gold", { amount = "1000", player = "Ada" })
 ada:expect("gold")
 
 ada:send("shopping 0 0 2 4")
-assert_eq(ada:expect("n_inv").line, "n_inv 2 4 0 0 200 1800 1801 1802 1803")
+assert_eq(ada:expect("n_inv").line, "n_inv 2 4 0 0 200 1800 1801 1802 1803 1804")
 ada:send("buy 2 4 200 0")
 assert_eq(ada:expect("say").message, "You have already learnt this skill.")
 ada:send("buy 2 4 1800 0")
