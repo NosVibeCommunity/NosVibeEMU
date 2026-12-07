@@ -6,6 +6,7 @@ use packets::chat::{CommandLine, Say, ScreenMessage, Speech};
 use packets::handshake::{AccountLine, CrossChannelLogin, PasswordLine, SessionLine};
 use packets::login::{LauncherLogin, PasswordLogin, ServerList};
 use packets::movement::{Condition, Moved, Rest, RestState, TakePortal, Teleported, Turn, Turned, Walk};
+use packets::trade::{ExchangeList, ExchangeRequest, ExchangeWindow};
 use packets::world::{
     Appearance, CharacterInfo, CharacterMode, ClientMap, EntityOut, EquippedItems, Levels, MapArrival, PlayerIn,
     PortalOnMap, Statistics, Vitals,
@@ -85,6 +86,9 @@ fn random_lines_never_panic_a_decoder() {
         decode::<TakePortal>(&line);
         decode::<Say<'_>>(&line);
         decode::<CrossChannelLogin<'_>>(&line);
+        decode::<ExchangeRequest>(&line);
+        decode::<ExchangeList<'_>>(&line);
+        decode::<ExchangeWindow<'_>>(&line);
         let _ = CommandLine::decode_fields(&mut Reader::channel_line(&line));
         let _ = CommandLine::decode_fields(&mut Reader::channel_line(&line[2..]));
         // What the headless client reads.

@@ -24,6 +24,7 @@ pub mod npcs;
 pub mod rewards;
 pub mod shops;
 pub mod specialists;
+pub mod trade;
 pub mod ui;
 pub mod upgrades;
 pub mod world;
