@@ -256,3 +256,13 @@ level = 1
 attack = "melee"
 damage = [10, 20]
 flags = ["price_in_reputation"]
+
+# A costume kept in the costume pocket (council P7A N15): `u_i` wears it from there (`docs/spec/items/use.md`).
+[[item]]
+id = 76
+name = 14
+price = 500
+pocket = "costume"
+kind = "fashion"
+slot = "costume_hat"
+classes = ["adventurer", "swordsman", "archer", "mage", "martial_artist"]
