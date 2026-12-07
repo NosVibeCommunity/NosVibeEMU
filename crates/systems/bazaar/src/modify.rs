@@ -24,6 +24,9 @@ fn fee(ctx: &Ctx<'_>, listing: &Listing, price: u64) -> Option<u64> {
     let total = price
         .checked_mul(u64::from(listing.amount))
         .filter(|total| *total <= tier.max_total_price)?;
+    if crate::claim::profit(total, listing.sale_fee_percent).1 > ctx.gold_limit() {
+        return None;
+    }
     Some(rules.listing_fee(listing.medal, total, listing.days))
 }
 

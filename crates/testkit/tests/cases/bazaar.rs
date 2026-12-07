@@ -269,3 +269,109 @@ fn a_full_pocket_takes_a_purchase_and_a_claim_onto_an_equal_stack() {
     audits_clean(&mut sim, "Ada");
     audits_clean(&mut sim, "Bo");
 }
+
+/// Cancelling a pending trade invitation (`req_exc 4`) revokes the inviter's outgoing trade invitation so accepting
+/// afterwards does not open a trade, while leaving non-trade invitations intact.
+#[test]
+fn cancelling_a_trade_invitation_revokes_it() {
+    let mut sim = simulator();
+    let ada = enter(&mut sim, 1, "Ada");
+    let bo = enter(&mut sim, 2, "Bo");
+    sim.send(ada, &["pjoin 0 2"]).unwrap();
+    sim.send(ada, &["req_exc 1 2"]).unwrap();
+    sim.received(ada).unwrap();
+    sim.received(bo).unwrap();
+
+    sim.send(ada, &["req_exc 4"]).unwrap();
+    sim.send(bo, &["req_exc 2 1"]).unwrap();
+    assert!(lines(&mut sim, ada, "exc_list").is_empty());
+    assert!(lines(&mut sim, bo, "exc_list").is_empty());
+
+    // The group invitation is untouched and still accepted.
+    sim.send(bo, &["pjoin 3 1"]).unwrap();
+    assert!(!lines(&mut sim, bo, "pinit").is_empty());
+}
+
+/// When a received trade item merges onto an existing stack, the destination stack logs a `Changed` event alongside
+/// the incoming item's `Received` and `Destroyed`.
+#[test]
+fn stacked_trade_logs_destination_stack_growth() {
+    let mut sim = simulator();
+    let ada = enter(&mut sim, 1, "Ada");
+    let bo = enter(&mut sim, 2, "Bo");
+    command(&mut sim, "item.create", "vnum=1200 amount=4 player=Ada");
+    command(&mut sim, "item.create", "vnum=1200 amount=5 player=Bo");
+    sim.send(ada, &["req_exc 1 2"]).unwrap();
+    sim.send(bo, &["req_exc 2 1"]).unwrap();
+    sim.send(ada, &["exc_list 0 0 2 0 4"]).unwrap();
+    sim.send(bo, &["exc_list 0 0"]).unwrap();
+    sim.send(ada, &["req_exc 3"]).unwrap();
+    sim.send(bo, &["req_exc 3"]).unwrap();
+    assert_eq!(lines(&mut sim, bo, "exc_close"), ["exc_close 1"]);
+    audits_clean(&mut sim, "Ada");
+    audits_clean(&mut sim, "Bo");
+
+    let events: Vec<_> = sim
+        .store_mut()
+        .item_events(CharacterId::new(2))
+        .map(|(_, e)| e.clone())
+        .collect();
+    let merged = events.iter().any(|e| {
+        e.kind == world::items::ItemEventKind::Changed
+            && e.amount == 4
+            && e.detail
+                .as_deref()
+                .is_some_and(|d| d.contains("\"added\":4,\"amount\":9"))
+    });
+    assert!(merged, "expected Changed event for stack merge: {events:?}");
+}
+
+/// Listings and reprices whose net payout would exceed the wallet gold cap are refused so proceeds cannot be stranded.
+#[test]
+fn listing_and_reprice_respect_wallet_gold_cap() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content");
+    let base = content::load(&root).unwrap();
+    let world_toml = String::from_utf8(base.source().file("world.toml").unwrap().to_vec()).unwrap();
+    let mut changes = content::ChangeSet::new();
+    changes.write(
+        "world.toml",
+        world_toml
+            .replacen("max_gold = 1_000_000_000", "max_gold = 100_000", 1)
+            .into_bytes(),
+    );
+    let (next, _, _) = content::prepare(&base, changes).unwrap().into_parts();
+    let fee_over = next.bazaar_rules().listing_fee(false, 200_000, 1);
+    let fee_ok = next.bazaar_rules().listing_fee(false, 50_000, 1);
+    let mut sim = Simulator::with_game(Arc::new(next), SimConfig::default()).expect("the game registers");
+    let ada = enter(&mut sim, 1, "Ada");
+    command(&mut sim, "item.create", "vnum=1200 amount=10 player=Ada");
+    sim.send(ada, &["n_run 60 0 2 3"]).unwrap();
+    sim.received(ada).unwrap();
+
+    // 10 * 20_000 = 200_000 gross -> 190_000 net (> 100_000 max_gold): refused.
+    sim.send(ada, &[&format!("c_reg 0 2 0 0 0 1 0 10 20000 {fee_over} 0")])
+        .unwrap();
+    let received = sim.received(ada).unwrap();
+    assert!(
+        received.iter().any(|l| l.starts_with("info ")),
+        "expected refusal: {received:?}"
+    );
+    assert!(lines(&mut sim, ada, "rc_reg").is_empty());
+
+    // 10 * 5_000 = 50_000 gross -> 47_500 net (<= 100_000): accepted.
+    sim.advance(3_000).unwrap();
+    sim.send(ada, &[&format!("c_reg 0 2 0 0 0 1 0 10 5000 {fee_ok} 0")])
+        .unwrap();
+    assert_eq!(lines(&mut sim, ada, "rc_reg"), ["rc_reg 1"]);
+    let listing = sim.realm().bazaar().iter().next().expect("listed").id;
+
+    // Repricing to 20_000 each (190_000 net > 100_000) is also refused.
+    sim.advance(1_000).unwrap();
+    sim.send(ada, &[&format!("c_mod {listing} 1200 10 20000 0")]).unwrap();
+    let quoted = sim.received(ada).unwrap();
+    assert!(
+        quoted.iter().any(|l| l.starts_with("info ")),
+        "expected reprice refusal: {quoted:?}"
+    );
+    assert!(!quoted.iter().any(|l| l.starts_with("qna ")), "{quoted:?}");
+}

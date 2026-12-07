@@ -29,6 +29,9 @@ pub fn req_exc(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
         ExchangeRequestKind::Confirmed => transfer::confirm(ctx, player),
         ExchangeRequestKind::Cancelled => {
             close::close(ctx, player);
+            if let Some(me) = ctx.player(player).map(|p| p.character()) {
+                ctx.social_mut().invitations.cancel_outgoing(me, InviteKind::Trade);
+            }
         }
     }
     Ok(())

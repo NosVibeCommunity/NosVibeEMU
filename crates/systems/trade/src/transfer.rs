@@ -289,6 +289,7 @@ fn receive(
         let place = match added {
             Added::New { place } => place,
             Added::Stacked { place, item: into } => {
+                let held = side.items.get(place).map_or(amount, |held| held.amount);
                 side.items.log(ItemEvent {
                     at,
                     kind: ItemEventKind::Destroyed,
@@ -297,6 +298,15 @@ fn receive(
                     amount,
                     source: source.clone(),
                     detail: Some(format!(r#"{{"merged_into":{}}}"#, into.get()).into()),
+                });
+                side.items.log(ItemEvent {
+                    at,
+                    kind: ItemEventKind::Changed,
+                    item: Some(into),
+                    vnum,
+                    amount,
+                    source: source.clone(),
+                    detail: Some(format!(r#"{{"merged":{},"added":{amount},"amount":{held}}}"#, id.get()).into()),
                 });
                 place
             }

@@ -19,13 +19,14 @@ use packets::rewards::Gold;
 /// A day, in microseconds.
 const DAY: i64 = crate::medal::DAY_MICROS;
 
-/// What a `c_reg` names, checked: the item, its place and how many.
+/// What a `c_reg` names, checked: the item, its place, how many and the listing fee agreed to.
 struct Checked {
     item: ItemInstance,
     pocket: Pocket,
     slot: u8,
     amount: u16,
     price: u64,
+    fee: u64,
     days: u16,
     medal: bool,
     /// Sold only whole (`c_reg`'s package flag, review R1-1).
@@ -115,6 +116,7 @@ pub fn register(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), 
                 pocket: checked.pocket,
                 slot: checked.slot,
                 item: checked.item.id,
+                fee: checked.fee,
             }),
             write: RealmWrite::None,
         })),
@@ -153,6 +155,10 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, packet: &BazaarRegister, medal: bool)
         .checked_mul(u64::from(packet.amount))
         .filter(|total| *total <= tier.max_total_price)
         .ok_or(messages::TOTAL_TOO_HIGH)?;
+    let (_, max_profit) = crate::claim::profit(total, tier.sale_fee_percent);
+    if max_profit > ctx.gold_limit() {
+        return Err(messages::TOTAL_TOO_HIGH);
+    }
     let fee = rules.listing_fee(medal, total, days);
     if packet.tax != fee {
         return Err(messages::RESYNC);
@@ -166,6 +172,7 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, packet: &BazaarRegister, medal: bool)
         slot: packet.slot,
         amount: packet.amount,
         price: packet.price,
+        fee,
         days,
         medal,
         package: packet.package,
@@ -254,11 +261,19 @@ pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op:
         messages::info(ctx, player, messages::BUSY);
         return;
     }
-    let fee = ctx.view::<Reads>().bazaar_rules().listing_fee(
-        listing.medal,
-        listing.price.saturating_mul(u64::from(listing.amount)),
-        listing.days,
-    );
+    let total = listing.price.saturating_mul(u64::from(listing.amount));
+    let fee = ctx
+        .view::<Reads>()
+        .bazaar_rules()
+        .listing_fee(listing.medal, total, listing.days);
+    if fee != source.fee {
+        messages::info(ctx, player, messages::RESYNC);
+        return;
+    }
+    if crate::claim::profit(total, listing.sale_fee_percent).1 > ctx.gold_limit() {
+        messages::info(ctx, player, messages::TOTAL_TOO_HIGH);
+        return;
+    }
     let place = ItemPlace::Pocket(source.pocket, source.slot);
     let whole = listed.id == source.item;
     let found = ctx.player(player).and_then(|p| p.items().get(place)).cloned();
