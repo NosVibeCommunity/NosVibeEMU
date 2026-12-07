@@ -317,7 +317,7 @@ pub fn probe(r: &mut Registrar<'_>) {
             game_api::realm::RealmAnswer::Refused { why, .. } => {
                 ctx.send_text_now(player, &format!("refused {why:?}"));
             }
-            game_api::realm::RealmAnswer::Deliver { .. } => {}
+            _ => {}
         }
     });
     // `attempt-caused`: a durable action whose answer is held, then a packet to the player and an event whose

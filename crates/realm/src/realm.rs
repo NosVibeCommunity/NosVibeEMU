@@ -3,14 +3,14 @@
 //! with the time, and carry out its [`RealmOutbound`] messages.
 
 use crate::directory::Directory;
-use crate::friends::Relations;
+use crate::friends::{self, Decided, Relations};
 use crate::msg::{
-    PROBE_FAULT, Presence, RealmAnswer, RealmFault, RealmInbound, RealmOp, RealmOutbound, RealmRequest, RealmWrite,
-    Refusal, ShardIndex, Tick,
+    self as realm_msg, PROBE_FAULT, Presence, RealmAnswer, RealmFault, RealmInbound, RealmOp, RealmOutbound,
+    RealmRequest, RealmWrite, Refusal, ShardIndex, Tick,
 };
 use crate::record::{RealmRecorder, RealmRecording};
 use crate::reservations::{Reservations, Settled};
-use crate::routing;
+use crate::{chat, routing};
 use core::any::Any;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
@@ -107,6 +107,8 @@ impl Realm {
                         RealmRequest::Presence(_) => "presence",
                         RealmRequest::Broadcast { .. } => "broadcast",
                         RealmRequest::Reserve { .. } => "reserve",
+                        RealmRequest::Chat(_) => "chat",
+                        RealmRequest::Friends(_) => "friends",
                     }
                 }
                 RealmInbound::WriteDone { op, .. } => {
@@ -115,6 +117,7 @@ impl Realm {
                     }
                     "write done"
                 }
+                RealmInbound::Loaded { .. } => "loaded",
             };
             out.push(RealmOutbound::Fault(RealmFault {
                 during,
@@ -135,12 +138,50 @@ impl Realm {
                 Settled::Final(reservation) => self.finalize(reservation.op.write()),
                 Settled::Released(_) | Settled::Kept | Settled::Unknown => {}
             },
+            RealmInbound::Loaded { character, relations } => {
+                let mut answers = Vec::new();
+                friends::loaded(
+                    &mut self.relations,
+                    &self.directory,
+                    *character,
+                    relations,
+                    &mut answers,
+                );
+                self.friends_out(answers, out);
+            }
+        }
+    }
+
+    /// Routes friends answers to their shards.
+    fn friends_out(&mut self, answers: Vec<realm_msg::FriendsAnswer>, out: &mut Vec<RealmOutbound>) {
+        for answer in answers {
+            for (shard, answer) in friends::route(&self.directory, answer) {
+                self.stats.deliveries += 1;
+                out.push(RealmOutbound::ToShard { shard, answer });
+            }
         }
     }
 
     fn request(&mut self, shard: ShardIndex, request: &RealmRequest, out: &mut Vec<RealmOutbound>) {
         match request {
-            RealmRequest::Presence(presence) => self.presence(shard, presence),
+            RealmRequest::Presence(presence) => self.presence(shard, presence, out),
+            RealmRequest::Chat(request) => {
+                for (to_shard, answer) in chat::route(&self.directory, &self.relations, request) {
+                    self.stats.deliveries += 1;
+                    out.push(RealmOutbound::ToShard {
+                        shard: to_shard,
+                        answer,
+                    });
+                }
+            }
+            RealmRequest::Friends(request) => {
+                let mut decided = Decided::default();
+                friends::decide(&mut self.relations, &self.directory, request, &mut decided);
+                for write in decided.writes {
+                    out.push(RealmOutbound::Persist(write));
+                }
+                self.friends_out(decided.answers, out);
+            }
             RealmRequest::Broadcast { audience, text } => {
                 for (to_shard, to) in routing::resolve(&self.directory, &self.relations, audience) {
                     self.stats.deliveries += 1;
@@ -181,12 +222,33 @@ impl Realm {
         }
     }
 
-    fn presence(&mut self, shard: ShardIndex, presence: &Presence) {
+    fn presence(&mut self, shard: ShardIndex, presence: &Presence, out: &mut Vec<RealmOutbound>) {
         match presence {
-            Presence::Entered { character, profile } => self.directory.entered(shard, *character, (**profile).clone()),
+            Presence::Entered { character, profile } => {
+                let first = self.directory.get(*character).is_none();
+                self.directory.entered(shard, *character, (**profile).clone());
+                let mut answers = Vec::new();
+                friends::entered(
+                    &mut self.relations,
+                    &self.directory,
+                    *character,
+                    first,
+                    out,
+                    &mut answers,
+                );
+                self.friends_out(answers, out);
+            }
             Presence::Updated { character, profile } => self.directory.updated(shard, *character, (**profile).clone()),
             Presence::MapChanged { character, map } => self.directory.map_changed(shard, *character, *map),
-            Presence::Left { character } => self.directory.left(shard, *character),
+            Presence::Left { character } => {
+                let here = self.directory.get(*character).is_some_and(|entry| entry.shard == shard);
+                self.directory.left(shard, *character);
+                if here {
+                    let mut answers = Vec::new();
+                    friends::left(&self.relations, &self.directory, *character, &mut answers);
+                    self.friends_out(answers, out);
+                }
+            }
         }
     }
 

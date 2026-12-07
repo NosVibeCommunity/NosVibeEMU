@@ -189,6 +189,12 @@ impl RealmRecording {
         for change in self.relations.iter() {
             let _ = writeln!(out, "relation {}", text::relation_text(&change));
         }
+        for character in self.relations.loaded() {
+            let _ = writeln!(out, "loaded {}", character.get());
+        }
+        for (character, name) in self.relations.names() {
+            let _ = writeln!(out, "name {} {}", character.get(), text::escape(name));
+        }
         let _ = writeln!(out, "next_op {}", self.reservations.last());
         for (id, r) in self.reservations.iter() {
             let _ = writeln!(
@@ -255,6 +261,15 @@ impl RealmRecording {
                         .entered(shard, ids::CharacterId::new(character), profile);
                 } else if let Some(rest) = line.strip_prefix("relation ") {
                     recording.relations.apply(text::relation_of(rest)?);
+                } else if let Some(rest) = line.strip_prefix("loaded ") {
+                    recording
+                        .relations
+                        .mark_loaded(ids::CharacterId::new(rest.parse().ok()?));
+                } else if let Some(rest) = line.strip_prefix("name ") {
+                    let (character, name) = rest.split_once(' ')?;
+                    recording
+                        .relations
+                        .learn(ids::CharacterId::new(character.parse().ok()?), &text::unescape(name)?);
                 } else if let Some(rest) = line.strip_prefix("next_op ") {
                     next_op = rest.parse().ok()?;
                     recording.reservations.set_last(next_op);

@@ -38,7 +38,12 @@ fn enter(realm: &mut Realm, shard: u16, id: u64, name: &str, channel: u8, family
         ),
         Tick(0),
     );
-    assert!(out.is_empty(), "a presence is answered with nothing: {out:?}");
+    // A first entry asks for the character's relations (task 8.3), and is answered with nothing else.
+    assert!(
+        out.iter()
+            .all(|out| matches!(out, RealmOutbound::Load(c) if *c == CharacterId::new(id))),
+        "a presence is answered with nothing but the load: {out:?}"
+    );
 }
 
 /// Three characters on two shards (channels 1 and 2 on shard 0 and 1).

@@ -17,6 +17,7 @@ both_backends!(
     two_joint_saves_of_one_pair_in_both_orders_both_land,
     a_save_with_realm_rows_writes_both_or_neither,
     the_realm_writes_its_rows_alone,
+    a_friendship_is_written_whole_and_read_with_live_names,
 );
 
 fn t0() -> Timestamp {
@@ -334,6 +335,68 @@ async fn the_realm_writes_its_rows_alone(repos: Repositories) {
             .await
             .is_err()
     );
+}
+
+/// A friendship's two rows are written in one transaction and deleted together (D162); the relations read with the
+/// related characters' names as stored now, a deleted character's left out.
+async fn a_friendship_is_written_whole_and_read_with_live_names(repos: Repositories) {
+    let (a, b) = (created(&repos, "Giver").await, created(&repos, "Taker").await);
+    let c = created(&repos, "Third").await;
+    let both = |relation| {
+        RealmWrite::Relations(vec![
+            RelationRow {
+                character: a.id,
+                related: b.id,
+                relation,
+            },
+            RelationRow {
+                character: b.id,
+                related: a.id,
+                relation,
+            },
+        ])
+    };
+    repos.realm.apply_realm(both(Some(1))).await.unwrap();
+    let blocked = RelationRow {
+        character: a.id,
+        related: c.id,
+        relation: Some(-1),
+    };
+    repos
+        .realm
+        .apply_realm(RealmWrite::Relations(vec![blocked]))
+        .await
+        .unwrap();
+    let named = repos.realm.named_relations(a.id).await.unwrap();
+    let read: Vec<(CharacterId, i16, &str)> = named.iter().map(|r| (r.related, r.relation, r.name.as_str())).collect();
+    assert_eq!(read, vec![(b.id, 1, "Taker"), (c.id, -1, "Third")]);
+    assert_eq!(repos.realm.named_relations(b.id).await.unwrap()[0].name, "Giver");
+    // One write whose second row cannot be stored writes neither row (no half friendship).
+    let half = RealmWrite::Relations(vec![
+        RelationRow {
+            character: b.id,
+            related: c.id,
+            relation: Some(1),
+        },
+        RelationRow {
+            character: c.id,
+            related: CharacterId::new(999_999),
+            relation: Some(1),
+        },
+    ]);
+    assert!(repos.realm.apply_realm(half).await.is_err());
+    assert_eq!(repos.realm.named_relations(b.id).await.unwrap().len(), 1);
+    // Deleted together.
+    repos.realm.apply_realm(both(None)).await.unwrap();
+    assert_eq!(repos.realm.named_relations(a.id).await.unwrap().len(), 1);
+    assert!(repos.realm.named_relations(b.id).await.unwrap().is_empty());
+    // A deleted character is left out.
+    repos
+        .characters
+        .delete_character(c.account, c.slot, t0())
+        .await
+        .unwrap();
+    assert!(repos.realm.named_relations(a.id).await.unwrap().is_empty());
 }
 
 // The realm audit's rules on hand-made data.

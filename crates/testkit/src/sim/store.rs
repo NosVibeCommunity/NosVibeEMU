@@ -167,6 +167,20 @@ impl SimStore {
             .map(|(&(_, related), &relation)| (related, relation))
     }
 
+    /// The relations stored of a character with each related character's name as stored now (the realm's load).
+    #[must_use]
+    pub fn named_relations(&self, id: CharacterId) -> Box<[realm::LoadedRelation]> {
+        self.relations(id)
+            .filter_map(|(related, relation)| {
+                Some(realm::LoadedRelation {
+                    related,
+                    relation,
+                    name: self.characters.get(&related)?.name.clone(),
+                })
+            })
+            .collect()
+    }
+
     /// The checks of a save before anything is written: a known character, a version above the stored one, storable
     /// events.
     fn check(&self, id: CharacterId, snapshot: &SaveSnapshot, version: u64) -> Result<(), SaveRefused> {

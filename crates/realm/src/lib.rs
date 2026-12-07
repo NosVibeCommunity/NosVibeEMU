@@ -10,6 +10,7 @@
 //! - [`text`] and [`record`]: its messages as text and its recording (format 14's realm part).
 
 pub mod bazaar;
+pub mod chat;
 pub mod directory;
 pub mod families;
 pub mod friends;
@@ -23,9 +24,10 @@ pub mod text;
 
 pub use directory::{Directory, OnlineEntry};
 pub use msg::{
-    Deliver, PROBE_FAULT, Presence, Profile, RealmAnswer, RealmAnswerKind, RealmAudience, RealmFault, RealmInbound,
-    RealmOp, RealmOpId, RealmOutbound, RealmRequest, RealmWrite, Refusal, RelationChange, RelationType, ReservationKey,
-    ShardIndex, Tick, WriteResult,
+    ChatAnswer, ChatRequest, Deliver, FriendLine, FriendNotice, FriendsAnswer, FriendsRequest, LoadedRelation,
+    PROBE_FAULT, Presence, Profile, RealmAnswer, RealmAnswerKind, RealmAudience, RealmFault, RealmInbound, RealmOp,
+    RealmOpId, RealmOutbound, RealmRequest, RealmWrite, Refusal, RelationChange, RelationType, ReservationKey,
+    ShardIndex, ShoutKind, ShoutScope, Tick, WhisperRefusal, WriteResult,
 };
 pub use realm::{Realm, RealmStats};
 pub use record::{REALM_FORMAT_VERSION, RealmDivergence, RealmEvent, RealmRecording};

@@ -291,6 +291,133 @@ pub enum RealmRequest {
         /// The operation.
         op: RealmOp,
     },
+    /// A whisper or a shout to route (task 8.3, D160).
+    Chat(ChatRequest),
+    /// A friend or blacklist request (task 8.3, D162).
+    Friends(FriendsRequest),
+}
+
+/// What the chat system asks the realm (D160, `docs/spec/chat/chat.md`): the lines that cross channels. The shard
+/// checked the sender (mute, length, the item); the realm checks the receivers (online, options, blacklists).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum ChatRequest {
+    /// A whisper (`/Name text`) to the character named `to` (without case).
+    Whisper {
+        /// The sender.
+        from: CharacterId,
+        /// Whether the sender is a game master (its whisper passes blocks and blacklists, and shows as one).
+        gm: bool,
+        /// The receiver's name, as typed.
+        to: Box<str>,
+        /// The text, checked and cut.
+        text: Box<str>,
+    },
+    /// A shout (a speaker, an item speaker, hero chat) to everyone in `scope` who takes it.
+    Shout {
+        /// The sender.
+        from: CharacterId,
+        /// What it is.
+        kind: ShoutKind,
+        /// Who hears it.
+        scope: ShoutScope,
+        /// The text, checked and cut.
+        text: Box<str>,
+    },
+}
+
+/// What a shout is: whom it skips and how the shard writes it.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum ShoutKind {
+    /// A speaker (`say <receiver> 13 <Speaker> [<name>]: <text>`): skips who blocks speakers or blacklists the sender.
+    Speaker,
+    /// An item speaker (`sayitemt`): the item and its information packet; skips as a speaker.
+    ItemSpeaker {
+        /// The item shown.
+        vnum: u32,
+        /// Its information packet (`e_info …`, `IconInfo <vnum>`).
+        info: Box<str>,
+    },
+    /// Hero chat (`msg 5 [<name>]: <text>`): skips who blocks speakers (not the blacklist: reference servers).
+    Hero,
+}
+
+/// Who hears a shout (`social.toml` `speaker_scope`, `hero_scope`; owner question 3).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ShoutScope {
+    /// Every channel.
+    Realm,
+    /// One channel.
+    Channel(ChannelId),
+}
+
+/// What the friends system asks the realm (D162, `docs/spec/social/friends.md`). The realm holds the relations, so it
+/// decides; the limits come from the content the shard reads (`social.toml`).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum FriendsRequest {
+    /// `fins 1`: `from` invites `to`.
+    Invite {
+        /// The inviter.
+        from: CharacterId,
+        /// The character invited.
+        to: CharacterId,
+        /// The most friends a list holds.
+        max_friends: u16,
+    },
+    /// `fins 2` or `fins 0`: `invitee` answers `inviter`'s invitation (its shard took the pending invitation).
+    Answer {
+        /// Who invited.
+        inviter: CharacterId,
+        /// Who answers.
+        invitee: CharacterId,
+        /// Accepted (`2`) or refused (`0`).
+        accept: bool,
+        /// The most friends a list holds.
+        max_friends: u16,
+    },
+    /// `fdel`: `from` deletes its friend `friend` (both rows go).
+    Delete {
+        /// Who deletes.
+        from: CharacterId,
+        /// The friend.
+        friend: CharacterId,
+    },
+    /// `blins`: `from` blacklists `target`, online or not.
+    Block {
+        /// Who blacklists.
+        from: CharacterId,
+        /// The character.
+        target: CharacterId,
+        /// The most characters a blacklist holds.
+        max_blacklist: u16,
+    },
+    /// `bldel`: `from` takes `target` off its blacklist.
+    Unblock {
+        /// Who.
+        from: CharacterId,
+        /// The character.
+        target: CharacterId,
+    },
+    /// `btk`: a line of friend chat (checked and cut by the shard).
+    Talk {
+        /// The sender.
+        from: CharacterId,
+        /// The friend.
+        to: CharacterId,
+        /// The text.
+        text: Box<str>,
+    },
+}
+
+/// One relation of a character as the store holds it, with the related character's name as it is now (read with the
+/// relation: never a stale copy).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct LoadedRelation {
+    /// The related character.
+    pub related: CharacterId,
+    /// The relation.
+    pub relation: RelationType,
+    /// Its name.
+    pub name: Box<str>,
 }
 
 impl RealmRequest {
@@ -304,7 +431,7 @@ impl RealmRequest {
                 kind: op.answer_kind(),
                 why,
             }),
-            Self::Presence(_) | Self::Broadcast { .. } => None,
+            Self::Presence(_) | Self::Broadcast { .. } | Self::Chat(_) | Self::Friends(_) => None,
         }
     }
 
@@ -347,6 +474,10 @@ pub enum RealmAnswerKind {
     Deliver,
     /// The probe's answers (`realm.probe`).
     Probe,
+    /// Chat's answers ([`ChatAnswer`]).
+    Chat,
+    /// Friends' answers ([`FriendsAnswer`]).
+    Friends,
 }
 
 impl RealmAnswerKind {
@@ -356,6 +487,8 @@ impl RealmAnswerKind {
         match self {
             Self::Deliver => "deliver",
             Self::Probe => "probe",
+            Self::Chat => "chat",
+            Self::Friends => "friends",
         }
     }
 
@@ -365,6 +498,8 @@ impl RealmAnswerKind {
         Some(match name {
             "deliver" => Self::Deliver,
             "probe" => Self::Probe,
+            "chat" => Self::Chat,
+            "friends" => Self::Friends,
             _ => return None,
         })
     }
@@ -399,6 +534,193 @@ pub enum RealmAnswer {
         /// Why.
         why: Refusal,
     },
+    /// Chat for players of the shard.
+    Chat(ChatAnswer),
+    /// Friends and blacklist for players of the shard.
+    Friends(FriendsAnswer),
+}
+
+/// Why a whisper did not go (the sender is told; nothing is echoed: D160).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum WhisperRefusal {
+    /// Nobody of that name is online.
+    Offline,
+    /// The receiver blocks whispers.
+    Blocked,
+    /// The receiver blacklists the sender.
+    Blacklisted,
+}
+
+/// Chat the realm routed (D160).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum ChatAnswer {
+    /// To the sender: its whisper did not go.
+    WhisperRefused {
+        /// The sender.
+        sender: CharacterId,
+        /// Why.
+        why: WhisperRefusal,
+    },
+    /// To the sender: its whisper went (its echo; the receiver's channel when it is another).
+    WhisperSent {
+        /// The sender.
+        sender: CharacterId,
+        /// The receiver's name.
+        to: Box<str>,
+        /// The receiver's channel, when not the sender's.
+        channel: Option<ChannelId>,
+        /// The text.
+        text: Box<str>,
+    },
+    /// To the receiver: a whisper.
+    Whisper {
+        /// The receiver.
+        receiver: CharacterId,
+        /// The sender.
+        from: CharacterId,
+        /// The sender's name.
+        name: Box<str>,
+        /// Whether the sender is a game master.
+        gm: bool,
+        /// The sender's channel, when not the receiver's.
+        channel: Option<ChannelId>,
+        /// The text.
+        text: Box<str>,
+    },
+    /// A shout, for these players of the shard (in character order).
+    Shout {
+        /// The receivers.
+        receivers: Box<[CharacterId]>,
+        /// The sender.
+        from: CharacterId,
+        /// The sender's name.
+        name: Box<str>,
+        /// What it is.
+        kind: ShoutKind,
+        /// The text.
+        text: Box<str>,
+    },
+}
+
+/// A message of the friend and blacklist windows (`info`), by what happened.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum FriendNotice {
+    /// The friend list is full.
+    ListFull,
+    /// The other's friend list is full.
+    TargetListFull,
+    /// The player blacklists the other.
+    Blocking,
+    /// The other blacklists the player.
+    Blocked,
+    /// Already friends (the other's name).
+    AlreadyFriend(Box<str>),
+    /// The other blocks friend requests.
+    RequestBlocked,
+    /// A friendship was made.
+    Added,
+    /// The invitation was refused.
+    Refused,
+    /// A friend was deleted.
+    Deleted,
+    /// A character was blacklisted (its name).
+    BlacklistAdded(Box<str>),
+    /// A character was taken off the blacklist.
+    BlacklistDeleted,
+    /// The blacklist is full.
+    BlacklistFull,
+    /// Friend chat to a character not a friend.
+    NotFriend,
+    /// Friend chat to a friend offline.
+    NotConnected,
+}
+
+/// A friend list's line ([`FriendsAnswer::Lists`]).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct FriendLine {
+    /// The friend.
+    pub character: CharacterId,
+    /// Friend or spouse.
+    pub relation: RelationType,
+    /// Whether it is online.
+    pub online: bool,
+    /// Its name.
+    pub name: Box<str>,
+}
+
+/// Friends and blacklist the realm decided (D162).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum FriendsAnswer {
+    /// A message for one player.
+    Notice {
+        /// The player.
+        to: CharacterId,
+        /// What.
+        notice: FriendNotice,
+    },
+    /// `invitee` is invited by `inviter`: its shard keeps the invitation and asks (`dlg`).
+    Invited {
+        /// The character invited.
+        invitee: CharacterId,
+        /// The inviter.
+        inviter: CharacterId,
+        /// The inviter's name.
+        name: Box<str>,
+    },
+    /// A player's lists, whole (`finit`, `blinit`; its shard's blacklist cache).
+    Lists {
+        /// The player.
+        character: CharacterId,
+        /// Its friends and spouses, by character.
+        friends: Box<[FriendLine]>,
+        /// Its blacklist, by character: each with its name.
+        blacklist: Box<[(CharacterId, Box<str>)]>,
+    },
+    /// A friend came online or went offline: for these players of the shard (`finfo` and a chat line).
+    Status {
+        /// The players told.
+        to: Box<[CharacterId]>,
+        /// The friend.
+        friend: CharacterId,
+        /// Its name.
+        name: Box<str>,
+        /// Online now.
+        online: bool,
+    },
+    /// A line of friend chat for `to` (`talk`).
+    Talk {
+        /// The receiver.
+        to: CharacterId,
+        /// The sender.
+        from: CharacterId,
+        /// The text.
+        text: Box<str>,
+    },
+}
+
+impl ChatAnswer {
+    /// The one character it is for, if one.
+    #[must_use]
+    pub const fn character(&self) -> Option<CharacterId> {
+        match self {
+            Self::WhisperRefused { sender, .. } | Self::WhisperSent { sender, .. } => Some(*sender),
+            Self::Whisper { receiver, .. } => Some(*receiver),
+            Self::Shout { .. } => None,
+        }
+    }
+}
+
+impl FriendsAnswer {
+    /// The one character it is for, if one.
+    #[must_use]
+    pub const fn character(&self) -> Option<CharacterId> {
+        match self {
+            Self::Notice { to, .. } | Self::Talk { to, .. } => Some(*to),
+            Self::Invited { invitee, .. } => Some(*invitee),
+            Self::Lists { character, .. } => Some(*character),
+            Self::Status { .. } => None,
+        }
+    }
 }
 
 impl RealmAnswer {
@@ -409,6 +731,8 @@ impl RealmAnswer {
             Self::Deliver { .. } => RealmAnswerKind::Deliver,
             Self::Reserved { op, .. } => op.answer_kind(),
             Self::Refused { kind, .. } => *kind,
+            Self::Chat(_) => RealmAnswerKind::Chat,
+            Self::Friends(_) => RealmAnswerKind::Friends,
         }
     }
 
@@ -418,6 +742,8 @@ impl RealmAnswer {
         match self {
             Self::Deliver { .. } => None,
             Self::Reserved { character, .. } | Self::Refused { character, .. } => Some(*character),
+            Self::Chat(answer) => answer.character(),
+            Self::Friends(answer) => answer.character(),
         }
     }
 }
@@ -463,6 +789,14 @@ pub enum RealmInbound {
         /// What became of it.
         result: WriteResult,
     },
+    /// A character's relations as stored, read for [`RealmOutbound::Load`] after every realm write queued before it.
+    /// Never refused.
+    Loaded {
+        /// The character.
+        character: CharacterId,
+        /// Its relations, by related character.
+        relations: Box<[LoadedRelation]>,
+    },
 }
 
 /// A fault the realm contained: a request's handling panicked (`docs/spec/realm/coordinator.md` §5).
@@ -488,6 +822,9 @@ pub enum RealmOutbound {
     },
     /// Write realm rows through the realm's write-behind worker (non-economic state: relations, notes, family logs).
     Persist(RealmWrite),
+    /// Read a character's relations through the same worker, after the writes before it, and answer
+    /// [`RealmInbound::Loaded`] (D162: loaded at the character's first entry, kept while the realm runs).
+    Load(CharacterId),
     /// A fault was contained; the host logs it.
     Fault(RealmFault),
 }

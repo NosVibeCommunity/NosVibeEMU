@@ -4,7 +4,7 @@
 use super::Database;
 use super::rows::{self, database, db_id};
 use crate::error::RepoError;
-use crate::realm::{RealmAuditData, RealmWrite, RelationRow, TransferEvent};
+use crate::realm::{NamedRelation, RealmAuditData, RealmWrite, RelationRow, TransferEvent};
 use crate::repository::{RealmRepository, RepoFuture};
 use ids::{CharacterId, ItemInstanceId};
 use sqlx::Row;
@@ -82,6 +82,42 @@ impl RealmRepository for Database {
                 .collect()
         })
     }
+
+    fn named_relations(&self, character: CharacterId) -> RepoFuture<'_, Vec<NamedRelation>> {
+        Box::pin(async move { named_relations(self.pool(), character).await })
+    }
+}
+
+/// The relations of a character with the related characters' names now (a join: never a stale copy).
+pub(super) async fn named_relations(
+    pool: &sqlx::PgPool,
+    character: CharacterId,
+) -> Result<Vec<NamedRelation>, RepoError> {
+    const SQL: &str = "SELECT r.related_character_id, r.relation_type, c.name FROM character_relations r \
+                       JOIN characters c ON c.id = r.related_character_id AND c.deleted_at IS NULL \
+                       WHERE r.character_id = $1 ORDER BY r.related_character_id";
+    let Some(id) = db_id(character.get()) else {
+        return Ok(Vec::new());
+    };
+    let found = sqlx::query(SQL)
+        .bind(id)
+        .fetch_all(pool)
+        .await
+        .map_err(database("reading relations"))?;
+    found
+        .iter()
+        .map(|row| {
+            Ok(NamedRelation {
+                related: CharacterId::new(rows::value::<i64, u64>(
+                    row,
+                    "related_character_id",
+                    "character_relations.related_character_id",
+                )?),
+                relation: row.try_get("relation_type").map_err(database("reading a row"))?,
+                name: row.try_get("name").map_err(database("reading a row"))?,
+            })
+        })
+        .collect()
 }
 
 /// The realm audit's read, in one snapshot of the store (a repeatable-read transaction).

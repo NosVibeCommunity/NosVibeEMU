@@ -132,6 +132,20 @@ impl RealmLink {
         }
     }
 
+    /// The write-behind's read of a character's relations: never refused.
+    pub(crate) fn loaded(&self, character: ids::CharacterId, relations: Box<[realm::LoadedRelation]>) {
+        let message = RealmInbound::Loaded { character, relations };
+        if self
+            .send(RealmEnvelope::Message {
+                message,
+                admitted: false,
+            })
+            .is_err()
+        {
+            tracing::debug!(%character, "the realm is gone: a character's relations were dropped");
+        }
+    }
+
     fn release_place(&self) {
         let _ = self
             .admitted
@@ -172,7 +186,7 @@ pub(crate) fn start(
     tokio: &tokio::runtime::Handle,
 ) -> std::io::Result<JoinHandle<()>> {
     let (persist, rows) = tokio::sync::mpsc::unbounded_channel();
-    tokio.spawn(write_behind(rows, repository));
+    tokio.spawn(write_behind(rows, repository, Arc::clone(&hub)));
     std::thread::Builder::new()
         .name("realm-0".to_owned())
         .spawn(move || run(&inbox, &hub, &clock, &persist))
@@ -182,7 +196,7 @@ fn run(
     inbox: &Receiver<RealmEnvelope>,
     hub: &Hub,
     clock: &Clock,
-    persist: &tokio::sync::mpsc::UnboundedSender<RealmWrite>,
+    persist: &tokio::sync::mpsc::UnboundedSender<Behind>,
 ) {
     let mut realm = Realm::new();
     while let Ok(envelope) = inbox.recv() {
@@ -203,7 +217,10 @@ fn run(
                             }
                         }
                         RealmOutbound::Persist(write) => {
-                            let _ = persist.send(write);
+                            let _ = persist.send(Behind::Write(write));
+                        }
+                        RealmOutbound::Load(character) => {
+                            let _ = persist.send(Behind::Load(character));
                         }
                         RealmOutbound::Fault(fault) => {
                             tracing::error!(during = fault.during, message = %fault.message,
@@ -236,13 +253,32 @@ fn run(
     tracing::info!(stats = ?realm.stats(), "realm stopped");
 }
 
-/// The realm's write-behind (non-economic rows): each write in order, retried a few times.
+/// What the realm's write-behind does, in the order the realm asked.
+#[derive(Debug)]
+pub(crate) enum Behind {
+    /// Write rows.
+    Write(RealmWrite),
+    /// Read a character's relations (after the writes before it) and give them to the realm.
+    Load(ids::CharacterId),
+}
+
+/// The realm's write-behind (non-economic rows): each write in order, retried a few times; each load in the same
+/// order, so it reads every write the realm made before it (D162).
 async fn write_behind(
-    mut rows: tokio::sync::mpsc::UnboundedReceiver<RealmWrite>,
+    mut rows: tokio::sync::mpsc::UnboundedReceiver<Behind>,
     repository: Arc<dyn RealmRepository>,
+    hub: Arc<Hub>,
 ) {
     const ATTEMPTS: u32 = 5;
-    while let Some(write) = rows.recv().await {
+    while let Some(next) = rows.recv().await {
+        let write = match next {
+            Behind::Write(write) => write,
+            Behind::Load(character) => {
+                let relations = load(&*repository, character).await;
+                hub.realm.loaded(character, relations);
+                continue;
+            }
+        };
         let stored = convert::realm_write(&write);
         for attempt in 1..=ATTEMPTS {
             match repository.apply_realm(stored.clone()).await {
@@ -257,6 +293,36 @@ async fn write_behind(
             }
         }
     }
+}
+
+/// A character's relations as stored, for the realm; read again a few times when the store fails, then none (logged:
+/// the character's lists show empty until the realm restarts).
+async fn load(repository: &dyn RealmRepository, character: ids::CharacterId) -> Box<[realm::LoadedRelation]> {
+    const ATTEMPTS: u32 = 5;
+    for attempt in 1..=ATTEMPTS {
+        match repository.named_relations(character).await {
+            Ok(rows) => {
+                return rows
+                    .into_iter()
+                    .filter_map(|row| {
+                        Some(realm::LoadedRelation {
+                            related: row.related,
+                            relation: realm::RelationType::from_code(row.relation)?,
+                            name: row.name.into_boxed_str(),
+                        })
+                    })
+                    .collect();
+            }
+            Err(error) if attempt == ATTEMPTS => {
+                tracing::error!(%error, %character, "reading a character's relations failed: none loaded");
+            }
+            Err(error) => {
+                tracing::warn!(%error, attempt, %character, "reading a character's relations failed; retrying");
+                tokio::time::sleep(std::time::Duration::from_millis(100 << attempt)).await;
+            }
+        }
+    }
+    Box::new([])
 }
 
 /// The answer a shard gets for a request the realm's inbox refused.
