@@ -274,10 +274,72 @@ fn world_settings(
             problems.push(Problem::new(location.field(field), Reason::Zero));
         }
     }
+    economy(doc, location, problems);
+    full_potions(doc, location, data, problems);
     start_items(doc, location, data, problems);
     start_skills(doc, location, data, problems);
     respawns(doc, maps, location, problems);
     (problems.len() == before).then(|| WorldSettings::new(doc))
+}
+
+/// The most `[economy] durable_retry_ms` takes: an hour (council P7A N12; the reference: 10,000).
+pub const MAX_DURABLE_RETRY_MS: u32 = 3_600_000;
+
+/// `[economy]` (council P7A N12): the durable retry from 1 ms to an hour, the sale divisor and each tax percent above
+/// 0, the gold limit within a signed 64-bit balance (the gold log stores `i64`).
+fn economy(doc: &WorldDoc, location: &Location, problems: &mut Vec<Problem>) {
+    let economy = &doc.economy;
+    let range = |value: u64, least: i64, most: i64| Reason::OutOfRange {
+        value: i64::try_from(value).unwrap_or(i64::MAX),
+        least,
+        most,
+    };
+    if !(1..=MAX_DURABLE_RETRY_MS).contains(&economy.durable_retry_ms) {
+        let reason = range(u64::from(economy.durable_retry_ms), 1, i64::from(MAX_DURABLE_RETRY_MS));
+        problems.push(Problem::new(location.field("economy.durable_retry_ms"), reason));
+    }
+    if economy.sell_divisor == 0 {
+        problems.push(Problem::new(location.field("economy.sell_divisor"), Reason::Zero));
+    }
+    if economy.tax.iter().any(|row| row.percent == 0) {
+        problems.push(Problem::new(location.field("economy.tax"), Reason::Zero));
+    }
+    if i64::try_from(economy.max_gold).is_err() {
+        // The value does not fit the reason's own number: the most it may be is shown instead.
+        let reason = range(economy.max_gold, 0, i64::MAX);
+        problems.push(Problem::new(location.field("economy.max_gold"), reason));
+    }
+}
+
+/// `[[full_potion]]` (council P7A N8): each a potion of the content, once, filling at least one pool.
+fn full_potions(doc: &WorldDoc, location: &Location, data: &Data, problems: &mut Vec<Problem>) {
+    let mut seen = BTreeSet::new();
+    for potion in &doc.full_potion {
+        let field = location.field("full_potion.item");
+        match data.items.get(ItemVnum::new(potion.item)) {
+            None => problems.push(Problem::new(
+                field,
+                Reason::Unknown {
+                    kind: ContentKind::Item,
+                    id: potion.item,
+                },
+            )),
+            Some(item) if item.stats().kind != ids::ItemKind::Potion => {
+                problems.push(Problem::new(field, Reason::NotForKind(item.stats().kind)));
+            }
+            Some(_) if !seen.insert(potion.item) => problems.push(Problem::new(
+                field,
+                Reason::Duplicate {
+                    kind: ContentKind::Item,
+                    id: potion.item,
+                },
+            )),
+            Some(_) if !potion.hp && !potion.mp => {
+                problems.push(Problem::new(location.field("full_potion.hp"), Reason::Missing));
+            }
+            Some(_) => {}
+        }
+    }
 }
 
 /// The starting skills (D89): each a skill of the content.

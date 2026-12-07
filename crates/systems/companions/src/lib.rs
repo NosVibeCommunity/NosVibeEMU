@@ -28,7 +28,8 @@ pub mod sheet;
 pub mod skills;
 pub mod team;
 
-use game_api::{EventKind, MapJoinSlot, Registrar, WorldEntrySlot};
+use game_api::{EventKind, MapJoinSlot, NpcRun, Registrar, WorldEntrySlot};
+use packets::companions::DialogRun;
 
 /// The system's name in the registry.
 pub const NAME: &str = "companions";
@@ -77,13 +78,20 @@ pub fn register(r: &mut Registrar<'_>) {
     r.packet("ptctl", orders::move_mates);
     r.packet("say_p", orders::say);
     r.packet("suctl", fight::attack);
-    r.packet("n_run", team::dialog);
     r.packet("npinfo", look::window_request);
     r.packet("psl", cards::transform_request);
     r.packet("ps_op", cards::learn);
     r.packet("u_ps", cards::use_skill);
     r.packet("u_pet", skills::use_pet_skill);
     r.packet("gop", fight::options);
+    // `n_run` is the npcs system's; the mate window's kind 4 comes from no NPC's dialog (D134).
+    r.npc_run(
+        DialogRun::MATE,
+        NpcRun {
+            needs_npc: false,
+            handler: team::dialog,
+        },
+    );
 
     r.on(EventKind::JoinedMap, team::show_to_others);
     r.on(EventKind::LeftMap, team::leave_with_owner);

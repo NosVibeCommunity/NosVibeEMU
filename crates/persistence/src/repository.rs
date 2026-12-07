@@ -8,6 +8,7 @@
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
 use crate::character::{Character, CharacterSnapshot, NewCharacter};
 use crate::error::{CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError};
+use crate::gold::AuditData;
 use crate::item::{IdRun, StoredItemEvent};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken};
 use crate::time::Timestamp;
@@ -141,6 +142,11 @@ pub trait ItemRepository: Send + Sync {
 
     /// The tattoo changes of a character (item events of no item), oldest first (by the order they were stored).
     fn tattoo_events(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredItemEvent>>;
+
+    /// What an audit of the live character named `name` (without case) checks ([`crate::audit`], D142): its stored
+    /// gold and items, its gold log and its item events, each log by key. `None` when no live character has the name.
+    /// Read in one snapshot of the store, so a save landing meanwhile is wholly in it or wholly not.
+    fn audit<'a>(&'a self, name: &'a str) -> RepoFuture<'a, Option<AuditData>>;
 }
 
 /// The account of [`CharacterRepository::replace_characters`].

@@ -45,6 +45,7 @@ struct Lent {
     queue: Queue,
     text: String,
     settled: Option<game_api::SettledAnswer>,
+    registry: game_api::Registry,
 }
 
 impl Lent {
@@ -58,6 +59,7 @@ impl Lent {
             queue: Queue::new(),
             text: String::new(),
             settled: None,
+            registry: game_api::RegistryBuilder::new().build().unwrap(),
         }
     }
 
@@ -87,6 +89,7 @@ impl Lent {
             text: &mut self.text,
             settled: &mut self.settled,
             listing: None,
+            registry: &self.registry,
         });
         f(&mut ctx)
     }

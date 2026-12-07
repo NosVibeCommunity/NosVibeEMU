@@ -437,7 +437,8 @@ pub fn tell_not_first(ctx: &mut Ctx<'_>, player: PlayerKey) {
 /// `lev`: the levels, the experience within each and what each needs (`progression.toml`; 0 at the highest level).
 /// Above level 92 the level's experience is in thousands; an adventurer's job level reads its own table (at its
 /// highest too: `experience.md` question 8); a character
-/// that is not a hero yet is shown what hero level 1 needs. Reputation and skill points are not kept yet: 0.
+/// that is not a hero yet is shown what hero level 1 needs. The class points are the character's
+/// (`game_api::skills::class_points`, as the skill shop checks them); reputation is not kept yet: 0.
 /// Transformed (D112), the job fields are the card's: its level, its experience and what its level needs.
 ///
 /// Source: reference server, the `lev` generator ("refresh level"; the card's level and experience in the job fields
@@ -480,7 +481,7 @@ pub fn send_levels(ctx: &mut Ctx<'_>, player: PlayerKey) {
         level_xp_max: thousands(progression.level_xp(levels.level).unwrap_or(0)),
         job_level_xp_max: narrow(job_need),
         reputation: 0,
-        cp: 0,
+        cp: i32::try_from(game_api::skills::class_points(p, |skill| view.skill(skill))).unwrap_or(0),
         hero_level_xp: earned.hero_xp,
         hero_level: levels.hero,
         hero_level_xp_max: narrow(progression.hero_xp(levels.hero.max(1)).unwrap_or(0)),
@@ -494,12 +495,17 @@ fn narrow(value: u64) -> u32 {
 }
 
 /// On [`Event::Transformed`] and [`Event::TurnedBack`]: `lev` (its job fields are the card's while transformed); on
-/// [`Event::ClassChanged`] too (the job level and its experience may have changed).
+/// [`Event::ClassChanged`] too (the job level and its experience may have changed), and on [`Event::SkillsTaught`]
+/// (a skill bought or sold at a shop: the class points changed; council P7A N7).
 ///
 /// Source: reference server, the transform and untransform handlers (`lev` sent with the form); the class change
 /// ("refresh level").
 pub fn on_form_changed(ctx: &mut Ctx<'_>, event: &Event) {
-    if let Event::Transformed { player } | Event::TurnedBack { player } | Event::ClassChanged { player } = *event {
+    if let Event::Transformed { player }
+    | Event::TurnedBack { player }
+    | Event::ClassChanged { player }
+    | Event::SkillsTaught { player } = *event
+    {
         send_levels(ctx, player);
     }
 }

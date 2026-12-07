@@ -433,3 +433,31 @@ pub fn check_grid(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
         }
     }
 }
+
+/// A commit that added, removed or changed shops (D135, `docs/spec/npcs/dialogs.md` §4): each living NPC of the
+/// instance whose placement's shop changed is drawn again for the instance, `out`, then its `in` without the
+/// appearing effect and its new sign (none for a shop removed: the client has no packet that only takes a sign down;
+/// `out` and `in` do). The signs are the clients' state: no checker (`reload.md` §5).
+pub fn reconcile_shops(ctx: &mut Ctx<'_>, diff: &Diff, instance: MapInstanceId) {
+    let changes = diff.shops();
+    let mut after = None;
+    while let Some((key, &npc)) = ctx.world().next_npc(instance, after) {
+        after = Some(key);
+        let Some(spawn) = npc.spawn() else {
+            continue;
+        };
+        let touched = |ids: &[SpawnId]| ids.contains(&spawn);
+        if !(touched(changes.added()) || touched(changes.removed()) || touched(changes.changed())) {
+            continue;
+        }
+        let out = EntityOut {
+            entity: EntityRef::npc(npc.client_id().get()),
+        };
+        ctx.broadcast(Audience::Instance(instance), &out);
+        let drawn = crate::listing::npc_in(ctx, &npc, true);
+        ctx.broadcast(Audience::Instance(instance), &drawn);
+        if let Some(sign) = crate::listing::shop_sign(ctx.view::<Reads>(), &npc) {
+            ctx.broadcast(Audience::Instance(instance), &sign);
+        }
+    }
+}

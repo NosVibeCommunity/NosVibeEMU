@@ -4,10 +4,11 @@ use crate::clock::Clock;
 use content::{CellPos, ShellGrade};
 use ids::{CardId, CellonOptionId, CharacterId, RuneId, ShellOptionId, SkillVnum};
 use persistence::{
-    Character, CharacterSnapshot, CharacterStats, ItemEventKind as StoredKind, ItemLines, ItemPlace as StoredPlace,
-    ItemValues, MateKind, NewItemEvent, Position, SavedLooks, StoredBonus, StoredBuff, StoredItem, StoredMate,
-    StoredOptionLine, StoredPartner, StoredPartnerSkill, StoredQuickSlot, StoredRuneLine, StoredRunes, StoredShell,
-    StoredShellGrade, StoredShellLine, StoredSpecialist, StoredTattoo, Timestamp,
+    AuditData, Character, CharacterSnapshot, CharacterStats, ItemEventKind as StoredKind, ItemLines,
+    ItemPlace as StoredPlace, ItemValues, MateKind, NewGoldEvent, NewItemEvent, Position, SavedLooks, StoredBonus,
+    StoredBuff, StoredItem, StoredMate, StoredOptionLine, StoredPartner, StoredPartnerSkill, StoredQuickSlot,
+    StoredRuneLine, StoredRunes, StoredShell, StoredShellGrade, StoredShellLine, StoredSpecialist, StoredTattoo,
+    Timestamp,
 };
 use shard::{CharacterRecord, SaveSnapshot};
 use world::items::{
@@ -16,13 +17,17 @@ use world::items::{
     WallTime,
 };
 use world::{
-    AutoRevive, BuffRecord, Companion, CompanionKind, CompanionRef, Earned, MateLimits, PointPool, ProgressRecord,
-    QuickEntry,
+    AutoRevive, BuffRecord, Companion, CompanionKind, CompanionRef, Earned, GoldEvent, MateLimits, PendingGoldEvent,
+    PointPool, ProgressRecord, QuickEntry, Standing,
 };
 
 /// The shard's record of a stored character, as stored, with the item events an older session left to store (a
 /// takeover hands them over).
-pub(crate) fn record(character: &Character, handed_over: Vec<PendingEvent>) -> CharacterRecord {
+pub(crate) fn record(
+    character: &Character,
+    handed_over: Vec<PendingEvent>,
+    gold_handed_over: Vec<PendingGoldEvent>,
+) -> CharacterRecord {
     let stats = &character.stats;
     CharacterRecord {
         id: character.id,
@@ -53,6 +58,7 @@ pub(crate) fn record(character: &Character, handed_over: Vec<PendingEvent>) -> C
         }),
         progress: Box::new(ProgressRecord {
             companions: character.mates.iter().map(companion_of).collect(),
+            gold_events: gold_handed_over,
             ..progress_of(stats)
         }),
         save_version: character.save_version,
@@ -69,7 +75,17 @@ fn progress_of(stats: &CharacterStats) -> ProgressRecord {
             level_xp: stats.level_xp,
             job_xp: stats.job_level_xp,
             hero_xp: stats.hero_xp,
-            gold: stats.gold,
+        },
+        gold: stats.gold,
+        gold_events: Vec::new(),
+        standing: Standing {
+            reputation: stats.reputation,
+            // Kept whole in the world (`world::Standing`): a stored fraction is cut toward zero.
+            #[expect(
+                clippy::cast_possible_truncation,
+                reason = "a dignity is far inside i32; a fraction is cut"
+            )]
+            dignity: extra.dignity as i32,
         },
         points: PointPool {
             normal: extra.sp_points,
@@ -115,8 +131,13 @@ fn store_progress(stats: &mut CharacterStats, progress: &ProgressRecord) {
     stats.level_xp = progress.earned.level_xp;
     stats.job_level_xp = progress.earned.job_xp;
     stats.hero_xp = progress.earned.hero_xp;
-    stats.gold = progress.earned.gold;
+    stats.gold = progress.gold;
+    stats.reputation = progress.standing.reputation;
     let extra = &mut stats.extra;
+    #[expect(clippy::cast_precision_loss, reason = "a dignity is far inside f32's whole numbers")]
+    {
+        extra.dignity = progress.standing.dignity as f32;
+    }
     extra.sp_points = progress.points.normal;
     extra.sp_additional_points = progress.points.additional;
     extra.sp_refilled_day = progress.points.refilled_day;
@@ -242,6 +263,24 @@ pub(crate) fn snapshot(
             })
         })
         .collect();
+    let gold_events = saved
+        .progress
+        .gold_events
+        .iter()
+        .filter_map(|pending| {
+            // Every gold event a snapshot carries has its key (`World::take_progress_snapshot`).
+            let key = pending.key?;
+            let event = &pending.event;
+            Some(NewGoldEvent {
+                key,
+                at: clock.wall_time(event.at),
+                delta: event.delta,
+                balance: event.balance,
+                source: event.source.as_ref().into(),
+                detail: event.detail.as_deref().map(Into::into),
+            })
+        })
+        .collect();
     let mates = saved.progress.companions.iter().map(stored_mate).collect();
     CharacterSnapshot {
         looks: Some(SavedLooks {
@@ -252,8 +291,27 @@ pub(crate) fn snapshot(
         stats,
         items: Some(items.iter().map(|(place, item)| row_of_item(*place, item)).collect()),
         events,
+        gold_events,
         mates: Some(mates),
     }
+}
+
+/// The gold events of a snapshot not known to be stored, back as the world keeps them (a takeover hands an older
+/// session's to the newer one, as its item events).
+pub(crate) fn pending_gold_events(events: &[NewGoldEvent], clock: &Clock) -> Vec<PendingGoldEvent> {
+    events
+        .iter()
+        .map(|event| PendingGoldEvent {
+            event: GoldEvent {
+                at: clock.game_time(event.at),
+                delta: event.delta,
+                balance: event.balance,
+                source: event.source.as_str().into(),
+                detail: event.detail.as_deref().map(Into::into),
+            },
+            key: Some(event.key),
+        })
+        .collect()
 }
 
 /// The item events of a snapshot not known to be stored, back as the world keeps them (a takeover hands an older
@@ -279,6 +337,55 @@ pub(crate) fn pending_events(events: &[NewItemEvent], clock: &Clock) -> Vec<Pend
             key: Some(event.key),
         })
         .collect()
+}
+
+/// What an audit checks of a character a world without a store keeps (the simulator, D142): its record as stored and
+/// the item and gold events stored for it, by key. The events' times are not read by the audit: they stay game time.
+#[must_use]
+pub fn audit_data<'a>(
+    character: &CharacterRecord,
+    item_events: impl Iterator<Item = (&'a (u64, u32), &'a ItemEvent)>,
+    gold_events: impl Iterator<Item = (&'a (u64, u32), &'a GoldEvent)>,
+) -> AuditData {
+    let at = |time: world::GameTime| Timestamp::from_unix_micros(i64::try_from(time.as_millis()).unwrap_or(i64::MAX));
+    AuditData {
+        character: character.id,
+        name: character.name.to_string(),
+        gold: character.progress.gold,
+        items: character
+            .items
+            .items
+            .iter()
+            .map(|(place, item)| row_of_item(*place, item))
+            .collect(),
+        gold_events: gold_events
+            .map(|(&key, event)| NewGoldEvent {
+                key,
+                at: at(event.at),
+                delta: event.delta,
+                balance: event.balance,
+                source: event.source.to_string(),
+                detail: event.detail.as_deref().map(Into::into),
+            })
+            .collect(),
+        item_events: item_events
+            .map(|(&key, event)| NewItemEvent {
+                key,
+                at: at(event.at),
+                kind: match event.kind {
+                    ItemEventKind::Created => StoredKind::Created,
+                    ItemEventKind::Destroyed => StoredKind::Destroyed,
+                    ItemEventKind::Changed => StoredKind::Changed,
+                    ItemEventKind::Tattoo => StoredKind::Tattoo,
+                },
+                item: event.item,
+                vnum: event.vnum,
+                amount: event.amount,
+                source: event.source.to_string(),
+                detail: event.detail.as_deref().map(Into::into),
+            })
+            .collect(),
+    }
 }
 
 fn stored_tattoos(tattoos: &[Option<Tattoo>; TATTOO_SLOTS]) -> [Option<StoredTattoo>; 2] {

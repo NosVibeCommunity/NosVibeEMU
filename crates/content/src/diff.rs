@@ -6,6 +6,7 @@ use crate::chunk;
 use crate::data::Data;
 use crate::kinds::map::MapDef;
 use crate::kinds::portal::PortalDef;
+use crate::kinds::shop::{ShopDef, Shops};
 use crate::kinds::spawn::{SpawnDef, Spawns};
 use crate::kinds::world::WorldSettings;
 use crate::reload::ContentPart;
@@ -163,6 +164,18 @@ pub enum Touched<'d> {
 /// |---|---|---|
 /// | `SpecialistRules` | any value of `specialists.toml` | all |
 /// | `CompanionRules` | any value of `companions.toml` | all |
+///
+/// The economy data of format 5 (`docs/plan/phase-7.md`, "Reload"):
+///
+/// | Part | Changed when | Maps touched |
+/// |---|---|---|
+/// | `Dialogs` | a dialog is added, removed or changes its runs or shopping tabs (by its number); a shop sign is added, removed or changes its services (by its number) | all |
+/// | `Shops` | an NPC's shop is added, removed or changes (by its placement) | the maps of the changed shops, before and after |
+/// | `Recipes` | a recipe is added, removed or changes (by its number) | all |
+/// | `UpgradeRules` | any value of `upgrades/equipment.toml` | all |
+///
+/// The cost tables format 5 adds to the upgrade files change their file's part (`Shells`, `Runes`, `Cellons`,
+/// `Tattoos`); an option's `upgrade_bonus` is a change of that option.
 #[derive(Debug, PartialEq, Eq)]
 pub struct Diff {
     map_grid: Changes<MapId>,
@@ -197,6 +210,17 @@ pub struct Diff {
     progression: bool,
     specialists: bool,
     companions: bool,
+    /// The cellons' or tattoos' cost tables changed (format 5).
+    cellon_costs: bool,
+    tattoo_costs: bool,
+    dialogs: Changes<u32>,
+    /// The shop signs (`dialogs.toml` `[[sign]]`): their services gate `n_run` like a dialog's buttons.
+    signs: Changes<u8>,
+    shops: Changes<SpawnId>,
+    /// The maps of the shops that changed, before and after, in ID order.
+    shop_maps: Box<[MapId]>,
+    recipes: Changes<u32>,
+    upgrade_rules: bool,
 }
 
 impl Diff {
@@ -266,14 +290,18 @@ impl Diff {
         };
         let (old_shells, new_shells) = (&old_data.shells, &new_data.shells);
         let shells = Changes::of_lists(old_shells.options(), new_shells.options(), |option| option.id);
-        let shell_draws =
-            old_shells.categories() != new_shells.categories() || old_shells.draws() != new_shells.draws();
+        let shell_draws = old_shells.categories() != new_shells.categories()
+            || old_shells.draws() != new_shells.draws()
+            || old_shells.rules() != new_shells.rules();
         let (old_runes, new_runes) = (&old_data.runes, &new_data.runes);
         let runes = Changes::of_lists(old_runes.runes(), new_runes.runes(), |rune| rune.id);
         let rune_levels = old_runes.levels() != new_runes.levels()
             || [false, true]
                 .iter()
-                .any(|&armor| old_runes.limits(armor) != new_runes.limits(armor));
+                .any(|&armor| old_runes.limits(armor) != new_runes.limits(armor))
+            || old_runes.carving() != new_runes.carving();
+        let cellon_costs = old_data.cellons.costs() != new_data.cellons.costs();
+        let tattoo_costs = old_data.tattoos.costs() != new_data.tattoos.costs();
         let cellons = Changes::of_lists(old_data.cellons.options(), new_data.cellons.options(), |option| {
             option.id
         });
@@ -298,6 +326,22 @@ impl Diff {
         let companions =
             !Arc::ptr_eq(&old_data.companions, &new_data.companions) && *old_data.companions != *new_data.companions;
         let formula = first || old_data.formula != new_data.formula;
+        let (dialogs, signs) = if Arc::ptr_eq(&old_data.dialogs, &new_data.dialogs) {
+            (Changes::none(), Changes::none())
+        } else {
+            (
+                Changes::of_lists(old_data.dialogs.all(), new_data.dialogs.all(), |dialog| dialog.id),
+                Changes::of_lists(old_data.dialogs.signs(), new_data.dialogs.signs(), |sign| sign.id),
+            )
+        };
+        let (shops, shop_maps) = shop_changes(&old_data.shops, &new_data.shops);
+        let recipes = if Arc::ptr_eq(&old_data.recipes, &new_data.recipes) {
+            Changes::none()
+        } else {
+            Changes::of_lists(old_data.recipes.all(), new_data.recipes.all(), |recipe| recipe.id)
+        };
+        let upgrade_rules = !Arc::ptr_eq(&old_data.upgrade_rules, &new_data.upgrade_rules)
+            && *old_data.upgrade_rules != *new_data.upgrade_rules;
         Self {
             map_grid,
             map_attributes,
@@ -328,6 +372,14 @@ impl Diff {
             progression,
             specialists,
             companions,
+            cellon_costs,
+            tattoo_costs,
+            dialogs,
+            signs,
+            shops,
+            shop_maps,
+            recipes,
+            upgrade_rules,
         }
     }
 
@@ -353,8 +405,8 @@ impl Diff {
             ContentPart::Monsters => !self.monsters.is_empty(),
             ContentPart::Shells => !self.shells.is_empty() || self.shell_draws,
             ContentPart::Runes => !self.runes.is_empty() || self.rune_levels,
-            ContentPart::Cellons => !self.cellons.is_empty(),
-            ContentPart::Tattoos => !self.tattoos.is_empty(),
+            ContentPart::Cellons => !self.cellons.is_empty() || self.cellon_costs,
+            ContentPart::Tattoos => !self.tattoos.is_empty() || self.tattoo_costs,
             ContentPart::BaseStats => !self.base_stats.is_empty(),
             ContentPart::Formula => self.formula,
             ContentPart::Texts => !self.texts.is_empty() || !self.templates.is_empty(),
@@ -363,6 +415,10 @@ impl Diff {
             ContentPart::Progression => self.progression,
             ContentPart::SpecialistRules => self.specialists,
             ContentPart::CompanionRules => self.companions,
+            ContentPart::Dialogs => !self.dialogs.is_empty() || !self.signs.is_empty(),
+            ContentPart::Shops => !self.shops.is_empty(),
+            ContentPart::Recipes => !self.recipes.is_empty(),
+            ContentPart::UpgradeRules => self.upgrade_rules,
         }
     }
 
@@ -382,6 +438,7 @@ impl Diff {
             ContentPart::MapAttributes => Touched::Maps(&self.map_attributes.changed),
             ContentPart::Portals => Touched::Maps(&self.portal_maps),
             ContentPart::Spawns => Touched::Maps(&self.spawn_maps),
+            ContentPart::Shops => Touched::Maps(&self.shop_maps),
             ContentPart::WorldSettings
             | ContentPart::BaseSpeed
             | ContentPart::ItemStats
@@ -399,7 +456,10 @@ impl Diff {
             | ContentPart::Drops
             | ContentPart::Progression
             | ContentPart::SpecialistRules
-            | ContentPart::CompanionRules => Touched::All,
+            | ContentPart::CompanionRules
+            | ContentPart::Dialogs
+            | ContentPart::Recipes
+            | ContentPart::UpgradeRules => Touched::All,
         }
     }
 
@@ -547,6 +607,36 @@ impl Diff {
         self.companions
     }
 
+    /// The dialogs added, removed and changed, by number.
+    #[must_use]
+    pub const fn dialogs(&self) -> &Changes<u32> {
+        &self.dialogs
+    }
+
+    /// The shop signs added, removed and changed, by number.
+    #[must_use]
+    pub const fn signs(&self) -> &Changes<u8> {
+        &self.signs
+    }
+
+    /// The shops added, removed and changed, by NPC placement.
+    #[must_use]
+    pub const fn shops(&self) -> &Changes<SpawnId> {
+        &self.shops
+    }
+
+    /// The recipes added, removed and changed, by number.
+    #[must_use]
+    pub const fn recipes(&self) -> &Changes<u32> {
+        &self.recipes
+    }
+
+    /// Whether any value of `upgrades/equipment.toml` changed.
+    #[must_use]
+    pub const fn upgrade_rules(&self) -> bool {
+        self.upgrade_rules
+    }
+
     /// The classes whose base-stat constants changed, in code order.
     #[must_use]
     pub fn base_stats(&self) -> &[Class] {
@@ -583,6 +673,30 @@ where
         removed: removed.into(),
         changed: changed.into(),
     }
+}
+
+/// The changes of two shop tables by NPC placement, and the maps of the changed shops, before and after.
+fn shop_changes(old: &Arc<Shops>, new: &Arc<Shops>) -> (Changes<SpawnId>, Box<[MapId]>) {
+    if Arc::ptr_eq(old, new) {
+        return (Changes::none(), Box::default());
+    }
+    fn rows(shops: &Shops) -> Vec<(SpawnId, MapId, &ShopDef)> {
+        let mut rows: Vec<(SpawnId, MapId, &ShopDef)> = shops.iter().map(|(map, shop)| (shop.npc, map, shop)).collect();
+        rows.sort_by_key(|&(id, _, _)| id);
+        rows
+    }
+    let (old_rows, new_rows) = (rows(old), rows(new));
+    let changes = Changes::of_lists(&old_rows, &new_rows, |&(id, _, _)| id);
+    let mut maps = Vec::new();
+    for rows in [&old_rows, &new_rows] {
+        for &(id, map, _) in rows {
+            let touched = changes.added.contains(&id) || changes.removed.contains(&id) || changes.changed.contains(&id);
+            if touched {
+                maps.push(map);
+            }
+        }
+    }
+    (changes, sorted(maps.into_iter()))
 }
 
 /// The changes of two placement tables, and the maps of the files that changed, before and after; the files both
@@ -957,6 +1071,33 @@ impl fmt::Display for Diff {
         if self.companions {
             line(f)?;
             f.write_str("companions: changed")?;
+        }
+        if self.cellon_costs {
+            line(f)?;
+            f.write_str("cellon costs: changed")?;
+        }
+        if self.tattoo_costs {
+            line(f)?;
+            f.write_str("tattoo costs: changed")?;
+        }
+        write_changes(f, &mut line, "dialogs", &self.dialogs)?;
+        write_changes(f, &mut line, "signs", &self.signs)?;
+        if !self.shops.is_empty() {
+            line(f)?;
+            let shops = &self.shops;
+            write!(
+                f,
+                "shops: added {}; removed {}; changed {}; on maps {}",
+                Ids(&shops.added),
+                Ids(&shops.removed),
+                Ids(&shops.changed),
+                Ids(&self.shop_maps)
+            )?;
+        }
+        write_changes(f, &mut line, "recipes", &self.recipes)?;
+        if self.upgrade_rules {
+            line(f)?;
+            f.write_str("upgrade rules: changed")?;
         }
         if lines == 0 {
             f.write_str("no change")?;

@@ -444,9 +444,11 @@ dependencies = [
  "system-inventory",
  "system-monsters",
  "system-movement",
+ "system-npcs",
  "system-portals",
  "system-presence",
  "system-rewards",
+ "system-shops",
  "system-specialists",
  "system-stats",
  "workspace-hack",
@@ -459,6 +461,7 @@ dependencies = [
  "content",
  "ids",
  "proto",
+ "rules",
  "workspace-hack",
  "world",
 ]
@@ -1599,6 +1602,7 @@ dependencies = [
  "game-api",
  "ids",
  "packets",
+ "rules",
  "testkit",
  "workspace-hack",
 ]
@@ -1625,6 +1629,18 @@ dependencies = [
  "ids",
  "packets",
  "rules",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-npcs"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
  "testkit",
  "workspace-hack",
 ]
@@ -1662,6 +1678,19 @@ dependencies = [
  "game-api",
  "ids",
  "packets",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-shops"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "rules",
  "testkit",
  "workspace-hack",
 ]

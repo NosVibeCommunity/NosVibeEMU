@@ -7,11 +7,15 @@ use crate::digest::Fnv1a;
 use crate::kinds::card::CardDef;
 use crate::kinds::class::Classes;
 use crate::kinds::companion::Companions;
+use crate::kinds::dialog::Dialogs;
 use crate::kinds::drop::{MapDrops, MonsterDrops};
 use crate::kinds::formula::Formula;
 use crate::kinds::item::ItemDef;
 use crate::kinds::monster::MonsterDef;
 use crate::kinds::progression::Progression;
+use crate::kinds::recipe::Recipes;
+use crate::kinds::rules::UpgradeRules;
+use crate::kinds::shop::{MapShops, Shops};
 use crate::kinds::skill::SkillDef;
 use crate::kinds::spawn::{MapSpawns, Spawns};
 use crate::kinds::specialist::Specialists;
@@ -48,6 +52,14 @@ pub(crate) struct Data {
     pub specialists: Arc<Specialists>,
     /// The companions' rules and tables.
     pub companions: Arc<Companions>,
+    /// What each NPC dialog's buttons send (format 5, D131).
+    pub dialogs: Arc<Dialogs>,
+    /// The NPC shops (D135).
+    pub shops: Arc<Shops>,
+    /// The crafting recipes (D137).
+    pub recipes: Arc<Recipes>,
+    /// The equipment upgrade rules (D146).
+    pub upgrade_rules: Arc<UpgradeRules>,
     /// The coverage report: how often the content's slots use each server id (a derived index of the items, cards,
     /// skills, monsters and runes, rebuilt when one of them is new).
     pub coverage: Arc<Coverage>,
@@ -69,6 +81,9 @@ pub struct Gaps {
     pub definitions: Box<[(crate::reload::ContentKind, u32, u32)]>,
     /// The specialist skills whose `upgrade_type` is no card's morph (format 4: the client's own data has some), sorted.
     pub cardless_skills: Box<[ids::SkillVnum]>,
+    /// The dialogs NPC placements name that `dialogs.toml` lacks, sorted, each once (format 5: the client may still
+    /// show them; a request at such an NPC is refused). None when the content has no dialog at all.
+    pub missing_dialogs: Box<[u32]>,
 }
 
 impl Gaps {
@@ -85,7 +100,10 @@ impl Gaps {
     /// Whether nothing is missing.
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.texts.is_empty() && self.definitions.is_empty() && self.cardless_skills.is_empty()
+        self.texts.is_empty()
+            && self.definitions.is_empty()
+            && self.cardless_skills.is_empty()
+            && self.missing_dialogs.is_empty()
     }
 }
 
@@ -109,6 +127,10 @@ pub(crate) struct DataDigests {
     pub progression: u64,
     pub specialists: u64,
     pub companions: u64,
+    pub dialogs: u64,
+    pub shops: u64,
+    pub recipes: u64,
+    pub upgrade_rules: u64,
 }
 
 /// What the files of a candidate were read as, before the whole-candidate checks: the chunks of each large kind and
@@ -133,6 +155,10 @@ pub(crate) struct DataSources {
     pub progression: Option<Arc<Progression>>,
     pub specialists: Option<Arc<Specialists>>,
     pub companions: Option<Arc<Companions>>,
+    pub dialogs: Option<Arc<Dialogs>>,
+    pub shops: Vec<Arc<MapShops>>,
+    pub recipes: Option<Arc<Recipes>>,
+    pub upgrade_rules: Option<Arc<UpgradeRules>>,
 }
 
 impl Data {
@@ -167,6 +193,10 @@ impl Data {
             progression: sources.progression.unwrap_or_default(),
             specialists: sources.specialists.unwrap_or_default(),
             companions: sources.companions.unwrap_or_default(),
+            dialogs: sources.dialogs.unwrap_or_default(),
+            shops: Arc::new(Shops::new(sources.shops)),
+            recipes: sources.recipes.unwrap_or_default(),
+            upgrade_rules: sources.upgrade_rules.unwrap_or_default(),
             coverage: Arc::default(),
             tattoo_effects: Arc::default(),
             gaps: Arc::default(),
@@ -254,6 +284,10 @@ impl Data {
             progression: debug_digest(&*self.progression),
             specialists: debug_digest(&*self.specialists),
             companions: debug_digest(&*self.companions),
+            dialogs: debug_digest(&*self.dialogs),
+            shops: debug_digest(&*self.shops),
+            recipes: debug_digest(&*self.recipes),
+            upgrade_rules: debug_digest(&*self.upgrade_rules),
         }
     }
 
@@ -292,6 +326,10 @@ impl Data {
             progression: whole(self.progression, &base.progression),
             specialists: whole(self.specialists, &base.specialists),
             companions: whole(self.companions, &base.companions),
+            dialogs: whole(self.dialogs, &base.dialogs),
+            shops: whole(self.shops, &base.shops),
+            recipes: whole(self.recipes, &base.recipes),
+            upgrade_rules: whole(self.upgrade_rules, &base.upgrade_rules),
             coverage: self.coverage,
             tattoo_effects: self.tattoo_effects,
             gaps: if self.gaps == base.gaps {
@@ -351,6 +389,10 @@ impl Data {
             progression: shared_digest(&data.progression, &base.progression, base_digests.progression),
             specialists: shared_digest(&data.specialists, &base.specialists, base_digests.specialists),
             companions: shared_digest(&data.companions, &base.companions, base_digests.companions),
+            dialogs: shared_digest(&data.dialogs, &base.dialogs, base_digests.dialogs),
+            shops: shared_digest(&data.shops, &base.shops, base_digests.shops),
+            recipes: shared_digest(&data.recipes, &base.recipes, base_digests.recipes),
+            upgrade_rules: shared_digest(&data.upgrade_rules, &base.upgrade_rules, base_digests.upgrade_rules),
         };
         (data, digests)
     }
@@ -399,7 +441,11 @@ impl Data {
             formula,
             progression,
             specialists,
-            companions
+            companions,
+            dialogs,
+            shops,
+            recipes,
+            upgrade_rules
         );
         if self.map_drops.same(&other.map_drops) {
             self.map_drops = Arc::clone(&other.map_drops);
@@ -479,6 +525,13 @@ impl Data {
             address(&self.companions),
             size_of::<Companions>() + self.companions.heap_bytes(),
         );
+        add(address(&self.dialogs), size_of::<Dialogs>() + self.dialogs.heap_bytes());
+        add(address(&self.shops), size_of::<Shops>() + self.shops.heap_bytes());
+        add(address(&self.recipes), size_of::<Recipes>() + self.recipes.heap_bytes());
+        add(
+            address(&self.upgrade_rules),
+            size_of::<UpgradeRules>() + self.upgrade_rules.heap_bytes(),
+        );
     }
 
     /// The digest over the tables' digests, in a fixed order.
@@ -501,6 +554,10 @@ impl Data {
             progression,
             specialists,
             companions,
+            dialogs,
+            shops,
+            recipes,
+            upgrade_rules,
         } = digests;
         let _ = write!(
             into,
@@ -508,7 +565,8 @@ impl Data {
              runes {runes:016x} cellons {cellons:016x} tattoos {tattoos:016x} classes {classes:016x} formula {formula:016x} \
              texts {texts:016x} \
              spawns {spawns:016x} drops {drops:016x} map drops {map_drops:016x} progression {progression:016x} \
-             specialists {specialists:016x} companions {companions:016x}"
+             specialists {specialists:016x} companions {companions:016x} dialogs {dialogs:016x} shops {shops:016x} \
+             recipes {recipes:016x} upgrade rules {upgrade_rules:016x}"
         );
     }
 }

@@ -193,9 +193,13 @@ impl CommandsBuilder {
         }
     }
 
-    /// Adds every command of the shards' registry (the registry checked their names and parameters).
+    /// Adds every command of the shards' registry (the registry checked their names and parameters), but the
+    /// development-only ones in production.
     pub fn shard_commands(&mut self, registry: &Registry) -> &mut Self {
         for (system, spec) in registry.commands() {
+            if self.mode == Mode::Production && registry.is_development(spec.name) {
+                continue;
+            }
             self.add(Command {
                 name: spec.name,
                 aliases: spec.aliases,

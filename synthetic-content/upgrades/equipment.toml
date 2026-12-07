@@ -1,0 +1,113 @@
+# Synthetic equipment upgrade rules (`upgrades/equipment.toml`, format 5): small invented tables of the reference
+# data's shape. Rates are parts of 10,000.
+
+[protection]
+scroll = 1204
+reinforcement_amulet = 1209
+gold_scroll = { item = 1205, percent = 50, materials = [1200] }
+
+[[upgrade]]
+upgrade = 0
+gold = 500
+materials = [{ item = 1200, amount = 2 }, { item = 1201, amount = 1 }]
+
+[[upgrade]]
+upgrade = 1
+fail = 1000
+gold = 1000
+materials = [{ item = 1200, amount = 4 }, { item = 1201, amount = 1 }]
+
+[[upgrade]]
+upgrade = 2
+fixed = 1000
+fail = 2000
+gold = 2000
+materials = [{ item = 1200, amount = 6 }, { item = 1202, amount = 1 }]
+
+[[upgrade_heroic]]
+upgrade = 0
+gold = 5000
+materials = [{ item = 1200, amount = 4 }, { item = 1201, amount = 2 }]
+
+[[upgrade_heroic]]
+upgrade = 1
+fixed = 100
+fail = 500
+gold = 10000
+materials = [{ item = 1200, amount = 8 }, { item = 1202, amount = 2 }]
+
+[rarity]
+gold = 500
+materials = [{ item = 1200, amount = 5 }]
+scroll = 1204
+success = [
+    { rarity = -2, rate = 10000 },
+    { rarity = -1, rate = 10000 },
+    { rarity = 0, rate = 8000 },
+    { rarity = 1, rate = 7000 },
+    { rarity = 2, rate = 6000 },
+    { rarity = 3, rate = 5000 },
+    { rarity = 4, rate = 4000 },
+    { rarity = 5, rate = 3000 },
+    { rarity = 6, rate = 2500 },
+    { rarity = 7, rate = 2000 },
+]
+weights = [
+    { rarity = 1, weight = 2000 },
+    { rarity = 2, weight = 2000 },
+    { rarity = 3, weight = 1500 },
+    { rarity = 4, weight = 1500 },
+    { rarity = 5, weight = 1000 },
+    { rarity = 6, weight = 800 },
+    { rarity = 7, weight = 500 },
+    { rarity = 8, weight = 50 },
+]
+amulet = [
+    { item = 1206, effect = "protection", bonus = 1000, charges = 3 },
+    { item = 1207, effect = "increase" },
+    { item = 1208, effect = "protection", heroic = true, bonus = 1000, shell = true, charges = 3 },
+]
+
+[[sum]]
+upgrade = 0
+gold = 1500
+materials = [{ item = 1203, amount = 5 }]
+success = 10000
+
+[[sum]]
+upgrade = 1
+gold = 3000
+materials = [{ item = 1203, amount = 10 }]
+success = 8500
+
+[[sum]]
+upgrade = 2
+gold = 6000
+materials = [{ item = 1203, amount = 15 }]
+success = 5000
+
+[partner_conversion]
+gold_base = 2000
+gold_per_level = 300
+material = 1203
+result = [
+    { slot = "weapon", classes = ["adventurer", "swordsman", "archer", "mage", "martial_artist"], item = 1080 },
+    { slot = "secondary_weapon", classes = ["swordsman"], item = 1081 },
+    { slot = "armor", classes = ["adventurer", "swordsman", "archer", "mage", "martial_artist"], item = 1081 },
+]
+
+[perfume]
+item = 1210
+
+[[perfume.band]]
+min_level = 1
+max_level = 49
+gold = 500
+perfumes = [{ rarity = 1, amount = 1 }, { rarity = 4, amount = 3 }, { rarity = 7, amount = 5 }]
+
+[[perfume.band]]
+min_level = 1
+max_level = 99
+heroic = true
+gold = 5000
+perfumes = [{ rarity = 1, amount = 5 }, { rarity = 8, amount = 20 }]

@@ -486,6 +486,28 @@ impl StepBench {
         })
     }
 
+    /// [`StepBench::new`] with every player carrying [`SHOPPER_GOLD`] and one of the town shop's material (item 1200)
+    /// in the first slot of its etc pocket (the buy bench, task 7.4: a buy stacks onto it, a sale takes one off).
+    ///
+    /// # Errors
+    /// [`RegistryErrors`] when the systems' registrations conflict.
+    pub fn shoppers(content: Arc<Content>, players: usize, map: MapId, cell: CellPos) -> Result<Self, RegistryErrors> {
+        Self::with(content, players, |n| {
+            let stack = world::items::ItemInstance::new(ids::ItemInstanceId::new(n), ids::ItemVnum::new(1200), 1);
+            CharacterRecord {
+                items: Box::new(world::items::ItemsSnapshot {
+                    items: vec![(world::items::ItemPlace::Pocket(ids::Pocket::Etc, 0), stack)],
+                    ..world::items::ItemsSnapshot::default()
+                }),
+                progress: Box::new(world::ProgressRecord {
+                    gold: SHOPPER_GOLD,
+                    ..world::ProgressRecord::default()
+                }),
+                ..bench_character(n, map, cell)
+            }
+        })
+    }
+
     /// [`StepBench::new`] with every player a [`geared_character`].
     ///
     /// # Errors
@@ -619,6 +641,9 @@ pub fn geared_character(content: &Content, n: u64, map: MapId, cell: CellPos) ->
         ..bench_character(n, map, cell)
     }
 }
+
+/// The gold of [`StepBench::shoppers`]' players: enough for every buy of the bench.
+pub const SHOPPER_GOLD: u64 = 100_000_000;
 
 /// A stored character of the benches: level 1, a swordsman, saved once (so the world places it where it says).
 #[must_use]

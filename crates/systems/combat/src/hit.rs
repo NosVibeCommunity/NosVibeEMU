@@ -8,6 +8,7 @@
 //!   death.
 //! - [`heal`]: the heal path (`hits.md` §3): HP and MP given, clamped to the maxima, nothing for the dead.
 
+use crate::skills::{MAX_UPGRADES, Upgrades};
 use crate::{Reads, death, regen};
 use content::{AttackKind, Element, SkillAttack, SkillDef};
 use effects::Effect;
@@ -21,6 +22,10 @@ use rules::stats::MonsterSheet;
 
 /// The most effects a skill brings to its hit: five slots of at most two effects each (`content::SKILL_EFFECTS`).
 pub const MAX_SKILL_EFFECTS: usize = 10;
+
+/// The most effects a cast brings to its hit: its skill's and each learned upgrade's ([`MAX_SKILL_EFFECTS`] each, at
+/// most [`MAX_UPGRADES`] upgrades). Every one fits, so none is dropped (PR #18 F1).
+pub const MAX_CAST_EFFECTS: usize = MAX_SKILL_EFFECTS * (1 + MAX_UPGRADES);
 
 /// What a hit is made with.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -98,11 +103,15 @@ pub fn strike(
         Weapon::Ranked(skill, ranked) => (Some(view.skill(skill)?), Some(ranked.scale)),
         Weapon::Basic => (None, None),
     };
-    let mut buffer = [None::<Effect>; MAX_SKILL_EFFECTS];
+    let mut buffer = [None::<Effect>; MAX_CAST_EFFECTS];
     let mut count = 0;
+    // A player's learned upgrades of the skill change its effects and element (council P7A N5).
+    let upgrades = skill
+        .map(|def| Upgrades::of_caster(ctx, attacker, def.id))
+        .unwrap_or_default();
     for effect in skill
         .iter()
-        .flat_map(|def| def.effects.iter().flat_map(|slot| slot.decoded.effects()))
+        .flat_map(|&def| upgrades.slots(def).flat_map(|slot| slot.decoded.effects()))
     {
         if let Some(cell) = buffer.get_mut(count) {
             *cell = Some(scale.map_or(*effect, |scale| scaled(*effect, scale)));
@@ -118,7 +127,7 @@ pub fn strike(
     let t = fighter(world, target, target_sheet.as_ref(), None)?;
     let (from, to) = (cell_of(world, attacker)?, cell_of(world, target)?);
     let (kind, element) = match (skill, attacker) {
-        (Some(def), _) => (attack_kind(def, a.kind_of_main), def.element),
+        (Some(def), _) => (attack_kind(def, a.kind_of_main), upgrades.element(def)),
         // A companion's basic attack: its one attack's kind and its element (a transformed partner's card's).
         (None, Entity::Mate(_)) => (a.kind_of_main, a.fighter.element),
         (None, _) => (

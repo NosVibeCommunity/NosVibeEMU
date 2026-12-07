@@ -86,6 +86,66 @@ fn a_walk_allocates_nothing_after_warm_up() {
     check("walk_allocations", per_walk).unwrap();
 }
 
+/// Talking to an NPC and opening its window (task 7.3, D132–D133): ten players next to the town's NPC (client ID 1,
+/// dialog 100) alternate `npc_req 2 1` (the reach, the dialog, `npc_req 2 1 100`, `NpcTalked`) and `n_run 2 0 2 1`
+/// (the dialog's button checked, the kind's handler run as its system, the window recorded, `wopen 1 0`). Warm, the
+/// interaction box is already there: nothing is allocated.
+#[test]
+fn an_npc_request_allocates_nothing_once_warm() {
+    let mut bench = StepBench::new(synthetic_content(), 10, TOWN, CellPos::new(18, 3)).unwrap();
+    let per_request = per_round(100, 1000, |n| {
+        let session = 1 + u64::from(n % 10);
+        bench.send(
+            session,
+            &[if (n / 10) % 2 == 0 {
+                "npc_req 2 1"
+            } else {
+                "n_run 2 0 2 1"
+            }],
+        );
+    });
+    let stats = bench.shard().stats();
+    assert_eq!((stats.packets, stats.refused_packets), (1100, 0), "{stats:?}");
+    let world = bench.shard().world();
+    let open = world.players().filter(|(_, player)| player.window().is_some()).count();
+    assert_eq!(open, 10, "every player's window is open");
+    check("npc_request_allocations", per_request).unwrap();
+}
+
+/// Buying at an NPC's shop (task 7.4, D135): ten players next to the town's NPC (client ID 1) with its tab 1 listed
+/// once, then each buys one of the material (slot 1, onto its stack) and sells one back, in turn. Warm, the handlers
+/// allocate nothing of their own: what is counted is what the save carries, the texts of the gold event and the item
+/// event each logs (source and detail) and the shop log's line (`s_memo`), a fixed few per buy or sale.
+#[test]
+fn a_buy_allocates_only_its_logs_once_warm() {
+    let mut bench = StepBench::shoppers(synthetic_content(), 10, TOWN, CellPos::new(18, 3)).unwrap();
+    for session in 1..=10 {
+        bench.send(session, &["shopping 1 0 2 1"]);
+    }
+    let per_buy = per_round(100, 1000, |n| {
+        let session = 1 + u64::from(n % 10);
+        bench.send(
+            session,
+            &[if (n / 10) % 2 == 0 {
+                "buy 2 1 1 1"
+            } else {
+                "sell 2 1 2 0 1"
+            }],
+        );
+    });
+    let stats = bench.shard().stats();
+    assert_eq!((stats.packets, stats.refused_packets), (1110, 0), "{stats:?}");
+    let world = bench.shard().world();
+    let gold: u64 = world.players().map(|(_, player)| player.progress().gold()).sum();
+    // 55 buys and 55 sales each: 10 each, 1 each.
+    assert_eq!(
+        gold,
+        10 * (testkit::budgets::SHOPPER_GOLD - 55 * 9),
+        "every buy and sale went through"
+    );
+    check("buy_allocations", per_buy).unwrap();
+}
+
 /// A walk-shaped packet handled, the player moved and `mv` broadcast to the nine others of its map: the engine's
 /// parse, dispatch, encode-once and per-session append (with the bench system; movement's own `walk` joins with batch B).
 #[test]

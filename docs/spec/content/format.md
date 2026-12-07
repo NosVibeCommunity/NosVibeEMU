@@ -17,7 +17,7 @@ this repository, with its reason).
 ## 1. Layout
 
 ```text
-<root>/content.toml              the format: `format = 4` (required)
+<root>/content.toml              the format: `format = 5` (required)
 <root>/world.toml                the world settings (required)
 <root>/maps/*.toml               map documents: any number of [[map]] per file
 <root>/portals/*.toml            portal documents: any number of [[portal]] per file
@@ -40,6 +40,10 @@ this repository, with its reason).
 <root>/progression.toml          the progression tables and constants
 <root>/specialists.toml          the specialist cards' rules and tables (format 4)
 <root>/companions.toml           the partners' and pets' rules and tables (format 4)
+<root>/dialogs.toml              the NPC dialogs: what each one's buttons send the server (format 5)
+<root>/shops/<map>.toml          the shops of map <map>'s NPC placements: [[shop]] (format 5)
+<root>/recipes.toml              the recipes: [[recipe]] (format 5)
+<root>/upgrades/equipment.toml   the equipment upgrade, rarity, sum, partner conversion and perfume rules (format 5)
 ```
 
 Every game-data and server-data file is optional (a folder with items but no cards is refused only where an item names
@@ -52,7 +56,7 @@ of each. *Plan (phase 4, "Kinds, files and parts"; phase 5, "Placement data").*
   nothing beyond its shared grid, plan §11). The loader lists `grids/` and reads the files of the client maps the
   maps draw on; the others' bytes are never read (a badly named file is still read, to be refused).
 - Any other file in `maps/`, `portals/`, `grids/`, `items/`, `cards/`, `skills/`, `monsters/`, `upgrades/`,
-  `texts/`, `spawns/` or `drops/` (a placements file not named by a map number without leading zeros, `drops/` holding
+  `texts/`, `spawns/`, `shops/` or `drops/` (a placements or shops file not named by a map number without leading zeros, `drops/` holding
   anything but `maps.toml` and `monsters/<nn>.toml`, another extension, a badly named grid or thousands file, a subfolder, an upgrade file of another name, a
   language or table the client does not have, a folder of `texts/` named for no language even when empty) is refused,
   so a typo does not silently drop content. Names starting with `.`, at any depth, are skipped, by a folder load and
@@ -70,9 +74,9 @@ of each. *Plan (phase 4, "Kinds, files and parts"; phase 5, "Placement data").*
 
 ### The format number
 
-`content.toml` names the format the folder is written in: `format = 4`, nothing else. A server reads one format
+`content.toml` names the format the folder is written in: `format = 5`, nothing else. A server reads one format
 (`content::FORMAT`); a folder without `content.toml`, or of another format, is refused with that one problem
-(`Format`), not with the list of field problems another format would cause. A `content.toml` of format 4 with another
+(`Format`), not with the list of field problems another format would cause. A `content.toml` of format 5 with another
 key is a syntax problem. *Plan (phase 3, "The content repository"; D52).*
 
 | Format | Since | What it added |
@@ -81,6 +85,7 @@ key is a syntax problem. *Plan (phase 3, "The content repository"; D52).*
 | 2 | phase 4 (D73) | `items/`, `cards/`, `skills/`, `monsters/`, `upgrades/`, `texts/`, `classes.toml`, `bcards.toml` |
 | 3 | phase 5 (D80) | `spawns/`, `drops/`, `progression.toml`; the optional `formula.toml` (a missing file takes the defaults, so it needs no format of its own) |
 | 4 | phase 6 (D125) | `specialists.toml`, `companions.toml`; item `specialist.xp_table` and `specialist.fairy_elements`, skill `specialist_level`, card `kept_on_specialist_change` (each optional with a default, but a format-3 folder lacks the two files and the importer's values) |
+| 5 | phase 7 (D150) | `dialogs.toml`, `shops/`, `recipes.toml`, `upgrades/equipment.toml`; `world.toml` `[economy]` (required); the cost and rate tables of `shells.toml`, `runes.toml`, `cellons.toml`, `tattoos.toml` and `specialists.toml`, each shell option's `upgrade_bonus` (all optional, but a format-4 folder lacks `[economy]`) |
 
 A change of the format in the emulator bumps the number, and comes with a pull request in the content repository
 (`content/<topic>`) in the same batch, which converts its files and the number.
@@ -113,6 +118,12 @@ synthetic content uses.
 | `portals.reach` | u8 | 1 | cells on each axis between a player and a portal they take | same |
 | `maps.idle_seconds` | u32 | 300 | how long an empty map instance stays | plan (phase 2, lifecycle) |
 | `saves.interval_seconds` | u32 | 300 | periodic save of a player in the world | plan (phase 2, persistence) |
+| `economy.npc_reach` | u8 | 5 | cells on each axis between a player and an NPC whose dialog, shop or window they use (format 5) | reference server: its NPC distance check |
+| `economy.max_gold` | u64 | 1,000,000,000 | the most gold a character holds; a sale or a reward past it is refused; at most `i64::MAX` (the gold log's balance: `OutOfRange`) | reference server: its gold limit; council P7A N12 |
+| `economy.sell_divisor` | u32 | 20 | an item sells to an NPC for its price / this (rounded down); above 0 (`Zero`) | reference server: its sell handler |
+| `economy.durable_retry_ms` | u32 | 10,000 | after a durable save fails, it is sent again this often (D141); 1 to 3,600,000 (`OutOfRange`) | ours; council P7A N12 |
+| `economy.tax` | list | see below | the shop price by dignity: `[{ dignity, percent }]`; the lowest row whose `dignity` is at or above the character's sets the percent (`Economy::tax_percent`), none 100 %; each percent above 0 (`Zero`) | reference server: its dignity tax (−200: 110 %, −400: 120 %, −600 and −800: 150 %) |
+| `[[full_potion]]` | list | none | the potions that fill a pool to its maximum: `{ item, hp = false, mp = false }`, besides any `heal` of the item. Each a potion of the content (`Unknown`, `NotForKind`), once (`Duplicate`), filling at least one pool (`Missing`). The content repository lists the reference's: 1242 (HP), 1243 (MP), 1244 and 9129 (both) | reference server: its potion handler (the full potions by number); council P7A N8 (the client's item data has no field for it) |
 
 `[[start.items]]` is the one optional key (a content without it starts characters empty). Each item must exist
 (`Unknown`), its amount be 1 to the item's stack, 1 for a wearable (`Zero`, `Stack`), a worn one have a slot that no
@@ -381,6 +392,23 @@ accessors; without the file every table is empty (`Specialists::is_present`).
 | | `character_job_from_level`, `character_job_percent` | while transformed, the character keeps this percent of its job experience from this card level on, none below (D112, `Assumed`) |
 | `[[wings]]` | `design`, `cards` | the buff cards a wings design gives while transformed (D114; designs above 0, each once): `Specialists::wings` |
 
+**Format 5** adds the card tables of D138, D139 and D150 (`CardUpgrades`, `Specialists::cards`), each optional; rates in
+parts of 10,000. The point caps above +15 and the rows above level 100 are rows of `[free_points]`, `[costs]` and
+`[effects]`, as before.
+
+| Section | Keys | Meaning | Source |
+|---|---|---|---|
+| `[[card_group]]` | `name`, `cards` | a named set of cards (items) the souls and stones apply to; names unique | the reference data's `sp_vnums` lists, one group per distinct list (`souls_<n>`, `stones_<n>`) |
+| `[[upgrade]]` | `upgrade`, `level`, `success`, `destroy`, `gold`, `materials`, `souls = [{ group?, item, amount }]`, `scrolls` | an attempt on a card at `upgrade` (+0 to +19): the card level it needs, its rates (the rest fails), what it spends (`materials` every card; `souls` the cards of `group`, or every card without one: kept when protected), the scrolls that protect it, tried in order (the limited copy first) | `sp_upgrade_configuration.yaml`; the feathers (2282) and full moons (1030), the limited scrolls (9463, 9464) from its code |
+| `[[free_scroll]]` | `kind`, `item`, `cards` | the scroll of `up_gr <kind>` that upgrades only these cards for free | its code: 35 → 5107 (card 907), 38 → 5207 (900), 42 → 5519 (4099) |
+| `[sigil]` | `item`, `below` | the item that upgrades a card below `below` as a protected free attempt (0: none) | its code (item effect 10,000 below +15); the client has no such item: none written (question 23) |
+| `[[perfection]]` | `from`, `to`, `gold`, `stones`, `success`, `points = [least, most]` | an attempt on a card with `from` to `to` perfections | `sp_perfection_configuration.yaml` (its percents × 100) |
+| `[perfection_weights]` | `attack`, `defence`, `element`, `hp_mp`, `fire`, `water`, `light`, `dark` | how often each value is drawn (D139) | same (`stat_probability_configuration`) |
+| `[[stones]]` | `group`, `item` | the stone a group's cards spend on perfection | same (`sp_stones_links`) |
+| `[[upgrade_buff]]` | `upgrade`, `card` | the buff of a card at +18 to +20 while transformed | `sp_upgrade_buff_configuration.yaml` (cards 4516–4518: not in the client, none written) |
+| `[blessing]` | `upgrade`, `gem = [{ item, element }]`, `card = [{ element, card }]` | the gems that set a +20 card's element (1–4) and the blessing card of each element (0: no gem) | its code: gems 9288–9291 (fire, water, light, shadow), cards 942 (none) and 943–946 |
+| `[[wings_item]]`, `[[wings_look]]` | `item`, `designs = [first, last]`; `design`, `look` | items that set a card's wings look, drawn among their designs; the look item of each design | its code: 9591 (1–20), 9781 (21–26), 13247 (30–35), the looks of designs 1–28 and 30–36 (the reference draws one past its last: not copied) |
+
 ### `companions.toml` (format 4)
 
 One document (D116–D124, D125), every section required when the file exists but the lists of rows. Fractions
@@ -499,6 +527,97 @@ A tattoo is a skill held while worn, so its skill's effect slots are decoded a s
 sheet reads a worn tattoo's effects there, never the skill's per-cast `effects`. They are rebuilt when the skills or
 the designs change and counted in the coverage report. *Source:* catalogue §4.2 (tattoos are a container of their
 own); council P4A.
+
+### The upgrade files' cost and rate tables (format 5)
+
+D147–D150: each table optional, rates in parts of 10,000 (`RATE_UNIT`), the items checked against the whole candidate.
+
+| File | Section | Keys | Meaning | Source |
+|---|---|---|---|---|
+| `shells.toml` | `[identify]` | `pearl`, `levels_per_pearl` | identifying spends `level / levels_per_pearl + rarity` pearls (0: refused) | reference code: its shell identification (rainbow pearl 1429) |
+| | `[apply]` | `loss`, `eraser` | putting a shell on an item that has lines loses the shell at this rate; the eraser removes every line | its code (one time in two; magic eraser 1430) |
+| | `[[upgrade]]` | `weight`, `fail`, `downgrade`, `gold`, `materials` | the shell upgrade, by the total weight of the item's lines before the attempt; the downgrade lowers the last raised line | the second reference server's `shell_upgrade_configuration.yaml` (`ruin`: the downgrade) |
+| | `[upgrade_modes]` | `premium`, `powerful`, `divine` = `{ scroll, protects, always_succeeds, success_bonus, gold_reduction, keep_materials }` | what each scroll changes: protection from the downgrade, a sure success, `success × bonus / 10,000` moved from the failure rate, the part of the gold taken off, the rate at which a failure keeps the materials | its code (scrolls 13448, 13589, 13590); the powerful mode's rates from its configuration (300, 5000, 5000) |
+| | `[upgrade_items]` | `solvent`, `purifier` | the last raised line down one; every weight back to 0 | its code (13447, 13449) |
+| | `[[option]]` | `upgrade_bonus` | what one weight adds to a line: the sheet reads `value + weight × bonus` | the second server's `shell_option_type_configuration.yaml` |
+| `runes.toml` | `[carving]` | `weapon`, `armor` = `{ min_level, heroic, premium_bonus, super_premium_bonus }` | which items may be carved and the scrolls' success bonus, per side | `carve_rune/carve_rune_*_upgrade_configuration.yaml` (`item_level_minimum`, `needs_hero`, `premium_scroll_chance`; no super premium key: 0) |
+| | `[[step]]` | `armor`, `level`, `fail`, `ruin`, `gold`, `materials` | an attempt on an item carved to `level`; ruin marks the item ruined unless protected | same (`upgrades`) |
+| | `[scrolls]` | `fortune`, `fortune_bonus`, `premium`, `premium_gold_percent`, `super_premium`, `protected_materials`, `anvil`, `hammer`, `solvent` | the scrolls of each mode (tried in order), the protected normal attempt's bonus (500), the premium's gold (50 %), the rate at which a protected failure still spends the materials (one time in two), the anvil, hammer and solvent | its code |
+| `cellons.toml` | `[[cost]]` | `level`, `item`, `gold` | the cellon of each level and the gold of putting it in | `cellon_configuration.yaml` (`price`); the cellon items 1017–1026 from its code |
+| | `chances`, `eraser` | | the rate of success by the lines the jewel holds (index 0: none); the cellon eraser | its code (85, 75, 65, 50, 40, 30 %; 9581) |
+| `tattoos.toml` | `[learn]` | `most`, `gold`, `materials` | at most this many tattoos; learning's cost | `tattoo/tattoo_add_configuration.yaml`; `most` 2 from its code |
+| | `[[step]]` | `upgrade`, `fail`, `downgrade`, `gold`, `materials` | an attempt on a tattoo at `upgrade` | `tattoo/tattoo_upgrade_configuration.yaml` |
+| | `[change]` | `scrolls`, `random_scrolls`, `protection`, `remover` | the design change scrolls (limited first), the protection scroll, the remover | its code |
+
+### `upgrades/equipment.toml` (format 5)
+
+One document (`UpgradeRules`, D143–D146), optional (`UpgradeRules::is_present`); rates in parts of 10,000.
+
+| Section | Keys | Meaning | Source |
+|---|---|---|---|
+| `[protection]` | `scroll`, `gold_scroll = { item, percent, materials }`, `reinforcement_amulet` | the upgrade's protection scroll; the gold scroll, which takes `percent` of the gold and of the listed materials; the amulet that lets a fixed item be upgraded, a charge an attempt | reference code (1218; 5369 halves gold and cella; 284) |
+| `[[upgrade]]`, `[[upgrade_heroic]]` | `upgrade`, `fixed`, `fail`, `gold`, `materials` | an attempt on a normal or heroic item at `upgrade`: the rates of fixing and failing (the rest succeeds), what it spends | `upgrade_normal_item_configuration.yaml`, `upgrade_phenomenal_item_configuration.yaml`; the cella (1014) and the soul gem (1015 below +5, 1016 from +5) from its code |
+| `[rarity]` | `gold`, `materials`, `scroll`, `success = [{ rarity, rate }]`, `weights = [{ rarity, weight }]`, `amulet = [{ item, effect, heroic, bonus, shell, charges }]` | gambling: an attempt's cost; the success rate by the rarity before (a rarity below 0 always succeeds); the new rarity's weights (a normal item draws up to 7, a heroic one up to 8: D146); the amulets: `protection` keeps the item on a failure, `increase` raises the rarity by one, `bonus` adds to the success rate, `shell` draws a shell on success, `charges` of a new one | `gambling_configuration.yaml`; the scroll and amulets from its code (282, 283, 498, 4264: +1,000; 4262 also a shell; 259, 4261 with a shell, 4263: increase; three charges but the increase amulets') |
+| `[[sum]]` | `upgrade`, `gold`, `materials`, `success` | summing two gloves or boots whose upgrades sum to `upgrade` | `item_sum_configuration.yaml` (its percents × 100; river sand 1027) |
+| `[partner_conversion]` | `gold_base`, `gold_per_level`, `material`, `result = [{ slot, classes, heroic, item }]` | turning an item into a partner's: gold `base + level × per_level`, `level` of the material; the result by slot (`weapon`, `secondary_weapon`, `armor`), class and heroic | its code (2000 + 300 × level, river sand × level; 990–997, 4777–4782) |
+| `[perfume]` | `item`, `band = [{ min_level, max_level, heroic, gold, perfumes = [{ rarity, amount }] }]` | perfuming: the perfumes by the item's level band and rarity | `perfume_configuration.yaml` (a band without a row is not written); the heroic bands from its code: one per heroic level of the content, `rarity × 40 + level` perfumes and 100,000 gold |
+
+### `dialogs.toml` (format 5)
+
+```toml
+[[dialog]]
+id = 7                    # the dialog number placements name (`[[npc]] dialog`)
+run = [[2, 0], [12, 41]]  # the `n_run <kind> <arg>` its buttons send, each once
+shopping = [3]            # the `shopping <n>` its buttons send: n is the shop's sign, whose window the client opens
+
+[[sign]]
+id = 3                    # a shop sign (`shops/<map>.toml` `sign`, the client's `shoptype.dat`)
+services = [1, 2, 4]      # the services its shop window offers as tabs
+```
+
+What the server may answer for an NPC (D131–D133): an `n_run` that neither the NPC's dialog nor its shop's sign
+offers is refused, so a client can only ask for what its buttons and the shop window's tabs offer. A sign's services
+send these runs (`content::SERVICE_RUNS`): 4 `n_run 2` (upgrade, any argument), 6 `n_run 12 7` (rarity), 10 `n_run
+10` (jewellery), 12 `n_run 12 8` (sum), 13 and 21 `n_run 14` (production), 20 `n_run 12 9` (specialist upgrade), 45
+`n_run 12 41` (perfection); the other services are item or skill tabs (`shopping <tab>`, checked against the shop's
+own tabs) or systems of later phases. Written by `importer game-data` from the client's `npctalk.dat` and
+`shoptype.dat` (`import.md` §18); page turns (`n_talk`) stay on the client. A dialog or sign number twice is refused
+(`Duplicate`); a placement naming a dialog the file lacks is a gap, not a refusal (`Gaps::missing_dialogs`).
+
+### `shops/<map>.toml` (format 5)
+
+```toml
+[[shop]]
+npc = 1892                # an NPC placement of this map (`spawns/<map>.toml`)
+name = "Armor Shop"       # the sign's text
+menu = 0                  # the menu the client opens (1 a skill shop in the reference data)
+sign = 3                  # the sign's look
+
+[[shop.tab]]
+tab = 10                  # `shopping <tab>`; for skills 0 all classes, else the class tab
+items = [{ item = 2 }, { item = 12, price = 50, rarity = 1, upgrade = 2, design = 0 }]
+# or: skills = [200, 201]
+```
+
+Item rows are numbered across tabs (the slot of `buy 1`), skill rows per tab (D134–D135). A row's `price` replaces the
+item's (in reputation for an item priced in reputation). A shop's tabs are all items or all skills; a shop without a
+tab is a sign only (the reference data's 50 "bet shops" and others: the NPC shows it, `shopping` finds nothing).
+`Shops::get(npc)` finds a shop by its placement.
+
+### `recipes.toml` (format 5)
+
+```toml
+[[recipe]]
+id = 1                    # unique: the source of its item events
+item = 6                  # what it makes
+amount = 1                # how many (1 when absent)
+producer_item = 1035      # or `npc = <placement>` or `npc_vnum = <vnum>`: exactly one
+materials = [{ item = 1027, amount = 10 }, { item = 1035, amount = 1 }]
+```
+
+A producer item is spent like any material when the recipe lists it (the reference data's do). `Recipes::of(producer)`
+is a producer's list in id order, `making(producer, item)` the recipe a `pdti` names. `rarity` (0 when absent: the
+rarity a heroic result takes) is one the items take, −2 to 8 (`OutOfRange`; council P7A N12).
 
 ### `classes.toml`
 
@@ -649,6 +768,11 @@ A refusal names the file, the line of the entry (placements and monster drop lis
 | `progression.toml`: each table 1–255 values above 0 and at least its highest level − 1; the highest levels above 0; the penalty steps falling from 100, `beyond` not above the last; `not_owner_divisor` above 0; gold's least not above its most; percents 0–100 (`paid_percent` 1–100); rates, intervals, `per_instance`, the AI timings (`attention_ms` too) and percents above 0, the thinks at most 60,000 ms, `attention_ms` at most 600,000, `chase_speed_percent` at most 1,000, `step_batch_percent` at most 100; `owner_ms` not above `lifetime_ms`; the standing bands rising and present; each class's regeneration once, none missing; the revive item exists | `OutOfRange`, `Zero`, `Missing`, `Duplicate`, `MissingClass`, `Unknown` | ours: values the rules divide by, index with or compare |
 | `specialists.toml`: the timings and the drain's 1–600,000 ms; both pools above 0; `by_upgrade` 16–21 values never falling; the cap bands present, rising, each above 0; every cost and effect table a row at least, `up_to` rising, `from` not above `up_to`, `base` never falling, a cost table's `step` above 0; each kind's bonuses by rising level; `max_level` 2–99 and each experience table at least `max_level − 1` values above 0; the low-level bands rising with multipliers above 0; `character_job_percent` 0–100; wings designs above 0, each once, each with a card; the wings' and the no-drain cards exist | `OutOfRange`, `Zero`, `Missing`, `Duplicate`, `Unknown` | ours: values the rules divide by, index with or compare |
 | `companions.toml`: `max_level` 2–110; loyalty above 0, the level-up loyalty not above it; the distances above 0; the level table at least `max_level − 1` values above 0; factors, multipliers and shares 0–2; the timings 1–3,600,000 ms; the revival percents 1–100 and amounts above 0; `learn_level` 1 to `max_level`; `max_agility` above 0; the agility rows by rising `within`; the ranks 1–7, each once and none missing, each chance above 0, each scale 0–10; each race, partner card morph and pet once, each pet with a card; the savers, gear items, partner card buffs, pets and pet buff cards exist | `OutOfRange`, `Zero`, `Missing`, `Duplicate`, `Unknown` | plan D125 (ranks 1–7, shares 0–2, references); ours for the rest |
+| format 5: every rate at most 10,000, and rates that share a roll (`fixed + fail`, `fail + downgrade`, `fail + ruin`, `success + destroy`) summing to at most 10,000 | `Rates` | D143 |
+| format 5: the tables read by a rising key rise (upgrades, weights, levels, rarities, perfection ranges); the costs never fall where the reference's do not (equipment, sum, cellon, tattoo and card gold) | `Duplicate`, `Inverted` | plan |
+| format 5: a material's amount above 0; a perfection range with stones; a normal item's rarity weights not above 7 (a heroic's 8); a perfume band's levels in order and not overlapping | `Zero`, `OutOfRange`, `Inverted` | plan |
+| format 5: every item, card and skill a shop row, recipe, cost table, scroll or amulet names exists; a shop's NPC is a placement of its own map; a recipe's NPC is a placement, its producer exactly one | `Unknown`, `Missing` | plan |
+| a dialog a placement names that `dialogs.toml` lacks: a gap, not refused (`Gaps::missing_dialogs`) | — | plan |
 | A player specialist skill (`specialist_level` above 0) whose `upgrade_type` is no player card's item `morph`, or a partner skill whose non-zero `upgrade_type` is no partner card's `specialist.morph`: a gap ("Gaps", listed by `importer check` as `specialist skills of no card`) while the version the candidate is made from has it, refused when a change makes a new one (the full content has none: question 22) | `NoCard` | plan D125; ours for the gap (D67's rule) |
 
 Not refused, reported by `content.status` and `importer check` (§6): a BCard whose meaning is unknown (it decodes to an
@@ -702,7 +826,10 @@ What the readers that read at use see after a change:
   link gone, `in` and `cl` for a link made; until then the old links hold: [`reload.md`](reload.md) §5).
 - **`WorldSettings`**: the start and the safe place at their next use; reach and cooldown at the next `preq`; walk
   tolerances at the next `walk`; idle time and save interval: timers already scheduled keep their deadline, the next
-  ones use the new value.
+  ones use the new value. `[economy]` at its next use (a dialog, a purchase, a sale, a retry).
+- **`Dialogs`, `Shops`, `Recipes`, `UpgradeRules` and the upgrade files' cost tables** (format 5): read at use; an
+  attempt, a purchase or a craft reads one version from its check to its answer (`docs/plan/phase-7.md`, the reload
+  table).
 
 ## 6. Importer
 
@@ -856,8 +983,9 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
     rows stay whole in `unknown.item`; the reference server skips such slots. Whether the official server reads
     something in them (a gold drop?) is not known.
 19. **NPC fields not converted.** The reference data's NPC placements also hold `can_attack` (4, Phase 11's guards),
-    `custom_name` (6), `quest_dialog_id` (12, Phase 9), `item_shop` (87) and `skill_shop` (3, Phase 6): counted by
-    `importer reference-data`, converted by the phases that read them, from the reference data again.
+    `custom_name` (6) and `quest_dialog_id` (12, Phase 9): counted by `importer reference-data`, converted by the
+    phases that read them, from the reference data again. `item_shop` (87) and `skill_shop` (3) became `shops/` in
+    task 7.1 ([`import.md`](import.md) §18).
 20. **The reference's specialist tables, kept as written.** Converted exactly (D69's rule), with their oddities:
     the defence cost table's row for 361–400 points starts at level 97 where the previous row ends at 94 and reaches
     102 before the next row restarts at 99; the defence effect table's row for levels 101–115 counts from 110 (level
@@ -872,3 +1000,13 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
     `specialist.morph` (card 900: item morph 1, skills 800–810 of `upgrade_type` 1; the reference server's rule). Keyed
     so, the full content has no specialist skill of no card (6.1's key by `specialist.morph` reported 30, `upgrade_type`
     29, 35, 42, 49, 58: the angler's and the chef's) ([`import.md`](import.md) §17).
+23. **Items the reference's code names that the client lacks.** The sigil (an item of effect 10,000) and the +18 to +20
+    upgrade buffs (cards 4516–4518) are not in the owner's client: `[sigil]` and `[[upgrade_buff]]` are empty in the
+    content. Whether the official game has them under other numbers is not known.
+24. **Rune carving gold falls.** The reference data's carving gold falls at five steps (99,000 at +2, 55,000 at +3;
+    280,000 at +5, 220,000 at +6; …): kept as written, so `runes.toml` `[[step]]` gold is not checked for order.
+25. **Shops whose map lacks its placements.** A shop is checked against its map's placements only when the map has a
+    placements file; a map whose `spawns/` file is refused has its shops unchecked until it loads (the refusal says
+    why).
+26. **The recipe's heroic rarity.** The reference draws a random rarity 0–9 for some heroic results; 9 is outside the
+    item range. `[[recipe]] rarity` is written by hand where wanted; none converted.

@@ -1,6 +1,7 @@
 //! Characters as stored (`docs/spec/characters/data.md`, "Character").
 
 use crate::error::RepoError;
+use crate::gold::NewGoldEvent;
 use crate::item::{self, NewItem, NewItemEvent, StoredItem};
 use crate::mate::{self, StoredMate};
 use crate::starting::StartingValues;
@@ -416,6 +417,8 @@ pub struct CharacterSnapshot {
     pub items: Option<Vec<StoredItem>>,
     /// Item events to log; one stored before under the same key is not stored again.
     pub events: Vec<NewItemEvent>,
+    /// Gold events to log (`gold_events`, D140); one stored before under the same key is not stored again.
+    pub gold_events: Vec<NewGoldEvent>,
     /// Every companion it owns, when the save writes them: its `mates` rows become these. `None` leaves them.
     pub mates: Option<Vec<StoredMate>>,
     /// Its class and hair style, when the save writes them (a game master's class change: `player.class`). `None`
@@ -441,6 +444,7 @@ impl CharacterSnapshot {
             stats,
             items: None,
             events: Vec::new(),
+            gold_events: Vec::new(),
             mates: None,
             looks: None,
         }
@@ -455,6 +459,7 @@ impl CharacterSnapshot {
         if let Some(mates) = &self.mates {
             mate::check_mates(mates)?;
         }
-        item::check_events(&self.events)
+        item::check_events(&self.events)?;
+        crate::gold::check_gold_events(&self.gold_events)
     }
 }

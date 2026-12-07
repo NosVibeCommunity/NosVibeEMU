@@ -157,3 +157,44 @@ fn tick_due(ctx: &mut Ctx<'_>, player: PlayerKey, now: GameTime, view: content::
         send(ctx, player);
     }
 }
+
+/// The item use effects of the specialist point items (kind `special`): their `usage.value` is the points they add.
+///
+/// Source: reference server, the specialist point potion handler (effects 150 and 152, the points in the item's
+/// third data value, which the importer writes as `usage.value`).
+pub const ITEM_EFFECTS: [i32; 2] = [150, 152];
+
+/// "You can't use this item." (`ITEM_MESSAGE_CANT_USE`), in the chat in yellow.
+pub const CANT_USE: &str = "You can't use this item.";
+
+/// The use of a specialist point item (D109): its points (`usage.value`) to the additional pool, up to its maximum;
+/// "You added <n> SP points!" in the middle of the screen, `sp`, one spent. A full additional pool refuses it with
+/// "You can't use this item." in the chat, the item kept.
+///
+/// Source: reference server, the specialist point potion handler (the full pool's refusal, the points added and
+/// capped, the message with the item's points, the point refresh, the item removed).
+///
+/// # Errors
+/// Never: a refusal is answered.
+pub fn use_item(
+    ctx: &mut Ctx<'_>,
+    player: PlayerKey,
+    call: game_api::ItemUseCall<'_>,
+) -> Result<game_api::ItemUsed, game_api::PacketError> {
+    let max = ctx.view::<Reads>().specialists().points().max_additional;
+    let points = u32::try_from(call.value).unwrap_or(0);
+    let Some(p) = ctx.player_mut(player) else {
+        return Ok(game_api::ItemUsed::Kept);
+    };
+    if p.progress().points.additional >= max {
+        crate::messages::say(ctx, player, packets::chat::ChatColor::YELLOW, CANT_USE);
+        return Ok(game_api::ItemUsed::Kept);
+    }
+    let pool = &mut p.progress_mut().points;
+    pool.additional = pool.additional.saturating_add(points).min(max);
+    let text =
+        crate::messages::Text::of(|t| core::fmt::Write::write_fmt(t, format_args!("You added {points} SP points!")));
+    crate::messages::middle(ctx, player, text.as_str());
+    send(ctx, player);
+    Ok(game_api::ItemUsed::One)
+}

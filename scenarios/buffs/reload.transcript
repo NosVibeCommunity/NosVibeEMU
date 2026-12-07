@@ -15,7 +15,7 @@
 [    0.000] #1 < c_info Brawler - -1 -1 - 1 3 0 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #1 < c_mode 1 1 0 0 0 0 100 0
 [    0.000] #1 < equip 0 0
-[    0.000] #1 < lev 1 0 1 0 100 40 0 0 0 0 10000 0
+[    0.000] #1 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
 [    0.000] #1 < stat 221 221 221 60 0 0
 [    0.000] #1 < at 1 2 2 18 2 2 2 -1
 [    0.000] #1 < cond 1 1 0 0 14
@@ -29,12 +29,13 @@
 [    0.000] #1 < in 3 1 2 20 15 4 100 100 0 0 0 -1 1 0 0 - 0 -1 0 0 0 0 0 0 0 0
 [    0.000] #1 < in 3 1 3 12 3 2 100 100 0 0 0 -1 1 0 0 - 0 -1 0 0 0 0 0 0 0 0
 [    0.000] #1 < in 2 2 4 16 1 0 100 100 7 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #1 < shop 2 4 1 1 2 Synthetic Teacher
 [    0.000] content.overlay {"overlay":[{"bytes":105,"path":"cards/01.toml"}]}
-[    0.000] content.apply {"caller":"operator","diff":{"parts":{"cards":{"added":[1007],"changed":[],"maps":"all","removed":[]}},"text":"cards: added 1007; removed none; changed none"},"digest":"9b4ca47987c55dec","files":[{"bytes":105,"path":"cards/01.toml"}],"impact":[{"instances":[{"channel":1,"map":2,"parts":["cards"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"cards","readers":[{"policy":"read_at_use","system":"stats"},{"policy":"read_at_use","system":"combat"},{"policy":"read_at_use","system":"buffs"}],"reconcilers":[]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[],"runs":[],"shard":0,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"cards":{"added":[1007],"changed":[],"maps":"all","removed":[]}},"text":"cards: added 1007; removed none; changed none"},"digest":"b47125c1078bc489","files":[{"bytes":105,"path":"cards/01.toml"}],"impact":[{"instances":[{"channel":1,"map":2,"parts":["cards"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"cards","readers":[{"policy":"read_at_use","system":"stats"},{"policy":"read_at_use","system":"combat"},{"policy":"read_at_use","system":"buffs"}],"reconcilers":[]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[],"runs":[],"shard":0,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
 [    0.000] #1 < bf 1 1 0.1007.600 1
 [    0.000] #1 < stat 221 221 60 60 0 0
 [    0.000] #1 < sc 0 0 20 20 10 0 0 1 0 20 20 20 0 0 0 5 10 5 10 5 0 0 0 0
 [    0.000] content.overlay {"overlay":[{"bytes":105,"path":"cards/01.toml"}]}
-[    0.000] content.apply {"caller":"operator","diff":{"parts":{"cards":{"added":[],"changed":[1007],"maps":"all","removed":[]}},"text":"cards: added none; removed none; changed 1007"},"digest":"5b925953533f96c7","files":[{"bytes":105,"path":"cards/01.toml"}],"impact":[{"instances":[{"channel":1,"map":2,"parts":["cards"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":2,"readers":[{"part":"cards","readers":[{"policy":"read_at_use","system":"stats"},{"policy":"read_at_use","system":"combat"},{"policy":"read_at_use","system":"buffs"}],"reconcilers":[]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[],"runs":[],"shard":0,"stale":0,"state":"settled"}],"version":3,"warnings":[]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"cards":{"added":[],"changed":[1007],"maps":"all","removed":[]}},"text":"cards: added none; removed none; changed 1007"},"digest":"970c8bc9e35196da","files":[{"bytes":105,"path":"cards/01.toml"}],"impact":[{"instances":[{"channel":1,"map":2,"parts":["cards"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":2,"readers":[{"part":"cards","readers":[{"policy":"read_at_use","system":"stats"},{"policy":"read_at_use","system":"combat"},{"policy":"read_at_use","system":"buffs"}],"reconcilers":[]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[],"runs":[],"shard":0,"stale":0,"state":"settled"}],"version":3,"warnings":[]}
 [    0.000] #1 < bf 1 1 0.1007.600 1
 [    0.000] #1 < sc 0 0 40 40 10 0 0 1 0 40 40 20 0 0 0 5 10 5 10 5 0 0 0 0

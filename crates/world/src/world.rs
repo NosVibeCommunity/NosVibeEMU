@@ -7,6 +7,7 @@ use crate::effects::Effects;
 use crate::entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, Local, MateKey, MonsterKey, NpcKey};
 use crate::ground::{GroundItem, NewGroundItem};
 use crate::instance::{MapInstance, MapInstanceId};
+use crate::interaction::HeldAnswer;
 use crate::items::{ItemBlock, ItemIds, ItemsSnapshot, NoItemId};
 use crate::mates::{Mate, NewMate};
 use crate::monsters::{Monster, NewMonster};
@@ -93,6 +94,9 @@ struct Entry {
     staged_in: u64,
 }
 
+/// A held answer before a stage first wrote to it: its length and the save it waited for.
+type HeldBefore = (usize, Option<u64>);
+
 /// Output written since [`World::stage_output`], so that a handler that fails takes its packets with it.
 #[derive(Debug, Default)]
 struct OutputStage {
@@ -104,6 +108,11 @@ struct OutputStage {
     pending: usize,
     /// Each buffer written in the stage, with its length and overflow flag before the first write.
     touched: Vec<(PlayerKey, usize, bool)>,
+    /// Each held answer written in the stage ([`World::hold`]), with what it was before the first write: its length
+    /// and version, or `None` when there was none.
+    held: Vec<(PlayerKey, Option<HeldBefore>)>,
+    /// The length of the list of answers waiting for their save when the stage opened.
+    holding: usize,
 }
 
 /// The players, map instances and output of one shard.
@@ -127,6 +136,9 @@ pub struct World {
     active: Vec<MapInstanceId>,
     /// Sessions whose output became non-empty since the last flush, in that order.
     pending: Vec<PlayerKey>,
+    /// Players whose held answer waits for the engine's save (D141), in the order first held: the engine sends each a
+    /// save at the end of the step ([`World::take_holding`]).
+    holding: Vec<PlayerKey>,
     /// Sessions whose buffer a burst grew beyond [`OUTPUT_KEEP`]: it shrinks back at the first flush that finds it
     /// empty, so a session that goes quiet after a burst does not keep the capacity ([`Output::listed`]).
     oversized: Vec<PlayerKey>,
@@ -265,20 +277,116 @@ impl World {
         Some(items.snapshot())
     }
 
-    /// For the engine's save: a player's progress as a snapshot taken at `now` writes it, its change mark cleared.
-    pub fn take_progress_snapshot(&mut self, key: PlayerKey, now: GameTime) -> Option<ProgressRecord> {
+    /// For the engine's save: a player's progress as the snapshot of save `version` taken at `now` writes it, its
+    /// change mark cleared and the gold events it carries first keyed for that version.
+    pub fn take_progress_snapshot(&mut self, key: PlayerKey, version: u64, now: GameTime) -> Option<ProgressRecord> {
         let player = &mut self.players.get_mut(key.0)?.player;
         player.progress_changed = false;
+        player.progress.key_gold_events(version);
         let mut record = player.progress.record(now);
         record.companions = player.companions.as_ref().map(|c| c.records()).unwrap_or_default();
         Some(record)
     }
 
-    /// For the engine's save: the newest snapshot of a player sent is stored, so are the events it carried.
-    pub fn items_stored(&mut self, key: PlayerKey) {
+    /// For the engine's save: the newest snapshot of a player sent is stored, so are the item and gold events it
+    /// carried.
+    pub fn events_stored(&mut self, key: PlayerKey) {
         if let Some(entry) = self.players.get_mut(key.0) {
             entry.player.items.events_stored();
+            entry.player.progress.gold_events_stored();
         }
+    }
+
+    // Held answers (D141, `docs/spec/economy/durability.md`).
+
+    /// Writes a packet, given as text, into a player's held answer instead of its output: written in its codepage and
+    /// packed as [`World::send`] does, released to its output once the save that holds the outcome is stored
+    /// ([`World::release_held`]). Staged as output is: a handler that fails holds nothing. A held answer whose save
+    /// was sent already waits for a new one (what is written now may change what it shows).
+    pub fn hold(&mut self, key: PlayerKey, text: &str) {
+        let Some(entry) = self.players.get_mut(key.0) else {
+            return;
+        };
+        self.encoded.clear();
+        entry.player.codepage.encode_into(text, &mut self.encoded);
+        self.packed.clear();
+        encode_server_packet(&self.encoded, &mut self.packed);
+        self.packed_packets += 1;
+        let interaction = entry.player.interaction.get_or_insert_with(Box::default);
+        let before = interaction.held.as_ref().map(|held| (held.bytes.len(), held.version));
+        if self.stage.open && !self.stage.held.iter().any(|(touched, _)| *touched == key) {
+            self.stage.held.push((key, before));
+        }
+        let held = interaction.held.get_or_insert_with(HeldAnswer::default);
+        held.bytes.extend_from_slice(&self.packed);
+        if before.is_none_or(|(_, version)| version.is_some()) {
+            held.version = None;
+            self.holding.push(key);
+        }
+    }
+
+    /// For the engine, at the end of a step: the players whose held answer waits for its save, in the order first
+    /// held, moved into `into` (cleared first). A player that left or whose answer is gone is still listed: the engine
+    /// checks each.
+    pub fn take_holding(&mut self, into: &mut Vec<PlayerKey>) {
+        into.clear();
+        into.append(&mut self.holding);
+    }
+
+    /// For the engine: the save of version `version` holds a player's held answer (sent now). The first such save is
+    /// kept: every snapshot from it on holds the outcome, so any of them stored releases the answer. A retry (a later,
+    /// higher version) never moves it up, or a save already sent between the two (a periodic one, a map change's) that
+    /// is stored would be ignored (council P7A N3).
+    pub fn held_saved_as(&mut self, key: PlayerKey, version: u64) {
+        if let Some(held) = self.held_mut(key) {
+            held.version.get_or_insert(version);
+        }
+    }
+
+    /// For the engine: a save of a player's held answer failed; whether it is the first failure (the player is told
+    /// once).
+    pub fn held_delayed(&mut self, key: PlayerKey) -> bool {
+        self.held_mut(key)
+            .is_some_and(|held| !core::mem::replace(&mut held.delayed, true))
+    }
+
+    /// For the engine: the save of `version` is stored. A held answer whose save is `version` or older goes to the
+    /// player's output now; whether one did.
+    pub fn release_held(&mut self, key: PlayerKey, version: u64) -> bool {
+        let Some(entry) = self.players.get_mut(key.0) else {
+            return false;
+        };
+        let due = entry
+            .player
+            .interaction
+            .as_ref()
+            .and_then(|i| i.held.as_ref())
+            .is_some_and(|held| held.version.is_some_and(|saved| saved <= version));
+        if !due {
+            return false;
+        }
+        let Some(held) = entry.player.interaction.as_mut().and_then(|i| i.held.take()) else {
+            return false;
+        };
+        entry.player.drop_empty_interaction();
+        append(entry, key, &held.bytes, &mut self.stage, &mut self.pending);
+        true
+    }
+
+    /// Puts back a player's held answer and its place in the list of answers waiting for their save (a recording's
+    /// snapshot).
+    pub fn restore_held(&mut self, key: PlayerKey, held: HeldAnswer) {
+        let Some(entry) = self.players.get_mut(key.0) else {
+            return;
+        };
+        if held.version.is_none() {
+            self.holding.push(key);
+        }
+        entry.player.interaction.get_or_insert_with(Box::default).held = Some(held);
+    }
+
+    fn held_mut(&mut self, key: PlayerKey) -> Option<&mut HeldAnswer> {
+        self.players.get_mut(key.0)?.player.interaction.as_mut()?.held.as_mut()
     }
 
     /// The number of a new item of `vnum`: none while its definition is being removed ([`NoItemId::Removing`]), nor
@@ -1504,12 +1612,15 @@ impl World {
         self.stage.epoch += 1;
         self.stage.pending = self.pending.len();
         self.stage.touched.clear();
+        self.stage.held.clear();
+        self.stage.holding = self.holding.len();
     }
 
     /// Keeps what was sent since [`World::stage_output`].
     pub fn commit_output(&mut self) {
         self.stage.open = false;
         self.stage.touched.clear();
+        self.stage.held.clear();
     }
 
     /// Takes back what was sent since [`World::stage_output`]: each buffer written goes back to its length before.
@@ -1521,6 +1632,25 @@ impl World {
             }
         }
         self.pending.truncate(self.stage.pending);
+        for (key, before) in self.stage.held.drain(..) {
+            let Some(entry) = self.players.get_mut(key.0) else {
+                continue;
+            };
+            let Some(interaction) = entry.player.interaction.as_mut() else {
+                continue;
+            };
+            match before {
+                Some((len, version)) => {
+                    if let Some(held) = interaction.held.as_mut() {
+                        held.bytes.truncate(len);
+                        held.version = version;
+                    }
+                }
+                None => interaction.held = None,
+            }
+            entry.player.drop_empty_interaction();
+        }
+        self.holding.truncate(self.stage.holding);
         self.stage.open = false;
     }
 

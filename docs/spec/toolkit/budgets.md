@@ -35,7 +35,9 @@ movement (task 2.13).
 | `mate_attack_allocations` (per `suctl` on a monster) | 0 (task 6.6, no allocation on hot paths) | 0 | 0 | counting allocator around shard steps: `bench_mate_rearm`, then `suctl` (§3) | every pull request |
 | `buff_cycle_allocations` (per card landing over itself: its end and its start) | 0 (no allocation on hot paths) | 0 | 0 | counting allocator around shard steps: `bench_buff 4` (§3) | every pull request |
 | `transform_allocations` (per transformation and turning back, beyond the transformation's box) | 0 (no allocation on hot paths) | 0 | 0 | counting allocator around shard steps: `bench_sp_rearm` and `sl 1`, then `sl 0` (§3) | every pull request |
-| `player_entity_bytes` (no items) | 1024 | 176; 272 with the inventory box (task 4.4); 280 with the stats box (task 4.7); 528 with the progress and fight boxes (task 5.6: learned skills, quick bar, saved buffs; the combat state); 536 with the running buffs' option (task 5.7: `None` until a buff lands); 624 at task 6.2 (the transformation's pointer, `None` untransformed; the bar's start and the cooldown's end in the fight box; the point pool in the progress box); 624 at task 6.4 (the companions' pointer, `None` without companions, paid for by the last rest's time shrunk from 16 to 8 bytes) | 640 | `World::player_bytes` (the sheet left out: `stat_sheet_bytes`) | every pull request |
+| `npc_request_allocations` (per `npc_req` or `n_run` at an NPC, warm) | 0 (plan: a warm NPC request allocates nothing) | 0 | 0 | counting allocator around shard steps: `npc_req 2 1` and `n_run 2 0 2 1` (§3) | every pull request |
+| `buy_allocations` (per `buy` or `sell` of a stack at an NPC's shop, warm) | 0 beyond the logs (plan: 0 beyond the listing's output) | 8.56 | 13 | counting allocator around shard steps: `buy 2 1 1 1` and `sell 2 1 2 0 1` (§3) | every pull request |
+| `player_entity_bytes` (no items) | 1024 | 176; 272 with the inventory box (task 4.4); 280 with the stats box (task 4.7); 528 with the progress and fight boxes (task 5.6: learned skills, quick bar, saved buffs; the combat state); 536 with the running buffs' option (task 5.7: `None` until a buff lands); 624 at task 6.2 (the transformation's pointer, `None` untransformed; the bar's start and the cooldown's end in the fight box; the point pool in the progress box); 624 at task 6.4 (the companions' pointer, `None` without companions, paid for by the last rest's time shrunk from 16 to 8 bytes); 640 at task 7.2 (the interaction box's pointer, `None` while the player holds no answer, no forced outcome, no window and no recent potion (task 7.3); the gold log waiting to be stored, a boxed list in the progress box, `None` while empty: the plan's 632 did not count it) | 640 | `World::player_bytes` (the sheet left out: `stat_sheet_bytes`) | every pull request |
 | `stat_sheet_bytes` (the sheet on a player, full gear, untransformed) | — | 5040 | 7560 | `size_of::<CharacterStats>()` and its heap bytes after a rebuild of full gear | every pull request |
 | `stat_sheet_transformed_bytes` (the same sheet transformed with its card, points spent) | — | 10640 (council P6A, first reading) | 15960 | as `stat_sheet_bytes`, after a rebuild transformed (its contribution lists hold the card's definition, effects, levels and bonuses) | every pull request |
 | `map_instance_bytes` (100 players, no monsters) | 16384 | 1128; 3648 at task 5.2 (the spatial index holds each player: 16 B, and the entity tables' rows) | 5472 (re-based at 5.2) | `World::instance_bytes` | every pull request |
@@ -66,6 +68,7 @@ movement (task 2.13).
 | `ai_tick_ns` (one instance's map tick, 200 monsters chasing 100 players who walk back and forth, p99) | 2000000 (plan §11) | 57329 (17000–57000 over eight runs); 90918 and 78779 at batch B's council fixes (monsters cast and fight; one at a time); with a pet for each player (task 6.6) 96509 to 117089 over six runs against 63550 to 114654 without, interleaved on a loaded machine (load 7 to 8 of 12 cores; single runs up to 173197) | 136377 (re-based, brain; not changed at 6.6) | `bench_ai_tick`, the tick alone (`StepBench::tick`), synthetic field (task 5.3, [`../monsters/ai.md`](../monsters/ai.md) §7) | nightly (`xtask bench`) |
 | `path_search_ns` (one A* search at its 4,096-cell cap, 350 × 401 grid) | — | 391635; 147776 after the Phase 5 performance pass (packed-`u64` 4-ary heap) | 587453 | `bench_path_search` (task 5.3) | nightly (`xtask bench`) |
 | `busy_map_tick_p99_ns` (the shard step p99, 100 bots patrolling among 200 monsters) | 2000000 (plan §11) | 196607 (212991, 196607 again); 294911 and 327679 at batch B's council fixes (the monsters now hit the bots); with a pet for each bot (task 6.6) 425983 and 393215 | 442367 (re-based, brain; not changed at 6.6) | `metrics` after the swarm's third phase (§7, task 5.3) | nightly (`xtask bench`) |
+| `durable_answer_ms` (a durable action to its released answer, p99 of 200, PostgreSQL) | 50 (`docs/plan/phase-7.md`) | 19.8 in a debug build (p50 2.1) at task 7.2; the optimised first measurement re-bases it | 50 (the plan's ceiling until the nightly's first optimised number) | `cases::budgets::durable`: one bot, `economy.attempt` over MCP until the bot reads the held `gold` ([`../economy/durability.md`](../economy/durability.md) §5) | nightly (`xtask bench`) |
 | `step_p99_ns` (100 bots, each walking twice a second) | 2000000 | 122879 (57343 before batch B, walks no system handled) | 184319 | `metrics` after the swarm (§7) | nightly (`xtask bench`) |
 | `content_version_unshared_bytes` (a version kept after one portal changed) | — | 2255 (of 8043); 2983 (of 70740) with the game data | 3382 | `Content::unshared_bytes`, simulator (§8) | every pull request |
 | `content_version_unshared_bytes_item` (a version kept after one item changed) | — | 16327 (of 70740) | 24490 | `Content::unshared_bytes`, simulator (§8) | every pull request |
@@ -118,7 +121,12 @@ and every prepare rebuilt the texts' report; both fixed (`content: load and relo
 load is 374 ms, under the 500 ms that would bring the binary cache, so D48 stays deferred. Its budget is the ceiling:
 × 1.5 would pass it. The full content's idle resident size, 98.4 MB (heap 48.3 MB: texts 18.2 MB, grids 11.5 MB, the
 game data's tables most of the rest), is gated at the plan's 120 MiB for the same reason; it sits at 78 % of it, so
-the memory of later kinds (drops, spawns, shops) needs a look before they land. The full content's start is 462–564 ms
+the memory of later kinds (drops, spawns, shops) needs a look before they land. *Phase 7 batch A (council P7A N16, measured
+2026-12-07, same machine):* the format-5 parts cost 0.3 MB of heap on the full content (dialogs and shop signs 202 KB,
+shops 27 KB, the upgrade tables 80 KB, recipes 1 KB); the idle heap is 49.38 MB at the batch's head and after its
+fixes alike. The idle resident size is not: three readings of the same build gave 91.6, 103.1 and 107.3 MB (the
+batch's head 103.0 MB), the allocator's retained pages varying by run; the reading of 106.8 MB against Phase 6's
+84.6 MB is that spread, not a kind's memory. Nothing was trimmed: packing the dialogs would save under 0.2 MB. The full content's start is 462–564 ms
 (budget the ceiling, unchanged). The one-item reload has no wearers yet: the 100 bots wearing the item of D71 come with
 the inventory and the sheet (tasks 4.5 and 4.6), which gain the measurement then; the budget stays until that number
 replaces it.
@@ -216,6 +224,20 @@ the stats system rebuilds the 100 sheets and sends their windows before the shar
   the player's running buffs), `bf`, `BuffsChanged`, the sheet rebuilt with its `buff` source and what changed of the
   window sent. 1000 steps after 100; the test checks the card runs and no line was refused. Measured 0 at once: the
   running buffs' lists keep their capacity, the sheet refills its own buffers (`docs/spec/combat/buffs.md` §8).
+- `npc_request_allocations` (phase 7, task 7.3): ten players on (18, 3) of the town, two cells from its NPC (client ID
+  1, dialog 100); each round one sends `npc_req 2 1` (the reach, the placement's dialog, `npc_req 2 1 100`,
+  `NpcTalked`) or `n_run 2 0 2 1` (the button checked against dialog 100, the kind's handler run as its system, the
+  window recorded in the interaction box, `wopen 1 0`). The test checks no line was refused and every player's window
+  is open. Measured 0 at once: the box is allocated by the first window and kept.
+- `buy_allocations` (phase 7, task 7.4): `StepBench::shoppers`: ten players on (18, 3) of the town with 100,000,000
+  gold and one of the material 1200 in their etc pocket, tab 1 of the NPC's shop listed once; each round one sends
+  `buy 2 1 1 1` (the window, the reach, the version, the row, the tax, room on the stack, the gold path, the item
+  stacked and logged, `s_memo`, `gold`, the slot's `ivn`) or `sell 2 1 2 0 1` (the same back). The test checks no
+  line was refused and every buy and sale changed the gold. Measured 8.56: the handlers allocate nothing of their own
+  but the texts the save carries and the client reads, which no warm buffer can hold: the gold event's and the item
+  event's source and detail (`npc shop 1 buy`, the JSON detail; each formatted, then boxed by the log) and the shop
+  log's line (`You bought 1x …`). A stacked item takes no item number. The plan's "0 beyond the listing's output"
+  did not count the logs (D140, D142): every economic change carries them.
 - `walk_allocations`: movement's own `walk` (`testkit::budgets::WALK_EAST`, `WALK_BACK`, `WALK_TOO_FAR`): ten
   players walk one cell and back, each accepted walk checked (speed, cell, distance), answered with `cond` and shown
   to the nine others as `mv`; one walk in fifty goes 11 cells, refused with `cond` and `tp` to the map. The test

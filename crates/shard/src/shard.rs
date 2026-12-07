@@ -2,7 +2,9 @@
 //! (`testkit`, virtual clock) drive the same core through the same calls (`docs/spec/world/runtime.md`, "The step").
 
 use crate::config::ShardConfig;
-use crate::message::{CommandCaller, CommandId, FaultReport, Inbound, Outbound, PacketBatch, PacketQueues, SaveFailed};
+use crate::message::{
+    CommandCaller, CommandId, FaultReport, Inbound, Outbound, PacketBatch, PacketQueues, SaveFailed, Saved,
+};
 use crate::record::{ContentStamp, Event, RECORDING_LIMIT, RecordError, Recorder, Recording, RecordingHeader};
 use crate::reload::Reconciling;
 use content::{Content, ReadLog, View};
@@ -19,6 +21,8 @@ pub(crate) enum EngineTimer {
     WindDown { instance: MapInstanceId, epoch: u32 },
     /// A player's periodic save.
     Save { player: PlayerKey },
+    /// A player's held answer whose save failed: its save is sent again (D141).
+    DurableRetry { player: PlayerKey },
 }
 
 /// Counters of what a shard did, for metrics.
@@ -74,6 +78,11 @@ pub(crate) struct State {
     pub(crate) reconciling: Reconciling,
     /// Each player's next periodic save, cancelled when it leaves the world.
     pub(crate) save_timers: BTreeMap<PlayerKey, TimerKey>,
+    /// Each player's next save of a held answer whose save failed (D141), cancelled when it is released or the player
+    /// leaves.
+    pub(crate) durable_retries: BTreeMap<PlayerKey, TimerKey>,
+    /// Scratch: the players whose held answer waits for its save ([`world::World::take_holding`]).
+    pub(crate) holding: Vec<PlayerKey>,
     /// Each warm map instance's wind-down timer: one per instance, cancelled when a player arrives or a newer one
     /// replaces it, so trips between empty maps leave no timers behind.
     pub(crate) wind_downs: BTreeMap<MapInstanceId, TimerKey>,
@@ -144,6 +153,8 @@ impl Shard {
                 pins: Pins::new(),
                 reconciling: Reconciling::default(),
                 save_timers: BTreeMap::new(),
+                durable_retries: BTreeMap::new(),
+                holding: Vec::new(),
                 wind_downs: BTreeMap::new(),
                 queue: Queue::new(),
                 text: String::new(),
@@ -248,9 +259,10 @@ impl Shard {
             Inbound::Command { id, name, args, caller } => self.command(id, &name, &args, caller),
             Inbound::SaveDone {
                 character,
+                session,
                 version,
                 result,
-            } => self.save_done(character, version, result),
+            } => self.save_done(character, session, version, result),
             Inbound::Shutdown => self.shutdown(),
             Inbound::Commit(commit) => self.commit(commit),
             Inbound::ItemIds { runs } => self.state.world.item_ids_mut().grant(&runs),
@@ -513,6 +525,10 @@ impl Shard {
                     self.schedule_periodic_save(player, false);
                 }
             }
+            EngineTimer::DurableRetry { player } => {
+                self.state.durable_retries.remove(&player);
+                self.save_held(player);
+            }
         }
     }
 
@@ -604,9 +620,26 @@ impl Shard {
         self.call(scope, |ctx| finish(ctx, &interim)).unwrap_or(Err(FAILED))
     }
 
-    fn save_done(&mut self, character: CharacterId, version: u64, result: Result<u64, SaveFailed>) {
-        let Some(player) = self.state.world.player_by_character(character) else {
-            return; // It left; its final save is the host's to wait for.
+    /// The worker's answer to a save of `session`'s player. A stored version releases a held answer it covers (D141);
+    /// a superseded one releases nothing (the newer snapshot holds the outcome too and is answered itself); a failure
+    /// marks everything for the next save, and a held answer it covers is told once and sent again every
+    /// [`crate::DURABLE_RETRY_MS`].
+    fn save_done(
+        &mut self,
+        character: CharacterId,
+        session: SessionId,
+        version: u64,
+        result: Result<Saved, SaveFailed>,
+    ) {
+        // It left (its final save is the host's to wait for), or another session holds the character now: an answer
+        // about another session's save never touches this player.
+        let Some(player) = self
+            .state
+            .world
+            .player_by_character(character)
+            .filter(|&key| self.state.world.player(key).is_some_and(|p| p.session() == session))
+        else {
+            return;
         };
         let Some(save) = self.state.world.save_state_mut(player) else {
             return;
@@ -614,15 +647,21 @@ impl Shard {
         save.answered = save.answered.max(version);
         let newest = version == save.sent;
         match result {
-            Ok(stored) => {
+            Ok(Saved::Stored(stored)) => {
                 save.confirmed = save.confirmed.max(version);
                 save.version = save.version.max(stored);
-                // The newest snapshot sent is stored (an older one answered Ok may have been replaced by a newer one,
-                // which carries the same events again): every event a snapshot carried is stored.
+                // The newest snapshot sent is stored (an older one stored may have been carried again by a newer
+                // one): every event a snapshot carried is stored.
                 if newest {
-                    self.state.world.items_stored(player);
+                    self.state.world.events_stored(player);
+                }
+                if self.state.world.release_held(player, version)
+                    && let Some(timer) = self.state.durable_retries.remove(&player)
+                {
+                    self.state.timers.cancel(timer);
                 }
             }
+            Ok(Saved::Superseded) => {}
             // Saved again at the next save (the host's worker already retried), the events with it: the items are
             // marked changed too, so a save off a base map (which saves no position) still writes them.
             Err(SaveFailed) => {
@@ -631,6 +670,7 @@ impl Shard {
                     saving.items_mut().mark_changed();
                     saving.mark_progress_changed();
                 }
+                self.held_save_failed(player, version);
             }
         }
     }

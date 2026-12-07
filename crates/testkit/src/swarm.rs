@@ -219,6 +219,15 @@ async fn enter_one(config: &SwarmConfig, account: &str) -> Result<(ChannelClient
     Ok((client, started.elapsed()))
 }
 
+/// One bot of `config` signed in as `account` and on its map, its client handed over (a measurement that drives one
+/// client itself: `durable_answer_ms`).
+///
+/// # Errors
+/// [`ClientError`] when a step fails or takes longer than the configuration's entry timeout.
+pub async fn enter_bot(config: &SwarmConfig, account: &str) -> Result<ChannelClient, ClientError> {
+    enter_one(config, account).await.map(|(client, _)| client)
+}
+
 /// The steps of [`enter_one`]; the map's wait ends by `deadline`.
 async fn enter_steps(config: &SwarmConfig, account: &str, deadline: Instant) -> Result<ChannelClient, ClientError> {
     let line = client::password_login(account, &config.password, None);

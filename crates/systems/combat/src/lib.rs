@@ -111,6 +111,7 @@ pub fn register(r: &mut Registrar<'_>) {
         r.on(kind, regen::on_maxima_changed);
     }
     r.on(EventKind::LeftMap, cast::on_left_map);
+    r.on(EventKind::SkillsTaught, skills::on_taught);
 
     r.tick(tick::tick);
 

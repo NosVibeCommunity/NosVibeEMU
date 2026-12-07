@@ -161,10 +161,10 @@ which choose the reconcile work:
 | `Cards` | a buff card is added, removed or changed | all | plan |
 | `Skills` | a skill is added, removed or changed | all | plan |
 | `Monsters` | a monster is added, removed or changed | all | plan |
-| `Shells` | a shell option is added, removed or changed (the IDs), or a category or draw table changes (`shell draws: changed`) | all | plan |
-| `Runes` | a rune line is added, removed or changed, or the carving steps or a side's limits change (`rune levels: changed`) | all | plan |
-| `Cellons` | a cellon option is added, removed or changed | all | plan |
-| `Tattoos` | a design (by its item) is added, removed or changed | all | plan |
+| `Shells` | a shell option is added, removed or changed (the IDs; its `upgrade_bonus` too), or a category, draw table or a format 5 table (identification, application, upgrade, modes, items) changes (`shell draws: changed`) | all | plan; D147 |
+| `Runes` | a rune line is added, removed or changed, or the carving steps, a side's limits or a format 5 table (`[carving]`, `[[step]]`, `[scrolls]`) change (`rune levels: changed`) | all | plan; D149 |
+| `Cellons` | a cellon option is added, removed or changed; the costs or chances (`cellon costs: changed`) | all | plan; D148 |
+| `Tattoos` | a design (by its item) is added, removed or changed; learning, the steps or the change scrolls (`tattoo costs: changed`) | all | plan; D149 |
 | `BaseStats` | a class's constants (the diff lists the classes) | all | plan (D63) |
 | `Formula` | any constant or switch of `formula.toml` (`formula: changed`) | all | plan (phase 5 D91) |
 | `Texts` | a text of any language is added (in no language before), removed (from every language) or changed (the keys, `item:zts5e`); a BCard template is added, removed or changed (its sub-type) | all | plan (D59) |
@@ -173,6 +173,10 @@ which choose the reconcile work:
 | `Progression` | any value of `progression.toml` (`progression: changed`) | all | plan (phase 5) |
 | `SpecialistRules` | any value of `specialists.toml` (`specialists: changed`) | all | plan (phase 6, D126) |
 | `CompanionRules` | any value of `companions.toml` (`companions: changed`) | all | plan (phase 6, D126) |
+| `Dialogs` | a dialog (by its number) is added, removed or changed | all | plan (phase 7, D150) |
+| `Shops` | a shop (by its NPC placement) is added, removed or changes (name, menu, sign, any row) | the maps of its file, before and after | plan (phase 7) |
+| `Recipes` | a recipe (by its number) is added, removed or changed | all | plan (phase 7) |
+| `UpgradeRules` | any value of `upgrades/equipment.toml` (`upgrade rules: changed`) | all | plan (phase 7) |
 
 - *Ours:* the game-data parts touch every map: their readers (the sheet, the inventory) hold no map-shaped state, so
   "which maps" does not choose their work; their reconcilers (tasks 4.5, 4.6) find the players.
@@ -205,7 +209,17 @@ which choose the reconcile work:
   progression: changed
   specialists: changed
   companions: changed
+  cellon costs: changed
+  tattoo costs: changed
+  dialogs: added none; removed none; changed 7
+  shops: added none; removed none; changed npc 1; on maps 1
+  recipes: added 3; removed none; changed none
+  upgrade rules: changed
   ```
+
+- *Ours* (format 5): a shop is keyed by its NPC placement, so, like `Spawns`, its maps are its file's, before and after
+  (one shop edited reads and compares one file). Dialogs, recipes and the upgrade rules are read at use by systems that
+  hold no map-shaped state: they touch all maps, as the game data does.
 
 ### Removed items (D67)
 
@@ -264,7 +278,7 @@ it does not hold (`format.md` §3). *Plan (§7.3, D42, D67).*
 
 ### Parts and policies
 
-The parts are the nineteen rows of §2 (`content::reload::ContentPart`). **The policy is the reader's** (D37): each reader
+The parts are the twenty-six rows of §2 (`content::reload::ContentPart`). **The policy is the reader's** (D37): each reader
 (a system, the engine) declares every part it reads with its own policy:
 
 - `ReadAtUse`: it keeps nothing derived; every use reads the current version;
@@ -313,6 +327,15 @@ tasks 6.2–6.6'): a card's definition changes `ItemStats` as before; the new fi
 
 The content probe's mutations (`content::probe::mutation`): `SpecialistRules` changes the drain's interval and the
 attack cost table's first step; `CompanionRules` a partner's experience share by one ten-thousandth.
+
+The server data of format 5 (Phase 7, D150; the parts and their diff are task 7.1's, the readers tasks 7.2–7.7'):
+`Dialogs`, `Shops`, `Recipes`, `UpgradeRules` and the cost tables of `Shells`, `Runes`, `Cellons`, `Tattoos` and
+`SpecialistRules` are read at use (an attempt, a purchase or a craft reads one version from its check to its answer,
+`docs/plan/phase-7.md`, the reload table); no reconciler. A placement's `dialog` is `Spawns` as before (the `in 2`
+carries it). The probe's mutations: `Dialogs` removes the first dialog's first `n_run` (else its first tab);
+`Shops` changes the first item row's price; `Recipes` raises the first material's amount; `UpgradeRules` changes the
+first upgrade row's failure rate. Removing a map removes its shops and the recipes of its NPCs; removing an item
+removes the shop rows and recipes that name it.
 
 The engine reconciles the grid (it keeps the players' cells) and the links (the clients draw players across them,
 *council P3A*); the base speeds are the stat sheet's since task 4.7 (D70: a player's speed is its sheet's); `portals`

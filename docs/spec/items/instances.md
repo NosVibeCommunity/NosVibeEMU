@@ -133,6 +133,11 @@ Contract: migrations (D67). PostgreSQL is the store; the memory backend keeps th
 | `detail` | `jsonb` object or null: what changed |
 | `save_version`, `seq` | the event's key (§6); `item_events_key UNIQUE (character_id, save_version, seq)` |
 
+The item events of one action share its `source` and save version with its gold events (`gold_events`, migration
+0006), so an audit joins them; `audit.check` checks a character's items against its item events
+([`../economy/audit.md`](../economy/audit.md) §2: created, not destroyed, the values `changed` details name). *Plan phase
+7, D140, D142.*
+
 Index `item_events_item (item_id)`: an item's history (`ItemRepository::item_events`). A character's tattoo changes
 (`ItemRepository::tattoo_events`) read through `item_events_key`, which starts with the character.
 

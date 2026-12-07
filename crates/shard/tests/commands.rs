@@ -108,6 +108,7 @@ fn shutdown_disconnects_and_saves_everyone_then_stops() {
             },
             Outbound::Save {
                 character: CharacterId::new(2),
+                session: SessionId::new(2),
                 snapshot: shard::SaveSnapshot {
                     map: TOWN,
                     cell: cell(4, 3),

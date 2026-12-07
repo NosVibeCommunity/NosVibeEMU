@@ -22,6 +22,7 @@ mod entity;
 mod fight;
 mod ground;
 mod instance;
+mod interaction;
 pub mod items;
 mod mate_content;
 mod mates;
@@ -54,6 +55,7 @@ pub use entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, MateKey, 
 pub use fight::{Aim, Cast, Cooldown, Fight, HitLog, TRACE_HITS};
 pub use ground::{GroundItem, NewGroundItem};
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
+pub use interaction::{ForcedOutcome, HeldAnswer, Interaction, MAX_FORCED, OpenWindow, WindowKind};
 pub use mate_content::MateContent;
 pub use mates::{Mate, MateFight, NewMate};
 pub use monsters::{Ai, AiState, Monster, MonsterCast, NewMonster};
@@ -65,8 +67,8 @@ pub use player::{
 };
 pub use population::{PopulationLayout, Respawn};
 pub use progress::{
-    BuffRecord, Earned, MAX_ADDITIONAL_POINTS, MAX_NORMAL_POINTS, PointPool, Progress, ProgressRecord, QUICK_BARS,
-    QUICK_SLOTS, QuickEntry, SavedBuff,
+    BuffRecord, Earned, GoldEvent, GoldRefused, MAX_ADDITIONAL_POINTS, MAX_GOLD, MAX_NORMAL_POINTS, PendingGoldEvent,
+    PointPool, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, SavedBuff, Standing,
 };
 pub use rng::Rng;
 pub use rules::stats::MonsterSheet;

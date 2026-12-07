@@ -98,3 +98,24 @@ pub struct ItemInfoRequest {
     /// The shop's owner (`kind` 6).
     pub shop_owner: Option<u64>,
 }
+
+/// `u_i <entity kind> <user> <pocket> <slot> [<option> …]`, client to server: use the item of a pocket slot (a
+/// double click, or an answer to a question the use asked: `qna #u_i^…`). The fields after the slot are the use's own.
+///
+/// Source: reference server, the item use packet (pocket and slot at the third and fourth fields, the whole line
+/// split for the rest).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "u_i")]
+pub struct UseItem<'a> {
+    /// The user's entity kind (`1` a character).
+    pub entity_kind: u8,
+    /// The user's ID (its character).
+    pub user: i64,
+    /// The pocket's code.
+    pub pocket: u8,
+    /// The slot.
+    pub slot: u8,
+    /// The rest of the line.
+    #[packet(rest)]
+    pub rest: Option<proto::Rest<'a>>,
+}

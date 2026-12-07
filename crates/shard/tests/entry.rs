@@ -249,6 +249,7 @@ fn a_character_never_saved_stays_dirty_even_where_it_was_created() {
     assert!(
         h.take_outbound().contains(&Outbound::Save {
             character: ids::CharacterId::new(1),
+            session: world::SessionId::new(1),
             snapshot: shard::SaveSnapshot {
                 map: TOWN,
                 cell: cell(0, 0),

@@ -15,12 +15,19 @@ pub use chunk::{ChunkedTable, IDS_PER_FILE, NumberedId};
 pub use digest::fnv1a;
 pub use grid::{CellFlags, CellPos, Grid, GridError, TextGridError};
 pub use kinds::card::{CARD_EFFECTS, CardDef, CardDoc, CardSlot, Category, Disposition, OnExpiry};
+pub use kinds::card_upgrade::{
+    Blessing, BlessingCard, BlessingGem, CardGroup, CardStones, CardUpgradeStep, CardUpgrades, FreeScroll,
+    GroupMaterial, MAX_CARD_UPGRADE, PERFECTION_LIMITS, PerfectionStep, PerfectionWeights, Sigil, UpgradeBuff,
+    WingsItem, WingsLook,
+};
 pub use kinds::class::{ByKind, ClassDoc, ClassStats, Classes, ClassesDoc};
 pub use kinds::companion::{
     AgilityGain, ByAttack, CompanionExperience, CompanionRegeneration, Companions, CompanionsDoc, Decimal, HpCurve,
     Limits, MAX_COMPANION_LEVEL, MAX_RANK, MeleeRanged, Member, MpCurve, OwnerMultipliers, PartnerCard, PartnerCards,
     PartnerGear, PetBuffs, RaceStats, Rank, Revival, Shares,
 };
+pub use kinds::cost::{Material, RATE_UNIT};
+pub use kinds::dialog::{DialogDef, DialogDoc, Dialogs, DialogsDoc, SERVICE_RUNS, SignDef, SignDoc};
 pub use kinds::drop::{Drop, DropDoc, MapDropDef, MapDropDoc, MapDrops, MapDropsDoc, MonsterDrops, MonsterDropsDoc};
 pub use kinds::effect::{CardEffectDoc, EffectDoc, MonsterEffectDoc, ScaleName, Slot, parse_bcard};
 pub use kinds::format::{FORMAT, FormatDoc};
@@ -46,6 +53,15 @@ pub use kinds::progression::{
     Ai, ClassRegen, ClassRegenDoc, DropRulesDoc, ExperienceDoc, GOLD_ITEM, GoldDoc, Ground, LevelBand, LevelTimes,
     Penalty, Progression, ProgressionDoc, Rates, RegenerationDoc, Revive,
 };
+pub use kinds::recipe::{Producer, RecipeDef, RecipeDoc, Recipes, RecipesDoc};
+pub use kinds::rules::{
+    AmuletEffect, ConvertSlot, GoldScroll, MAX_RARITY, PartnerConversion, PartnerResult, Perfume, PerfumeBand,
+    PerfumeRow, Protection, Rarity, RarityAmulet, RaritySuccess, RarityWeight, SumStep, UpgradeRules, UpgradeRulesDoc,
+    UpgradeStep,
+};
+pub use kinds::shop::{
+    MapShops, SHOP_RARITY, ShopDef, ShopDoc, ShopFileDoc, ShopItem, ShopItemDoc, ShopSkill, ShopTabDoc, Shops,
+};
 pub use kinds::skill::{
     Cell, ClassLevels, Combo, SKILL_EFFECTS, SkillAffects, SkillAttack, SkillDef, SkillDoc, SkillHit, SkillKind,
     SkillTarget,
@@ -63,9 +79,15 @@ pub use kinds::upgrade::{
     RuneLevelDoc, RuneLimits, Runes, RunesDoc, ShellCategory, ShellCategoryDoc, ShellDraw, ShellDrawDoc, ShellGrade,
     ShellOptionDef, ShellOptionDoc, Shells, ShellsDoc, TattooDef, TattooDoc, TattooEffects, Tattoos, TattoosDoc,
 };
+pub use kinds::upgrade_costs::{
+    CarvingSide, CarvingSides, CellonCost, CellonCosts, RuneCarving, RuneScrolls, RuneStep, ShellApply, ShellIdentify,
+    ShellRules, ShellUpgradeItems, ShellUpgradeMode, ShellUpgradeModes, ShellUpgradeStep, TattooChange, TattooCosts,
+    TattooLearn, TattooStep,
+};
 pub use kinds::world::{
-    BaseSpeedDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, Respawn as SavePoint, RespawnDoc, SavesDoc, StartDoc,
-    StartItem, StartItemDoc, StartPoint, StartSkillsDoc, WalkDoc, WalkRules, WorldDoc, WorldSettings, WorldSettingsRef,
+    BaseSpeedDoc, Economy, EconomyDoc, FullPotion, MapsDoc, Place, PlaceDoc, PortalRulesDoc, Respawn as SavePoint,
+    RespawnDoc, SavesDoc, StartDoc, StartItem, StartItemDoc, StartPoint, StartSkillsDoc, TaxDoc, WalkDoc, WalkRules,
+    WorldDoc, WorldSettings, WorldSettingsRef,
 };
 pub use problem::{Location, Problem, Reason, Refused};
 pub use table::{Definition, Table};

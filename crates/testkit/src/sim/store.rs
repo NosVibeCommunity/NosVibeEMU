@@ -4,6 +4,7 @@ use content::CellPos;
 use ids::{CharacterId, MapId};
 use shard::{CharacterRecord, SaveSnapshot};
 use std::collections::BTreeMap;
+use world::GoldEvent;
 use world::items::{ItemEvent, ItemsSnapshot};
 
 /// Stored characters, as the database would hold them: what a character enters with, and what the world's saves
@@ -18,6 +19,10 @@ pub struct SimStore {
     characters: BTreeMap<CharacterId, CharacterRecord>,
     /// The item events saves stored, by character and key.
     events: BTreeMap<(CharacterId, (u64, u32)), ItemEvent>,
+    /// The gold events saves stored, by character and key (D140).
+    gold_events: BTreeMap<(CharacterId, (u64, u32)), GoldEvent>,
+    /// How many of the next saves fail as a database that is down would (`world.fail_saves`, D141).
+    failing: u32,
 }
 
 /// A save refused by the version rule.
@@ -30,6 +35,8 @@ pub enum SaveRefused {
         /// The stored version.
         stored: u64,
     },
+    /// The store failed it on request ([`SimStore::fail_next`]): a database that is down.
+    Failed,
 }
 
 impl SimStore {
@@ -39,9 +46,27 @@ impl SimStore {
         Self::default()
     }
 
-    /// Stores a character (replacing one with its ID).
+    /// Stores a character (replacing one with its ID, and its events), with a `created` event for each item it holds
+    /// (source `fixture`, key version 0), as the host's store logs a new or fixture character's items: an audit of it
+    /// is clean from the start (council P7A N14: `world.audit` failed with `not_created` right after a fixture's
+    /// login).
     pub fn insert(&mut self, character: CharacterRecord) {
-        self.characters.insert(character.id, character);
+        let id = character.id;
+        self.events.retain(|&(of, _), _| of != id);
+        self.gold_events.retain(|&(of, _), _| of != id);
+        for (seq, (_, item)) in (0u32..).zip(&character.items.items) {
+            let event = ItemEvent {
+                at: world::GameTime::ZERO,
+                kind: world::items::ItemEventKind::Created,
+                item: Some(item.id),
+                vnum: item.vnum,
+                amount: item.amount,
+                source: "fixture".into(),
+                detail: None,
+            };
+            self.events.insert((id, (0, seq)), event);
+        }
+        self.characters.insert(id, character);
     }
 
     /// A stored character.
@@ -55,6 +80,10 @@ impl SimStore {
     /// # Errors
     /// [`SaveRefused`] when the character is unknown or the version is not above the stored one.
     pub fn save(&mut self, id: CharacterId, snapshot: SaveSnapshot, version: u64) -> Result<(), SaveRefused> {
+        if self.failing > 0 {
+            self.failing -= 1;
+            return Err(SaveRefused::Failed);
+        }
         let stored = self.characters.get_mut(&id).ok_or(SaveRefused::Unknown)?;
         if version <= stored.save_version {
             return Err(SaveRefused::Stale {
@@ -82,6 +111,8 @@ impl SimStore {
         stored.level = levels.level;
         stored.job_level = levels.job;
         stored.hero_level = levels.hero;
+        let mut progress = progress;
+        let gold_events = core::mem::take(&mut progress.gold_events);
         *stored.progress = progress;
         *stored.items = ItemsSnapshot {
             items,
@@ -94,7 +125,38 @@ impl SimStore {
                 self.events.entry((id, key)).or_insert(pending.event);
             }
         }
+        for pending in gold_events {
+            if let Some(key) = pending.key {
+                self.gold_events.entry((id, key)).or_insert(pending.event);
+            }
+        }
         Ok(())
+    }
+
+    /// The next `count` saves fail, writing nothing, as when the database is down (the scenarios'
+    /// `world.fail_saves`, D141); 0 stops it.
+    pub const fn fail_next(&mut self, count: u32) {
+        self.failing = count;
+    }
+
+    /// The gold events stored for a character, by key.
+    pub fn gold_events(&self, id: CharacterId) -> impl Iterator<Item = (&(u64, u32), &GoldEvent)> {
+        self.gold_events
+            .range((id, (0, 0))..=(id, (u64::MAX, u32::MAX)))
+            .map(|((_, key), event)| (key, event))
+    }
+
+    /// The audit of the stored character named `name` (without case), as `audit.check` answers it on a store (D142);
+    /// `None` when no stored character has the name.
+    #[must_use]
+    pub fn audit(&self, name: &str) -> Option<persistence::AuditReport> {
+        let character = self.characters.values().find(|c| c.name.eq_ignore_ascii_case(name))?;
+        let data = runtime::audit_data(
+            character,
+            self.item_events(character.id),
+            self.gold_events(character.id),
+        );
+        Some(persistence::audit(&data))
     }
 
     /// The item events stored for a character, by key.

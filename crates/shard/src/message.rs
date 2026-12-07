@@ -91,9 +91,21 @@ impl fmt::Debug for Commit {
     }
 }
 
-/// Why a save did not reach the database (the host's save worker gave up).
+/// Why a save did not reach the database (the host's save worker gave up, or a later session took the character).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SaveFailed;
+
+/// What became of a save that is not lost ([`Inbound::SaveDone`]): stored, or replaced by a newer snapshot of the same
+/// session before it was written (D141: only a stored one releases a held answer).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Saved {
+    /// It is stored, under this version: the snapshot's, or above it when the worker found an older session's later
+    /// save stored and wrote this one over it; the shard numbers its next saves above it.
+    Stored(u64),
+    /// It was not written: a newer snapshot of the same session waits and is written instead. That one holds this
+    /// one's state too, and is answered itself.
+    Superseded,
+}
 
 /// A message to a shard.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -142,12 +154,13 @@ pub enum Inbound {
     SaveDone {
         /// The character.
         character: CharacterId,
+        /// The session whose snapshot it was: an answer reaches only the player of that session (a later session of
+        /// the same character never takes an older one's answer, nor its held answer's release).
+        session: SessionId,
         /// The version saved.
         version: u64,
-        /// `Ok` with the version the state is stored under when it is durable (or replaced by a newer snapshot of
-        /// the same session): `version`, or above it when the worker found an older session's later save stored and
-        /// wrote this one over it; the shard numbers its next saves above it.
-        result: Result<u64, SaveFailed>,
+        /// Stored or superseded (contract change of D141: only a stored version releases a held answer), or failed.
+        result: Result<Saved, SaveFailed>,
     },
     /// The server stops: everyone still in the world leaves with a final save.
     Shutdown,
@@ -228,12 +241,18 @@ pub struct FaultReport {
 
 /// What the host does after a step, in order. Output bytes are not here: the host takes them with
 /// [`crate::Shard::flush_output`] first.
+///
+/// `Save` is the largest and the most frequent: a box would cost an allocation per save to shrink a list the shard
+/// keeps (and reuses) for one step.
 #[derive(Clone, Debug, PartialEq, Eq)]
+#[expect(clippy::large_enum_variant, reason = "see the type's documentation")]
 pub enum Outbound {
     /// Save a snapshot of a character; answer with [`Inbound::SaveDone`]. A newer version replaces a queued older one.
     Save {
         /// The character.
         character: CharacterId,
+        /// The session whose snapshot it is: [`Inbound::SaveDone`] names it back.
+        session: SessionId,
         /// What to save.
         snapshot: SaveSnapshot,
         /// Its version: above every earlier one of the character.

@@ -186,6 +186,14 @@ pub fn diff(diff: &Diff) -> Value {
                 value.insert("changed".into(), json!(diff.companions()));
                 value
             }
+            ContentPart::Dialogs => changes(diff.dialogs()),
+            ContentPart::Shops => changes(diff.shops()),
+            ContentPart::Recipes => changes(diff.recipes()),
+            ContentPart::UpgradeRules => {
+                let mut value = Map::new();
+                value.insert("changed".into(), json!(diff.upgrade_rules()));
+                value
+            }
         };
         value.insert("maps".into(), touched(diff.maps(part)));
         parts.insert(part_key(part), Value::Object(value));
@@ -407,7 +415,7 @@ mod tests {
     #[test]
     fn the_status_reports_the_game_data_the_coverage_and_the_texts() {
         let content = synthetic();
-        assert_eq!(data(&content)["items"], 37);
+        assert_eq!(data(&content)["items"], 88);
         assert_eq!(data(&content)["bcard_templates"], 12);
         let coverage = coverage(&content);
         let ids = coverage["ids"].as_array().unwrap();

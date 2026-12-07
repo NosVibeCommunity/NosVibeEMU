@@ -1,13 +1,13 @@
 //! The rarity bonus an item rolls when it is made (`docs/spec/items/commands.md` §2): what a weapon's or armour's
-//! rarity adds to its damage, hit rate, defences and dodge, fixed for the item's life (`world::items::RarityBonus`).
+//! rarity adds to its damage, hit rate, defences and dodge, fixed for the item's life ([`RarityBonus`]). Shared by
+//! every system that makes such an item with a rarity: `$item`, the shops (task 7.4), the rarity upgrade (task 7.5).
 //!
 //! Source: reference server, item instance extensions ("set rarity point": its rarity multipliers, the item level of
 //! heroic items, its rolls), reworked to integer arithmetic (every `floor` of a product of a fraction is the floor of
 //! the exact quotient) and the shard's generator. Its "booster" (an equipment bomb's upgrade) has no source here: 0.
 
+use super::{Draw, RarityBonus};
 use content::ItemStats;
-use game_api::Rng;
-use game_api::items::RarityBonus;
 use ids::EquipSlot;
 
 /// The rarity's multiplier: −2 → −20, −1 → −10, 1–5 → the rarity, 6 → 7, 7 and 8 → 10, anything else 0.
@@ -36,7 +36,7 @@ pub const fn item_level(stats: &ItemStats) -> i64 {
 
 /// A number in `low..high` (`high` excluded, as the reference server's generator draws), `high` when the two are
 /// equal; swapped when `low` is above `high`.
-fn draw(rng: &mut Rng, low: i64, high: i64) -> i64 {
+fn draw(rng: &mut dyn Draw, low: i64, high: i64) -> i64 {
     let (low, high) = if low > high { (high, low) } else { (low, high) };
     if low == high {
         return high;
@@ -52,9 +52,9 @@ const fn base_points(level: i64, heroic: bool, m: i64) -> i64 {
 }
 
 /// The bonus an item of `stats` rolls at `rarity`: weapons (main and secondary) and armour only; nothing at rarity 0
-/// or for anything else.
+/// or for anything else (no draw then).
 #[must_use]
-pub fn roll(stats: &ItemStats, rarity: i8, rng: &mut Rng) -> RarityBonus {
+pub fn roll(stats: &ItemStats, rarity: i8, rng: &mut dyn Draw) -> RarityBonus {
     let m = multiplier(rarity);
     if m == 0 {
         return RarityBonus::NONE;
@@ -109,4 +109,23 @@ pub fn roll(stats: &ItemStats, rarity: i8, rng: &mut Rng) -> RarityBonus {
         },
         _ => RarityBonus::NONE,
     }
+}
+
+/// The chance, in percent, that a reputation-priced item bought at a shop is of at least each rarity (index): every
+/// such item is of rarity 1 at least.
+///
+/// Source: reference server, the NPC shop's purchase (`{ 100, 100, 70, 50, 30, 15, 5, 1 }` against a draw in
+/// `0..100`); owner question 4 of `docs/plan/phase-7.md` (`Assumed`).
+pub const REPUTATION_RARITY: [u8; 8] = [100, 100, 70, 50, 30, 15, 5, 1];
+
+/// The rarity of a reputation-priced item bought at a shop: one draw in `0..100`, the highest rarity whose chance
+/// is above it ([`REPUTATION_RARITY`]): 1 (30 %), 2 and 3 (20 % each), 4 (15 %), 5 (10 %), 6 (4 %), 7 (1 %).
+#[must_use]
+pub fn reputation_rarity(rng: &mut dyn Draw) -> i8 {
+    let roll = rng.below(100);
+    let rarity = REPUTATION_RARITY
+        .iter()
+        .rposition(|&chance| roll < u64::from(chance))
+        .unwrap_or(0);
+    i8::try_from(rarity).unwrap_or(0)
 }

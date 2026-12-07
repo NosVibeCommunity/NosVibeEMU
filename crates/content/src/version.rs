@@ -7,6 +7,7 @@ use crate::index::{PortalsByMap, PortalsOn};
 use crate::kinds::card::CardDef;
 use crate::kinds::class::Classes;
 use crate::kinds::companion::Companions;
+use crate::kinds::dialog::Dialogs;
 use crate::kinds::drop::{MapDrops, MonsterDrops};
 use crate::kinds::formula::Formula;
 use crate::kinds::item::ItemDef;
@@ -14,6 +15,9 @@ use crate::kinds::map::MapDef;
 use crate::kinds::monster::MonsterDef;
 use crate::kinds::portal::PortalDef;
 use crate::kinds::progression::Progression;
+use crate::kinds::recipe::Recipes;
+use crate::kinds::rules::UpgradeRules;
+use crate::kinds::shop::Shops;
 use crate::kinds::skill::SkillDef;
 use crate::kinds::spawn::Spawns;
 use crate::kinds::specialist::Specialists;
@@ -162,6 +166,10 @@ impl Content {
                 progression: Arc::clone(&self.data.progression),
                 specialists: Arc::clone(&self.data.specialists),
                 companions: Arc::clone(&self.data.companions),
+                dialogs: Arc::clone(&self.data.dialogs),
+                shops: Arc::clone(&self.data.shops),
+                recipes: Arc::clone(&self.data.recipes),
+                upgrade_rules: Arc::clone(&self.data.upgrade_rules),
                 coverage: Arc::clone(&self.data.coverage),
                 tattoo_effects: Arc::clone(&self.data.tattoo_effects),
                 gaps: Arc::clone(&self.data.gaps),
@@ -360,6 +368,30 @@ impl Content {
         &self.data.companions
     }
 
+    /// What each NPC dialog's buttons send (empty when the content has no `dialogs.toml`).
+    #[must_use]
+    pub fn dialogs(&self) -> &Dialogs {
+        &self.data.dialogs
+    }
+
+    /// The NPC shops.
+    #[must_use]
+    pub fn shops(&self) -> &Shops {
+        &self.data.shops
+    }
+
+    /// The crafting recipes (empty when the content has no `recipes.toml`).
+    #[must_use]
+    pub fn recipes(&self) -> &Recipes {
+        &self.data.recipes
+    }
+
+    /// The equipment upgrade rules (empty when the content has no `upgrades/equipment.toml`).
+    #[must_use]
+    pub fn upgrade_rules(&self) -> &UpgradeRules {
+        &self.data.upgrade_rules
+    }
+
     /// The damage pipeline's constants and switches (the defaults when the content has no `formula.toml`).
     #[must_use]
     pub fn formula(&self) -> &Formula {
@@ -417,6 +449,10 @@ impl Content {
             ContentKind::Progression => Arc::ptr_eq(&self.data.progression, &other.data.progression),
             ContentKind::Specialists => Arc::ptr_eq(&self.data.specialists, &other.data.specialists),
             ContentKind::Companions => Arc::ptr_eq(&self.data.companions, &other.data.companions),
+            ContentKind::Dialog => Arc::ptr_eq(&self.data.dialogs, &other.data.dialogs),
+            ContentKind::Shop => Arc::ptr_eq(&self.data.shops, &other.data.shops),
+            ContentKind::Recipe => Arc::ptr_eq(&self.data.recipes, &other.data.recipes),
+            ContentKind::UpgradeRules => Arc::ptr_eq(&self.data.upgrade_rules, &other.data.upgrade_rules),
             ContentKind::Formula => Arc::ptr_eq(&self.data.formula, &other.data.formula),
         }
     }

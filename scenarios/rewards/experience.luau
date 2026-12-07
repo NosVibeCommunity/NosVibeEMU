@@ -8,14 +8,14 @@ b:received()
 world.command("monster.spawn", { vnum = 1, moves = "no", player = "Brawler" })
 world.command("monster.kill", { radius = 5, player = "Brawler" })
 assert_eq(b:expect("eff").line, "eff 1 " .. b.id .. " 5", "the refill of a tenth of the bar")
-assert_eq(b:expect("lev").line, "lev 1 24 1 8 100 40 0 0 0 0 10000 0", "24 of 100, job 8 of 40")
+assert_eq(b:expect("lev").line, "lev 1 24 1 8 100 40 0 2 0 0 10000 0", "24 of 100, job 8 of 40")
 
 -- 76 more: level 2 (100 needed), nothing left over.
 local gained = world.command("player.xp", { amount = 76, player = "Brawler" })
 assert_eq({ gained.level, gained.level_xp }, { 2, 0 }, "level 2")
 assert_eq(b:expect("levelup").line, "levelup " .. b.id)
 assert_eq(b:expect("msg").line, "msg 0 Your level has been increased!")
-assert_eq(b:expect("lev").line, "lev 2 0 1 8 250 40 0 0 0 0 10000 0")
+assert_eq(b:expect("lev").line, "lev 2 0 1 8 250 40 0 2 0 0 10000 0")
 
 -- Job experience: 32 more of an adventurer's 40 is job level 2.
 gained = world.command("player.xp", { amount = 32, kind = "job", player = "Brawler" })
@@ -27,11 +27,11 @@ world.command("player.level", { level = 9, player = "Brawler" })
 b:received()
 world.command("monster.spawn", { vnum = 1, moves = "no", player = "Brawler" })
 world.command("monster.kill", { radius = 5, player = "Brawler" })
-assert_eq(b:expect("lev").line, "lev 9 2 2 0 7500 90 0 0 0 0 10000 0", "the penalty")
+assert_eq(b:expect("lev").line, "lev 9 2 2 0 7500 90 0 4 0 0 10000 0", "the penalty")
 
 -- A relog keeps the levels and the experience.
 b:leave()
 local again = login("brawler")
-assert_eq(find(again.join, "lev").line, "lev 9 2 2 0 7500 90 0 0 0 0 10000 0", "after a relog")
+assert_eq(find(again.join, "lev").line, "lev 9 2 2 0 7500 90 0 4 0 0 10000 0", "after a relog")
 local stored = world.player("Brawler")
 assert_eq({ stored.level, stored.level_xp, stored.job_level, stored.job_xp }, { 9, 2, 2, 0 }, "as stored")

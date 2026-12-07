@@ -515,6 +515,12 @@ impl ProbeWorld {
             self.mates_fight(index)?;
         }
 
+        // The first client talks to an NPC with a dialog (task 7.3): next to it, `npc_req` and the dialog's first run
+        // (the engine's reads of its placement and dialog), then `npc.inspect` (the npcs system's reads).
+        if let Some(&index) = open.first() {
+            self.talk(index)?;
+        }
+
         // Onto an open portal of the focus map, then through it once the cooldown is over.
         let portal = view
             .portals_on(self.focus.map)
@@ -672,6 +678,163 @@ impl ProbeWorld {
             self.command(channel, command, &args)
                 .map_err(|e| ProbeFailure::setup(format!("{command} {args}: {e}")))?;
         }
+        self.pump().map(drop)
+    }
+
+    /// Client `index` talks to the first NPC placement with a dialog `dialogs.toml` has (D131), then to the first one
+    /// with a skill shop: put on its cell by `player.teleport`, then `npc_req 2 <id>`, the dialog's first `n_run`
+    /// button, its shop sign's first service window, a potion drunk, and `npc.inspect`; with gold given
+    /// (`player.gold`), each tab of its shop listed and the tab's first row bought (an item, or a skill: the shops
+    /// system's reads, task 7.4), and its crafting list opened with its first recipe's materials asked when the dialog
+    /// has the button. Nothing when the content has none, or its NPC is not standing there.
+    fn talk(&mut self, index: usize) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let with_dialog =
+            |npc: &&content::SpawnDef| npc.npc.dialog.is_some_and(|id| content.dialogs().get(id).is_some());
+        let first = content
+            .spawns()
+            .iter()
+            .find_map(|file| file.npcs().iter().find(with_dialog).map(|npc| (file.map(), npc)));
+        let teacher = content.spawns().iter().find_map(|file| {
+            file.npcs()
+                .iter()
+                .filter(with_dialog)
+                .find(|npc| {
+                    content
+                        .shops()
+                        .get(ids::SpawnId::npc(npc.id.get()))
+                        .is_some_and(|(_, shop)| shop.is_skill_shop())
+                })
+                .map(|npc| (file.map(), npc))
+        });
+        for (map, npc) in first.into_iter().chain(teacher) {
+            let (spawn, cell) = (ids::SpawnId::npc(npc.id.get()), npc.cell);
+            let Some(dialog) = npc.npc.dialog else {
+                continue;
+            };
+            self.talk_to(index, (map, spawn, cell, dialog))?;
+        }
+        Ok(())
+    }
+
+    /// Client `index` is given the content's first potion (`item.create`) and drinks it: the inventory's reads of the
+    /// potion and the full potions (`world.toml` `[[full_potion]]`, council P7A N8).
+    fn drink(&mut self, index: usize) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let potion = content
+            .items()
+            .iter()
+            .find(|item| item.stats().kind == ids::ItemKind::Potion)
+            .map(content::ItemDef::id);
+        let (Some(vnum), Some(client)) = (potion, self.clients.get(index)) else {
+            return Ok(());
+        };
+        let (channel, name) = (client.channel, client.name.clone());
+        let args = format!("vnum={} player={name}", vnum.get());
+        self.command(channel, "item.create", &args)
+            .map_err(|e| ProbeFailure::setup(format!("item.create {args}: {e}")))?;
+        self.pump()?;
+        let held = self.player(index).and_then(|p| {
+            let place = p.items().items().find(|(_, item)| item.vnum == vnum)?.0;
+            Some((p.character(), place))
+        });
+        if let Some((character, game_api::items::ItemPlace::Pocket(pocket, slot))) = held {
+            let line = format!("u_i 1 {} {} {slot}", character.get(), pocket.code());
+            self.send(index, &[&line])?;
+        }
+        Ok(())
+    }
+
+    /// [`Self::talk`] to one placement.
+    fn talk_to(
+        &mut self,
+        index: usize,
+        (map, spawn, cell, dialog): (ids::MapId, ids::SpawnId, content::CellPos, u32),
+    ) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let Some(client) = self.clients.get(index) else {
+            return Ok(());
+        };
+        let (channel, name) = (client.channel, client.name.clone());
+        let args = format!("player={name} map={map} x={} y={}", cell.x, cell.y);
+        self.command(channel, "player.teleport", &args)
+            .map_err(|e| ProbeFailure::setup(format!("player.teleport {args}: {e}")))?;
+        let args = format!("amount=1000000 player={name}");
+        self.command(channel, "player.gold", &args)
+            .map_err(|e| ProbeFailure::setup(format!("player.gold {args}: {e}")))?;
+        self.pump()?;
+        let npc = self
+            .player(index)
+            .and_then(game_api::Player::instance)
+            .and_then(|instance| {
+                let world = self.shard_of(index)?.world();
+                world
+                    .npcs(instance)
+                    .find(|(_, npc)| npc.spawn() == Some(spawn))
+                    .map(|(_, npc)| npc.client_id().get())
+            });
+        let Some(id) = npc else {
+            return Ok(());
+        };
+        let mut lines = vec![format!("npc_req 2 {id}")];
+        let buttons = content.dialogs().get(dialog);
+        if let Some(&(kind, arg)) = buttons.and_then(|d| d.runs.first()) {
+            lines.push(format!("n_run {kind} {arg} 2 {id}"));
+        }
+        let shop = content.shops().get(spawn).map(|(_, shop)| shop);
+        // The first service window of its shop's sign (the engine's read of the shop and its sign, council P7A N1).
+        let service = shop
+            .and_then(|shop| content.dialogs().sign(shop.sign))
+            .and_then(|sign| {
+                content::SERVICE_RUNS
+                    .iter()
+                    .find(|&&(service, _, _)| sign.services.contains(&service))
+            });
+        if let Some(&(_, kind, arg)) = service {
+            lines.push(format!("n_run {kind} {} 2 {id}", arg.unwrap_or(0)));
+        }
+        // Each tab of its shop (a dialog's `shopping` names the sign, the window sends the shop's tabs).
+        let mut tabs: Vec<u8> = shop.map_or_else(Vec::new, |shop| {
+            shop.items
+                .iter()
+                .map(|row| row.tab)
+                .chain(shop.skills.iter().map(|row| row.tab))
+                .collect()
+        });
+        tabs.sort_unstable();
+        tabs.dedup();
+        for &tab in &tabs {
+            lines.push(format!("shopping {tab} 0 2 {id}"));
+            // An item row's slot (one bought), or a skill (the purchase checked: the reads of the skill shop).
+            let first = shop.and_then(|shop| {
+                shop.items_on(tab)
+                    .next()
+                    .map(|row| format!("buy 2 {id} {} 1", row.slot))
+                    .or_else(|| {
+                        shop.skills_on(tab)
+                            .next()
+                            .map(|row| format!("buy 2 {id} {} 0", row.skill.get()))
+                    })
+            });
+            lines.extend(first);
+        }
+        if let Some(&(kind, arg)) = buttons.and_then(|d| d.runs.iter().find(|&&(kind, _)| kind == 14)) {
+            lines.push(format!("n_run {kind} {arg} 2 {id}"));
+            let recipes = content.recipes();
+            let made = recipes
+                .of(content::Producer::Npc(spawn))
+                .next()
+                .map(|recipe| recipe.item.get());
+            if let Some(item) = made {
+                lines.push(format!("pdtse 1 {item}"));
+            }
+        }
+        let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
+        self.send(index, &lines)?;
+        self.drink(index)?;
+        let args = format!("npc={}", spawn.get());
+        self.command(channel, "npc.inspect", &args)
+            .map_err(|e| ProbeFailure::setup(format!("npc.inspect {args}: {e}")))?;
         self.pump().map(drop)
     }
 

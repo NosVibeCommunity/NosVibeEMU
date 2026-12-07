@@ -250,7 +250,7 @@ pub struct Simulator {
     join_end: Option<&'static str>,
     queues: Queues,
     store: SimStore,
-    pending_saves: Vec<(usize, CharacterId, shard::SaveSnapshot, u64)>,
+    pending_saves: Vec<(usize, CharacterId, SessionId, shard::SaveSnapshot, u64)>,
     transcript: Transcript,
     events: Vec<HostEvent>,
     replies: BTreeMap<u64, Result<String, CommandError>>,
@@ -895,9 +895,10 @@ impl Simulator {
         match message {
             Outbound::Save {
                 character,
+                session,
                 snapshot,
                 version,
-            } => self.pending_saves.push((index, character, snapshot, version)),
+            } => self.pending_saves.push((index, character, session, snapshot, version)),
             Outbound::Refused { session, .. } => self.close(session, "refused"),
             Outbound::Disconnect { session, .. } => {
                 // The connection ends; the lobby reports the exit to the world.
@@ -1002,7 +1003,7 @@ impl Simulator {
     /// Applies the saves of the last round to the store and answers the shards; a channel move waiting for one of them
     /// goes on when it is written, and is cancelled when it is not.
     fn apply_saves(&mut self) {
-        for (index, character, snapshot, version) in core::mem::take(&mut self.pending_saves) {
+        for (index, character, session, snapshot, version) in core::mem::take(&mut self.pending_saves) {
             let applied = self.store.save(character, snapshot, version).is_ok();
             self.events.push(HostEvent::Saved {
                 character,
@@ -1018,11 +1019,16 @@ impl Simulator {
                 .map(|(&session, &(channel, _))| (session, channel))
                 .collect();
             // The shard hears the answer first, then the move goes on (its exit follows), as the host does.
-            let result = if applied { Ok(version) } else { Err(shard::SaveFailed) };
+            let result = if applied {
+                Ok(shard::Saved::Stored(version))
+            } else {
+                Err(shard::SaveFailed)
+            };
             self.push(
                 index,
                 Inbound::SaveDone {
                     character,
+                    session,
                     version,
                     result,
                 },

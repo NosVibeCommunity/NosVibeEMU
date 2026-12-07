@@ -67,6 +67,20 @@ idle_seconds = 300
 [saves]
 interval_seconds = 300
 
+# The economy (format 5): NPC reach, the gold limit, the sale divisor, the durable retry, and the shop tax by dignity
+# (each the reference server's value; docs/spec/content/format.md, "world").
+[economy]
+npc_reach = 5
+max_gold = 1_000_000_000
+sell_divisor = 20
+durable_retry_ms = 10_000
+tax = [
+    { dignity = -200, percent = 110 },
+    { dignity = -400, percent = 120 },
+    { dignity = -600, percent = 150 },
+    { dignity = -800, percent = 150 },
+]
+
 # Save points (docs/spec/combat/death.md §2): the dead of the town revive there without the dialog at half HP and MP,
 # as in the reference's first town; those of the field revive in the town after the dialog with 1 HP and MP.
 [[respawn]]
@@ -84,3 +98,10 @@ map = 1
 x = 12
 y = 6
 radius = 1
+
+# The potions that fill a pool (council P7A N8; the reference's full HP, full MP and full HP and MP potions by number):
+# the synthetic one fills both.
+[[full_potion]]
+item = 1246
+hp = true
+mp = true

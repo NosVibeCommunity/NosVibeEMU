@@ -9,21 +9,23 @@ const MONSTER_1: &str = "in 3 1 1 15 8 2 100 100 0 0 0 -1 1 0 0 - 0 -1 0 0 0 0 0
 const MONSTER_2: &str = "in 3 1 2 20 15 4 100 100 0 0 0 -1 1 0 0 - 0 -1 0 0 0 0 0 0 0 0";
 const MONSTER_3: &str = "in 3 1 3 12 3 2 100 100 0 0 0 -1 1 0 0 - 0 -1 0 0 0 0 0 0 0 0";
 const NPC: &str = "in 2 2 4 16 1 0 100 100 7 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0";
+/// The field NPC's shop sign, after its `in` (D135).
+const SIGN: &str = "shop 2 4 1 1 2 Synthetic Teacher";
 
 fn field_instance(sim: &Simulator) -> MapInstanceId {
     world(sim).base_instance(CH1, FIELD).expect("the field is open")
 }
 
 /// The field's join ends with its three monsters (client IDs 1–3 in placement order, full HP, without the appearing
-/// effect) then its NPC (ID 4, dialog 7), after the players present.
+/// effect) then its NPC (ID 4, dialog 7) and its shop's sign, after the players present.
 #[test]
 fn a_join_lists_the_monsters_then_the_npcs_after_the_players() {
     let mut sim = game();
     enter(&mut sim, 2, FIELD, (10, 10));
     let (_, lines) = enter(&mut sim, 1, FIELD, (11, 10));
-    assert_eq!(lines[lines.len() - 4..], [MONSTER_1, MONSTER_2, MONSTER_3, NPC]);
+    assert_eq!(lines[lines.len() - 5..], [MONSTER_1, MONSTER_2, MONSTER_3, NPC, SIGN]);
     let player = lines.iter().position(|l| l.starts_with("in 1 ")).unwrap();
-    assert!(player < lines.len() - 4, "the players present come first: {lines:?}");
+    assert!(player < lines.len() - 5, "the players present come first: {lines:?}");
     let instance = field_instance(&sim);
     let (_, monster) = world(&sim).monsters(instance).next().unwrap();
     let def = sim.shard(0).unwrap().content().monster(monster.vnum).unwrap();

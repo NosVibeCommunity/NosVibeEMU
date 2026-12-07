@@ -23,6 +23,7 @@
 pub mod commands;
 pub mod companions;
 pub mod drops;
+pub mod economy;
 pub mod experience;
 pub mod ground;
 
@@ -43,6 +44,7 @@ content::declare_reads!(
         SpecialistRules: ReadAtUse, // a card's experience tables, low-level multipliers, the character's job share
         ItemStats: ReadAtUse,   // a card's experience table (`specialist.xp_table`)
         CompanionRules: ReadAtUse, // the team's multipliers, the companions' shares and tables, agility
+        Skills: ReadAtUse,      // the learned skills' class point costs (`lev`)
     }
 );
 
@@ -59,6 +61,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.on(EventKind::Transformed, experience::on_form_changed);
     r.on(EventKind::TurnedBack, experience::on_form_changed);
     r.on(EventKind::ClassChanged, experience::on_form_changed);
+    r.on(EventKind::SkillsTaught, experience::on_form_changed);
     r.on(EventKind::ItemChanged, experience::on_card_changed);
 
     r.tick(ground::tick);
@@ -70,7 +73,7 @@ pub fn register(r: &mut Registrar<'_>) {
 ///
 /// Source: reference server, the gold packet at character load and after every change of gold.
 pub fn send_gold(ctx: &mut Ctx<'_>, player: PlayerKey) {
-    let Some(gold) = ctx.player(player).map(|p| p.progress().earned.gold) else {
+    let Some(gold) = ctx.player(player).map(|p| p.progress().gold()) else {
         return;
     };
     ctx.send(player, &Gold { gold, bank: 0 });
