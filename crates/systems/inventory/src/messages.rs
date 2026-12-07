@@ -41,6 +41,10 @@ pub const ASK_BIND: &str =
 /// A take-off into a full pocket (`INTERACTION_MESSAGE_NOT_ENOUGH_PLACE`), in the middle of the screen and in the chat.
 pub const NO_ROOM: &str = "Not enough space in inventory!";
 
+/// Gold picked up while a durable answer is held (D141; ours: the reference has no such state), in the chat: the held
+/// `gold` packet would overwrite the balance shown (council P7A N4).
+pub const BUSY: &str = "Your last action is still being saved. Try again in a moment.";
+
 /// The first question of `b_i` (`INVENTORY_DIALOG_ASK_TO_DELETE`).
 pub const ASK_DESTROY: &str = "Do you want to delete this item?";
 

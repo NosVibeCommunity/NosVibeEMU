@@ -30,8 +30,9 @@ its outcome only once it is stored:
 
 1. **Check.** `Ctx::durable(player)` with the action's other checks, before anything is spent: refused (`Busy`) while
    an answer of an earlier one is held; the caller answers with its busy message. Write-behind actions of the economy
-   (shops, crafting) refuse too while `Ctx::busy(player)`. *Plan D141; ours: busy also covers a failed save that is
-   being retried (step 4).*
+   (shops, crafting) refuse too while `Ctx::busy(player)`, and so does picking up **gold** (a yellow chat line, the
+   coins left on the ground: the held answer's `gold` packet shows the balance before the pickup and would overwrite
+   it). *Plan D141; ours: busy also covers a failed save that is being retried (step 4); the pickup, council P7A N4.*
 2. **Apply and hold.** The action changes the world as any action and writes its answer (`eff`, `msg`, `say`, `ivn`,
    `gold`, …) through `Ctx::hold(player)` instead of the session: the packets are written in the player's codepage
    and packed into the player's held answer (`Player.interaction`, boxed: 8 bytes on the row). Held bytes are staged
