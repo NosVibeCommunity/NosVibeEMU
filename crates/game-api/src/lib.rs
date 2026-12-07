@@ -109,8 +109,23 @@ pub fn decode<'a, P: Packet<'a>>(line: &'a str) -> Result<P, DecodeError> {
     P::decode_body(&mut reader)
 }
 
-/// The header of a channel line: its first field.
+/// The header of a channel line: its first field, or a leading glued chat/command prefix (`/`, `;`, `:`, `!`, `%`)
+/// when the client glues the body straight after it (D159).
 #[must_use]
 pub fn header_of(line: &str) -> &str {
-    Reader::channel_line(line).next_token().unwrap_or("")
+    let first = Reader::channel_line(line).next_token().unwrap_or("");
+    if matches!(first.as_bytes().first(), Some(b'/' | b';' | b':' | b'!' | b'%')) {
+        &first[..1]
+    } else {
+        first
+    }
+}
+
+/// The body of a channel line whose header is the single-byte glued prefix `prefix` (one of `/`, `;`, `:`, `!`, `%`).
+/// Strips the prefix byte and a single optional space/caret separator immediately after it.
+#[must_use]
+pub fn glued_body(line: &str, prefix: u8) -> Option<&str> {
+    let trimmed = line.trim_start_matches([' ', '^']);
+    let rest = trimmed.as_bytes().first().filter(|&&b| b == prefix).map(|_| &trimmed[1..])?;
+    Some(rest.strip_prefix(' ').unwrap_or(rest))
 }

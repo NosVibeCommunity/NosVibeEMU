@@ -319,6 +319,18 @@ pub enum Event {
         /// Whether its placement comes back after its respawn time.
         respawn: bool,
     },
+    /// A player's social options (`gop`) changed (D158).
+    OptionChanged {
+        /// The player.
+        player: PlayerKey,
+    },
+    /// A player toggled group loot sharing (`gop 8`, D158/D161): handled by the groups system.
+    GroupSharingRequested {
+        /// The player.
+        player: PlayerKey,
+        /// `true` for `ByOrder` (`gop 8 1`), `false` for `Everyone` (`gop 8 0`).
+        by_order: bool,
+    },
 }
 
 impl Event {
@@ -361,6 +373,8 @@ impl Event {
             Self::NpcTalked { .. } => EventKind::NpcTalked,
             Self::PocketSlotChanged { .. } => EventKind::PocketSlotChanged,
             Self::SkillsTaught { .. } => EventKind::SkillsTaught,
+            Self::OptionChanged { .. } => EventKind::OptionChanged,
+            Self::GroupSharingRequested { .. } => EventKind::GroupSharingRequested,
         }
     }
 }
@@ -438,11 +452,15 @@ pub enum EventKind {
     PocketSlotChanged,
     /// [`Event::SkillsTaught`].
     SkillsTaught,
+    /// [`Event::OptionChanged`].
+    OptionChanged,
+    /// [`Event::GroupSharingRequested`].
+    GroupSharingRequested,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 35] = [
+    pub const ALL: [Self; 37] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -478,6 +496,8 @@ impl EventKind {
         Self::NpcTalked,
         Self::PocketSlotChanged,
         Self::SkillsTaught,
+        Self::OptionChanged,
+        Self::GroupSharingRequested,
     ];
 
     /// Its position in [`EventKind::ALL`].
