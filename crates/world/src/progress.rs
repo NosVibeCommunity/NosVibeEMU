@@ -13,6 +13,7 @@
 //! it ends; a save writes the time left, an entry starts it again from there.
 
 use crate::companions::{AutoRevive, Companion, MateLimits};
+use crate::items::WallTime;
 use crate::time::GameTime;
 use ids::{CardId, SkillVnum};
 
@@ -179,17 +180,87 @@ impl Standing {
     }
 }
 
-/// What [`Progress`] keeps boxed and only while there is something in it: the gold events waiting to be stored and
-/// the standing when it is not the default.
+/// The options a character starts with, as [`Social::options`] keeps them: get up quickly and the reference server's
+/// "UI blocked" (the auto-revives, also on, are [`AutoRevive`]'s). A character whose options are these pays nothing
+/// for them in the world (D157: [`Progress`] boxes its ledger only when something in it differs).
+///
+/// Source: reference server, a new character's options (`persistence`'s starting values).
+pub const START_OPTIONS: u32 = (1 << (OPTION_QUICK_GET_UP - 1)) | (1 << (OPTION_UI_BLOCKED - 1));
+
+/// `gop 11`: get up quickly (the bit of [`START_OPTIONS`]).
+const OPTION_QUICK_GET_UP: u32 = 11;
+/// `gop 17`: the reference server's "UI blocked" (the bit of [`START_OPTIONS`]).
+const OPTION_UI_BLOCKED: u32 = 17;
+
+/// A bazaar medal in force: its tier (1 silver, 2 gold) and its end (D167, `characters.extra` version 5).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Medal {
+    /// Its tier.
+    pub tier: u8,
+    /// When it ends.
+    pub until: WallTime,
+}
+
+/// A character's social state the world carries for its save (`characters.extra` version 5, D157): its options (`gop
+/// 1..19`, bit `id - 1` set when set as stored, the two auto-revive bits left to [`AutoRevive`]), until when it is
+/// muted, the bazaar medal in force and when it last left a family. Wall-clock times are carried from the database
+/// and back, never compared with a clock here (`AGENTS.md` §1.6): the systems that enforce them compare them with
+/// the time the host gives (Phase 8's chat, bazaar and families).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct Social {
+    /// The options' bits.
+    pub options: u32,
+    /// Until when it may not chat.
+    pub muted_until: Option<WallTime>,
+    /// Its bazaar medal.
+    pub medal: Option<Medal>,
+    /// When it last left a family (the rejoin cooldown).
+    pub family_left_at: Option<WallTime>,
+}
+
+impl Default for Social {
+    /// A new character's: the [`START_OPTIONS`], never muted, no medal, never in a family.
+    fn default() -> Self {
+        Self {
+            options: START_OPTIONS,
+            muted_until: None,
+            medal: None,
+            family_left_at: None,
+        }
+    }
+}
+
+impl Social {
+    /// Whether option `id` (1 to 32) is set as stored.
+    #[must_use]
+    pub const fn option(&self, id: u8) -> bool {
+        id >= 1 && id <= 32 && self.options & (1 << (id - 1)) != 0
+    }
+
+    /// Sets or clears option `id` (1 to 32; any other number changes nothing).
+    pub const fn set_option(&mut self, id: u8, on: bool) {
+        if id >= 1 && id <= 32 {
+            if on {
+                self.options |= 1 << (id - 1);
+            } else {
+                self.options &= !(1 << (id - 1));
+            }
+        }
+    }
+}
+
+/// What [`Progress`] keeps boxed and only while there is something in it: the gold events waiting to be stored, the
+/// standing when it is not the default, and the social state when it is not a new character's (D157).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 struct Ledger {
     gold_events: Vec<PendingGoldEvent>,
     standing: Standing,
+    social: Social,
 }
 
 impl Ledger {
     fn is_empty(&self) -> bool {
-        self.gold_events.is_empty() && self.standing == Standing::default()
+        self.gold_events.is_empty() && self.standing == Standing::default() && self.social == Social::default()
     }
 }
 
@@ -253,7 +324,7 @@ impl core::fmt::Display for GoldRefused {
 
 impl std::error::Error for GoldRefused {}
 
-/// A character's progress as a save writes it and an entry reads it (`characters.extra` version 4, and the experience
+/// A character's progress as a save writes it and an entry reads it (`characters.extra` version 5, and the experience
 /// and gold columns), with the gold events not known to be stored.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ProgressRecord {
@@ -280,6 +351,8 @@ pub struct ProgressRecord {
     pub auto_revive: AutoRevive,
     /// Its pets and partners (`mates` rows, migration 0005), by kind then slot, none on a map.
     pub companions: Vec<Companion>,
+    /// Its options, mute, bazaar medal and family leave (version 5).
+    pub social: Social,
 }
 
 /// A character's skills, quick bar and saved buffs in the world (see the module documentation). Every list is kept
@@ -322,6 +395,7 @@ impl Progress {
         progress.ledger = Some(Box::new(Ledger {
             gold_events: record.gold_events.clone(),
             standing: record.standing,
+            social: record.social,
         }))
         .filter(|ledger| !ledger.is_empty());
         for &skill in &record.skills {
@@ -356,6 +430,7 @@ impl Progress {
             mate_limits: self.mate_limits,
             auto_revive: self.auto_revive,
             companions: Vec::new(),
+            social: self.social(),
             skills: self.skills.clone(),
             quick: self.quick.clone(),
             buffs: self
@@ -443,6 +518,23 @@ impl Progress {
     /// Sets its reputation and dignity (the caller marks the progress changed: `Player::progress_mut`).
     pub fn set_standing(&mut self, standing: Standing) {
         self.ledger.get_or_insert_with(Box::default).standing = standing;
+        if self.ledger.as_deref().is_some_and(Ledger::is_empty) {
+            self.ledger = None;
+        }
+    }
+
+    /// Its options, mute, bazaar medal and family leave (D157).
+    #[must_use]
+    pub fn social(&self) -> Social {
+        self.ledger
+            .as_deref()
+            .map_or_else(Social::default, |ledger| ledger.social)
+    }
+
+    /// Sets its social state (the caller marks the progress changed: `Player::progress_mut`); a new character's state
+    /// lets go of the box when nothing else is in it.
+    pub fn set_social(&mut self, social: Social) {
+        self.ledger.get_or_insert_with(Box::default).social = social;
         if self.ledger.as_deref().is_some_and(Ledger::is_empty) {
             self.ledger = None;
         }

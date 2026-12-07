@@ -59,10 +59,10 @@ use world::items::{
 use world::{
     Ai, AiState, Aim, Appearance, Attackers, AutoRevive, BuffRecord, Cast, ClientId, Companion, CompanionBar,
     CompanionKind, CompanionLive, CompanionRef, Cooldown, Earned, Entity, Fight, ForcedOutcome, GameTime, GoldEvent,
-    GroundItem, GroundKey, HeldAnswer, Levels, MapInstanceId, Mate, MateFight, MateKey, MateLimits, MateRevival,
+    GroundItem, GroundKey, HeldAnswer, Levels, MapInstanceId, Mate, MateFight, MateKey, MateLimits, MateRevival, Medal,
     Monster, MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, PendingGoldEvent,
     PlayerFlags, PlayerKey, PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff,
-    SessionId, SlabKey, Standing, TeamDelay, Transformation, Walk, path::Route,
+    SessionId, SlabKey, Social, Standing, TeamDelay, TradeItem, TradeSide, Transformation, Walk, path::Route,
 };
 
 /// The first word of a recording file.
@@ -110,7 +110,9 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// lines version 3 values (D145, task 7.5): a shell line's weight (`:<weight>` after its value, absent when 0),
 /// `fixed`, `charges`, `res`, `shell_marks`, `rune_marks`, `sp_v3`; absent from a recording of the format's first
 /// writer (batch A of phase 7), they read as none.
-pub const FORMAT_VERSION: u32 = 13;
+/// 14 (Phase 8, D157): each player's and each entering character's social state (`social`: options, mute, bazaar medal,
+/// family leave) and each player's side of a trade (`trade`).
+pub const FORMAT_VERSION: u32 = 14;
 
 /// Why a recording file does not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -381,10 +383,11 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     )?;
     write!(
         out,
-        " effects={} mate_limits={} auto_revive={} team_delay={} companions={} gold_events={} held=",
+        " effects={} mate_limits={} auto_revive={} social={} team_delay={} companions={} gold_events={} held=",
         effects_text(&p.effects),
         mate_limits_text(p.progress.mate_limits),
         auto_revive_text(p.progress.auto_revive),
+        social_text(p.progress.social()),
         p.team_delay.map_or_else(|| "-".to_owned(), team_delay_text),
         p.companions.len(),
         p.progress.gold_events().len(),
@@ -407,9 +410,10 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     )?;
     write!(
         out,
-        " window={} potion={}",
+        " window={} potion={} trade={}",
         p.window.map_or_else(|| "-".to_owned(), window_text),
-        optional(p.potion.map(GameTime::as_millis))
+        optional(p.potion.map(GameTime::as_millis)),
+        p.trade.as_ref().map_or_else(|| "-".to_owned(), trade_text),
     )?;
     let items = &p.items;
     write!(
@@ -1449,7 +1453,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 out,
                 " class={} gender={} hair_style={} hair_color={} level={} job={} hero={} hp={} mp={} map={} x={} y={} \
                  save_version={} earned={} points={} skills={} quick={} buffs={} mate_limits={} auto_revive={} \
-                 companions={} gold_events={} tattoos={} items={} events={}",
+                 social={} companions={} gold_events={} tattoos={} items={} events={}",
                 character.class.code(),
                 character.gender.code(),
                 character.hair_style.code(),
@@ -1479,6 +1483,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 ))),
                 mate_limits_text(character.progress.mate_limits),
                 auto_revive_text(character.progress.auto_revive),
+                social_text(character.progress.social),
                 character.progress.companions.len(),
                 character.progress.gold_events.len(),
                 tattoos_text(&character.items.tattoos),
@@ -2866,6 +2871,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
                     buffs: Vec::new(),
                     mate_limits: mate_limits(f)?,
                     auto_revive: auto_revive(f)?,
+                    social: f.mapped("social", social_of)?,
                     ..ProgressRecord::default()
                 },
                 GameTime::ZERO,
@@ -2919,7 +2925,111 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         forced: f.mapped("forced", forced_of)?,
         window: f.mapped("window", window_of)?,
         potion: f.optional("potion")?.map(GameTime::from_millis),
+        trade: f.mapped("trade", trade_of)?,
     })
+}
+
+/// A character's social state (format 14): `<options>.<muted until>.<medal tier>:<until>.<family left at>`, each time
+/// in microseconds since the Unix epoch, `-` for none.
+fn social_text(social: Social) -> String {
+    let time = |at: Option<WallTime>| at.map_or_else(|| "-".to_owned(), |at| at.0.to_string());
+    format!(
+        "{}.{}.{}.{}",
+        social.options,
+        time(social.muted_until),
+        social
+            .medal
+            .map_or_else(|| "-".to_owned(), |medal| format!("{}:{}", medal.tier, medal.until.0)),
+        time(social.family_left_at),
+    )
+}
+
+fn social_of(text: &str) -> Option<Social> {
+    let time = |word: &str| -> Option<Option<WallTime>> {
+        match word {
+            "-" => Some(None),
+            word => word.parse().ok().map(|at| Some(WallTime(at))),
+        }
+    };
+    let mut parts = text.split('.');
+    let options = parts.next()?.parse().ok()?;
+    let muted_until = time(parts.next()?)?;
+    let medal = match parts.next()? {
+        "-" => None,
+        word => {
+            let (tier, until) = word.split_once(':')?;
+            Some(Medal {
+                tier: tier.parse().ok()?,
+                until: WallTime(until.parse().ok()?),
+            })
+        }
+    };
+    let family_left_at = time(parts.next()?)?;
+    parts.next().is_none().then_some(Social {
+        options,
+        muted_until,
+        medal,
+        family_left_at,
+    })
+}
+
+/// A player's side of a trade (format 14): `<partner>/<gold>/<registered>/<confirmed>/<items>`, the items as
+/// `<pocket>:<slot>:<amount>` joined by `+` (`~` for none), the partner `-` for none.
+fn trade_text(trade: &TradeSide) -> String {
+    let items = if trade.items.is_empty() {
+        "~".to_owned()
+    } else {
+        trade
+            .items
+            .iter()
+            .map(|item| format!("{}:{}:{}", item.pocket.code(), item.slot, item.amount))
+            .collect::<Vec<_>>()
+            .join("+")
+    };
+    format!(
+        "{}/{}/{}/{}/{items}",
+        trade.partner.map_or_else(|| "-".to_owned(), |c| c.get().to_string()),
+        trade.gold,
+        u8::from(trade.registered),
+        u8::from(trade.confirmed),
+    )
+}
+
+fn trade_of(text: &str) -> Option<Option<TradeSide>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let mut parts = text.split('/');
+    let partner = match parts.next()? {
+        "-" => None,
+        word => Some(CharacterId::new(word.parse().ok()?)),
+    };
+    let gold = parts.next()?.parse().ok()?;
+    let registered = flag_of(parts.next()?)?;
+    let confirmed = flag_of(parts.next()?)?;
+    let items = match parts.next()? {
+        "~" => Vec::new(),
+        words => words
+            .split('+')
+            .map(|word| {
+                let mut f = word.split(':');
+                let pocket = Pocket::from_code(f.next()?.parse().ok()?)?;
+                let item = TradeItem {
+                    pocket,
+                    slot: f.next()?.parse().ok()?,
+                    amount: f.next()?.parse().ok()?,
+                };
+                f.next().is_none().then_some(item)
+            })
+            .collect::<Option<Vec<_>>>()?,
+    };
+    parts.next().is_none().then_some(Some(TradeSide {
+        partner,
+        items,
+        gold,
+        registered,
+        confirmed,
+    }))
 }
 
 /// A `content` event's header (`f`) and its change set, one `file` or `removed` line per file.
@@ -3014,6 +3124,7 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
                         gold_events: read_gold_events(lines, &f)?,
                         mate_limits: mate_limits(&f)?,
                         auto_revive: auto_revive(&f)?,
+                        social: f.mapped("social", social_of)?,
                         earned: f.mapped("earned", earned_of)?.0,
                         gold: f.mapped("earned", earned_of)?.1,
                         standing: f.mapped("earned", earned_of)?.2,

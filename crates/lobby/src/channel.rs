@@ -907,7 +907,7 @@ fn list_entry(character: &Character) -> CharacterListEntry<'_> {
         )
     };
     let hidden = Nullable(Some(ItemVnum::new(0)));
-    let (hat, costume_hat) = if character.stats.extra.options.hide_hat {
+    let (hat, costume_hat) = if character.stats.extra.options.hide_hat() {
         (hidden, hidden)
     } else {
         (worn(EquipSlot::Hat), worn(EquipSlot::CostumeHat))

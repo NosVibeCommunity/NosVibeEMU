@@ -94,19 +94,20 @@ pub enum Mismatch {
         /// The stored gold.
         gold: u64,
     },
-    /// A stored item has no `created` event.
+    /// A stored item has neither a `created` nor a `received` event.
     NotCreated {
         /// The item.
         item: ItemInstanceId,
     },
-    /// A stored item has a `destroyed` event.
+    /// A stored item's last event lets go of it (`destroyed` or `sent`).
     StoredButDestroyed {
         /// The item.
         item: ItemInstanceId,
         /// The event's key.
         key: (u64, u32),
     },
-    /// An item was created and never destroyed, but is not stored.
+    /// An item is held at the end of the log (its last `created`/`received` not followed by `destroyed`/`sent`), but
+    /// is not stored.
     Lost {
         /// The item.
         item: ItemInstanceId,
@@ -221,20 +222,26 @@ impl AuditReport {
     }
 }
 
-/// What the events say of one item, walked in order.
+/// What the events say of one item, walked in key order: an ordered state, so an item that leaves and comes back
+/// (A → B → A) is held again (D155).
 #[derive(Default)]
 struct ItemTrail {
-    created: bool,
-    destroyed: Option<(u64, u32)>,
+    /// Whether a `created` or `received` event ever named it.
+    arrived: bool,
+    /// Whether it is held after the last event: `created`/`received` hold it, `destroyed`/`sent` let go of it.
+    held: bool,
+    /// The key of the last event that let go of it.
+    let_go: Option<(u64, u32)>,
     rarity: Option<i64>,
     upgrade: Option<i64>,
 }
 
-/// Audits a character (D142): the gold log's balances chain (each the previous one plus its delta; the first one's
-/// start, `balance - delta`, is the history before the log and must not be below 0), and the last one is the stored
-/// gold; every stored item has a `created` event and no `destroyed` one; every item created and never destroyed is
-/// stored; each `changed` event names values (a JSON object), and the last `rarity` and `upgrade` the events of a
-/// stored item name are its stored ones. The first mismatch found, in that order.
+/// Audits a character (D142, D155): the gold log's balances chain (each the previous one plus its delta; the first
+/// one's start, `balance - delta`, is the history before the log and must not be below 0), and the last one is the
+/// stored gold; the item events, walked in key order, hold an item from its `created` or `received` to its `destroyed`
+/// or `sent`: every stored item is held at the end and every item held at the end is stored; each `changed` event names
+/// values (a JSON object), and the last `rarity` and `upgrade` the events of a stored item name are its stored ones
+/// (`created`, `changed` and `received` name them). The first mismatch found, in that order.
 #[must_use]
 pub fn audit(data: &AuditData) -> AuditReport {
     let mut report = AuditReport {
@@ -294,8 +301,14 @@ fn item_mismatch(data: &AuditData) -> Option<Mismatch> {
         };
         let trail = trails.entry(item).or_default();
         match event.kind {
-            ItemEventKind::Created => trail.created = true,
-            ItemEventKind::Destroyed => trail.destroyed = Some(event.key),
+            ItemEventKind::Created | ItemEventKind::Received => {
+                trail.arrived = true;
+                trail.held = true;
+            }
+            ItemEventKind::Destroyed | ItemEventKind::Sent => {
+                trail.held = false;
+                trail.let_go = Some(event.key);
+            }
             ItemEventKind::Changed | ItemEventKind::Tattoo => {}
         }
         let values = event
@@ -307,7 +320,7 @@ fn item_mismatch(data: &AuditData) -> Option<Mismatch> {
             (None, ItemEventKind::Changed) => {
                 return Some(Mismatch::ChangedWithoutValues { item, key: event.key });
             }
-            (Some(values), ItemEventKind::Created | ItemEventKind::Changed) => {
+            (Some(values), ItemEventKind::Created | ItemEventKind::Changed | ItemEventKind::Received) => {
                 if let Some(rarity) = value_after(values, "rarity") {
                     trail.rarity = Some(rarity);
                 }
@@ -319,10 +332,12 @@ fn item_mismatch(data: &AuditData) -> Option<Mismatch> {
         }
     }
     for item in &data.items {
-        let Some(trail) = trails.get(&item.id).filter(|trail| trail.created) else {
+        let Some(trail) = trails.get(&item.id).filter(|trail| trail.arrived) else {
             return Some(Mismatch::NotCreated { item: item.id });
         };
-        if let Some(key) = trail.destroyed {
+        if !trail.held
+            && let Some(key) = trail.let_go
+        {
             return Some(Mismatch::StoredButDestroyed { item: item.id, key });
         }
         let stored = [
@@ -343,6 +358,6 @@ fn item_mismatch(data: &AuditData) -> Option<Mismatch> {
     let stored: std::collections::BTreeSet<ItemInstanceId> = data.items.iter().map(|item| item.id).collect();
     trails
         .iter()
-        .find(|(item, trail)| trail.created && trail.destroyed.is_none() && !stored.contains(item))
+        .find(|(item, trail)| trail.held && !stored.contains(item))
         .map(|(&item, _)| Mismatch::Lost { item })
 }

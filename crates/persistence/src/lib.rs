@@ -37,7 +37,7 @@ pub mod scratch;
 pub use account::{Account, AccountStatus, Ban, LoginName, LoginNameError, NewAccount, NewBan, Role};
 pub use character::{
     CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterNameError, CharacterOptions, CharacterSnapshot,
-    CharacterStats, NewCharacter, Position, SavedLooks, StoredBuff, StoredQuickSlot, StoredTattoo,
+    CharacterStats, NewCharacter, Position, SavedLooks, StoredBuff, StoredMedal, StoredQuickSlot, StoredTattoo,
 };
 pub use credential::{ClientPasswordDigest, CredentialHasher, DigestError, HasherConfig, PasswordHash};
 pub use error::{

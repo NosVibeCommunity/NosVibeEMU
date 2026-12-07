@@ -161,9 +161,10 @@ impl CharacterStats {
 
 /// The part of a character that is never queried, stored as `jsonb` with a version (`extra_version`).
 ///
-/// Version 4 (version 1 had no tattoos, version 2 no skills, quick bar or saved buffs, version 3 no quick bars per
-/// specialist morph or refill day; each reads as version 4 without them: every quick bar slot of morph 0, never
-/// refilled). Every change of the fields raises [`CharacterExtra::VERSION`]; the reader upgrades older versions (or a
+/// Version 5 (version 1 had no tattoos, version 2 no skills, quick bar or saved buffs, version 3 no quick bars per
+/// specialist morph or refill day, version 4 five named options instead of every option's bit and no mute, bazaar
+/// medal or family leave; each reads as version 5 without them: every quick bar slot of morph 0, never refilled, the
+/// named options' bits, never muted, no medal, never left a family). Every change of the fields raises [`CharacterExtra::VERSION`]; the reader upgrades older versions (or a
 /// migration rewrites the rows), and refuses a newer version as [`RepoError::Corrupt`](crate::RepoError::Corrupt), so
 /// an older server never reads a row and silently drops the fields it does not know.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -198,14 +199,23 @@ pub struct CharacterExtra {
     /// The buffs that survive a logout, with the time each has left (version 3; filled from Phase 5's buffs).
     #[serde(default)]
     pub buffs: Vec<StoredBuff>,
+    /// Until when the character may not chat, in microseconds since the Unix epoch (version 5; `$mute`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub muted_until: Option<i64>,
+    /// The bazaar medal in force (version 5).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bazaar_medal: Option<StoredMedal>,
+    /// When the character last left a family, in microseconds since the Unix epoch (version 5; the rejoin cooldown).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub family_left_at: Option<i64>,
 }
 
 impl CharacterExtra {
     /// The version written with these fields.
-    pub const VERSION: i16 = 4;
+    pub const VERSION: i16 = 5;
 
-    /// Whether a row of `version` reads as these fields: this version, version 3 (no morph or refill day), version 2
-    /// (no skills, quick bar or buffs either) and version 1 (no tattoos either).
+    /// Whether a row of `version` reads as these fields: this version, version 4 (named options), version 3 (no morph
+    /// or refill day either), version 2 (no skills, quick bar or buffs either) and version 1 (no tattoos either).
     #[must_use]
     pub const fn reads(version: i16) -> bool {
         matches!(version, 1..=Self::VERSION)
@@ -262,21 +272,163 @@ pub struct StoredBuff {
     pub remaining_ms: u64,
 }
 
-/// Options of the game's option menu that the server keeps per character.
+/// Options of the game's option menu that the server keeps per character (`gop 1..19`, D158): one bit per option,
+/// bit `id - 1` set when the option is set **as stored**: the `…Blocked` options blocked, the auto-revives on, the hat
+/// hidden. The client's check boxes send some of them inverted (`gop 1..5` as "allowed"); the world turns a box into
+/// the stored value (`docs/spec/social/options.md`), this type only keeps it.
+///
+/// Stored as `{"bits": n}` from `characters.extra` version 5; version 4 and older stored five named flags, which read
+/// into their bits ([`CharacterOptions::QUICK_GET_UP`], [`CharacterOptions::UI_BLOCKED`],
+/// [`CharacterOptions::PET_AUTO_REVIVE`], [`CharacterOptions::PARTNER_AUTO_REVIVE`], [`CharacterOptions::HIDE_HAT`]).
+///
+/// Source: reference server, its character option handler and option enumeration (the numbers 1–19).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(from = "StoredOptions", into = "StoredOptions")]
+pub struct CharacterOptions(u32);
+
+impl CharacterOptions {
+    /// 1: trade requests blocked.
+    pub const EXCHANGE_BLOCKED: u8 = 1;
+    /// 2: friend requests blocked.
+    pub const FRIEND_REQUEST_BLOCKED: u8 = 2;
+    /// 3: family invitations blocked.
+    pub const FAMILY_REQUEST_BLOCKED: u8 = 3;
+    /// 4: whispers blocked.
+    pub const WHISPER_BLOCKED: u8 = 4;
+    /// 5: group invitations blocked.
+    pub const GROUP_REQUEST_BLOCKED: u8 = 5;
+    /// 6: a fallen pet revives by itself.
+    pub const PET_AUTO_REVIVE: u8 = 6;
+    /// 7: a fallen partner revives by itself.
+    pub const PARTNER_AUTO_REVIVE: u8 = 7;
+    /// 9: the mouse aim lock.
+    pub const MOUSE_AIM_LOCK: u8 = 9;
+    /// 10: speakers and hero chat blocked.
+    pub const HERO_CHAT_BLOCKED: u8 = 10;
+    /// 11: get up quickly after a knock-down.
+    pub const QUICK_GET_UP: u8 = 11;
+    /// 12: others' emoticons hidden.
+    pub const EMOTICONS_BLOCKED: u8 = 12;
+    /// 13: others' HP bars hidden.
+    pub const HP_BLOCKED: u8 = 13;
+    /// 14: others' buffs hidden.
+    pub const BUFF_BLOCKED: u8 = 14;
+    /// 15: miniland invitations blocked.
+    pub const MINILAND_INVITE_BLOCKED: u8 = 15;
+    /// 16: the hat hidden (the character list then shows none).
+    pub const HIDE_HAT: u8 = 16;
+    /// 17: the reference server's "UI blocked" option, set on every new character; its effect in the client is an open
+    /// question (`docs/spec/characters/data.md`).
+    pub const UI_BLOCKED: u8 = 17;
+    /// The highest option kept (18 and 19 are kept as sent: `docs/spec/social/options.md`).
+    pub const LAST: u8 = 19;
+
+    /// The options of these bits (bits above [`CharacterOptions::LAST`] are dropped).
+    #[must_use]
+    pub const fn from_bits(bits: u32) -> Self {
+        Self(bits & ((1 << Self::LAST) - 1))
+    }
+
+    /// The bits.
+    #[must_use]
+    pub const fn bits(self) -> u32 {
+        self.0
+    }
+
+    /// Whether option `id` (1 to [`CharacterOptions::LAST`]) is set; `false` for any other number.
+    #[must_use]
+    pub const fn get(self, id: u8) -> bool {
+        id >= 1 && id <= Self::LAST && self.0 & (1 << (id - 1)) != 0
+    }
+
+    /// Sets or clears option `id`; a number outside 1 to [`CharacterOptions::LAST`] changes nothing.
+    pub const fn set(&mut self, id: u8, on: bool) {
+        if id >= 1 && id <= Self::LAST {
+            if on {
+                self.0 |= 1 << (id - 1);
+            } else {
+                self.0 &= !(1 << (id - 1));
+            }
+        }
+    }
+
+    /// The options with `id` set or cleared.
+    #[must_use]
+    pub const fn with(mut self, id: u8, on: bool) -> Self {
+        self.set(id, on);
+        self
+    }
+
+    /// Whether the hat is hidden ([`CharacterOptions::HIDE_HAT`]).
+    #[must_use]
+    pub const fn hide_hat(self) -> bool {
+        self.get(Self::HIDE_HAT)
+    }
+
+    /// Whether a fallen pet revives by itself ([`CharacterOptions::PET_AUTO_REVIVE`]).
+    #[must_use]
+    pub const fn pet_auto_revive(self) -> bool {
+        self.get(Self::PET_AUTO_REVIVE)
+    }
+
+    /// Whether a fallen partner revives by itself ([`CharacterOptions::PARTNER_AUTO_REVIVE`]).
+    #[must_use]
+    pub const fn partner_auto_revive(self) -> bool {
+        self.get(Self::PARTNER_AUTO_REVIVE)
+    }
+}
+
+/// [`CharacterOptions`] as `extra` holds it: the bits (version 5), or the five named flags of versions 1 to 4.
+#[derive(Serialize, Deserialize)]
+#[serde(untagged)]
+enum StoredOptions {
+    Bits {
+        bits: u32,
+    },
+    #[serde(rename_all = "snake_case")]
+    Flags {
+        quick_get_up: bool,
+        ui_blocked: bool,
+        pet_auto_revive: bool,
+        partner_auto_revive: bool,
+        hide_hat: bool,
+    },
+}
+
+impl From<StoredOptions> for CharacterOptions {
+    fn from(stored: StoredOptions) -> Self {
+        match stored {
+            StoredOptions::Bits { bits } => Self::from_bits(bits),
+            StoredOptions::Flags {
+                quick_get_up,
+                ui_blocked,
+                pet_auto_revive,
+                partner_auto_revive,
+                hide_hat,
+            } => Self::default()
+                .with(Self::QUICK_GET_UP, quick_get_up)
+                .with(Self::UI_BLOCKED, ui_blocked)
+                .with(Self::PET_AUTO_REVIVE, pet_auto_revive)
+                .with(Self::PARTNER_AUTO_REVIVE, partner_auto_revive)
+                .with(Self::HIDE_HAT, hide_hat),
+        }
+    }
+}
+
+impl From<CharacterOptions> for StoredOptions {
+    fn from(options: CharacterOptions) -> Self {
+        Self::Bits { bits: options.0 }
+    }
+}
+
+/// A bazaar medal in force (`extra.bazaar_medal`, version 5): its tier and its end.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct CharacterOptions {
-    /// Get up quickly after being knocked down.
-    pub quick_get_up: bool,
-    /// The reference server's "UI blocked" option, set on every new character; its effect in the client is an open
-    /// question (`docs/spec/characters/data.md`).
-    pub ui_blocked: bool,
-    /// Revive a fallen pet automatically.
-    pub pet_auto_revive: bool,
-    /// Revive a fallen partner automatically.
-    pub partner_auto_revive: bool,
-    /// Hide the hat (the character list then shows no hat).
-    pub hide_hat: bool,
+pub struct StoredMedal {
+    /// Its tier (the bazaar's numbers: 1 silver, 2 gold; `docs/plan/phase-8.md`, D167).
+    pub tier: u8,
+    /// When it ends, in microseconds since the Unix epoch.
+    pub until: i64,
 }
 
 /// A stored character.

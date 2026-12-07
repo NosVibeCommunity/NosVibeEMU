@@ -1,0 +1,322 @@
+//! The shard's social side tables (D157, `docs/spec/realm/coordinator.md` §6): what Phase 8's social systems keep per
+//! player of this shard **off** the player row, so `player_entity_bytes` stays within its 640 bytes:
+//!
+//! - [`Invitations`]: pending invitations (group, friend, family, trade) with their expiry, keyed by who invited whom
+//!   for what;
+//! - [`Groups`]: the channel-local parties (task 8.4 fills them);
+//! - the social cache ([`SocialCache`]): each player's blacklist and family summary as the realm gave them at entry
+//!   (the shard checks a whisper, an invitation or a trade against them without asking the realm), dropped at exit.
+//!
+//! Every table is a fixed-order map (`AGENTS.md` §1.6). They count in `World::heap_bytes`, and per player in
+//! `World::social_bytes` (the `social_bytes_per_player` budget, `docs/spec/toolkit/budgets.md`).
+
+use crate::player::PlayerKey;
+use crate::time::GameTime;
+use ids::{CharacterId, FamilyId};
+use std::collections::{BTreeMap, BTreeSet};
+
+/// What an invitation is for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum InviteKind {
+    /// To join a group (`pjoin`).
+    Group,
+    /// To be friends (`fins`).
+    Friend,
+    /// To join a family (`%Familyinvite`).
+    Family,
+    /// To trade (`req_exc`).
+    Trade,
+}
+
+/// Pending invitations of the shard's players: who invited whom, for what, until when (D161: an invitation expires,
+/// and goes when either side leaves). Each pair and kind is one invitation; a new one replaces it.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Invitations {
+    pending: BTreeMap<(CharacterId, CharacterId, InviteKind), GameTime>,
+}
+
+impl Invitations {
+    /// `from` invites `to` for `kind` until `expires` (an earlier one of the same pair and kind is replaced).
+    pub fn invite(&mut self, from: CharacterId, to: CharacterId, kind: InviteKind, expires: GameTime) {
+        self.pending.insert((from, to, kind), expires);
+    }
+
+    /// Whether `from` invited `to` for `kind` and the invitation has not expired at `now`.
+    #[must_use]
+    pub fn is_pending(&self, from: CharacterId, to: CharacterId, kind: InviteKind, now: GameTime) -> bool {
+        self.pending
+            .get(&(from, to, kind))
+            .is_some_and(|&expires| expires > now)
+    }
+
+    /// Takes `from`'s invitation of `to` for `kind`: whether it was there and had not expired at `now` (an expired one
+    /// is taken all the same).
+    pub fn take(&mut self, from: CharacterId, to: CharacterId, kind: InviteKind, now: GameTime) -> bool {
+        self.pending
+            .remove(&(from, to, kind))
+            .is_some_and(|expires| expires > now)
+    }
+
+    /// Drops every invitation that expired at `now`; how many.
+    pub fn expire(&mut self, now: GameTime) -> usize {
+        let before = self.pending.len();
+        self.pending.retain(|_, &mut expires| expires > now);
+        before - self.pending.len()
+    }
+
+    /// Drops every invitation `character` made or got (it left the world); how many.
+    pub fn drop_character(&mut self, character: CharacterId) -> usize {
+        let before = self.pending.len();
+        self.pending
+            .retain(|&(from, to, _), _| from != character && to != character);
+        before - self.pending.len()
+    }
+
+    /// How many are pending.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.pending.len()
+    }
+
+    /// Whether none is pending.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.pending.is_empty()
+    }
+
+    /// How many involve `character`, either way.
+    #[must_use]
+    pub fn count_of(&self, character: CharacterId) -> usize {
+        self.pending
+            .keys()
+            .filter(|&&(from, to, _)| from == character || to == character)
+            .count()
+    }
+}
+
+/// A group's number on its shard, from 1.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct GroupId(u32);
+
+impl GroupId {
+    /// The number with this value.
+    #[must_use]
+    pub const fn new(raw: u32) -> Self {
+        Self(raw)
+    }
+
+    /// Its number.
+    #[must_use]
+    pub const fn get(self) -> u32 {
+        self.0
+    }
+}
+
+/// A party: its members in join order (the first is the leader, D161) and its sharing mode (`gop 8`).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Group {
+    /// The members, in join order: the first leads.
+    pub members: Vec<PlayerKey>,
+    /// How its drops are shared (task 8.4's numbers: 0 everyone, 1 by order).
+    pub sharing: u8,
+}
+
+/// The shard's groups (channel-local: every member stands on this shard, D161), and each member's group.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Groups {
+    groups: BTreeMap<GroupId, Group>,
+    of: BTreeMap<PlayerKey, GroupId>,
+    next: u32,
+}
+
+impl Groups {
+    /// Forms a group of `members` (in join order; a member already in a group is left out); its number, or `None`
+    /// when fewer than two members are free.
+    pub fn form(&mut self, members: &[PlayerKey]) -> Option<GroupId> {
+        let free: Vec<PlayerKey> = members.iter().copied().filter(|m| !self.of.contains_key(m)).collect();
+        if free.len() < 2 {
+            return None;
+        }
+        self.next += 1;
+        let id = GroupId(self.next);
+        for &member in &free {
+            self.of.insert(member, id);
+        }
+        self.groups.insert(
+            id,
+            Group {
+                members: free,
+                sharing: 0,
+            },
+        );
+        Some(id)
+    }
+
+    /// Adds `member` to `group` (last in join order); whether it joined (not when it is in a group, or the group is
+    /// gone).
+    pub fn join(&mut self, group: GroupId, member: PlayerKey) -> bool {
+        if self.of.contains_key(&member) {
+            return false;
+        }
+        let Some(found) = self.groups.get_mut(&group) else {
+            return false;
+        };
+        found.members.push(member);
+        self.of.insert(member, group);
+        true
+    }
+
+    /// Takes `member` out of its group: the group's number, and whether the group disbanded (one member left, who
+    /// is out of it too).
+    pub fn leave(&mut self, member: PlayerKey) -> Option<(GroupId, bool)> {
+        let id = self.of.remove(&member)?;
+        let group = self.groups.get_mut(&id)?;
+        group.members.retain(|&m| m != member);
+        if group.members.len() < 2 {
+            for rest in core::mem::take(&mut group.members) {
+                self.of.remove(&rest);
+            }
+            self.groups.remove(&id);
+            return Some((id, true));
+        }
+        Some((id, false))
+    }
+
+    /// A group.
+    #[must_use]
+    pub fn get(&self, id: GroupId) -> Option<&Group> {
+        self.groups.get(&id)
+    }
+
+    /// A group, to change its sharing mode (its members change through [`Groups::join`] and [`Groups::leave`]).
+    pub fn sharing_mut(&mut self, id: GroupId) -> Option<&mut u8> {
+        self.groups.get_mut(&id).map(|group| &mut group.sharing)
+    }
+
+    /// The group of a player.
+    #[must_use]
+    pub fn of(&self, member: PlayerKey) -> Option<GroupId> {
+        self.of.get(&member).copied()
+    }
+
+    /// How many groups.
+    #[must_use]
+    pub fn len(&self) -> usize {
+        self.groups.len()
+    }
+
+    /// Whether there is none.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.groups.is_empty()
+    }
+}
+
+/// What the shard knows of a player's family to draw it (`in`, `c_info`, `gidx`) and feed its stat sheet, as the
+/// realm gave it at entry (task 8.5 fills it).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct FamilySummary {
+    /// The family.
+    pub id: FamilyId,
+    /// Its name.
+    pub name: Box<str>,
+    /// Its level.
+    pub level: u8,
+    /// The member's rank (the client's authority code).
+    pub rank: u8,
+}
+
+/// A player's social cache: whom it blacklisted, and its family, from the realm at entry (D157).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SocialCache {
+    /// The characters it blacklisted.
+    pub blacklist: BTreeSet<CharacterId>,
+    /// Its family, if any.
+    pub family: Option<FamilySummary>,
+}
+
+impl SocialCache {
+    /// The bytes it holds on the heap (a B-tree node per few entries is estimated per entry).
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        self.blacklist.len() * size_of::<CharacterId>()
+            + self
+                .family
+                .as_ref()
+                .map_or(0, |family| size_of::<FamilySummary>() + family.name.len())
+    }
+}
+
+/// The three side tables (see the module documentation).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct SocialTables {
+    /// Pending invitations.
+    pub invitations: Invitations,
+    /// Groups.
+    pub groups: Groups,
+    cache: BTreeMap<PlayerKey, SocialCache>,
+}
+
+impl SocialTables {
+    /// A player's social cache, if the realm gave one.
+    #[must_use]
+    pub fn cache(&self, player: PlayerKey) -> Option<&SocialCache> {
+        self.cache.get(&player)
+    }
+
+    /// A player's social cache, to fill (made empty when it has none).
+    pub fn cache_mut(&mut self, player: PlayerKey) -> &mut SocialCache {
+        self.cache.entry(player).or_default()
+    }
+
+    /// Whether `player` blacklisted `other` (by its cache; `false` without one).
+    #[must_use]
+    pub fn blacklists(&self, player: PlayerKey, other: CharacterId) -> bool {
+        self.cache
+            .get(&player)
+            .is_some_and(|cache| cache.blacklist.contains(&other))
+    }
+
+    /// Drops what the tables hold of a player leaving the world: its cache, its invitations either way; it leaves its
+    /// group (task 8.4 tells the others).
+    pub fn drop_player(&mut self, player: PlayerKey, character: CharacterId) {
+        self.cache.remove(&player);
+        self.invitations.drop_character(character);
+        self.groups.leave(player);
+    }
+
+    /// What the tables hold of one player, in bytes: its cache entry, its share of the invitations it is in, and its
+    /// group membership (`social_bytes_per_player`).
+    #[must_use]
+    pub fn player_bytes(&self, player: PlayerKey, character: CharacterId) -> usize {
+        let cache = self
+            .cache
+            .get(&player)
+            .map_or(0, |cache| size_of::<(PlayerKey, SocialCache)>() + cache.heap_bytes());
+        let invitations =
+            self.invitations.count_of(character) * size_of::<((CharacterId, CharacterId, InviteKind), GameTime)>();
+        let group = if self.groups.of(player).is_some() {
+            size_of::<(PlayerKey, GroupId)>() + size_of::<PlayerKey>()
+        } else {
+            0
+        };
+        cache + invitations + group
+    }
+
+    /// The bytes they hold on the heap.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        self.cache
+            .values()
+            .map(|cache| size_of::<(PlayerKey, SocialCache)>() + cache.heap_bytes())
+            .sum::<usize>()
+            + self.invitations.len() * size_of::<((CharacterId, CharacterId, InviteKind), GameTime)>()
+            + self
+                .groups
+                .groups
+                .values()
+                .map(|group| size_of::<(GroupId, Group)>() + group.members.capacity() * size_of::<PlayerKey>())
+                .sum::<usize>()
+            + self.groups.of.len() * size_of::<(PlayerKey, GroupId)>()
+    }
+}

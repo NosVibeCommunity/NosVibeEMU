@@ -80,17 +80,18 @@ impl StartingValues {
             miniland_points: 2000,
             max_pets: 10,
             max_partners: 3,
-            options: CharacterOptions {
-                quick_get_up: true,
-                ui_blocked: true,
-                pet_auto_revive: true,
-                partner_auto_revive: true,
-                hide_hat: false,
-            },
+            options: CharacterOptions::default()
+                .with(CharacterOptions::QUICK_GET_UP, true)
+                .with(CharacterOptions::UI_BLOCKED, true)
+                .with(CharacterOptions::PET_AUTO_REVIVE, true)
+                .with(CharacterOptions::PARTNER_AUTO_REVIVE, true),
             tattoos: [None; 2],
             skills: Vec::new(),
             quick_bar: Vec::new(),
             buffs: Vec::new(),
+            muted_until: None,
+            bazaar_medal: None,
+            family_left_at: None,
         }
     }
 }

@@ -66,6 +66,11 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
     (4, "items", include_str!("../../migrations/0004_items.sql")),
     (5, "mates", include_str!("../../migrations/0005_mates.sql")),
     (6, "gold_events", include_str!("../../migrations/0006_gold_events.sql")),
+    (
+        7,
+        "social_transfers",
+        include_str!("../../migrations/0007_social_transfers.sql"),
+    ),
 ];
 
 impl Database {
