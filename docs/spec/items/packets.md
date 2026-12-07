@@ -75,6 +75,7 @@ use) plus the instance's: rarity bonus, upgrade, lines.
 | amulet, mini-pet | `4` | form, vnum, level, duration (an amulet: its charges left (`Lines::charges`, D145), else a new one's uses, else its time × 10; a mini-pet: its time), left kind `0`, `0`, price |
 | fairy | `4` | form, vnum, element, rate (definition + instance), `0`, xp `0`, price, trade (`0`; for a fairy of 70, 80 or 90 %: `1`, `2` when bound), state (`1` at its highest rate, else `2` when bound, else `0`), monsters left `0`, bound, runes downgraded `0`, fixed (D145), `0` |
 | necklace, ring, bracelet | `4` | form, vnum, level, max cellon level, max cellons, cellon count, price, then each cellon line `<option> <level> <value>` (nothing when none) |
+| shell (the shell kind, not applied) | `9` | form, vnum, upgrade, rarity, price, shell count, then each shell line `<rank>.<option>.<value>` as in §3.1 (nothing when none). *Ref: the shell's information packet; review R1-8 (a listed shell's NosBazaar body)* |
 | specialist card | `slinfo 0 ...` | §3.2 |
 | partner card (`specialist.partner`) | `pslinfo ...` | §3.3 |
 
