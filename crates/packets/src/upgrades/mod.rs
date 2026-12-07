@@ -150,6 +150,31 @@ pub struct PickItem {
     pub character: u64,
 }
 
+/// `guri <kind> <argument> <value> <character>`, server to client: an item's use answered on the player (`guri 13 1 1`:
+/// a destroyed specialist card revived; `guri 17 1 <slot>`: an item released from its fixed level).
+///
+/// Source: reference server, the upgrade item handler (`SendGuriPacket(13, 1, 1)`, `SendGuriPacket(17, 1, slot)`) and
+/// its generic character guri packet (type, argument, value, character).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "guri")]
+pub struct ItemUseEffect {
+    /// The kind: [`ItemUseEffect::REVIVED`] or [`ItemUseEffect::RELEASED`].
+    pub kind: u8,
+    /// Always `1`.
+    pub argument: u8,
+    /// `1` for a revival, the item's slot for a release.
+    pub value: u16,
+    /// The player.
+    pub character: u64,
+}
+
+impl ItemUseEffect {
+    /// A destroyed card revived.
+    pub const REVIVED: u8 = 13;
+    /// A fixed item released.
+    pub const RELEASED: u8 = 17;
+}
+
 impl PickItem {
     /// The perfume's pick.
     pub const PERFUME: u8 = 1;
