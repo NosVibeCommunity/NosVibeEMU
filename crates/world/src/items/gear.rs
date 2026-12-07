@@ -11,7 +11,8 @@ fn worn_of(item: &ItemInstance) -> WornItem {
     let bonus = item.bonus;
     WornItem {
         instance: item.id,
-        vnum: item.vnum,
+        // A converted partner item's numbers are its original's (council P7B U10).
+        vnum: item.stats_vnum(),
         upgrade: item.upgrade,
         bonus: Bonus {
             min_damage: bonus.min_damage,

@@ -445,6 +445,32 @@ fn partner_conversion_replaces_the_item_with_its_partner_version() {
     // 2000 + 300 × level 1.
     assert!(has(&lines, "gold 7700 0"), "{lines:?}");
     audit_clean(&sim);
+
+    // Council P7B U10: the source item stays its numbers and tooltip: the sheet and `e_info` read the bow's (18–24,
+    // hit 30, price 90; the template 1080's are 8–12, hit 10), `e_info` names the template and the bow as its original.
+    let partner = at(&sim, WEAPON).expect("the partner version");
+    assert_eq!(partner.stats_vnum(), ItemVnum::new(67));
+    let info = exchange(&mut sim, session, "eqinfo 1 0");
+    let fields: Vec<&str> = info.first().map(|line| line.split(' ').collect()).unwrap_or_default();
+    assert_eq!(
+        (
+            fields.get(2),
+            fields.get(7),
+            fields.get(8),
+            fields.get(9),
+            fields.get(14),
+            fields.get(15)
+        ),
+        (
+            Some(&"1080"),
+            Some(&"18"),
+            Some(&"24"),
+            Some(&"30"),
+            Some(&"90"),
+            Some(&"67")
+        ),
+        "{info:?}"
+    );
 }
 
 #[test]

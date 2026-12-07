@@ -85,9 +85,11 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
     new.rarity = old.rarity;
     new.upgrade = old.upgrade;
     new.bonus = old.bonus;
-    if let Some(runes) = old.lines.and_then(|lines| lines.runes) {
-        new.lines.get_or_insert_with(Box::default).runes = Some(runes);
-    }
+    // The source item stays its numbers and tooltip (its definition); the template gives the type and look (council
+    // P7B U10).
+    let lines = new.lines.get_or_insert_with(Box::default);
+    lines.original = Some(vnum);
+    lines.runes = old.lines.and_then(|lines| lines.runes);
     let Some(p) = ctx.player_mut(player) else { return Ok(()) };
     let items = p.items_mut();
     if items.insert(at, new).is_ok() {

@@ -168,7 +168,11 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
     let Some(item) = ctx.player(player).and_then(|p| p.items().get(place)) else {
         return false;
     };
-    let (Some(stats), Some(attributes)) = (view.item(item.vnum), view.item_attributes(item.vnum)) else {
+    // A converted partner item shows its original's numbers, kind and price, its own number (its look), and the
+    // original's number so the client lists that item's effects (council P7B U10).
+    let numbers = item.stats_vnum();
+    let original = (numbers != item.vnum).then_some(numbers);
+    let (Some(stats), Some(attributes)) = (view.item(numbers), view.item_attributes(numbers)) else {
         return false;
     };
     let lines = item.lines.as_deref();
@@ -200,7 +204,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 ammo: 0,
                 max_ammo: 0,
                 price,
-                original: Default::default(),
+                original: packets::companions::Nullable(original),
                 shell_rarity: 0,
                 bound,
                 shell_count: count(shell_count),
@@ -232,7 +236,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 magic_defence: defence[2],
                 dodge: defence[3],
                 price,
-                original: Default::default(),
+                original: packets::companions::Nullable(original),
                 shell_rarity: 0,
                 bound,
                 shell_count: count(shell_count),

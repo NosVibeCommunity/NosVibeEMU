@@ -98,7 +98,7 @@ pub fn reaches(
     };
     let tattoos = || (0..game_api::items::TATTOO_SLOTS).filter_map(|index| Gear::tattoo(items, index));
     match part {
-        ContentPart::ItemStats => worn().any(|(_, item)| touches(diff.item_stats(), item.vnum)),
+        ContentPart::ItemStats => worn().any(|(_, item)| touches(diff.item_stats(), item.stats_vnum())),
         ContentPart::Shells => worn().any(|(slot, _)| {
             (0..)
                 .map_while(|line| Gear::shell_line(items, slot, line))
