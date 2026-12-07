@@ -135,7 +135,14 @@ impl TestGear {
             upgrade: card.upgrade,
             level,
             points,
+            perfection: [0; 8],
         });
+        self
+    }
+
+    /// The transformation's card with perfection `values` (D139).
+    pub fn perfected(mut self, values: [u8; 8]) -> Self {
+        self.transformed.as_mut().expect("transformed").perfection = values;
         self
     }
 

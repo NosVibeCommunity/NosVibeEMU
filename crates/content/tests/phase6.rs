@@ -53,22 +53,25 @@ fn the_specialist_tables_answer_at_their_boundaries() {
     assert_eq!(specialists.free_points(2, 0), 0);
     assert_eq!(specialists.free_points(3, 0), 3);
     assert_eq!(specialists.free_points(10, 15), 24 + 30);
+    assert_eq!(specialists.free_points(10, 20), 24 + 45);
     // Past the table: no upgrade bonus.
-    assert_eq!(specialists.free_points(10, 16), 24);
-    assert_eq!(specialists.level_cap(0), 20);
-    assert_eq!(specialists.level_cap(20), 20);
-    // Attack costs: 1 per level to 5, 2 to 15, 3 to 45; past the table, the last row's level.
+    assert_eq!(specialists.free_points(10, 21), 24);
+    // The cap: 20 to +15, one more per upgrade to +19, the last band past it (D139).
+    let caps: Vec<u8> = [0, 15, 16, 19, 20].into_iter().map(|upgrade| specialists.level_cap(upgrade)).collect();
+    assert_eq!(caps, [20, 20, 21, 24, 24]);
+    // Attack costs: 1 per level to 5, 2 to 15, 3 to 57; past the table, the last row's level.
     let levels: Vec<u32> = [0, 5, 6, 7, 15, 17, 18, 45, 60]
         .into_iter()
         .map(|points| specialists.level_of(PointKind::Attack, points))
         .collect();
-    assert_eq!(levels, [0, 5, 5, 6, 10, 10, 11, 20, 20]);
-    // Attack effect: 4 per level to 10, then 40 + 6 per level.
-    let values: Vec<i64> = [0, 1, 10, 11, 20, 30]
+    assert_eq!(levels, [0, 5, 5, 6, 10, 10, 11, 20, 24]);
+    // Attack effect: 4 per level to 10, then 40 + 6 per level to 20, then 100 + 10 per level (the rows above the
+    // cap of +15).
+    let values: Vec<i64> = [0, 1, 10, 11, 20, 22, 30]
         .into_iter()
         .map(|level| specialists.effect_of(PointKind::Attack, level))
         .collect();
-    assert_eq!(values, [0, 4, 40, 46, 100, 100]);
+    assert_eq!(values, [0, 4, 40, 46, 100, 120, 140]);
     assert_eq!(specialists.bonuses(PointKind::Defence).len(), 2);
     // Experience: by table, none at the highest level.
     assert_eq!(specialists.level_xp(XpTable::Normal, 1), Some(100));
@@ -251,7 +254,7 @@ fn specialists_are_in_range() {
         [at("points.max_normal", range(0, 1, i64::from(u32::MAX)))]
     );
     assert_eq!(
-        refused(&content, path, "by_upgrade = [0, 2,", "by_upgrade = [2,"),
+        refused(&content, path, "by_upgrade = [0, 2, 4, 6, 8, 10,", "by_upgrade = ["),
         [at("free_points.by_upgrade", range(15, 16, 21))]
     );
     assert_eq!(

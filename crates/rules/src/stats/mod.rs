@@ -40,7 +40,7 @@ pub use monster::{
 };
 pub use sheet::{
     ArmourNumbers, AttackProfile, Contribution, DefenceProfile, Entry, FairyProfile, ItemPart, ProcEntry, ProfileField,
-    Source, SpecialEntry, SpecialistPart, SpecialistProfile, StatSheet, StateSet, Target, TextRef, Vitals,
+    Source, SpecialEntry, PERFECTION_VALUES, SpecialistPart, SpecialistProfile, StatSheet, StateSet, Target, TextRef, Vitals,
     WeaponNumbers,
 };
 pub use sources::companion::{

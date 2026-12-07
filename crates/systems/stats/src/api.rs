@@ -345,6 +345,9 @@ fn source(json: &mut Json, source: Source) {
                 SpecialistPart::Bonus { kind, level } => {
                     json.field_str("point_kind", kind.name()).field_num("level", level);
                 }
+                SpecialistPart::Perfection { value } => {
+                    json.field_str("value", perfection_name(value));
+                }
                 SpecialistPart::Definition | SpecialistPart::Level | SpecialistPart::Upgrade => {}
             }
             json.end();
@@ -794,8 +797,17 @@ fn specialist_part(part: SpecialistPart) -> String {
         SpecialistPart::Points { kind } => format!("specialist {}", kind.name()),
         SpecialistPart::Bonus { kind, level } => format!("specialist {} bonus {level}", kind.name()),
         SpecialistPart::Effect { index } => format!("specialist effect {index}"),
+        SpecialistPart::Perfection { value } => format!("specialist perfection {}", perfection_name(value)),
         other => format!("specialist {}", other.name()),
     }
+}
+
+/// A perfection value's name (`attack`, ..., `shadow`).
+fn perfection_name(value: u8) -> &'static str {
+    rules::stats::PERFECTION_VALUES
+        .get(usize::from(value))
+        .copied()
+        .unwrap_or("?")
 }
 
 /// The unit of a stat or bucket name: `percent` for percentages and chances (a `pct`, `chance` or `resist` word, an

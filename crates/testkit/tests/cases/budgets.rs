@@ -423,6 +423,7 @@ impl rules::stats::Gear for TransformedGear<'_> {
             upgrade: card.upgrade,
             level: 10,
             points: [5, 5, 5, 5],
+            perfection: [3; 8],
         })
     }
 }

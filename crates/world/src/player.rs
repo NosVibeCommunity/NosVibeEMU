@@ -789,6 +789,7 @@ impl Gear for Held<'_> {
             upgrade: card.upgrade,
             level: progress.level,
             points: progress.points,
+            perfection: progress.perfection.values,
         })
     }
 }

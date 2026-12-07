@@ -107,7 +107,17 @@ pub enum SpecialistPart {
         /// The level the bonus starts at.
         level: u8,
     },
+    /// One of the card's perfection values (D139), by its index in the card's order ([`PERFECTION_VALUES`]).
+    Perfection {
+        /// The value's index.
+        value: u8,
+    },
 }
+
+/// The names of a card's eight perfection values, in the card's order (`slinfo`'s, D145).
+pub const PERFECTION_VALUES: [&str; 8] = [
+    "attack", "defence", "element", "hp_mp", "fire", "water", "light", "shadow",
+];
 
 impl SpecialistPart {
     /// The stable name (the stats API).
@@ -120,6 +130,7 @@ impl SpecialistPart {
             Self::Upgrade => "upgrade",
             Self::Points { .. } => "points",
             Self::Bonus { .. } => "bonus",
+            Self::Perfection { .. } => "perfection",
         }
     }
 }

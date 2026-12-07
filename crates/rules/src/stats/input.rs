@@ -79,12 +79,14 @@ pub struct Transformed {
     pub instance: ItemInstanceId,
     /// Its definition.
     pub vnum: ItemVnum,
-    /// Its upgrade (+0 to +15 this phase).
+    /// Its upgrade (+0 to +20).
     pub upgrade: u8,
     /// Its level (1 to 99).
     pub level: u8,
     /// The points spent, by kind in the client's order (`content::PointKind::ALL`).
     pub points: [u16; 4],
+    /// Its perfection values (attack, defence, element, HP/MP, fire, water, light, shadow; D139).
+    pub perfection: [u8; 8],
 }
 
 /// Lines (shell, rune, cellon) of one worn item, read directly without per-line slot lookups.
