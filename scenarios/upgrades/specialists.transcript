@@ -71,7 +71,7 @@
 [    0.000] #1 < ivn 2 0.1233.46.0
 [    0.000] #1 < ivn 2 1.1234.47.0
 [    0.000] #1 < ivn 2 2.1235.48.0
-[    0.000] #1 < ivn 6 1.50.0.0.0
+[    0.000] #1 < ivn 6 1.50.-2.0.0
 [    0.000] #1 < say 1 1 11 Specialist Card soul has been destroyed!
 [    0.000] #1 < msg 0 Specialist Card soul has been destroyed!
 [    0.000] #1 < guri 6 1 1 0 0
@@ -94,7 +94,7 @@
 [    0.000] #1 > up_gr 41 6 0
 [    0.000] #1 < gold 993500 0
 [    0.000] #1 < ivn 2 3.1237.9.0
-[    0.000] #1 < ivn 6 0.50.0.2.0
+[    0.000] #1 < ivn 6 0.50.0.2.1
 [    0.000] #1 < eff 1 1 3005
 [    0.000] #1 < say 1 1 12 Perfection successful: Attack +1
 [    0.000] #1 < msg 0 Perfection successful: Attack +1

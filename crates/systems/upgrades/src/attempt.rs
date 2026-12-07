@@ -449,7 +449,8 @@ impl<'c, 's> Answer<'c, 's> {
 }
 
 /// A pocket slot's `ivn` line for `item` (the inventory listing's rule: an equipment pocket item carries its carved
-/// rune level, a sub-type 7 item its binding; main and etc carry the amount; cards and costumes rarity and upgrade).
+/// rune level, a sub-type 7 item its binding; main and etc carry the amount; cards and costumes rarity and upgrade, a
+/// card its perfections and, destroyed, rarity −2).
 ///
 /// Source: reference server, the inventory add packet.
 #[must_use]
@@ -458,7 +459,7 @@ pub fn entry(pocket: Pocket, slot: u8, item: &ItemInstance, sub_kind: Option<u8>
         Pocket::Equipment => PocketEntry::Gear {
             slot,
             item: item.vnum,
-            rarity: item.rarity.get(),
+            rarity: item.listed_rarity(),
             upgrade: u16::from(item.upgrade),
             extra: u8::from(item.bound.is_some() && sub_kind == Some(BOUND_MARK_SUB_KIND)),
             runes: Some(
@@ -478,7 +479,15 @@ pub fn entry(pocket: Pocket, slot: u8, item: &ItemInstance, sub_kind: Option<u8>
             item: item.vnum,
             amount: item.amount,
         },
-        Pocket::Specialist | Pocket::Costume => PocketEntry::Card {
+        // A card's perfections and a destroyed card's −2 (council P7B U12).
+        Pocket::Specialist => PocketEntry::Card {
+            slot,
+            item: item.vnum,
+            rarity: item.listed_rarity(),
+            upgrade: item.upgrade,
+            extra: item.specialist().perfection.count,
+        },
+        Pocket::Costume => PocketEntry::Card {
             slot,
             item: item.vnum,
             rarity: item.rarity.get(),

@@ -26,10 +26,10 @@ An entry's form follows its pocket (the client reads each pocket's entries its o
 | Pocket | Entry | Source |
 |---|---|---|
 | equipment, on `inv` | `<slot>.<vnum>.<rarity>.<upgrade>.<extra>.<rune level>`; a specialist card has no rune part: `<slot>.<vnum>.<rarity>.<upgrade>.<stone upgrade>` | ref: the startup inventory |
-| equipment, on `ivn` | `<slot>.<vnum>.<rarity>.<upgrade>.<extra>.<rune level>` on every line; the rune level is that of a weapon or an armour (main, secondary, armour slot; an inert item's too), else `0`; `extra` is `1` for a bound item of sub-type 7, else `0` (a specialist card: its stone upgrade, `0` here) | ref: inventory add packet of the equipment pocket |
+| equipment, on `ivn` | `<slot>.<vnum>.<rarity>.<upgrade>.<extra>.<rune level>` on every line; the rune level is that of a weapon or an armour (main, secondary, armour slot; an inert item's too), else `0`; `extra` is `1` for a bound item of sub-type 7, else `0` (a specialist card: its stone upgrade, the perfection count) | ref: inventory add packet of the equipment pocket |
 | main, etc | `<slot>.<vnum>.<amount>.0` | ref |
 | miniland | `<slot>.<vnum>.<amount>` | ref |
-| specialist, costume | `<slot>.<vnum>.<rarity>.<upgrade>.<stone upgrade>` (`0` in the costume pocket) | ref |
+| specialist, costume | `<slot>.<vnum>.<rarity>.<upgrade>.<stone upgrade>`: the card's perfection count (`0` in the costume pocket); a destroyed card's rarity is `-2` (on `inv` and `ivn`, wherever it lies) | ref (a destroyed card's rarity −2, its `SpStoneUpgrade`); council P7B U12 |
 | emptied (`ivn` only) | `<slot>.0.0.0.0` | ref: inventory remove packet; *client notes*: an equipment, specialist or costume slot empties on item `0`, a main or etc slot on amount `0`, so one form empties any pocket's slot |
 
 `upgrade` is a dyeable item's design in the reference server; we do not keep designs yet (`instances.md` open question

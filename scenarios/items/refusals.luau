@@ -41,7 +41,7 @@ assert_eq(p:expect("msg").line, "msg 0 Specialist Card soul has been destroyed!"
 p:received()
 p:send("mve 6 0 0 6")
 assert_eq(p:expect_next("ivn").line, "ivn 6 0.0.0.0.0", "out of the specialist pocket")
-assert_eq(p:expect_next("ivn").line, "ivn 0 6.50.0.0.0.0", "into the equipment pocket")
+assert_eq(p:expect_next("ivn").line, "ivn 0 6.50.-2.0.0.0", "into the equipment pocket, destroyed: rarity -2")
 p:send("wear 6 0")
 assert_eq(p:expect_next("msg").line, "msg 0 You can't wear destroyed Specialist Card.", "in the middle of the screen")
 p:expect_none("equip")

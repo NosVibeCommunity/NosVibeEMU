@@ -61,8 +61,9 @@ pub fn rune_level(item: &ItemInstance) -> u8 {
 /// listed, the client draws it from its own files).
 ///
 /// Source: reference server, the startup inventory (`inv`) and the inventory add packet (`ivn`): the equipment
-/// pocket's lines carry the carved rune level, a specialist card's its stone upgrade (which we do not keep yet: `0`)
-/// and `ivn` a sub-type 7 item's binding; the main and etc pockets' lines the amount.
+/// pocket's lines carry the carved rune level, a specialist card's its stone upgrade (its perfections) and `ivn` a
+/// sub-type 7 item's binding; the main and etc pockets' lines the amount; a destroyed card's rarity is −2 (council
+/// P7B U12).
 #[must_use]
 pub fn entry(pocket: Pocket, slot: u8, item: &ItemInstance, stats: Option<&ItemStats>, listed: bool) -> PocketEntry {
     match pocket {
@@ -86,9 +87,13 @@ pub fn entry(pocket: Pocket, slot: u8, item: &ItemInstance, stats: Option<&ItemS
             PocketEntry::Gear {
                 slot,
                 item: item.vnum,
-                rarity: item.rarity.get(),
+                rarity: item.listed_rarity(),
                 upgrade: u16::from(item.upgrade),
-                extra: u8::from(marked),
+                extra: if card {
+                    item.specialist().perfection.count
+                } else {
+                    u8::from(marked)
+                },
                 runes,
             }
         }
@@ -102,7 +107,14 @@ pub fn entry(pocket: Pocket, slot: u8, item: &ItemInstance, stats: Option<&ItemS
             item: item.vnum,
             amount: item.amount,
         },
-        Pocket::Specialist | Pocket::Costume => PocketEntry::Card {
+        Pocket::Specialist => PocketEntry::Card {
+            slot,
+            item: item.vnum,
+            rarity: item.listed_rarity(),
+            upgrade: item.upgrade,
+            extra: item.specialist().perfection.count,
+        },
+        Pocket::Costume => PocketEntry::Card {
             slot,
             item: item.vnum,
             rarity: item.rarity.get(),

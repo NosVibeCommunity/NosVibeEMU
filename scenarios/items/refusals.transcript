@@ -52,13 +52,13 @@
 [    0.000] #1 < ivn 2 0.0.0.0.0
 [    0.000] #1 < ivn 2 1.0.0.0.0
 [    0.000] #1 < ivn 2 2.0.0.0.0
-[    0.000] #1 < ivn 6 0.50.0.0.0
+[    0.000] #1 < ivn 6 0.50.-2.0.0
 [    0.000] #1 < say 1 1 11 Specialist Card soul has been destroyed!
 [    0.000] #1 < msg 0 Specialist Card soul has been destroyed!
 [    0.000] #1 < guri 6 1 1 0 0
 [    0.000] #1 < shop_end 1
 [    0.000] #1 > mve 6 0 0 6
 [    0.000] #1 < ivn 6 0.0.0.0.0
-[    0.000] #1 < ivn 0 6.50.0.0.0.0
+[    0.000] #1 < ivn 0 6.50.-2.0.0.0
 [    0.000] #1 > wear 6 0
 [    0.000] #1 < msg 0 You can't wear destroyed Specialist Card.

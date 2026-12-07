@@ -85,7 +85,10 @@ fn a_destruction_keeps_the_card_destroyed_and_every_attempt_refuses_it() {
         has(&lines, "msg 0 Specialist Card soul has been destroyed!"),
         "{lines:?}"
     );
-    assert!(has(&lines, "ivn 6 0.50."), "the card stays: {lines:?}");
+    assert!(
+        has(&lines, "ivn 6 0.50.-2.0.0"),
+        "the card stays, its rarity −2 (U12): {lines:?}"
+    );
     let card = at(&sim, CARD).expect("kept in its pocket");
     assert!(card.specialist().destroyed);
     assert_eq!(card.rarity.get(), 0, "not the reference's rarity −2");

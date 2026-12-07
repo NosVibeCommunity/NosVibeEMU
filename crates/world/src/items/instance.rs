@@ -55,6 +55,24 @@ impl ItemInstance {
         }
     }
 
+    /// The rarity the inventory lists (`ivn`, `inv`): `-2` for a destroyed specialist card (the client's mark of a
+    /// dead soul; council P7B U12), else its rarity.
+    ///
+    /// Source: reference server, the inventory add packet (a destroyed card's rarity is −2).
+    #[must_use]
+    pub fn listed_rarity(&self) -> i8 {
+        if self
+            .lines
+            .as_deref()
+            .and_then(|lines| lines.specialist)
+            .is_some_and(|card| card.destroyed)
+        {
+            -2
+        } else {
+            self.rarity.get()
+        }
+    }
+
     /// The definition its numbers and tooltip come from: the item it was converted from (a partner's weapon or armour
     /// made from a player's, [`Lines::original`]), else its own. Its kind, look and pocket stay its own definition's.
     #[must_use]

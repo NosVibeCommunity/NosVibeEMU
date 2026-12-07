@@ -310,3 +310,36 @@ fn an_answer_to_the_bind_question_for_a_bound_item_is_ignored() {
         allowed(EquipSlot::CostumeSuit, false)
     );
 }
+
+/// Council P7B U12: a specialist card's line in `inv` and `ivn` carries its perfections (the stone upgrade) and, when
+/// destroyed, rarity −2.
+///
+/// Source: reference server, the inventory add packet (a card's `SpStoneUpgrade`; a destroyed card's rarity −2).
+#[test]
+fn a_cards_line_carries_its_perfections_and_a_destroyed_cards_rarity() {
+    use game_api::items::{ItemInstance, Perfection, SpecialistProgress};
+    use packets::items::PocketEntry;
+    let mut card = ItemInstance::new(ids::ItemInstanceId::new(1), ids::ItemVnum::new(50), 1);
+    card.upgrade = 3;
+    card.set_specialist(SpecialistProgress {
+        destroyed: true,
+        perfection: Perfection {
+            count: 7,
+            ..Perfection::NONE
+        },
+        ..SpecialistProgress::NEW
+    });
+    for listed in [true, false] {
+        let entry = system_inventory::listing::entry(ids::Pocket::Specialist, 0, &card, None, listed);
+        assert_eq!(
+            entry,
+            PocketEntry::Card {
+                slot: 0,
+                item: ids::ItemVnum::new(50),
+                rarity: -2,
+                upgrade: 3,
+                extra: 7,
+            }
+        );
+    }
+}
