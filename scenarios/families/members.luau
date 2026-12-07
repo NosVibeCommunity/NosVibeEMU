@@ -10,10 +10,15 @@ local gic = quick_login("fam_gic")
 local gid = quick_login("fam_gid", { channel = 2 })
 
 -- Founded by a party of three.
+-- A party of three (each join awaited: on a live server the lines of two clients may cross).
 gia:send("pjoin 1 " .. gib.id)
+gib:expect("dlg")
 gib:send("pjoin 3 " .. gia.id)
+gia:expect("pinit")
 gia:send("pjoin 1 " .. gic.id)
+gic:expect("dlg")
 gic:send("pjoin 3 " .. gia.id)
+gia:expect("pinit")
 world.command("player.gold", { amount = "1000", player = "Gia" })
 gia:send("n_run 23 0 2 1")
 gia:expect("inbox")

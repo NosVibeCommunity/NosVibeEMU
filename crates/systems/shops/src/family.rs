@@ -55,10 +55,17 @@ pub fn state(view: View<'_, Reads>, family: Option<&FamilySummary>, vnum: ItemVn
     }
 }
 
-/// Lists `tab` of `npc`'s family shop: each upgrade with its state for the player's family, the window recorded.
+/// Whether `vnum` is a family upgrade (its item has a `family_upgrade`).
+fn is_upgrade(view: View<'_, Reads>, vnum: ItemVnum) -> bool {
+    view.item_attributes(vnum)
+        .is_some_and(|attributes| attributes.family_upgrade.is_some())
+}
+
+/// Lists `tab` of `npc`'s family shop: each upgrade with its state for the player's family, the window recorded. A
+/// tab without an upgrade lists nothing.
 ///
 /// # Errors
-/// [`PacketError::NotNow`] for an NPC without a family shop or a player not in the world.
+/// [`PacketError::NotNow`] for an NPC without a family shop, a tab without an upgrade, or a player not in the world.
 pub fn list(ctx: &mut Ctx<'_>, player: PlayerKey, npc: NpcKey, tab: u8) -> Result<(), PacketError> {
     let view = ctx.view::<Reads>();
     let shop = shop_of(ctx, npc).ok_or(PacketError::NotNow)?;
@@ -66,13 +73,17 @@ pub fn list(ctx: &mut Ctx<'_>, player: PlayerKey, npc: NpcKey, tab: u8) -> Resul
     let family = ctx.world().social().cache(player).and_then(|c| c.family.as_ref());
     let rows: Vec<FamilyShopRow> = shop
         .items_on(tab)
-        .filter(|row| view.item_attributes(row.item).is_some())
+        .filter(|row| is_upgrade(view, row.item))
         .map(|row| FamilyShopRow {
             vnum: row.item.get(),
             state: state(view, family, row.item),
             index: row.slot,
         })
         .collect();
+    if rows.is_empty() {
+        // A tab without an upgrade is no family shop (an item shop's rows): nothing is listed.
+        return Err(PacketError::NotNow);
+    }
     let p = ctx.player_mut(player).ok_or(PacketError::NotNow)?;
     p.open_window(OpenWindow {
         window: WindowKind::Shop { tab, tax: 0 },
@@ -104,6 +115,14 @@ pub fn list(ctx: &mut Ctx<'_>, player: PlayerKey, npc: NpcKey, tab: u8) -> Resul
 /// [`PacketError::NotNow`] for a slot that is not an upgrade of the tab, or a player not in the world.
 pub fn buy(ctx: &mut Ctx<'_>, player: PlayerKey, shop: &ShopDef, tab: u8, slot: u16) -> Result<(), PacketError> {
     let view = ctx.view::<Reads>();
+    // A window whose tab holds no upgrade any more (a reload made an item shop a family shop) is closed (council P7A
+    // N9, as the item shops close theirs): nothing is bought under it.
+    if !shop.items_on(tab).any(|row| is_upgrade(view, row.item)) {
+        if let Some(p) = ctx.player_mut(player) {
+            p.close_window();
+        }
+        return Err(PacketError::NotNow);
+    }
     let row = shop
         .item_at(slot)
         .filter(|row| row.tab == tab)

@@ -9,7 +9,9 @@ local fic = quick_login("fam_fic")
 
 -- A party of two is not enough.
 fia:send("pjoin 1 " .. fib.id)
+fib:expect("dlg")
 fib:send("pjoin 3 " .. fia.id)
+fia:expect("pinit")
 fia:received()
 fib:received()
 fic:received()
@@ -18,7 +20,9 @@ assert_eq(fia:expect("info").line, "info You need a party of three to found a fa
 fia:expect_none("inbox")
 
 fia:send("pjoin 1 " .. fic.id)
+fic:expect("dlg")
 fic:send("pjoin 3 " .. fia.id)
+fia:expect("pinit")
 fia:received()
 fib:received()
 fic:received()

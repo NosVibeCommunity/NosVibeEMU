@@ -38,9 +38,10 @@ fn a_tab_lists_its_rows_with_the_tax_and_records_the_window() {
     assert!(exchange(&mut sim, session, "shopping 1 0 1 1").is_empty());
 }
 
-/// A family (5) or miniland (4) shop lists nothing and sells nothing: no item shop (`shops.md` §9; council P7A N10).
+/// A miniland shop (4), or a family shop (5) whose tab holds no family upgrade, lists nothing and sells nothing: no
+/// item shop (`shops.md` §9, §10; council P7A N10).
 #[test]
-fn a_family_or_miniland_shop_lists_and_sells_nothing() {
+fn a_miniland_shop_or_a_family_shop_without_upgrades_lists_and_sells_nothing() {
     for menu in [4, 5] {
         let (mut sim, session) = Hero::near(1000).enter();
         let base = content();
