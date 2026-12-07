@@ -896,7 +896,13 @@ impl Simulator {
                     realm::RealmOutbound::ToShard { shard, answer } => {
                         self.push(usize::from(shard), Inbound::Realm(answer));
                     }
-                    realm::RealmOutbound::Persist(write) => self.store.apply_realm(&write),
+                    realm::RealmOutbound::Persist(write) => {
+                        self.store.apply_realm(&write);
+                        // A disbanding stored: its name is free again (the host's write-behind says so the same way).
+                        if let Some(family) = write.disbands() {
+                            self.realm_inbox.push(realm::RealmInbound::FamilyDisbanded { family });
+                        }
+                    }
                     // The store answers at once, after every write before it (the host's write-behind order): read
                     // by the next realm step.
                     realm::RealmOutbound::Load(character) => {

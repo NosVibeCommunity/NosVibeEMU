@@ -42,6 +42,7 @@ Ranks (`FamilyAuthority`): head 0, deputy 1, keeper 2, member 3. Titles 0..23. H
 |---|---|
 | `n_run 23 1`, `%Familydisband` or `glrm` without `1`: the head is asked (`qna #glrm^1`); anyone else is refused | reference |
 | `glrm 1`: head only; **refused while the warehouse holds an item** (none may be lost with the family); then every member leaves (`fclear`, `gidx` to the map, its rejoin cooldown starts) and the family is soft-deleted (`deleted_at`): its name is free again | ours for the warehouse (the references orphan its items: a defect); reference (head only) |
+| A disbanded family's name stays taken for a founding until the realm's write-behind has stored the disbanding (`RealmInbound::FamilyDisbanded`): the store's unique name index holds the old row until then, and a founding meeting it would park its founder's save. A disbanding the write-behind drops keeps the name held until the realm restarts | ours (PR #21 review) |
 
 ## 4. Members
 

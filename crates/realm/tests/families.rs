@@ -585,6 +585,70 @@ fn disbanding_is_refused_while_the_warehouse_holds_items() {
     assert_eq!(refusals(&out), [FamilyRefusal::WarehouseNotEmpty]);
 }
 
+/// A disbanded family's name stays taken until the write-behind stored the disbanding (the store's unique name index
+/// still holds the old row: a founding before would park its founder's save; PR #21 review), then is free.
+#[test]
+fn a_disbanded_name_is_free_only_once_the_disbanding_is_stored() {
+    let mut realm = founded();
+    let out = ask(
+        &mut realm,
+        FamiliesRequest::Disband {
+            character: c(1),
+            wall: 0,
+        },
+    );
+    let disbands: Vec<FamilyId> = out
+        .iter()
+        .filter_map(|o| match o {
+            RealmOutbound::Persist(write) => write.disbands(),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(disbands, [FamilyId::new(1)]);
+    assert!(realm.families().by_name("Hearth").is_none());
+    let found = |realm: &mut Realm| {
+        ask(
+            realm,
+            FamiliesRequest::Create {
+                founder: c(4),
+                name: "hearth".into(),
+                deputies: Box::new([c(5)]),
+                faction: 1,
+                fee: 1000,
+                left: Box::new([None, None]),
+                limits: limits(),
+                wall: 0,
+            },
+        )
+    };
+    assert_eq!(refusals(&found(&mut realm)), [FamilyRefusal::NameTaken]);
+    // A recording started meanwhile keeps the name held, and the message that frees it.
+    realm.start_recording();
+    realm.handle(RealmInbound::FamilyDisbanded { family: FamilyId::new(1) }, Tick(3));
+    found(&mut realm);
+    let recording = realm.stop_recording().unwrap();
+    let text = recording.to_text();
+    assert!(text.contains("\nfamily_disbanding 1 hearth\n"), "{text}");
+    let read = realm::RealmRecording::from_text(&text).unwrap();
+    assert_eq!(read.to_text(), text);
+    read.replay().unwrap();
+    let mut realm = founded();
+    ask(
+        &mut realm,
+        FamiliesRequest::Disband {
+            character: c(1),
+            wall: 0,
+        },
+    );
+    // Another family's disbanding stored frees nothing.
+    realm.handle(RealmInbound::FamilyDisbanded { family: FamilyId::new(9) }, Tick(3));
+    assert_eq!(refusals(&found(&mut realm)), [FamilyRefusal::NameTaken]);
+    realm.handle(RealmInbound::FamilyDisbanded { family: FamilyId::new(1) }, Tick(4));
+    let out = found(&mut realm);
+    assert!(refusals(&out).is_empty(), "{out:?}");
+    assert!(reserved(&out).is_some());
+}
+
 #[test]
 fn the_history_keeps_the_newest_entries() {
     let mut realm = founded();
