@@ -4,13 +4,15 @@
 //! ([`Bazaar::finalize`]); until then its reservation locks it, so two buyers on two channels, or a buy and a claim,
 //! settle in the realm's arrival order.
 //!
-//! The search sorts every listing found globally, then cuts the page (the reference sorts per item and pages per item:
-//! research 3 §B6.7).
+//! The search orders every listing found globally, then cuts the page (the reference sorts per item and pages per item:
+//! research 3 §B6.7). It reads only the items' listings when it names items, else only its category's when it names
+//! one, and selects the page's window without sorting the rest (review R1-13).
 
 use crate::msg::{
     BazaarAnswer, BazaarOp, BazaarOpKind, Listing, ListingStatus, RealmOp, RealmWrite, Refusal, SearchKeys, SearchQuery,
 };
 use crate::reservations::Reservations;
+use core::cmp::Ordering;
 use ids::CharacterId;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -23,6 +25,7 @@ pub struct Bazaar {
     listings: BTreeMap<u64, Listing>,
     by_seller: BTreeSet<(CharacterId, u64)>,
     by_vnum: BTreeSet<(u32, u64)>,
+    by_category: BTreeSet<(u8, u64)>,
 }
 
 impl Bazaar {
@@ -41,6 +44,7 @@ impl Bazaar {
         self.remove(listing.id);
         self.by_seller.insert((listing.seller, listing.id));
         self.by_vnum.insert((listing.vnum, listing.id));
+        self.by_category.insert((listing.keys.category, listing.id));
         self.listings.insert(listing.id, listing);
     }
 
@@ -49,6 +53,7 @@ impl Bazaar {
         let listing = self.listings.remove(&id)?;
         self.by_seller.remove(&(listing.seller, id));
         self.by_vnum.remove(&(listing.vnum, id));
+        self.by_category.remove(&(listing.keys.category, id));
         Some(listing)
     }
 
@@ -110,7 +115,7 @@ impl Bazaar {
     }
 
     /// What one listing costs the realm, in bytes (`bazaar_bytes_per_listing`): its entry, its item's text and its
-    /// seller's name, and its two index entries (B-tree nodes estimated per entry, as `social_bytes_per_player`).
+    /// seller's name, and its three index entries (B-tree nodes estimated per entry, as `social_bytes_per_player`).
     #[must_use]
     pub fn listing_bytes(&self, id: u64) -> Option<usize> {
         let listing = self.listings.get(&id)?;
@@ -119,38 +124,51 @@ impl Bazaar {
                 + listing.item.len()
                 + listing.seller_name.len()
                 + size_of::<(CharacterId, u64)>()
-                + size_of::<(u32, u64)>(),
+                + size_of::<(u32, u64)>()
+                + size_of::<(u8, u64)>(),
         )
     }
 
-    /// A page of the listings for sale at `now` that `query` matches, sorted over all of them (the order's key, then
-    /// the listing's number), then cut to the page.
+    /// A page of the listings for sale at `now` that `query` matches, in order over all of them (the order's key, then
+    /// the listing's number), cut to the page. Only the page's window is sorted: the listings before it and after it
+    /// are only partitioned (`select_nth_unstable_by`), so a page costs linear time in what was found.
     #[must_use]
     pub fn search(&self, query: &SearchQuery, now: i64) -> Vec<Listing> {
-        let mut found: Vec<&Listing> = if query.vnums.is_empty() {
-            self.listings.values().collect()
-        } else {
+        let mut found: Vec<&Listing> = if !query.vnums.is_empty() {
             let wanted: BTreeSet<u32> = query.vnums.iter().copied().collect();
             wanted
                 .into_iter()
                 .flat_map(|vnum| self.by_vnum.range((vnum, 0)..=(vnum, u64::MAX)))
                 .filter_map(|(_, id)| self.listings.get(id))
                 .collect()
+        } else if query.category != 0 {
+            self.by_category
+                .range((query.category, 0)..=(query.category, u64::MAX))
+                .filter_map(|(_, id)| self.listings.get(id))
+                .collect()
+        } else {
+            self.listings.values().collect()
         };
         found.retain(|listing| listing.status(now) == ListingStatus::ForSale && matches(query, listing));
-        match query.order {
-            1 => found.sort_by(|a, b| b.price.cmp(&a.price).then(a.id.cmp(&b.id))),
-            2 => found.sort_by(|a, b| a.left().cmp(&b.left()).then(a.id.cmp(&b.id))),
-            3 => found.sort_by(|a, b| b.left().cmp(&a.left()).then(a.id.cmp(&b.id))),
-            _ => found.sort_by(|a, b| a.price.cmp(&b.price).then(a.id.cmp(&b.id))),
-        }
+        let order = |a: &&Listing, b: &&Listing| ordered(query.order, a, b);
         let size = usize::from(query.page_size.max(1));
-        found
-            .into_iter()
-            .skip(usize::from(query.page) * size)
-            .take(size)
-            .cloned()
-            .collect()
+        let start = usize::from(query.page).saturating_mul(size);
+        if start >= found.len() {
+            return Vec::new();
+        }
+        if start > 0 {
+            // Everything before the page's first listing goes before it, unsorted.
+            found.select_nth_unstable_by(start, order);
+        }
+        let rest = found.get_mut(start..).unwrap_or_default();
+        let take = size.min(rest.len());
+        if take < rest.len() {
+            // The page's listings are the `take` first of the rest, unsorted.
+            rest.select_nth_unstable_by(take, order);
+        }
+        let page = rest.get_mut(..take).unwrap_or_default();
+        page.sort_unstable_by(order);
+        page.iter().map(|listing| (*listing).clone()).collect()
     }
 
     /// A page of `seller`'s listings, newest first, those of status `filter` only (0: all), at `now`.
@@ -299,6 +317,18 @@ impl Bazaar {
             | RealmWrite::Family(_) => None,
         }
     }
+}
+
+/// The search's order `order` (0 price ascending, 1 descending, 2 left ascending, 3 descending), ties by listing
+/// number: a total order, so the page is the same however the listings were found.
+fn ordered(order: u8, a: &Listing, b: &Listing) -> Ordering {
+    let key = match order {
+        1 => b.price.cmp(&a.price),
+        2 => a.left().cmp(&b.left()),
+        3 => b.left().cmp(&a.left()),
+        _ => a.price.cmp(&b.price),
+    };
+    key.then(a.id.cmp(&b.id))
 }
 
 /// Whether a listing's keys match a query's filters.

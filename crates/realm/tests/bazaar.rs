@@ -418,6 +418,68 @@ fn listings_count_what_is_reserved_and_a_price_change_lists_again() {
     assert_eq!((listings[0].id, listings[0].price, listings[0].version), (2, 75, 2));
 }
 
+/// Review R1-13: a search reads one category's listings when it names one and selects only its page's window; every
+/// page is still the slice of one global sort (ties by number), in every order, across categories and statuses.
+#[test]
+fn a_page_is_the_slice_of_the_global_sort() {
+    let mut seed = 0x2545_f491_u64;
+    let mut next = |below: u64| {
+        seed = seed
+            .wrapping_mul(6_364_136_223_846_793_005)
+            .wrapping_add(1_442_695_040_888_963_407);
+        (seed >> 33) % below
+    };
+    let listings: Vec<Listing> = (1..=200)
+        .map(|id| {
+            let mut l = listing(
+                id,
+                1 + next(5),
+                1 + u32::try_from(next(4)).unwrap(),
+                1 + next(9) as u16,
+                1 + next(30),
+            );
+            l.keys.category = [9, 10, 4][usize::try_from(next(3)).unwrap()];
+            if next(10) == 0 {
+                l.expires_at = NOW - 1;
+            }
+            l
+        })
+        .collect();
+    let realm = Realm::with_listings(listings.clone());
+    for category in [0, 9, 10, 4, 7] {
+        for order in 0..4 {
+            let mut all: Vec<&Listing> = listings
+                .iter()
+                .filter(|l| l.status(NOW) == ListingStatus::ForSale && (category == 0 || l.keys.category == category))
+                .collect();
+            all.sort_by(|a, b| {
+                let key = match order {
+                    1 => b.price.cmp(&a.price),
+                    2 => a.left().cmp(&b.left()),
+                    3 => b.left().cmp(&a.left()),
+                    _ => a.price.cmp(&b.price),
+                };
+                key.then(a.id.cmp(&b.id))
+            });
+            for page in 0..12u16 {
+                let query = SearchQuery {
+                    page,
+                    page_size: 7,
+                    category,
+                    order,
+                    ..SearchQuery::default()
+                };
+                let want: Vec<u64> = all.iter().skip(usize::from(page) * 7).take(7).map(|l| l.id).collect();
+                assert_eq!(
+                    ids(&realm.bazaar().search(&query, NOW)),
+                    want,
+                    "category {category} order {order} page {page}"
+                );
+            }
+        }
+    }
+}
+
 /// Review R1-10: a content change that moves an item to another category moves its live listings there (the
 /// search finds them under their new keys only), and a listing reserved meanwhile is stored with its new keys.
 #[test]

@@ -1156,7 +1156,7 @@ fn a_players_social_state_fits_its_budget() {
 }
 
 /// One NosBazaar listing in the realm (D167, `bazaar_bytes_per_listing`): its entry, its item's text (a +7 weapon
-/// without lines, as the listing shard writes it), a seller's name of twelve characters, and its two index entries.
+/// without lines, as the listing shard writes it), a seller's name of twelve characters, and its three index entries.
 #[test]
 fn a_bazaar_listing_fits_its_budget() {
     let mut item = world::items::ItemInstance::new(ids::ItemInstanceId::new(1_000_000_001), ids::ItemVnum::new(1), 1);
