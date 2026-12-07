@@ -98,3 +98,10 @@ map = 1
 x = 12
 y = 6
 radius = 1
+
+# The potions that fill a pool (council P7A N8; the reference's full HP, full MP and full HP and MP potions by number):
+# the synthetic one fills both.
+[[full_potion]]
+item = 1249
+hp = true
+mp = true

@@ -30,8 +30,9 @@ its outcome only once it is stored:
 
 1. **Check.** `Ctx::durable(player)` with the action's other checks, before anything is spent: refused (`Busy`) while
    an answer of an earlier one is held; the caller answers with its busy message. Write-behind actions of the economy
-   (shops, crafting) refuse too while `Ctx::busy(player)`. *Plan D141; ours: busy also covers a failed save that is
-   being retried (step 4).*
+   (shops, crafting) refuse too while `Ctx::busy(player)`, and so does picking up **gold** (a yellow chat line, the
+   coins left on the ground: the held answer's `gold` packet shows the balance before the pickup and would overwrite
+   it). *Plan D141; ours: busy also covers a failed save that is being retried (step 4); the pickup, council P7A N4.*
 2. **Apply and hold.** The action changes the world as any action and writes its answer (`eff`, `msg`, `say`, `ivn`,
    `gold`, …) through `Ctx::hold(player)` instead of the session: the packets are written in the player's codepage
    and packed into the player's held answer (`Player.interaction`, boxed: 8 bytes on the row). Held bytes are staged
@@ -52,7 +53,9 @@ its outcome only once it is stored:
    player gets one red chat line once ("Saving is delayed; the result shows once it is stored."), stays busy and plays
    on; the engine sends the save again every `[economy] durable_retry_ms` (10,000) until a version at or above it is
    stored (a periodic or map-change save stored meanwhile releases it and ends the retries), the player leaves, or a
-   takeover. *Plan D141; the text is ours (the content has no table of server texts: open question 1).*
+   takeover. The version that releases the answer stays the **first** save that held it: a retry never raises it, so
+   a save sent between the first and a retry (a periodic or map-change one, still in flight) releases it when stored
+   (council P7A N3: the retry used to raise it, and that save was ignored). *Plan D141; the text is ours (the content has no table of server texts: open question 1).*
 6. **Leaving with a held answer:** the retry timer is cancelled and the bytes are dropped with the player; the final
    save carries the outcome. Stored, the next login shows it in the inventory and the gold; not stored, the store
    holds the state before the attempt: the attempt never happened and the client never saw it. A **takeover** enters

@@ -516,6 +516,13 @@ skipped, the lines after it staying in the dialog before. A dialog number twice,
 the import; a button whose numbers do not read is listed (`unread`). `dialogs.toml` is replaced whole (`OWNED`).
 *Source:* the client's file; what the reference server answers for `n_run` and `shopping` (D131–D133).
 
+The record `shoptype.dat` of the same archive (`gamedata::dialogs::signs`, every import too) goes into the same file
+as `[[sign]]` tables: each line `<sign> <service> …` (up to six services), lines starting with `#` are its authors'
+comments (the list of service names, the shop each sign is for), `~` ends it. A service twice is kept once; a sign
+twice, or a line that is not numbers, fails the import; a file without a sign fails it too (a re-import would remove
+them all). The owner's client: 128 signs. *Source:* the client's file (council P7A N1: the dialogs' `shopping <n>`
+names the sign, and the upgrade, rarity, sum, jewellery, specialist and production windows are its service tabs).
+
 ### `importer reference-data`: shops and recipes
 
 - **Shops** (`shops.rs`): an NPC placement's `item_shop` or `skill_shop` mapping becomes its `[[shop]]` in

@@ -259,8 +259,9 @@ fn top_up(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace, amount: u16, s
 /// The source of a pickup's gold event (D140).
 pub const PICKUP_SOURCE: &str = "pickup";
 
-/// Gold from the ground: refused to another before its time is over, or when it would pass the gold limit (D140); else
-/// the gold added, taken off the ground, `get` to the instance, a chat line and `gold`.
+/// Gold from the ground: refused to another before its time is over, while a durable answer is held (D141: its `gold`
+/// would overwrite the balance; the coins stay), or when it would pass the gold limit (D140); else the gold added,
+/// taken off the ground, `get` to the instance, a chat line and `gold`.
 ///
 /// Source: reference server, the pickup handler's gold (its checks, `get`, the "acquired" line in green, `gold`).
 fn pick_gold(
@@ -272,6 +273,12 @@ fn pick_gold(
 ) -> Result<(), PacketError> {
     if !mine {
         crate::messages::say(ctx, player, NOT_YOURS);
+        return Ok(());
+    }
+    // A held durable answer carries a `gold` line of the balance before this pickup: shown after it, it would undo the
+    // balance shown here. Refused before the coins leave the ground, as every other economic action is (D141).
+    if ctx.busy(player) {
+        crate::messages::say(ctx, player, crate::messages::BUSY);
         return Ok(());
     }
     let character = ctx.player(player).ok_or(PacketError::NotNow)?.character();

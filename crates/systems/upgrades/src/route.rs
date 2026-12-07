@@ -8,10 +8,10 @@
 use crate::attempt::refuse;
 use crate::{cards, conversion, equipment, messages, perfection, rarity, runes, shell_upgrade, sum, tattoos};
 use game_api::items::ItemPlace;
-use game_api::{Ctx, OpenWindow, PacketError, PlayerKey, WindowKind};
+use game_api::{Ctx, NpcKey, OpenWindow, PacketError, PlayerKey, WindowKind};
 use ids::Pocket;
 use packets::chat::ChatColor;
-use packets::npcs::window_code;
+use packets::npcs::{run_kind, window_code};
 use packets::upgrades::{UpgradeRequest, upgrade_type};
 
 /// A type's handler: the player and the request, after the gate and the busy check.
@@ -21,7 +21,7 @@ pub type Handler = for<'s> fn(&mut Ctx<'s>, PlayerKey, &UpgradeRequest) -> Resul
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Gate {
     /// A window of one of these `wopen` codes is open: an NPC's (its NPC on the player's map within reach, alive:
-    /// `Ctx::npc_in_reach`, D132), or an item's (the item still at its place, D133).
+    /// `Ctx::npc_in_reach`, D132, and still offering the button or shop service that opened it: `Ctx::npc_offers_run`), or an item's (the item still at its place, D133).
     Window(&'static [u8]),
     /// A window the client opens itself from an item it holds (the scroll variants of tasks 7.6 and 7.7, "double-click
     /// this scroll to open the window"): no window is recorded, the handler checks the item instead (D133, D145). The
@@ -241,7 +241,9 @@ pub fn gate_open(ctx: &Ctx<'_>, player: PlayerKey, gate: Gate) -> bool {
                 window: WindowKind::Npc { code },
                 npc: Some(npc),
                 ..
-            }) => codes.contains(&code) && ctx.npc_in_reach(player, npc).is_ok(),
+            }) => {
+                codes.contains(&code) && ctx.npc_in_reach(player, npc).is_ok() && still_offered(ctx, player, npc, code)
+            }
             Some(&OpenWindow {
                 window: WindowKind::Item { code, pocket, slot },
                 ..
@@ -249,6 +251,24 @@ pub fn gate_open(ctx: &Ctx<'_>, player: PlayerKey, gate: Gate) -> bool {
             _ => false,
         },
     }
+}
+
+/// Whether `npc` still offers the button that opens its window `code`, in the content the step reads: a reload that
+/// takes the button or its shop sign's service away closes the way in (as the shop windows, council P7A N9). The window
+/// does not keep the button's argument: the upgrade and jewellery windows (`n_run 2`, `n_run 10`, whatever their
+/// argument) check the kind, a window opened by `n_run 12 <code>` its code (`Ctx::npc_offers_run`: the dialog's
+/// buttons, then the sign's services).
+fn still_offered(ctx: &Ctx<'_>, player: PlayerKey, npc: NpcKey, code: u8) -> bool {
+    let kind = match code {
+        window_code::UPGRADE => run_kind::UPGRADE,
+        window_code::JEWELLERY => run_kind::JEWELLERY,
+        _ => return ctx.npc_offers_run(player, npc, i32::from(run_kind::OPEN_WINDOW), i32::from(code)),
+    };
+    let kind = i32::from(kind);
+    ctx.npc_offers_run(player, npc, kind, 0)
+        || ctx
+            .npc_dialog(player, npc)
+            .is_some_and(|dialog| dialog.offers_run_kind(kind))
 }
 
 /// The place an `up_gr` names with a pocket code and a slot, if both are in range.

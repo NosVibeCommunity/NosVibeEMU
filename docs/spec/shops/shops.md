@@ -17,7 +17,7 @@ reader of each server packet.
 
 | Packet | Direction | Fields | Source |
 |---|---|---|---|
-| `shopping <tab> 0 <entity kind> <npc>` | C→S | the tab a dialog's button opens, `0`, `2` an NPC, its client ID | reference (`shopping`: type at 0, NPC at 3); client (its senders `shopping <n> 0 {kind} {id}`) |
+| `shopping <tab> 0 <entity kind> <npc>` | C→S | a tab of the shop window (the shop's `tab`), `0`, `2` an NPC, its client ID. A dialog's `shopping <n>` button names the shop's sign instead: the client opens the sign's window (`shoptype.dat`) and its tabs send this | reference (`shopping`: type at 0, NPC at 3); client (its senders `shopping <n> 0 {kind} {id}`; `npctalk.dat` and `shoptype.dat`: council P7A N1) |
 | `n_inv 2 <npc> 0 <tax> [<rows>]` | S→C | an item shop's tab: the tax percent (100, 110, 120, 150), then each row: equipment `0.<slot>.<item>.<rarity>.<upgrade>.<price>.0.0`, any other pocket `<pocket>.<slot>.<item>.-1.<price>`; none: the line ends after the tax | reference (NPC shop item listing and its two entry forms); client (reads fields 0, 1, 3 and the rest) |
 | `n_inv 2 <npc> 0 <class tab> [<skills>]` | S→C | a skill shop's tab: `1` for a class's tab, the skills' numbers | reference (NPC shop skill listing) |
 | `buy 2 <npc> <slot> <amount>` | C→S | an NPC's shop (`1`: a player's, Phase 8), the row's slot (a skill shop: the skill), how many | reference (`buy`: type, owner, slot, amount); client (`buy {int} {long}…`) |
@@ -32,7 +32,7 @@ reader of each server packet.
 
 | Rule | Source |
 |---|---|
-| Only an NPC **at hand** (the player alive on its map instance within `[economy] npc_reach`, 5) whose **dialog has the button** `shopping <tab>`, and whose placement has a shop with tabs. Anything else answers nothing | plan D131, D132; reference: neither the reach nor the dialog is checked (defects not copied) |
+| Only an NPC **at hand** (the player alive on its map instance within `[economy] npc_reach`, 5) whose placement has an **item or skill shop** (menu 0 or 1) **with the tab** `<tab>`. Anything else answers nothing. The dialog is not the gate: its `shopping <n>` names the sign, and a click on the sign opens the same window without a dialog; every NPC with a shop shows its sign | plan D131, D132; client (`npctalk.dat`'s `shopping <sign>`, `shoptype.dat`; council P7A N1); reference: neither the reach nor the tab is checked (defects not copied) |
 | The listing records the **shop window** on the player (`Shop { tab }`, the NPC, the content version listed), replacing any window open | plan D133, D135 |
 | An item shop lists the rows of the tab in file order; a row's **slot** is its number across the shop's tabs (`ShopItem.slot`). The price is the row's own `price`, else the item's, with the **dignity tax**; an item priced in reputation shows its reputation price, untaxed. A row whose item the content lacks is left out | reference (the listing; its rows' slots); plan D135 |
 | Equipment rows carry the row's rarity and its upgrade (a dyeable item's design instead); other rows `-1` and the pocket's code | reference |
@@ -51,6 +51,7 @@ higher ones are later.* The dignity icon: 1, 2 at −100 and below, 3 at −200,
 | Rule | Source |
 |---|---|
 | The shop window must be open **at that NPC**, which is at hand now (moving away closes nothing on the client: the next buy is refused) | plan D132, D133; reference: the buy checks the reach only (5) |
+| The window must still be **allowed** by the content the step reads: the NPC has an item or skill shop with the listed tab. Else the window is closed and nothing is listed again or bought (a reload that removed the shop or its tab, or made it a family or miniland shop); `sell` checks the same | ours (council P7A N9) |
 | **A listing older than the content** the step reads (a reload since `shopping`) is listed again and **nothing is bought**: the player pays only for what it was shown. The whole content version is compared (there is no version per part): any reload re-lists | plan D135; ours (whole version); the reference keeps a per-player memory of the prices shown |
 | Refused, with `s_memo 3`, while a durable answer is held (`Ctx::busy`): "Your last action is still being saved. Try again in a moment." | plan D141; ours (the text: the reference has no such state) |
 | The row at `slot` **of the listed tab** (another tab's slot: nothing) | ours (the reference sells any row of the shop) |
@@ -80,7 +81,8 @@ higher ones are later.* The dignity icon: 1, 2 at −100 and below, 3 at −200,
 | Rule | Source |
 |---|---|
 | `buy 2 <npc> <skill> <amount>` at a skill shop's open window, the skill on the listed tab. The checks in the reference's order, each refusal before anything changes: transformed ("If you want to learn a skill, you need to remove your Specialist card.", middle); a skill cooling down ("You need to wait for skill cooldowns to finish before learning new ones.", middle); known already, the class's basic skills included ("You have already learnt this skill.", yellow chat); the gold (middle); the **class points** (not for a passive skill; "Not enough CP.", middle) | reference (the skill shop's purchase) |
-| Class points: `40` for a class other than the adventurer, plus 2 per job level, less the `cp_cost` of every learned skill that is not passive (`price::class_points`) | reference (the player's class points) |
+| Class points: `40` for a class other than the adventurer, plus 2 per job level, less the `cp_cost` of every learned skill that is not passive (`game_api::skills::class_points`, the number `lev` shows; a purchase or sale sends `lev` again) | reference (the player's class points); council P7A N7 |
+| "Known" is one check everywhere (`game_api::skills::knows`): learned, or one of the class's two base skills (always known, never stored), so a base skill's upgrade can be bought (the full content: 25 such upgrades, e.g. 301 and 302 at NPC 1893) and a base skill is never bought again | reference (the base skills are among the character's skills); council P7A N6 |
 | A passive skill: the level its class needs (its adventurer level when no other class has one; a martial artist reads the swordsman's) — 0: "You can't learn this skill."; above the level: "Your level is too low!"; a higher passive of its cast ID known: "You can't learn this skill."; the lower ones of its cast ID are forgotten | reference |
 | Another skill: of the player's class ("You can't learn this skill."), the job level at least its `level` ("Your job level is too low!"); an upgrade (`upgrade_of`) needs its base ("You need to learn the basic skill first.", yellow chat); an upgrade of the same base and `upgrade_type` known: the question `qna #buy^2^<npc>^<skill>^1`; its Yes (amount 1) replaces it | reference (its check, the confirmation when the amount is not 1) |
 | Then the gold (`npc shop <placement> skill`, `{"skill"}`), the skills forgotten and learned (`Event::SkillsTaught`: combat sends `ski` and raises `SkillsChanged`), "You learned a new skill!" (middle), the sound 1326, `gold` | reference |
@@ -113,6 +115,16 @@ shops.rs` (every packet's layout), `crates/rules/tests/items.rs` (the reputation
 3. **The reputation rarity table** is a constant of `rules::items` (`REPUTATION_RARITY`), not content: no content
    kind holds it yet (7.1 is closed); it moves to `[economy]` if it ever needs tuning.
 4. **The reputation icon** in `fd` is 0 until the reputation ranks are content (as `c_info`'s,
-   [`../world/entry.md`](../world/entry.md)); `lev` still shows reputation 0 and class points 0.
+   [`../world/entry.md`](../world/entry.md)); `lev` still shows reputation 0 (its class points are settled: council
+   P7A N7).
 5. **Act 4's tax** (150 % to 200 % by dignity icon) waits for Act 4.
-6. **Family and miniland shops** (menu kinds 5 and 4 of the reference) list nothing: no source system exists.
+6. **Family and miniland shops** (menu kinds 5 and 4 of the reference) list nothing and sell or buy nothing (only
+   menus 0 and 1 are shops here: `listing::MENUS`): no source system exists.
+7. **The wire tab of each service.** The real shops' tabs (`shops/<map>.toml`, converted from the reference data:
+   weapons 10, armour 11, other gear 12, everything else 0, a skill shop's class tab 1) are what the client sends;
+   no source here maps a `shoptype.dat` service to its tab, so the check is the shop's own tabs, not the sign's
+   services.
+8. **A row's design.** A shop row's `design` is what the listing shows for a dyeable item (in place of its upgrade),
+   but an item instance has no design yet: the item bought is undyed whatever the row shows. The real content has no
+   designs, so nothing shows wrong today; when designs come (the dye items' phase), the item made from a row takes
+   the row's design. Council P7A N13.

@@ -44,6 +44,7 @@ content::declare_reads!(
         SpecialistRules: ReadAtUse, // a card's experience tables, low-level multipliers, the character's job share
         ItemStats: ReadAtUse,   // a card's experience table (`specialist.xp_table`)
         CompanionRules: ReadAtUse, // the team's multipliers, the companions' shares and tables, agility
+        Skills: ReadAtUse,      // the learned skills' class point costs (`lev`)
     }
 );
 
@@ -60,6 +61,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.on(EventKind::Transformed, experience::on_form_changed);
     r.on(EventKind::TurnedBack, experience::on_form_changed);
     r.on(EventKind::ClassChanged, experience::on_form_changed);
+    r.on(EventKind::SkillsTaught, experience::on_form_changed);
     r.on(EventKind::ItemChanged, experience::on_card_changed);
 
     r.tick(ground::tick);

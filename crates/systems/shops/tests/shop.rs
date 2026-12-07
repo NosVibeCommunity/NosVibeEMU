@@ -1,6 +1,6 @@
 //! Shops and crafting in the simulator (D135–D137): each rule of `docs/spec/shops/shops.md` and `crafting.md`.
 
-use crate::support::{FAR, Hero, exchange, of, player, window};
+use crate::support::{FAR, Hero, commit, content, exchange, of, player, window};
 use game_api::items::ItemPlace;
 use game_api::{Standing, WindowKind};
 use ids::{CharacterId, ItemVnum, Pocket};
@@ -29,9 +29,55 @@ fn a_tab_lists_its_rows_with_the_tax_and_records_the_window() {
         exchange(&mut sim, session, "shopping 2 0 2 1"),
         ["n_inv 2 1 0 100 1.3.1243.-1.100 0.4.75.0.0.50.0.0"]
     );
-    // A tab the dialog lacks, another entity kind: nothing.
+    // The tabs are the shop's: the NPC's dialog names only its sign (`shopping 1`), the client's window sends the tab
+    // (council P7A N1). A tab the shop lacks, another entity kind: nothing.
     assert!(exchange(&mut sim, session, "shopping 3 0 2 1").is_empty());
     assert!(exchange(&mut sim, session, "shopping 1 0 1 1").is_empty());
+}
+
+/// A family (5) or miniland (4) shop lists nothing and sells nothing: no item shop (`shops.md` §9; council P7A N10).
+#[test]
+fn a_family_or_miniland_shop_lists_and_sells_nothing() {
+    for menu in [4, 5] {
+        let (mut sim, session) = Hero::near(1000).enter();
+        let base = content();
+        commit(
+            &mut sim,
+            &base,
+            "shops/1.toml",
+            "sign = 1\n",
+            &format!("sign = 1\nmenu = {menu}\n"),
+        );
+        sim.received(session).unwrap();
+        assert!(
+            exchange(&mut sim, session, "shopping 1 0 2 1").is_empty(),
+            "menu {menu}"
+        );
+        assert_eq!(window(&sim), None);
+    }
+}
+
+/// A window a reload took away is closed: the buy is refused and nothing is listed again (council P7A N9).
+#[test]
+fn a_buy_after_a_reload_took_the_tab_away_lists_nothing_and_closes_the_window() {
+    let (mut sim, session) = Hero::near(1000).enter();
+    assert_eq!(of(&exchange(&mut sim, session, "shopping 2 0 2 1"), "n_inv").len(), 1);
+    let base = content();
+    let text = String::from_utf8(base.source().file("shops/1.toml").unwrap().to_vec()).unwrap();
+    let tab_2 = &text[text.find("[[shop.tab]]\ntab = 2").unwrap()..];
+    commit(&mut sim, &base, "shops/1.toml", tab_2, "");
+    sim.received(session).unwrap();
+    assert!(exchange(&mut sim, session, "buy 2 1 3 1").is_empty());
+    assert_eq!(window(&sim), None);
+    assert_eq!(player(&sim).progress().gold(), 1000);
+    // The menu changed to a family shop: the item tab's window closes as well.
+    let (mut sim, session) = Hero::near(1000).enter();
+    exchange(&mut sim, session, "shopping 1 0 2 1");
+    commit(&mut sim, &base, "shops/1.toml", "sign = 1\n", "sign = 1\nmenu = 5\n");
+    sim.received(session).unwrap();
+    assert!(exchange(&mut sim, session, "buy 2 1 1 1").is_empty());
+    assert!(exchange(&mut sim, session, "sell 2 1 0 0 1").is_empty());
+    assert_eq!(window(&sim), None);
 }
 
 #[test]
@@ -210,6 +256,63 @@ fn a_producer_item_opens_its_list_and_its_recipe_spends_it() {
     assert_eq!(window(&sim), None);
 }
 
+/// The result lands where the inventory puts it once the materials are taken: the slots they free come before the
+/// result's own stack, so it is a new item there, with a number of its own (council P7A N2: decided before the takes,
+/// it landed in slot 0 as item 0, and every later save failed).
+#[test]
+fn a_craft_result_lands_in_a_slot_its_materials_freed_with_a_number() {
+    let hero = Hero::near(0)
+        .with(ItemPlace::Pocket(Pocket::Main, 0), 1003, 5)
+        .with(ItemPlace::Pocket(Pocket::Main, 1), 1242, 1)
+        .with(ItemPlace::Pocket(Pocket::Etc, 0), 1200, 1)
+        .with(ItemPlace::Pocket(Pocket::Etc, 1), 1201, 1);
+    let (mut sim, session) = hero.enter();
+    // Recipe 2 also takes the etc material in front of the result's stack.
+    commit(
+        &mut sim,
+        &content(),
+        "recipes.toml",
+        "{ item = 1242, amount = 1 }]",
+        "{ item = 1242, amount = 1 }, { item = 1200, amount = 1 }]",
+    );
+    sim.received(session).unwrap();
+    exchange(&mut sim, session, "u_i 1 1 1 1");
+    let lines = exchange(&mut sim, session, "pdtse 0 1201");
+    assert_eq!(of(&lines, "pdti"), ["pdti 11 1201 2 0 0 0"], "{lines:?}");
+    let items = player(&sim).items();
+    let made = items
+        .get(ItemPlace::Pocket(Pocket::Etc, 0))
+        .expect("the result in the freed slot");
+    assert_eq!((made.vnum, made.amount), (ItemVnum::new(1201), 2));
+    assert_ne!(made.id.get(), 0);
+    let stack = items.get(ItemPlace::Pocket(Pocket::Etc, 1)).expect("the stack kept");
+    assert_eq!(stack.amount, 1);
+    assert_ne!(made.id, stack.id);
+}
+
+/// A producer item's recipe is made only alive and on a map, as its use is (council P7A N11).
+#[test]
+fn a_dead_player_crafts_nothing_with_a_producer_item() {
+    let hero = Hero::near(0).with(ItemPlace::Pocket(Pocket::Main, 0), 1003, 5).with(
+        ItemPlace::Pocket(Pocket::Main, 1),
+        1242,
+        1,
+    );
+    let (mut sim, session) = hero.enter();
+    exchange(&mut sim, session, "u_i 1 1 1 1");
+    sim.command(
+        ids::ChannelId::new(1),
+        "player.kill",
+        "player=Buyer",
+        testkit::sim::CommandCaller::Operator,
+    )
+    .unwrap()
+    .unwrap();
+    sim.received(session).unwrap();
+    assert!(exchange(&mut sim, session, "pdtse 0 1201").is_empty());
+    assert_eq!((held(&sim, 1003), held(&sim, 1242), held(&sim, 1201)), (5, 1, 0));
+}
+
 fn knows(sim: &testkit::sim::Simulator, skill: u16) -> bool {
     player(sim).progress().knows(ids::SkillVnum::new(skill))
 }
@@ -220,7 +323,7 @@ fn a_skill_shop_lists_and_teaches_in_the_references_order_of_checks() {
     let (mut sim, session) = Hero::at_teacher(1000, 1).enter();
     assert_eq!(
         exchange(&mut sim, session, "shopping 0 0 2 4"),
-        ["n_inv 2 4 0 0 200 1800 1801 1802 1803"]
+        ["n_inv 2 4 0 0 200 1800 1801 1802 1803 1804"]
     );
     // Known already (a base skill); the job level; an upgrade without its base.
     assert_eq!(
@@ -253,6 +356,22 @@ fn a_skill_shop_lists_and_teaches_in_the_references_order_of_checks() {
         exchange(&mut sim, session, "buy 2 4 1801 0"),
         ["msg 0 Your level is too low!"]
     );
+}
+
+/// The class's basic attack (200) is always known and never stored: its upgrade (1804) can be bought (council P7A N6),
+/// and `lev` follows with the class points left (N7: 8 at job level 4, less its 2).
+#[test]
+fn an_upgrade_of_the_basic_attack_is_bought_and_lev_shows_the_class_points() {
+    let (mut sim, session) = Hero::at_teacher(1000, 4).enter();
+    exchange(&mut sim, session, "shopping 0 0 2 4");
+    let lines = exchange(&mut sim, session, "buy 2 4 1804 0");
+    assert_eq!(of(&lines, "msg"), ["msg 0 You learned a new skill!"], "{lines:?}");
+    assert!(knows(&sim, 1804));
+    assert_eq!(of(&lines, "lev"), ["lev 1 0 4 0 100 250 0 6 0 0 10000 0"], "{lines:?}");
+    // Sold back: the class points come back.
+    let lines = exchange(&mut sim, session, "sell 2 4 1804");
+    assert!(!knows(&sim, 1804));
+    assert_eq!(of(&lines, "lev"), ["lev 1 0 4 0 100 250 0 8 0 0 10000 0"], "{lines:?}");
 }
 
 #[test]

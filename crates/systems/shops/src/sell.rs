@@ -1,8 +1,9 @@
 //! `sell`: an item or a skill back to an NPC's shop (D135, D136; `docs/spec/shops/shops.md` §5, §6).
 
-use crate::buy::{BASIC_SKILLS, CAPTURE_SKILLS, shop_of, shop_window};
+use crate::buy::{BASIC_SKILLS, CAPTURE_SKILLS, allowed_window};
 use crate::items::{self, slot_changed};
 use crate::listing::NPC_ENTITY;
+use crate::listing::shop_of;
 use crate::messages::{self, memo_error};
 use crate::{Reads, price};
 use content::{ItemFlag, SkillKind};
@@ -13,7 +14,7 @@ use packets::chat::ChatColor;
 use packets::shops::{Sell, memo_kind};
 
 /// `sell 2 <npc> <pocket> <slot> <amount>` (an item) or `sell 2 <npc> <skill>` (a skill): only with the shop window
-/// open at that NPC, within reach (not the reference's anywhere): an item to an item shop ([`sell_item`]), a skill to
+/// open at that NPC, within reach and still allowed (`buy::allowed_window`; not the reference's anywhere): an item to an item shop ([`sell_item`]), a skill to
 /// a skill shop ([`sell_skill`]). Refused while a durable answer is held (D141).
 ///
 /// Source: reference server, the sell handler (an item when the slot and the amount are both there, else a skill);
@@ -27,7 +28,7 @@ pub fn sell(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
         return Err(PacketError::NotNow);
     }
     let npc = ctx.npc_at_hand(player, packet.npc).map_err(|_| PacketError::NotNow)?;
-    shop_window(ctx, player, npc).ok_or(PacketError::NotNow)?;
+    allowed_window(ctx, player, npc).ok_or(PacketError::NotNow)?;
     if ctx.busy(player) {
         memo_error(ctx, player, messages::BUSY);
         return Ok(());
@@ -148,11 +149,11 @@ fn sell_skill(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum) -> Result<
         messages::middle(ctx, player, messages::COOLDOWN);
         return Ok(());
     }
-    // A class's basic skills are always known (combat: they are not in the learned list).
-    let basic = BASIC_SKILLS.contains(&skill.get());
-    if !basic && !p.progress().knows(skill) {
+    // The class's base skills are always known, never stored (`game_api::skills::knows`).
+    if !game_api::skills::knows(p, skill) {
         return Err(PacketError::NotNow);
     }
+    let basic = BASIC_SKILLS.contains(&skill.get());
     let passive = view.skill(skill).is_some_and(|def| def.kind == SkillKind::Passive);
     if passive || basic || CAPTURE_SKILLS.contains(&skill.get()) {
         messages::say(ctx, player, ChatColor::YELLOW, messages::NOT_REFUNDABLE);

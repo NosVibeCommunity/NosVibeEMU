@@ -422,6 +422,33 @@ kind = "special"
 price = 100
 flags = ["price_in_reputation"]
 
+# A full potion (`world.toml` `[[full_potion]]`: HP and MP to their maxima) and a potion that restores nothing (never
+# spent; council P7A N8).
+
+[[item]]
+id = 1249
+name = 12
+pocket = "main"
+kind = "potion"
+price = 100
+
+[[item]]
+id = 1250
+name = 12
+pocket = "main"
+kind = "potion"
+price = 1
+
+# A specialist point item (council P7A N15): its use (effect 150) adds `usage.value` points to the additional pool.
+
+[[item]]
+id = 1251
+name = 12
+pocket = "main"
+kind = "special"
+price = 10
+usage = { effect = 150, value = 500 }
+
 # Shops (task 7.4): an item of the sell kind (sold at its full price) and one no shop buys.
 
 [[item]]

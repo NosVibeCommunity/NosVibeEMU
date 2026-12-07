@@ -1,12 +1,13 @@
 //! The tests of `system-upgrades` (`AGENTS.md` §5: one integration-test binary): the simulator running the game's
 //! systems on the synthetic content, a client through the real codec. The town's NPC 1 (client ID 1, on (20, 2),
-//! dialog 100) opens the upgrade, jewellery, rarity, sum and partner windows; the upgrade tables are
+//! dialog 100) opens the partner window from its dialog and the upgrade, jewellery, rarity, sum, specialist and
+//! perfection windows as services of its shop's sign 1 (`dialogs.toml`, council P7A N1); the upgrade tables are
 //! `synthetic-content/upgrades/equipment.toml` and `cellons.toml`. Every attempt is forced (`upgrade.force`) unless a
 //! test says otherwise, and the store's audit is clean after each.
 
 use content::{CellPos, Content};
-use game_api::items::{ItemEvent, ItemEventKind, ItemInstance, ItemPlace, ItemsSnapshot, Lines, PendingEvent};
-use game_api::{GameTime, Player, ProgressRecord, Role};
+use game_api::items::{ItemInstance, ItemPlace, ItemsSnapshot, Lines};
+use game_api::{OpenWindow, Player, ProgressRecord, Role, WindowKind};
 use ids::{AccountId, ChannelId, CharacterId, Class, EquipSlot, Gender, HairColor, HairStyle};
 use ids::{ItemInstanceId, ItemVnum, MapId, Pocket, Rarity};
 use std::path::Path;
@@ -77,7 +78,6 @@ fn entered(gold: u64, mut items: Vec<(ItemPlace, ItemInstance)>) -> (Simulator, 
         map: MapId::new(1),
         cell: CellPos::new(18, 3),
         items: Box::new(ItemsSnapshot {
-            events: created(&items),
             items,
             ..ItemsSnapshot::default()
         }),
@@ -95,25 +95,6 @@ fn entered(gold: u64, mut items: Vec<(ItemPlace, ItemInstance)>) -> (Simulator, 
         .expect("the character enters");
     sim.received(session).expect("the session is open");
     (sim, session)
-}
-
-/// A `created` event for each item, so the audit finds them (as a real character's items have).
-fn created(items: &[(ItemPlace, ItemInstance)]) -> Vec<PendingEvent> {
-    items
-        .iter()
-        .map(|(_, item)| PendingEvent {
-            event: ItemEvent {
-                at: GameTime::ZERO,
-                kind: ItemEventKind::Created,
-                item: Some(item.id),
-                vnum: item.vnum,
-                amount: item.amount,
-                source: "test".into(),
-                detail: None,
-            },
-            key: None,
-        })
-        .collect()
 }
 
 fn exchange(sim: &mut Simulator, session: SessionId, line: &str) -> Vec<String> {
@@ -581,10 +562,8 @@ fn rarity_shell_level() -> u16 {
 }
 
 /// The eraser in the client's real layout, `u_i 1 <character> <pocket> <slot> 1 1 <jewel pocket> <jewel slot>`: the
-/// jewel's place is the seventh and eighth fields after the header. Task 7.6 fixes `cellons::target` (it reads the
-/// eighth and ninth, a layout with a keep-alive number); this test runs once that fix is merged.
+/// jewel's place is the seventh and eighth fields after the header (`cellons::target`, task 7.6).
 #[test]
-#[ignore = "waits for task 7.6's fix of cellons::target (the u_i layout without a keep-alive number)"]
 fn the_eraser_reads_the_jewel_from_the_clients_u_i_layout() {
     let ring = ItemPlace::Pocket(Pocket::Equipment, 3);
     let (mut sim, session) = entered(10_000, vec![(ring, item(1, 30, 1))]);
@@ -603,4 +582,53 @@ fn the_eraser_reads_the_jewel_from_the_clients_u_i_layout() {
         "the eraser spent"
     );
     audit_clean(&sim);
+}
+
+/// The upgrade windows are services of NPC 1's shop sign, not buttons of its dialog (council P7A N1): each `n_run`
+/// opens its window and records it on the player, which the type's gate reads (the attempts of every type run through
+/// these windows in the tests above, `cards` and `scenarios/upgrades`).
+#[test]
+fn the_shop_signs_services_open_the_upgrade_windows() {
+    let content = content();
+    let dialog = content.dialogs().get(100).unwrap();
+    for (kind, arg, code) in [(2, 0, 1), (10, 0, 3), (12, 7, 7), (12, 8, 8), (12, 9, 9), (12, 41, 41)] {
+        assert!(
+            !dialog.offers_run(kind, arg),
+            "n_run {kind} {arg} is the sign's, not the dialog's"
+        );
+        let (mut sim, session) = entered(10_000, Vec::new());
+        let lines = exchange(&mut sim, session, &format!("n_run {kind} {arg} 2 1"));
+        assert!(has(&lines, &format!("wopen {code} 0")), "n_run {kind} {arg}: {lines:?}");
+        assert!(
+            matches!(me(&sim).window(), Some(&OpenWindow { window: WindowKind::Npc { code: open }, .. }) if open == code),
+            "n_run {kind} {arg} records window {code}"
+        );
+    }
+}
+
+/// A reload that takes the sign's service away closes the way in: the window open is refused at use (as the shop
+/// windows, council P7A N9); the NPC is still there.
+#[test]
+fn a_reload_that_takes_the_service_away_refuses_the_open_window() {
+    let (mut sim, session) = entered(10_000, vec![(WEAPON, item(1, 1, 1))]);
+    open(&mut sim, session, "n_run 2 0 2 1");
+    let base = content();
+    let text = String::from_utf8(base.source().file("dialogs.toml").unwrap().to_vec()).unwrap();
+    let from = "services = [1, 2, 4, 6, 10, 12, 20, 45]";
+    assert!(text.contains(from));
+    let mut changes = content::ChangeSet::new();
+    changes.write(
+        "dialogs.toml",
+        text.replacen(from, "services = [1, 2, 6, 10, 12, 20, 45]", 1)
+            .into_bytes(),
+    );
+    let (next, diff, _) = content::prepare(&base, changes)
+        .expect("the change set is valid")
+        .into_parts();
+    sim.commit_content(Arc::new(next), Arc::new(diff)).unwrap();
+    sim.received(session).unwrap();
+    assert_eq!(exchange(&mut sim, session, "up_gr 1 0 0"), ["guri 6 1 1 0 0"]);
+    assert_eq!(me(&sim).progress().gold(), 10_000);
+    // The jewellery service is still offered: its window opens.
+    open(&mut sim, session, "n_run 10 0 2 1");
 }

@@ -48,6 +48,8 @@ mod request;
 mod slot;
 mod timer;
 
+pub mod skills;
+
 pub use command::{
     Access, Args, BadArg, Caller, CommandCall, CommandError, CommandHandler, CommandSpec, Param, ParamKind, Reach,
     SettledAnswer, is_command_name,

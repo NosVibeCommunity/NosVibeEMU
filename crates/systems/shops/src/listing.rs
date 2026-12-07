@@ -11,35 +11,46 @@ use std::borrow::Cow;
 /// The entity kind of an NPC in the shop packets (`shopping <tab> 0 2 <npc>`, `buy 2 …`, `sell 2 …`).
 pub const NPC_ENTITY: u8 = 2;
 
-/// `shopping <tab> 0 2 <npc>`: an NPC of the player's map within reach (`Ctx::npc_at_hand`) whose dialog has the button
-/// `shopping <tab>` (`Ctx::npc_dialog`) and whose placement has a shop: the tab is listed ([`list`]). Anything else:
-/// nothing.
+/// `shopping <tab> 0 2 <npc>`: an NPC of the player's map within reach (`Ctx::npc_at_hand`) whose placement has an
+/// item or skill shop ([`shop_of`]) with the tab `tab`: the tab is listed ([`list`]). Anything else: nothing.
 ///
-/// Source: reference server, the `shopping` handler (the NPC of the map with a shop, then its listing); the reach and
-/// the dialog check are ours (D131, D132: the reference checks neither).
+/// The tab is the shop's (`shops/<map>.toml` `tab`), not a dialog's button: a dialog's `shopping <n>` names the
+/// shop's sign (the client's `shoptype.dat`), whose window the client opens itself, as it does for a click on the
+/// sign over the NPC; the window's tabs then send `shopping <tab>` (council P7A N1). Every NPC with a shop shows its
+/// sign, so the shop's own tabs are the gate.
+///
+/// Source: reference server, the `shopping` handler (the NPC of the map with a shop, then its listing of that type);
+/// the client's `npctalk.dat` (`shopping <sign>`) and `shoptype.dat`; the reach and the tab check are ours (D131,
+/// D132: the reference checks neither).
 ///
 /// # Errors
 /// [`PacketError::Malformed`] when the line is not a `shopping`; [`PacketError::NotNow`] for an entity that is not an
-/// NPC at hand, a tab its dialog lacks, an NPC without a shop.
+/// NPC at hand, an NPC without an item or skill shop, a tab its shop lacks.
 pub fn shopping(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: ShopRequest = game_api::decode(line)?;
     if packet.entity_kind != NPC_ENTITY {
         return Err(PacketError::NotNow);
     }
     let npc = ctx.npc_at_hand(player, packet.npc).map_err(|_| PacketError::NotNow)?;
-    let offered = ctx
-        .npc_dialog(player, npc)
-        .is_some_and(|dialog| dialog.offers_shopping(packet.tab));
-    if !offered {
+    let (shop, _) = shop_of(ctx, npc).ok_or(PacketError::NotNow)?;
+    if !shop.has_tab(packet.tab) {
         return Err(PacketError::NotNow);
     }
     list(ctx, player, npc, packet.tab)
 }
 
-/// The shop of `npc`'s placement in the version the step reads.
-fn shop_of<'c>(ctx: &Ctx<'c>, npc: NpcKey) -> Option<&'c ShopDef> {
+/// The shop menu kinds this system lists, sells and buys at: items (0) and skills (1). The family (5) and miniland
+/// (4) shops list nothing until their systems exist (`docs/spec/shops/shops.md` §9; council P7A N10).
+///
+/// Source: reference server, the shop menu types (items 0, skills 1, miniland 4, families 5).
+pub const MENUS: [u8; 2] = [0, 1];
+
+/// The item or skill shop of `npc`'s placement in the version the step reads ([`MENUS`]), and the placement's
+/// number (the source of the shop's events).
+pub(crate) fn shop_of<'c>(ctx: &Ctx<'c>, npc: NpcKey) -> Option<(&'c ShopDef, u32)> {
     let spawn = ctx.npc(npc)?.spawn()?;
-    ctx.view::<Reads>().shops().get(spawn).map(|(_, shop)| shop)
+    let (_, shop) = ctx.view::<Reads>().shops().get(spawn)?;
+    MENUS.contains(&shop.menu).then_some((shop, spawn.get()))
 }
 
 /// Lists `tab` of `npc`'s shop and records the shop window on the player (D133), with the content version listed: an
@@ -58,7 +69,7 @@ fn shop_of<'c>(ctx: &Ctx<'c>, npc: NpcKey) -> Option<&'c ShopDef> {
 /// [`PacketError::NotNow`] for an NPC without a shop or a player not in the world.
 pub fn list(ctx: &mut Ctx<'_>, player: PlayerKey, npc: NpcKey, tab: u8) -> Result<(), PacketError> {
     let view = ctx.view::<Reads>();
-    let shop = shop_of(ctx, npc).ok_or(PacketError::NotNow)?;
+    let (shop, _) = shop_of(ctx, npc).ok_or(PacketError::NotNow)?;
     if shop.items.is_empty() && shop.skills.is_empty() {
         return Err(PacketError::NotNow);
     }

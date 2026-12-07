@@ -1,29 +1,18 @@
 //! The learned skills and the quick bar (`docs/spec/combat/skills.md` §1, §2): `ski`, `qslot`, `qset`.
 
 use crate::Reads;
-use content::{SkillDef, SkillKind, SkillTarget, View};
+use content::{Element, SkillDef, SkillKind, SkillTarget, Slot, View};
+use effects::Scale;
 use game_api::items::TATTOO_SLOTS;
-use game_api::{Ctx, Event, PacketError, Player, PlayerKey, QUICK_BARS, QUICK_SLOTS, QuickEntry};
+use game_api::{Ctx, Entity, Event, PacketError, Player, PlayerKey, QUICK_BARS, QUICK_SLOTS, QuickEntry};
 use ids::{Class, SkillVnum};
 use packets::combat::{
     QuickBar, QuickCell, QuickCells, QuickSet, QuickSetCell, QuickSetKind, QuickSlot, SkillEntries, SkillList,
 };
 use std::borrow::Cow;
 
-/// The two base skills `ski` names first for a class: the basic attack and the second base skill.
-///
-/// Source: reference server, the skill list generator (`200 + 20 × class` and `201 + 20 × class`; a martial artist's
-/// are 1525 and 1529).
-#[must_use]
-pub const fn base_skills(class: Class) -> (u16, u16) {
-    match class {
-        Class::MartialArtist => (1525, 1529),
-        other => {
-            let code = other.code() as u16;
-            (200 + 20 * code, 201 + 20 * code)
-        }
-    }
-}
+/// The two base skills `ski` names first for a class (shared: `game_api::skills`).
+pub use game_api::skills::base_skills;
 
 /// The skills a class change gives: the class's two base skills and a third (its "catch" skill; a martial artist's
 /// 1565).
@@ -114,9 +103,128 @@ pub fn on_class_changed(ctx: &mut Ctx<'_>, event: &Event) {
     send_quick_bars(ctx, player);
 }
 
+/// The most upgrades one skill takes at once: one per upgrade type, a second of a type replacing the first (the
+/// skill shop). The full content has 3 upgrade types at most per skill.
+pub const MAX_UPGRADES: usize = 4;
+
+/// The BCard type of buffs (`25`): an upgrade's buff is added to its skill's, never merged.
+const BUFF_TYPE: u8 = 25;
+
+/// The learned upgrades of a skill (kind `upgrade`, `upgrade_of` the skill), by upgrade type: what changes its cast
+/// (council P7A N5). Nothing is allocated: the upgrades are found in the learned list each time.
+#[derive(Clone, Copy, Debug, Default)]
+pub struct Upgrades<'c> {
+    defs: [Option<&'c SkillDef>; MAX_UPGRADES],
+}
+
+impl<'c> Upgrades<'c> {
+    /// The upgrades `player` learned for `base`: none while transformed (a card's skills take none).
+    ///
+    /// Source: reference server, the learned skill lists (an upgrade filed under the skill it upgrades) and the
+    /// upgraded skill of a cast (the upgrades of the skill used, by upgrade type).
+    #[must_use]
+    pub fn of(view: View<'c, Reads>, player: &Player, base: SkillVnum) -> Self {
+        let mut upgrades = Self::default();
+        if player.specialist.is_some() {
+            return upgrades;
+        }
+        let mut count = 0;
+        for def in player.progress().skills().iter().filter_map(|&skill| view.skill(skill)) {
+            if def.kind == SkillKind::Upgrade
+                && def.upgrade_of == Some(base)
+                && let Some(slot) = upgrades.defs.get_mut(count)
+            {
+                *slot = Some(def);
+                count += 1;
+            }
+        }
+        upgrades
+            .defs
+            .get_mut(..count)
+            .unwrap_or_default()
+            .sort_by_key(|def| def.map_or(0, |def| def.upgrade_type));
+        upgrades
+    }
+
+    /// The upgrades of the skill `caster` casts: a player's ([`Upgrades::of`]); a monster or companion has none.
+    #[must_use]
+    pub fn of_caster(ctx: &Ctx<'c>, caster: Entity, base: SkillVnum) -> Self {
+        match caster {
+            Entity::Player(key) => ctx
+                .player(key)
+                .map(|p| Self::of(ctx.view::<Reads>(), p, base))
+                .unwrap_or_default(),
+            _ => Self::default(),
+        }
+    }
+
+    fn iter(&self) -> impl Iterator<Item = &'c SkillDef> + '_ {
+        self.defs.iter().flatten().copied()
+    }
+
+    /// The MP cost: the skill's plus each upgrade's.
+    #[must_use]
+    pub fn mp_cost(&self, def: &SkillDef) -> u16 {
+        self.iter().fold(def.mp_cost, |sum, up| sum.saturating_add(up.mp_cost))
+    }
+
+    /// The range: the skill's plus each upgrade's.
+    #[must_use]
+    pub fn range(&self, def: &SkillDef) -> u8 {
+        self.iter().fold(def.range, |sum, up| sum.saturating_add(up.range))
+    }
+
+    /// The area: the skill's plus each upgrade's.
+    #[must_use]
+    pub fn area(&self, def: &SkillDef) -> u16 {
+        self.iter().fold(def.area, |sum, up| sum.saturating_add(up.area))
+    }
+
+    /// The cast time: the skill's plus each upgrade's.
+    #[must_use]
+    pub fn cast_time(&self, def: &SkillDef) -> u16 {
+        self.iter()
+            .fold(def.cast_time, |sum, up| sum.saturating_add(up.cast_time))
+    }
+
+    /// The cooldown: the skill's plus each upgrade's.
+    #[must_use]
+    pub fn cooldown(&self, def: &SkillDef) -> u16 {
+        self.iter()
+            .fold(def.cooldown, |sum, up| sum.saturating_add(up.cooldown))
+    }
+
+    /// The element: the last upgrade's that has one, else the skill's.
+    #[must_use]
+    pub fn element(&self, def: &SkillDef) -> Element {
+        self.iter()
+            .filter(|up| up.element != Element::Neutral)
+            .last()
+            .map_or(def.element, |up| up.element)
+    }
+
+    /// The effect slots of the cast: the skill's, less those an upgrade replaces (a slot of the same BCard whose
+    /// values scale, not a buff), then every upgrade's. An upgrade's flat slot of a BCard the skill has adds its
+    /// values to the skill's: both slots are kept, and the pipeline adds them.
+    pub fn slots<'d>(&'d self, def: &'c SkillDef) -> impl Iterator<Item = &'c Slot> + 'd {
+        let replaced = move |slot: &Slot| {
+            self.iter().flat_map(|up| up.effects.iter()).any(|up| {
+                up.raw.id == slot.raw.id
+                    && up.raw.id.kind() != BUFF_TYPE
+                    && !(up.raw.first_scale == Scale::Flat && up.raw.second_scale == Scale::Flat)
+            })
+        };
+        def.effects
+            .iter()
+            .filter(move |slot| !replaced(slot))
+            .chain(self.iter().flat_map(|up| up.effects.iter()))
+    }
+}
+
 /// The skill `player` uses for `cast_id` (`u_s`, `u_as`: `on_cell`), and its definition: transformed, among its card's
 /// skills (D111); else among its learned skills and its class's two base skills, always known (plan D89: a row saved
-/// before skills were saved has none learned); in both states then among its tattoos' skills. Never a passive skill;
+/// before skills were saved has none learned); in both states then among its tattoos' skills. Never a passive skill
+/// nor an upgrade (an upgrade shares its skill's cast ID and changes its cast: [`Upgrades`]);
 /// a skill aimed at a cell for `u_as` only. One search through a small list, the same for both states: nothing is
 /// allocated.
 ///
@@ -134,6 +242,7 @@ pub fn usable<'c>(
         let def = view.skill(skill)?;
         let usable = def.cast_id == cast_id
             && def.kind != SkillKind::Passive
+            && def.kind != SkillKind::Upgrade
             && (def.target == SkillTarget::NonTarget) == on_cell;
         usable.then_some((skill, def))
     };

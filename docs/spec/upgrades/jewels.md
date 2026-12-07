@@ -11,7 +11,7 @@ held, the options and their ranges by level, [`../content/format.md`](../content
 | Packet | Direction | Fields | Source |
 |---|---|---|---|
 | `up_gr 3 <jewel pocket> <_> <jewel slot> <_> <cellon pocket> <cellon slot>` | C→S | the jewel's pocket in the second field, its slot in the **fourth**, the cellon's pocket (the main one) and slot in the sixth and seventh | reference (upgrade packet handler, cellon branch: inventory type, slot 2 as the jewel's slot, cellon inventory type and slot) |
-| `u_i <kind> <user> <pocket> <slot> <a> <b> <c> <jewel pocket> <jewel slot>` | C→S | the eraser used on a jewel: its place in the eighth and ninth fields, `^` and spaces read alike | reference (general item handler, cellon eraser) |
+| `u_i <kind> <user> <pocket> <slot> <a> <b> <jewel pocket> <jewel slot>` | C→S | the eraser used on a jewel: its place in the seventh and eighth fields after the header, `^` and spaces read alike | reference (general item handler, cellon eraser) |
 | `guri 17 0 0 1` | S→C | after the eraser: the client redraws the item's lines | reference (the eraser's guri) |
 | `shop_end 1`, `guri 6 1 <id> 0 0` | S→C | as in [`equipment.md`](equipment.md) §1 | reference |
 

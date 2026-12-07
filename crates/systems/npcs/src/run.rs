@@ -8,8 +8,8 @@ pub const NPC_ENTITY: u8 = 2;
 
 /// `n_run <kind> <arg> [<entity kind> <id> [<confirmation>]]`: the handler registered for the kind runs
 /// ([`game_api::Registrar::npc_run`]). A kind that comes from an NPC's dialog runs only when the line names an NPC
-/// (entity kind 2) of the player's map within reach whose dialog has the button `n_run <kind> <arg>`; the handler
-/// gets the NPC. A kind registered as not from a dialog (the mate window's `n_run 4`) runs as sent. An unknown kind,
+/// (entity kind 2) of the player's map within reach that offers `n_run <kind> <arg>`: a button of its dialog, or a
+/// service tab of its shop's window (`Ctx::npc_offers_run`: the shop sign's services); the handler gets the NPC. A kind registered as not from a dialog (the mate window's `n_run 4`) runs as sent. An unknown kind,
 /// or a request the NPC's dialog cannot send: nothing happens.
 ///
 /// Source: reference server, the `n_run` handler (alive, a map, then the run type's handler) and its handler
@@ -27,10 +27,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
             return Err(PacketError::NotNow);
         };
         let npc = ctx.npc_at_hand(player, id).map_err(|_| PacketError::NotNow)?;
-        let offered = ctx
-            .npc_dialog(player, npc)
-            .is_some_and(|dialog| dialog.offers_run(i32::from(packet.run), packet.action));
-        if !offered {
+        if !ctx.npc_offers_run(player, npc, i32::from(packet.run), packet.action) {
             return Err(PacketError::NotNow);
         }
         Some(npc)

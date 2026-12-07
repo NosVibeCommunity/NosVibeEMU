@@ -1,6 +1,6 @@
 # upgrades/specialists: the simulator's transcript (`cargo run -p scenario -- run --bless` rewrites it)
 [    0.000] content.overlay {"overlay":[{"bytes":174,"path":"items/09.toml"}]}
-[    0.000] content.apply {"caller":"operator","diff":{"parts":{"item_stats":{"added":[9050],"changed":[],"maps":"all","removed":[]}},"text":"item stats: added 9050; removed none; changed none"},"digest":"87271e1fe14302f7","files":[{"bytes":174,"path":"items/09.toml"}],"impact":[{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"item_stats","readers":[{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"inventory"},{"policy":"reconcile","system":"companions"},{"policy":"reconcile","system":"stats"},{"policy":"read_at_use","system":"shops"},{"policy":"read_at_use","system":"upgrades"},{"policy":"read_at_use","system":"rewards"},{"policy":"reconcile","system":"specialists"}],"reconcilers":["companions","stats","specialists"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"item_stats","queued":0,"ran":0,"system":"companions"},{"part":"item_stats","queued":0,"ran":0,"system":"stats"},{"part":"item_stats","queued":0,"ran":0,"system":"specialists"}],"runs":[],"shard":0,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"item_stats":{"added":[9050],"changed":[],"maps":"all","removed":[]}},"text":"item stats: added 9050; removed none; changed none"},"digest":"c7cb62cdf50b73b4","files":[{"bytes":174,"path":"items/09.toml"}],"impact":[{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"item_stats","readers":[{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"inventory"},{"policy":"reconcile","system":"companions"},{"policy":"reconcile","system":"stats"},{"policy":"read_at_use","system":"shops"},{"policy":"read_at_use","system":"upgrades"},{"policy":"read_at_use","system":"rewards"},{"policy":"reconcile","system":"specialists"}],"reconcilers":["companions","stats","specialists"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"item_stats","queued":0,"ran":0,"system":"companions"},{"part":"item_stats","queued":0,"ran":0,"system":"stats"},{"part":"item_stats","queued":0,"ran":0,"system":"specialists"}],"runs":[],"shard":0,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
 [    0.000] #1 < ski 0 220 221
 [    0.000] #1 < exts 0 48 48 48 0
 [    0.000] #1 < sc_p_stc 0 0
@@ -17,7 +17,7 @@
 [    0.000] #1 < c_info Spec - -1 -1 - 1 3 0 0 0 1 0 0 0 0 0 0 0 0
 [    0.000] #1 < c_mode 1 1 0 0 0 0 100 0
 [    0.000] #1 < equip 0 0
-[    0.000] #1 < lev 30 0 1 0 0 60 0 0 0 0 10000 0
+[    0.000] #1 < lev 30 0 1 0 0 60 0 42 0 0 10000 0
 [    0.000] #1 < stat 221 2038 221 510 0 0
 [    0.000] #1 < at 1 1 18 3 2 2 1 -1
 [    0.000] #1 < cond 1 1 0 0 14
@@ -133,7 +133,7 @@
 [    2.000] #1 < ski 0 300 300 300 303
 [    2.000] #1 < qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
 [    2.000] #1 < qslot 1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
-[    2.000] #1 < lev 30 0 1 0 0 100 0 0 0 0 10000 0
+[    2.000] #1 < lev 30 0 1 0 0 100 0 42 0 0 10000 0
 [    2.000] #1 < guri 6 1 1 0 0
 [    2.000] #1 < eff 1 1 196
 [    2.000] #1 < bf 1 1 0.25.0 30
@@ -145,5 +145,5 @@
 [    2.000] #1 > #u_i^1^1^1^3^3
 [    2.000] #1 < c_mode 1 1 1 20 3 0 100 0
 [    2.000] #1 < slinfo 0 9050 1 1 0 0 0 2 0 0 0 0 0 5 0 0 0 0 0 100 303 12 45 0 0 0 0 20 -1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 1247 0 0
-[    2.000] #1 < lev 30 0 1 0 0 100 0 0 0 0 10000 0
+[    2.000] #1 < lev 30 0 1 0 0 100 0 42 0 0 10000 0
 [    2.000] #1 < ivn 1 3.0.0.0.0

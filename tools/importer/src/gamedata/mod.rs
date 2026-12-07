@@ -462,8 +462,20 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
         }
         Err(error) => problems.push(error),
     }
-    match record(dialogs::FILE).and_then(|text| dialogs::dialogs(&text)) {
-        Ok((doc, report)) => {
+    let signs = record(dialogs::SIGNS_FILE).and_then(|text| dialogs::signs(&text));
+    match record(dialogs::FILE)
+        .and_then(|text| dialogs::dialogs(&text))
+        .and_then(|(doc, report)| Ok((doc, report, signs?)))
+    {
+        Ok((mut doc, mut report, signs)) => {
+            if signs.is_empty() {
+                problems.push(format!(
+                    "{DATA_ARCHIVE}: {}: no shop sign: a re-import would remove them all",
+                    dialogs::SIGNS_FILE
+                ));
+            }
+            report.signs = signs.len();
+            doc.sign = signs;
             if doc.dialog.is_empty() {
                 problems.push(format!(
                     "{DATA_ARCHIVE}: {}: no dialog: a re-import would remove them all",
@@ -472,7 +484,7 @@ pub fn import(files: &dyn Files) -> Result<Imported, Vec<String>> {
             }
             imported.report.dialogs = report;
             let header = header(
-                "NPC dialogs: the server actions of each dialog's buttons",
+                "NPC dialogs: the server actions of each dialog's buttons; the shop signs' services (shoptype.dat)",
                 dialogs::FILE,
             );
             imported.files.insert(

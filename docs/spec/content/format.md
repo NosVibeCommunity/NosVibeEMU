@@ -119,10 +119,11 @@ synthetic content uses.
 | `maps.idle_seconds` | u32 | 300 | how long an empty map instance stays | plan (phase 2, lifecycle) |
 | `saves.interval_seconds` | u32 | 300 | periodic save of a player in the world | plan (phase 2, persistence) |
 | `economy.npc_reach` | u8 | 5 | cells on each axis between a player and an NPC whose dialog, shop or window they use (format 5) | reference server: its NPC distance check |
-| `economy.max_gold` | u64 | 1,000,000,000 | the most gold a character holds; a sale or a reward past it is refused | reference server: its gold limit |
-| `economy.sell_divisor` | u32 | 20 | an item sells to an NPC for its price / this (rounded down) | reference server: its sell handler |
-| `economy.durable_retry_ms` | u32 | 10,000 | after a durable save fails, it is sent again this often (D141) | ours |
-| `economy.tax` | list | see below | the shop price by dignity: `[{ dignity, percent }]`; the lowest row whose `dignity` is at or above the character's sets the percent (`Economy::tax_percent`), none 100 % | reference server: its dignity tax (−200: 110 %, −400: 120 %, −600 and −800: 150 %) |
+| `economy.max_gold` | u64 | 1,000,000,000 | the most gold a character holds; a sale or a reward past it is refused; at most `i64::MAX` (the gold log's balance: `OutOfRange`) | reference server: its gold limit; council P7A N12 |
+| `economy.sell_divisor` | u32 | 20 | an item sells to an NPC for its price / this (rounded down); above 0 (`Zero`) | reference server: its sell handler |
+| `economy.durable_retry_ms` | u32 | 10,000 | after a durable save fails, it is sent again this often (D141); 1 to 3,600,000 (`OutOfRange`) | ours; council P7A N12 |
+| `economy.tax` | list | see below | the shop price by dignity: `[{ dignity, percent }]`; the lowest row whose `dignity` is at or above the character's sets the percent (`Economy::tax_percent`), none 100 %; each percent above 0 (`Zero`) | reference server: its dignity tax (−200: 110 %, −400: 120 %, −600 and −800: 150 %) |
+| `[[full_potion]]` | list | none | the potions that fill a pool to its maximum: `{ item, hp = false, mp = false }`, besides any `heal` of the item. Each a potion of the content (`Unknown`, `NotForKind`), once (`Duplicate`), filling at least one pool (`Missing`). The content repository lists the reference's: 1242 (HP), 1243 (MP), 1244 and 9129 (both) | reference server: its potion handler (the full potions by number); council P7A N8 (the client's item data has no field for it) |
 
 `[[start.items]]` is the one optional key (a content without it starts characters empty). Each item must exist
 (`Unknown`), its amount be 1 to the item's stack, 1 for a wearable (`Zero`, `Stack`), a worn one have a slot that no
@@ -568,12 +569,20 @@ One document (`UpgradeRules`, D143–D146), optional (`UpgradeRules::is_present`
 [[dialog]]
 id = 7                    # the dialog number placements name (`[[npc]] dialog`)
 run = [[2, 0], [12, 41]]  # the `n_run <kind> <arg>` its buttons send, each once
-shopping = [0]            # the `shopping <tab>` its buttons send
+shopping = [3]            # the `shopping <n>` its buttons send: n is the shop's sign, whose window the client opens
+
+[[sign]]
+id = 3                    # a shop sign (`shops/<map>.toml` `sign`, the client's `shoptype.dat`)
+services = [1, 2, 4]      # the services its shop window offers as tabs
 ```
 
-What the server may answer for an NPC (D131–D133): an `n_run` or `shopping` that the NPC's dialog does not list is
-refused, so a client can only ask for what its buttons offer. Written by `importer game-data` from the client's
-`npctalk.dat` (`import.md` §18); page turns (`n_talk`) stay on the client. A dialog number twice is refused
+What the server may answer for an NPC (D131–D133): an `n_run` that neither the NPC's dialog nor its shop's sign
+offers is refused, so a client can only ask for what its buttons and the shop window's tabs offer. A sign's services
+send these runs (`content::SERVICE_RUNS`): 4 `n_run 2` (upgrade, any argument), 6 `n_run 12 7` (rarity), 10 `n_run
+10` (jewellery), 12 `n_run 12 8` (sum), 13 and 21 `n_run 14` (production), 20 `n_run 12 9` (specialist upgrade), 45
+`n_run 12 41` (perfection); the other services are item or skill tabs (`shopping <tab>`, checked against the shop's
+own tabs) or systems of later phases. Written by `importer game-data` from the client's `npctalk.dat` and
+`shoptype.dat` (`import.md` §18); page turns (`n_talk`) stay on the client. A dialog or sign number twice is refused
 (`Duplicate`); a placement naming a dialog the file lacks is a gap, not a refusal (`Gaps::missing_dialogs`).
 
 ### `shops/<map>.toml` (format 5)
@@ -608,7 +617,8 @@ materials = [{ item = 1027, amount = 10 }, { item = 1035, amount = 1 }]
 ```
 
 A producer item is spent like any material when the recipe lists it (the reference data's do). `Recipes::of(producer)`
-is a producer's list in id order, `making(producer, item)` the recipe a `pdti` names.
+is a producer's list in id order, `making(producer, item)` the recipe a `pdti` names. `rarity` (0 when absent: the
+rarity a heroic result takes) is one the items take, −2 to 8 (`OutOfRange`; council P7A N12).
 
 ### `classes.toml`
 

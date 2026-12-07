@@ -27,7 +27,8 @@ pub fn register(r: &mut Registrar<'_>) {
 
 /// `npc.inspect <npc>`: the first live NPC of the placement on this shard (none: `NotFound`), then the content's
 /// view of it, as JSON: `{"npc":1,"map":1,"instance":…,"id":…,"vnum":2,"cell":[20,2],"dialog":100,"known":true,
-/// "runs":[[2,0],…],"shopping":[1,2],"shop":{…}|null,"recipes":[…]}`. `known` is whether `dialogs.toml` has the
+/// "runs":[[14,0],…],"shopping":[1],"shop":{…,"services":[…]}|null,"recipes":[…]}` (the services: its sign's,
+/// `shoptype.dat`'s, whose tabs open the service windows). `known` is whether `dialogs.toml` has the
 /// dialog (a placement may name one it lacks: a warning of the content check).
 fn inspect(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
     let number: u32 = call
@@ -74,13 +75,19 @@ fn inspect(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandEr
         Some((_, shop)) => {
             let _ = write!(
                 out,
-                "{{\"name\":{},\"menu\":{},\"sign\":{},\"items\":{},\"skills\":{}}}",
+                "{{\"name\":{},\"menu\":{},\"sign\":{},\"items\":{},\"skills\":{},\"services\":[",
                 json_string(&shop.name),
                 shop.menu,
                 shop.sign,
                 shop.items.len(),
                 shop.skills.len()
             );
+            let services = view.dialogs().sign(shop.sign).map_or(&[][..], |sign| &sign.services);
+            for (n, service) in services.iter().enumerate() {
+                let comma = if n == 0 { "" } else { "," };
+                let _ = write!(out, "{comma}{service}");
+            }
+            out.push_str("]}");
         }
         None => out.push_str("null"),
     }

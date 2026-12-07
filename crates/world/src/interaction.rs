@@ -16,7 +16,8 @@ use std::collections::VecDeque;
 pub struct HeldAnswer {
     /// The packets, written in the player's codepage and packed, as its output would take them.
     pub(crate) bytes: Vec<u8>,
-    /// The save that holds the outcome: `None` until the engine sent it at the end of the step.
+    /// The first save that holds the outcome: `None` until the engine sent it at the end of the step; a retry keeps it
+    /// (every later snapshot holds the outcome too).
     pub(crate) version: Option<u64>,
     /// Whether a save of it failed (the player was told once; the engine sends it again until it is stored).
     pub(crate) delayed: bool,

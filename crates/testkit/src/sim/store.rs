@@ -46,9 +46,27 @@ impl SimStore {
         Self::default()
     }
 
-    /// Stores a character (replacing one with its ID).
+    /// Stores a character (replacing one with its ID, and its events), with a `created` event for each item it holds
+    /// (source `fixture`, key version 0), as the host's store logs a new or fixture character's items: an audit of it
+    /// is clean from the start (council P7A N14: `world.audit` failed with `not_created` right after a fixture's
+    /// login).
     pub fn insert(&mut self, character: CharacterRecord) {
-        self.characters.insert(character.id, character);
+        let id = character.id;
+        self.events.retain(|&(of, _), _| of != id);
+        self.gold_events.retain(|&(of, _), _| of != id);
+        for (seq, (_, item)) in (0u32..).zip(&character.items.items) {
+            let event = ItemEvent {
+                at: world::GameTime::ZERO,
+                kind: world::items::ItemEventKind::Created,
+                item: Some(item.id),
+                vnum: item.vnum,
+                amount: item.amount,
+                source: "fixture".into(),
+                detail: None,
+            };
+            self.events.insert((id, (0, seq)), event);
+        }
+        self.characters.insert(id, character);
     }
 
     /// A stored character.

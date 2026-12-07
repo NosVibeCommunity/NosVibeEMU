@@ -1,7 +1,8 @@
 //! The prices (D136): the tax shown and charged alike, sales, class points.
 
+use game_api::skills::class_points_of as class_points;
 use ids::{Class, ItemKind};
-use system_shops::price::{class_points, sale, taxed, total, unit};
+use system_shops::price::{sale, taxed, total, unit};
 
 #[test]
 fn a_rows_price_is_its_own_else_the_items() {

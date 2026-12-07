@@ -1,10 +1,12 @@
 //! `buy`: an item row or a skill of an NPC's shop (D135, D136; `docs/spec/shops/shops.md` §3, §4).
 
 use crate::items::{self, give, lands_new};
+use crate::listing::shop_of;
 use crate::messages::{self, memo_error};
 use crate::{Reads, listing, price};
 use content::{ItemFlag, ShopDef, SkillKind, View};
 use game_api::items::ItemInstance;
+use game_api::skills;
 use game_api::{Ctx, Event, NpcKey, OpenWindow, PacketError, Player, PlayerKey, WindowKind};
 use ids::{EquipSlot, ItemInstanceId, Rarity, SkillVnum};
 use packets::chat::ChatColor;
@@ -27,17 +29,30 @@ pub(crate) fn shop_window(ctx: &Ctx<'_>, player: PlayerKey, npc: NpcKey) -> Opti
     }
 }
 
-/// The shop of `npc`'s placement and the placement's number (the source of the shop's events).
-pub(crate) fn shop_of<'c>(ctx: &Ctx<'c>, npc: NpcKey) -> Option<(&'c ShopDef, u32)> {
-    let spawn = ctx.npc(npc)?.spawn()?;
-    let (_, shop) = ctx.view::<Reads>().shops().get(spawn)?;
-    Some((shop, spawn.get()))
+/// The shop window `player` has open at `npc` ([`shop_window`]) if the shop still allows it in the content the step
+/// reads: the NPC still has an item or skill shop with the listed tab ([`shop_of`], as `shopping` checks it). A
+/// window a reload took away (the shop or its tab removed, the menu changed) is closed (council P7A N9): nothing is
+/// listed again or sold under it.
+pub(crate) fn allowed_window(
+    ctx: &mut Ctx<'_>,
+    player: PlayerKey,
+    npc: NpcKey,
+) -> Option<(u8, content::ContentVersion)> {
+    let (tab, version) = shop_window(ctx, player, npc)?;
+    if shop_of(ctx, npc).is_some_and(|(shop, _)| shop.has_tab(tab)) {
+        return Some((tab, version));
+    }
+    if let Some(p) = ctx.player_mut(player) {
+        p.close_window();
+    }
+    None
 }
 
-/// `buy 2 <npc> <slot> <amount>`: the NPC within reach with its shop window open (`shopping` listed a tab of it). A
-/// listing older than the content the step reads (a reload in between) is listed again and the buy refused: the
-/// player pays only for what it was shown. Then an item shop sells the row at `slot` of the listed tab ([`buy_item`]),
-/// a skill shop teaches the skill `slot` names ([`buy_skill`]). Refused while a durable answer is held (D141). A
+/// `buy 2 <npc> <slot> <amount>`: the NPC within reach with its shop window open (`shopping` listed a tab of it) and
+/// still allowed ([`allowed_window`]: else the window is closed). A listing older than the content the step reads (a
+/// reload in between) is listed again and the buy refused: the player pays only for what it was shown. Then an item
+/// shop sells the row at `slot` of the listed tab ([`buy_item`]), a skill shop teaches the skill `slot` names
+/// ([`buy_skill`]). Refused while a durable answer is held (D141). A
 /// player's shop (`buy 1 …`) is Phase 8's.
 ///
 /// Source: reference server, the `buy` handler and the NPC shop's purchase (the reach 5, its menu types); the open
@@ -52,7 +67,7 @@ pub fn buy(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Packe
         return Err(PacketError::NotNow);
     }
     let npc = ctx.npc_at_hand(player, packet.owner).map_err(|_| PacketError::NotNow)?;
-    let (tab, version) = shop_window(ctx, player, npc).ok_or(PacketError::NotNow)?;
+    let (tab, version) = allowed_window(ctx, player, npc).ok_or(PacketError::NotNow)?;
     if ctx.busy(player) {
         memo_error(ctx, player, messages::BUSY);
         return Ok(());
@@ -262,7 +277,7 @@ struct Lesson {
 
 /// Teaches `skill`, a skill of the shop: in the reference's order of checks, each refusal with its text before
 /// anything changes: transformed; a skill cooling down; known already; the gold; the class points (not for a passive
-/// skill: [`price::class_points`]); a passive skill's level by class and a higher one of its cast ID known; an active
+/// skill: [`skills::class_points`]); a passive skill's level by class and a higher one of its cast ID known; an active
 /// skill's class and job level; an upgrade's base skill, and an upgrade of the same kind known: a question first
 /// (`qna` whose Yes sends `buy 2 <npc> <skill> 1`), replaced once confirmed. Then the gold (source `npc shop
 /// <placement> skill`), the skills forgotten and learned (`Event::SkillsTaught`: combat sends `ski`), `msg`, the
@@ -372,21 +387,15 @@ fn check_lesson(
     }
     let def = def.ok_or(Refusal::Nothing)?;
     let progress = p.progress();
-    // A class's basic skills are always known (combat: they are not in the learned list).
-    if progress.knows(skill) || BASIC_SKILLS.contains(&skill.get()) {
+    // The class's base skills are always known, never stored (`game_api::skills::knows`).
+    if skills::knows(p, skill) {
         return Err(Refusal::Say(messages::ALREADY_LEARNT));
     }
     if p.progress().gold() < u64::from(def.price) {
         return Err(Refusal::Middle(messages::NOT_ENOUGH_GOLD));
     }
     let passive = def.kind == SkillKind::Passive;
-    let costs = progress
-        .skills()
-        .iter()
-        .filter_map(|&known| view.skill(known))
-        .filter(|known| known.kind != SkillKind::Passive)
-        .map(|known| known.cp_cost);
-    if !passive && price::class_points(p.appearance.class, p.levels.job, costs) < i64::from(def.cp_cost) {
+    if !passive && skills::class_points(p, |known| view.skill(known)) < i64::from(def.cp_cost) {
         return Err(Refusal::Middle(messages::NOT_ENOUGH_CP));
     }
     let mut forgets = Vec::new();
@@ -420,7 +429,7 @@ fn check_lesson(
         return Err(Refusal::Middle(messages::LOW_JOB));
     }
     if let Some(base) = def.upgrade_of {
-        if !progress.knows(base) {
+        if !skills::knows(p, base) {
             return Err(Refusal::Say(messages::NEED_BASE));
         }
         let replaced = progress.skills().iter().copied().find(|&known| {

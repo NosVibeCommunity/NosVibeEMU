@@ -683,10 +683,10 @@ impl ProbeWorld {
 
     /// Client `index` talks to the first NPC placement with a dialog `dialogs.toml` has (D131), then to the first one
     /// with a skill shop: put on its cell by `player.teleport`, then `npc_req 2 <id>`, the dialog's first `n_run`
-    /// button, and `npc.inspect`; with gold given (`player.gold`), each shopping tab of its dialog listed and the tab's
-    /// first row bought (an item, or a skill: the shops system's reads, task 7.4), and its crafting list opened with
-    /// its first recipe's materials asked when the dialog has the button. Nothing when the content has none, or its
-    /// NPC is not standing there.
+    /// button, its shop sign's first service window, a potion drunk, and `npc.inspect`; with gold given
+    /// (`player.gold`), each tab of its shop listed and the tab's first row bought (an item, or a skill: the shops
+    /// system's reads, task 7.4), and its crafting list opened with its first recipe's materials asked when the dialog
+    /// has the button. Nothing when the content has none, or its NPC is not standing there.
     fn talk(&mut self, index: usize) -> Result<(), ProbeFailure> {
         let content = Arc::clone(&self.current);
         let with_dialog =
@@ -713,6 +713,34 @@ impl ProbeWorld {
                 continue;
             };
             self.talk_to(index, (map, spawn, cell, dialog))?;
+        }
+        Ok(())
+    }
+
+    /// Client `index` is given the content's first potion (`item.create`) and drinks it: the inventory's reads of the
+    /// potion and the full potions (`world.toml` `[[full_potion]]`, council P7A N8).
+    fn drink(&mut self, index: usize) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let potion = content
+            .items()
+            .iter()
+            .find(|item| item.stats().kind == ids::ItemKind::Potion)
+            .map(content::ItemDef::id);
+        let (Some(vnum), Some(client)) = (potion, self.clients.get(index)) else {
+            return Ok(());
+        };
+        let (channel, name) = (client.channel, client.name.clone());
+        let args = format!("vnum={} player={name}", vnum.get());
+        self.command(channel, "item.create", &args)
+            .map_err(|e| ProbeFailure::setup(format!("item.create {args}: {e}")))?;
+        self.pump()?;
+        let held = self.player(index).and_then(|p| {
+            let place = p.items().items().find(|(_, item)| item.vnum == vnum)?.0;
+            Some((p.character(), place))
+        });
+        if let Some((character, game_api::items::ItemPlace::Pocket(pocket, slot))) = held {
+            let line = format!("u_i 1 {} {} {slot}", character.get(), pocket.code());
+            self.send(index, &[&line])?;
         }
         Ok(())
     }
@@ -754,7 +782,28 @@ impl ProbeWorld {
             lines.push(format!("n_run {kind} {arg} 2 {id}"));
         }
         let shop = content.shops().get(spawn).map(|(_, shop)| shop);
-        for &tab in buttons.map_or(&[][..], |d| &d.shopping) {
+        // The first service window of its shop's sign (the engine's read of the shop and its sign, council P7A N1).
+        let service = shop
+            .and_then(|shop| content.dialogs().sign(shop.sign))
+            .and_then(|sign| {
+                content::SERVICE_RUNS
+                    .iter()
+                    .find(|&&(service, _, _)| sign.services.contains(&service))
+            });
+        if let Some(&(_, kind, arg)) = service {
+            lines.push(format!("n_run {kind} {} 2 {id}", arg.unwrap_or(0)));
+        }
+        // Each tab of its shop (a dialog's `shopping` names the sign, the window sends the shop's tabs).
+        let mut tabs: Vec<u8> = shop.map_or_else(Vec::new, |shop| {
+            shop.items
+                .iter()
+                .map(|row| row.tab)
+                .chain(shop.skills.iter().map(|row| row.tab))
+                .collect()
+        });
+        tabs.sort_unstable();
+        tabs.dedup();
+        for &tab in &tabs {
             lines.push(format!("shopping {tab} 0 2 {id}"));
             // An item row's slot (one bought), or a skill (the purchase checked: the reads of the skill shop).
             let first = shop.and_then(|shop| {
@@ -782,17 +831,20 @@ impl ProbeWorld {
         }
         let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
         self.send(index, &lines)?;
+        self.drink(index)?;
         let args = format!("npc={}", spawn.get());
         self.command(channel, "npc.inspect", &args)
             .map_err(|e| ProbeFailure::setup(format!("npc.inspect {args}: {e}")))?;
         self.pump()?;
-        // The dialog's first button the upgrade window (`n_run 2`): an attempt in it (task 7.5).
-        if let Some(&(kind @ 2, arg)) = buttons.and_then(|d| d.runs.first()) {
-            // The rarity window: `n_run 12 7`.
-            let rarity = buttons
-                .and_then(|d| d.runs.iter().find(|&&run| run == (12, 7)))
-                .map(|&(kind, arg)| format!("n_run {kind} {arg} 2 {id}"));
-            self.upgrade(index, &format!("n_run {kind} {arg} 2 {id}"), rarity.as_deref())?;
+        // The upgrade window (`n_run 2`) when the NPC offers it, by a button of its dialog or a service of its shop's
+        // sign (as `Ctx::npc_offers_run`): an attempt in it (task 7.5), and in the rarity window (`n_run 12 7`).
+        let sign = shop.and_then(|shop| content.dialogs().sign(shop.sign));
+        let offers = |kind: i32, arg: i32| {
+            buttons.is_some_and(|d| d.offers_run(kind, arg)) || sign.is_some_and(|s| s.offers_run(kind, arg))
+        };
+        if offers(2, 0) {
+            let rarity = offers(12, 7).then(|| format!("n_run 12 7 2 {id}"));
+            self.upgrade(index, &format!("n_run 2 0 2 {id}"), rarity.as_deref())?;
         }
         Ok(())
     }

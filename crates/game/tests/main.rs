@@ -26,6 +26,7 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (game_api::ENGINE, "BaseSpeed", "ReadAtUse"),
         (game_api::ENGINE, "Spawns", "ReadAtUse"),
         (game_api::ENGINE, "Dialogs", "ReadAtUse"),
+        (game_api::ENGINE, "Shops", "ReadAtUse"), // an NPC sign's services (council P7A N1)
         (system_presence::NAME, "MapGrid", "ReadAtUse"),
         (system_presence::NAME, "MapAttributes", "ReadAtUse"),
         (system_presence::NAME, "WorldSettings", "ReadAtUse"),
@@ -99,6 +100,7 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_rewards::NAME, "SpecialistRules", "ReadAtUse"),
         (system_rewards::NAME, "ItemStats", "ReadAtUse"),
         (system_rewards::NAME, "CompanionRules", "ReadAtUse"),
+        (system_rewards::NAME, "Skills", "ReadAtUse"), // the class points in `lev` (council P7A N7)
         (system_buffs::NAME, "Cards", "ReadAtUse"),
         (system_buffs::NAME, "Monsters", "ReadAtUse"),
         (system_buffs::NAME, "SpecialistRules", "ReadAtUse"),
@@ -106,6 +108,7 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_inventory::NAME, "SpecialistRules", "ReadAtUse"),
         (system_inventory::NAME, "Monsters", "ReadAtUse"), // a partner's attack kind (task 6.5)
         (system_inventory::NAME, "CompanionRules", "ReadAtUse"), // the partner gear lists (task 6.5)
+        (system_inventory::NAME, "WorldSettings", "ReadAtUse"), // the full potions (council P7A N8)
         (system_specialists::NAME, "ItemStats", "Reconcile"),
         (system_specialists::NAME, "ItemAttributes", "Reconcile"),
         (system_specialists::NAME, "SpecialistRules", "Reconcile"),
