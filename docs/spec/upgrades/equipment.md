@@ -74,7 +74,7 @@ longer level fixed!" in green, held until stored (D141). *Reference: the upgrade
 
 | Rule | Source |
 |---|---|
-| An amulet's uses left are `Lines::charges` (D145); a new one's are the content's `uses` (at least 1) | plan D145; reference (durability points) |
+| An amulet's uses left are `Lines::charges` (D145); a new one's are its item's `uses` (at least 1), the one source: the rarity amulet rows name none (the reference's item factory takes the item's usages; its box and craft paths write 3, 1 for the increase amulets, over them: not copied, so 498 has 2) | plan D145; reference (durability points); council P7B U16 |
 | A use spends one: a `changed` event `{"charges":[before,after]}` and `bf 1 <id> <after>.62.<uses> <level>`; the last one destroys it (`destroyed` event), then `equip`, the modal "CAUTION: The protection amulet has expired because all uses have been spent." and `TakenOff` (the sheet) | reference (amulet buff packet, card 62; the removal and its modal) |
 | `e_info` of an amulet shows its charges left ([`../items/packets.md`](../items/packets.md) §3) | reference |
 

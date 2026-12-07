@@ -164,10 +164,9 @@ fn the_upgrade_rules_answer_at_their_boundaries() {
     assert_eq!(rules.rarity_weights(true).map(|row| row.rarity).max(), Some(8));
     let amulet = rules.amulet(ItemVnum::new(1208)).unwrap();
     assert_eq!(
-        (amulet.effect, amulet.heroic, amulet.bonus, amulet.shell, amulet.charges),
-        (AmuletEffect::Protection, true, 1000, true, 3)
+        (amulet.effect, amulet.heroic, amulet.bonus, amulet.shell),
+        (AmuletEffect::Protection, true, 1000, true)
     );
-    assert_eq!(rules.amulet(ItemVnum::new(1207)).unwrap().charges, 1);
     assert_eq!(rules.sum(2).unwrap().success, 5000);
     assert!(rules.sum(3).is_none());
     assert_eq!(
@@ -262,6 +261,13 @@ fn the_tax_is_the_lowest_row_at_or_above_the_dignity() {
 fn rates_above_the_unit_and_bad_rows_are_refused() {
     let content = synthetic();
     let equipment = "upgrades/equipment.toml";
+    // An amulet's charges are its item's `uses` alone (council P7B U16): the rarity row names none.
+    refused(
+        &content,
+        equipment,
+        "{ item = 1207, effect = \"increase\" }",
+        "{ item = 1207, effect = \"increase\", charges = 2 }",
+    );
     assert_eq!(
         refused(
             &content,
