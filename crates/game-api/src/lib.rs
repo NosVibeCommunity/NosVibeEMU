@@ -83,8 +83,8 @@ pub use world::{
     MapInstanceId, Mate, MateContent, MateFight, MateKey, MateLimits, MateRevival, Monster, MonsterCast, MonsterKey,
     NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, OpenWindow, Player, PlayerFlags, PlayerKey, PointPool,
     Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role, SavedBuff, Social, Standing,
-    TRACE_HITS, TeamDelay, TimerKey, Transformation, Walk, WindowKind, World, landing_cell, nearest_walkable_cell,
-    random_open_cell, random_walkable_cell,
+    TRACE_HITS, TeamDelay, TimerKey, TradeItem, TradeSide, Transformation, Walk, WindowKind, World, landing_cell,
+    nearest_walkable_cell, random_open_cell, random_walkable_cell,
 };
 
 /// The shard's social side tables (D157): invitations, groups and the players' social caches, as the social systems
