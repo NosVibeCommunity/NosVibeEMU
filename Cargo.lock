@@ -442,6 +442,7 @@ dependencies = [
  "system-chat",
  "system-combat",
  "system-companions",
+ "system-families",
  "system-friends",
  "system-groups",
  "system-inventory",
@@ -1618,6 +1619,18 @@ dependencies = [
  "ids",
  "packets",
  "rules",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-families"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
  "testkit",
  "workspace-hack",
 ]
