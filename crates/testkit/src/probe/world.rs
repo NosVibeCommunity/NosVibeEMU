@@ -625,7 +625,9 @@ impl ProbeWorld {
         let (channel, session, name) = (client.channel, client.session, client.name.clone());
         let args = format!("player={name} vnum={}", vnum.get());
         // Refused (a full pocket, an item without a definition) is part of what is probed, not a failure.
-        let _ = self.sim.command(channel, "mail.parcel", &args, CommandCaller::Session(session));
+        let _ = self
+            .sim
+            .command(channel, "mail.parcel", &args, CommandCaller::Session(session));
         self.pump()?;
         self.send(index, &["pcl 2 1"])?;
         Ok(())
