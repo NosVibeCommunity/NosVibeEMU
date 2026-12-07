@@ -441,6 +441,7 @@ dependencies = [
  "system-buffs",
  "system-combat",
  "system-companions",
+ "system-groups",
  "system-inventory",
  "system-monsters",
  "system-movement",
@@ -1603,6 +1604,18 @@ dependencies = [
  "ids",
  "packets",
  "rules",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-groups"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
  "testkit",
  "workspace-hack",
 ]
