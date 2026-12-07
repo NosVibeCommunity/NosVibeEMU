@@ -218,6 +218,7 @@ fn probe_answered(ctx: &mut Ctx<'_>, answer: &RealmAnswer) {
                 Refusal::Taken => "Realm probe refused: its key is taken.",
                 Refusal::Failed => "Realm probe refused: the realm failed.",
                 Refusal::Absent => "Realm probe refused: the character is not in the world there.",
+                Refusal::Changed | Refusal::Limit | Refusal::Forbidden => "Realm probe refused.",
             };
             if let Some(character) = ctx.player(player).map(game_api::Player::character) {
                 ctx.send_now(
@@ -230,6 +231,6 @@ fn probe_answered(ctx: &mut Ctx<'_>, answer: &RealmAnswer) {
                 );
             }
         }
-        RealmAnswer::Deliver { .. } | RealmAnswer::Chat(_) | RealmAnswer::Friends(_) => {}
+        RealmAnswer::Deliver { .. } | RealmAnswer::Chat(_) | RealmAnswer::Friends(_) | RealmAnswer::Bazaar(_) => {}
     }
 }

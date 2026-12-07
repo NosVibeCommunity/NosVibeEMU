@@ -27,6 +27,8 @@ pub struct SimStore {
     failing: u32,
     /// The relations stored (`character_relations`), by character and related character.
     relations: BTreeMap<(CharacterId, CharacterId), RelationType>,
+    /// The bazaar's listings stored (`bazaar_listings`), by number.
+    listings: BTreeMap<u64, realm::Listing>,
 }
 
 /// A save refused by the version rule.
@@ -136,15 +138,82 @@ impl SimStore {
             return Err(SaveRefused::Failed);
         }
         self.check(part.character, &part.snapshot, part.version)?;
+        if !self.realm_fits(part.character, write) {
+            return Err(SaveRefused::Unstorable);
+        }
         self.write(part.character, part.snapshot.clone(), part.version);
         self.apply_realm(write);
         Ok(())
+    }
+
+    /// Whether a realm write fits the rows stored, as the database's checks and optimistic versions decide: a listing's
+    /// number and item not yet listed, by its seller; a sale, claim or price change on the version stored.
+    fn realm_fits(&self, character: CharacterId, write: &RealmWrite) -> bool {
+        match write {
+            RealmWrite::None | RealmWrite::Relations(_) => true,
+            RealmWrite::BazaarList(listing) => {
+                listing.seller == character
+                    && !self.listings.contains_key(&listing.id)
+                    && self.listings.values().all(|other| other.item_id != listing.item_id)
+            }
+            RealmWrite::BazaarBuy {
+                listing,
+                version,
+                amount,
+                ..
+            } => self
+                .listings
+                .get(listing)
+                .is_some_and(|row| row.version == *version && *amount <= row.left()),
+            RealmWrite::BazaarClaim {
+                listing,
+                seller,
+                version,
+            } => self
+                .listings
+                .get(listing)
+                .is_some_and(|row| row.seller == *seller && *seller == character && row.version == *version),
+            RealmWrite::BazaarMod {
+                listing,
+                seller,
+                version,
+                ..
+            } => self.listings.get(listing).is_some_and(|row| {
+                row.seller == *seller && *seller == character && row.version == *version && row.sold == 0
+            }),
+        }
+    }
+
+    /// The bazaar's listings stored, by number.
+    pub fn listings(&self) -> impl Iterator<Item = &realm::Listing> {
+        self.listings.values()
     }
 
     /// Writes realm rows alone (the realm's write-behind).
     pub fn apply_realm(&mut self, write: &RealmWrite) {
         match write {
             RealmWrite::None => {}
+            RealmWrite::BazaarList(listing) => {
+                self.listings.insert(listing.id, (**listing).clone());
+            }
+            RealmWrite::BazaarBuy {
+                listing, amount, gold, ..
+            } => {
+                if let Some(row) = self.listings.get_mut(listing) {
+                    row.sold += amount;
+                    row.gold_held += gold;
+                    row.version += 1;
+                }
+            }
+            RealmWrite::BazaarClaim { listing, .. } => {
+                self.listings.remove(listing);
+            }
+            RealmWrite::BazaarMod { listing, price, .. } => {
+                if let Some(row) = self.listings.get_mut(listing) {
+                    row.price = *price;
+                    row.version += 1;
+                }
+            }
             RealmWrite::Relations(changes) => {
                 for change in changes {
                     match change.relation {
@@ -316,8 +385,26 @@ impl SimStore {
         persistence::audit_realm(&persistence::RealmAuditData {
             transfers,
             stored,
-            escrow: Vec::new(),
-            listings: Vec::new(),
+            escrow: self
+                .listings
+                .values()
+                .map(|listing| persistence::EscrowRow {
+                    table: "bazaar_listings",
+                    item: listing.item_id,
+                    reference: Some(listing.id.to_string()),
+                })
+                .collect(),
+            listings: self
+                .listings
+                .values()
+                .map(|listing| persistence::ListingAudit {
+                    id: listing.id,
+                    item: listing.item_id,
+                    price: listing.price,
+                    sold: listing.sold,
+                    gold_held: listing.gold_held,
+                })
+                .collect(),
         })
     }
 

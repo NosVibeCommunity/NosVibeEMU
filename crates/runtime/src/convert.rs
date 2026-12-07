@@ -35,6 +35,122 @@ pub(crate) fn realm_write(write: &realm::RealmWrite) -> persistence::RealmWrite 
                 })
                 .collect(),
         ),
+        realm::RealmWrite::BazaarList(listing) => persistence::RealmWrite::BazaarList(Box::new(listing_row(listing))),
+        realm::RealmWrite::BazaarBuy {
+            listing,
+            version,
+            amount,
+            gold,
+        } => persistence::RealmWrite::BazaarBuy {
+            listing: *listing,
+            version: *version,
+            amount: *amount,
+            gold: *gold,
+        },
+        realm::RealmWrite::BazaarClaim {
+            listing,
+            seller,
+            version,
+        } => persistence::RealmWrite::BazaarClaim {
+            listing: *listing,
+            seller: *seller,
+            version: *version,
+        },
+        realm::RealmWrite::BazaarMod {
+            listing,
+            seller,
+            version,
+            price,
+        } => persistence::RealmWrite::BazaarMod {
+            listing: *listing,
+            seller: *seller,
+            version: *version,
+            price: *price,
+        },
+    }
+}
+
+/// A realm listing as its row: its item text read back into the world's item, then into the row's values. A text that
+/// does not read (a fault) becomes a row the store refuses (no amount), so the save fails loudly and nothing is lost.
+fn listing_row(listing: &realm::Listing) -> persistence::ListingRow {
+    let values = match world::items::text::read_item(&world::items::text::ItemFields::new(&listing.item)) {
+        Ok(item) => row_of_item(ItemPlace::Pocket(ids::Pocket::Main, 0), &item).values,
+        Err(error) => {
+            tracing::error!(%error, listing = listing.id, "a listing's item does not read: refused");
+            ItemValues::new(ItemVnum::new(listing.vnum), 0)
+        }
+    };
+    persistence::ListingRow {
+        id: listing.id,
+        seller: listing.seller,
+        item_id: listing.item_id,
+        item: values,
+        amount: listing.amount,
+        sold: listing.sold,
+        price: listing.price,
+        package: listing.package,
+        medal: listing.medal,
+        days: listing.days,
+        listed_at: Timestamp::from_unix_micros(listing.listed_at),
+        expires_at: Timestamp::from_unix_micros(listing.expires_at),
+        gold_held: listing.gold_held,
+        sale_fee_percent: listing.sale_fee_percent,
+        version: listing.version,
+    }
+}
+
+/// A stored listing as the realm keeps it (its load at start, D167): its item as the world's item text, its search
+/// keys from `content` (the version the server starts with).
+pub(crate) fn realm_listing(loaded: &persistence::LoadedListing, content: &content::Content) -> realm::Listing {
+    let row = &loaded.row;
+    let (_, item) = item_of_row(&StoredItem {
+        id: row.item_id,
+        place: persistence::ItemPlace::Pocket(ids::Pocket::Main, 0),
+        values: row.item.clone(),
+    });
+    let mut text = String::new();
+    let _ = world::items::text::write_item(&mut text, &item);
+    let keys = content
+        .item(row.item.vnum)
+        .map(|definition| {
+            let card = item.specialist();
+            content.bazaar_rules().search_keys(
+                definition.stats(),
+                definition.attributes(),
+                content::ItemFacts {
+                    rarity: item.rarity.get(),
+                    upgrade: item.upgrade,
+                    card_level: card.level,
+                    perfection: card.perfection.count,
+                },
+            )
+        })
+        .unwrap_or_default();
+    realm::Listing {
+        id: row.id,
+        seller: row.seller,
+        seller_name: loaded.seller_name.clone().into_boxed_str(),
+        item_id: row.item_id,
+        vnum: row.item.vnum.get(),
+        item: text.into_boxed_str(),
+        amount: row.amount,
+        sold: row.sold,
+        price: row.price,
+        package: row.package,
+        medal: row.medal,
+        days: row.days,
+        listed_at: row.listed_at.unix_micros(),
+        expires_at: row.expires_at.unix_micros(),
+        gold_held: row.gold_held,
+        sale_fee_percent: row.sale_fee_percent,
+        version: row.version,
+        keys: realm::SearchKeys {
+            category: keys.category,
+            subs: keys.subs,
+            level: keys.level,
+            rarity: keys.rarity,
+            upgrade: keys.upgrade,
+        },
     }
 }
 

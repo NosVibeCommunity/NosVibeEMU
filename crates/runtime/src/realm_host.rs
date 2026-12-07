@@ -229,15 +229,42 @@ pub(crate) fn start(
     hub: Arc<Hub>,
     clock: Arc<Clock>,
     repository: Arc<dyn RealmRepository>,
+    content: Arc<content::Content>,
     tokio: &tokio::runtime::Handle,
 ) -> std::io::Result<(JoinHandle<()>, WriteBehind)> {
     let to_realm = Arc::clone(&hub);
     let loaded: Loaded = Arc::new(move |character, relations| to_realm.realm.loaded(character, relations));
+    let reader = Arc::clone(&repository);
     let (queue, writes) = spawn_write_behind(repository, loaded, tokio);
-    let thread = std::thread::Builder::new()
-        .name("realm-0".to_owned())
-        .spawn(move || run(&inbox, &hub, &clock, &queue))?;
+    let handle = tokio.clone();
+    let thread = std::thread::Builder::new().name("realm-0".to_owned()).spawn(move || {
+        // The bazaar's listings first (D167): the requests queued meanwhile wait in the inbox.
+        let listings = handle.block_on(load_listings(&*reader, &content));
+        run(Realm::with_listings(listings), &inbox, &hub, &clock, &queue);
+    })?;
     Ok((thread, writes))
+}
+
+/// Every stored bazaar listing as the realm keeps it, read again a few times when the store fails; none after that
+/// (logged: the listings stay stored, only unseen until the next start).
+async fn load_listings(repository: &dyn RealmRepository, content: &content::Content) -> Vec<realm::Listing> {
+    const ATTEMPTS: u32 = 5;
+    for attempt in 1..=ATTEMPTS {
+        match repository.load_bazaar_listings().await {
+            Ok(rows) => {
+                tracing::info!(listings = rows.len(), "bazaar listings loaded");
+                return rows.iter().map(|row| convert::realm_listing(row, content)).collect();
+            }
+            Err(error) if attempt == ATTEMPTS => {
+                tracing::error!(%error, "reading the bazaar listings failed: the bazaar starts empty");
+            }
+            Err(error) => {
+                tracing::warn!(%error, attempt, "reading the bazaar listings failed; retrying");
+                tokio::time::sleep(Duration::from_millis(100 << attempt)).await;
+            }
+        }
+    }
+    Vec::new()
 }
 
 /// Where the write-behind's reads of a character's relations go: the realm's inbox (`None` when all reads failed).
@@ -279,8 +306,7 @@ impl Queue {
     }
 }
 
-fn run(inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clock, persist: &Queue) {
-    let mut realm = Realm::new();
+fn run(mut realm: Realm, inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clock, persist: &Queue) {
     while let Ok(envelope) = inbox.recv() {
         match envelope {
             RealmEnvelope::Message { message, admitted } => {

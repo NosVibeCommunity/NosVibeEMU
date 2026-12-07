@@ -398,6 +398,7 @@ impl Runtime {
             Arc::clone(&hub),
             Arc::clone(&clock),
             Arc::clone(&repos.realm),
+            Arc::clone(&content),
             &tokio,
         )
         .map_err(RuntimeError::Spawn)?;
