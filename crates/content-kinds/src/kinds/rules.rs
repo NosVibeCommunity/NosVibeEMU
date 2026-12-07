@@ -57,6 +57,9 @@ pub struct Protection {
     /// The amulet that lets a fixed item be upgraded, one charge an attempt.
     #[serde(default)]
     pub reinforcement_amulet: u32,
+    /// The release scroll: used on a fixed item, the item is no longer fixed (council P7B U11).
+    #[serde(default)]
+    pub release: u32,
 }
 
 /// `[protection.gold_scroll]`.
@@ -411,6 +414,7 @@ impl UpgradeRules {
         push("protection.scroll", doc.protection.scroll);
         push("protection.gold_scroll.item", doc.protection.gold_scroll.item);
         push("protection.reinforcement_amulet", doc.protection.reinforcement_amulet);
+        push("protection.release", doc.protection.release);
         for &item in &doc.protection.gold_scroll.materials {
             push("protection.gold_scroll.materials", item);
         }

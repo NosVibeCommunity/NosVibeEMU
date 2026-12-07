@@ -33,6 +33,9 @@ pub struct CardUpgrades {
     /// `[sigil]`: the item that upgrades a card below `below` as a protected free attempt.
     #[serde(default)]
     pub sigil: Sigil,
+    /// `revival`: the items that bring a destroyed card back (council P7B U11).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub revival: Vec<u32>,
     /// `[[perfection]]`: an attempt on a card with `from` to `to` perfections.
     #[serde(default)]
     pub perfection: Vec<PerfectionStep>,
@@ -451,6 +454,7 @@ impl CardUpgrades {
             row.cards.iter().for_each(|&card| push("free_scroll.cards", card));
         }
         push("sigil.item", self.sigil.item);
+        self.revival.iter().for_each(|&item| push("revival", item));
         self.stones.iter().for_each(|row| push("stones.item", row.item));
         self.blessing.gem.iter().for_each(|row| push("blessing.gem", row.item));
         self.wings_item.iter().for_each(|row| push("wings_item.item", row.item));

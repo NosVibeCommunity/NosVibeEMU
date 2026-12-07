@@ -73,6 +73,9 @@ pub struct SpecialistsDoc {
     /// `[sigil]`: the item that upgrades a card below an upgrade for free. Format 5.
     #[serde(default)]
     pub sigil: Sigil,
+    /// `revival`: the items that bring a destroyed card back. Format 5.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub revival: Vec<u32>,
     /// `[perfection_weights]`: how often each perfection value is drawn. Format 5.
     #[serde(default)]
     pub perfection_weights: PerfectionWeights,
@@ -699,6 +702,7 @@ impl Specialists {
             upgrade: doc.upgrade.clone(),
             free_scroll: doc.free_scroll.clone(),
             sigil: doc.sigil,
+            revival: doc.revival.clone(),
             perfection: doc.perfection.clone(),
             perfection_weights: doc.perfection_weights,
             perfection_effects: doc.perfection_effects,
