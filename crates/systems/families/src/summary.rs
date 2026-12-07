@@ -42,11 +42,7 @@ pub fn levels(view: View<'_, Reads>, upgrades: &[u32]) -> BTreeMap<FamilyUpgrade
 pub fn of(view: View<'_, Reads>, card: &FamilyCard) -> FamilySummary {
     let rules = view.family_rules();
     let levels = levels(view, &card.upgrades);
-    let value = |kind| {
-        levels
-            .get(&kind)
-            .and_then(|&level| rules.upgrade_value(kind, level))
-    };
+    let value = |kind| levels.get(&kind).and_then(|&level| rules.upgrade_value(kind, level));
     let percent = |kind| value(kind).map_or(0, |v| u8::try_from(v).unwrap_or(u8::MAX));
     let mut summary = FamilySummary::new(card.id, &card.name, card.level, card.authority.code());
     summary.faction = card.faction;

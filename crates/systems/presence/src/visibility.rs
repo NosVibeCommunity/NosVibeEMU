@@ -5,12 +5,12 @@ use crate::Reads;
 use crate::character::{DEFAULT_SIZE, REPUTATION_ICON, gm_flag};
 use crate::look::{fairy, marks};
 use content::View;
-use game_api::{Audience, Ctx, Event, Location, MapInstanceId, Player, PlayerKey};
-use ids::EquipSlot;
-use packets::entity::EntityRef;
 use game_api::World;
 use game_api::social::FamilySummary;
+use game_api::{Audience, Ctx, Event, Location, MapInstanceId, Player, PlayerKey};
+use ids::EquipSlot;
 use packets::companions::Nullable;
+use packets::entity::EntityRef;
 use packets::world::{ClientMap, EntityOut, FamilyRef, Invisibility, MapLeft, PlayerIn, PlayerTag};
 
 /// `in`'s entry effect field when the joiner is told of a player already there: `0`.
@@ -93,7 +93,13 @@ pub fn announce_arrival(ctx: &mut Ctx<'_>, event: &Event) {
     };
     ctx.broadcast_with(Audience::InstanceExcept(instance, player), |world, out| {
         if let Some((joiner, at)) = visible(world.player(player)) {
-            out.packet(&player_in(view, joiner, at, JOINER_TO_PRESENT, family_of(world, player)));
+            out.packet(&player_in(
+                view,
+                joiner,
+                at,
+                JOINER_TO_PRESENT,
+                family_of(world, player),
+            ));
         }
     });
     if let Some(linked) = ctx.linked_instance::<crate::Reads>(instance) {

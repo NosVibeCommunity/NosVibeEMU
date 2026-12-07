@@ -27,7 +27,9 @@ pub fn apply(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op: &F
     }
     let applied = match op {
         FamilyOp::Create { family, fee } => pay(ctx, player, *fee, "family create", family.id.get()),
-        FamilyOp::Buy { family, vnum, price, .. } => {
+        FamilyOp::Buy {
+            family, vnum, price, ..
+        } => {
             let source = format!("family upgrade {vnum}");
             pay(ctx, player, *price, &source, family.get())
         }
@@ -69,7 +71,11 @@ fn log(ctx: &mut Ctx<'_>, player: PlayerKey, event: ItemEvent) {
 fn stash_side(ctx: &mut Ctx<'_>, player: PlayerKey, plan: &StashPlan) -> bool {
     let done = match &plan.action {
         StashAction::Deposit {
-            item, pocket, from, source, ..
+            item,
+            pocket,
+            from,
+            source,
+            ..
         } => deposit_side(ctx, player, plan, item, (*pocket, *from), *source),
         StashAction::Withdraw { .. } => withdraw_side(ctx, player, plan),
         StashAction::Move { .. } => true,
@@ -124,7 +130,11 @@ fn deposit_side(
         }
         && item_text(&leaving) == item.data;
     if !same {
-        info(ctx, player, messages::refusal(&game_api::realm::families::FamilyRefusal::StashSlot));
+        info(
+            ctx,
+            player,
+            messages::refusal(&game_api::realm::families::FamilyRefusal::StashSlot),
+        );
         return false;
     }
     let now = ctx.now();
@@ -219,10 +229,7 @@ fn withdraw_side(ctx: &mut Ctx<'_>, player: PlayerKey, plan: &StashPlan) -> bool
         info(ctx, player, messages::INVENTORY_FULL);
         return false;
     };
-    let whole = plan
-        .after
-        .first()
-        .is_some_and(|after| after.item.is_none());
+    let whole = plan.after.first().is_some_and(|after| after.item.is_none());
     let from = plan
         .before
         .first()

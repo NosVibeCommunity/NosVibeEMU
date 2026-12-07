@@ -80,7 +80,13 @@ fn invisible(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Command
                 ctx.broadcast_with(Audience::Map(instance), |world, out| {
                     let shown = world.player(key);
                     if let Some((shown, at)) = shown.and_then(|p| Some((p, p.location()?))) {
-                        out.packet(&player_in(view, shown, at, PRESENT_TO_JOINER, crate::visibility::family_of(world, key)));
+                        out.packet(&player_in(
+                            view,
+                            shown,
+                            at,
+                            PRESENT_TO_JOINER,
+                            crate::visibility::family_of(world, key),
+                        ));
                     }
                 });
                 crate::visibility::mark_across_the_link(ctx, instance, key);

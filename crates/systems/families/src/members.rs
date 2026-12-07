@@ -392,11 +392,7 @@ pub fn command(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
             }
             None
         }
-        "familydismiss" => first.map(|name| FamiliesRequest::Dismiss {
-            character,
-            name,
-            wall,
-        }),
+        "familydismiss" => first.map(|name| FamiliesRequest::Dismiss { character, name, wall }),
         "familydisband" => {
             ask_disband(ctx, player);
             None

@@ -8,8 +8,8 @@
 //! no content. Wall-clock times are microseconds since the Unix epoch, given by the shard (`Ctx::wall_now`): the realm
 //! has no clock (`AGENTS.md` §1.6).
 
-use crate::wire::{wire_enum, wire_struct};
 pub use crate::families::MAX_STACK;
+use crate::wire::{wire_enum, wire_struct};
 use ids::{ChannelId, CharacterId, FamilyId, ItemInstanceId};
 
 /// A wall-clock time: microseconds since the Unix epoch.

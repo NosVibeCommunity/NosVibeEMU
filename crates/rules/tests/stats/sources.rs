@@ -378,7 +378,10 @@ fn a_rune_power_is_a_proc_naming_its_card() {
 #[test]
 fn the_familys_percent_adds_to_damage_dealt_and_takes_from_damage_received() {
     let bare = sheet(Class::Swordsman, 1, &TestGear::default());
-    assert_eq!((bare.bucket(Bucket::TotalFamily), bare.bucket(Bucket::TotalReceived)), (0, 0));
+    assert_eq!(
+        (bare.bucket(Bucket::TotalFamily), bare.bucket(Bucket::TotalReceived)),
+        (0, 0)
+    );
     let gear = TestGear {
         family: 4,
         ..TestGear::default()
@@ -394,4 +397,3 @@ fn the_familys_percent_adds_to_damage_dealt_and_takes_from_damage_received() {
         "one family source"
     );
 }
-

@@ -176,10 +176,7 @@ pub fn create(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
             return Ok(());
         }
         let near = ctx.npc_in_reach(member, npc).is_ok();
-        let (character, last) = (
-            p.character(),
-            p.progress().social().family_left_at.map(|at| at.0),
-        );
+        let (character, last) = (p.character(), p.progress().social().family_left_at.map(|at| at.0));
         if !near {
             info(ctx, player, messages::NOT_NEAR);
             return Ok(());
@@ -227,6 +224,9 @@ pub fn disband(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
     }
     let character = character(ctx, player)?;
     let wall = wall(ctx);
-    ctx.realm(RealmRequest::Families(Box::new(FamiliesRequest::Disband { character, wall })));
+    ctx.realm(RealmRequest::Families(Box::new(FamiliesRequest::Disband {
+        character,
+        wall,
+    })));
     Ok(())
 }

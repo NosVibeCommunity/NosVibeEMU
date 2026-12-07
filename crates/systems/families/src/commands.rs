@@ -84,12 +84,7 @@ fn xp(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> 
         .map(game_api::Player::character)
         .ok_or(CommandError::NotFound("player"))?;
     let view = ctx.view::<Reads>();
-    let levels = view
-        .family_rules()
-        .experience()
-        .levels
-        .clone()
-        .into_boxed_slice();
+    let levels = view.family_rules().experience().levels.clone().into_boxed_slice();
     let limits = summary::limits(view, family(ctx, key));
     let wall = wall(ctx);
     ask(

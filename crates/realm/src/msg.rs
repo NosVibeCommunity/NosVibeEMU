@@ -6,9 +6,9 @@
 //! Every type here is plain data: the shard, the host and the simulator carry it, and the recorder writes it as text
 //! ([`crate::text`]). Later tasks extend it where marked (*extension point*), each variant in its own contract commit.
 
-use crate::family_msg::{FamiliesAnswer, FamiliesRequest, FamilyOp, FamilyWrite};
 /// The families' part of the contract, for the systems (`game_api::realm::families`).
 pub use crate::family_msg as families;
+use crate::family_msg::{FamiliesAnswer, FamiliesRequest, FamilyOp, FamilyWrite};
 use core::fmt;
 use ids::{ChannelId, CharacterId, Class, FamilyId, Gender, MapId};
 

@@ -31,10 +31,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey) {
         let form = crate::look::form(p);
         // The family and the player's rank in it: `<family>.-1 <name>(<rank>)`, or `-1 -` (task 8.5).
         let family = crate::visibility::family_of(world, player);
-        let family_name = family.map_or_else(
-            || "-".to_owned(),
-            |f| format!("{}({})", f.name, rank_name(f.rank)),
-        );
+        let family_name = family.map_or_else(|| "-".to_owned(), |f| format!("{}({})", f.name, rank_name(f.rank)));
         out.packet(&CharacterInfo {
             name: &p.name,
             unknown_1: "-",

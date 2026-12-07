@@ -62,11 +62,19 @@ fn each_history_kind_writes_its_fields() {
     let hour = 3_600_000_000;
     let entry = |log: &FamilyLog| history_entry(log, now).0;
     assert_eq!(
-        entry(&log(log_kind::DAILY_MESSAGE, "Ada", ["good day", "", ""], now - hour - 1)),
+        entry(&log(
+            log_kind::DAILY_MESSAGE,
+            "Ada",
+            ["good day", "", ""],
+            now - hour - 1
+        )),
         "1|Ada|good\u{b}day|1"
     );
     assert_eq!(entry(&log(log_kind::FAMILY_LEVEL_UP, "-", ["3", "", ""], now)), "5|3|0");
-    assert_eq!(entry(&log(log_kind::LEVEL_UP, "Ada", ["30", "", ""], now)), "6|Ada|30|0");
+    assert_eq!(
+        entry(&log(log_kind::LEVEL_UP, "Ada", ["30", "", ""], now)),
+        "6|Ada|30|0"
+    );
     assert_eq!(
         entry(&log(log_kind::ITEM_UPGRADED, "Ada", ["1", "5", ""], now)),
         "7|Ada|1|5|0"
@@ -80,8 +88,14 @@ fn each_history_kind_writes_its_fields() {
         "9|Ada|1|Bo|0"
     );
     assert_eq!(entry(&log(log_kind::MEMBER_LEAVE, "Bo", ["", "", ""], now)), "10|Bo|0");
-    assert_eq!(entry(&log(log_kind::MEMBER_JOIN, "Ada", ["Cy", "", ""], now)), "11|Ada|Cy|0");
-    assert_eq!(entry(&log(log_kind::FAMILY_XP, "Keeper", ["500", "", ""], now)), "4|Keeper|500|0");
+    assert_eq!(
+        entry(&log(log_kind::MEMBER_JOIN, "Ada", ["Cy", "", ""], now)),
+        "11|Ada|Cy|0"
+    );
+    assert_eq!(
+        entry(&log(log_kind::FAMILY_XP, "Keeper", ["500", "", ""], now)),
+        "4|Keeper|500|0"
+    );
 }
 
 /// Source: reference servers, the warehouse deposit (not tradable, not sellable, bound, specialist and quest items
