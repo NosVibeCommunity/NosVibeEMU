@@ -429,3 +429,57 @@ fn a_tattoo_is_learned_upgraded_downgraded_and_removed() {
     assert!(tattoo(&sim).is_none());
     audit_clean(&sim);
 }
+
+/// `item` with 16 shell lines, C, of option 1 and 9 in turn, the weights 0 (the most a shell draws).
+fn sixteen_lines(mut item: ItemInstance) -> ItemInstance {
+    let lines: Vec<ShellLine> = (0..16)
+        .map(|index| ShellLine {
+            grade: content::ShellGrade::C,
+            option: ShellOptionId::new(if index % 2 == 0 { 1 } else { 9 }),
+            value: 4000 + i32::from(index),
+            weight: 0,
+        })
+        .collect();
+    item.lines = Some(Box::new(Lines {
+        shell: Some(ShellLines::new(1, lines.into_boxed_slice())),
+        ..Lines::default()
+    }));
+    item
+}
+
+/// Council P7B U1: an event's detail of a shell of 16 lines (the shell upgrade's, the shell applied, the solvent's) is
+/// a JSON object, so the store takes the save and the answer is released.
+#[test]
+fn the_largest_shell_details_are_json_and_stored() {
+    let mut detail = system_upgrades::attempt::Detail::new();
+    let long = "x".repeat(3 * system_upgrades::attempt::Detail::CAPACITY);
+    let _ = core::fmt::Write::write_str(&mut detail, "{\"a\":\"");
+    let _ = core::fmt::Write::write_str(&mut detail, &long);
+    detail.push('"');
+    detail.push('}');
+    assert_eq!(detail.as_str(), format!("{{\"a\":\"{long}\"}}"), "nothing cut");
+
+    let mut items = upgrade_materials();
+    items.push((WEAPON, sixteen_lines(item(1, 65, 1))));
+    let (mut sim, session) = entered(10_000, items);
+    force(&mut sim, &["success", "0"]);
+    let lines = exchange(&mut sim, session, "up_gr 104 0 0 0");
+    assert!(has(&lines, "msg 0 Shell upgrade succeeded."), "{lines:?}");
+    assert!(!me(&sim).is_holding(), "the shell upgrade's save is stored");
+    // The solvent.
+    let lines = exchange(&mut sim, session, &use_on(1, 8, 0));
+    assert!(has(&lines, "msg 0 Shell option downgraded."), "{lines:?}");
+    assert!(!me(&sim).is_holding(), "the solvent's save is stored");
+    audit_clean(&sim);
+
+    // A shell of 16 lines applied.
+    let mut weapon = item(2, 1, 1);
+    weapon.rarity = Rarity::new(1).unwrap();
+    let mut identified = shell(1, 1);
+    identified.lines = sixteen_lines(item(0, 1, 1)).lines;
+    let (mut sim, session) = entered(0, vec![(WEAPON, weapon), (SHELL, identified)]);
+    let lines = exchange(&mut sim, session, "u_i 1 1 0 1 1 1 0 0");
+    assert!(has(&lines, "msg 0 Shell options have been added."), "{lines:?}");
+    assert!(!me(&sim).is_holding(), "the applied shell's save is stored");
+    audit_clean(&sim);
+}

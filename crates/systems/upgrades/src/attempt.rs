@@ -28,16 +28,19 @@ pub const MAX_PARTS: usize = 8;
 /// Source: reference server, inventory add packet of the equipment pocket (`ItemSubType == 7`).
 const BOUND_MARK_SUB_KIND: u8 = 7;
 
-/// An event's detail written on the stack (a JSON object's text, at most [`Detail::CAPACITY`] bytes; what passes it is
-/// cut): the event boxes it once, so a detail costs one allocation.
-#[derive(Clone, Copy)]
+/// An event's detail (a JSON object's text): written on the stack while it fits [`Detail::CAPACITY`] bytes, moved to
+/// the heap past it (a shell of many lines), so it is never cut into invalid JSON (council P7B U1). The event boxes it
+/// once, so a detail costs one allocation, two when it passes the capacity.
+#[derive(Clone)]
 pub struct Detail {
     bytes: [u8; Detail::CAPACITY],
     len: usize,
+    /// The whole text once it passed the capacity.
+    spilled: Option<String>,
 }
 
 impl Detail {
-    /// The most bytes a detail holds.
+    /// The most bytes a detail holds on the stack.
     pub const CAPACITY: usize = 256;
 
     /// An empty detail.
@@ -46,13 +49,17 @@ impl Detail {
         Self {
             bytes: [0; Self::CAPACITY],
             len: 0,
+            spilled: None,
         }
     }
 
     /// Its text.
     #[must_use]
     pub fn as_str(&self) -> &str {
-        core::str::from_utf8(&self.bytes[..self.len]).unwrap_or("")
+        match &self.spilled {
+            Some(text) => text,
+            None => core::str::from_utf8(&self.bytes[..self.len]).unwrap_or(""),
+        }
     }
 
     /// Appends a character.
@@ -69,12 +76,20 @@ impl Default for Detail {
 
 impl core::fmt::Write for Detail {
     fn write_str(&mut self, text: &str) -> core::fmt::Result {
+        if let Some(spilled) = &mut self.spilled {
+            spilled.push_str(text);
+            return Ok(());
+        }
         let end = self.len + text.len();
-        let Some(room) = self.bytes.get_mut(self.len..end) else {
-            return Err(core::fmt::Error);
-        };
-        room.copy_from_slice(text.as_bytes());
-        self.len = end;
+        if let Some(room) = self.bytes.get_mut(self.len..end) {
+            room.copy_from_slice(text.as_bytes());
+            self.len = end;
+            return Ok(());
+        }
+        let mut spilled = String::with_capacity(end * 2);
+        spilled.push_str(core::str::from_utf8(&self.bytes[..self.len]).unwrap_or(""));
+        spilled.push_str(text);
+        self.spilled = Some(spilled);
         Ok(())
     }
 }
