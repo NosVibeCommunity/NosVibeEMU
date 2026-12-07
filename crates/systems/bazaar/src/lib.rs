@@ -41,7 +41,6 @@ content::declare_reads!(
         BazaarRules: ReadAtUse,    // limits, fees, durations, pages, throttles, medals, the category tree
         ItemStats: ReadAtUse,      // an item's kind (quest items, cards), its search keys
         ItemAttributes: ReadAtUse, // its pocket, its flags (cannot sell, cannot trade), its name
-        WorldSettings: ReadAtUse,  // the most gold (a claim)
         MapAttributes: ReadAtUse,  // a base map (`c_skill`)
         Texts: ReadAtUse,          // an item's name in the lines
     }
