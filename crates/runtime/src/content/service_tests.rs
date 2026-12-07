@@ -374,14 +374,15 @@ impl World {
             }),
             realm: memory.realm,
         };
-        let runtime = Runtime::start(
-            &config,
-            Arc::new(content),
-            Arc::new(registry),
-            &repos,
-            tokio.handle().clone(),
-        )
-        .unwrap();
+        let runtime = tokio
+            .block_on(Runtime::start(
+                &config,
+                Arc::new(content),
+                Arc::new(registry),
+                &repos,
+                tokio.handle().clone(),
+            ))
+            .unwrap();
         let mut commands = CommandsBuilder::new(Mode::Development);
         runtime.register_commands(&mut commands);
         let control = Arc::new(Control::new(commands.build().unwrap(), runtime.dispatch()));

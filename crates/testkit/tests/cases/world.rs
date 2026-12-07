@@ -1689,6 +1689,7 @@ async fn an_entry_whose_takeover_poisons_the_shard_is_refused(repos: Repositorie
         &repos,
         tokio::runtime::Handle::current(),
     )
+    .await
     .unwrap();
     let gate = Arc::new(HoldingGate {
         inner: runtime.gate(),

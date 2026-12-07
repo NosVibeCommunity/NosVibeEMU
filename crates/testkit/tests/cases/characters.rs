@@ -213,6 +213,11 @@ async fn deleting_needs_the_password_and_a_character(repos: Repositories) {
         "still there"
     );
     server.world.set_unsettled(hero, false);
+    // Review R1-2: a family's head is not deleted (the family would be left without one).
+    server.world.set_family_head(hero, true);
+    client.send("Char_DEL 0 secret").await.unwrap();
+    assert_eq!(client.recv().await.unwrap(), info(&texts().deletion_family_head));
+    server.world.set_family_head(hero, false);
     client.send("Char_DEL 0 secret").await.unwrap();
     assert!(client.character_list().await.unwrap().is_empty());
     // The name is free again.

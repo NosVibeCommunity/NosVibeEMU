@@ -200,6 +200,10 @@ pub(crate) fn family_write(write: &FamilyWrite) -> FamilyWriteRow {
             character: *character,
             member: m.as_ref().map(member),
         },
+        FamilyWrite::Members { family, members } => FamilyWriteRow::Members {
+            family: *family,
+            members: members.iter().map(member).collect(),
+        },
         FamilyWrite::Log {
             family,
             log: l,

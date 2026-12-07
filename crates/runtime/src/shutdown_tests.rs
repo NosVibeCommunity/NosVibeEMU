@@ -32,15 +32,16 @@ fn recording_world(tokio: &tokio::runtime::Runtime, dir: &Path, writer: crate::r
     let mut config = RuntimeConfig::new(vec![ChannelId::new(1)]);
     config.clock = ClockMode::Manual;
     config.recordings = dir.to_path_buf();
-    let world = Runtime::start_with_writer(
-        &config,
-        Arc::new(content),
-        Arc::new(registry),
-        &persistence::MemoryStore::repositories(),
-        tokio.handle().clone(),
-        writer,
-    )
-    .unwrap();
+    let world = tokio
+        .block_on(Runtime::start_with_writer(
+            &config,
+            Arc::new(content),
+            Arc::new(registry),
+            &persistence::MemoryStore::repositories(),
+            tokio.handle().clone(),
+            writer,
+        ))
+        .unwrap();
     let started = tokio
         .block_on(world.shared.hub.ask(0, ShardHost::start_recording))
         .unwrap();

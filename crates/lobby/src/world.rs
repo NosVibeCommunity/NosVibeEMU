@@ -260,6 +260,9 @@ impl fmt::Display for WorldRefused {
 
 impl std::error::Error for WorldRefused {}
 
+/// A question to the world the character screen waits for (it never blocks the world's threads).
+pub type GateFuture<T> = core::pin::Pin<Box<dyn core::future::Future<Output = T> + Send>>;
+
 /// The world's inbox, as the lobby sees it. Neither call may block: the world runs on its own threads and the
 /// implementation queues the message.
 pub trait WorldGate: Send + Sync {
@@ -284,10 +287,17 @@ pub trait WorldGate: Send + Sync {
         false
     }
 
-    /// Tells the world that `character` was deleted on the character screen, so realm caches (friends, blacklists)
-    /// drop it and refresh online lists.
-    fn character_deleted(&self, character: CharacterId) {
+    /// Tells the world that `character` was deleted on the character screen at `at`, so realm caches (friends,
+    /// blacklists) drop it and refresh online lists, and it leaves its family.
+    fn character_deleted(&self, character: CharacterId, at: persistence::Timestamp) {
+        let _ = (character, at);
+    }
+
+    /// Whether `character` is the head of a family: the character screen refuses to delete it (the head hands the
+    /// family over or disbands it first: R1-2). A world without families says no.
+    fn is_family_head(&self, character: CharacterId) -> GateFuture<bool> {
         let _ = character;
+        Box::pin(core::future::ready(false))
     }
 
     /// The items a new character of `class` starts with, as the content the world runs says (`world.toml`'s

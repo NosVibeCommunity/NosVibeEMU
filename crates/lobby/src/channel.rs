@@ -818,25 +818,34 @@ impl Screen<'_> {
                     "deletion refused: the character's saves are not settled");
                 return self.info(&self.shared.config.texts.deletion_failed);
             }
-            Ok(_) => {}
+            Ok(Some(character)) => {
+                // A family's head is not deleted: the family would be left without one (R1-2).
+                if self
+                    .wait("family check", shared.world.is_family_head(character.id))
+                    .await?
+                {
+                    tracing::info!(account = %account.id, character = %character.id,
+                        "deletion refused: the character heads a family");
+                    return self.info(&self.shared.config.texts.deletion_family_head);
+                }
+            }
+            Ok(None) => {}
             Err(error) => {
                 tracing::error!(%error, "deletion: character lookup failed");
                 return self.info(&self.shared.config.texts.deletion_failed);
             }
         }
+        let now = Timestamp::now();
         match self
             .wait(
                 "character deletion",
-                shared
-                    .repos
-                    .characters
-                    .delete_character(account.id, packet.slot, Timestamp::now()),
+                shared.repos.characters.delete_character(account.id, packet.slot, now),
             )
             .await?
         {
             Ok(Some(character)) => {
                 tracing::info!(account = %account.id, %character, "character deleted");
-                shared.world.character_deleted(character);
+                shared.world.character_deleted(character, now);
                 self.send_list().await
             }
             Ok(None) => self.info(&self.shared.config.texts.no_character),

@@ -15,6 +15,7 @@ use crate::clock::Clock;
 use crate::convert;
 use crate::host::Envelope;
 use crate::hub::Hub;
+use crate::runtime::RuntimeError;
 use persistence::RealmRepository;
 use realm::{
     Realm, RealmInbound, RealmOpId, RealmOutbound, RealmRecording, RealmRequest, RealmStats, RealmWrite, Refusal,
@@ -42,6 +43,13 @@ pub(crate) enum RealmEnvelope {
     },
     /// A view of the realm, for `realm.status`.
     Inspect(oneshot::Sender<RealmView>),
+    /// Whether a character is the head of a family (the character screen refuses to delete it: R1-2).
+    FamilyHead {
+        /// The character.
+        character: ids::CharacterId,
+        /// The answer.
+        reply: oneshot::Sender<bool>,
+    },
     /// The runtime stops: end the thread.
     Halt,
 }
@@ -150,9 +158,9 @@ impl RealmLink {
         }
     }
 
-    /// A character was deleted on the character screen: never refused.
-    pub(crate) fn character_deleted(&self, character: ids::CharacterId) {
-        let message = RealmInbound::CharacterDeleted { character };
+    /// A character was deleted on the character screen at `at` (microseconds since the Unix epoch): never refused.
+    pub(crate) fn character_deleted(&self, character: ids::CharacterId, at: i64) {
+        let message = RealmInbound::CharacterDeleted { character, at };
         if self
             .send(RealmEnvelope::Message {
                 message,
@@ -175,6 +183,13 @@ impl RealmLink {
         let (reply, answer) = oneshot::channel();
         self.send(RealmEnvelope::Record { start, reply }).ok()?;
         answer.await.ok().flatten()
+    }
+
+    /// Whether `character` heads a family; `None` when the realm is gone.
+    pub(crate) async fn is_family_head(&self, character: ids::CharacterId) -> Option<bool> {
+        let (reply, answer) = oneshot::channel();
+        self.send(RealmEnvelope::FamilyHead { character, reply }).ok()?;
+        answer.await.ok()
     }
 
     /// A view of the realm; `None` when it is gone.
@@ -219,24 +234,26 @@ impl WriteBehind {
     }
 }
 
-/// Starts the realm's thread (`realm-0`) and its write-behind worker on `tokio`.
+/// Starts the realm's thread (`realm-0`) with `families` as stored ([`load_families`], read before: D163) and its
+/// write-behind worker on `tokio`.
+///
+/// # Errors
+/// [`RuntimeError::Spawn`] when the thread cannot be started.
 pub(crate) fn start(
     inbox: Receiver<RealmEnvelope>,
     hub: Arc<Hub>,
     clock: Arc<Clock>,
     repository: Arc<dyn RealmRepository>,
+    families: realm::family_msg::LoadedFamilies,
     tokio: &tokio::runtime::Handle,
-) -> std::io::Result<(JoinHandle<()>, WriteBehind)> {
+) -> Result<(JoinHandle<()>, WriteBehind), RuntimeError> {
     let to_realm = Arc::clone(&hub);
     let loaded: Loaded = Arc::new(move |message| to_realm.realm.behind(message));
-    let families = Arc::clone(&repository);
-    let handle = tokio.clone();
     let (queue, writes) = spawn_write_behind(repository, loaded, tokio);
-    let thread = std::thread::Builder::new().name("realm-0".to_owned()).spawn(move || {
-        // The families as stored, before the first message (D163): the realm decides on nothing older.
-        let families = handle.block_on(load_families(&*families));
-        run(&inbox, &hub, &clock, &queue, families);
-    })?;
+    let thread = std::thread::Builder::new()
+        .name("realm-0".to_owned())
+        .spawn(move || run(&inbox, &hub, &clock, &queue, families))
+        .map_err(RuntimeError::Spawn)?;
     Ok((thread, writes))
 }
 
@@ -279,26 +296,32 @@ impl Queue {
     }
 }
 
-/// The families as stored, read again a few times when the store fails, then none (logged: founding then refuses
-/// the numbers the store holds, nothing is overwritten).
-async fn load_families(repository: &dyn RealmRepository) -> realm::family_msg::LoadedFamilies {
+/// The families as stored, read again a few times when the store fails.
+///
+/// # Errors
+/// [`RuntimeError::Families`] when the last attempt fails: the world does not start (R1-19).
+pub(crate) async fn load_families(
+    repository: &dyn RealmRepository,
+) -> Result<realm::family_msg::LoadedFamilies, RuntimeError> {
     const ATTEMPTS: u32 = 5;
-    for attempt in 1..=ATTEMPTS {
+    let mut attempt = 1;
+    loop {
         match repository.families().await {
             Ok(rows) => {
                 tracing::info!(families = rows.families.len(), "families loaded");
-                return crate::family_convert::loaded_families(&rows);
+                return Ok(crate::family_convert::loaded_families(&rows));
             }
             Err(error) if attempt == ATTEMPTS => {
-                tracing::error!(%error, "reading the families failed: the realm starts without them");
+                tracing::error!(%error, "reading the families failed: the world does not start");
+                return Err(RuntimeError::Families(error.to_string()));
             }
             Err(error) => {
                 tracing::warn!(%error, attempt, "reading the families failed; retrying");
                 tokio::time::sleep(Duration::from_millis(100 << attempt)).await;
+                attempt += 1;
             }
         }
     }
-    realm::family_msg::LoadedFamilies::default()
 }
 
 fn run(
@@ -353,6 +376,9 @@ fn run(
                     realm.stop_recording()
                 };
                 let _ = reply.send(stopped);
+            }
+            RealmEnvelope::FamilyHead { character, reply } => {
+                let _ = reply.send(realm.families().is_head(character));
             }
             RealmEnvelope::Inspect(reply) => {
                 let _ = reply.send(RealmView {
@@ -456,4 +482,71 @@ async fn load(repository: &dyn RealmRepository, character: ids::CharacterId) -> 
 /// The answer a shard gets for a request the realm's inbox refused.
 pub(crate) fn busy(request: &RealmRequest) -> Option<realm::RealmAnswer> {
     request.refused(Refusal::Busy)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::load_families;
+    use crate::runtime::RuntimeError;
+    use ids::CharacterId;
+    use persistence::{
+        LoadedFamilyRows, NamedRelation, NewNote, NoteBox, NoteLimits, RealmRepository, RealmWrite, RelationRow,
+        RepoError, RepoFuture, SendNoteError, StoredNote, StoredParcel,
+    };
+
+    /// A store whose families cannot be read; nothing else is asked of it.
+    struct Unreadable;
+
+    fn never<T>() -> T {
+        unreachable!("only the families are read")
+    }
+
+    impl RealmRepository for Unreadable {
+        fn apply_realm(&self, _: RealmWrite) -> RepoFuture<'_, ()> {
+            never()
+        }
+        fn relations(&self, _: CharacterId) -> RepoFuture<'_, Vec<RelationRow>> {
+            never()
+        }
+        fn named_relations(&self, _: CharacterId) -> RepoFuture<'_, Vec<NamedRelation>> {
+            never()
+        }
+        fn send_note(&self, _: NewNote, _: NoteLimits) -> RepoFuture<'_, StoredNote, SendNoteError> {
+            never()
+        }
+        fn notes(&self, _: CharacterId) -> RepoFuture<'_, Vec<StoredNote>> {
+            never()
+        }
+        fn open_note(&self, _: CharacterId, _: NoteBox, _: u64) -> RepoFuture<'_, Option<StoredNote>> {
+            never()
+        }
+        fn delete_note(&self, _: CharacterId, _: NoteBox, _: u64) -> RepoFuture<'_, bool> {
+            never()
+        }
+        fn character_by_name<'a>(&'a self, _: &'a str) -> RepoFuture<'a, Option<(CharacterId, String)>> {
+            never()
+        }
+        fn parcels(&self, _: CharacterId) -> RepoFuture<'_, Vec<StoredParcel>> {
+            never()
+        }
+        fn families(&self) -> RepoFuture<'_, LoadedFamilyRows> {
+            Box::pin(async {
+                Err(RepoError::Corrupt {
+                    column: "families.faction",
+                })
+            })
+        }
+    }
+
+    /// Review R1-19: families that cannot be read stop the start (a realm without them would number new families over
+    /// the stored ones), after the retries.
+    #[test]
+    fn families_that_cannot_be_read_stop_the_start() {
+        let tokio = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        let loaded = tokio.block_on(load_families(&Unreadable));
+        assert!(matches!(loaded, Err(RuntimeError::Families(_))), "{loaded:?}");
+    }
 }

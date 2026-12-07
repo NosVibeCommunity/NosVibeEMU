@@ -53,6 +53,8 @@ pub struct RecordingWorld {
     changed: Arc<Notify>,
     /// Characters whose saves the world says are not settled ([`WorldGate::is_unsettled`]).
     unsettled: Mutex<std::collections::BTreeSet<ids::CharacterId>>,
+    /// Characters the world says head a family ([`WorldGate::is_family_head`]).
+    heads: Mutex<std::collections::BTreeSet<ids::CharacterId>>,
 }
 
 /// Wakes the waiters of a [`RecordingWorld`] when lines arrive.
@@ -77,6 +79,16 @@ impl RecordingWorld {
     #[must_use]
     pub fn events(&self) -> Vec<WorldEvent> {
         lock(&self.events).clone()
+    }
+
+    /// Makes the world say `character` heads a family (`true`) or not (`false`): its deletion is refused meanwhile.
+    pub fn set_family_head(&self, character: ids::CharacterId, head: bool) {
+        let mut set = lock(&self.heads);
+        if head {
+            set.insert(character);
+        } else {
+            set.remove(&character);
+        }
     }
 
     /// Makes the world say `character`'s saves are not settled (`true`) or are (`false`): its deletion waits meanwhile.
@@ -185,6 +197,11 @@ impl RecordingWorld {
 impl WorldGate for RecordingWorld {
     fn is_unsettled(&self, character: ids::CharacterId) -> bool {
         lock(&self.unsettled).contains(&character)
+    }
+
+    fn is_family_head(&self, character: ids::CharacterId) -> lobby::GateFuture<bool> {
+        let head = lock(&self.heads).contains(&character);
+        Box::pin(core::future::ready(head))
     }
 
     fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
@@ -435,6 +452,7 @@ impl WorldServer {
             &repos,
             tokio::runtime::Handle::current(),
         )
+        .await
         .map_err(io::Error::other)?;
         let channels: Vec<ChannelId> = config.channels.iter().map(|channel| channel.id).collect();
         let server = TestServer::start_with_world(config, repos, Some(runtime.gate())).await?;

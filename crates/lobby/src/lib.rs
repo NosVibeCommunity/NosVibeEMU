@@ -30,5 +30,6 @@ pub use sessions::{
 };
 pub use texts::Texts;
 pub use world::{
-    ExitCompletion, LinkId, SessionHandle, StartingItems, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused,
+    ExitCompletion, GateFuture, LinkId, SessionHandle, StartingItems, WorldEntry, WorldExit, WorldGate, WorldLink,
+    WorldRefused,
 };
