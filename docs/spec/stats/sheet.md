@@ -224,16 +224,18 @@ Rules: [`../specialists/points.md`](../specialists/points.md) §4–§6.
 | `level`, `upgrade` | the free points of the card's level and upgrade to the profile number `specialist.free_points` | ref: a card's points (level, then upgrade) |
 | `points` (by kind) | the effective level's value by the kind's effect table: attack to `attack.flat.all`, defence to `defence.flat.all`, element to `element.fairy`, HP and MP to `hp.specialist_pct` and `mp.specialist_pct` | ref: the attack's tiered damage, the defence's tiered defence, the element's rate, the HP and MP percent |
 | `bonus` (by kind and level) | each fixed bonus at or below the kind's effective level: damage to `attack.flat.all`, hit rate to `hit.flat.melee` and `hit.flat.ranged` (not a mage's concentration), critical chance to `crit.chance`, critical damage to `dmg.physical.crit_damage`, dodge to `dodge.flat.all`, defence to `defence.flat.all`, magic defence to `defence.flat.magic`, resistances to `resistance.all`, element rate to `element.fairy`, HP and MP to `hp.specialist` and `mp.specialist`; the critical dodge is left out (points.md question 2) | ref: the specialist statistics' level bonuses |
+| `perfection` (by value) | the card's perfection values (task 7.7, D139) times `[perfection_effects]`: attack to `attack.flat.all`, defence to `defence.flat.all`, element to `element.fairy`, HP/MP to `hp.specialist` and `mp.specialist`, fire, water, light, shadow to their resistances; a value above 50 counts as 50 | ref: `SpDamage × 10`, `SpDefence × 10`, `SpElement`, `SpHP × 100`, `Sp<resistance>` while transformed |
 
 - **Effective level** of a kind: the points spent turned into a level by its cost table, plus `sp_points.<kind>` and
-  `sp_points.all` (shells, BCards, buffs), within 0 and the upgrade's cap (100 up to +15). Kept on the sheet
+  `sp_points.all` (shells, BCards, buffs), within 0 and the upgrade's cap (100 up to +15, 105 to 120 above: the
+  content's `level_cap` bands, task 7.7). Kept on the sheet
   (`StatSheet::specialist()`: element, spent, added, levels, cap) for the stats API.
 - **The attacker's element** (`StatSheet::attack_element`): a transformed player's card's element when it has one,
   else the fairy's; the rate is `element.fairy`'s total. *Ref: the fairy's element and rate, plus the card's element
   level and bonuses; the card's element without a fairy is the plan's (D110).*
 - Untransformed the source does not run; an inert card (its definition gone) adds nothing (D67).
 - Tests: `crates/rules/tests/stats/specialist.rs` (each table's boundaries, the cap, the sheet's points, HP and MP,
-  the element).
+  the element, the perfection values, the caps above +15).
 
 ### 3.7 A companion's base (`sources/companion.rs`, task 6.5, D119)
 

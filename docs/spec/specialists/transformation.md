@@ -29,6 +29,7 @@ its experience and bars are task 6.3's.
 | 5 | a debuff held (`disposition = "bad"`) | `msg 0 You can't remove the Specialist Card because of a negative effect.`, dancing ends | ref |
 | 6 | on a vehicle; morphed by something else | none exist yet: the checks have no state to read (question 5) | ref |
 | 7 | transformed: casting, or a skill within `turn_back_after_skill_ms` (3 s) | silent; else **turn back** (§3) | ref |
+| 7b | the worn card is destroyed (`specialist.destroyed`, D138) | `msg 0 You can't wear destroyed Specialist Card.`, dancing ends (at `sl 0` and `sl 1`) | ours (the reference cannot wear one): [`../upgrades/specialists.md`](../upgrades/specialists.md) §2.1 |
 | 8 | the cooldown after turning back runs | `msg 0 Specialist Card is in cooldown - <s> second(s).` (whole seconds left, rounded down) | ref |
 | 9 | a skill within `after_skill_ms` (2 s, inclusive) | silent | ref |
 | 10 | `sl 0`: the bar starts | `delay <bar_ms> 3 #sl^1` to the player, `guri 2 1 <id> 0` to the map | ref (`GuriType.Transforming` = 3; the "in exploration" guri) |
@@ -48,7 +49,7 @@ The timings are `specialists.toml` `[transform]` (owner question 3: the cooldown
 
 | | In order | Source |
 |---|---|---|
-| **Transform** | the bar dropped; the transformation set; `sp` to the player; `Event::Transformed` → presence: `c_mode` to the map (§4); specialists: dancing ends and `eff 1 <id> 196` to the map, then the wings' buffs (`CardApplied`, cast by the player at its level, lasting while transformed: `specialists.toml` `[wings]`, question 6); stats: `stat`, `sc`, `cond` when they change; combat: (task 6.3: `ski`, the quick bar); buffs: every buff not `kept_on_specialist_change` ends (`bf … 0`) | ref: transform event handler (`sp`, `c_mode`, the end of the dancing, `lev`, the effect, `stat`, `sc`, `cond`, `ski`, quick list, wings last); plan D114. Ours: the buffs end after the look, not before (subscribers run in the game's system order; the client is told the same) |
+| **Transform** | the bar dropped; the transformation set; `sp` to the player; `Event::Transformed` → presence: `c_mode` to the map (§4); specialists: dancing ends and `eff 1 <id> 196` to the map, then the buffs the card keeps (`CardApplied`, cast by the player at its level, lasting while transformed: its wings design's `[wings]`, question 6; its upgrade's `[[upgrade_buff]]` at +18 to +20 and the `[blessing]` of its gem's element at +20, task 7.7); stats: `stat`, `sc`, `cond` when they change; combat: (task 6.3: `ski`, the quick bar); buffs: every buff not `kept_on_specialist_change` ends (`bf … 0`) | ref: transform event handler (`sp`, `c_mode`, the end of the dancing, `lev`, the effect, `stat`, `sc`, `cond`, `ski`, quick list, wings last); plan D114. Ours: the buffs end after the look, not before (subscribers run in the game's system order; the client is told the same) |
 | **Turn back** | the transformation dropped, the cooldown starts (`cooldown_ms`); while draining `scp 0` and `sp`; both pools empty: `msg 0 You have no SP points left! You can't transform now!`; `Event::TurnedBack` → presence `c_mode` with no form; specialists: dancing ends, `say … 11 Specialist transformation in cooldown: <s> sec.`, `sd <s>`; stats; buffs: the buffs not kept end (the wings' buffs with them) | ref: untransform handler (`scp 0`, the chat line and `sd 10`, `c_mode`, `guri 6`) |
 | **The cooldown ends** | on the tick: `say … 10 Specialist transformation cooldown finished.`, `sd 0` | ref: the character system's specialist cooldown |
 | **Turning back happens on** | `sl 0` transformed; both pools empty at a drain tick; the card it transformed with no longer worn (`TakenOff`/`Equipped` of the specialist slot: a game master's command); a reload (§6); `Event::TurnBackRequested` (an effect's `AbortTransformation`: the opponent of the attack it fires on; combat and buffs carry the order) | plan D107 |
@@ -56,7 +57,8 @@ The timings are `specialists.toml` `[transform]` (owner question 3: the cooldown
 ## 4. The look (D108)
 
 `c_mode 1 <id> <morph> <upgrade> <wings> <arena winner> <size> <wings costume morph>`; the player's `in 1` carries the
-same three (`morph`, `morph_upgrade` = the card's upgrade, `morph_upgrade_2` = the wings' design); `c_info` its
+same three (`morph`, `morph_upgrade` = the card's upgrade, `morph_upgrade_2` = the wings' design shown: the look a
+look item drew, else the design, task 7.7); `c_info` its
 `morph`, `specialist_upgrade` and `morph_upgrade` (both the card's upgrade). All `0` untransformed. Presence builds
 them from `Player::specialist` and the worn card (`look::form`), at every map join and on `Transformed`/`TurnedBack`
 (to the map, to the player alone when invisible). The morph is the card's **item** `morph` ([`cards.md`](cards.md)
@@ -80,6 +82,10 @@ morph), `SpecialistRules` at use. On a commit that changes items, every transfor
 its card no longer a player's card that gives a look (removed, inert, another kind, a partner's, morph ≤ 0) → turns
 back; its item morph changed → the transformation takes it and `c_mode` goes to the map again. The checker reports a
 transformation whose card does not give the morph it keeps. The timings, maxima and drain are read at use.
+
+`SpecialistRules` is reconciled too (task 7.7): on its commit every transformed player ends the buffs lasting while
+transformed that its card no longer gives (`CardEndRequested`) and lands those it now gives (its wings design's, its
+upgrade's, the blessing: `Specialists::transformed_cards`). No checker: a card the content lacks never lands.
 
 ## 7. Open questions
 

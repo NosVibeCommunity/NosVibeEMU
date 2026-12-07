@@ -51,7 +51,7 @@ The reference also stops when no skill is cooling down; we follow the plan's 15 
 | Rule | Source |
 |---|---|
 | **Free points** of a card: `max(0, level − from_level) × per_level + by_upgrade[upgrade]` (`specialists.toml` `[free_points]`: from level 20, 3 a level; +1 5 … +15 173), less what it spent (never below 0). The sheet shows the first two as `specialist.free_points` contributions (parts `level`, `upgrade`) | ref: `SpPointsBasic`; plan D110 |
-| **Effective level** of a kind: the points spent turned into a level by the kind's cost table (`[costs]`: a row's `base + (points − from) / step`, past the last row its last level), plus the sheet's `sp_points.<kind>` and `sp_points.all` values (BCards and buffs added; the weapon shells give, per option, the higher of the two weapons' values, not their sum: +15 main and +14 secondary give 15), within 0 and the upgrade's cap (`level_cap`: 100 up to +15) | ref: `SlPoint`, the specialist statistics (each shell option's highest value on the two weapons, BCards added, capped by the upgrade) |
+| **Effective level** of a kind: the points spent turned into a level by the kind's cost table (`[costs]`: a row's `base + (points − from) / step`, past the last row its last level), plus the sheet's `sp_points.<kind>` and `sp_points.all` values (BCards and buffs added; the weapon shells give, per option, the higher of the two weapons' values, not their sum: +15 main and +14 secondary give 15), within 0 and the upgrade's cap (`level_cap`: 100 up to +15, then 105, 110, 115, 120 at +16 to +19, 120 at +20: task 7.7) | ref: `SlPoint`, the specialist statistics (each shell option's highest value on the two weapons, BCards added, capped by the upgrade) |
 | `slinfo` shows each kind's level by its cost table alone, without the sheet's points (the reference's `SlPoint`); the weapon shell's points are its `shell_points`, 0 here (question 4) | ref: `slinfo` generation |
 
 ## 6. What a level gives (D110; `../stats/sheet.md` §3.6)
@@ -66,8 +66,9 @@ The reference also stops when no skill is cooling down; we follow the plan's 15 
 **Fixed bonuses** (`[bonuses]`): every row at or below a kind's effective level adds (damage, hit rate of melee and
 ranged attacks, critical chance and damage, dodge, defences, magic defence, resistances, element rate, HP, MP), each
 its own contribution `bonus` with its kind and level. *Ref: the specialist statistics' thresholds (the HP and MP kind's
-damage rows included, as written there).* The perfection values are Phase 7's: 0. Every value is `Assumed` until the
-owner's checks (plan D110).
+damage rows included, as written there).* The card's perfection values add their own contributions (task 7.7, D139:
+[`../upgrades/specialists.md`](../upgrades/specialists.md) §5). Every value is `Assumed` until the owner's checks (plan
+D110).
 
 **The card's own definition** while transformed: its resistances and its `specialist.speed` (`move.speed.flat`), its
 BCards. The attacker's element is the card's when it has one (else the fairy's), the rate `element.fairy`'s total (D110,
@@ -94,6 +95,7 @@ commit of `SpecialistRules` (the stats system's reconciler: transformed players)
    0.25, 0 from 10, 40, 80, 100). Neither is in the pipeline: a stage change for the owner to settle
    (`../combat/damage.md`).
 6. **The defence table between levels 101 and 109.** The reference's tiers skip them (from 100 the next row counts
-   from 110); the content keeps the reference's rows. Levels above 100 need an upgrade above +15 (Phase 7).
+   from 110); the content keeps the reference's rows. Levels above 100 need an upgrade above +15 (task 7.7: the caps
+   105 to 120 are content bands, so these rows now count).
 7. **A transformed player's passive HP** is added after the card's percent (the reference: before it):
    `../stats/sheet.md` question 13.

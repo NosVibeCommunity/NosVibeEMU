@@ -1269,12 +1269,26 @@ pub fn gear(content: &Content, character: u64) -> ItemsSnapshot {
         put(slot, vnum, Lines::default());
     }
     // A player's specialist card: the specialists system reads its definition at `sl`, the inventory its skills at
-    // `slinfo`.
+    // `slinfo`; its perfection values (one point each) make the transformed sheet read `[perfection_effects]` (D139).
     let card = content.items().iter().find(|item| {
         item.stats().slot == Some(EquipSlot::Specialist) && item.stats().specialist.is_some_and(|card| !card.partner)
     });
     if let Some(card) = card {
-        put(EquipSlot::Specialist, card.id(), Lines::default());
+        let progress = game_api::items::SpecialistProgress {
+            perfection: game_api::items::Perfection {
+                count: 8,
+                values: [1; 8],
+            },
+            ..game_api::items::SpecialistProgress::NEW
+        };
+        put(
+            EquipSlot::Specialist,
+            card.id(),
+            Lines {
+                specialist: Some(progress),
+                ..Lines::default()
+            },
+        );
     }
     let mut tattoos = [None; 2];
     let skills = content

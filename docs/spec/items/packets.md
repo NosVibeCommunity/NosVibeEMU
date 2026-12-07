@@ -109,8 +109,11 @@ hours, `0` when it does not expire (the time left of a bound timed costume needs
 <stone upgrade> <stones ×8> <gem element> <wings> <wings look> <wings resettable>`. `0` for a card the player holds
 (equipment or specialist pocket, or worn), `2` otherwise. Skills: their numbers joined by `.`, `-1` for none. The
 morph is the item's `morph`; level, xp, the skills (the card's, by its morph), the spent points and the wings come
-from the card's progress (task 6.2, [`../specialists/cards.md`](../specialists/cards.md) §2); xp needed, free points,
-stones and the shell points `0` (task 6.3 and later). Re-sent when a worn card's instance changes.
+from the card's progress (task 6.2, [`../specialists/cards.md`](../specialists/cards.md) §2); xp needed and free points
+(task 6.3); the destroyed mark, the stone upgrade and stones (the perfection count and values), the gem element, the
+wings item of the design, the look item and its reset mark (task 7.7,
+[`../upgrades/specialists.md`](../upgrades/specialists.md) §8); the shell points `0`. Re-sent when a worn card's
+instance changes.
 *Ref: specialist card information packet.*
 
 ### 3.3 `pslinfo`
