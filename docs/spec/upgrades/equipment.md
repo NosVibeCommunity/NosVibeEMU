@@ -127,8 +127,15 @@ graph (`systems/upgrades`, `96e679c`, with `Audience::ShardExcept` in `world`).
    (`Audience::ShardExcept`). Server-wide needs the host (a request to every shard).
 2. **+11 to +13** (owner question 1): no source gives their rows; adding them to `[[upgrade]]` needs no code.
 3. **Where the client opens the windows.** The full content's `dialogs.toml` (imported from the client's
-   `npctalk.dat`) has no `n_run 2`, `10` or `12` button at all: either the importer misses them or the official NPCs
-   open these windows another way. Until settled, the upgrade windows open only in the synthetic content.
+   `npctalk.dat`) has no `n_run 2`, `10` or `12` button: the upgrade, rarity, jewellery, sum and card windows open as
+   service tabs of the NPC's shop sign (`shoptype.dat`, `SERVICE_RUNS`, council P7A N1). **The partner conversion
+   window (`wopen 0`) has no real route** (council P7B U6, not fixed): no `npctalk.dat` button sends `n_run 12 0` (the
+   full content's dialogs have no `n_run 12` at all, nor does the reference data's `npctalk.dat`), no `shoptype.dat`
+   service is a conversion (its list names 5 partner equipment and 19 pets/partners, both shop tabs; 28 and 31
+   "weapon and armour combination" are not mapped to any window by any source), no item opens it, and the reference
+   sends `wopen 0` only from its generic `n_run 12 <window>` handler, which no real dialog reaches. Until the live
+   client shows which service or button sends it, `up_gr 0` works only where the content offers `n_run 12 0` (the
+   synthetic dialog).
 4. **The scroll variants from the NPC's window:** the scroll types are gated by the scroll alone (the reference checks
    no window for any type); whether the client also sends 20 and 43 from the NPC's window 1 when the scroll is held is
    for the live test (either way it is allowed).

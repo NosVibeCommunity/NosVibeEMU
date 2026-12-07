@@ -474,7 +474,7 @@ fn sixteen_lines(mut item: ItemInstance) -> ItemInstance {
         .map(|index| ShellLine {
             grade: content::ShellGrade::C,
             option: ShellOptionId::new(if index % 2 == 0 { 1 } else { 9 }),
-            value: 4000 + i32::from(index),
+            value: 4000 + index,
             weight: 0,
         })
         .collect();
