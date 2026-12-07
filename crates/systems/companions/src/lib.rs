@@ -83,7 +83,6 @@ pub fn register(r: &mut Registrar<'_>) {
     r.packet("ps_op", cards::learn);
     r.packet("u_ps", cards::use_skill);
     r.packet("u_pet", skills::use_pet_skill);
-    r.packet("gop", fight::options);
     // `n_run` is the npcs system's; the mate window's kind 4 comes from no NPC's dialog (D134).
     r.npc_run(
         DialogRun::MATE,
