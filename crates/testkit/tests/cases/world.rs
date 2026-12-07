@@ -303,7 +303,7 @@ fn probe(r: &mut Registrar<'_>) {
             .and_then(|w| w.parse().ok())
             .ok_or(PacketError::NotNow)?;
         if ctx.durable(player).is_err() {
-            ctx.send_text(player, "echo busy");
+            ctx.send_text_now(player, "echo busy");
             return Ok(());
         }
         let gold = ctx
