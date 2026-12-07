@@ -7,7 +7,7 @@
 //! ([`crate::text`]). Later tasks extend it where marked (*extension point*), each variant in its own contract commit.
 
 use core::fmt;
-use ids::{ChannelId, CharacterId, Class, FamilyId, Gender, MapId};
+use ids::{ChannelId, CharacterId, Class, FamilyId, Gender, ItemInstanceId, MapId};
 
 /// A shard's number, from 0 (`shard::ShardConfig::index`).
 pub type ShardIndex = u16;
@@ -180,9 +180,9 @@ pub struct RelationChange {
 /// The realm rows a write changes (D156): with a character's save in one transaction (`SaveWith`, the realm decided and
 /// reserved it first), or alone through the realm's write-behind ([`RealmOutbound::Persist`], non-economic state).
 ///
-/// *Extension point:* families (`FamilyCreate`, `FamilyUpgrade`, `FamilyWarehouse`, task 8.5), mail parcels
-/// (`MailParcelClaim`, task 8.6) and the bazaar (`BazaarList`, `BazaarBuy`, `BazaarClaim`, `BazaarMod`, task 8.8) add
-/// their variants here, each carrying the rows' values and the version its optimistic check expects.
+/// *Extension point:* families (`FamilyCreate`, `FamilyUpgrade`, `FamilyWarehouse`, task 8.5) and mail parcels
+/// (`MailParcelClaim`, task 8.6) add their variants here, each carrying the rows' values and the version its optimistic
+/// check expects. The bazaar's (task 8.8, D167) are here.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub enum RealmWrite {
     /// No realm row: the operation's realm side is the reservation alone (the probe, `realm.probe`).
@@ -190,6 +190,39 @@ pub enum RealmWrite {
     None,
     /// Relations set or cleared, all in one transaction.
     Relations(Box<[RelationChange]>),
+    /// A new listing, with its seller's save.
+    BazaarList(Box<Listing>),
+    /// A sale from a listing at `version`, with the buyer's save.
+    BazaarBuy {
+        /// The listing.
+        listing: u64,
+        /// The version the realm decided on.
+        version: u64,
+        /// How many were bought.
+        amount: u16,
+        /// The gold paid (held for the seller).
+        gold: u64,
+    },
+    /// A claim (the listing deleted), with its seller's save.
+    BazaarClaim {
+        /// The listing.
+        listing: u64,
+        /// Its seller.
+        seller: CharacterId,
+        /// The version the realm decided on.
+        version: u64,
+    },
+    /// A price change, with its seller's save.
+    BazaarMod {
+        /// The listing.
+        listing: u64,
+        /// Its seller.
+        seller: CharacterId,
+        /// The version the realm decided on.
+        version: u64,
+        /// The new price of one.
+        price: u64,
+    },
 }
 
 impl RealmWrite {
@@ -199,6 +232,299 @@ impl RealmWrite {
         match self {
             Self::None => "none",
             Self::Relations(_) => "relations",
+            Self::BazaarList(_) => "bazaar_list",
+            Self::BazaarBuy { .. } => "bazaar_buy",
+            Self::BazaarClaim { .. } => "bazaar_claim",
+            Self::BazaarMod { .. } => "bazaar_mod",
+        }
+    }
+}
+
+/// What the search filters read of a listing's item (`c_blist`, `bazaar.toml`'s category tree): computed from the
+/// content by the shard that lists it, or by the host that loads it at start (the realm reads no content).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct SearchKeys {
+    /// Its category (0: none).
+    pub category: u8,
+    /// Its subcategories (0: none), at most two (a costume is also a male or female one).
+    pub subs: [u8; 2],
+    /// Its level band (0: none; 1–10 by tens, 11 champion gear, 12–17 champion bands).
+    pub level: u8,
+    /// Its rarity band (0: none; rarity + 1, or a specialist card's perfection band).
+    pub rarity: u8,
+    /// Its upgrade band (0: none; upgrade + 1 up to +15).
+    pub upgrade: u8,
+}
+
+/// Where a listing stands at a time ([`Listing::status`]): the client's codes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum ListingStatus {
+    /// `1`: for sale.
+    ForSale = 1,
+    /// `2`: everything sold (shown blue).
+    SoldOut = 2,
+    /// `3`: its sale ended with some unsold (shown red).
+    Expired = 3,
+}
+
+/// A NosBazaar listing (D167): its item (as the world's item text, `world::items::text`, with its number), what was
+/// sold, the gold held for the seller, and the search keys. The realm keeps them all, loaded at start.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Listing {
+    /// Its number (an item number the seller's shard took: never twice).
+    pub id: u64,
+    /// The seller.
+    pub seller: CharacterId,
+    /// The seller's name (read with the row at start, the seller's own when listed).
+    pub seller_name: Box<str>,
+    /// The item's number.
+    pub item_id: ItemInstanceId,
+    /// The item's definition.
+    pub vnum: u32,
+    /// The item, as the world's item text (its amount the listing's).
+    pub item: Box<str>,
+    /// How many were listed.
+    pub amount: u16,
+    /// How many were sold.
+    pub sold: u16,
+    /// The price of one.
+    pub price: u64,
+    /// Whether it sells only whole.
+    pub package: bool,
+    /// Whether it was listed with a medal.
+    pub medal: bool,
+    /// For how many days.
+    pub days: u16,
+    /// When it was listed, in microseconds since the Unix epoch.
+    pub listed_at: i64,
+    /// When its sale ends.
+    pub expires_at: i64,
+    /// The gold held for the seller.
+    pub gold_held: u64,
+    /// The sale fee at claim, in percent of the gold held.
+    pub sale_fee_percent: u8,
+    /// Its version (raised by every change).
+    pub version: u64,
+    /// What the search filters read.
+    pub keys: SearchKeys,
+}
+
+impl Listing {
+    /// How many are left.
+    #[must_use]
+    pub const fn left(&self) -> u16 {
+        self.amount.saturating_sub(self.sold)
+    }
+
+    /// Where it stands at `now` (microseconds since the Unix epoch): sold out, else expired once its end passed, else
+    /// for sale.
+    #[must_use]
+    pub const fn status(&self, now: i64) -> ListingStatus {
+        if self.left() == 0 {
+            ListingStatus::SoldOut
+        } else if now >= self.expires_at {
+            ListingStatus::Expired
+        } else {
+            ListingStatus::ForSale
+        }
+    }
+
+    /// Whole minutes until its sale ends at `now`; −1 when it is not for sale.
+    #[must_use]
+    pub const fn minutes_left(&self, now: i64) -> i64 {
+        match self.status(now) {
+            ListingStatus::ForSale => (self.expires_at - now) / 60_000_000,
+            ListingStatus::SoldOut | ListingStatus::Expired => -1,
+        }
+    }
+}
+
+/// A search (`c_blist`), with the page size the content gives.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct SearchQuery {
+    /// The page, from 0.
+    pub page: u16,
+    /// Listings per page.
+    pub page_size: u8,
+    /// The category (0 all).
+    pub category: u8,
+    /// The subcategory (0 all).
+    pub sub: u8,
+    /// The level band (0 all; 11 every champion band).
+    pub level: u8,
+    /// The rarity band (0 all).
+    pub rarity: u8,
+    /// The upgrade band (0 all).
+    pub upgrade: u8,
+    /// The order: 0 price ascending, 1 price descending, 2 amount ascending, 3 amount descending.
+    pub order: u8,
+    /// The items the name search matched; none: every item.
+    pub vnums: Box<[u32]>,
+}
+
+/// What a bazaar operation is ([`BazaarOp`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum BazaarOpKind {
+    /// `c_reg`: list an item.
+    List,
+    /// `c_buy`: buy from a listing.
+    Buy,
+    /// `c_scalc`: claim a listing.
+    Claim,
+    /// `c_mod`: change a listing's price.
+    Modify,
+}
+
+impl BazaarOpKind {
+    /// Its name in recordings.
+    #[must_use]
+    pub const fn name(self) -> &'static str {
+        match self {
+            Self::List => "list",
+            Self::Buy => "buy",
+            Self::Claim => "claim",
+            Self::Modify => "modify",
+        }
+    }
+
+    /// The kind of a name.
+    #[must_use]
+    pub fn from_name(name: &str) -> Option<Self> {
+        Some(match name {
+            "list" => Self::List,
+            "buy" => Self::Buy,
+            "claim" => Self::Claim,
+            "modify" => Self::Modify,
+            _ => return None,
+        })
+    }
+}
+
+/// A bazaar operation the realm reserves on its listing (D156, D167): the shard asks with what the player sent; the
+/// realm decides, fills in the listing as reserved ([`BazaarOp::listing_as_reserved`]) and the write the character's
+/// save carries.
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct BazaarOp {
+    /// What it is.
+    pub kind: BazaarOpKind,
+    /// The character acting (the seller, or the buyer).
+    pub character: CharacterId,
+    /// The listing.
+    pub listing: u64,
+    /// How many (a buy).
+    pub amount: u16,
+    /// The price of one: the one the buyer saw, or the new one.
+    pub price: u64,
+    /// The time of the request, in microseconds since the Unix epoch (expiry is decided at it).
+    pub now: i64,
+    /// The most listings the seller may have (a listing: its tier's).
+    pub max_listings: u16,
+    /// The page size of the own listings sent after a price change.
+    pub page_size: u8,
+    /// A listing's new listing; for the others, the listing as the realm reserved it.
+    pub item: Option<Box<Listing>>,
+    /// The write the character's save carries (the realm's).
+    pub write: RealmWrite,
+}
+
+impl BazaarOp {
+    /// The listing as reserved (or as listed).
+    #[must_use]
+    pub fn listing_as_reserved(&self) -> Option<&Listing> {
+        self.item.as_deref()
+    }
+}
+
+/// What the bazaar asks the realm that reserves nothing (D167).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum BazaarRequest {
+    /// `c_blist`: a page of the listings for sale at `now`.
+    Search {
+        /// The player.
+        character: CharacterId,
+        /// The time, in microseconds since the Unix epoch.
+        now: i64,
+        /// The search.
+        query: Box<SearchQuery>,
+    },
+    /// `c_slist`: a page of the player's own listings, newest first.
+    Mine {
+        /// The player.
+        character: CharacterId,
+        /// The time.
+        now: i64,
+        /// The page.
+        page: u16,
+        /// The filter (0 all, else a [`ListingStatus`]).
+        filter: u8,
+        /// Listings per page.
+        page_size: u8,
+    },
+    /// `c_mod … 0`: the player's listing, to ask the price change's question with its fee.
+    Quote {
+        /// The player.
+        character: CharacterId,
+        /// The listing.
+        listing: u64,
+        /// The new price of one.
+        price: u64,
+    },
+}
+
+/// What the realm answers the bazaar (D167).
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub enum BazaarAnswer {
+    /// A page of a search.
+    Search {
+        /// The player.
+        character: CharacterId,
+        /// The page.
+        page: u16,
+        /// The time the search was made at.
+        now: i64,
+        /// The listings, in order.
+        listings: Box<[Listing]>,
+    },
+    /// A page of the player's own listings.
+    Mine {
+        /// The player.
+        character: CharacterId,
+        /// The page.
+        page: u16,
+        /// The time it was made at.
+        now: i64,
+        /// The listings, newest first.
+        listings: Box<[Listing]>,
+    },
+    /// The listing a price change asks about; none when it is not the player's.
+    Quote {
+        /// The player.
+        character: CharacterId,
+        /// The new price of one.
+        price: u64,
+        /// The listing.
+        listing: Option<Box<Listing>>,
+    },
+    /// A sale was stored: for its seller, wherever it is.
+    Sold {
+        /// The seller.
+        seller: CharacterId,
+        /// The listing.
+        listing: u64,
+        /// The item.
+        vnum: u32,
+        /// How many.
+        amount: u16,
+    },
+}
+
+impl BazaarAnswer {
+    /// The one character it is for.
+    #[must_use]
+    pub const fn character(&self) -> CharacterId {
+        match self {
+            Self::Search { character, .. } | Self::Mine { character, .. } | Self::Quote { character, .. } => *character,
+            Self::Sold { seller, .. } => *seller,
         }
     }
 }
@@ -228,6 +554,8 @@ pub enum RealmOp {
         /// What the save writes with it.
         write: RealmWrite,
     },
+    /// A bazaar operation (D167), locking its listing.
+    Bazaar(Box<BazaarOp>),
 }
 
 /// The probe key whose reservation panics inside the realm: the fault containment's test ([`RealmOp::Probe`]).
@@ -239,6 +567,12 @@ impl RealmOp {
     pub const fn answer_kind(&self) -> RealmAnswerKind {
         match self {
             Self::Probe { .. } => RealmAnswerKind::Probe,
+            Self::Bazaar(op) => match op.kind {
+                BazaarOpKind::List => RealmAnswerKind::BazaarList,
+                BazaarOpKind::Buy => RealmAnswerKind::BazaarBuy,
+                BazaarOpKind::Claim => RealmAnswerKind::BazaarClaim,
+                BazaarOpKind::Modify => RealmAnswerKind::BazaarModify,
+            },
         }
     }
 
@@ -250,6 +584,10 @@ impl RealmOp {
                 domain: "probe",
                 id: *key,
             },
+            Self::Bazaar(op) => ReservationKey {
+                domain: "bazaar",
+                id: op.listing,
+            },
         }
     }
 
@@ -258,6 +596,7 @@ impl RealmOp {
     pub const fn write(&self) -> &RealmWrite {
         match self {
             Self::Probe { write, .. } => write,
+            Self::Bazaar(op) => &op.write,
         }
     }
 }
@@ -295,6 +634,8 @@ pub enum RealmRequest {
     Chat(ChatRequest),
     /// A friend or blacklist request (task 8.3, D162).
     Friends(FriendsRequest),
+    /// A bazaar request that reserves nothing (task 8.8, D167).
+    Bazaar(BazaarRequest),
 }
 
 /// What the chat system asks the realm (D160, `docs/spec/chat/chat.md`): the lines that cross channels. The shard
@@ -431,7 +772,7 @@ impl RealmRequest {
                 kind: op.answer_kind(),
                 why,
             }),
-            Self::Presence(_) | Self::Broadcast { .. } | Self::Chat(_) | Self::Friends(_) => None,
+            Self::Presence(_) | Self::Broadcast { .. } | Self::Chat(_) | Self::Friends(_) | Self::Bazaar(_) => None,
         }
     }
 
@@ -454,6 +795,12 @@ pub enum Refusal {
     /// The character is not in the world on the shard that asked (it left, or a takeover moved it): nobody there could
     /// save the operation, so nothing is reserved (D156).
     Absent,
+    /// What it is about changed or is gone (a listing sold, expired, claimed, repriced, or with too few left).
+    Changed,
+    /// A limit is reached (too many listings).
+    Limit,
+    /// The character may not (its own listing to buy, another's to claim or change, a change after a sale).
+    Forbidden,
 }
 
 impl Refusal {
@@ -465,6 +812,9 @@ impl Refusal {
             Self::Taken => "taken",
             Self::Failed => "failed",
             Self::Absent => "absent",
+            Self::Changed => "changed",
+            Self::Limit => "limit",
+            Self::Forbidden => "forbidden",
         }
     }
 }
@@ -482,6 +832,16 @@ pub enum RealmAnswerKind {
     Chat,
     /// Friends' answers ([`FriendsAnswer`]).
     Friends,
+    /// The bazaar's answers ([`BazaarAnswer`]).
+    Bazaar,
+    /// A bazaar listing's reservation ([`BazaarOpKind::List`]).
+    BazaarList,
+    /// A bazaar purchase's.
+    BazaarBuy,
+    /// A bazaar claim's.
+    BazaarClaim,
+    /// A bazaar price change's.
+    BazaarModify,
 }
 
 impl RealmAnswerKind {
@@ -493,6 +853,11 @@ impl RealmAnswerKind {
             Self::Probe => "probe",
             Self::Chat => "chat",
             Self::Friends => "friends",
+            Self::Bazaar => "bazaar",
+            Self::BazaarList => "bazaar_list",
+            Self::BazaarBuy => "bazaar_buy",
+            Self::BazaarClaim => "bazaar_claim",
+            Self::BazaarModify => "bazaar_modify",
         }
     }
 
@@ -504,6 +869,11 @@ impl RealmAnswerKind {
             "probe" => Self::Probe,
             "chat" => Self::Chat,
             "friends" => Self::Friends,
+            "bazaar" => Self::Bazaar,
+            "bazaar_list" => Self::BazaarList,
+            "bazaar_buy" => Self::BazaarBuy,
+            "bazaar_claim" => Self::BazaarClaim,
+            "bazaar_modify" => Self::BazaarModify,
             _ => return None,
         })
     }
@@ -542,6 +912,8 @@ pub enum RealmAnswer {
     Chat(ChatAnswer),
     /// Friends and blacklist for players of the shard.
     Friends(FriendsAnswer),
+    /// The bazaar's answer for a player of the shard.
+    Bazaar(BazaarAnswer),
 }
 
 /// Why a whisper did not go (the sender is told; nothing is echoed: D160).
@@ -737,6 +1109,7 @@ impl RealmAnswer {
             Self::Refused { kind, .. } => *kind,
             Self::Chat(_) => RealmAnswerKind::Chat,
             Self::Friends(_) => RealmAnswerKind::Friends,
+            Self::Bazaar(_) => RealmAnswerKind::Bazaar,
         }
     }
 
@@ -748,6 +1121,7 @@ impl RealmAnswer {
             Self::Reserved { character, .. } | Self::Refused { character, .. } => Some(*character),
             Self::Chat(answer) => answer.character(),
             Self::Friends(answer) => answer.character(),
+            Self::Bazaar(answer) => Some(answer.character()),
         }
     }
 }

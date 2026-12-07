@@ -6,7 +6,8 @@
 //!   no I/O, fixed-order collections (`AGENTS.md` §1.6). The runtime runs it on its own thread (`realm-0`), the
 //!   simulator steps it after each round of the shards.
 //! - Its parts: the online [`directory`], cross-channel [`routing`], the [`reservations`] of durable operations, and
-//!   the slots later tasks fill: [`friends`] (task 8.3), [`families`] (8.5), [`mail`] (8.6), [`bazaar`] (8.8).
+//!   the slots later tasks fill: [`friends`] (task 8.3), [`families`] (8.5), [`mail`] (8.6); the [`bazaar`]'s listings
+//!   and search index (8.8).
 //! - [`text`] and [`record`]: its messages as text and its recording (format 14's realm part).
 
 pub mod bazaar;
@@ -22,12 +23,14 @@ pub mod reservations;
 pub mod routing;
 pub mod text;
 
+pub use bazaar::Bazaar;
 pub use directory::{Directory, OnlineEntry};
 pub use msg::{
-    ChatAnswer, ChatRequest, Deliver, FriendLine, FriendNotice, FriendsAnswer, FriendsRequest, LoadedRelation,
-    PROBE_FAULT, Presence, Profile, RealmAnswer, RealmAnswerKind, RealmAudience, RealmFault, RealmInbound, RealmOp,
-    RealmOpId, RealmOutbound, RealmRequest, RealmWrite, Refusal, RelationChange, RelationType, ReservationKey,
-    ShardIndex, ShoutKind, ShoutScope, Tick, WhisperRefusal, WriteResult,
+    BazaarAnswer, BazaarOp, BazaarOpKind, BazaarRequest, ChatAnswer, ChatRequest, Deliver, FriendLine, FriendNotice,
+    FriendsAnswer, FriendsRequest, Listing, ListingStatus, LoadedRelation, PROBE_FAULT, Presence, Profile, RealmAnswer,
+    RealmAnswerKind, RealmAudience, RealmFault, RealmInbound, RealmOp, RealmOpId, RealmOutbound, RealmRequest,
+    RealmWrite, Refusal, RelationChange, RelationType, ReservationKey, SearchKeys, SearchQuery, ShardIndex, ShoutKind,
+    ShoutScope, Tick, WhisperRefusal, WriteResult,
 };
 pub use realm::{Realm, RealmStats};
 pub use record::{REALM_FORMAT_VERSION, RealmDivergence, RealmEvent, RealmRecording};
