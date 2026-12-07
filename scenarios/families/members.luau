@@ -1,8 +1,8 @@
 -- Members, ranks and the family's talk (D163; docs/spec/families/families.md §4–§7): an invitation across channels
 -- asks twice (`dlg #gjoin^0`, then `#gjoin^2`); a member joins, the history and the window follow; a keeper is named
 -- and its rights changed (`fauth`); the notice and the quote of the day; family chat reaches the sender's channel as
--- `spk 1 <id> 1` and the other channel as `say 1 -1 6`; a muted member is refused; a member leaves and waits the
--- rejoin cooldown; the head hands the family over only after its question.
+-- `spk 1 <id> 1` and `say 1 -1 6`, the other channel as `say 1 -1 6`; a muted member is refused; a member leaves and
+-- waits the rejoin cooldown; the head hands the family over only after its question.
 setup({ channels = 2 })
 local gia = quick_login("fam_gia")
 local gib = quick_login("fam_gib")
@@ -96,14 +96,17 @@ gia:expect("gmbr")
 gia:expect("gexp")
 assert_eq(gia:expect("gmsg").line, string.format("gmsg %d|good\vday\vall", gic.id))
 
--- Family chat: `spk` on the sender's channel, a `say` line from another channel; a muted member is refused.
+-- Family chat: `spk` and a `say` line on the sender's channel, a `say` line with the channel from another; a muted
+-- member is refused.
 gia:received()
 gib:received()
 gid:received()
 gia:send(":hello^family")
 assert_eq(gib:expect("spk").line, string.format("spk 1 %d 1 Gia hello family", gia.id))
+assert_eq(gib:expect("say").line, "say 1 -1 6 [Gia]:hello family")
 assert_eq(gia:expect("spk").line, string.format("spk 1 %d 1 Gia hello family", gia.id))
-assert_eq(gid:expect("say").line, "say 1 -1 6 <1>[Gia]:hello family")
+assert_eq(gia:expect("say").line, "say 1 -1 6 [Gia]:hello family")
+assert_eq(gid:expect("say").line, "say 1 -1 6 <Channel: 1>[Gia]:hello family")
 world.command("chat.mute", { player = "Gib", minutes = 5 })
 gib:received()
 gib:send(":can you hear me")

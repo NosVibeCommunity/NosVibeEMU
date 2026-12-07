@@ -12,9 +12,11 @@ use game_api::{Ctx, Event, MapInstanceId, PlayerKey, Registrar};
 use ids::ItemVnum;
 use std::collections::BTreeMap;
 
-/// Registers the family rules' reconciler: each member's summary worked out again.
+/// Registers the reconcilers of the family rules and of the items' attributes (an upgrade item's `family_upgrade`):
+/// each member's summary worked out again.
 pub fn register(r: &mut Registrar<'_>) {
     r.reconcile(ContentPart::FamilyRules, reconcile, None);
+    r.reconcile(ContentPart::ItemAttributes, reconcile, None);
 }
 
 /// The highest level bought of each upgrade kind (the lower ones no longer apply: the client's texts).
@@ -101,10 +103,10 @@ pub fn set(ctx: &mut Ctx<'_>, player: PlayerKey, summary: Option<FamilySummary>)
     ctx.emit(Event::FamilyChanged { player });
 }
 
-/// The family rules changed: each member of the instance has its summary worked out again (its bonuses, capacity and
-/// warehouse slots), its sheet rebuilt when they changed.
+/// The family rules or the items' attributes changed: each member of the instance has its summary worked out again
+/// (its bonuses, capacity and warehouse slots), its sheet rebuilt when they changed ([`Event::FamilyChanged`]).
 ///
-/// Source: ours (D163: the bonuses are content, reconciled like every derived value).
+/// Source: ours (D163: the bonuses are content, reconciled like every derived value; R1-8).
 pub fn reconcile(ctx: &mut Ctx<'_>, _diff: &Diff, instance: MapInstanceId) {
     let count = ctx.world().instance(instance).map_or(0, |open| open.players().len());
     let view = ctx.view::<Reads>();

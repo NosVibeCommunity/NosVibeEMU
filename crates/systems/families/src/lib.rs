@@ -35,12 +35,13 @@ use game_api::{EventKind, NpcRun, Registrar};
 pub const NAME: &str = "families";
 
 content::declare_reads!(
-    /// What families reads, every part at use but the family rules, reconciled into each member's summary (its
-    /// bonuses and capacities: [`summary::reconcile`]).
+    /// What families reads, every part at use but the family rules and the items' attributes, reconciled into each
+    /// member's summary (its bonuses and capacities, which the upgrade items' `family_upgrade` and the rules' values
+    /// make: [`summary::reconcile`]; R1-8).
     pub struct Reads {
         FamilyRules: Reconcile,    // fees, limits, levels, the upgrades' values (the summaries reconciled)
         SocialRules: ReadAtUse,    // `[chat] family_max_chars`, `[group] invite_timeout_ms`
-        ItemAttributes: ReadAtUse, // the upgrades' rules and prices, an item's pocket, flags and stack
+        ItemAttributes: Reconcile, // the upgrades' kinds and levels (the summaries reconciled); prices, pockets, stacks
         ItemStats: ReadAtUse,      // an item's kind (specialist cards and quest items stay out of the warehouse)
         Shops: ReadAtUse,          // Salim's upgrades (`n_run 1602..1605`)
     }

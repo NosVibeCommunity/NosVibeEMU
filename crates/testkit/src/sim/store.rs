@@ -277,6 +277,20 @@ impl SimStore {
                     f.row.members = members.into_boxed_slice();
                 }
             }
+            FamilyWrite::Members { family, members } => {
+                if let Some(f) = self.families.get_mut(family) {
+                    let mut all: Vec<_> = f
+                        .row
+                        .members
+                        .iter()
+                        .filter(|m| members.iter().all(|n| n.character != m.character))
+                        .cloned()
+                        .collect();
+                    all.extend(members.iter().cloned());
+                    all.sort_by_key(|m| m.character);
+                    f.row.members = all.into_boxed_slice();
+                }
+            }
             FamilyWrite::Log { .. } => {}
             FamilyWrite::Disband { family, .. } => {
                 if let Some(f) = self.families.get_mut(family) {

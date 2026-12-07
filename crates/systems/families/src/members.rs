@@ -152,8 +152,17 @@ pub fn join(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
 pub fn leave(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let _: FamilyLeave = game_api::decode(line)?;
     let character = character(ctx, player)?;
+    let view = ctx.view::<Reads>();
+    let limits = summary::limits(view, family(ctx, player));
     let wall = wall(ctx);
-    ask(ctx, FamiliesRequest::Leave { character, wall });
+    ask(
+        ctx,
+        FamiliesRequest::Leave {
+            character,
+            limits,
+            wall,
+        },
+    );
     Ok(())
 }
 
@@ -392,7 +401,12 @@ pub fn command(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
             }
             None
         }
-        "familydismiss" => first.map(|name| FamiliesRequest::Dismiss { character, name, wall }),
+        "familydismiss" => first.map(|name| FamiliesRequest::Dismiss {
+            character,
+            name,
+            limits,
+            wall,
+        }),
         "familydisband" => {
             ask_disband(ctx, player);
             None

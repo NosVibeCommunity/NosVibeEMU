@@ -31,6 +31,15 @@ pub const NOT_STORABLE: &str = "This item cannot be put in the family warehouse.
 pub const TODAY_LEVEL: &str = "Your level is too low to write the message of the day.";
 /// Ours: a durable answer still waits for its save.
 pub const BUSY: &str = "Please wait: your last action is being saved.";
+/// Ours: the warehouse window was closed before its action was stored.
+pub const STASH_CLOSED: &str = "The family warehouse is closed.";
+
+/// Ours: a withdrawal beyond what one inventory slot holds.
+#[must_use]
+pub fn too_many(stack: u16) -> String {
+    format!("You can take at most {stack} of this item at once.")
+}
+
 /// Ours: the faction egg is a seam until the factions (Act 4).
 pub const NO_FACTION_CHANGE: &str = "The family's faction cannot be changed yet.";
 
@@ -76,12 +85,22 @@ pub fn shout(name: &str, text: &str) -> String {
     format!("<Family> {name}: {text}")
 }
 
-/// A family line from another channel (`say 1 -1 6`): `<channel>[name]:text`.
+/// A family line on the sender's channel (`say 1 -1 6`, with its `spk 1 <id> 1`): `[name]:text`.
 ///
-/// Source: reference servers, the family chat on other channels (research 2 §1.4).
+/// Source: reference servers, the family chat on the sender's channel (the blue line without a speaker, beside the
+/// speech bubble); plan §Chat.
+#[must_use]
+pub fn chat_here(name: &str, text: &str) -> String {
+    format!("[{name}]:{text}")
+}
+
+/// A family line from another channel (`say 1 -1 6`): `<Channel: N>[name]:text`.
+///
+/// Source: reference servers, the family chat on other channels (`<` + the `INFORMATION_CHANNEL` text + `: N>`;
+/// research 2 §1.4); plan §Chat.
 #[must_use]
 pub fn chat_across(channel: u8, name: &str, text: &str) -> String {
-    format!("<{channel}>[{name}]:{text}")
+    format!("<Channel: {channel}>[{name}]:{text}")
 }
 
 /// A `%Familymembers` line.

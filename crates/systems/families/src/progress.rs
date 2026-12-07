@@ -78,19 +78,37 @@ pub fn level_changed(ctx: &mut Ctx<'_>, event: &Event) {
     let rules = view.family_rules();
     let limits = summary::limits(view, family(ctx, player));
     let wall = wall(ctx);
+    let (level_awards, hero_awards) = awards(rules, level, hero_level);
     ask(
         ctx,
         FamiliesRequest::Progressed {
             character,
             level,
             hero_level,
-            level_award: rules.level_up_award(level),
-            hero_award: rules.hero_level_up_award(hero_level),
+            level_awards,
+            hero_awards,
             levels: rules.experience().levels.clone().into_boxed_slice(),
             limits,
             wall,
         },
     );
+}
+
+/// Levels and what reaching each gives, by level.
+pub type Awards = Box<[(u8, u32)]>;
+
+/// What every level up to `level` and every hero level up to `hero_level` gives, those that give something: the realm
+/// counts each one passed since the level it knew (a jump of several levels at once misses none: R1-11).
+#[must_use]
+pub fn awards(rules: &content::FamilyRules, level: u8, hero_level: u8) -> (Awards, Awards) {
+    let levels = (1..=level)
+        .filter_map(|l| rules.level_up_award(l).filter(|&a| a > 0).map(|a| (l, a)))
+        .collect();
+    let heroes = (1..=hero_level)
+        .map(|l| (l, rules.hero_level_up_award(l)))
+        .filter(|&(_, a)| a > 0)
+        .collect();
+    (levels, heroes)
 }
 
 /// `Event::Upgraded` of a member: equipment above +4 and specialist cards above +7 are written in the history.

@@ -424,9 +424,12 @@
 [    0.000] #1 < gmsg 3|gooddayall
 [    0.000] #1 > :hello^family
 [    0.000] #1 < spk 1 1 1 Gia hello family
+[    0.000] #1 < say 1 -1 6 [Gia]:hello family
 [    0.000] #5 < spk 1 1 1 Gia hello family
+[    0.000] #5 < say 1 -1 6 [Gia]:hello family
 [    0.000] #3 < spk 1 1 1 Gia hello family
-[    0.000] #4 < say 1 -1 6 <1>[Gia]:hello family
+[    0.000] #3 < say 1 -1 6 [Gia]:hello family
+[    0.000] #4 < say 1 -1 6 <Channel: 1>[Gia]:hello family
 [    0.000] #5 < msg 0 You are muted.
 [    0.000] #5 > :can you hear me
 [    0.000] #5 < msg 0 You are muted.

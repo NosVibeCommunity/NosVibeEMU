@@ -123,3 +123,14 @@ fn salims_buttons_name_four_upgrades() {
     assert_eq!(upgrade_of(1605), Some((FamilyUpgradeKind::Members, 2)));
     assert_eq!(upgrade_of(1600), None);
 }
+
+/// Review R1-11: what each level up to the one reached gives (the synthetic rules: every second level above 2 gives
+/// level × 20; every hero level hero level × 20), so the realm counts each level a jump passes.
+#[test]
+fn every_level_up_to_the_one_reached_has_its_award() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../synthetic-content");
+    let content = content::load(&root).expect("the synthetic content loads");
+    let (levels, heroes) = system_families::progress::awards(content.family_rules(), 7, 2);
+    assert_eq!(&*levels, &[(4, 80), (6, 120)]);
+    assert_eq!(&*heroes, &[(1, 20), (2, 40)]);
+}

@@ -67,8 +67,18 @@ fn log(ctx: &mut Ctx<'_>, player: PlayerKey, event: ItemEvent) {
     }
 }
 
-/// The player's side of a warehouse action, its slots held (`f_stash`).
+/// The player's side of a warehouse action, its slots held (`f_stash`). Refused (the reservation abandoned, nothing
+/// changed) when the player closed the warehouse window meanwhile: what changes in its inventory is shown only with
+/// the window's slots, behind the held answer (D141, R1-6).
 fn stash_side(ctx: &mut Ctx<'_>, player: PlayerKey, plan: &StashPlan) -> bool {
+    let window_open = ctx
+        .player(player)
+        .and_then(game_api::Player::window)
+        .is_some_and(|w| w.window == game_api::WindowKind::Npc { code: STASH_WINDOW });
+    if !window_open {
+        info(ctx, player, messages::STASH_CLOSED);
+        return false;
+    }
     let done = match &plan.action {
         StashAction::Deposit {
             item,
@@ -83,18 +93,13 @@ fn stash_side(ctx: &mut Ctx<'_>, player: PlayerKey, plan: &StashPlan) -> bool {
     if !done {
         return false;
     }
+    // The window's slots are held now, before the events of the change run: the slot's `ivn` waits behind them.
     let view = ctx.view::<Reads>();
-    let window_open = ctx
-        .player(player)
-        .and_then(game_api::Player::window)
-        .is_some_and(|w| w.window == game_api::WindowKind::Npc { code: STASH_WINDOW });
     let mut hold = ctx.hold(player);
-    if window_open {
-        for slot in &plan.after {
-            hold.send(&StashSlotChanged {
-                entry: entry(view, slot),
-            });
-        }
+    for slot in &plan.after {
+        hold.send(&StashSlotChanged {
+            entry: entry(view, slot),
+        });
     }
     true
 }
@@ -213,7 +218,8 @@ fn deposit_side(
 
 /// A withdrawal: the item taken lands in a free slot of its pocket (never onto a stack: its number and its transfer
 /// stay its own), `received` with its reference when the whole stack came with one, else `created` (a part split off,
-/// or a stack made in the warehouse). Refused without room (nothing reaches the mail).
+/// or a stack made in the warehouse). Refused without room (nothing reaches the mail), and for more than one slot of
+/// the inventory holds (`stack`: the warehouse stacks to 9,999; R1-5).
 fn withdraw_side(ctx: &mut Ctx<'_>, player: PlayerKey, plan: &StashPlan) -> bool {
     let Some(taken) = &plan.taken else {
         return false;
@@ -222,9 +228,13 @@ fn withdraw_side(ctx: &mut Ctx<'_>, player: PlayerKey, plan: &StashPlan) -> bool
         return false;
     };
     let view = ctx.view::<Reads>();
-    let Some(pocket) = view.item_attributes(instance.vnum).map(|a| a.pocket) else {
+    let Some((pocket, stack)) = view.item_attributes(instance.vnum).map(|a| (a.pocket, a.stack.max(1))) else {
         return false;
     };
+    if instance.amount > stack {
+        info(ctx, player, &messages::too_many(stack));
+        return false;
+    }
     let Some(slot) = ctx.player(player).and_then(|p| p.items().first_free(pocket)) else {
         info(ctx, player, messages::INVENTORY_FULL);
         return false;

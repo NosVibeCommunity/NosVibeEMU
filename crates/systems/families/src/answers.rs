@@ -168,35 +168,7 @@ fn families(ctx: &mut Ctx<'_>, answer: &FamiliesAnswer) {
             name,
             channel,
             text,
-        } => {
-            for &member in to {
-                let Some(player) = here(ctx, member) else {
-                    continue;
-                };
-                let same = ctx.player(player).is_some_and(|p| p.channel() == *channel);
-                if same {
-                    ctx.send(
-                        player,
-                        &GroupSpeak {
-                            speaker: EntityRef::player(*from),
-                            kind: FAMILY_SPEAK,
-                            name,
-                            message: ChatText::new(text),
-                        },
-                    );
-                } else {
-                    let line = messages::chat_across(channel.get(), name, text);
-                    ctx.send(
-                        player,
-                        &Speech {
-                            speaker: SpeechSpeaker::Nobody,
-                            color: ChatColor::BLUE,
-                            message: ChatText::new(&line),
-                        },
-                    );
-                }
-            }
-        }
+        } => chat(ctx, to, *from, name, *channel, text),
         FamiliesAnswer::TodayOpen { to } => {
             if let Some(player) = here(ctx, *to) {
                 ctx.send(player, &TodayOpen);
@@ -230,6 +202,58 @@ fn families(ctx: &mut Ctx<'_>, answer: &FamiliesAnswer) {
                 }
             }
         }
+    }
+}
+
+/// Family chat for this shard's members of `to`: on the sender's channel `spk 1 <id> 1 <name> <text>` and
+/// `say 1 -1 6 [<name>]:<text>`, on another `say 1 -1 6 <Channel: N>[<name>]:<text>`; each packet written once for all
+/// its receivers (plan §11).
+///
+/// Source: reference servers, the family chat (the speech and the blue line on the sender's channel, the blue line
+/// with the channel on the others); plan §Chat.
+fn chat(ctx: &mut Ctx<'_>, to: &[CharacterId], from: CharacterId, name: &str, channel: ids::ChannelId, text: &str) {
+    let mut here_players = Vec::with_capacity(to.len());
+    let mut across = Vec::new();
+    for &member in to {
+        let Some(player) = here(ctx, member) else {
+            continue;
+        };
+        if ctx.player(player).is_some_and(|p| p.channel() == channel) {
+            here_players.push(player);
+        } else {
+            across.push(player);
+        }
+    }
+    if !here_players.is_empty() {
+        ctx.send_each(
+            &here_players,
+            &GroupSpeak {
+                speaker: EntityRef::player(from),
+                kind: FAMILY_SPEAK,
+                name,
+                message: ChatText::new(text),
+            },
+        );
+        let line = messages::chat_here(name, text);
+        ctx.send_each(
+            &here_players,
+            &Speech {
+                speaker: SpeechSpeaker::Nobody,
+                color: ChatColor::BLUE,
+                message: ChatText::new(&line),
+            },
+        );
+    }
+    if !across.is_empty() {
+        let line = messages::chat_across(channel.get(), name, text);
+        ctx.send_each(
+            &across,
+            &Speech {
+                speaker: SpeechSpeaker::Nobody,
+                color: ChatColor::BLUE,
+                message: ChatText::new(&line),
+            },
+        );
     }
 }
 
@@ -306,13 +330,19 @@ fn send_upgrades(ctx: &mut Ctx<'_>, player: PlayerKey, view: View<'_, Reads>, up
     );
 }
 
-/// `gidx` of `player` to its map: its family and rank, or none.
+/// `gidx` of `player` to its map: its family and rank, or none. An invisible game master's goes to itself only: the
+/// map does not see it (R1-12; `docs/spec/world/visibility.md` §4).
 ///
 /// Source: reference servers, the `gidx` generator (`<family>.-1 <name>(<rank>) <level> 0|0|0`, `-1 - 0` without one;
 /// to the map).
 pub fn broadcast_index(ctx: &mut Ctx<'_>, player: PlayerKey) {
     let Some(instance) = ctx.player(player).and_then(game_api::Player::instance) else {
         return;
+    };
+    let audience = if ctx.player(player).is_some_and(|p| p.flags.invisible) {
+        Audience::Player(player)
+    } else {
+        Audience::Map(instance)
     };
     let Some(character) = ctx.player(player).map(game_api::Player::character) else {
         return;
@@ -339,7 +369,7 @@ pub fn broadcast_index(ctx: &mut Ctx<'_>, player: PlayerKey) {
             unknown: None,
         },
     };
-    ctx.broadcast(Audience::Map(instance), &packet);
+    ctx.broadcast(audience, &packet);
 }
 
 /// `ginfo`: the family's line with the receiver's rank; the experience within the level over the level's span; the
@@ -412,6 +442,9 @@ fn hours(now: i64, at: i64) -> i64 {
 /// `gmbr 0`, `gexp`, `gmsg`: the members by join time; the hours since each was online (`-1` online); the quotes
 /// written.
 fn send_members(ctx: &mut Ctx<'_>, player: PlayerKey, members: &[(Member, bool)], now: i64) {
+    // An answer the realm made without a time (a notice, a title, a founding stored: it has no clock) is drawn at this
+    // step's wall-clock time (R1-18).
+    let now = if now == 0 { crate::founding::wall(ctx) } else { now };
     let entries: Vec<MemberEntry<'_>> = members
         .iter()
         .map(|(m, online)| MemberEntry {

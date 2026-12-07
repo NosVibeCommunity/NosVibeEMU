@@ -123,27 +123,28 @@ pub fn upgrade(ctx: &mut Ctx<'_>, player: PlayerKey, call: NpcRunCall) -> Result
         .and_then(game_api::Npc::spawn)
         .ok_or(PacketError::NotNow)?;
     let (_, shop) = view.shops().get(spawn).ok_or(PacketError::NotNow)?;
-    let vnum = shop
+    let (vnum, row_price) = shop
         .items
         .iter()
-        .map(|row| row.item)
-        .find(|&item| {
+        .map(|row| (row.item, row.price))
+        .find(|&(item, _)| {
             view.item_attributes(item)
                 .and_then(|a| a.family_upgrade)
                 .is_some_and(|u| u.kind == kind && u.level == level)
         })
         .ok_or(PacketError::NotNow)?;
-    buy(ctx, player, vnum);
+    buy(ctx, player, vnum, row_price);
     Ok(())
 }
 
-/// The head buys the upgrade `vnum` (its item's `family_upgrade` and price): checked here (the head, the gold, no
-/// answer held), then by the realm (owned, the family's level, the upgrade before it), which reserves it; the gold is
-/// taken when the answer comes and saved with the upgrade's row ([`crate::reserved`]).
+/// The head buys the upgrade `vnum` (its item's `family_upgrade`; the price its shop row's own, else the item's, as the
+/// shop's window charges it: R1-9): checked here (the head, the gold, no answer held), then by the realm (owned, the
+/// family's level, the upgrade before it), which reserves it; the gold is taken when the answer comes and saved with
+/// the upgrade's row ([`crate::reserved`]).
 ///
 /// Source: reference servers, the upgrade purchase (head only; the family's level; the upgrade before; the gold);
-/// D163 (the gold and the upgrade stored together).
-pub fn buy(ctx: &mut Ctx<'_>, player: PlayerKey, vnum: ItemVnum) {
+/// the NPC shop's price (`shop item price ?? item price`); D163 (the gold and the upgrade stored together).
+pub fn buy(ctx: &mut Ctx<'_>, player: PlayerKey, vnum: ItemVnum, row_price: Option<u64>) {
     let view = ctx.view::<Reads>();
     let Some(attributes) = view.item_attributes(vnum) else {
         return;
@@ -151,7 +152,7 @@ pub fn buy(ctx: &mut Ctx<'_>, player: PlayerKey, vnum: ItemVnum) {
     let Some(upgrade) = attributes.family_upgrade else {
         return;
     };
-    let price = attributes.price;
+    let price = row_price.unwrap_or(attributes.price);
     let Some(rank) = family(ctx, player).map(|f| f.rank) else {
         info(ctx, player, messages::refusal(&FamilyRefusal::NoFamily));
         return;
