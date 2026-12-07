@@ -73,6 +73,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.packet("mve", moves::move_between_pockets);
     r.packet("b_i", destroy::destroy);
     r.packet("eqinfo", info::item_info);
+    r.item_info(info::info_text);
     r.packet("get", pickup::pick_up);
     r.packet("u_i", usage::use_item);
     r.item_use(ids::ItemKind::Potion, 0, usage::potion);

@@ -161,12 +161,53 @@ impl Values {
 /// Sends the information window of the item at `place` of `player`'s inventory; whether there was one to send.
 /// Nothing is allocated: the lines go into arrays on the stack.
 pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool {
+    write_info(ctx, Source::Place(player, place), &mut Out::Player(player))
+}
+
+/// Writes `item`'s information packet as text (`game_api::Registrar::item_info`: NosBazaar's listings embed it,
+/// D167); whether it has one.
+pub fn info_text(ctx: &mut Ctx<'_>, item: &ItemInstance, text: &mut String) -> bool {
+    write_info(ctx, Source::Item(item), &mut Out::Text(text))
+}
+
+/// Where the item a window shows is.
+enum Source<'i> {
+    /// In a player's inventory.
+    Place(PlayerKey, ItemPlace),
+    /// Elsewhere (a listing's).
+    Item(&'i ItemInstance),
+}
+
+/// Where its packet goes.
+enum Out<'o> {
+    /// To a player.
+    Player(PlayerKey),
+    /// Into a text.
+    Text(&'o mut String),
+}
+
+/// Sends a packet to [`Out`].
+macro_rules! put {
+    ($ctx:expr, $out:expr, $packet:expr $(,)?) => {
+        match $out {
+            Out::Player(player) => $ctx.send(*player, $packet),
+            Out::Text(text) => game_api::encode_into($packet, &mut **text),
+        }
+    };
+}
+
+/// The information packet of the item `source` names, to `out`; whether there was one.
+fn write_info(ctx: &mut Ctx<'_>, source: Source<'_>, out: &mut Out<'_>) -> bool {
     let view = ctx.view::<Reads>();
     let mut shells = [EMPTY_SHELL; MAX_SHELL_LINES];
     let mut runes = [EMPTY_RUNE; MAX_RUNE_LINES];
     let mut cellons = [EMPTY_CELLON; MAX_CELLON_LINES];
-    let Some(item) = ctx.player(player).and_then(|p| p.items().get(place)) else {
-        return false;
+    let item = match source {
+        Source::Place(player, place) => match ctx.player(player).and_then(|p| p.items().get(place)) {
+            Some(item) => item,
+            None => return false,
+        },
+        Source::Item(item) => item,
     };
     // A converted partner item shows its original's numbers, kind and price, its own number (its look), and the
     // original's number so the client lists that item's effects (council P7B U10).
@@ -220,7 +261,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                     closing: 0,
                 },
             };
-            ctx.send(player, &packet);
+            put!(ctx, out, &packet);
         }
         ItemKind::Armor => {
             let defence = defences(stats, &item);
@@ -252,15 +293,15 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                     closing: 0,
                 },
             };
-            ctx.send(player, &packet);
+            put!(ctx, out, &packet);
         }
-        ItemKind::Fashion => send_fashion(ctx, player, slot, stats, attributes, &item),
+        ItemKind::Fashion => send_fashion(ctx, out, slot, stats, attributes, &item),
         ItemKind::Jewelry => {
             let written = cellons.get(..cellon_count).unwrap_or_default();
-            send_jewel(ctx, player, slot, (stats, attributes), &item, written);
+            send_jewel(ctx, out, slot, (stats, attributes), &item, written);
         }
         ItemKind::Specialist if stats.specialist.is_some_and(|card| card.partner) => {
-            send_partner_card(ctx, player, stats, &item);
+            send_partner_card(ctx, out, stats, &item);
         }
         ItemKind::Specialist => {
             let card = stats.specialist.unwrap_or_default();
@@ -312,7 +353,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 wings_look: look_item(progress.wings_look),
                 wings_resettable: progress.wings_look != 0,
             };
-            ctx.send(player, &packet);
+            put!(ctx, out, &packet);
         }
         _ => return false,
     }
@@ -324,7 +365,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
 ///
 /// Source: reference server, the partner specialist information generator (what `eqinfo` of a partner card answers,
 /// worn by a partner or in a pocket).
-fn send_partner_card(ctx: &mut Ctx<'_>, player: PlayerKey, stats: &ItemStats, item: &Values) {
+fn send_partner_card(ctx: &mut Ctx<'_>, out: &mut Out<'_>, stats: &ItemStats, item: &Values) {
     let card = stats.specialist.unwrap_or_default();
     let skills = item.partner.skills.map(|skill| {
         skill.map_or_else(packets::companions::PartnerSkillMark::default, |skill| {
@@ -334,8 +375,9 @@ fn send_partner_card(ctx: &mut Ctx<'_>, player: PlayerKey, stats: &ItemStats, it
             }
         })
     });
-    ctx.send(
-        player,
+    put!(
+        ctx,
+        out,
         &PartnerCardInfo {
             item: item.vnum,
             element: card.element as u8,
@@ -528,7 +570,7 @@ fn hours_left(attributes: &ItemAttributes) -> i64 {
 /// The forms of fashion items: costume hat, costume suit, or the others.
 fn send_fashion(
     ctx: &mut Ctx<'_>,
-    player: PlayerKey,
+    out: &mut Out<'_>,
     slot: EquipSlot,
     stats: &ItemStats,
     attributes: &ItemAttributes,
@@ -540,8 +582,9 @@ fn send_fashion(
     let r = stats.resistances;
     let not_bound = item.bound.is_none();
     match slot {
-        EquipSlot::CostumeHat => ctx.send(
-            player,
+        EquipSlot::CostumeHat => put!(
+            ctx,
+            out,
             &CostumeHatInfo {
                 kind: 3,
                 item: item.vnum,
@@ -561,8 +604,9 @@ fn send_fashion(
                 skin: 0,
             },
         ),
-        EquipSlot::CostumeSuit => ctx.send(
-            player,
+        EquipSlot::CostumeSuit => put!(
+            ctx,
+            out,
             &CostumeSuitInfo {
                 kind: 2,
                 item: item.vnum,
@@ -581,8 +625,9 @@ fn send_fashion(
                 skin: 0,
             },
         ),
-        _ => ctx.send(
-            player,
+        _ => put!(
+            ctx,
+            out,
             &FashionInfo {
                 kind: 3,
                 item: item.vnum,
@@ -607,7 +652,7 @@ fn send_fashion(
 /// The forms of jewellery: amulets and mini-pets (their time or uses), fairies, and the jewels with cellons.
 fn send_jewel(
     ctx: &mut Ctx<'_>,
-    player: PlayerKey,
+    out: &mut Out<'_>,
     slot: EquipSlot,
     (stats, attributes): (&ItemStats, &ItemAttributes),
     item: &Values,
@@ -624,8 +669,9 @@ fn send_jewel(
                 (EquipSlot::Amulet, _) => seconds * 10,
                 _ => seconds,
             };
-            ctx.send(
-                player,
+            put!(
+                ctx,
+                out,
                 &AmuletInfo {
                     kind: 4,
                     item: item.vnum,
@@ -643,8 +689,9 @@ fn send_jewel(
             let tradable_kind = matches!(element.max_rate, 70 | 80 | 90);
             let bound = item.bound.is_some();
             let at_most = rate - i32::from(item.upgrade) >= i32::from(element.max_rate);
-            ctx.send(
-                player,
+            put!(
+                ctx,
+                out,
                 &FairyInfo {
                     kind: 4,
                     item: item.vnum,
@@ -675,8 +722,9 @@ fn send_jewel(
         }
         _ => {
             let slots = stats.cellons.unwrap_or_default();
-            ctx.send(
-                player,
+            put!(
+                ctx,
+                out,
                 &JewelryInfo {
                     kind: 4,
                     item: item.vnum,
