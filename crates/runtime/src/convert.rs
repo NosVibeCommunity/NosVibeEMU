@@ -2,7 +2,7 @@
 
 use crate::clock::Clock;
 use content::{CellPos, Element, ShellGrade};
-use ids::{CardId, CellonOptionId, CharacterId, RuneId, ShellOptionId, SkillVnum};
+use ids::{CardId, CellonOptionId, CharacterId, ItemVnum, RuneId, ShellOptionId, SkillVnum};
 use persistence::{
     AuditData, Character, CharacterSnapshot, CharacterStats, ItemEventKind as StoredKind, ItemLines,
     ItemPlace as StoredPlace, ItemValues, MateKind, NewGoldEvent, NewItemEvent, Position, SavedLooks, StoredBonus,
@@ -505,6 +505,7 @@ pub(crate) fn item_of_row(row: &StoredItem) -> (ItemPlace, ItemInstance) {
         fixed: stored.fixed,
         charges: stored.charges,
         resistances: stored.resistances,
+        original: stored.original.map(ItemVnum::new),
     };
     let item = ItemInstance {
         id: row.id,
@@ -604,6 +605,7 @@ pub(crate) fn row_of_item(place: ItemPlace, item: &ItemInstance) -> StoredItem {
         lines.fixed = held.fixed;
         lines.charges = held.charges;
         lines.resistances = held.resistances;
+        lines.original = held.original.map(ItemVnum::get);
     }
     StoredItem {
         id: item.id,
@@ -732,6 +734,7 @@ mod tests {
             fixed: true,
             charges: Some(2),
             resistances: [1, -2, 3, 0],
+            original: Some(ItemVnum::new(28)),
         }));
         let place = ItemPlace::Worn(EquipSlot::MainWeapon);
         assert_eq!(item_of_row(&row_of_item(place, &item)), (place, item.clone()));

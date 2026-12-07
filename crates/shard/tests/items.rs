@@ -232,6 +232,7 @@ fn a_recording_with_items_reads_back_and_replays() {
         fixed: true,
         charges: Some(2),
         resistances: [2, 0, -1, 5],
+        original: Some(ids::ItemVnum::new(4)),
         ..Lines::default()
     }));
     character.items.items = vec![(ItemPlace::Worn(EquipSlot::MainWeapon), shelled)];

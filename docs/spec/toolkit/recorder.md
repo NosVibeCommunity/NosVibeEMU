@@ -279,7 +279,8 @@ end truncated=0
   when 0), `fixed` (0 or 1), `charges` (or `-`), `res` (a sum's four resistances), `shell_marks`
   (`<last line or ->,<solvent 0|1>`, `-` without a shell), `rune_marks` (`<ruined>,<solvent>`, `-` without runes),
   `sp_v3` (`<destroyed>,<perfections>,<gem element or ->,<eight perfection values>,<wings look>`, `-` without card
-  progress); each absent in a recording of the format's first writer and read as none. An
+  progress), `orig` (a converted partner item's original item, or `-`: council P7B U10); each absent in a recording
+  of the format's first writer and read as none. An
   `event` line: `key` (`<version>:<seq>`, `-` before a snapshot carried it), `at` (game ms), `kind` (`created`,
   `destroyed`, `changed`, `tattoo`), `item` (`-` for a tattoo change, which names no item), `vnum`, `amount`,
   `source` and `detail` (escaped; `-` for no detail). Items that would not restore (a place or number twice) refuse

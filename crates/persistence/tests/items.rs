@@ -178,6 +178,7 @@ fn full_item(id: ItemInstanceId, bound_to: CharacterId) -> StoredItem {
                 fixed: true,
                 charges: Some(3),
                 resistances: [4, 4, 0, -1],
+                original: Some(28),
             },
         },
     }

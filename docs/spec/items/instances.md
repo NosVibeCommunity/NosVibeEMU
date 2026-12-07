@@ -119,7 +119,8 @@ Contract: migrations (D67). PostgreSQL is the store; the memory backend keeps th
   (fire, water, light, shadow a glove and boot sum fused in, D146), a shell line's `weight` (0 to 2) with the shell's
   `last` (the line last raised) and `solvent_used`, the runes' `ruined` and `solvent_used`, and a card's `destroyed`,
   `perfections` and `perfection` (eight values: attack, defence, element, HP and MP, fire, water, light, shadow),
-  `gem_element` (0 neutral to 4 shadow) and `wings_look`. Versions 1 and 2 still read (every newer field optional,
+  `gem_element` (0 neutral to 4 shadow) and `wings_look`, and `original` (a partner's weapon or armour converted from a
+  player's: that item's definition, which gives its numbers and tooltip; council P7B U10). Versions 1 and 2 still read (every newer field optional,
   absent as none: no migration, *plan D145*); a version above 3 is refused. Null when there is nothing in them: an item without bonus and lines stores none. A row with
   a newer `lines_version` than the server knows is refused (`Corrupt`), never read without its new fields, as
   `characters.extra` is. *Ours.* Lines with nothing in them read back as no lines (open question 5).

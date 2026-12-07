@@ -146,7 +146,7 @@ pub struct NewItem {
 /// then stored as `NULL`.
 ///
 /// Version 3 (D145: the fixed mark, charges, a sum's resistances (D146), the shell weights and marks, the rune marks, a card's destroyed mark,
-/// perfection, gem element and wings look; version 2 reads with none of them, version 1 also without card progress:
+/// perfection, gem element and wings look, a converted partner item's original (council P7B U10); version 2 reads with none of them, version 1 also without card progress:
 /// a card at level 1 with nothing spent, D106). As for `characters.extra`, every change of the fields raises
 /// [`ItemLines::VERSION`], and a row with a newer version is refused as [`RepoError::Corrupt`], never read without
 /// what it does not know.
@@ -183,6 +183,9 @@ pub struct ItemLines {
     /// The resistances a sum fused into it: fire, water, light, shadow (version 3).
     #[serde(default, skip_serializing_if = "is_zero_resistances")]
     pub resistances: [i16; 4],
+    /// The item a partner's weapon or armour was converted from (`ids::ItemVnum`; version 3).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub original: Option<u32>,
 }
 
 impl ItemLines {

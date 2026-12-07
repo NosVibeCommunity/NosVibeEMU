@@ -953,6 +953,12 @@ fn write_item(out: &mut String, place: ItemPlace, item: &ItemInstance) -> fmt::R
         }
         None => out.push('-'),
     }
+    // A converted partner item's original (council P7B U10): absent from earlier format 13 recordings, read as none.
+    write!(
+        out,
+        " orig={}",
+        optional(lines.original.map(|vnum| u64::from(vnum.get())))
+    )?;
     out.push('\n');
     Ok(())
 }
@@ -2543,6 +2549,15 @@ fn read_item(f: &Fields<'_>) -> Result<(ItemPlace, ItemInstance), FormatError> {
                 <[i16; 4]>::try_from(values).map_err(|_| f.error(FormatErrorKind::BadValue("res")))?
             } else {
                 [0; 4]
+            },
+            original: if f.has("orig") {
+                f.optional("orig")?
+                    .map(u32::try_from)
+                    .transpose()
+                    .map_err(|_| f.error(FormatErrorKind::BadValue("orig")))?
+                    .map(ItemVnum::new)
+            } else {
+                None
             },
         }))
     } else {

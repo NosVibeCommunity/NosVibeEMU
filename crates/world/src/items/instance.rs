@@ -55,6 +55,16 @@ impl ItemInstance {
         }
     }
 
+    /// The definition its numbers and tooltip come from: the item it was converted from (a partner's weapon or armour
+    /// made from a player's, [`Lines::original`]), else its own. Its kind, look and pocket stay its own definition's.
+    #[must_use]
+    pub fn stats_vnum(&self) -> ItemVnum {
+        self.lines
+            .as_deref()
+            .and_then(|lines| lines.original)
+            .unwrap_or(self.vnum)
+    }
+
     /// Whether `other` is the same kind of item with the same values, so the two may share one stack: the same
     /// definition, rarity, upgrade, bonus, binding and expiry, and neither has lines. Its number and amount do not
     /// count.
@@ -144,6 +154,9 @@ pub struct Lines {
     /// The resistances a glove and boot sum fused into it, beyond its definition's: fire, water, light, shadow (D146,
     /// version 3).
     pub resistances: [i16; 4],
+    /// The item a partner's weapon or armour was converted from: its numbers and tooltip are that item's, its type and
+    /// look the partner template's (council P7B U10, version 3).
+    pub original: Option<ItemVnum>,
 }
 
 impl Lines {
@@ -159,6 +172,7 @@ impl Lines {
             && !self.fixed
             && self.charges.is_none()
             && self.resistances == [0; 4]
+            && self.original.is_none()
     }
 
     /// The bytes it holds on the heap.
