@@ -18,6 +18,14 @@ pub struct Info<'a> {
     pub message: Rest<'a>,
 }
 
+impl<'a> Info<'a> {
+    /// The dialog showing `text`.
+    #[must_use]
+    pub const fn new(text: &'a str) -> Self {
+        Self { message: Rest(text) }
+    }
+}
+
 /// `modal <type> <message>`, server to client: a message box (`1`: closed with OK).
 ///
 /// Source: reference server, the modal packet (its type: `0` cancel, `1` confirm).

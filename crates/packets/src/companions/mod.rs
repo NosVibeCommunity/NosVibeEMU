@@ -323,39 +323,17 @@ impl<'a> PartyMate<'a> {
     }
 }
 
-/// The entries of `pinit`, separated by spaces.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct PartyMates<'a>(pub &'a [PartyMate<'a>]);
-
-impl<'a> Field<'a> for PartyMates<'a> {
-    fn encode(&self, w: &mut Writer<'_>) {
-        for (index, entry) in self.0.iter().enumerate() {
-            if index > 0 {
-                w.separator(b' ');
-            }
-            entry.encode(w);
-        }
-    }
-
-    fn decode(r: &mut Reader<'a>) -> Result<Self, DecodeError> {
-        while r.peek().is_some() {
-            r.token()?;
-        }
-        Ok(Self(&[]))
-    }
-}
-
-/// `pinit <count> <entries>`, server to the player: its party list (its team members, partner first; group members
-/// come with groups, Phase 8). With no entry the line is `pinit 0`.
+/// `pinit <count> <entries>`, server to the player: its party list (its team members, partner first, then its group's
+/// members in join order, itself included: [`crate::groups::PartyMember`], D161). With no entry the line is `pinit 0`.
 ///
-/// Source: reference server, the party list packet (the ally count, the entries or nothing).
-#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+/// Source: reference server, the party list packet (the ally count, the mates by type, then the group's members).
+#[derive(Packet, Clone, Debug, PartialEq, Eq)]
 #[packet(header = "pinit")]
 pub struct PartyList<'a> {
     /// How many entries follow.
     pub count: u8,
     /// The entries.
-    pub entries: Option<PartyMates<'a>>,
+    pub entries: Option<crate::groups::PartyEntries<'a>>,
 }
 
 /// `p_clear`, server to the player: empties the mate windows before they are sent again.
