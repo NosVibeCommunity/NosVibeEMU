@@ -1,6 +1,6 @@
 //! `sell`: an item or a skill back to an NPC's shop (D135, D136; `docs/spec/shops/shops.md` §5, §6).
 
-use crate::buy::{BASIC_SKILLS, CAPTURE_SKILLS, allowed_window};
+use crate::buy::{BASIC_SKILLS, CAPTURE_SKILLS, allowed_window, skills_in_use};
 use crate::items::{self, slot_changed};
 use crate::listing::NPC_ENTITY;
 use crate::listing::shop_of;
@@ -132,7 +132,7 @@ fn sell_item(
     Ok(())
 }
 
-/// Forgets `skill` (no refund): transformed or a skill cooling down refused with their texts; a skill not known,
+/// Forgets `skill` (no refund): transformed, a skill cooling down or a cast in progress ([`skills_in_use`]) refused with their texts; a skill not known,
 /// nothing; a basic or capture skill ([`BASIC_SKILLS`], [`CAPTURE_SKILLS`]) or a passive one refused (yellow chat
 /// line). The upgrades of it are forgotten with it (`Event::SkillsTaught`: combat sends `ski`).
 ///
@@ -144,8 +144,7 @@ fn sell_skill(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum) -> Result<
         messages::middle(ctx, player, messages::REMOVE_CARD);
         return Ok(());
     }
-    let now = ctx.now();
-    if p.fight.cooldowns.iter().any(|cooldown| cooldown.ready > now) {
+    if skills_in_use(ctx, p) {
         messages::middle(ctx, player, messages::COOLDOWN);
         return Ok(());
     }

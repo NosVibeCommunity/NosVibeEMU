@@ -409,3 +409,20 @@ fn a_replacing_upgrade_counts_the_class_points_of_the_one_it_replaces() {
     // Without one to replace, the full cost counts: 1804 (2), an upgrade of 200, on 0 free is refused.
     assert_eq!(exchange(&mut sim, session, "buy 2 4 1804 0"), ["msg 0 Not enough CP."]);
 }
+
+/// A cast in progress lands with the skills known when it lands: no skill is bought or sold under it, as under a
+/// cooldown (PR #18 F3).
+#[test]
+fn no_skill_is_bought_or_sold_during_a_cast() {
+    let mut hero = Hero::at_teacher(1000, 4);
+    hero.skills = vec![203];
+    let (mut sim, session) = hero.enter();
+    exchange(&mut sim, session, "shopping 0 0 2 4");
+    // Skill 203 takes 1 s to cast, aimed at monster 3 (12, 3), 4 cells away.
+    let lines = exchange(&mut sim, session, "u_s 3 3 3");
+    assert_eq!(of(&lines, "ct").len(), 1, "{lines:?}");
+    let wait = ["msg 0 You need to wait for skill cooldowns to finish before learning new ones."];
+    assert_eq!(exchange(&mut sim, session, "buy 2 4 1800 0"), wait);
+    assert_eq!(exchange(&mut sim, session, "sell 2 4 203"), wait);
+    assert!(!knows(&sim, 1800) && knows(&sim, 203));
+}

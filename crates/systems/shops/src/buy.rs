@@ -276,7 +276,7 @@ struct Lesson {
 }
 
 /// Teaches `skill`, a skill of the shop: in the reference's order of checks, each refusal with its text before
-/// anything changes: transformed; a skill cooling down; known already; the gold; the class points (not for a passive
+/// anything changes: transformed; a skill cooling down or a cast in progress ([`skills_in_use`]); known already; the gold; the class points (not for a passive
 /// skill: [`skills::class_points`]); a passive skill's level by class and a higher one of its cast ID known; an active
 /// skill's class and job level; an upgrade's base skill, and an upgrade of the same kind known: a question first
 /// (`qna` whose Yes sends `buy 2 <npc> <skill> 1`), replaced once confirmed. Then the gold (source `npc shop
@@ -356,6 +356,16 @@ fn buy_skill(
     Ok(())
 }
 
+/// Whether `p`'s skills are in use: one cooling down, or a cast in progress (it lands with the skills known then, so
+/// none is bought or sold under it: PR #18 F3). Both refuse a skill purchase or sale with the cooldown text.
+///
+/// Source: reference server, the skill shop's and the sell handler's cooldown check; the cast in progress is ours (its
+/// cast lands at once).
+pub(crate) fn skills_in_use(ctx: &Ctx<'_>, p: &Player) -> bool {
+    let now = ctx.now();
+    p.fight.cast.is_some() || p.fight.cooldowns.iter().any(|cooldown| cooldown.ready > now)
+}
+
 /// Why a skill is not taught, and how the player is told.
 enum Refusal {
     /// A message in the middle of the screen.
@@ -381,8 +391,7 @@ fn check_lesson(
     if p.specialist.is_some() {
         return Err(Refusal::Middle(messages::REMOVE_CARD));
     }
-    let now = ctx.now();
-    if p.fight.cooldowns.iter().any(|cooldown| cooldown.ready > now) {
+    if skills_in_use(ctx, p) {
         return Err(Refusal::Middle(messages::COOLDOWN));
     }
     let def = def.ok_or(Refusal::Nothing)?;
