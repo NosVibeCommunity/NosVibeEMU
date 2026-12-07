@@ -543,3 +543,22 @@ fn a_reload_that_lowers_a_pets_maxima_cuts_its_hp() {
     sim.advance(4_100).unwrap();
     assert_eq!(record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().hp, lower);
 }
+
+/// PR #20 review: a muted player cannot bypass the mute by speaking through their companion (`say_p`).
+#[test]
+fn muted_player_cannot_speak_through_companion() {
+    let mut sim = game();
+    let mut hero = hero_at(1, 4, vec![pet(500)], Vec::new());
+    hero.progress.social.muted_until = Some(game_api::items::WallTime(4_102_444_800_000_000));
+    let (one, _) = enter(&mut sim, hero);
+    let (two, _) = enter(&mut sim, hero_at(2, 4, Vec::new(), Vec::new()));
+    let mate_id = mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap().0;
+    sim.received(one).unwrap();
+    sim.received(two).unwrap();
+    let got = send(&mut sim, one, &[&format!("say_p {mate_id} hello")]);
+    assert!(with(&sim.received(two).unwrap(), "say").is_empty());
+    assert!(
+        with(&got, "msg").iter().any(|line| line.contains("muted")),
+        "owner is told they are muted: {got:?}"
+    );
+}

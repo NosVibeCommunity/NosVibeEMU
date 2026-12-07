@@ -53,6 +53,9 @@ fn refusal(ctx: &Ctx<'_>, from: PlayerKey, to: PlayerKey) -> Option<&'static str
     if a.channel() != b.channel() {
         return Some("");
     }
+    if !social.blacklist_ready(from) || !social.blacklist_ready(to) {
+        return Some("");
+    }
     if social.blacklists(from, b.character()) {
         return Some(BLACKLIST_BLOCKING);
     }

@@ -25,6 +25,9 @@ pub const NEED_AGILITY: &str = "Your partner needs more agility points!";
 /// `PARTNER_INFO_SP_NEW_SKILL`.
 pub const NEW_SKILL: &str = "Your partner has learned a new skill!";
 
+/// `MUTE_SHOUTMESSAGE_YOU_ARE_MUTED`.
+pub const MUTED: &str = "You are muted.";
+
 /// `PARTNER_SHOUTMESSAGE_SP_IN_COOLDOWN`, in the middle of the screen.
 #[must_use]
 pub fn card_cooldown(seconds: u64) -> String {

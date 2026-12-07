@@ -168,6 +168,22 @@ fn an_accepter_blocking_invitations_since_is_not_grouped() {
     assert!(with(&sim.received(inviter).unwrap(), "pinit").is_empty());
 }
 
+/// PR #20 review: group invitations fail closed until both players' saved blacklists have arrived from the realm.
+#[test]
+fn group_invite_is_refused_before_blacklist_is_ready() {
+    let mut builder = game_api::RegistryBuilder::new();
+    builder.add(system_groups::NAME, system_groups::register);
+    let registry = Arc::new(builder.build().expect("groups registry builds"));
+    let mut sim = Simulator::new(content(), registry, &SimConfig::default());
+    let inviter = place(&mut sim, 1, false, &[]);
+    let target = place(&mut sim, 2, false, &[]);
+    let target_key = world(&sim).player_by_character(CharacterId::new(2)).unwrap();
+    assert!(!world(&sim).social().blacklist_ready(target_key));
+    sim.send(inviter, &["pjoin 1 2"]).unwrap();
+    assert!(with(&sim.received(target).unwrap(), "dlg").is_empty());
+    assert!(world(&sim).social().invitations.is_empty());
+}
+
 /// `Hero<n>`'s record in town, as [`place`] stores it.
 fn place_record(n: u64) -> CharacterRecord {
     CharacterRecord {

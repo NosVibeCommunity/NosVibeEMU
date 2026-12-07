@@ -146,7 +146,7 @@ fn reward_group(ctx: &mut Ctx<'_>, victim: &Victim, killer: PlayerKey, owner: Pl
             members: count,
             sum_levels,
         });
-        let gained = of_split(ctx, progression, member, victim, outside, split);
+        let gained = of_split(ctx, progression, member, victim, outside, true, split);
         experience::give(ctx, member, gained);
         let victim_xp = u64::try_from(victim.xp).unwrap_or(0);
         let mate_xp = split.map_or(victim_xp, |split| split.apply(victim_xp, false));
@@ -167,7 +167,7 @@ fn reward_group(ctx: &mut Ctx<'_>, victim: &Victim, killer: PlayerKey, owner: Pl
 }
 
 fn of(ctx: &Ctx<'_>, progression: &Progression, player: PlayerKey, victim: &Victim, shared: bool) -> Experience {
-    of_split(ctx, progression, player, victim, shared, None)
+    of_split(ctx, progression, player, victim, shared, false, None)
 }
 
 fn of_split(
@@ -176,6 +176,7 @@ fn of_split(
     player: PlayerKey,
     victim: &Victim,
     shared: bool,
+    grouped: bool,
     split: Option<ExperienceSplit>,
 ) -> Experience {
     let view = ctx.view::<Reads>();
@@ -190,6 +191,7 @@ fn of_split(
             crate::companions::team_xp(view.companions(), p, victim.xp),
             victim.job_xp,
             shared,
+            grouped,
             split,
         )
     })

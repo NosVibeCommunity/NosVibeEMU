@@ -98,6 +98,10 @@ pub fn say(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Packe
     if raw.is_empty() {
         return Ok(());
     }
+    if ctx.is_muted(player) {
+        crate::messages::middle(ctx, player, crate::messages::MUTED);
+        return Ok(());
+    }
     if crate::look::own_mate(ctx.world(), player, request.id).is_none() {
         return Ok(());
     }

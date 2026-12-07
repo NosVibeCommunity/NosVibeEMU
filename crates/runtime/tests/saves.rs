@@ -298,13 +298,23 @@ impl Bench {
             .collect()
     }
 
-    /// Waits until nothing is written or waits.
+    /// Waits until nothing is written or waits, asserting no parked barriers remain.
     fn drain(&self, runtime: &tokio::runtime::Runtime) {
         let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
         assert!(
             runtime.block_on(self.worker.drained(deadline)),
             "the worker did not drain"
         );
+    }
+
+    /// Waits until active writes stop with at least one parked barrier still unwritten (PR #20 review).
+    fn wait_parked(&self, runtime: &tokio::runtime::Runtime) {
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+        assert!(
+            !runtime.block_on(self.worker.drained(deadline)),
+            "a parked barrier must not report cleanly drained"
+        );
+        assert!(!self.worker.is_idle(), "a parked barrier must not report idle");
     }
 
     /// Waits until `n` writes were attempted.
@@ -862,7 +872,7 @@ fn a_failed_joint_save_is_parked_and_a_later_snapshot_of_either_writes_it_whole(
     b.worker.claim(MATE, NEW, 0);
     b.worker
         .submit_joint([job_of(HERO, OLD, 1, 10), job_of(MATE, NEW, 1, 20)]);
-    b.drain(&rt);
+    b.wait_parked(&rt);
     assert_eq!(
         b.answers_of(),
         [(HERO, 1, SaveOutcome::Failed), (MATE, 1, SaveOutcome::Failed)]
@@ -895,7 +905,7 @@ fn a_save_with_realm_rows_tells_the_realm_and_a_failed_one_is_written_by_the_nex
     b.worker.claim(HERO, OLD, 0);
     b.store.fail_next(&[Fail::Passing; 4]);
     b.worker.submit_with(job(OLD, 1, 10), realm::RealmOpId(5), rows.clone());
-    b.drain(&rt);
+    b.wait_parked(&rt);
     assert_eq!(
         *told.lock().unwrap(),
         [(realm::RealmOpId(5), realm::WriteResult::Failed)]
@@ -945,10 +955,10 @@ fn a_parked_barrier_is_written_again_when_something_queues_behind_it() {
     b.store.fail_next(&[Fail::Passing; 8]);
     b.worker
         .submit_joint([job_of(HERO, OLD, 1, 10), job_of(MATE, NEW, 1, 20)]);
-    b.drain(&rt);
+    b.wait_parked(&rt);
     b.worker
         .submit_with(job(OLD, 2, 11), realm::RealmOpId(3), RealmWrite::None);
-    b.drain(&rt);
+    b.wait_parked(&rt);
     assert_eq!(
         b.store.attempts().len(),
         16,
@@ -979,7 +989,7 @@ fn a_barrier_with_a_deleted_character_is_dropped_and_the_partner_goes_on() {
     b.store.fail_next(&[Fail::Passing; 4]);
     b.worker
         .submit_joint([job_of(HERO, OLD, 1, 10), job_of(MATE, NEW, 1, 20)]);
-    b.drain(&rt);
+    b.wait_parked(&rt);
     b.worker.release(MATE, NEW);
     assert!(b.worker.is_unsettled(MATE), "its joint save is parked");
     // The mate is deleted while the barrier is parked.

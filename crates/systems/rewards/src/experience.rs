@@ -116,6 +116,7 @@ pub fn kill_experience(
         xp,
         job_xp,
         not_owner,
+        false,
         None,
     )
 }
@@ -123,8 +124,9 @@ pub fn kill_experience(
 /// [`kill_experience`] for a member of a group sharing the kill (`split`, D161; `experience.md` §6): each kind's
 /// value × rate × penalty is also × the member's share (level experience, hero experience: the level share; job
 /// experience and the card's: the job share) in one product, floored once, before the low-level multiplier; a
-/// member of a group whose kill's owner is outside it (`not_owner`) is divided by `[groups] outside_owner_divisor`.
-/// Without `split` it is [`kill_experience`].
+/// member of a group (`grouped`) whose kill's owner is outside it (`not_owner`) is divided by
+/// `[groups] outside_owner_divisor`, even when the group size has no share row (`split` is `None`).
+/// Without `grouped` and `split` it is [`kill_experience`].
 ///
 /// Source: reference server, the experience generation's group penalty (the one reference that keeps it: research
 /// 1 §2.6): `⌊⌊xp × rate⌋ × levelPenalty × (memberLevel × N / ΣLevels) × monsterPenalty⌋ × lowLevel`, the job
@@ -141,6 +143,7 @@ pub fn kill_experience_split(
     xp: i32,
     job_xp: i32,
     not_owner: bool,
+    grouped: bool,
     split: Option<ExperienceSplit>,
 ) -> Experience {
     let table = progression.experience();
@@ -182,7 +185,7 @@ pub fn kill_experience_split(
         }),
     };
     if not_owner {
-        let divisor = if split.is_some() {
+        let divisor = if grouped || split.is_some() {
             u64::from(progression.groups().outside_owner_divisor.max(1))
         } else {
             u64::from(table.penalty.not_owner_divisor.max(1))

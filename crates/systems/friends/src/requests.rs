@@ -248,7 +248,9 @@ pub fn answered(ctx: &mut Ctx<'_>, answer: &RealmAnswer) {
                     entries: (!blocked.is_empty()).then_some(Entries(Cow::Borrowed(blocked.as_slice()))),
                 },
             );
-            ctx.social_mut().cache_mut(player).blacklist = blacklist.iter().map(|(character, _)| *character).collect();
+            let cache = ctx.social_mut().cache_mut(player);
+            cache.blacklist = blacklist.iter().map(|(character, _)| *character).collect();
+            cache.blacklist_ready = true;
         }
         FriendsAnswer::Status {
             to,

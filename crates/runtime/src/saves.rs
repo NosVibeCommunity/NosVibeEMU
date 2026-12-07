@@ -734,20 +734,25 @@ impl SaveWorker {
             .is_some_and(|slot| slot.holding || slot.waiting.is_some() || slot.in_flight || !slot.barriers.is_empty())
     }
 
-    /// Whether no save is being written or waiting.
+    /// Whether no save is being written, waiting, or parked (unwritten barriers count as unfinished).
     #[must_use]
     pub fn is_idle(&self) -> bool {
-        self.shared.state().active == 0
+        let state = self.shared.state();
+        state.active == 0 && state.barriers.is_empty()
     }
 
-    /// Waits until no save is being written or waiting, at most until `deadline`; whether it got there.
+    /// Waits until no save task is actively writing or waiting, at most until `deadline`; returns `true` only when
+    /// everything finished cleanly (`active == 0` and no parked unwritten barriers remain).
     pub async fn drained(&self, deadline: tokio::time::Instant) -> bool {
         loop {
             let notified = self.shared.idle.notified();
             let mut notified = std::pin::pin!(notified);
             notified.as_mut().enable();
-            if self.is_idle() {
-                return true;
+            {
+                let state = self.shared.state();
+                if state.active == 0 {
+                    return state.barriers.is_empty();
+                }
             }
             if tokio::time::timeout_at(deadline, notified).await.is_err() {
                 return self.is_idle();
@@ -769,12 +774,12 @@ async fn write(shared: Arc<Shared>, character: CharacterId) {
                 }
                 state.settle(character, shared.policy.remember);
                 state.active -= 1;
-                let idle = state.active == 0;
+                let quiet = state.active == 0;
                 drop(state);
                 for (job, outcome) in &answers {
                     shared.answer(job, *outcome);
                 }
-                if idle {
+                if quiet {
                     shared.idle.notify_waiters();
                 }
                 return;

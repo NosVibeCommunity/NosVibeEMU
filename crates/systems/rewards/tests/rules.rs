@@ -363,21 +363,33 @@ fn a_grouped_kill_splits_the_experience_by_level() {
     };
     // Monster 1 (level 3, 12 experience, 4 job), members of level 5 (free of penalty, no low-level multiplier).
     let solo = kill_experience(p, &none, 5, 0, None, 3, 12, 4, false);
-    assert_eq!(kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, false, None), solo);
+    assert_eq!(
+        kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, false, false, None),
+        solo
+    );
     // Two of level 5: 12 × 69/120 × 5 × 2 / 10 = 6.9 → 6; 4 × 75/120 = 2.5 → 2.
-    let two = kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, false, Some(split(2, 5, 10)));
+    let two = kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, false, true, Some(split(2, 5, 10)));
     assert_eq!((two.level, two.job), (6, 2), "two of the same level");
     // Three of level 5: 12 × 52/120 = 5.2 → 5; 4 × 60/120 = 2.
-    let three = kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, false, Some(split(3, 5, 15)));
+    let three = kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, false, true, Some(split(3, 5, 15)));
     assert_eq!((three.level, three.job), (5, 2), "three of the same level");
     // A member of level 5 with one of level 4 (sum 9): 12 × 69/120 × 5 × 2 / 9 = 7.66 → 7.
-    let higher = kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, false, Some(split(2, 5, 9)));
+    let higher = kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, false, true, Some(split(2, 5, 9)));
     assert_eq!(higher.level, 7, "the higher level takes more");
     // The owner outside the group: ÷ 3 (6 → 2, 2 → 0).
-    let outside = kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, true, Some(split(2, 5, 10)));
+    let outside = kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, true, true, Some(split(2, 5, 10)));
     assert_eq!(
         (outside.level, outside.job),
         (2, 0),
         "divided by the outside owner's divisor"
+    );
+    // Grouped without a share row still uses the group outside-owner divisor (3), not the solo divisor (2).
+    let unscaled_solo = kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, true, false, None);
+    let unscaled_group = kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, true, true, None);
+    assert_eq!((unscaled_solo.level, unscaled_solo.job), (6, 2));
+    assert_eq!(
+        (unscaled_group.level, unscaled_group.job),
+        (4, 1),
+        "unscaled grouped kill still uses the group outside-owner divisor"
     );
 }
