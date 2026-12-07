@@ -478,6 +478,12 @@ pub enum MailDone {
         /// Its parcels, by date.
         parcels: Box<[LoadedParcel]>,
     },
+    /// Reading a character's notes or parcels at its entry failed after retries: its mailbox stays unloaded (nothing
+    /// shown, no parcel numbered; never an empty list that would hide saved mail), and its next entry reads again.
+    LoadFailed {
+        /// The character.
+        character: CharacterId,
+    },
 }
 
 /// What the realm answers the mail system of a shard.
@@ -789,6 +795,10 @@ impl Mail {
                     parcels: lines.into_boxed_slice(),
                     login: true,
                 });
+            }
+            MailDone::LoadFailed { character } => {
+                self.parcels.remove(character);
+                self.next_fake.remove(character);
             }
             MailDone::Parcels { character, parcels } => {
                 if directory.get(*character).is_none() {
@@ -1400,6 +1410,7 @@ pub fn done_text(done: &MailDone) -> String {
         MailDone::Parcels { character, parcels } => {
             format!("parcels {} {}", character.get(), list(parcels, parcel_text))
         }
+        MailDone::LoadFailed { character } => format!("load_failed {}", character.get()),
     }
 }
 
@@ -1471,6 +1482,7 @@ pub fn done_of(words: &[&str]) -> Option<MailDone> {
             character: who,
             parcels: list_of(parcels, parcel_of)?,
         },
+        ("load_failed", &[]) => MailDone::LoadFailed { character: who },
         _ => return None,
     })
 }
