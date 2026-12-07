@@ -248,6 +248,8 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `player.tattoo` (`tattoo`) | `skill` (or `clear`) [`level`] [`player`] | gm | W | | the player's two tattoos (§6 there) |
 | `player.items` (`items`) | [`player`] | gm | | | every item with its values and lines, and the tattoos (§7 there) |
 | `mate.add` (`mate`) | `vnum` [`level`] [`kind`: `pet`, `partner`] [`where`: `team`, `kennel`] [`player`] | gm | W | | the companion given (kind, slot, monster, level, experience, loyalty, HP, MP, team mark, its mate's client ID or `null`); refused past the character's limit of its kind, for a monster the version does not define, or with `team` when another of its kind is in the team or its level is above its owner's ([`../companions/entities.md`](../companions/entities.md) §7). Registered by `companions`, as the rest |
+| `group.list` (`groups`) | — | gm | | | every group of every shard: number, share mode, members in join order ([`../social/groups.md`](../social/groups.md) §8). Registered by `groups`, as the next |
+| `group.sharing` (`sharing`) | `mode` (`by_order`, `everyone`) [`player`] | gm | W | | what the player's `gop 8` asks: the leader's share mode set and its members told, or `not the group leader` (§7 there) |
 | `mate.remove` | `kind` `slot` [`player`] | gm | W | | the companion taken away (off the map first, `out 2`); refused while a partner wears equipment |
 | `mate.level` | `kind` `slot` `level` [`player`] | gm | W | | the companion with its level set (experience 0); its window and the party list again |
 | `mate.list` | [`player`] | gm | | | every companion of the player, by kind then slot, as `mate.add` answers it (the scenarios' `p:mate(kind)`) |
