@@ -14,7 +14,7 @@ fn c(id: u64) -> CharacterId {
     CharacterId::new(id)
 }
 
-fn enter(realm: &mut Realm, shard: u16, id: u64, name: &str) {
+fn enter(realm: &mut Realm, shard: u16, id: u64, name: &str) -> Vec<RealmOutbound> {
     realm.handle(
         RealmInbound::Request {
             shard,
@@ -35,7 +35,7 @@ fn enter(realm: &mut Realm, shard: u16, id: u64, name: &str) {
             }),
         },
         Tick(0),
-    );
+    )
 }
 
 fn mail(realm: &mut Realm, shard: u16, request: MailRequest, at: u64) -> Vec<RealmOutbound> {
@@ -462,6 +462,7 @@ fn every_mail_message_reads_back() {
             character: c(1),
             parcels: Box::new([parcel(4, 5), parcel(6, 7)]),
         },
+        MailDone::LoadFailed { character: c(1) },
     ];
     for done in done {
         let message = RealmInbound::Mail(done);
@@ -645,4 +646,47 @@ fn a_stale_read_never_lists_a_settled_parcel_again() {
     let text = recording.to_text();
     assert!(text.contains("mail_settled 2 10"));
     assert_eq!(RealmRecording::from_text(&text).unwrap().to_text(), text);
+}
+
+/// PR #21 review: a mailbox the store could not read shows nothing (no notes, no parcel list: never an empty one) and
+/// numbers no parcel to claim; the next entry reads it again.
+#[test]
+fn a_mailbox_that_failed_to_read_stays_unloaded() {
+    let mut realm = Realm::new();
+    enter(&mut realm, 0, 1, "Ada");
+    let out = realm.handle(RealmInbound::Mail(MailDone::LoadFailed { character: c(1) }), Tick(1));
+    assert!(out.is_empty(), "{out:?}");
+    // Nothing to claim: the claim is refused as a number it does not know.
+    let out = mail(
+        &mut realm,
+        0,
+        MailRequest::Claim {
+            character: c(1),
+            fake: 1,
+        },
+        2,
+    );
+    assert!(
+        !out.iter().any(|o| matches!(
+            o,
+            RealmOutbound::ToShard {
+                answer: RealmAnswer::Reserved { .. },
+                ..
+            }
+        )),
+        "{out:?}"
+    );
+    // Entering again reads it again.
+    realm.handle(
+        RealmInbound::Request {
+            shard: 0,
+            request: RealmRequest::Presence(Presence::Left { character: c(1) }),
+        },
+        Tick(3),
+    );
+    let out = enter(&mut realm, 0, 1, "Ada");
+    assert!(
+        out.contains(&RealmOutbound::Mail(MailJob::Load { character: c(1) })),
+        "{out:?}"
+    );
 }

@@ -417,7 +417,9 @@ fn the_members_list_shows_a_class_changed_since_coming_online() {
     let classes: Vec<(u64, u8)> = answers(&out)
         .iter()
         .flat_map(|a| match a {
-            FamiliesAnswer::Members { members, .. } => members.iter().map(|(m, _)| (m.character.get(), m.class)).collect(),
+            FamiliesAnswer::Members { members, .. } => {
+                members.iter().map(|(m, _)| (m.character.get(), m.class)).collect()
+            }
             _ => Vec::new(),
         })
         .collect();
@@ -473,8 +475,30 @@ fn stacks_of_one_definition_but_other_properties_never_merge() {
     odd.data = "x".into();
     assert!(plan(&stash, &deposit(odd), 3, [50, 51]).is_none());
     // A part moved onto a stack of other properties is refused; the whole stack swaps places.
-    assert!(plan(&stash, &StashAction::Move { from: 0, amount: 1, to: 1 }, 9, [50, 51]).is_none());
-    let swap = plan(&stash, &StashAction::Move { from: 0, amount: 3, to: 1 }, 9, [50, 51]).unwrap();
+    assert!(
+        plan(
+            &stash,
+            &StashAction::Move {
+                from: 0,
+                amount: 1,
+                to: 1
+            },
+            9,
+            [50, 51]
+        )
+        .is_none()
+    );
+    let swap = plan(
+        &stash,
+        &StashAction::Move {
+            from: 0,
+            amount: 3,
+            to: 1,
+        },
+        9,
+        [50, 51],
+    )
+    .unwrap();
     assert_eq!(swap.after[0].item.as_ref().unwrap().id.get(), 20);
     assert_eq!(swap.after[1].item.as_ref().unwrap().amount, 3);
 }
@@ -624,7 +648,12 @@ fn a_disbanded_name_is_free_only_once_the_disbanding_is_stored() {
     assert_eq!(refusals(&found(&mut realm)), [FamilyRefusal::NameTaken]);
     // A recording started meanwhile keeps the name held, and the message that frees it.
     realm.start_recording();
-    realm.handle(RealmInbound::FamilyDisbanded { family: FamilyId::new(1) }, Tick(3));
+    realm.handle(
+        RealmInbound::FamilyDisbanded {
+            family: FamilyId::new(1),
+        },
+        Tick(3),
+    );
     found(&mut realm);
     let recording = realm.stop_recording().unwrap();
     let text = recording.to_text();
@@ -641,9 +670,19 @@ fn a_disbanded_name_is_free_only_once_the_disbanding_is_stored() {
         },
     );
     // Another family's disbanding stored frees nothing.
-    realm.handle(RealmInbound::FamilyDisbanded { family: FamilyId::new(9) }, Tick(3));
+    realm.handle(
+        RealmInbound::FamilyDisbanded {
+            family: FamilyId::new(9),
+        },
+        Tick(3),
+    );
     assert_eq!(refusals(&found(&mut realm)), [FamilyRefusal::NameTaken]);
-    realm.handle(RealmInbound::FamilyDisbanded { family: FamilyId::new(1) }, Tick(4));
+    realm.handle(
+        RealmInbound::FamilyDisbanded {
+            family: FamilyId::new(1),
+        },
+        Tick(4),
+    );
     let out = found(&mut realm);
     assert!(refusals(&out).is_empty(), "{out:?}");
     assert!(reserved(&out).is_some());

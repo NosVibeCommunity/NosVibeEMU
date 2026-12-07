@@ -47,6 +47,7 @@ its reason).
 | The checks above and the insert run in one transaction of the store, the sender's and receiver's rows locked in id order (two notes between one pair never deadlock or overcount) | ours: research 2 §3.2.4 |
 | Sent: the sender gets `post 1 2 …`, the receiver, if online on any channel, `post 1 1 …` and the green "A new note has arrived!" | reference (the note received message) |
 | At every entry into the world (a channel change too): `post 1` for every note of both lists not deleted by the player, by date then number | reference |
+| The entry's read of the notes and parcels is tried 5 times (200 ms doubling between tries); a mailbox that still does not read stays unloaded (`MailDone::LoadFailed`: nothing listed, no parcel numbered, never an empty list that would hide the saved mail) and the next entry reads it again | ours (PR #21 review; the same retries as the relations' load) |
 | `pst 3`: the content (`post 5`) of a note in the player's list; read from the inbox it is marked opened (stored at once). A note not in the list: nothing | reference |
 | `pst 2`: deleted from that list; `post 2` back. A note not in the list: nothing | reference |
 | Not muted-checked, no expiry | reference (neither) |

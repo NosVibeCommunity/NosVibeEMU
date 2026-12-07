@@ -1,10 +1,37 @@
 //! The realm's mail jobs on the store (`realm::MailJob`, `docs/spec/mail/notes.md`): what its write-behind runs, in
 //! order with its writes, and the outcome it gives the realm. A job the store fails is answered as nothing found (a
-//! note refused as failed), logged: the realm never waits for an answer that does not come.
+//! note refused as failed), logged: the realm never waits for an answer that does not come. The reads of a mailbox
+//! are retried first; a mailbox that still does not read is answered `LoadFailed`, never empty (that would hide the
+//! saved mail until the next entry).
 
 use crate::convert;
-use persistence::{NoteBox, RealmRepository, SendNoteError, StoredNote, Timestamp};
+use core::future::Future;
+use core::time::Duration;
+use persistence::{NoteBox, RealmRepository, RepoError, SendNoteError, StoredNote, Timestamp};
 use realm::{MailDone, MailJob, MailNotice, NoteContent, NoteLine, NoteList, NoteLook, SentNote};
+
+/// How many times a mailbox read is tried (as the realm's relations load, `realm_host::load`).
+const ATTEMPTS: u32 = 5;
+
+/// `read`, tried again after 200, 400, 800 and 1,600 ms while the store fails; the last error when every try failed.
+async fn retried<T, F, Fut>(what: &str, character: ids::CharacterId, mut read: F) -> Result<T, RepoError>
+where
+    F: FnMut() -> Fut,
+    Fut: Future<Output = Result<T, RepoError>>,
+{
+    let mut attempt = 1;
+    loop {
+        match read().await {
+            Ok(value) => return Ok(value),
+            Err(error) if attempt == ATTEMPTS => return Err(error),
+            Err(error) => {
+                tracing::warn!(%error, %character, attempt, what, "a mailbox read failed; retrying");
+                tokio::time::sleep(Duration::from_millis(100 << attempt)).await;
+                attempt += 1;
+            }
+        }
+    }
+}
 
 fn note_box(list: NoteList) -> NoteBox {
     match list {
@@ -42,25 +69,30 @@ fn line(note: &StoredNote, character: ids::CharacterId) -> NoteLine {
 pub(crate) async fn run(repository: &dyn RealmRepository, job: MailJob) -> MailDone {
     match job {
         MailJob::Load { character } => {
-            let notes = repository.notes(character).await.unwrap_or_else(|error| {
-                tracing::error!(%error, %character, "reading a character's notes failed: none shown");
-                Vec::new()
-            });
-            let parcels = repository.parcels(character).await.unwrap_or_else(|error| {
-                tracing::error!(%error, %character, "reading a character's parcels failed: none shown");
-                Vec::new()
-            });
-            MailDone::Loaded {
-                character,
-                notes: notes.iter().map(|note| line(note, character)).collect(),
-                parcels: parcels.iter().map(convert::loaded_parcel).collect(),
+            let read = async {
+                let notes = retried("notes", character, || repository.notes(character)).await?;
+                let parcels = retried("parcels", character, || repository.parcels(character)).await?;
+                Ok::<_, RepoError>((notes, parcels))
+            };
+            match read.await {
+                Ok((notes, parcels)) => MailDone::Loaded {
+                    character,
+                    notes: notes.iter().map(|note| line(note, character)).collect(),
+                    parcels: parcels.iter().map(convert::loaded_parcel).collect(),
+                },
+                Err(error) => {
+                    tracing::error!(%error, %character, "reading a character's mailbox failed: kept unloaded");
+                    MailDone::LoadFailed { character }
+                }
             }
         }
         MailJob::Parcels { character } => {
-            let parcels = repository.parcels(character).await.unwrap_or_else(|error| {
-                tracing::error!(%error, %character, "reading a character's parcels failed");
-                Vec::new()
-            });
+            let parcels = retried("parcels", character, || repository.parcels(character))
+                .await
+                .unwrap_or_else(|error| {
+                    tracing::error!(%error, %character, "reading a character's parcels failed");
+                    Vec::new()
+                });
             MailDone::Parcels {
                 character,
                 parcels: parcels.iter().map(convert::loaded_parcel).collect(),
@@ -158,5 +190,93 @@ pub(crate) async fn run(repository: &dyn RealmRepository, job: MailJob) -> MailD
                 amount,
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::run;
+    use ids::CharacterId;
+    use persistence::{
+        LoadedFamilyRows, NamedRelation, NewNote, NoteBox, NoteLimits, RealmRepository, RealmWrite, RelationRow,
+        RepoError, RepoFuture, SendNoteError, StoredNote, StoredParcel,
+    };
+    use realm::{MailDone, MailJob};
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    /// A store whose notes fail their first `failures` reads (`u32::MAX`: every one); its mailbox is empty.
+    struct Flaky {
+        failures: u32,
+        reads: AtomicU32,
+    }
+
+    fn never<T>() -> T {
+        unreachable!("only the mailbox is read")
+    }
+
+    impl RealmRepository for Flaky {
+        fn apply_realm(&self, _: RealmWrite) -> RepoFuture<'_, ()> {
+            never()
+        }
+        fn relations(&self, _: CharacterId) -> RepoFuture<'_, Vec<RelationRow>> {
+            never()
+        }
+        fn named_relations(&self, _: CharacterId) -> RepoFuture<'_, Vec<NamedRelation>> {
+            never()
+        }
+        fn send_note(&self, _: NewNote, _: NoteLimits) -> RepoFuture<'_, StoredNote, SendNoteError> {
+            never()
+        }
+        fn notes(&self, _: CharacterId) -> RepoFuture<'_, Vec<StoredNote>> {
+            let read = self.reads.fetch_add(1, Ordering::Relaxed);
+            let failed = read < self.failures;
+            Box::pin(async move {
+                if failed {
+                    Err(RepoError::Corrupt { column: "notes.title" })
+                } else {
+                    Ok(Vec::new())
+                }
+            })
+        }
+        fn open_note(&self, _: CharacterId, _: NoteBox, _: u64) -> RepoFuture<'_, Option<StoredNote>> {
+            never()
+        }
+        fn delete_note(&self, _: CharacterId, _: NoteBox, _: u64) -> RepoFuture<'_, bool> {
+            never()
+        }
+        fn character_by_name<'a>(&'a self, _: &'a str) -> RepoFuture<'a, Option<(CharacterId, String)>> {
+            never()
+        }
+        fn parcels(&self, _: CharacterId) -> RepoFuture<'_, Vec<StoredParcel>> {
+            Box::pin(async { Ok(Vec::new()) })
+        }
+        fn families(&self) -> RepoFuture<'_, LoadedFamilyRows> {
+            never()
+        }
+    }
+
+    /// PR #21 review: a mailbox read the store fails is tried again; one that never reads is answered `LoadFailed`
+    /// (kept unloaded), never an empty mailbox that would hide the saved mail.
+    #[test]
+    fn a_mailbox_read_is_retried_and_never_answered_empty_when_it_fails() {
+        let tokio = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        let character = CharacterId::new(7);
+        let load = |failures| {
+            let store = Flaky {
+                failures,
+                reads: AtomicU32::new(0),
+            };
+            let done = tokio.block_on(run(&store, MailJob::Load { character }));
+            (done, store.reads.into_inner())
+        };
+        let (done, reads) = load(2);
+        assert!(matches!(done, MailDone::Loaded { .. }), "{done:?}");
+        assert_eq!(reads, 3);
+        let (done, reads) = load(u32::MAX);
+        assert_eq!(done, MailDone::LoadFailed { character });
+        assert_eq!(reads, 5);
     }
 }
