@@ -169,7 +169,7 @@ pub enum Touched<'d> {
 ///
 /// | Part | Changed when | Maps touched |
 /// |---|---|---|
-/// | `Dialogs` | a dialog is added, removed or changes its runs or shopping tabs (by its number) | all |
+/// | `Dialogs` | a dialog is added, removed or changes its runs or shopping tabs (by its number); a shop sign is added, removed or changes its services (by its number) | all |
 /// | `Shops` | an NPC's shop is added, removed or changes (by its placement) | the maps of the changed shops, before and after |
 /// | `Recipes` | a recipe is added, removed or changes (by its number) | all |
 /// | `UpgradeRules` | any value of `upgrades/equipment.toml` | all |
@@ -214,6 +214,8 @@ pub struct Diff {
     cellon_costs: bool,
     tattoo_costs: bool,
     dialogs: Changes<u32>,
+    /// The shop signs (`dialogs.toml` `[[sign]]`): their services gate `n_run` like a dialog's buttons.
+    signs: Changes<u8>,
     shops: Changes<SpawnId>,
     /// The maps of the shops that changed, before and after, in ID order.
     shop_maps: Box<[MapId]>,
@@ -324,10 +326,13 @@ impl Diff {
         let companions =
             !Arc::ptr_eq(&old_data.companions, &new_data.companions) && *old_data.companions != *new_data.companions;
         let formula = first || old_data.formula != new_data.formula;
-        let dialogs = if Arc::ptr_eq(&old_data.dialogs, &new_data.dialogs) {
-            Changes::none()
+        let (dialogs, signs) = if Arc::ptr_eq(&old_data.dialogs, &new_data.dialogs) {
+            (Changes::none(), Changes::none())
         } else {
-            Changes::of_lists(old_data.dialogs.all(), new_data.dialogs.all(), |dialog| dialog.id)
+            (
+                Changes::of_lists(old_data.dialogs.all(), new_data.dialogs.all(), |dialog| dialog.id),
+                Changes::of_lists(old_data.dialogs.signs(), new_data.dialogs.signs(), |sign| sign.id),
+            )
         };
         let (shops, shop_maps) = shop_changes(&old_data.shops, &new_data.shops);
         let recipes = if Arc::ptr_eq(&old_data.recipes, &new_data.recipes) {
@@ -370,6 +375,7 @@ impl Diff {
             cellon_costs,
             tattoo_costs,
             dialogs,
+            signs,
             shops,
             shop_maps,
             recipes,
@@ -409,7 +415,7 @@ impl Diff {
             ContentPart::Progression => self.progression,
             ContentPart::SpecialistRules => self.specialists,
             ContentPart::CompanionRules => self.companions,
-            ContentPart::Dialogs => !self.dialogs.is_empty(),
+            ContentPart::Dialogs => !self.dialogs.is_empty() || !self.signs.is_empty(),
             ContentPart::Shops => !self.shops.is_empty(),
             ContentPart::Recipes => !self.recipes.is_empty(),
             ContentPart::UpgradeRules => self.upgrade_rules,
@@ -605,6 +611,12 @@ impl Diff {
     #[must_use]
     pub const fn dialogs(&self) -> &Changes<u32> {
         &self.dialogs
+    }
+
+    /// The shop signs added, removed and changed, by number.
+    #[must_use]
+    pub const fn signs(&self) -> &Changes<u8> {
+        &self.signs
     }
 
     /// The shops added, removed and changed, by NPC placement.
@@ -1069,6 +1081,7 @@ impl fmt::Display for Diff {
             f.write_str("tattoo costs: changed")?;
         }
         write_changes(f, &mut line, "dialogs", &self.dialogs)?;
+        write_changes(f, &mut line, "signs", &self.signs)?;
         if !self.shops.is_empty() {
             line(f)?;
             let shops = &self.shops;

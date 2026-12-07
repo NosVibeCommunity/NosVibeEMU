@@ -377,6 +377,12 @@ fn each_new_part_has_its_diff() {
     let changed = diff("dialogs.toml", "shopping = [1]", "shopping = [1, 2]");
     assert_eq!(changed.dialogs().changed(), [100]);
     assert_eq!(changed.parts().collect::<Vec<_>>(), [ContentPart::Dialogs]);
+    // A sign's services gate `n_run` as a dialog's buttons do: a sign-only edit is a dialogs change (PR #18 F8).
+    let changed = diff("dialogs.toml", "services = [1, 2, 4, 6, 10, 12, 20, 45]", "services = [1, 2, 4]");
+    assert_eq!(changed.signs().changed(), [1]);
+    assert!(changed.dialogs().is_empty());
+    assert_eq!(changed.parts().collect::<Vec<_>>(), [ContentPart::Dialogs]);
+    assert_eq!(changed.to_string(), "signs: added none; removed none; changed 1");
     let changed = diff(
         "shops/1.toml",
         "{ item = 12, price = 120 }",
