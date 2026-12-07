@@ -379,9 +379,7 @@ impl CardUpgrades {
             return None;
         }
         let row = |element| blessing.card.iter().find(|row| row.element == element);
-        row(element)
-            .or_else(|| row(0))
-            .map(|row| ids::CardId::new(row.card))
+        row(element).or_else(|| row(0)).map(|row| ids::CardId::new(row.card))
     }
 
     /// The element a blessing gem sets.
@@ -620,7 +618,10 @@ impl CardUpgrades {
             check_range(i64::from(row.element), 0, 4, &at, problems);
         }
         for row in &self.wings_item {
-            for (field, range) in [("wings_item.designs", Some(row.designs)), ("wings_item.needs", row.needs)] {
+            for (field, range) in [
+                ("wings_item.designs", Some(row.designs)),
+                ("wings_item.needs", row.needs),
+            ] {
                 let Some([first, last]) = range else { continue };
                 if first == 0 || first > last {
                     problems.push(Problem::new(

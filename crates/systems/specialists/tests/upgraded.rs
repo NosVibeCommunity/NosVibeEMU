@@ -115,7 +115,11 @@ fn wings_set_the_design_and_look_items_only_the_look() {
     ];
     let (one, _) = enter(&mut sim, upgraded(1, 1, 2, None, &items));
     let lines = send(&mut sim, one, &["u_i 1 1 1 0"]);
-    assert_eq!(with(&lines, "msg"), ["msg 0 You are not wearing a Specialist Card!"], "untransformed");
+    assert_eq!(
+        with(&lines, "msg"),
+        ["msg 0 You are not wearing a Specialist Card!"],
+        "untransformed"
+    );
     transform(&mut sim, one);
     assert_eq!(buffs(&sim, 1), [4, 21]);
 
@@ -146,11 +150,16 @@ fn wings_set_the_design_and_look_items_only_the_look() {
     // Now the colour changer refuses: design 1 is shown.
     let lines = send(&mut sim, one, &["#u_i^1^1^1^2^3"]);
     assert!(
-        lines.iter().any(|line| line.ends_with("You only can use this item if you are using a Retro Wings.")),
+        lines
+            .iter()
+            .any(|line| line.ends_with("You only can use this item if you are using a Retro Wings.")),
         "{lines:?}"
     );
     assert!(
-        player(&sim, 1).items().get(ItemPlace::Pocket(Pocket::Main, 2)).is_some(),
+        player(&sim, 1)
+            .items()
+            .get(ItemPlace::Pocket(Pocket::Main, 2))
+            .is_some(),
         "the refused changer is kept"
     );
 }
@@ -191,7 +200,10 @@ fn a_dragon_gem_sets_the_element_of_a_plus_20_card() {
     for (slot, upgrade) in [(0u8, 20u8), (1, 19)] {
         let mut item = card(upgrade);
         item.id = ItemInstanceId::new(100 + u64::from(slot));
-        record.items.items.push((ItemPlace::Pocket(Pocket::Specialist, slot), item));
+        record
+            .items
+            .items
+            .push((ItemPlace::Pocket(Pocket::Specialist, slot), item));
     }
     record.items.items.sort_by_key(|(place, _)| *place);
     let (one, _) = enter(&mut sim, record);
@@ -218,5 +230,8 @@ fn a_dragon_gem_sets_the_element_of_a_plus_20_card() {
         Some(1)
     );
     let lines = send(&mut sim, one, &["eqinfo 10 0"]);
-    assert!(with(&lines, "slinfo")[0].ends_with(" 1 0 0 0"), "gem element 1: {lines:?}");
+    assert!(
+        with(&lines, "slinfo")[0].ends_with(" 1 0 0 0"),
+        "gem element 1: {lines:?}"
+    );
 }

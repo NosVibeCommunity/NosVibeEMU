@@ -158,7 +158,11 @@ pub fn drawn_look(row: &WingsItem, shown: u8, draw: u32) -> u8 {
     let index = u8::try_from(draw).unwrap_or(0);
     let skips = (first..=last).contains(&shown) && last > first;
     let design = first.saturating_add(index);
-    if skips && design >= shown { design.saturating_add(1) } else { design }
+    if skips && design >= shown {
+        design.saturating_add(1)
+    } else {
+        design
+    }
 }
 
 /// How many looks a look item may draw for a card showing `shown`: its designs but the one shown, when another is
@@ -167,7 +171,11 @@ pub fn drawn_look(row: &WingsItem, shown: u8, draw: u32) -> u8 {
 pub fn look_choices(row: &WingsItem, shown: u8) -> u32 {
     let [first, last] = row.designs;
     let all = u32::from(last - first) + 1;
-    if (first..=last).contains(&shown) && last > first { all - 1 } else { all }
+    if (first..=last).contains(&shown) && last > first {
+        all - 1
+    } else {
+        all
+    }
 }
 
 /// A look item's `u_i` (`[[wings_item]]`: the random, retro and mecha wings): the player transformed with a card that

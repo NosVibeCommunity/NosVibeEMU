@@ -7,8 +7,7 @@
 
 use crate::kinds::card_upgrade::{
     Blessing, CardGroup, CardStones, CardUpgradeStep, CardUpgrades, FreeScroll, PerfectionEffects, PerfectionStep,
-    PerfectionWeights,
-    Sigil, UpgradeBuff, WingsItem, WingsLook,
+    PerfectionWeights, Sigil, UpgradeBuff, WingsItem, WingsLook,
 };
 use crate::kinds::item::XpTable;
 use crate::kinds::progression::LevelTimes;

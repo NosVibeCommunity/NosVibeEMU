@@ -81,7 +81,10 @@ fn a_destruction_keeps_the_card_destroyed_and_every_attempt_refuses_it() {
     open(&mut sim, session, "n_run 12 9 2 1");
     force(&mut sim, &["destroy"]);
     let lines = exchange(&mut sim, session, "up_gr 9 6 0");
-    assert!(has(&lines, "msg 0 Specialist Card soul has been destroyed!"), "{lines:?}");
+    assert!(
+        has(&lines, "msg 0 Specialist Card soul has been destroyed!"),
+        "{lines:?}"
+    );
     assert!(has(&lines, "ivn 6 0.50."), "the card stays: {lines:?}");
     let card = at(&sim, CARD).expect("kept in its pocket");
     assert!(card.specialist().destroyed);
@@ -89,11 +92,17 @@ fn a_destruction_keeps_the_card_destroyed_and_every_attempt_refuses_it() {
     assert_eq!(amount(&sim, ETC(6)), 98, "the souls spent");
 
     let lines = exchange(&mut sim, session, "up_gr 9 6 0");
-    assert!(has(&lines, "msg 0 You can't upgrade Specialist Card with a dead soul!"), "{lines:?}");
+    assert!(
+        has(&lines, "msg 0 You can't upgrade Specialist Card with a dead soul!"),
+        "{lines:?}"
+    );
     assert_eq!(gold(&sim), 8000, "nothing spent");
     open(&mut sim, session, "n_run 12 41 2 1");
     let lines = exchange(&mut sim, session, "up_gr 41 6 0");
-    assert!(has(&lines, "msg 0 You can't upgrade Specialist Card with a dead soul!"), "{lines:?}");
+    assert!(
+        has(&lines, "msg 0 You can't upgrade Specialist Card with a dead soul!"),
+        "{lines:?}"
+    );
     assert_eq!(amount(&sim, ETC(7)), 20, "no stone spent");
     audit_clean(&sim);
 }
@@ -137,7 +146,11 @@ fn the_limited_scroll_goes_first_and_plus_15_is_shouted() {
     force(&mut sim, &["success"]);
     let lines = exchange(&mut sim, session, "up_gr 26 6 0");
     assert_eq!(upgrade(&sim, CARD), 15);
-    assert_eq!((amount(&sim, MAIN(8)), amount(&sim, MAIN(5))), (0, 3), "the limited copy spent");
+    assert_eq!(
+        (amount(&sim, MAIN(8)), amount(&sim, MAIN(5))),
+        (0, 3),
+        "the limited copy spent"
+    );
     assert!(
         lines
             .iter()
@@ -156,7 +169,10 @@ fn a_card_below_the_steps_level_or_without_a_step_is_refused_before_anything_is_
     let (mut sim, session) = entered(10_000, card_items(cards));
     open(&mut sim, session, "n_run 12 9 2 1");
     let lines = exchange(&mut sim, session, "up_gr 9 6 0");
-    assert!(has(&lines, "msg 0 Specialist must have at least level 10 to upgrade!"), "{lines:?}");
+    assert!(
+        has(&lines, "msg 0 Specialist must have at least level 10 to upgrade!"),
+        "{lines:?}"
+    );
     let lines = exchange(&mut sim, session, "up_gr 9 6 1");
     assert!(has(&lines, "guri 6 1 1 0"), "+20: no step: {lines:?}");
     assert_eq!(gold(&sim), 10_000);
@@ -193,7 +209,11 @@ fn the_free_scroll_upgrades_only_its_cards_and_spends_only_itself() {
     exchange(&mut sim, session, "up_gr 35 6 0");
     assert_eq!(upgrade(&sim, CARD), 1);
     assert_eq!(gold(&sim), 10_000, "no gold");
-    assert_eq!([4, 5, 6].map(|slot| amount(&sim, ETC(slot))), [99, 99, 99], "no materials, no souls");
+    assert_eq!(
+        [4, 5, 6].map(|slot| amount(&sim, ETC(slot))),
+        [99, 99, 99],
+        "no materials, no souls"
+    );
     assert_eq!(amount(&sim, MAIN(6)), 0, "both scrolls spent");
     audit_clean(&sim);
 }
@@ -263,7 +283,10 @@ fn perfection_adds_its_points_to_a_drawn_value_and_none_passes_50() {
 
     let spent = gold(&sim);
     let lines = exchange(&mut sim, session, "up_gr 41 6 2");
-    assert!(has(&lines, "msg 0 This Specialist Card can't be perfected any further."), "{lines:?}");
+    assert!(
+        has(&lines, "msg 0 This Specialist Card can't be perfected any further."),
+        "{lines:?}"
+    );
     assert_eq!(gold(&sim), spent, "nothing spent");
     audit_clean(&sim);
 }

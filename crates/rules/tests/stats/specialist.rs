@@ -301,15 +301,29 @@ fn the_perfection_values_add_to_the_transformed_sheet() {
     assert_eq!(from(&perfected, Target::Stat(StatId::AttackFlatAll), part(0)), 20);
     assert_eq!(from(&perfected, Target::Stat(StatId::DefenceFlatAll), part(1)), 30);
     assert_eq!(from(&perfected, Target::Stat(StatId::ElementFairy), part(2)), 4);
-    assert_eq!(from(&perfected, Target::Profile(ProfileField::HpSpecialist), part(3)), 500);
-    assert_eq!(from(&perfected, Target::Profile(ProfileField::MpSpecialist), part(3)), 500);
+    assert_eq!(
+        from(&perfected, Target::Profile(ProfileField::HpSpecialist), part(3)),
+        500
+    );
+    assert_eq!(
+        from(&perfected, Target::Profile(ProfileField::MpSpecialist), part(3)),
+        500
+    );
     assert_eq!(from(&perfected, Target::Stat(StatId::ResistanceFire), part(4)), 6);
     assert_eq!(from(&perfected, Target::Stat(StatId::ResistanceWater), part(5)), 0);
-    assert_eq!(from(&perfected, Target::Stat(StatId::ResistanceShadow), part(7)), 50, "capped at 50");
+    assert_eq!(
+        from(&perfected, Target::Stat(StatId::ResistanceShadow), part(7)),
+        50,
+        "capped at 50"
+    );
     // The definition's fire 5 and shadow 3 plus the perfection's.
     assert_eq!(perfected.defence().resistances, [5 + 6, 0, 0, 3 + 50]);
     let plain = sheet(Class::Swordsman, 20, &card(1, [0; 4]));
-    assert_eq!(perfected.vitals().hp_max - plain.vitals().hp_max, 500, "the HP/MP value as flat HP");
+    assert_eq!(
+        perfected.vitals().hp_max - plain.vitals().hp_max,
+        500,
+        "the HP/MP value as flat HP"
+    );
     assert_eq!(perfected.vitals().mp_max - plain.vitals().mp_max, 500);
 }
 
@@ -329,5 +343,9 @@ fn above_plus_15_the_cap_rises_and_the_higher_rows_count() {
     let attack = SpecialistPart::Points {
         kind: PointKind::Attack,
     };
-    assert_eq!(from(&upgraded, Target::Stat(StatId::AttackFlatAll), attack), 130, "level 23: 100 + 3 × 10");
+    assert_eq!(
+        from(&upgraded, Target::Stat(StatId::AttackFlatAll), attack),
+        130,
+        "level 23: 100 + 3 × 10"
+    );
 }

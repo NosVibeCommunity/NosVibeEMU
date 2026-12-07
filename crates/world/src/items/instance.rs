@@ -330,7 +330,11 @@ impl SpecialistProgress {
     /// The wings design the card is drawn with: its look when a wings item set one, else its design's own (D139).
     #[must_use]
     pub const fn shown_wings(&self) -> u8 {
-        if self.wings_look == 0 { self.wings } else { self.wings_look }
+        if self.wings_look == 0 {
+            self.wings
+        } else {
+            self.wings_look
+        }
     }
 
     /// The element its dragon gem gave, as the content's code (0 for none).

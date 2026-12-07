@@ -187,7 +187,8 @@ pub const WRONG_WINGS: &str = "You only can use this item if you are using a Ret
 pub const ASK_WINGS: &str = "Do you want to change your specialist wings?";
 
 /// A dragon gem on a card below +20 (`SPECIALIST_NEED_MAX_UPGRADE`), a modal.
-pub const GEM_NEEDS_MAX: &str = "Only Specialist Cards upgraded to +20 or higher can be enchanted with a dragon element.";
+pub const GEM_NEEDS_MAX: &str =
+    "Only Specialist Cards upgraded to +20 or higher can be enchanted with a dragon element.";
 
 /// A dragon gem used (`SPECIALIST_ENCHANTED`), in the middle of the screen.
 pub const GEM_SET: &str = "The Specialist Card has been enchanted with a dragon element.";

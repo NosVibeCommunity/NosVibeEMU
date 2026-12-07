@@ -57,7 +57,10 @@ fn the_specialist_tables_answer_at_their_boundaries() {
     // Past the table: no upgrade bonus.
     assert_eq!(specialists.free_points(10, 21), 24);
     // The cap: 20 to +15, one more per upgrade to +19, the last band past it (D139).
-    let caps: Vec<u8> = [0, 15, 16, 19, 20].into_iter().map(|upgrade| specialists.level_cap(upgrade)).collect();
+    let caps: Vec<u8> = [0, 15, 16, 19, 20]
+        .into_iter()
+        .map(|upgrade| specialists.level_cap(upgrade))
+        .collect();
     assert_eq!(caps, [20, 20, 21, 24, 24]);
     // Attack costs: 1 per level to 5, 2 to 15, 3 to 57; past the table, the last row's level.
     let levels: Vec<u32> = [0, 5, 6, 7, 15, 17, 18, 45, 60]

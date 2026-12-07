@@ -111,15 +111,9 @@ pub fn on_card_changed(ctx: &mut Ctx<'_>, event: &Event) {
         let stale = ctx
             .effects(entity)
             .and_then(|effects| {
-                effects
-                    .buffs()
-                    .iter()
-                    .find(|buff| {
-                        buff.while_transformed
-                            && !rules
-                                .transformed_cards(design, upgrade, gem)
-                                .any(|c| c == buff.card)
-                    })
+                effects.buffs().iter().find(|buff| {
+                    buff.while_transformed && !rules.transformed_cards(design, upgrade, gem).any(|c| c == buff.card)
+                })
             })
             .map(|buff| buff.card);
         let Some(card) = stale else {
