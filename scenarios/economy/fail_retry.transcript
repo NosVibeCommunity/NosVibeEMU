@@ -30,8 +30,8 @@
 [    0.000] #1 < gold 40 0
 [    0.000] #1 < say 1 1 11 Saving is delayed; the result shows once it is stored.
 [    0.000] #1 > walk 13 6 0 14
-[    0.000] #1 < cond 1 1 0 0 14
 [   20.000] #1 < gold 65 0
 [   20.000] #1 < say 1 1 12 The attempt is done.
+[   20.000] #1 < cond 1 1 0 0 14
 [   20.000] #1 < gold 66 0
 [   20.000] #1 < say 1 1 12 The attempt is done.

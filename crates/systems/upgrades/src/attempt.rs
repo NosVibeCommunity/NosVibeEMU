@@ -491,7 +491,9 @@ pub mod refuse {
         let Some(p) = ctx.player(player) else { return };
         let Some(at) = p.location() else { return };
         let packet = EntityAnimation::end_dancing(p.character());
-        ctx.broadcast(Audience::Map(at.instance), &packet);
+        // The player's own copy at once, not behind a held answer (PR #19 B4).
+        ctx.send_now(player, &packet);
+        ctx.broadcast(Audience::MapExcept(at.instance, player), &packet);
     }
 
     /// A chat line of the player itself in `color`.
