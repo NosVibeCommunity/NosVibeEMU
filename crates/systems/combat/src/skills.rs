@@ -206,7 +206,6 @@ impl<'c> Upgrades<'c> {
     /// The effect slots of the cast: the skill's, less those an upgrade replaces (a slot of the same BCard whose
     /// values scale, not a buff), then every upgrade's. An upgrade's flat slot of a BCard the skill has adds its
     /// values to the skill's: both slots are kept, and the pipeline adds them.
-    #[must_use]
     pub fn slots<'d>(&'d self, def: &'c SkillDef) -> impl Iterator<Item = &'c Slot> + 'd {
         let replaced = move |slot: &Slot| {
             self.iter().flat_map(|up| up.effects.iter()).any(|up| {
