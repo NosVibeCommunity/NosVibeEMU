@@ -454,6 +454,7 @@ dependencies = [
  "system-shops",
  "system-specialists",
  "system-stats",
+ "system-trade",
  "system-upgrades",
  "workspace-hack",
 ]
@@ -1770,6 +1771,17 @@ dependencies = [
  "packets",
  "rules",
  "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-trade"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
  "workspace-hack",
 ]
 
