@@ -75,6 +75,7 @@ use) plus the instance's: rarity bonus, upgrade, lines.
 | amulet, mini-pet | `4` | form, vnum, level, duration (an amulet: its charges left (`Lines::charges`, D145), else a new one's uses, else its time × 10; a mini-pet: its time), left kind `0`, `0`, price |
 | fairy | `4` | form, vnum, element, rate (definition + instance), `0`, xp `0`, price, trade (`0`; for a fairy of 70, 80 or 90 %: `1`, `2` when bound), state (`1` at its highest rate, else `2` when bound, else `0`), monsters left `0`, bound, runes downgraded `0`, fixed (D145), `0` |
 | necklace, ring, bracelet | `4` | form, vnum, level, max cellon level, max cellons, cellon count, price, then each cellon line `<option> <level> <value>` (nothing when none) |
+| shell (the shell kind, not applied) | `9` | form, vnum, upgrade, rarity, price, shell count, then each shell line `<rank>.<option>.<value>` as in §3.1 (nothing when none). *Ref: the shell's information packet; review R1-8 (a listed shell's NosBazaar body)* |
 | specialist card | `slinfo 0 ...` | §3.2 |
 | partner card (`specialist.partner`) | `pslinfo ...` | §3.3 |
 
@@ -145,7 +146,7 @@ Texts are the reference server's English game dialog texts ([`equipment.md`](equ
 | `mvi` | `mvi <pocket> <slot> <amount> <to>` | ref: `mvi` handler |
 | `mve` | `mve <pocket> <slot> <to pocket> <to>` | ref: `mve` handler |
 | `b_i` | `b_i <pocket> <slot> [<step>]`: none, the first ask; `1` the first Yes; `2` the second Yes; `5` a No | ref: `b_i` handler |
-| `eqinfo` | `eqinfo <kind> <slot> [...]`: `0` a worn slot, `1` the equipment pocket, `10` the specialist pocket, `11` the costume pocket; `7 <slot> <partner>` a partner's worn item (task 6.5: `partner` its slot plus one); other kinds (shops, trade, warehouses) are later phases | ref: `eqinfo` handler |
+| `eqinfo` | `eqinfo <kind> <slot> [...]`: `0` a worn slot, `1` the equipment pocket, `10` the specialist pocket, `11` the costume pocket; `7 <slot> <partner>` a partner's worn item (task 6.5: `partner` its slot plus one); `5 <index>` the trade partner's listed item (task 8.7); other kinds (shops, warehouses) are later phases | ref: `eqinfo` handler |
 
 Pockets travel as their codes; a code no pocket has is the handler's to refuse.
 

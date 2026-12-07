@@ -2,14 +2,15 @@
 //! (`realm-0`), the simulator steps it after each round of the shards; both feed it the same [`RealmInbound`] messages
 //! with the time, and carry out its [`RealmOutbound`] messages.
 
+use crate::bazaar::Bazaar;
 use crate::directory::Directory;
 use crate::families::{self as family_rules, Families};
 use crate::family_msg::{FamiliesAnswer, FamilyRefusal, LoadedFamilies};
 use crate::friends::{self, Decided, Relations};
 use crate::mail::{Mail, MailOut};
 use crate::msg::{
-    self as realm_msg, PROBE_FAULT, Presence, RealmAnswer, RealmFault, RealmInbound, RealmOp, RealmOutbound,
-    RealmRequest, RealmWrite, Refusal, ShardIndex, Tick,
+    self as realm_msg, BazaarAnswer, BazaarRequest, Listing, PROBE_FAULT, Presence, RealmAnswer, RealmFault,
+    RealmInbound, RealmOp, RealmOutbound, RealmRequest, RealmWrite, Refusal, ShardIndex, Tick,
 };
 use crate::record::{RealmRecorder, RealmRecording};
 use crate::reservations::{Reservation, Reservations, Settled};
@@ -41,6 +42,7 @@ pub struct Realm {
     families: Families,
     reservations: Reservations,
     mail: Mail,
+    bazaar: Bazaar,
     stats: RealmStats,
     now: Tick,
     recorder: Option<Box<RealmRecorder>>,
@@ -51,6 +53,21 @@ impl Realm {
     #[must_use]
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// A realm with the bazaar's listings as stored (the host's load at start, D167).
+    #[must_use]
+    pub fn with_listings(listings: impl IntoIterator<Item = Listing>) -> Self {
+        Self {
+            bazaar: Bazaar::of(listings),
+            ..Self::default()
+        }
+    }
+
+    /// The bazaar.
+    #[must_use]
+    pub const fn bazaar(&self) -> &Bazaar {
+        &self.bazaar
     }
 
     /// The online directory.
@@ -133,6 +150,7 @@ impl Realm {
                         RealmRequest::Friends(_) => "friends",
                         RealmRequest::Mail(_) => "mail",
                         RealmRequest::Families(_) => "families",
+                        RealmRequest::Bazaar(_) => "bazaar",
                     }
                 }
                 RealmInbound::WriteDone { op, .. } => {
@@ -146,6 +164,7 @@ impl Realm {
                 RealmInbound::CharacterDeleted { .. } => "character deleted",
                 RealmInbound::Mail(_) => "mailed",
                 RealmInbound::FamilyDisbanded { .. } => "family disbanded",
+                RealmInbound::ReindexBazaar { .. } => "bazaar reindex",
             };
             out.push(RealmOutbound::Fault(RealmFault {
                 during,
@@ -201,6 +220,7 @@ impl Realm {
                 friends::load_failed(&mut self.relations, *character);
             }
             RealmInbound::FamilyDisbanded { family } => self.families.disbanded(*family),
+            RealmInbound::ReindexBazaar { keys } => self.bazaar.reindex(&mut self.reservations, keys),
             RealmInbound::CharacterDeleted { character, at } => {
                 let mut answers = Vec::new();
                 friends::character_deleted(&mut self.relations, &self.directory, *character, &mut answers);
@@ -278,6 +298,14 @@ impl Realm {
                 }
                 self.friends_out(decided.answers, out);
             }
+            RealmRequest::Bazaar(request) => {
+                let answer = self.bazaar_request(request);
+                self.stats.deliveries += 1;
+                out.push(RealmOutbound::ToShard {
+                    shard,
+                    answer: RealmAnswer::Bazaar(answer),
+                });
+            }
             RealmRequest::Broadcast { audience, text } => {
                 for (to_shard, to) in routing::resolve(&self.directory, &self.relations, audience) {
                     self.stats.deliveries += 1;
@@ -296,18 +324,28 @@ impl Realm {
                 }
                 // Only for a character in the world on the shard that asks: nobody else would save it (D156).
                 let here = self.directory.get(*character).is_some_and(|entry| entry.shard == shard);
-                let reserved = if here {
-                    self.reservations.reserve(shard, *character, op.clone(), self.now)
-                } else {
+                // A bazaar operation is decided on its listing first (D167): what the player saw must still hold.
+                let decided = if !here {
                     Err(Refusal::Absent)
+                } else if let RealmOp::Bazaar(bazaar) = op {
+                    self.bazaar
+                        .decide(&self.reservations, bazaar)
+                        .map(|decided| RealmOp::Bazaar(Box::new(decided)))
+                } else {
+                    Ok(op.clone())
                 };
+                let reserved = decided.and_then(|decided| {
+                    self.reservations
+                        .reserve(shard, *character, decided.clone(), self.now)
+                        .map(|op_id| (op_id, decided))
+                });
                 let answer = match reserved {
-                    Ok(op_id) => {
+                    Ok((op_id, op)) => {
                         self.stats.reserved += 1;
                         RealmAnswer::Reserved {
                             character: *character,
                             op_id,
-                            op: op.clone(),
+                            op,
                         }
                     }
                     Err(why) => {
@@ -359,7 +397,8 @@ impl Realm {
         }
     }
 
-    /// A stored operation's effect on the realm's memory (the rows are written already, with the character's save).
+    /// A stored operation's effect on the realm's memory (the rows are written already, with the character's save),
+    /// and what it tells: a bazaar sale's seller, wherever it is.
     fn finalize(&mut self, reservation: &Reservation, out: &mut Vec<RealmOutbound>) {
         match &reservation.op {
             RealmOp::Probe { write, .. } => match write {
@@ -367,7 +406,11 @@ impl Realm {
                 | RealmWrite::Family(_)
                 | RealmWrite::MailParcelCreate(_)
                 | RealmWrite::MailParcelClaim { .. }
-                | RealmWrite::MailParcelDelete { .. } => {}
+                | RealmWrite::MailParcelDelete { .. }
+                | RealmWrite::BazaarList(_)
+                | RealmWrite::BazaarBuy { .. }
+                | RealmWrite::BazaarClaim { .. }
+                | RealmWrite::BazaarMod { .. } => {}
                 RealmWrite::Relations(changes) => {
                     for &change in changes {
                         self.relations.apply_stored(change);
@@ -382,6 +425,18 @@ impl Realm {
             }
             // A parcel's rows are the shard's: the mail answers once stored (`WriteDone`).
             RealmOp::MailParcel(_) => {}
+            // A sale tells its seller, wherever it is.
+            RealmOp::Bazaar(bazaar) => {
+                if let Some(answer) = self.bazaar.finalize(bazaar)
+                    && let Some(entry) = self.directory.get(answer.character())
+                {
+                    self.stats.deliveries += 1;
+                    out.push(RealmOutbound::ToShard {
+                        shard: entry.shard,
+                        answer: RealmAnswer::Bazaar(answer),
+                    });
+                }
+            }
         }
     }
 
@@ -449,6 +504,46 @@ impl Realm {
         }
     }
 
+    /// A bazaar request that reserves nothing: answered to the shard that asked.
+    fn bazaar_request(&self, request: &BazaarRequest) -> BazaarAnswer {
+        match request {
+            BazaarRequest::Search { character, now, query } => BazaarAnswer::Search {
+                character: *character,
+                page: query.page,
+                now: *now,
+                listings: self.bazaar.search(query, *now).into_boxed_slice(),
+            },
+            BazaarRequest::Mine {
+                character,
+                now,
+                page,
+                filter,
+                page_size,
+            } => BazaarAnswer::Mine {
+                character: *character,
+                page: *page,
+                now: *now,
+                listings: self
+                    .bazaar
+                    .mine(*character, *filter, *page, *page_size, *now)
+                    .into_boxed_slice(),
+            },
+            BazaarRequest::Quote {
+                character,
+                listing,
+                price,
+            } => BazaarAnswer::Quote {
+                character: *character,
+                price: *price,
+                listing: self
+                    .bazaar
+                    .get(*listing)
+                    .filter(|found| found.seller == *character)
+                    .map(|found| Box::new(found.clone())),
+            },
+        }
+    }
+
     /// Starts recording the realm's inbox from its state now (`docs/spec/toolkit/recorder.md`, format 14's realm
     /// part); a recording that runs is replaced.
     pub fn start_recording(&mut self) {
@@ -473,6 +568,7 @@ impl Realm {
         families: Families,
         reservations: Reservations,
         mail: Mail,
+        bazaar: Bazaar,
         now: Tick,
     ) -> Self {
         Self {
@@ -481,6 +577,7 @@ impl Realm {
             families,
             reservations,
             mail,
+            bazaar,
             stats: RealmStats::default(),
             now,
             recorder: None,

@@ -122,7 +122,8 @@ What decides the shard's next outputs, captured between two steps:
   the save they wait for, `-` while it is not sent) and its forced outcomes (`forced=<outcome>x<count>,…`, `-`
   without), and (task 7.3) its open window (`window=<shop.<tab>.<tax>|npc.<code>|item.<code>.<pocket>.<slot>>:<npc>:<content
   version>:<shown>`, the NPC as `<instance index>.<slot>` or `-`, the crafting recipe shown last as `<item>.<content
-  version>` or `-` (PR #18 F9); `-` without: `docs/spec/npcs/windows.md`) and its last
+  version>` or `-` (PR #18 F9); `-` without: `docs/spec/npcs/windows.md`; task 8.8 adds `bazaar.<medal 0|1>.<search ms>.<own listings ms>.<list ms>.<buy ms>.<price change ms>` (one throttle stamp per request kind, review R1-6; the first writers' `bazaar.<medal>.<request ms>.<own listings ms>` reads as the one stamp for each of the four), the
+  bazaar's window with its throttle stamps, `docs/spec/bazaar/bazaar.md` §2) and its last
   recovery potion's time (`potion=<ms>|-`, `docs/spec/items/use.md`); an entering character's gold events ride its `enter` line the same way; the engine's timer of a held
   answer's next save (`timer durable_retry player=<i> at=<ms>`); and `save_done` names the session and its result as
   `stored:<version>`, `superseded` or `failed` (D141). Format 12
@@ -325,7 +326,9 @@ end truncated=0
   folder) is a separate file, `nosvibe-realm-recording 14`: the realm's state when it started (the directory's
   entries with their profiles, the relations, the reservations and the next operation's number; the families, their
   invitations and leaves, and `family_disbanding <id> <folded name>` for each disbanding not stored yet), then each inbound message
-  with its time (`@<ms> request shard=<n> …`, `@<ms> write_done op=<n> result=…`) and the answers it gave (`<` lines),
+  with its time (`@<ms> request shard=<n> …`, `@<ms> write_done op=<n> result=…`, `@<ms> reindex_bazaar
+  keys=<listing>:<category>:<sub>:<sub>:<level>:<rarity>:<upgrade>,…` or `keys=-` after a content change, review
+  R1-10) and the answers it gave (`<` lines),
   then `end`. `realm::RealmRecording::replay` runs it on a realm restored from the state and names the first answer
   that differs. ([`../realm/coordinator.md`](../realm/coordinator.md) §8.)
 - A reader refuses another format version, an unknown line, a missing field, a bad escape, a file without its `end`

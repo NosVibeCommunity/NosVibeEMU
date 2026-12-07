@@ -52,4 +52,5 @@ pub mod content_answers {
 }
 pub use host::{PlayerView, ShardView, answer_packets, channel_move_packets, command_line};
 pub use joins::JOIN_END;
+pub use realm_host::{bazaar_keys_touched, bazaar_reindex};
 pub use runtime::{ContentReader, RECORDING_BUDGET, Runtime, RuntimeError, SessionsReader, Stopped};

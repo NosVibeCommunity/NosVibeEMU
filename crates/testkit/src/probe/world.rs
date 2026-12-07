@@ -510,6 +510,12 @@ impl ProbeWorld {
             self.parcel_on(master, &content)?;
         }
 
+        // The first client lists one of the content's first potion with a NosMerchant Medal and claims it back (task
+        // 8.8: the bazaar's reads of its rules, the map's base flag, the item's definition and its name's text).
+        if let Some(&index) = open.first() {
+            self.bazaar(index)?;
+        }
+
         // The walker invites the first client into a group, which accepts (task 8.4: the groups' reads of the social
         // rules, and of the team's monsters and their texts in the party list); the first client's kills below are
         // then shared with the walker (the rewards' reads of a shared drop's item name, the inventory's of a grouped
@@ -521,6 +527,13 @@ impl ProbeWorld {
             }
             _ => None,
         };
+
+        // The walker and the first client trade (task 8.7): an empty trade both confirm (the trade's reads of the
+        // base maps and the most gold), then an offer of the first client's first pocket item, cancelled (its read of
+        // the item's attributes).
+        if let Some((walker, &first)) = partner.zip(open.first()) {
+            self.trade(walker, first)?;
+        }
 
         // A monster engages the first client: one of the first hostile kind with skills is put next to it and time
         // passes, so the AI notices it and draws its skills (the monsters' reads of `Progression` and `Skills`) and
@@ -912,6 +925,55 @@ impl ProbeWorld {
         Ok(())
     }
 
+    /// Client `index` is given a gold NosMerchant Medal (`bazaar.medal`), gold and the content's first potion, opens
+    /// NosBazaar with the medal where it stands (`c_skill`: a base map, the focus's), lists the potion at the fee the
+    /// rules compute (`c_reg`), and once the listing is stored claims it back (`c_scalc`). Nothing listed off a base
+    /// map (the window stays shut); the bazaar's reads happen either way as far as they get.
+    fn bazaar(&mut self, index: usize) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let potion = content
+            .items()
+            .iter()
+            .find(|item| item.stats().kind == ids::ItemKind::Potion)
+            .map(|item| (item.id(), item.attributes().pocket));
+        let (Some((vnum, pocket)), Some(client)) = (potion, self.clients.get(index)) else {
+            return Ok(());
+        };
+        let (channel, name) = (client.channel, client.name.clone());
+        for (command, args) in [
+            ("bazaar.medal", format!("player={name} days=1")),
+            ("player.gold", format!("amount=1000000 player={name}")),
+        ] {
+            self.command(channel, command, &args)
+                .map_err(|e| ProbeFailure::setup(format!("{command} {args}: {e}")))?;
+        }
+        let Some(slot) = self.create(channel, &format!("vnum={} player={name}", vnum.get()))? else {
+            return Ok(());
+        };
+        let rules = content.bazaar_rules();
+        let days = rules.duration_days(true, 1).unwrap_or(1);
+        let (price, fee) = (1, rules.listing_fee(true, 1, days));
+        self.pump()?;
+        let line = format!("c_reg 0 {} {slot} 0 0 1 0 1 {price} {fee} 0", pocket.code());
+        self.send(index, &["c_skill", &line])?;
+        self.advance(1000)?;
+        let Some(character) = self.player(index).map(game_api::Player::character) else {
+            return Ok(());
+        };
+        let listing = self
+            .sim
+            .store_mut()
+            .listings()
+            .find(|listing| listing.seller == character && listing.vnum == vnum.get())
+            .map(|listing| listing.id);
+        if let Some(listing) = listing {
+            let claim = format!("c_scalc {listing} {} 1 1 {price}", vnum.get());
+            self.send(index, &[&claim])?;
+            self.advance(1000)?;
+        }
+        Ok(())
+    }
+
     /// [`Self::talk`] to one placement.
     fn talk_to(
         &mut self,
@@ -1235,6 +1297,36 @@ impl ProbeWorld {
         let (a, b) = (a.character.get(), b.character.get());
         self.send(inviter, &[&format!("pjoin 1 {b}")])?;
         self.send(invited, &[&format!("pjoin 3 {a}")])?;
+        self.pump().map(drop)
+    }
+
+    /// Client `asker` asks client `asked` to trade (`req_exc 1`), which accepts (`req_exc 2`); `asked` offers its first
+    /// item of the equipment, main or etc pocket and `asker` cancels (`req_exc 4`). Then a second trade, where both
+    /// offer nothing and confirm (`exc_list 0 0`, `req_exc 3`), which ends in a joint save.
+    fn trade(&mut self, asker: usize, asked: usize) -> Result<(), ProbeFailure> {
+        let (Some(a), Some(b)) = (self.clients.get(asker), self.clients.get(asked)) else {
+            return Ok(());
+        };
+        let (a, b) = (a.character.get(), b.character.get());
+        let open = |world: &mut Self| -> Result<(), ProbeFailure> {
+            world.send(asker, &[&format!("req_exc 1 {b}")])?;
+            world.send(asked, &[&format!("req_exc 2 {a}")])
+        };
+        let first = self.player(asked).and_then(|player| {
+            [ids::Pocket::Equipment, ids::Pocket::Main, ids::Pocket::Etc]
+                .into_iter()
+                .find_map(|pocket| player.items().pocket(pocket).next().map(|(slot, _)| (pocket, slot)))
+        });
+        if let Some((pocket, slot)) = first {
+            open(self)?;
+            self.send(asked, &[&format!("exc_list 0 0 {} {slot} 1", pocket.code())])?;
+            self.send(asker, &["req_exc 4"])?;
+        }
+        open(self)?;
+        self.send(asker, &["exc_list 0 0"])?;
+        self.send(asked, &["exc_list 0 0"])?;
+        self.send(asker, &["req_exc 3"])?;
+        self.send(asked, &["req_exc 3"])?;
         self.pump().map(drop)
     }
 

@@ -3,8 +3,10 @@
 //! `client`, `server` and `round_trip`; the world's packets in `world`, `movement`, `chat`, `channel` and
 //! `round_trip_world`; monsters and NPCs in `monsters`; the items' in `items`; skills, hits and death in `combat`; buffs in
 //! `buffs`; experience, drops and pickup in `rewards`; parties in `groups`; shops and crafting in
-//! `shops`.
+//! `shops`; trades in `trade`.
 
+#[path = "cases/bazaar.rs"]
+mod bazaar;
 #[path = "cases/buffs.rs"]
 mod buffs;
 #[path = "cases/channel.rs"]
@@ -49,6 +51,8 @@ mod server_lists;
 mod shops;
 #[path = "cases/support.rs"]
 mod support;
+#[path = "cases/trade.rs"]
+mod trade;
 #[path = "cases/upgrades.rs"]
 mod upgrades;
 #[path = "cases/world.rs"]

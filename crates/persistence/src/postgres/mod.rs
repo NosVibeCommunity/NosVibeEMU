@@ -5,6 +5,7 @@
 //! without its proc macro, offline data and database at build time.
 
 mod accounts;
+mod bazaar;
 mod characters;
 mod families;
 mod gold;
@@ -76,6 +77,7 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
     ),
     (8, "families", include_str!("../../migrations/0008_families.sql")),
     (9, "mail", include_str!("../../migrations/0009_mail.sql")),
+    (10, "bazaar", include_str!("../../migrations/0010_bazaar.sql")),
 ];
 
 impl Database {

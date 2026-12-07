@@ -218,6 +218,11 @@ async fn deleting_needs_the_password_and_a_character(repos: Repositories) {
     client.send("Char_DEL 0 secret").await.unwrap();
     assert_eq!(client.recv().await.unwrap(), info(&texts().deletion_family_head));
     server.world.set_family_head(hero, false);
+    // Review R1-5: nor a seller with bazaar listings (they would stay buyable, their gold stranded).
+    server.world.set_bazaar_seller(hero, true);
+    client.send("Char_DEL 0 secret").await.unwrap();
+    assert_eq!(client.recv().await.unwrap(), info(&texts().deletion_bazaar_listings));
+    server.world.set_bazaar_seller(hero, false);
     client.send("Char_DEL 0 secret").await.unwrap();
     assert!(client.character_list().await.unwrap().is_empty());
     // The name is free again.

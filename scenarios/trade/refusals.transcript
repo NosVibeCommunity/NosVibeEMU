@@ -1,0 +1,312 @@
+# trade/refusals: the simulator's transcript (`cargo run -p scenario -- run --bless` rewrites it)
+[    0.000] #1 < ski 0 200 201
+[    0.000] #1 < exts 0 48 48 48 0
+[    0.000] #1 < sc_p_stc 0 0
+[    0.000] #1 < inv 0
+[    0.000] #1 < inv 1
+[    0.000] #1 < inv 2
+[    0.000] #1 < inv 3
+[    0.000] #1 < inv 6
+[    0.000] #1 < inv 7
+[    0.000] #1 < gold 0 0
+[    0.000] #1 < sp 0 5000 1000 1000
+[    0.000] #1 < qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #1 < qslot 1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #1 < c_info Ada - -1 -1 - 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #1 < c_mode 1 1 0 0 0 0 100 0
+[    0.000] #1 < equip 0 0
+[    0.000] #1 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
+[    0.000] #1 < stat 221 221 221 60 0 66816
+[    0.000] #1 < at 1 1 12 6 2 0 1 -1
+[    0.000] #1 < cond 1 1 0 0 14
+[    0.000] #1 < eq 1 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #1 < c_map 0 1001 1
+[    0.000] #1 < sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0
+[    0.000] #1 < pairy 1 1 0 0 0 0
+[    0.000] #1 < gp 22 6 2 -1 1 0
+[    0.000] #1 < gp 1 6 3 -1 2 0
+[    0.000] #1 < in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #1 < shop 2 1 1 0 1 Synthetic Goods
+[    0.000] #1 < finit
+[    0.000] #1 < blinit
+[    0.000] #2 < ski 0 1525 1529
+[    0.000] #2 < exts 0 48 48 48 0
+[    0.000] #2 < sc_p_stc 0 0
+[    0.000] #2 < inv 0
+[    0.000] #2 < inv 1
+[    0.000] #2 < inv 2
+[    0.000] #2 < inv 3
+[    0.000] #2 < inv 6
+[    0.000] #2 < inv 7
+[    0.000] #2 < gold 0 0
+[    0.000] #2 < sp 0 5000 1000 1000
+[    0.000] #2 < qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #2 < qslot 1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #2 < c_info Bo - -1 -1 - 2 0 1 0 0 4 0 0 0 0 0 0 0 0
+[    0.000] #2 < c_mode 1 2 0 0 0 0 100 0
+[    0.000] #2 < equip 0 0
+[    0.000] #2 < lev 81 0 55 0 0 0 0 150 0 0 10000 0
+[    0.000] #2 < stat 9801 11713 3306 2722 0 66816
+[    0.000] #2 < at 2 1 14 6 2 0 1 -1
+[    0.000] #2 < cond 1 2 0 0 14
+[    0.000] #2 < eq 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #2 < c_map 0 1001 1
+[    0.000] #2 < sc 0 0 138 138 106 0 0 0 0 120 120 212 0 0 0 69 122 61 113 53 0 0 0 0
+[    0.000] #2 < pairy 1 2 0 0 0 0
+[    0.000] #2 < gp 22 6 2 -1 1 0
+[    0.000] #2 < gp 1 6 3 -1 2 0
+[    0.000] #2 < in 1 Ada - 1 12 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #2 < in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #2 < shop 2 1 1 0 1 Synthetic Goods
+[    0.000] #1 < in 1 Bo - 2 14 6 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 83 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 81 0 0|0|0 0 0 100 0 0
+[    0.000] #2 < finit
+[    0.000] #2 < blinit
+[    0.000] #3 < ski 0 200 201
+[    0.000] #3 < exts 0 48 48 48 0
+[    0.000] #3 < sc_p_stc 0 0
+[    0.000] #3 < inv 0
+[    0.000] #3 < inv 1
+[    0.000] #3 < inv 2
+[    0.000] #3 < inv 3
+[    0.000] #3 < inv 6
+[    0.000] #3 < inv 7
+[    0.000] #3 < gold 0 0
+[    0.000] #3 < sp 0 5000 1000 1000
+[    0.000] #3 < qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #3 < qslot 1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #3 < c_info Cy - -1 -1 - 3 0 0 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #3 < c_mode 1 3 0 0 0 0 100 0
+[    0.000] #3 < equip 0 0
+[    0.000] #3 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
+[    0.000] #3 < stat 221 221 221 60 0 66816
+[    0.000] #3 < at 3 1 13 7 2 0 1 -1
+[    0.000] #3 < cond 1 3 0 0 14
+[    0.000] #3 < eq 3 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #3 < c_map 0 1001 1
+[    0.000] #3 < sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0
+[    0.000] #3 < pairy 1 3 0 0 0 0
+[    0.000] #3 < gp 22 6 2 -1 1 0
+[    0.000] #3 < gp 1 6 3 -1 2 0
+[    0.000] #3 < in 1 Ada - 1 12 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #3 < in 1 Bo - 2 14 6 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 83 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 81 0 0|0|0 0 0 100 0 0
+[    0.000] #3 < in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #3 < shop 2 1 1 0 1 Synthetic Goods
+[    0.000] #1 < in 1 Cy - 3 13 7 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #2 < in 1 Cy - 3 13 7 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #3 < finit
+[    0.000] #3 < blinit
+[    0.000] #1 < ivn 1 0.1001.5.0
+[    0.000] #1 < gold 100 0
+[    0.000] #2 > gop 1 0
+[    0.000] #2 < msg 0 Trade requests disabled
+[    0.000] #2 < stat 9801 11713 3306 2722 0 66817
+[    0.000] #1 > req_exc 1 2
+[    0.000] #1 < say 1 1 11 User has blocked trades!
+[    0.000] #2 > gop 1 1
+[    0.000] #2 < msg 0 Trade requests enabled
+[    0.000] #2 < stat 9801 11713 3306 2722 0 66816
+[    0.000] #1 > blins 2
+[    0.000] #1 < finit
+[    0.000] #1 < blinit 2|Bo
+[    0.000] #1 < info Player Bo added to blacklist!
+[    0.000] #1 > req_exc 1 2
+[    0.000] #1 < info This player is on your blacklist.
+[    0.000] #2 > req_exc 1 1
+[    0.000] #2 < info You have been blocked.
+[    0.000] #1 > bldel 2
+[    0.000] #1 < finit
+[    0.000] #1 < blinit
+[    0.000] #1 < info Removed the player from blacklist!
+[    0.000] #1 > req_exc 1 2
+[    0.000] #1 < modal 0 You asked for a trade with Bo.
+[    0.000] #2 < dlg #req_exc^2^1 #req_exc^5^1 Player Ada [1(+0)Lv.] wants to trade with you.
+[    0.000] #2 > req_exc^2^1
+[    0.000] #2 < exc_list 1 1 -1
+[    0.000] #2 < gbex 0 0 0 0
+[    0.000] #1 < exc_list 1 2 -1
+[    0.000] #1 < gbex 0 100 0 0
+[    0.000] #3 > req_exc 1 1
+[    0.000] #3 < modal 0 This player is already trading.
+[    0.000] #1 > exc_list 0 0 1 0 5 1 0 5
+[    0.000] #1 < exc_close 0
+[    0.000] #2 < exc_close 0
+[    0.000] #1 > req_exc 1 2
+[    0.000] #1 < modal 0 You asked for a trade with Bo.
+[    0.000] #2 < dlg #req_exc^2^1 #req_exc^5^1 Player Ada [1(+0)Lv.] wants to trade with you.
+[    0.000] #2 > req_exc^2^1
+[    0.000] #2 < exc_list 1 1 -1
+[    0.000] #2 < gbex 0 0 0 0
+[    0.000] #1 < exc_list 1 2 -1
+[    0.000] #1 < gbex 0 100 0 0
+[    0.000] #1 > exc_list 0 1
+[    0.000] #1 < exc_close 0
+[    0.000] #2 < exc_close 0
+[    0.000] #1 > req_exc 1 2
+[    0.000] #1 < modal 0 You asked for a trade with Bo.
+[    0.000] #2 < dlg #req_exc^2^1 #req_exc^5^1 Player Ada [1(+0)Lv.] wants to trade with you.
+[    0.000] #2 > req_exc^2^1
+[    0.000] #2 < exc_list 1 1 -1
+[    0.000] #2 < gbex 0 0 0 0
+[    0.000] #1 < exc_list 1 2 -1
+[    0.000] #1 < gbex 0 100 0 0
+[    0.000] #1 > exc_list 101 0
+[    0.000] #1 < exc_close 0
+[    0.000] #1 < msg 0 Not enough gold.
+[    0.000] #2 < exc_close 0
+[    0.000] content.overlay {"overlay":[{"bytes":150,"path":"items/09.toml"}]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"item_stats":{"added":[9001,9002],"changed":[],"maps":"all","removed":[]}},"text":"item stats: added 9001, 9002; removed none; changed none"},"digest":"f75e74a654aad566","files":[{"bytes":150,"path":"items/09.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["item_stats"],"players":3}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"item_stats","readers":[{"policy":"read_at_use","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"inventory"},{"policy":"reconcile","system":"companions"},{"policy":"reconcile","system":"stats"},{"policy":"read_at_use","system":"shops"},{"policy":"read_at_use","system":"upgrades"},{"policy":"read_at_use","system":"rewards"},{"policy":"reconcile","system":"specialists"},{"policy":"read_at_use","system":"families"},{"policy":"read_at_use","system":"mail"},{"policy":"read_at_use","system":"bazaar"}],"reconcilers":["companions","stats","specialists"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"item_stats","queued":1,"ran":1,"system":"companions"},{"part":"item_stats","queued":1,"ran":1,"system":"stats"},{"part":"item_stats","queued":1,"ran":1,"system":"specialists"}],"runs":[{"channel":1,"map":1,"part":"item_stats","system":"companions"},{"channel":1,"map":1,"part":"item_stats","system":"stats"},{"channel":1,"map":1,"part":"item_stats","system":"specialists"}],"shard":0,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
+[    0.000] #1 < ivn 2 0.9001.1.0
+[    0.000] #1 < ivn 2 1.9002.3.0
+[    0.000] #1 > req_exc 1 2
+[    0.000] #1 < modal 0 You asked for a trade with Bo.
+[    0.000] #2 < dlg #req_exc^2^1 #req_exc^5^1 Player Ada [1(+0)Lv.] wants to trade with you.
+[    0.000] #2 > req_exc^2^1
+[    0.000] #2 < exc_list 1 1 -1
+[    0.000] #2 < gbex 0 0 0 0
+[    0.000] #1 < exc_list 1 2 -1
+[    0.000] #1 < gbex 0 100 0 0
+[    0.000] #1 > exc_list 0 0 2 0 1
+[    0.000] #1 < exc_close 0
+[    0.000] #1 < msg 0 Item can't be traded.
+[    0.000] #2 < exc_close 0
+[    0.000] #1 > req_exc 1 2
+[    0.000] #1 < modal 0 You asked for a trade with Bo.
+[    0.000] #2 < dlg #req_exc^2^1 #req_exc^5^1 Player Ada [1(+0)Lv.] wants to trade with you.
+[    0.000] #2 > req_exc^2^1
+[    0.000] #2 < exc_list 1 1 -1
+[    0.000] #2 < gbex 0 0 0 0
+[    0.000] #1 < exc_list 1 2 -1
+[    0.000] #1 < gbex 0 100 0 0
+[    0.000] #1 > exc_list 0 0 2 1 3
+[    0.000] #2 < exc_list 1 1 0 0 0.2.9002.3.0
+[    0.000] #2 > exc_list 0 0
+[    0.000] #1 < exc_list 1 2 0 0 -1
+[    0.000] content.overlay {"overlay":[{"bytes":175,"path":"items/09.toml"}]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"item_attributes":{"changed":[9002],"maps":"all"}},"text":"item attributes: changed 9002"},"digest":"a8b7a07bef0ffb1a","files":[{"bytes":175,"path":"items/09.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["item_attributes"],"players":3}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":2,"readers":[{"part":"item_attributes","readers":[{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"inventory"},{"policy":"read_at_use","system":"companions"},{"policy":"read_at_use","system":"shops"},{"policy":"read_at_use","system":"upgrades"},{"policy":"reconcile","system":"combat"},{"policy":"read_at_use","system":"rewards"},{"policy":"reconcile","system":"specialists"},{"policy":"reconcile","system":"families"},{"policy":"read_at_use","system":"mail"},{"policy":"read_at_use","system":"bazaar"},{"policy":"read_at_use","system":"trade"}],"reconcilers":["combat","specialists","families"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"item_attributes","queued":1,"ran":1,"system":"combat"},{"part":"item_attributes","queued":1,"ran":1,"system":"specialists"},{"part":"item_attributes","queued":1,"ran":1,"system":"families"}],"runs":[{"channel":1,"map":1,"part":"item_attributes","system":"combat"},{"channel":1,"map":1,"part":"item_attributes","system":"specialists"},{"channel":1,"map":1,"part":"item_attributes","system":"families"}],"shard":0,"stale":0,"state":"settled"}],"version":3,"warnings":[]}
+[    0.000] #1 > req_exc 3
+[    0.000] #1 < info Waiting for Bo...
+[    0.000] #2 > req_exc 3
+[    0.000] #2 < exc_close 0
+[    0.000] #1 < exc_close 0
+[    0.000] #1 < msg 0 Item can't be traded.
+[    0.000] content.overlay {"overlay":[]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"item_stats":{"added":[],"changed":[],"maps":"all","removed":[9001,9002]}},"text":"item stats: added none; removed 9001, 9002; changed none"},"digest":"9c4e4a216db1aa76","files":[{"path":"items/09.toml","removed":true}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["item_stats"],"players":3}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":3,"readers":[{"part":"item_stats","readers":[{"policy":"read_at_use","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"inventory"},{"policy":"reconcile","system":"companions"},{"policy":"reconcile","system":"stats"},{"policy":"read_at_use","system":"shops"},{"policy":"read_at_use","system":"upgrades"},{"policy":"read_at_use","system":"rewards"},{"policy":"reconcile","system":"specialists"},{"policy":"read_at_use","system":"families"},{"policy":"read_at_use","system":"mail"},{"policy":"read_at_use","system":"bazaar"}],"reconcilers":["companions","stats","specialists"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"item_stats","queued":1,"ran":1,"system":"companions"},{"part":"item_stats","queued":1,"ran":1,"system":"stats"},{"part":"item_stats","queued":1,"ran":1,"system":"specialists"}],"runs":[{"channel":1,"map":1,"part":"item_stats","system":"companions"},{"channel":1,"map":1,"part":"item_stats","system":"stats"},{"channel":1,"map":1,"part":"item_stats","system":"specialists"}],"shard":0,"stale":0,"state":"settled"}],"version":4,"warnings":[]}
+[    0.000] #4 < ski 0 200 201
+[    0.000] #4 < exts 0 48 48 48 0
+[    0.000] #4 < sc_p_stc 0 0
+[    0.000] #4 < inv 0 0.12.0.0.0.0 1.12.0.0.0.0 2.12.0.0.0.0 3.12.0.0.0.0 4.12.0.0.0.0 5.12.0.0.0.0 6.12.0.0.0.0 7.12.0.0.0.0 8.12.0.0.0.0 9.12.0.0.0.0 10.12.0.0.0.0 11.12.0.0.0.0 12.12.0.0.0.0 13.12.0.0.0.0 14.12.0.0.0.0 15.12.0.0.0.0 16.12.0.0.0.0 17.12.0.0.0.0 18.12.0.0.0.0 19.12.0.0.0.0 20.12.0.0.0.0 21.12.0.0.0.0 22.12.0.0.0.0 23.12.0.0.0.0 24.12.0.0.0.0 25.12.0.0.0.0 26.12.0.0.0.0 27.12.0.0.0.0 28.12.0.0.0.0 29.12.0.0.0.0 30.12.0.0.0.0 31.12.0.0.0.0 32.12.0.0.0.0 33.12.0.0.0.0 34.12.0.0.0.0 35.12.0.0.0.0 36.12.0.0.0.0 37.12.0.0.0.0 38.12.0.0.0.0 39.12.0.0.0.0 40.12.0.0.0.0 41.12.0.0.0.0 42.12.0.0.0.0 43.12.0.0.0.0 44.12.0.0.0.0 45.12.0.0.0.0 46.12.0.0.0.0 47.12.0.0.0.0
+[    0.000] #4 < inv 1
+[    0.000] #4 < inv 2
+[    0.000] #4 < inv 3
+[    0.000] #4 < inv 6
+[    0.000] #4 < inv 7
+[    0.000] #4 < gold 0 0
+[    0.000] #4 < sp 0 5000 1000 1000
+[    0.000] #4 < qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #4 < qslot 1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #4 < c_info Crammed - -1 -1 - 4 0 0 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #4 < c_mode 1 4 0 0 0 0 100 0
+[    0.000] #4 < equip 0 0 0.1.0.0.0.0
+[    0.000] #4 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
+[    0.000] #4 < stat 221 221 221 60 0 66816
+[    0.000] #4 < at 4 1 12 6 2 0 1 -1
+[    0.000] #4 < cond 1 4 0 0 14
+[    0.000] #4 < eq 4 0 0 0 0 0 -1.-1.1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #4 < c_map 0 1001 1
+[    0.000] #4 < sc 0 0 24 33 27 3 60 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0
+[    0.000] #4 < pairy 1 4 0 0 0 0
+[    0.000] #4 < gp 22 6 2 -1 1 0
+[    0.000] #4 < gp 1 6 3 -1 2 0
+[    0.000] #4 < in 1 Ada - 1 12 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #4 < in 1 Bo - 2 14 6 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 83 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 81 0 0|0|0 0 0 100 0 0
+[    0.000] #4 < in 1 Cy - 3 13 7 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #4 < in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #4 < shop 2 1 1 0 1 Synthetic Goods
+[    0.000] #1 < in 1 Crammed - 4 12 6 2 0 0 0 0 0 -1.-1.1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #2 < in 1 Crammed - 4 12 6 2 0 0 0 0 0 -1.-1.1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #3 < in 1 Crammed - 4 12 6 2 0 0 0 0 0 -1.-1.1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #4 < finit
+[    0.000] #4 < blinit
+[    0.000] #1 < ivn 0 0.1.0.0.0.0
+[    0.000] #1 > req_exc 1 4
+[    0.000] #1 < modal 0 You asked for a trade with Crammed.
+[    0.000] #4 < dlg #req_exc^2^1 #req_exc^5^1 Player Ada [1(+0)Lv.] wants to trade with you.
+[    0.000] #4 > req_exc^2^1
+[    0.000] #4 < exc_list 1 1 -1
+[    0.000] #4 < gbex 0 0 0 0
+[    0.000] #1 < exc_list 1 4 -1
+[    0.000] #1 < gbex 0 100 0 0
+[    0.000] #1 > exc_list 0 0 0 0 1
+[    0.000] #4 < exc_list 1 1 0 0 0.0.1.0.0.0
+[    0.000] #4 > exc_list 0 0
+[    0.000] #1 < exc_list 1 4 0 0 -1
+[    0.000] #1 > req_exc 3
+[    0.000] #1 < info Waiting for Crammed...
+[    0.000] #4 > req_exc 3
+[    0.000] #4 < exc_close 0
+[    0.000] #4 < msg 0 Not enough space in inventory!
+[    0.000] #1 < exc_close 0
+[    0.000] #1 > req_exc 1 4
+[    0.000] #1 < modal 0 You asked for a trade with Crammed.
+[    0.000] #4 < dlg #req_exc^2^1 #req_exc^5^1 Player Ada [1(+0)Lv.] wants to trade with you.
+[    0.000] #4 > req_exc^2^1
+[    0.000] #4 < exc_list 1 1 -1
+[    0.000] #4 < gbex 0 0 0 0
+[    0.000] #1 < exc_list 1 4 -1
+[    0.000] #1 < gbex 0 100 0 0
+[    0.000] #1 > exc_list 0 0 0 0 1
+[    0.000] #4 < exc_list 1 1 0 0 0.0.1.0.0.0
+[    0.000] #4 > exc_list 0 0 0 5 1
+[    0.000] #1 < exc_list 1 4 0 0 0.0.12.0.0.0
+[    0.000] #1 > req_exc 3
+[    0.000] #1 < info Waiting for Crammed...
+[    0.000] #4 > req_exc 3
+[    0.000] #4 < exc_close 1
+[    0.000] #4 < gold 0 0
+[    0.000] #4 < ivn 0 5.1.0.0.0.0
+[    0.000] #1 < exc_close 1
+[    0.000] #1 < gold 100 0
+[    0.000] #1 < ivn 0 0.12.0.0.0.0
+[    0.000] #4 x client left
+[    0.000] #1 < out 1 4
+[    0.000] #2 < out 1 4
+[    0.000] #3 < out 1 4
+[    0.000] #2 < gold 999999990 0
+[    0.000] #1 > req_exc 1 2
+[    0.000] #1 < modal 0 You asked for a trade with Bo.
+[    0.000] #2 < dlg #req_exc^2^1 #req_exc^5^1 Player Ada [1(+0)Lv.] wants to trade with you.
+[    0.000] #2 > req_exc^2^1
+[    0.000] #2 < exc_list 1 1 -1
+[    0.000] #2 < gbex 0 999999990 0 0
+[    0.000] #1 < exc_list 1 2 -1
+[    0.000] #1 < gbex 0 100 0 0
+[    0.000] #1 > exc_list 50 0
+[    0.000] #2 < exc_list 1 1 50 0 -1
+[    0.000] #2 > exc_list 0 0
+[    0.000] #1 < exc_list 1 2 0 0 -1
+[    0.000] #1 > req_exc 3
+[    0.000] #1 < info Waiting for Bo...
+[    0.000] #2 > req_exc 3
+[    0.000] #2 < exc_close 0
+[    0.000] #2 < msg 0 Maximum amount of gold reached!
+[    0.000] #1 < exc_close 0
+[    0.000] #1 < msg 0 Maximum amount of gold reached!
+[    0.000] #1 > req_exc 1 2
+[    0.000] #1 < modal 0 You asked for a trade with Bo.
+[    0.000] #2 < dlg #req_exc^2^1 #req_exc^5^1 Player Ada [1(+0)Lv.] wants to trade with you.
+[    0.000] #2 > req_exc^2^1
+[    0.000] #2 < exc_list 1 1 -1
+[    0.000] #2 < gbex 0 999999990 0 0
+[    0.000] #1 < exc_list 1 2 -1
+[    0.000] #1 < gbex 0 100 0 0
+[    0.000] #1 > exc_list 50 0
+[    0.000] #2 < exc_list 1 1 50 0 -1
+[    0.000] #2 > exc_list 45 0
+[    0.000] #1 < exc_list 1 2 45 0 -1
+[    0.000] #1 > req_exc 3
+[    0.000] #1 < info Waiting for Bo...
+[    0.000] #2 > req_exc 3
+[    0.000] #2 < exc_close 1
+[    0.000] #2 < gold 999999995 0
+[    0.000] #1 < exc_close 1
+[    0.000] #1 < gold 95 0

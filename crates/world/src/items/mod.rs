@@ -9,7 +9,7 @@ pub use gear::MateGear;
 mod ids;
 mod instance;
 mod inventory;
-mod text;
+pub mod text;
 pub use text::{item_of_text, item_text};
 
 pub use events::{ItemEvent, ItemEventKind, PendingEvent};

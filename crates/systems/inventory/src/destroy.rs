@@ -25,7 +25,7 @@ pub const NO: u8 = 5;
 /// empty slot, a step that is not 1 or 2, a player on no map.
 pub fn destroy(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: DestroyItem = game_api::decode(line)?;
-    if crate::messages::busy(ctx, player) {
+    if crate::messages::trading(ctx, player) || crate::messages::busy(ctx, player) {
         return Err(PacketError::NotNow);
     }
     let pocket = Pocket::from_code(packet.pocket).ok_or(PacketError::NotNow)?;

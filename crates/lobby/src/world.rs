@@ -300,6 +300,14 @@ pub trait WorldGate: Send + Sync {
         Box::pin(core::future::ready(false))
     }
 
+    /// Whether `character` has bazaar listings (for sale, sold out or expired, not claimed yet), or one being listed:
+    /// the character screen refuses to delete it, so no listing stays searchable and buyable for a deleted seller and
+    /// none's gold is stranded (review R1-5). A world without a bazaar says no.
+    fn has_bazaar_listings(&self, character: CharacterId) -> GateFuture<bool> {
+        let _ = character;
+        Box::pin(core::future::ready(false))
+    }
+
     /// The items a new character of `class` starts with, as the content the world runs says (`world.toml`'s
     /// `start.items`, D77): worn ones in their slots, the others in their pockets, with the world's hold on them that
     /// the lobby keeps until the character is stored or refused. A world without content gives none.

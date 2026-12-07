@@ -365,7 +365,8 @@ impl ItemRepository for Database {
     fn count_by_vnum<'a>(&'a self, vnums: &'a [ItemVnum]) -> RepoFuture<'a, Vec<(ItemVnum, u64)>> {
         Box::pin(async move {
             // The items of live characters, and those in escrow (R1-20): a live family's warehouse, a parcel neither
-            // claimed nor deleted of a live receiver.
+            // claimed nor deleted of a live receiver, a bazaar listing (every row is one not yet claimed; the realm
+            // loads it whoever its seller is, so a buyer can still take its item).
             const SQL: &str = "SELECT vnum, sum(n)::bigint AS items FROM (\
                                SELECT i.vnum::bigint AS vnum, count(*) AS n FROM items i \
                                JOIN characters c ON c.id = i.character_id \
@@ -376,7 +377,9 @@ impl ItemRepository for Database {
                                UNION ALL SELECT (p.item_snapshot->>'vnum')::bigint, count(*) \
                                FROM mail_parcels p JOIN characters r ON r.id = p.receiver_id \
                                WHERE p.claimed_at IS NULL AND p.deleted_at IS NULL AND r.deleted_at IS NULL \
-                               AND (p.item_snapshot->>'vnum')::bigint = ANY($1) GROUP BY 1\
+                               AND (p.item_snapshot->>'vnum')::bigint = ANY($1) GROUP BY 1 \
+                               UNION ALL SELECT (l.item_snapshot->>'vnum')::bigint, count(*) \
+                               FROM bazaar_listings l WHERE (l.item_snapshot->>'vnum')::bigint = ANY($1) GROUP BY 1\
                                ) x GROUP BY vnum ORDER BY vnum";
             if vnums.is_empty() {
                 return Ok(Vec::new());

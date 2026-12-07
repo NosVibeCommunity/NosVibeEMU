@@ -247,7 +247,8 @@ store that does not answer in time or fails gives `saved: null` with a warning, 
 **The refusal holds at the commit** (council P4B, Y2). Items are made while the dry run runs (a command, a split) and
 saves land meanwhile, so production counts again at the commit boundary, under the service's lock, just before the
 commit is admitted: the live instances in every shard (asked again), then those in the saves the worker holds and has
-not written (waiting or being written, `SaveWorker::items_pending`), then the saved ones. An instance only moves
+not written (waiting or being written, `SaveWorker::items_pending`, with the items in their realm rows: a listing's,
+a parcel's, the family warehouse's slots, in no snapshot until stored: review R1-11), then the saved ones. An instance only moves
 forward along that path (a shard's player, its save in the worker, the store; the worker lets go of a snapshot only
 after the store committed it), so looked at in that order none is missed between two looks. Any found, a shard that
 does not answer within the dry run's wait, or a store that fails refuses the apply: nothing changes. *Ours.*
@@ -763,7 +764,10 @@ rollback to the version before (the files back: a new version with the first one
      (`item.shell`, `item.cellon`, `player.tattoo`, task 4.7) and `stats.get`, `stats.show` and `monster.inspect` run
      for it; the standing player's team fights a monster put next to it (its partner, moved to its owner's cell with
      `ptctl`, casts its card's ranked debuff with `u_ps`: combat's read of `CompanionRules`; its mates attack with
-     `suctl`; its pet falls with `mate.kill`); the first client talks to an NPC (`npc_req`, its dialog's buttons, its
+     `suctl`; its pet falls with `mate.kill`); the first client, given a NosMerchant Medal (`bazaar.medal`), gold and
+     the content's first potion, opens NosBazaar where it stands (`c_skill`, a base map), lists the potion at the fee
+     the rules compute (`c_reg`) and claims it back once stored (`c_scalc`) (the bazaar's reads, task 8.8); the first
+     client talks to an NPC (`npc_req`, its dialog's buttons, its
      shop's tabs and a purchase, its crafting list, `npc.inspect`) and, when the dialog's first button opens the upgrade
      window, tries an upgrade on a new weapon without its materials (`up_gr 1`), uses the cellon eraser with nothing
      to point at, and, wearing the content's shell amulet, gambles a new weapon of rarity −1 in the rarity window (`n_run

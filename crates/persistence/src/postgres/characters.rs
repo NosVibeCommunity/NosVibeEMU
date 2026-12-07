@@ -435,6 +435,7 @@ impl CharacterRepository for Database {
     ) -> RepoFuture<'_, (), SaveCharacterError> {
         Box::pin(async move {
             write.check_storable()?;
+            write.check_actor(snapshot.id)?;
             let mut tx = self.pool().begin().await.map_err(database("starting a transaction"))?;
             let id = write_core(&mut tx, &snapshot, version).await?;
             if let Some(items) = &snapshot.items {

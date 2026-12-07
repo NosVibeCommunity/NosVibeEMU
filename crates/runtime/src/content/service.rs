@@ -605,6 +605,7 @@ pub(crate) async fn reload(
         asker: asker.clone(),
         commit: folder_commit,
         wait: waits.settle,
+        reindexed: false,
     }));
     settling.run().await
 }
@@ -629,6 +630,8 @@ struct SettlingState {
     asker: Asker,
     commit: Option<GitCommit>,
     wait: Duration,
+    /// Whether the realm was given the version to reindex the bazaar with.
+    reindexed: bool,
 }
 
 impl Settling {
@@ -666,18 +669,42 @@ impl SettlingState {
     async fn settle(&mut self) {
         let until = self.sent.sent + self.wait;
         let deadline = tokio::time::Instant::from_std(until);
+        let mut late = Vec::new();
         for (done, settled) in self.sent.done.iter_mut().zip(&mut self.settled) {
             if settled.is_some() {
                 continue;
             }
             *settled = Some(match done {
                 None => Settled::Gone,
-                Some(done) => match tokio::time::timeout_at(deadline, done).await {
+                Some(rx) => match tokio::time::timeout_at(deadline, rx).await {
                     Ok(Ok(run)) if run.at <= until => Settled::Ran(run),
-                    Ok(Ok(_)) | Err(_) => Settled::Unsettled,
+                    Ok(Ok(_)) => Settled::Unsettled,
+                    Err(_) => {
+                        if let Some(rx) = done.take() {
+                            late.push(rx);
+                        }
+                        Settled::Unsettled
+                    }
                     Ok(Err(_)) => Settled::Gone,
                 },
             });
+        }
+        // The shards that settled run the version now: every listing they made with the one before is in the realm's
+        // inbox ahead of this, so the realm's listings (and those reserved) all take the new keys (review R1-10).
+        // Any shard that missed the deadline is waited on in the background for one follow-up reindex against the
+        // latest committed content, so late listings never keep old search keys.
+        if !self.reindexed && crate::realm_host::bazaar_keys_touched(&self.sent.diff) {
+            self.reindexed = true;
+            self.shared.hub.realm.reindex_bazaar(Arc::clone(&self.sent.content));
+            if !late.is_empty() {
+                let shared = Arc::clone(&self.shared);
+                tokio::spawn(async move {
+                    for rx in late {
+                        let _ = rx.await;
+                    }
+                    shared.hub.realm.reindex_bazaar(shared.content.current());
+                });
+            }
         }
     }
 

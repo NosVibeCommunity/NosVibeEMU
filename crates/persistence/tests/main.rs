@@ -6,6 +6,7 @@
 //!
 //! [`MemoryStore`]: persistence::MemoryStore
 
+mod bazaar;
 mod credential;
 mod drops;
 mod families;

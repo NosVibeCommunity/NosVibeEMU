@@ -1154,3 +1154,42 @@ fn a_players_social_state_fits_its_budget() {
     let bytes = world.social_bytes(keys[0]).unwrap();
     check("social_bytes_per_player", bytes as f64).unwrap();
 }
+
+/// One NosBazaar listing in the realm (D167, `bazaar_bytes_per_listing`): its entry, its item's text (a +7 weapon
+/// without lines, as the listing shard writes it), a seller's name of twelve characters, and its three index entries.
+#[test]
+fn a_bazaar_listing_fits_its_budget() {
+    let mut item = world::items::ItemInstance::new(ids::ItemInstanceId::new(1_000_000_001), ids::ItemVnum::new(1), 1);
+    item.upgrade = 7;
+    let mut text = String::new();
+    world::items::text::write_item(&mut text, &item).unwrap();
+    let listing = realm::Listing {
+        id: 1_000_000_002,
+        seller: CharacterId::new(1),
+        seller_name: "Twelve chars".into(),
+        item_id: item.id,
+        vnum: 1,
+        item: text.into(),
+        amount: 1,
+        sold: 0,
+        price: 1_000_000,
+        package: false,
+        medal: true,
+        days: 30,
+        listed_at: 0,
+        expires_at: 30 * 86_400_000_000,
+        gold_held: 0,
+        sale_fee_percent: 0,
+        version: 1,
+        keys: realm::SearchKeys {
+            category: 1,
+            subs: [1, 0],
+            level: 1,
+            rarity: 1,
+            upgrade: 8,
+        },
+    };
+    let bazaar = realm::Bazaar::of([listing]);
+    let bytes = bazaar.listing_bytes(1_000_000_002).unwrap();
+    check("bazaar_bytes_per_listing", bytes as f64).unwrap();
+}

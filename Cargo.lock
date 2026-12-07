@@ -438,6 +438,7 @@ name = "game"
 version = "0.0.0"
 dependencies = [
  "game-api",
+ "system-bazaar",
  "system-buffs",
  "system-chat",
  "system-combat",
@@ -456,6 +457,7 @@ dependencies = [
  "system-shops",
  "system-specialists",
  "system-stats",
+ "system-trade",
  "system-upgrades",
  "workspace-hack",
 ]
@@ -1571,6 +1573,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "system-bazaar"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
 name = "system-buffs"
 version = "0.0.0"
 dependencies = [
@@ -1796,6 +1810,17 @@ dependencies = [
  "packets",
  "rules",
  "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-trade"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
  "workspace-hack",
 ]
 

@@ -696,8 +696,10 @@ impl SaveWorker {
         self.shared.failing.store(count, Ordering::Release);
     }
 
-    /// How many instances of `vnums` the snapshots not written yet hold (waiting, or being written): with the shards'
-    /// live ones and the store's, every instance there is (the content service's removal check, D67).
+    /// How many instances of `vnums` the snapshots not written yet hold (waiting, or being written), and the realm rows
+    /// of the saves not written yet (an item listed, put in a parcel or in the family warehouse: in no snapshot
+    /// meanwhile, review R1-11): with the shards' live ones and the store's, every instance there is (the content
+    /// service's removal check, D67).
     #[must_use]
     pub fn items_pending(&self, vnums: &[ItemVnum]) -> u64 {
         let count = |snapshot: &CharacterSnapshot| {
@@ -709,8 +711,10 @@ impl SaveWorker {
         let barriers: u64 = state
             .barriers
             .values()
-            .flat_map(|barrier| barrier.parts.iter())
-            .map(|part| count(&part.snapshot))
+            .map(|barrier| {
+                barrier.parts.iter().map(|part| count(&part.snapshot)).sum::<u64>()
+                    + barrier.realm.as_ref().map_or(0, |(_, write)| realm_items(write, vnums))
+            })
             .sum();
         barriers
             + state
@@ -758,6 +762,21 @@ impl SaveWorker {
                 return self.is_idle();
             }
         }
+    }
+}
+
+/// How many instances of `vnums` a save's realm rows hold: a listing's item, a parcel's, the family warehouse's slots
+/// it sets (counted whole: a slot already stored counts twice until the save is, which only refuses a removal).
+fn realm_items(write: &RealmWrite, vnums: &[ItemVnum]) -> u64 {
+    match write {
+        RealmWrite::BazaarList(row) => u64::from(vnums.contains(&row.item.vnum)),
+        RealmWrite::MailParcelCreate(parcel) => u64::from(vnums.contains(&parcel.item.values.vnum)),
+        RealmWrite::Family(persistence::FamilyWriteRow::Stash { slots, .. }) => slots
+            .iter()
+            .filter_map(|(_, item)| item.as_ref())
+            .filter(|stash| vnums.contains(&stash.item.values.vnum))
+            .count() as u64,
+        _ => 0,
     }
 }
 
@@ -875,16 +894,8 @@ async fn write_barrier_job(shared: &Arc<Shared>, character: CharacterId, id: u64
         }
         state.active += start.len();
     }
-    for (index, part) in barrier.parts.iter().enumerate() {
-        let (outcome, stored_as) = match &result {
-            Ok(versions) => (
-                SaveOutcome::Durable,
-                versions.get(index).copied().unwrap_or(part.version),
-            ),
-            Err(_) => (SaveOutcome::Failed, part.version),
-        };
-        shared.answer_stored(part, outcome, stored_as);
-    }
+    // The realm hears first: its `WriteDone` is in its inbox before the shard releases what the save held (`rc_reg 1`,
+    // `rc_buy 1`…), so a request the client sends on seeing it finds the operation final (review R1-7).
     if let Some((op, _)) = &barrier.realm {
         shared.tell_realm(
             *op,
@@ -894,6 +905,16 @@ async fn write_barrier_job(shared: &Arc<Shared>, character: CharacterId, id: u64
                 Err(BarrierFailed::Gone) => WriteResult::Abandoned,
             },
         );
+    }
+    for (index, part) in barrier.parts.iter().enumerate() {
+        let (outcome, stored_as) = match &result {
+            Ok(versions) => (
+                SaveOutcome::Durable,
+                versions.get(index).copied().unwrap_or(part.version),
+            ),
+            Err(_) => (SaveOutcome::Failed, part.version),
+        };
+        shared.answer_stored(part, outcome, stored_as);
     }
     for other in start {
         spawn_writer(Arc::clone(shared), other);

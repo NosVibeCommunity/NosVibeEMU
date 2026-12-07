@@ -59,6 +59,7 @@ realm = { path = "crates/realm" }
 rules = { path = "crates/rules" }
 runtime = { path = "crates/runtime" }
 shard = { path = "crates/shard" }
+system-bazaar = { path = "crates/systems/bazaar" }
 system-buffs = { path = "crates/systems/buffs" }
 system-chat = { path = "crates/systems/chat" }
 system-combat = { path = "crates/systems/combat" }
@@ -77,6 +78,7 @@ system-rewards = { path = "crates/systems/rewards" }
 system-shops = { path = "crates/systems/shops" }
 system-specialists = { path = "crates/systems/specialists" }
 system-stats = { path = "crates/systems/stats" }
+system-trade = { path = "crates/systems/trade" }
 system-upgrades = { path = "crates/systems/upgrades" }
 telemetry = { path = "crates/telemetry" }
 testkit = { path = "crates/testkit" }

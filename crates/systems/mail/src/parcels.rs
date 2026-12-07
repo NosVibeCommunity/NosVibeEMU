@@ -114,7 +114,13 @@ pub fn reserved(ctx: &mut Ctx<'_>, answer: &RealmAnswer) {
             }
         }
         RealmAnswer::Refused { why, .. } => match why {
-            Refusal::Taken | Refusal::Busy | Refusal::Failed => {
+            // The bazaar's refusals (`Changed`, `Limit`, `Forbidden`) are never a parcel's: busy all the same.
+            Refusal::Taken
+            | Refusal::Busy
+            | Refusal::Failed
+            | Refusal::Changed
+            | Refusal::Limit
+            | Refusal::Forbidden => {
                 messages::chat(ctx, player, ChatColor::YELLOW, messages::BUSY);
             }
             Refusal::Absent => {}

@@ -8,8 +8,9 @@
 //! documents list, with [`BazaarRules::is_present`] false.
 
 use crate::kinds::cost::{RATE_UNIT, check_range, check_rising};
+use crate::kinds::item::{ItemAttributes, ItemStats, Sex};
 use crate::problem::{Location, Problem, Reason};
-use ids::ItemVnum;
+use ids::{Class, EquipSlot, ItemKind, ItemVnum};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -117,6 +118,17 @@ impl MedalTier {
         match self {
             Self::Silver => 1,
             Self::Gold => 2,
+        }
+    }
+
+    /// The item use effect a medal of the tier is used through (reference servers, the medal item handlers: 1003
+    /// gold, 1004 silver). `Item.dat` gives the medal items none, so the inventory dispatches an item `[[medal]]`
+    /// lists without a use effect as its tier's.
+    #[must_use]
+    pub const fn use_effect(self) -> i32 {
+        match self {
+            Self::Silver => 1004,
+            Self::Gold => 1003,
         }
     }
 }
@@ -468,6 +480,53 @@ impl BazaarRules {
             .and_then(|at| self.doc.category.get(at))
     }
 
+    /// The search keys of an item with these values ([`BazaarKeys`]): its category and subcategories by its kind
+    /// (the subcategories' codes by name from the category tree), its level band, its rarity (a card's perfection)
+    /// band and its upgrade band.
+    ///
+    /// Source: reference server, the bazaar search manager's categorisation (item type → category; class, slot,
+    /// sex and specialist morph → subcategory) and its filters (level bands by tens, heroic items in the champion
+    /// bands; a specialist card by its own level, a shell by its upgrade; rarity + 1; upgrade + 1 up to +15).
+    #[must_use]
+    pub fn search_keys(&self, stats: &ItemStats, attributes: &ItemAttributes, facts: ItemFacts) -> BazaarKeys {
+        let (category, names) = category_of(stats, attributes);
+        let sub = |name: Option<&str>| {
+            name.and_then(|name| {
+                self.category(category)?
+                    .sub
+                    .iter()
+                    .find(|sub| sub.name == name)
+                    .map(|sub| sub.id)
+            })
+            .unwrap_or(0)
+        };
+        let card = stats.kind == ItemKind::Specialist && !stats.specialist.is_some_and(|card| card.partner);
+        let level = match stats.kind {
+            ItemKind::Specialist if card => level_band(facts.card_level, false),
+            ItemKind::Shell => level_band(facts.upgrade, false),
+            _ => level_band(stats.level, stats.heroic),
+        };
+        let rarity = if card {
+            match facts.perfection {
+                0 => 0,
+                count => count.div_ceil(10).min(10),
+            }
+        } else {
+            u8::try_from(facts.rarity)
+                .ok()
+                .filter(|rarity| *rarity <= 8)
+                .map_or(0, |rarity| rarity + 1)
+        };
+        let upgrade = if facts.upgrade <= 15 { facts.upgrade + 1 } else { 0 };
+        BazaarKeys {
+            category,
+            subs: [sub(names[0]), sub(names[1])],
+            level,
+            rarity,
+            upgrade,
+        }
+    }
+
     /// Every item the rules name, with its field (the whole-content check).
     pub fn items(&self) -> impl Iterator<Item = (&'static str, u32)> + '_ {
         self.doc.medal.iter().map(|medal| ("medal.item", medal.item))
@@ -721,4 +780,188 @@ mod tests {
             ]
         );
     }
+}
+
+/// What an item's search keys read of the item itself beyond its definition ([`BazaarRules::search_keys`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct ItemFacts {
+    /// Its rarity.
+    pub rarity: i8,
+    /// Its upgrade (a shell's level).
+    pub upgrade: u8,
+    /// A specialist card's level.
+    pub card_level: u8,
+    /// A specialist card's perfection count.
+    pub perfection: u8,
+}
+
+/// What `c_blist`'s filters read of a listed item: its category (0: none), up to two subcategories (0: none), its level
+/// band (0: none; 1–10 by tens, 11 champion gear, 12–17 champion bands by tens), its rarity band (0: none; rarity + 1,
+/// or a specialist card's perfection by tens) and its upgrade band (0: none; upgrade + 1).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct BazaarKeys {
+    /// The category.
+    pub category: u8,
+    /// The subcategories.
+    pub subs: [u8; 2],
+    /// The level band.
+    pub level: u8,
+    /// The rarity band.
+    pub rarity: u8,
+    /// The upgrade band.
+    pub upgrade: u8,
+}
+
+/// The level band of an item of `level`: by tens from 1 (1–10) to 10 (91–99), 0 outside; a heroic item's from 12
+/// (1–10) to 17 (51–60), 11 (champion gear) outside.
+#[must_use]
+pub const fn level_band(level: u8, heroic: bool) -> u8 {
+    if heroic {
+        if level < 1 || level > 60 {
+            11
+        } else {
+            level.div_ceil(10) + 11
+        }
+    } else if level < 1 || level > 99 {
+        0
+    } else {
+        level.div_ceil(10)
+    }
+}
+
+/// The category code and subcategory names of an item (the reference's categorisation; the names are the default
+/// tree's).
+fn category_of(stats: &ItemStats, attributes: &ItemAttributes) -> (u8, [Option<&'static str>; 2]) {
+    let one = |name: Option<&'static str>| [name, None];
+    match stats.kind {
+        ItemKind::Weapon => (1, one(class_name(&stats.classes))),
+        ItemKind::Armor => (2, one(class_name(&stats.classes))),
+        ItemKind::Fashion => {
+            let first = match stats.slot {
+                Some(EquipSlot::Hat) => Some("hat"),
+                Some(EquipSlot::Mask) => Some("accessory"),
+                Some(EquipSlot::Gloves) => Some("gloves"),
+                Some(EquipSlot::Boots) => Some("shoes"),
+                Some(EquipSlot::CostumeSuit) => Some("costume"),
+                Some(EquipSlot::CostumeHat) => Some("costume_hat"),
+                Some(EquipSlot::WeaponSkin) => Some("costume_weapon"),
+                Some(EquipSlot::Wings) => Some("costume_wings"),
+                _ => None,
+            };
+            let second = match (stats.slot, stats.sex) {
+                (Some(EquipSlot::CostumeSuit), Some(Sex::Male)) => Some("costume_male"),
+                (Some(EquipSlot::CostumeSuit), Some(Sex::Female)) => Some("costume_female"),
+                (Some(EquipSlot::CostumeHat), Some(Sex::Male)) => Some("costume_hat_male"),
+                (Some(EquipSlot::CostumeHat), Some(Sex::Female)) => Some("costume_hat_female"),
+                _ => None,
+            };
+            (3, [first, second])
+        }
+        ItemKind::Jewelry => (
+            4,
+            one(match stats.slot {
+                Some(EquipSlot::Necklace) => Some("necklace"),
+                Some(EquipSlot::Ring) => Some("ring"),
+                Some(EquipSlot::Bracelet) => Some("bracelet"),
+                Some(EquipSlot::Fairy) => Some("fairy"),
+                Some(EquipSlot::Amulet) => Some("amulet"),
+                _ => None,
+            }),
+        ),
+        ItemKind::Specialist => (5, one(specialist_name(attributes.morph))),
+        ItemKind::Shell => (
+            8,
+            one(Some(if stats.shell.is_some_and(|shell| shell.armor) {
+                "clothing"
+            } else {
+                "weapon"
+            })),
+        ),
+        ItemKind::Main => (9, one(Some("general_items"))),
+        ItemKind::Upgrade => (9, one(Some("material"))),
+        ItemKind::Production => (9, one(Some("production_item"))),
+        ItemKind::Special => (9, one(Some("special_items"))),
+        ItemKind::Potion => (9, one(Some("healing_potion"))),
+        ItemKind::Event => (9, one(Some("event"))),
+        ItemKind::Title => (9, one(Some("title"))),
+        ItemKind::Sell => (10, one(Some("sale_item"))),
+        ItemKind::Food => (10, one(Some("food"))),
+        ItemKind::Snack => (10, one(Some("snack"))),
+        ItemKind::Magical => (10, one(Some("magic_item"))),
+        ItemKind::Material => (10, one(Some("ingredients"))),
+        ItemKind::PetPartnerItem => (10, one(Some("partner_item"))),
+        _ => (11, [None, None]),
+    }
+}
+
+/// The weapon and armour subcategory of an item for one class only.
+fn class_name(classes: &[Class]) -> Option<&'static str> {
+    match classes {
+        [Class::Swordsman] => Some("swordsman"),
+        [Class::Archer] => Some("archer"),
+        [Class::Mage] => Some("magician"),
+        [Class::Adventurer] => Some("adventurer"),
+        [Class::MartialArtist] => Some("martial_artist"),
+        _ => None,
+    }
+}
+
+/// A player's specialist card's subcategory by its morph.
+///
+/// Source: reference servers, the morph enum and the specialist subfilter mapping.
+const fn specialist_name(morph: i32) -> Option<&'static str> {
+    Some(match morph {
+        1 => "pyjama",
+        2 => "warrior",
+        3 => "ninja",
+        4 => "ranger",
+        5 => "assassin",
+        6 => "red_magician",
+        7 => "holy_mage",
+        8 => "chicken_costume",
+        9 => "jajamaru",
+        10 => "crusader",
+        11 => "berserker",
+        12 => "destroyer",
+        13 => "wild_keeper",
+        14 => "blue_magician",
+        15 => "dark_gunner",
+        16 => "pirate",
+        17 => "gladiator",
+        18 => "fire_cannoneer",
+        19 => "volcano",
+        20 => "battle_monk",
+        21 => "scout",
+        22 => "tide_lord",
+        23 => "death_reaper",
+        24 => "demon_hunter",
+        25 => "seer",
+        26 => "renegade",
+        27 => "avenging_angel",
+        28 => "archmage",
+        29 => "draconic_fist",
+        31 => "mystic_arts",
+        32 => "wedding_costume",
+        33 => "master_wolf",
+        34 => "demon_warrior",
+        35 => "angler",
+        38 => "chef",
+        39 => "waterfall_berserker",
+        40 => "sunchaser",
+        41 => "voodoo_priest",
+        42 => "flame_druid",
+        45 => "dragon_knight",
+        46 => "blaster",
+        47 => "gravity",
+        48 => "hydraulic_fist",
+        51 => "stone_breaker",
+        52 => "fog_hunter",
+        53 => "fire_storm",
+        54 => "thunderer",
+        55 => "achilles",
+        56 => "admiral_yi",
+        57 => "merlin",
+        58 => "thor",
+        _ => return None,
+    })
 }

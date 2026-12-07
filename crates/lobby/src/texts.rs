@@ -27,6 +27,8 @@ pub struct Texts {
     pub deletion_failed: String,
     /// The character heads a family: it hands the family over or disbands it first (ours, R1-2).
     pub deletion_family_head: String,
+    /// The character has bazaar listings: it claims them first (ours, review R1-5).
+    pub deletion_bazaar_listings: String,
 }
 
 impl Default for Texts {
@@ -42,6 +44,8 @@ impl Default for Texts {
             deletion_failed: "The character could not be deleted.".into(),
             deletion_family_head: "The head of a family cannot be deleted: hand the family over or disband it first."
                 .into(),
+            deletion_bazaar_listings:
+                "A character with NosBazaar listings cannot be deleted: claim every listing first.".into(),
         }
     }
 }

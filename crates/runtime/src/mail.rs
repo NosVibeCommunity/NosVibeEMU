@@ -198,8 +198,8 @@ mod tests {
     use super::run;
     use ids::CharacterId;
     use persistence::{
-        LoadedFamilyRows, NamedRelation, NewNote, NoteBox, NoteLimits, RealmRepository, RealmWrite, RelationRow,
-        RepoError, RepoFuture, SendNoteError, StoredNote, StoredParcel,
+        LoadedFamilyRows, LoadedListing, NamedRelation, NewNote, NoteBox, NoteLimits, RealmRepository, RealmWrite,
+        RelationRow, RepoError, RepoFuture, SendNoteError, StoredNote, StoredParcel,
     };
     use realm::{MailDone, MailJob};
     use std::sync::atomic::{AtomicU32, Ordering};
@@ -251,6 +251,9 @@ mod tests {
             Box::pin(async { Ok(Vec::new()) })
         }
         fn families(&self) -> RepoFuture<'_, LoadedFamilyRows> {
+            never()
+        }
+        fn load_bazaar_listings(&self) -> RepoFuture<'_, Vec<LoadedListing>> {
             never()
         }
     }

@@ -5,6 +5,7 @@
 //! ([`RealmRecording::replay`]); live nondeterminism is only in the order messages arrive from the shards' threads,
 //! which the recording keeps.
 
+use crate::bazaar::Bazaar;
 use crate::directory::Directory;
 use crate::families::Families;
 use crate::friends::Relations;
@@ -42,6 +43,7 @@ pub struct RealmRecording {
     families: Families,
     reservations: Reservations,
     mail: Mail,
+    bazaar: Bazaar,
     start: Tick,
     events: Vec<RealmEvent>,
     truncated: bool,
@@ -62,6 +64,7 @@ impl RealmRecorder {
                 families: realm.families().clone(),
                 reservations: realm.reservations().clone(),
                 mail: realm.mail().clone(),
+                bazaar: realm.bazaar().clone(),
                 start: realm.now(),
                 events: Vec::new(),
                 truncated: false,
@@ -128,6 +131,7 @@ impl RealmRecording {
             self.families.clone(),
             self.reservations.clone(),
             self.mail.clone(),
+            self.bazaar.clone(),
             self.start,
         );
         let mut expected: Vec<String> = Vec::new();
@@ -234,6 +238,9 @@ impl RealmRecording {
         for (family, name) in self.families.disbanding() {
             let _ = writeln!(out, "family_disbanding {} {name}", family.get());
         }
+        for listing in self.bazaar.iter() {
+            let _ = writeln!(out, "listing {}", text::listing_text(listing));
+        }
         let _ = writeln!(out, "next_op {}", self.reservations.last());
         for (id, r) in self.reservations.iter() {
             let _ = writeln!(
@@ -284,6 +291,7 @@ impl RealmRecording {
             families: Families::default(),
             reservations: Reservations::default(),
             mail: Mail::default(),
+            bazaar: Bazaar::default(),
             start: Tick(start),
             events: Vec::new(),
             truncated,
@@ -356,6 +364,8 @@ impl RealmRecording {
                     // Format 14's first writers wrote none.
                     let (family, name) = rest.split_once(' ')?;
                     disbanding.push((ids::FamilyId::new(family.parse().ok()?), name));
+                } else if let Some(rest) = line.strip_prefix("listing ") {
+                    recording.bazaar.insert(text::listing_of(rest)?);
                 } else if let Some(rest) = line.strip_prefix("next_op ") {
                     next_op = rest.parse().ok()?;
                     recording.reservations.set_last(next_op);

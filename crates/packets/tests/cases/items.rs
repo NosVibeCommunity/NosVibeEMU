@@ -8,8 +8,8 @@ use packets::chat::ChatText;
 use packets::items::{
     AmuletInfo, ArmorInfo, CellonEntry, CellonList, CostumeHatInfo, CostumeSuitInfo, DestroyItem, FairyInfo,
     FashionInfo, ItemInfoRequest, JewelryInfo, MoveBetweenPockets, MoveItem, Numbers, PartnerCardInfo, PocketEntry,
-    PocketList, PocketSizes, PocketSlot, RuneEntry, RuneList, ShellEntry, ShellList, SkillList, SpecialistCardInfo,
-    TakeOff, WeaponInfo, Wear,
+    PocketList, PocketSizes, PocketSlot, RuneEntry, RuneList, ShellEntry, ShellInfo, ShellLines, ShellList, SkillList,
+    SpecialistCardInfo, TakeOff, WeaponInfo, Wear,
 };
 use packets::ui::{Dialog, DialogAnswer, Question};
 use packets::world::FairyLook;
@@ -431,6 +431,38 @@ fn e_info_of_jewellery_and_fairies() {
         cellons: None,
     };
     wire!(ring.clone(), "e_info 4 30 20 5 3 0 500", JewelryInfo<'_>);
+    // Review R1-8: a standalone shell, without lines and with two.
+    let shell = ShellInfo {
+        kind: 9,
+        item: vnum(565),
+        upgrade: 70,
+        rarity: 7,
+        price: 1000,
+        shell_count: 0,
+        shells: None,
+    };
+    wire!(shell.clone(), "e_info 9 565 70 7 1000 0", ShellInfo<'_>);
+    let lines = [
+        ShellEntry {
+            rank: 1,
+            option: 9,
+            value: 8,
+        },
+        ShellEntry {
+            rank: 4,
+            option: 51,
+            value: -3,
+        },
+    ];
+    wire!(
+        ShellInfo {
+            shell_count: 2,
+            shells: Some(ShellLines(Cow::Borrowed(&lines))),
+            ..shell
+        },
+        "e_info 9 565 70 7 1000 2 1.9.8 4.51.-3",
+        ShellInfo<'_>
+    );
     let lines = [
         CellonEntry {
             option: 0,

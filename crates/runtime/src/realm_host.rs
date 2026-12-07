@@ -50,6 +50,17 @@ pub(crate) enum RealmEnvelope {
         /// The answer.
         reply: oneshot::Sender<bool>,
     },
+    /// Whether a character has bazaar listings, stored or being listed (the character screen refuses to delete it:
+    /// review R1-5).
+    HasBazaarListings {
+        /// The character.
+        character: ids::CharacterId,
+        /// The answer.
+        reply: oneshot::Sender<bool>,
+    },
+    /// A content version was committed that changes what the bazaar's search keys come from: the realm's thread
+    /// computes the listings' keys from it and gives the realm those that changed (review R1-10).
+    Reindex(Arc<content::Content>),
     /// The runtime stops: end the thread.
     Halt,
 }
@@ -192,6 +203,20 @@ impl RealmLink {
         answer.await.ok()
     }
 
+    /// Recomputes the bazaar's search keys from `content` (a committed version), after what the realm was sent before.
+    pub(crate) fn reindex_bazaar(&self, content: Arc<content::Content>) {
+        if self.send(RealmEnvelope::Reindex(content)).is_err() {
+            tracing::debug!("the realm is gone: the bazaar is not reindexed");
+        }
+    }
+
+    /// Whether `character` has bazaar listings, stored or being listed; `None` when the realm is gone.
+    pub(crate) async fn has_bazaar_listings(&self, character: ids::CharacterId) -> Option<bool> {
+        let (reply, answer) = oneshot::channel();
+        self.send(RealmEnvelope::HasBazaarListings { character, reply }).ok()?;
+        answer.await.ok()
+    }
+
     /// A view of the realm; `None` when it is gone.
     pub(crate) async fn inspect(&self) -> Option<RealmView> {
         let (reply, answer) = oneshot::channel();
@@ -234,8 +259,8 @@ impl WriteBehind {
     }
 }
 
-/// Starts the realm's thread (`realm-0`) with `families` as stored ([`load_families`], read before: D163) and its
-/// write-behind worker on `tokio`.
+/// Starts the realm's thread (`realm-0`) with `families` and the bazaar's `listings` as stored ([`load_families`],
+/// [`load_listings`], read before: D163, D167) and its write-behind worker on `tokio`.
 ///
 /// # Errors
 /// [`RuntimeError::Spawn`] when the thread cannot be started.
@@ -245,6 +270,7 @@ pub(crate) fn start(
     clock: Arc<Clock>,
     repository: Arc<dyn RealmRepository>,
     families: realm::family_msg::LoadedFamilies,
+    listings: Vec<realm::Listing>,
     tokio: &tokio::runtime::Handle,
 ) -> Result<(JoinHandle<()>, WriteBehind), RuntimeError> {
     let to_realm = Arc::clone(&hub);
@@ -252,7 +278,11 @@ pub(crate) fn start(
     let (queue, writes) = spawn_write_behind(repository, loaded, tokio);
     let thread = std::thread::Builder::new()
         .name("realm-0".to_owned())
-        .spawn(move || run(&inbox, &hub, &clock, &queue, families))
+        .spawn(move || {
+            let mut realm = Realm::with_listings(listings);
+            realm.load_families(families);
+            run(realm, &inbox, &hub, &clock, &queue);
+        })
         .map_err(RuntimeError::Spawn)?;
     Ok((thread, writes))
 }
@@ -324,48 +354,113 @@ pub(crate) async fn load_families(
     }
 }
 
-fn run(
-    inbox: &Receiver<RealmEnvelope>,
-    hub: &Hub,
-    clock: &Clock,
-    persist: &Queue,
-    families: realm::family_msg::LoadedFamilies,
-) {
-    let mut realm = Realm::new();
-    realm.load_families(families);
+/// Every stored bazaar listing as the realm keeps it (D167: the realm decides on nothing older), its search keys from
+/// `content`, read again a few times when the store fails.
+///
+/// # Errors
+/// [`RuntimeError::Bazaar`] when the last attempt fails: the world does not start (a bazaar started empty would show
+/// none of the stored listings, and their sellers could not claim them; task 8.8 Q9).
+pub(crate) async fn load_listings(
+    repository: &dyn RealmRepository,
+    content: &content::Content,
+) -> Result<Vec<realm::Listing>, RuntimeError> {
+    const ATTEMPTS: u32 = 5;
+    let mut attempt = 1;
+    loop {
+        match repository.load_bazaar_listings().await {
+            Ok(rows) => {
+                tracing::info!(listings = rows.len(), "bazaar listings loaded");
+                return Ok(rows.iter().map(|row| convert::realm_listing(row, content)).collect());
+            }
+            Err(error) if attempt == ATTEMPTS => {
+                tracing::error!(%error, "reading the bazaar listings failed: the world does not start");
+                return Err(RuntimeError::Bazaar(error.to_string()));
+            }
+            Err(error) => {
+                tracing::warn!(%error, attempt, "reading the bazaar listings failed; retrying");
+                tokio::time::sleep(Duration::from_millis(100 << attempt)).await;
+                attempt += 1;
+            }
+        }
+    }
+}
+
+/// Whether a content change touches what the bazaar's search keys come from: the item definitions (kind, type,
+/// level, class) and attributes, or `bazaar.toml`'s tree (review R1-10).
+#[must_use]
+pub fn bazaar_keys_touched(diff: &content::Diff) -> bool {
+    use content::reload::ContentPart;
+    [
+        ContentPart::ItemStats,
+        ContentPart::ItemAttributes,
+        ContentPart::BazaarRules,
+    ]
+    .into_iter()
+    .any(|part| diff.changed(part))
+}
+
+/// The search keys `content` gives the realm's listings, those that differ from the keys they have: every stored
+/// listing, and every listing reserved and not stored yet, by number (review R1-10). An item text that does not read
+/// keeps its keys.
+#[must_use]
+pub fn bazaar_reindex(realm: &Realm, content: &content::Content) -> Box<[(u64, realm::SearchKeys)]> {
+    let reserved = realm
+        .reservations()
+        .iter()
+        .filter_map(|(_, reservation)| match &reservation.op {
+            realm::RealmOp::Bazaar(op) if op.kind == realm::BazaarOpKind::List => op.item.as_deref(),
+            _ => None,
+        });
+    realm
+        .bazaar()
+        .iter()
+        .chain(reserved)
+        .filter_map(|listing| {
+            let item = world::items::item_of_text(&listing.item)?;
+            let keys = convert::listing_keys(&item, content);
+            (keys != listing.keys).then_some((listing.id, keys))
+        })
+        .collect()
+}
+
+/// Monotonicity gate for bazaar reindexing: accepts a newer or repeated version (so a late shard finishing the same
+/// reload still reindexes its late listings), and ignores an older version queued behind a newer reload.
+pub(crate) fn accept_reindex(latest: &mut Option<content::ContentVersion>, version: content::ContentVersion) -> bool {
+    if latest.is_some_and(|seen| version < seen) {
+        return false;
+    }
+    *latest = Some(version);
+    true
+}
+
+/// Whether `character` has bazaar listings: stored ones (for sale, sold out or expired, until claimed) or one reserved
+/// and not stored yet (review R1-5).
+pub(crate) fn has_bazaar_listings(realm: &Realm, character: ids::CharacterId) -> bool {
+    realm.bazaar().count_of(character) > 0
+        || realm.reservations().iter().any(|(_, reservation)| {
+            matches!(&reservation.op, realm::RealmOp::Bazaar(op)
+                if op.kind == realm::BazaarOpKind::List && op.character == character)
+        })
+}
+
+fn run(mut realm: Realm, inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clock, persist: &Queue) {
+    let mut reindexed_version: Option<content::ContentVersion> = None;
     while let Ok(envelope) = inbox.recv() {
         match envelope {
             RealmEnvelope::Message { message, admitted } => {
                 if admitted {
                     hub.realm.release_place();
                 }
-                let now = Tick(clock.now().as_millis());
-                for out in realm.handle(message, now) {
-                    match out {
-                        RealmOutbound::ToShard { shard, answer } => {
-                            let reserved = match &answer {
-                                realm::RealmAnswer::Reserved { op_id, .. } => Some(*op_id),
-                                _ => None,
-                            };
-                            if hub
-                                .send(usize::from(shard), Envelope::Message(Inbound::Realm(answer)))
-                                .is_err()
-                            {
-                                tracing::debug!(shard, "a realm answer for a shard that is gone was dropped");
-                                // Nobody saves the operation: its reservation is released (D156).
-                                if let Some(op_id) = reserved {
-                                    hub.realm.write_done(op_id, WriteResult::Abandoned);
-                                }
-                            }
-                        }
-                        RealmOutbound::Persist(write) => persist.send(Behind::Write(write)),
-                        RealmOutbound::Load(character) => persist.send(Behind::Load(character)),
-                        RealmOutbound::Mail(job) => persist.send(Behind::Mail(job)),
-                        RealmOutbound::Fault(fault) => {
-                            tracing::error!(during = fault.during, message = %fault.message,
-                                released = ?fault.released, "the realm contained a fault");
-                        }
-                    }
+                step(&mut realm, message, hub, clock, persist);
+            }
+            RealmEnvelope::Reindex(content) => {
+                if !accept_reindex(&mut reindexed_version, content.version()) {
+                    continue;
+                }
+                let keys = bazaar_reindex(&realm, &content);
+                if !keys.is_empty() {
+                    tracing::info!(listings = keys.len(), version = %content.version(), "bazaar listings reindexed");
+                    step(&mut realm, RealmInbound::ReindexBazaar { keys }, hub, clock, persist);
                 }
             }
             RealmEnvelope::Record { start, reply } => {
@@ -380,6 +475,9 @@ fn run(
             RealmEnvelope::FamilyHead { character, reply } => {
                 let _ = reply.send(realm.families().is_head(character));
             }
+            RealmEnvelope::HasBazaarListings { character, reply } => {
+                let _ = reply.send(has_bazaar_listings(&realm, character));
+            }
             RealmEnvelope::Inspect(reply) => {
                 let _ = reply.send(RealmView {
                     online: realm.directory().len(),
@@ -393,6 +491,38 @@ fn run(
         }
     }
     tracing::info!(stats = ?realm.stats(), "realm stopped");
+}
+
+/// Handles one message and does what the realm asks next, in order.
+fn step(realm: &mut Realm, message: RealmInbound, hub: &Hub, clock: &Clock, persist: &Queue) {
+    let now = Tick(clock.now().as_millis());
+    for out in realm.handle(message, now) {
+        match out {
+            RealmOutbound::ToShard { shard, answer } => {
+                let reserved = match &answer {
+                    realm::RealmAnswer::Reserved { op_id, .. } => Some(*op_id),
+                    _ => None,
+                };
+                if hub
+                    .send(usize::from(shard), Envelope::Message(Inbound::Realm(answer)))
+                    .is_err()
+                {
+                    tracing::debug!(shard, "a realm answer for a shard that is gone was dropped");
+                    // Nobody saves the operation: its reservation is released (D156).
+                    if let Some(op_id) = reserved {
+                        hub.realm.write_done(op_id, WriteResult::Abandoned);
+                    }
+                }
+            }
+            RealmOutbound::Persist(write) => persist.send(Behind::Write(write)),
+            RealmOutbound::Load(character) => persist.send(Behind::Load(character)),
+            RealmOutbound::Mail(job) => persist.send(Behind::Mail(job)),
+            RealmOutbound::Fault(fault) => {
+                tracing::error!(during = fault.during, message = %fault.message,
+                    released = ?fault.released, "the realm contained a fault");
+            }
+        }
+    }
 }
 
 /// What the realm's write-behind does, in the order the realm asked.
@@ -494,19 +624,19 @@ pub(crate) fn busy(request: &RealmRequest) -> Option<realm::RealmAnswer> {
 
 #[cfg(test)]
 mod tests {
-    use super::load_families;
+    use super::{has_bazaar_listings, load_families, load_listings};
     use crate::runtime::RuntimeError;
     use ids::CharacterId;
     use persistence::{
-        LoadedFamilyRows, NamedRelation, NewNote, NoteBox, NoteLimits, RealmRepository, RealmWrite, RelationRow,
-        RepoError, RepoFuture, SendNoteError, StoredNote, StoredParcel,
+        LoadedFamilyRows, LoadedListing, NamedRelation, NewNote, NoteBox, NoteLimits, RealmRepository, RealmWrite,
+        RelationRow, RepoError, RepoFuture, SendNoteError, StoredNote, StoredParcel,
     };
 
-    /// A store whose families cannot be read; nothing else is asked of it.
+    /// A store whose families and bazaar listings cannot be read; nothing else is asked of it.
     struct Unreadable;
 
     fn never<T>() -> T {
-        unreachable!("only the families are read")
+        unreachable!("only the families and the listings are read")
     }
 
     impl RealmRepository for Unreadable {
@@ -544,6 +674,13 @@ mod tests {
                 })
             })
         }
+        fn load_bazaar_listings(&self) -> RepoFuture<'_, Vec<LoadedListing>> {
+            Box::pin(async {
+                Err(RepoError::Corrupt {
+                    column: "bazaar_listings.item_snapshot",
+                })
+            })
+        }
     }
 
     /// Review R1-19: families that cannot be read stop the start (a realm without them would number new families over
@@ -556,5 +693,127 @@ mod tests {
             .unwrap();
         let loaded = tokio.block_on(load_families(&Unreadable));
         assert!(matches!(loaded, Err(RuntimeError::Families(_))), "{loaded:?}");
+    }
+
+    /// Task 8.8 Q9: listings that cannot be read stop the start (a bazaar started empty hides every stored listing
+    /// from its buyers and its seller until the next start), after the retries.
+    #[test]
+    fn bazaar_listings_that_cannot_be_read_stop_the_start() {
+        let tokio = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        let content =
+            content::load(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content")).unwrap();
+        let loaded = tokio.block_on(load_listings(&Unreadable, &content));
+        assert!(matches!(loaded, Err(RuntimeError::Bazaar(_))), "{loaded:?}");
+    }
+
+    fn listing(id: u64, seller: u64) -> realm::Listing {
+        realm::Listing {
+            id,
+            seller: CharacterId::new(seller),
+            seller_name: "Seller".into(),
+            item_id: ids::ItemInstanceId::new(id),
+            vnum: 1,
+            item: format!("id={id} vnum=1 amount=1 rarity=0 upgrade=0 lines=0").into(),
+            amount: 1,
+            sold: 0,
+            price: 10,
+            package: false,
+            medal: false,
+            days: 1,
+            listed_at: 0,
+            expires_at: 1,
+            gold_held: 0,
+            sale_fee_percent: 5,
+            version: 1,
+            keys: realm::SearchKeys::default(),
+        }
+    }
+
+    /// Review R1-5: a seller with a stored listing (here an expired one, not claimed) or one being listed is not
+    /// deleted; a character without either is.
+    #[test]
+    fn a_seller_with_listings_stored_or_reserved_is_not_deleted() {
+        let mut realm = realm::Realm::with_listings([listing(100, 1)]);
+        assert!(has_bazaar_listings(&realm, CharacterId::new(1)));
+        assert!(!has_bazaar_listings(&realm, CharacterId::new(2)));
+        let op = realm::BazaarOp {
+            kind: realm::BazaarOpKind::List,
+            character: CharacterId::new(2),
+            listing: 200,
+            amount: 1,
+            price: 10,
+            now: 0,
+            max_listings: 30,
+            page_size: 30,
+            item: Some(Box::new(listing(200, 2))),
+            source: None,
+            write: realm::RealmWrite::None,
+        };
+        realm.handle(
+            realm::RealmInbound::Request {
+                shard: 0,
+                request: realm::RealmRequest::Presence(realm::Presence::Entered {
+                    character: CharacterId::new(2),
+                    profile: Box::new(realm::Profile {
+                        name: "Seller".into(),
+                        channel: ids::ChannelId::new(1),
+                        map: ids::MapId::new(1),
+                        level: 10,
+                        hero_level: 0,
+                        class: ids::Class::Adventurer,
+                        gender: ids::Gender::Male,
+                        options: 0,
+                        muted_until: None,
+                        family: None,
+                    }),
+                }),
+            },
+            realm::Tick(0),
+        );
+        let out = realm.handle(
+            realm::RealmInbound::Request {
+                shard: 0,
+                request: realm::RealmRequest::Reserve {
+                    character: CharacterId::new(2),
+                    op: realm::RealmOp::Bazaar(Box::new(op)),
+                },
+            },
+            realm::Tick(0),
+        );
+        assert!(
+            matches!(
+                out.as_slice(),
+                [realm::RealmOutbound::ToShard {
+                    answer: realm::RealmAnswer::Reserved { .. },
+                    ..
+                }]
+            ),
+            "{out:?}"
+        );
+        assert!(
+            has_bazaar_listings(&realm, CharacterId::new(2)),
+            "a listing being listed counts"
+        );
+        assert!(!has_bazaar_listings(&realm, CharacterId::new(3)));
+    }
+
+    #[test]
+    fn reindex_ignores_older_versions_and_accepts_same_or_newer() {
+        let mut latest = None;
+        let v2 = content::ContentVersion::new(2);
+        let v3 = content::ContentVersion::new(3);
+        assert!(super::accept_reindex(&mut latest, v3));
+        assert!(
+            !super::accept_reindex(&mut latest, v2),
+            "older version must not roll back keys"
+        );
+        assert!(
+            super::accept_reindex(&mut latest, v3),
+            "repeated same version catches late shards"
+        );
+        assert!(super::accept_reindex(&mut latest, content::ContentVersion::new(4)));
     }
 }

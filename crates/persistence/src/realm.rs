@@ -2,6 +2,7 @@
 //! (`CharacterRepository::save_character_with`) or alone (`RealmRepository::apply_realm`), and the realm audit of the
 //! item transfers (D155, `docs/spec/economy/audit.md` §4).
 
+use crate::bazaar::{ListingAudit, ListingRow};
 use crate::error::RepoError;
 use crate::family::FamilyWriteRow;
 use crate::mail::StoredParcel;
@@ -35,8 +36,8 @@ pub struct NamedRelation {
 
 /// The realm rows one write changes, in one transaction (the game's `realm::RealmWrite`, converted by the host).
 ///
-/// *Extension point:* the family and bazaar tables add their variants, each with the version its optimistic check
-/// expects.
+/// The family, mail and bazaar tables (migrations 0008, 0009 and 0010) have their variants here, each with the
+/// version its optimistic check expects.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum RealmWrite {
     /// No row (the operation's realm side is in the realm's memory only).
@@ -73,6 +74,42 @@ pub enum RealmWrite {
     /// Family rows (migration 0008): with a save (founding, an upgrade, the warehouse, each checking the family's
     /// version) or alone (the write-behind).
     Family(FamilyWriteRow),
+    /// A new listing (`bazaar_listings` insert), with its seller's save (its item gone, the listing fee paid).
+    BazaarList(Box<ListingRow>),
+    /// A sale: `amount` more sold and `gold` more held, if the listing is at `version` and has `amount` left; with the
+    /// buyer's save (the item and the gold).
+    BazaarBuy {
+        /// The listing.
+        listing: u64,
+        /// The version read.
+        version: u64,
+        /// How many were bought.
+        amount: u16,
+        /// The gold paid.
+        gold: u64,
+    },
+    /// A claim: the listing deleted, if it is `seller`'s and at `version`; with the seller's save (the unsold rest
+    /// and the gold, less the sale fee).
+    BazaarClaim {
+        /// The listing.
+        listing: u64,
+        /// Its seller.
+        seller: CharacterId,
+        /// The version read.
+        version: u64,
+    },
+    /// A price change: the listing's price set, if it is `seller`'s, nothing sold and at `version`; with the seller's
+    /// save (the listing fee paid again).
+    BazaarMod {
+        /// The listing.
+        listing: u64,
+        /// Its seller.
+        seller: CharacterId,
+        /// The version read.
+        version: u64,
+        /// The new price of one.
+        price: u64,
+    },
 }
 
 impl RealmWrite {
@@ -82,6 +119,11 @@ impl RealmWrite {
     /// [`RepoError::Unstorable`].
     pub fn check_storable(&self) -> Result<(), RepoError> {
         let fits = |id: u64| id > 0 && i64::try_from(id).is_ok();
+        let signed = |value: u64, column| {
+            i64::try_from(value)
+                .map(|_| ())
+                .map_err(|_| RepoError::Unstorable { column })
+        };
         match self {
             Self::None => Ok(()),
             Self::MailParcelCreate(parcel) => {
@@ -113,6 +155,42 @@ impl RealmWrite {
                 }
             }
             Self::Family(write) => write.check_storable(),
+            Self::BazaarList(row) => row.check_storable(),
+            Self::BazaarBuy {
+                listing,
+                version,
+                amount,
+                gold,
+            } => {
+                signed(*listing, "bazaar_listings.id")?;
+                signed(*version, "bazaar_listings.version")?;
+                signed(*gold, "bazaar_listings.gold_held")?;
+                if *amount == 0 || i16::try_from(*amount).is_err() {
+                    return Err(RepoError::Unstorable {
+                        column: "bazaar_listings.sold_amount",
+                    });
+                }
+                Ok(())
+            }
+            Self::BazaarClaim { listing, version, .. } => {
+                signed(*listing, "bazaar_listings.id")?;
+                signed(*version, "bazaar_listings.version")
+            }
+            Self::BazaarMod {
+                listing,
+                version,
+                price,
+                ..
+            } => {
+                signed(*listing, "bazaar_listings.id")?;
+                signed(*version, "bazaar_listings.version")?;
+                if *price == 0 {
+                    return Err(RepoError::Unstorable {
+                        column: "bazaar_listings.price_per_item",
+                    });
+                }
+                signed(*price, "bazaar_listings.price_per_item")
+            }
             Self::Relations(rows) => {
                 if rows.iter().any(|row| row.character == row.related) {
                     return Err(RepoError::Unstorable {
@@ -122,6 +200,33 @@ impl RealmWrite {
                 Ok(())
             }
         }
+    }
+}
+
+impl RealmWrite {
+    /// Checks that the write is the saved character's to make: a listing, a claim and a price change are its
+    /// seller's (a sale is the buyer's, of another's listing; relations name the character on either side).
+    ///
+    /// # Errors
+    /// [`RepoError::Unstorable`] naming the seller column.
+    pub fn check_actor(&self, character: CharacterId) -> Result<(), RepoError> {
+        let seller = match self {
+            Self::BazaarList(row) => Some(row.seller),
+            Self::BazaarClaim { seller, .. } | Self::BazaarMod { seller, .. } => Some(*seller),
+            Self::None
+            | Self::Relations(_)
+            | Self::BazaarBuy { .. }
+            | Self::MailParcelCreate(_)
+            | Self::MailParcelClaim { .. }
+            | Self::MailParcelDelete { .. }
+            | Self::Family(_) => None,
+        };
+        if seller.is_some_and(|seller| seller != character) {
+            return Err(RepoError::Unstorable {
+                column: "bazaar_listings.seller_id",
+            });
+        }
+        Ok(())
     }
 }
 
@@ -169,9 +274,11 @@ pub struct RealmAuditData {
     pub transfers: Vec<TransferEvent>,
     /// The owner of each transferred item that is stored in `items`.
     pub stored: Vec<(ItemInstanceId, CharacterId)>,
-    /// Every escrow row: the active parcels (`mail_parcels`, task 8.6) and the family warehouse
-    /// (`family_warehouse_items`, task 8.5); the bazaar adds its own.
+    /// Every escrow row: the active parcels (`mail_parcels`, task 8.6), the family warehouse
+    /// (`family_warehouse_items`, task 8.5) and the bazaar's listings (`bazaar_listings`, task 8.8).
     pub escrow: Vec<EscrowRow>,
+    /// Every bazaar listing's gold (D167).
+    pub listings: Vec<ListingAudit>,
 }
 
 /// The first thing the realm audit found wrong.
@@ -204,6 +311,15 @@ pub enum RealmMismatch {
         item: ItemInstanceId,
         /// The escrow's table.
         table: &'static str,
+    },
+    /// A bazaar listing holds other gold than its price times what was sold: gold made or lost.
+    GoldHeld {
+        /// The listing.
+        listing: u64,
+        /// The gold it holds.
+        held: u64,
+        /// Its price times what was sold.
+        expected: u64,
     },
 }
 
@@ -265,15 +381,24 @@ impl RealmAuditReport {
                 "{{\"kind\":\"stored_and_escrowed\",\"item\":{},\"table\":\"{table}\"}}",
                 item.get()
             ),
+            Some(RealmMismatch::GoldHeld {
+                listing,
+                held,
+                expected,
+            }) => write!(
+                out,
+                "{{\"kind\":\"gold_held\",\"listing\":{listing},\"held\":{held},\"expected\":{expected}}}"
+            ),
         };
         out.push('}');
         out
     }
 }
 
-/// The realm audit (D155): every `sent` pairs with exactly one `received` of the same item and `ref`, or with an escrow
-/// row holding the item; every `received` has its `sent`; no item is stored with a character and in escrow at once.
-/// The first mismatch, in item order.
+/// The realm audit (D155, D167): every `sent` pairs with exactly one `received` of the same item and `ref`, or with an
+/// escrow row holding the item; every `received` has its `sent`; no item is stored with a character and in escrow at
+/// once; every bazaar listing holds its price times what was sold. The first mismatch, in item order, then in listing
+/// order.
 #[must_use]
 pub fn audit_realm(data: &RealmAuditData) -> RealmAuditReport {
     type Key = (ItemInstanceId, Option<String>);
@@ -326,6 +451,16 @@ pub fn audit_realm(data: &RealmAuditData) -> RealmAuditReport {
                     item: *item,
                     reference: reference.clone(),
                 })
+        })
+        .or_else(|| {
+            data.listings.iter().find_map(|listing| {
+                let expected = listing.price.saturating_mul(u64::from(listing.sold));
+                (listing.gold_held != expected).then_some(RealmMismatch::GoldHeld {
+                    listing: listing.id,
+                    held: listing.gold_held,
+                    expected,
+                })
+            })
         });
     report
 }

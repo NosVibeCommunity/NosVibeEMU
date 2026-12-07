@@ -6,6 +6,7 @@
 //! (login, the character screen, saves). The `async-trait` crate is not used (`AGENTS.md` §6).
 
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
+use crate::bazaar::LoadedListing;
 use crate::character::{Character, CharacterSnapshot, NewCharacter};
 use crate::error::{
     CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError, SaveJointError,
@@ -159,8 +160,8 @@ pub trait ItemRepository: Send + Sync {
     fn reserve_item_ids(&self, count: u32) -> RepoFuture<'_, Vec<IdRun>>;
 
     /// How many items of live characters are stored for each of `vnums`, and how many are in escrow (a live family's
-    /// warehouse, a parcel neither claimed nor deleted of a live receiver: R1-20): the saved instances a content change
-    /// that removes those definitions leaves inert (D67). Ascending by item, only items with at least one; an item
+    /// warehouse, a parcel neither claimed nor deleted of a live receiver: R1-20; a bazaar listing not yet claimed):
+    /// the saved instances a content change that removes those definitions leaves inert (D67). Ascending by item, only items with at least one; an item
     /// listed twice is counted once; an empty list reads nothing.
     fn count_by_vnum<'a>(&'a self, vnums: &'a [ItemVnum]) -> RepoFuture<'a, Vec<(ItemVnum, u64)>>;
 
@@ -223,6 +224,9 @@ pub trait RealmRepository: Send + Sync {
     /// gender now), upgrades, warehouse and newest [`crate::LOADED_LOGS`] history entries of each kind, by number; and
     /// the number the next family takes (above every family stored). Read in one snapshot: the realm's start (D163).
     fn families(&self) -> RepoFuture<'_, LoadedFamilyRows>;
+    /// Every bazaar listing (D167), by number, each with its seller's name as it is now (read with the row, never a
+    /// copy): what the realm loads at start.
+    fn load_bazaar_listings(&self) -> RepoFuture<'_, Vec<LoadedListing>>;
 }
 
 /// The account of [`CharacterRepository::replace_characters`].

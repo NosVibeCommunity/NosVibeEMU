@@ -6,13 +6,14 @@
 //! that would end a word or a list (space, `%`, `,`, `+`, `:`, `=`, line ends, tabs).
 
 use crate::msg::{
-    ChatAnswer, ChatRequest, Deliver, FriendLine, FriendNotice, FriendsAnswer, FriendsRequest, LoadedRelation,
-    Presence, Profile, RealmAnswer, RealmAnswerKind, RealmAudience, RealmInbound, RealmOp, RealmOpId, RealmRequest,
-    RealmWrite, Refusal, RelationChange, RelationType, ShoutKind, ShoutScope, WhisperRefusal, WriteResult,
+    BazaarAnswer, BazaarOp, BazaarOpKind, BazaarRequest, ChatAnswer, ChatRequest, Deliver, FriendLine, FriendNotice,
+    FriendsAnswer, FriendsRequest, Listing, LoadedRelation, Presence, Profile, RealmAnswer, RealmAnswerKind,
+    RealmAudience, RealmInbound, RealmOp, RealmOpId, RealmRequest, RealmWrite, Refusal, RelationChange, RelationType,
+    SearchKeys, SearchQuery, ShoutKind, ShoutScope, WhisperRefusal, WriteResult,
 };
 use crate::wire;
 use core::fmt::Write as _;
-use ids::{ChannelId, CharacterId, Class, FamilyId, Gender, MapId};
+use ids::{ChannelId, CharacterId, Class, FamilyId, Gender, ItemInstanceId, MapId};
 
 /// Text escaped for a word.
 #[must_use]
@@ -173,6 +174,24 @@ pub fn write_text(write: &RealmWrite) -> String {
             at,
         } => format!("parcel_delete:{parcel}:{}:{item}:{at}", receiver.get()),
         RealmWrite::Family(write) => format!("family.{}", wire::to_word(&**write)),
+        RealmWrite::BazaarList(listing) => format!("bazaar_list:{}", listing_text(listing)),
+        RealmWrite::BazaarBuy {
+            listing,
+            version,
+            amount,
+            gold,
+        } => format!("bazaar_buy:{listing},{version},{amount},{gold}"),
+        RealmWrite::BazaarClaim {
+            listing,
+            seller,
+            version,
+        } => format!("bazaar_claim:{listing},{},{version}", seller.get()),
+        RealmWrite::BazaarMod {
+            listing,
+            seller,
+            version,
+            price,
+        } => format!("bazaar_mod:{listing},{},{version},{price}", seller.get()),
     }
 }
 
@@ -219,6 +238,9 @@ pub fn write_of(text: &str) -> Option<RealmWrite> {
     if let Some(word) = text.strip_prefix("family.") {
         return wire::of_word(word).map(|w| RealmWrite::Family(Box::new(w)));
     }
+    if let Some(write) = bazaar_write_of(text) {
+        return Some(write);
+    }
     let changes = text.strip_prefix("relations:")?;
     let changes = if changes.is_empty() {
         Vec::new()
@@ -235,6 +257,7 @@ pub fn op_text(op: &RealmOp) -> String {
         RealmOp::Probe { key, write } => format!("probe key={key} write={}", write_text(write)),
         RealmOp::MailParcel(op) => format!("parcel op={}", crate::mail::op_text(op)),
         RealmOp::Family(op) => format!("family {}", wire::to_word(&**op)),
+        RealmOp::Bazaar(op) => format!("bazaar {}", bazaar_op_text(op)),
     }
 }
 
@@ -253,6 +276,7 @@ fn op_of(words: &[&str]) -> Option<RealmOp> {
             write: write_of(f.raw("write")?)?,
         }),
         "parcel" => Some(RealmOp::MailParcel(Box::new(crate::mail::op_of(f.raw("op")?)?))),
+        "bazaar" => bazaar_op_of(&f).map(|op| RealmOp::Bazaar(Box::new(op))),
         _ => None,
     }
 }
@@ -322,6 +346,9 @@ const fn refusal_of(name: &str) -> Option<Refusal> {
         b"taken" => Some(Refusal::Taken),
         b"failed" => Some(Refusal::Failed),
         b"absent" => Some(Refusal::Absent),
+        b"changed" => Some(Refusal::Changed),
+        b"limit" => Some(Refusal::Limit),
+        b"forbidden" => Some(Refusal::Forbidden),
         _ => None,
     }
 }
@@ -349,6 +376,7 @@ pub fn answer_text(answer: &RealmAnswer) -> String {
         RealmAnswer::Friends(answer) => format!("friends {}", friends_answer_text(answer)),
         RealmAnswer::Mail(answer) => format!("mail {}", crate::mail::answer_text(answer)),
         RealmAnswer::Families(answer) => format!("families {}", wire::to_word(&**answer)),
+        RealmAnswer::Bazaar(answer) => format!("bazaar {}", bazaar_answer_text(answer)),
     }
 }
 
@@ -843,6 +871,7 @@ pub fn answer_of(line: &str) -> Option<RealmAnswer> {
             [word] => wire::of_word(word).map(|a| RealmAnswer::Families(Box::new(a))),
             _ => None,
         },
+        "bazaar" => bazaar_answer_of(rest).map(RealmAnswer::Bazaar),
         _ => None,
     }
 }
@@ -909,6 +938,7 @@ pub fn inbound_text(message: &RealmInbound) -> String {
                 RealmRequest::Friends(request) => format!("friends {}", friends_request_text(request)),
                 RealmRequest::Mail(request) => format!("mail {}", crate::mail::request_text(request)),
                 RealmRequest::Families(request) => format!("families {}", wire::to_word(&**request)),
+                RealmRequest::Bazaar(request) => format!("bazaar {}", bazaar_request_text(request)),
             };
             format!("request shard={shard} {request}")
         }
@@ -926,6 +956,25 @@ pub fn inbound_text(message: &RealmInbound) -> String {
         }
         RealmInbound::Mail(done) => format!("mailed {}", crate::mail::done_text(done)),
         RealmInbound::FamilyDisbanded { family } => format!("family_disbanded family={}", family.get()),
+        RealmInbound::ReindexBazaar { keys } => {
+            let keys: Vec<String> = keys
+                .iter()
+                .map(|(id, k)| {
+                    format!(
+                        "{id}:{}:{}:{}:{}:{}:{}",
+                        k.category, k.subs[0], k.subs[1], k.level, k.rarity, k.upgrade
+                    )
+                })
+                .collect();
+            format!(
+                "reindex_bazaar keys={}",
+                if keys.is_empty() {
+                    "-".to_owned()
+                } else {
+                    keys.join(",")
+                }
+            )
+        }
     }
 }
 
@@ -969,6 +1018,32 @@ pub fn inbound_of(line: &str) -> Option<RealmInbound> {
             })
         }
         ["mailed", rest @ ..] => crate::mail::done_of(rest).map(RealmInbound::Mail),
+        ["reindex_bazaar", rest @ ..] => {
+            let f = Fields::of(rest)?;
+            let keys = match f.raw("keys")? {
+                "-" => Vec::new(),
+                keys => keys
+                    .split(',')
+                    .map(|entry| {
+                        let mut n = entry.split(':');
+                        let mut next = || n.next()?.parse::<u64>().ok();
+                        let id = next()?;
+                        let mut byte = || u8::try_from(next()?).ok();
+                        let keys = SearchKeys {
+                            category: byte()?,
+                            subs: [byte()?, byte()?],
+                            level: byte()?,
+                            rarity: byte()?,
+                            upgrade: byte()?,
+                        };
+                        n.next().is_none().then_some((id, keys))
+                    })
+                    .collect::<Option<Vec<_>>>()?,
+            };
+            Some(RealmInbound::ReindexBazaar {
+                keys: keys.into_boxed_slice(),
+            })
+        }
         ["family_disbanded", rest @ ..] => {
             let f = Fields::of(rest)?;
             Some(RealmInbound::FamilyDisbanded {
@@ -1000,10 +1075,345 @@ pub fn inbound_of(line: &str) -> Option<RealmInbound> {
                     [word] => RealmRequest::Families(Box::new(wire::of_word(word)?)),
                     _ => return None,
                 },
+                "bazaar" => RealmRequest::Bazaar(bazaar_request_of(rest)?),
                 _ => return None,
             };
             Some(RealmInbound::Request { shard, request })
         }
         _ => None,
     }
+}
+
+/// A listing as one word: its fields joined by `,`, the texts escaped.
+#[must_use]
+pub fn listing_text(l: &Listing) -> String {
+    let k = l.keys;
+    format!(
+        "{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}",
+        l.id,
+        l.seller.get(),
+        escape(&l.seller_name),
+        l.item_id.get(),
+        l.vnum,
+        escape(&l.item),
+        l.amount,
+        l.sold,
+        l.price,
+        flag(l.package),
+        flag(l.medal),
+        l.days,
+        l.listed_at,
+        l.expires_at,
+        l.gold_held,
+        l.sale_fee_percent,
+        l.version,
+        k.category,
+        k.subs[0],
+        k.subs[1],
+        k.level,
+        k.rarity,
+        k.upgrade,
+    )
+}
+
+/// A listing as [`listing_text`] writes it.
+#[must_use]
+pub fn listing_of(text: &str) -> Option<Listing> {
+    let mut n = text.split(',');
+    let mut next = || n.next();
+    let listing = Listing {
+        id: next()?.parse().ok()?,
+        seller: CharacterId::new(next()?.parse().ok()?),
+        seller_name: unescape(next()?)?.into_boxed_str(),
+        item_id: ItemInstanceId::new(next()?.parse().ok()?),
+        vnum: next()?.parse().ok()?,
+        item: unescape(next()?)?.into_boxed_str(),
+        amount: next()?.parse().ok()?,
+        sold: next()?.parse().ok()?,
+        price: next()?.parse().ok()?,
+        package: flag_of(next()?)?,
+        medal: flag_of(next()?)?,
+        days: next()?.parse().ok()?,
+        listed_at: next()?.parse().ok()?,
+        expires_at: next()?.parse().ok()?,
+        gold_held: next()?.parse().ok()?,
+        sale_fee_percent: next()?.parse().ok()?,
+        version: next()?.parse().ok()?,
+        keys: SearchKeys {
+            category: next()?.parse().ok()?,
+            subs: [next()?.parse().ok()?, next()?.parse().ok()?],
+            level: next()?.parse().ok()?,
+            rarity: next()?.parse().ok()?,
+            upgrade: next()?.parse().ok()?,
+        },
+    };
+    next().is_none().then_some(listing)
+}
+
+fn bazaar_write_of(text: &str) -> Option<RealmWrite> {
+    let (kind, rest) = text.split_once(':')?;
+    let numbers = || {
+        rest.split(',')
+            .map(|n| n.parse::<u64>().ok())
+            .collect::<Option<Vec<_>>>()
+    };
+    Some(match kind {
+        "bazaar_list" => RealmWrite::BazaarList(Box::new(listing_of(rest)?)),
+        "bazaar_buy" => match numbers()?.as_slice() {
+            &[listing, version, amount, gold] => RealmWrite::BazaarBuy {
+                listing,
+                version,
+                amount: u16::try_from(amount).ok()?,
+                gold,
+            },
+            _ => return None,
+        },
+        "bazaar_claim" => match numbers()?.as_slice() {
+            &[listing, seller, version] => RealmWrite::BazaarClaim {
+                listing,
+                seller: CharacterId::new(seller),
+                version,
+            },
+            _ => return None,
+        },
+        "bazaar_mod" => match numbers()?.as_slice() {
+            &[listing, seller, version, price] => RealmWrite::BazaarMod {
+                listing,
+                seller: CharacterId::new(seller),
+                version,
+                price,
+            },
+            _ => return None,
+        },
+        _ => return None,
+    })
+}
+
+fn bazaar_op_text(op: &BazaarOp) -> String {
+    format!(
+        "kind={} character={} listing={} amount={} price={} now={} max={} page_size={} item={} source={} write={}",
+        op.kind.name(),
+        op.character.get(),
+        op.listing,
+        op.amount,
+        op.price,
+        op.now,
+        op.max_listings,
+        op.page_size,
+        op.item.as_deref().map_or_else(|| "-".to_owned(), listing_text),
+        op.source.map_or_else(
+            || "-".to_owned(),
+            |source| {
+                format!(
+                    "{}.{}.{}.{}",
+                    source.pocket.code(),
+                    source.slot,
+                    source.item.get(),
+                    source.fee
+                )
+            },
+        ),
+        write_text(&op.write),
+    )
+}
+
+fn bazaar_op_of(f: &Fields<'_>) -> Option<BazaarOp> {
+    Some(BazaarOp {
+        kind: BazaarOpKind::from_name(f.raw("kind")?)?,
+        character: f.character("character")?,
+        listing: f.num("listing")?,
+        amount: f.num("amount")?,
+        price: f.num("price")?,
+        now: f.num("now")?,
+        max_listings: f.num("max")?,
+        page_size: f.num("page_size")?,
+        item: match f.raw("item")? {
+            "-" => None,
+            text => Some(Box::new(listing_of(text)?)),
+        },
+        // Format 14's first writers wrote none.
+        source: match f.raw("source") {
+            None | Some("-") => None,
+            Some(text) => {
+                let mut n = text.split('.');
+                let source = crate::msg::ListSource {
+                    pocket: ids::Pocket::from_code(n.next()?.parse().ok()?)?,
+                    slot: n.next()?.parse().ok()?,
+                    item: ItemInstanceId::new(n.next()?.parse().ok()?),
+                    fee: match n.next() {
+                        Some(fee) => fee.parse().ok()?,
+                        None => 0,
+                    },
+                };
+                if n.next().is_some() {
+                    return None;
+                }
+                Some(source)
+            }
+        },
+        write: write_of(f.raw("write")?)?,
+    })
+}
+
+fn query_text(q: &SearchQuery) -> String {
+    format!(
+        "{},{},{},{},{},{},{},{},{}",
+        q.page,
+        q.page_size,
+        q.category,
+        q.sub,
+        q.level,
+        q.rarity,
+        q.upgrade,
+        q.order,
+        list_text(&q.vnums, u32::to_string),
+    )
+}
+
+fn query_of(text: &str) -> Option<SearchQuery> {
+    let mut n = text.split(',');
+    let mut next = || n.next();
+    let query = SearchQuery {
+        page: next()?.parse().ok()?,
+        page_size: next()?.parse().ok()?,
+        category: next()?.parse().ok()?,
+        sub: next()?.parse().ok()?,
+        level: next()?.parse().ok()?,
+        rarity: next()?.parse().ok()?,
+        upgrade: next()?.parse().ok()?,
+        order: next()?.parse().ok()?,
+        vnums: list_of(next()?, |word| word.parse().ok())?,
+    };
+    next().is_none().then_some(query)
+}
+
+fn bazaar_request_text(request: &BazaarRequest) -> String {
+    match request {
+        BazaarRequest::Search { character, now, query } => {
+            format!(
+                "search character={} now={now} query={}",
+                character.get(),
+                query_text(query)
+            )
+        }
+        BazaarRequest::Mine {
+            character,
+            now,
+            page,
+            filter,
+            page_size,
+        } => format!(
+            "mine character={} now={now} page={page} filter={filter} page_size={page_size}",
+            character.get()
+        ),
+        BazaarRequest::Quote {
+            character,
+            listing,
+            price,
+        } => format!("quote character={} listing={listing} price={price}", character.get()),
+    }
+}
+
+fn bazaar_request_of(words: &[&str]) -> Option<BazaarRequest> {
+    let (&name, rest) = words.split_first()?;
+    let f = Fields::of(rest)?;
+    let character = f.character("character")?;
+    Some(match name {
+        "search" => BazaarRequest::Search {
+            character,
+            now: f.num("now")?,
+            query: Box::new(query_of(f.raw("query")?)?),
+        },
+        "mine" => BazaarRequest::Mine {
+            character,
+            now: f.num("now")?,
+            page: f.num("page")?,
+            filter: f.num("filter")?,
+            page_size: f.num("page_size")?,
+        },
+        "quote" => BazaarRequest::Quote {
+            character,
+            listing: f.num("listing")?,
+            price: f.num("price")?,
+        },
+        _ => return None,
+    })
+}
+
+fn bazaar_answer_text(answer: &BazaarAnswer) -> String {
+    match answer {
+        BazaarAnswer::Search {
+            character,
+            page,
+            now,
+            listings,
+        } => format!(
+            "search character={} page={page} now={now} listings={}",
+            character.get(),
+            list_text(listings, listing_text)
+        ),
+        BazaarAnswer::Mine {
+            character,
+            page,
+            now,
+            listings,
+        } => format!(
+            "mine character={} page={page} now={now} listings={}",
+            character.get(),
+            list_text(listings, listing_text)
+        ),
+        BazaarAnswer::Quote {
+            character,
+            price,
+            listing,
+        } => format!(
+            "quote character={} price={price} listing={}",
+            character.get(),
+            listing.as_deref().map_or_else(|| "-".to_owned(), listing_text)
+        ),
+        BazaarAnswer::Sold {
+            seller,
+            listing,
+            vnum,
+            amount,
+        } => format!(
+            "sold character={} listing={listing} vnum={vnum} amount={amount}",
+            seller.get()
+        ),
+    }
+}
+
+fn bazaar_answer_of(words: &[&str]) -> Option<BazaarAnswer> {
+    let (&name, rest) = words.split_first()?;
+    let f = Fields::of(rest)?;
+    let character = f.character("character")?;
+    Some(match name {
+        "search" => BazaarAnswer::Search {
+            character,
+            page: f.num("page")?,
+            now: f.num("now")?,
+            listings: list_of(f.raw("listings")?, listing_of)?,
+        },
+        "mine" => BazaarAnswer::Mine {
+            character,
+            page: f.num("page")?,
+            now: f.num("now")?,
+            listings: list_of(f.raw("listings")?, listing_of)?,
+        },
+        "quote" => BazaarAnswer::Quote {
+            character,
+            price: f.num("price")?,
+            listing: match f.raw("listing")? {
+                "-" => None,
+                text => Some(Box::new(listing_of(text)?)),
+            },
+        },
+        "sold" => BazaarAnswer::Sold {
+            seller: character,
+            listing: f.num("listing")?,
+            vnum: f.num("vnum")?,
+            amount: f.num("amount")?,
+        },
+        _ => return None,
+    })
 }

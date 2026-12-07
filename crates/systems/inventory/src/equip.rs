@@ -197,7 +197,7 @@ const fn sex_fits(sex: Option<Sex>, gender: Gender) -> bool {
 pub fn wear(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: Wear = game_api::decode(line)?;
     if packet.pet != 0 {
-        if messages::busy(ctx, player) {
+        if messages::trading(ctx, player) || messages::busy(ctx, player) {
             return Err(PacketError::NotNow);
         }
         return crate::partner::wear(ctx, player, &packet);
@@ -221,7 +221,7 @@ pub fn wear_from(
     bind: bool,
 ) -> Result<(), PacketError> {
     let place = ItemPlace::Pocket(pocket, slot);
-    if messages::busy(ctx, player) {
+    if messages::trading(ctx, player) || messages::busy(ctx, player) {
         return Err(PacketError::NotNow);
     }
     let view = ctx.view::<Reads>();

@@ -3,6 +3,7 @@
 
 use super::Database;
 use super::rows::{self, database, db_id};
+use crate::bazaar::LoadedListing;
 use crate::error::RepoError;
 use crate::mail::{NewNote, NoteBox, NoteLimits, SendNoteError, StoredNote, StoredParcel};
 use crate::realm::{NamedRelation, RealmAuditData, RealmWrite, RelationRow, TransferEvent};
@@ -25,6 +26,24 @@ pub(super) async fn apply(connection: &mut PgConnection, write: &RealmWrite) -> 
             super::mail::apply(connection, write).await
         }
         RealmWrite::Family(write) => super::families::apply(connection, write).await,
+        RealmWrite::BazaarList(row) => super::bazaar::insert(connection, row).await,
+        RealmWrite::BazaarBuy {
+            listing,
+            version,
+            amount,
+            gold,
+        } => super::bazaar::buy(connection, *listing, *version, *amount, *gold).await,
+        RealmWrite::BazaarClaim {
+            listing,
+            seller,
+            version,
+        } => super::bazaar::claim(connection, *listing, *seller, *version).await,
+        RealmWrite::BazaarMod {
+            listing,
+            seller,
+            version,
+            price,
+        } => super::bazaar::modify(connection, *listing, *seller, *version, *price).await,
         RealmWrite::Relations(changes) => {
             for change in changes {
                 let unknown = || RepoError::Unstorable {
@@ -142,6 +161,10 @@ impl RealmRepository for Database {
             Ok(loaded)
         })
     }
+
+    fn load_bazaar_listings(&self) -> RepoFuture<'_, Vec<LoadedListing>> {
+        Box::pin(async move { super::bazaar::load(self.pool()).await })
+    }
 }
 
 /// The relations of a character with the related characters' names now (a join: never a stale copy).
@@ -205,9 +228,12 @@ pub(super) async fn audit_realm(connection: &mut PgConnection) -> Result<RealmAu
             reference: TransferEvent::reference_of(detail.as_deref()),
         });
     }
-    // Every escrow row: the active parcels (task 8.6) and the family warehouse (task 8.5).
+    // Every escrow row: the active parcels (task 8.6), the family warehouse (task 8.5) and the bazaar's listings
+    // (task 8.8), all in this snapshot.
     let mut escrow = super::mail::escrow(&mut *connection).await?;
     escrow.extend(super::families::escrow(&mut *connection).await?);
+    let (listed, listings) = super::bazaar::audit(&mut *connection).await?;
+    escrow.extend(listed);
     // The escrowed items too: one both stored and in escrow is a duplicate.
     let mut ids: Vec<i64> = transfers
         .iter()
@@ -235,5 +261,6 @@ pub(super) async fn audit_realm(connection: &mut PgConnection) -> Result<RealmAu
         transfers,
         stored,
         escrow,
+        listings,
     })
 }
