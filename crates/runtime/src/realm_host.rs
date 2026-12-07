@@ -6,6 +6,10 @@
 //!   "busy" (`realm::RealmRequest::refused`): a broadcast is dropped and logged. A presence report is never refused
 //!   (the directory would go stale), nor is the save worker's `WriteDone`.
 //! - The realm's faults are contained inside [`realm::Realm::handle`]; the host logs them.
+//! - Its write-behind queue is bounded ([`WRITE_BEHIND_LIMIT`], plan §6): when it is full the realm's thread waits for
+//!   a place (the rows are never dropped for room). The task ends once the realm's thread ended and every row queued
+//!   before is written; the runtime's stop waits for it until its deadline ([`WriteBehind`]), so the store does not
+//!   close under queued relation writes (review R1-7).
 
 use crate::clock::Clock;
 use crate::convert;
@@ -21,6 +25,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender};
 use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
+use std::time::Duration;
 use tokio::sync::oneshot;
 
 /// A message to the realm's thread.
@@ -177,6 +182,30 @@ impl RealmLink {
     }
 }
 
+/// The most rows and loads the realm's write-behind queue holds; beyond, the realm's thread waits for a place.
+pub(crate) const WRITE_BEHIND_LIMIT: usize = 4096;
+
+/// The realm's write-behind task, as the runtime's stop waits for it.
+#[derive(Debug)]
+pub(crate) struct WriteBehind {
+    task: tokio::task::JoinHandle<()>,
+    /// Rows and loads queued and not done yet.
+    pending: Arc<AtomicUsize>,
+}
+
+impl WriteBehind {
+    /// Waits until every queued row is written (the task ends once the realm's thread dropped its end of the queue),
+    /// at most until `deadline`; how many were left unfinished (0 when it drained).
+    pub(crate) async fn drained(self, deadline: tokio::time::Instant) -> usize {
+        // A deadline already gone still gives the queue a moment: the realm's thread just ended.
+        let until = deadline.max(tokio::time::Instant::now() + Duration::from_millis(100));
+        match tokio::time::timeout_at(until, self.task).await {
+            Ok(_) => 0,
+            Err(_) => self.pending.load(Ordering::Acquire).max(1),
+        }
+    }
+}
+
 /// Starts the realm's thread (`realm-0`) and its write-behind worker on `tokio`.
 pub(crate) fn start(
     inbox: Receiver<RealmEnvelope>,
@@ -184,20 +213,56 @@ pub(crate) fn start(
     clock: Arc<Clock>,
     repository: Arc<dyn RealmRepository>,
     tokio: &tokio::runtime::Handle,
-) -> std::io::Result<JoinHandle<()>> {
-    let (persist, rows) = tokio::sync::mpsc::unbounded_channel();
-    tokio.spawn(write_behind(rows, repository, Arc::clone(&hub)));
-    std::thread::Builder::new()
+) -> std::io::Result<(JoinHandle<()>, WriteBehind)> {
+    let to_realm = Arc::clone(&hub);
+    let loaded: Loaded = Arc::new(move |character, relations| to_realm.realm.loaded(character, relations));
+    let (queue, writes) = spawn_write_behind(repository, loaded, tokio);
+    let thread = std::thread::Builder::new()
         .name("realm-0".to_owned())
-        .spawn(move || run(&inbox, &hub, &clock, &persist))
+        .spawn(move || run(&inbox, &hub, &clock, &queue))?;
+    Ok((thread, writes))
 }
 
-fn run(
-    inbox: &Receiver<RealmEnvelope>,
-    hub: &Hub,
-    clock: &Clock,
-    persist: &tokio::sync::mpsc::UnboundedSender<Behind>,
-) {
+/// Where the write-behind's reads of a character's relations go: the realm's inbox.
+pub(crate) type Loaded = Arc<dyn Fn(ids::CharacterId, Box<[realm::LoadedRelation]>) + Send + Sync>;
+
+/// Starts the write-behind task on `tokio`: the realm thread's end of its queue, and the task as the stop waits for it.
+pub(crate) fn spawn_write_behind(
+    repository: Arc<dyn RealmRepository>,
+    loaded: Loaded,
+    tokio: &tokio::runtime::Handle,
+) -> (Queue, WriteBehind) {
+    let (sender, rows) = tokio::sync::mpsc::channel(WRITE_BEHIND_LIMIT);
+    let pending = Arc::new(AtomicUsize::new(0));
+    let task = tokio.spawn(write_behind(rows, repository, loaded, Arc::clone(&pending)));
+    (
+        Queue {
+            sender,
+            pending: Arc::clone(&pending),
+        },
+        WriteBehind { task, pending },
+    )
+}
+
+/// The realm thread's end of the write-behind queue.
+pub(crate) struct Queue {
+    sender: tokio::sync::mpsc::Sender<Behind>,
+    pending: Arc<AtomicUsize>,
+}
+
+impl Queue {
+    /// Queues a row or a load, waiting for a place when the queue is full (never dropped for room). Not from inside
+    /// the network runtime (the realm's thread is a thread of its own).
+    pub(crate) fn send(&self, behind: Behind) {
+        self.pending.fetch_add(1, Ordering::AcqRel);
+        if self.sender.blocking_send(behind).is_err() {
+            self.pending.fetch_sub(1, Ordering::AcqRel);
+            tracing::error!("the realm's write-behind is gone: a realm row was dropped");
+        }
+    }
+}
+
+fn run(inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clock, persist: &Queue) {
     let mut realm = Realm::new();
     while let Ok(envelope) = inbox.recv() {
         match envelope {
@@ -224,12 +289,8 @@ fn run(
                                 }
                             }
                         }
-                        RealmOutbound::Persist(write) => {
-                            let _ = persist.send(Behind::Write(write));
-                        }
-                        RealmOutbound::Load(character) => {
-                            let _ = persist.send(Behind::Load(character));
-                        }
+                        RealmOutbound::Persist(write) => persist.send(Behind::Write(write)),
+                        RealmOutbound::Load(character) => persist.send(Behind::Load(character)),
                         RealmOutbound::Fault(fault) => {
                             tracing::error!(during = fault.during, message = %fault.message,
                                 released = ?fault.released, "the realm contained a fault");
@@ -273,31 +334,36 @@ pub(crate) enum Behind {
 /// The realm's write-behind (non-economic rows): each write in order, retried a few times; each load in the same
 /// order, so it reads every write the realm made before it (D162).
 async fn write_behind(
-    mut rows: tokio::sync::mpsc::UnboundedReceiver<Behind>,
+    mut rows: tokio::sync::mpsc::Receiver<Behind>,
     repository: Arc<dyn RealmRepository>,
-    hub: Arc<Hub>,
+    loaded: Loaded,
+    pending: Arc<AtomicUsize>,
 ) {
-    const ATTEMPTS: u32 = 5;
     while let Some(next) = rows.recv().await {
-        let write = match next {
-            Behind::Write(write) => write,
+        match next {
+            Behind::Write(write) => store(&*repository, &write).await,
             Behind::Load(character) => {
                 let relations = load(&*repository, character).await;
-                hub.realm.loaded(character, relations);
-                continue;
+                loaded(character, relations);
             }
-        };
-        let stored = convert::realm_write(&write);
-        for attempt in 1..=ATTEMPTS {
-            match repository.apply_realm(stored.clone()).await {
-                Ok(()) => break,
-                Err(error) if attempt == ATTEMPTS => {
-                    tracing::error!(%error, write = write.name(), "a realm write failed: dropped");
-                }
-                Err(error) => {
-                    tracing::warn!(%error, attempt, write = write.name(), "a realm write failed; retrying");
-                    tokio::time::sleep(std::time::Duration::from_millis(100 << attempt)).await;
-                }
+        }
+        pending.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+/// Writes one realm write, retried a few times, then logged and dropped.
+async fn store(repository: &dyn RealmRepository, write: &RealmWrite) {
+    const ATTEMPTS: u32 = 5;
+    let stored = convert::realm_write(write);
+    for attempt in 1..=ATTEMPTS {
+        match repository.apply_realm(stored.clone()).await {
+            Ok(()) => break,
+            Err(error) if attempt == ATTEMPTS => {
+                tracing::error!(%error, write = write.name(), "a realm write failed: dropped");
+            }
+            Err(error) => {
+                tracing::warn!(%error, attempt, write = write.name(), "a realm write failed; retrying");
+                tokio::time::sleep(Duration::from_millis(100 << attempt)).await;
             }
         }
     }
