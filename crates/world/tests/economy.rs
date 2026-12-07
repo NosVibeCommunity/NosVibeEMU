@@ -295,3 +295,41 @@ fn invitations_expire_and_groups_disband_at_one_member() {
     assert_eq!(groups.of(keys[2]), None);
     assert!(groups.is_empty());
 }
+
+/// Drops shared by order (D161): the turn goes round the members in join order, skipping those `eligible` refuses
+/// (not on the kill's instance), and stays on the member it pointed to when one before it leaves.
+#[test]
+fn the_turn_of_a_group_skips_members_elsewhere() {
+    use world::social::{Groups, Sharing};
+    let mut world = World::new();
+    let keys: Vec<PlayerKey> = (1..=3)
+        .map(|n| world.insert_player(player(n, Codepage::Windows1252)).unwrap())
+        .collect();
+    let mut groups = Groups::default();
+    let id = groups.form(&keys[..2]).unwrap();
+    assert!(groups.join(id, keys[2]));
+    assert_eq!(
+        groups.get(id).unwrap().sharing,
+        Sharing::ByOrder,
+        "a new group shares by order"
+    );
+    let all = |_| true;
+    assert_eq!(groups.next_in_turn(id, all), Some(keys[0]));
+    assert_eq!(groups.next_in_turn(id, all), Some(keys[1]));
+    assert_eq!(groups.next_in_turn(id, all), Some(keys[2]));
+    assert_eq!(groups.next_in_turn(id, all), Some(keys[0]), "round again");
+    // The second member stands elsewhere: skipped.
+    let away = keys[1];
+    assert_eq!(groups.next_in_turn(id, |m| m != away), Some(keys[2]));
+    assert_eq!(groups.next_in_turn(id, |m| m != away), Some(keys[0]));
+    assert_eq!(groups.next_in_turn(id, |_| false), None, "no one there: the turn stays");
+    assert_eq!(groups.next_in_turn(id, all), Some(keys[1]));
+    // The turn points to the third; the first leaves: still the third's.
+    assert_eq!(groups.leave(keys[0]), Some((id, false)));
+    assert_eq!(
+        groups.get(id).unwrap().leader(),
+        Some(keys[1]),
+        "the next in join order leads"
+    );
+    assert_eq!(groups.next_in_turn(id, all), Some(keys[2]));
+}

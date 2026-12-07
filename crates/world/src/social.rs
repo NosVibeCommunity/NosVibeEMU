@@ -3,7 +3,7 @@
 //!
 //! - [`Invitations`]: pending invitations (group, friend, family, trade) with their expiry, keyed by who invited whom
 //!   for what;
-//! - [`Groups`]: the channel-local parties (task 8.4 fills them);
+//! - [`Groups`]: the channel-local parties (`systems/groups`, task 8.4; `docs/spec/social/groups.md`);
 //! - the social cache ([`SocialCache`]): each player's blacklist and family summary as the realm gave them at entry
 //!   (the shard checks a whisper, an invitation or a trade against them without asking the realm), dropped at exit.
 //!
@@ -112,13 +112,48 @@ impl GroupId {
     }
 }
 
-/// A party: its members in join order (the first is the leader, D161) and its sharing mode (`gop 8`).
+/// How a group shares its drops (`gop 8`, D161).
+///
+/// Source: reference server, the group sharing type (`ByOrder` 0, `Everyone` 1; a new group shares by order).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub enum Sharing {
+    /// Each drop goes to the next member in turn (of those on the kill's map instance).
+    #[default]
+    ByOrder,
+    /// Each drop is the killer's, and any member may pick it up during the owner's time.
+    Everyone,
+}
+
+/// A party: its members in join order (the first is the leader, D161), its sharing mode (`gop 8`) and its turn for
+/// the next drop shared by order.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Group {
     /// The members, in join order: the first leads.
     pub members: Vec<PlayerKey>,
-    /// How its drops are shared (task 8.4's numbers: 0 everyone, 1 by order).
-    pub sharing: u8,
+    /// How its drops are shared.
+    pub sharing: Sharing,
+    /// The place in `members` whose turn it is for the next drop shared by order.
+    pub turn: u8,
+}
+
+impl Group {
+    /// Its leader: the first member in join order.
+    #[must_use]
+    pub fn leader(&self) -> Option<PlayerKey> {
+        self.members.first().copied()
+    }
+
+    /// Whether it holds `max` members or more.
+    #[must_use]
+    pub fn is_full(&self, max: u8) -> bool {
+        self.members.len() >= usize::from(max)
+    }
+
+    /// The place of `member` in join order, from 0.
+    #[must_use]
+    pub fn place(&self, member: PlayerKey) -> Option<usize> {
+        self.members.iter().position(|&m| m == member)
+    }
 }
 
 /// The shard's groups (channel-local: every member stands on this shard, D161), and each member's group.
@@ -146,7 +181,8 @@ impl Groups {
             id,
             Group {
                 members: free,
-                sharing: 0,
+                sharing: Sharing::ByOrder,
+                turn: 0,
             },
         );
         Some(id)
@@ -171,7 +207,13 @@ impl Groups {
     pub fn leave(&mut self, member: PlayerKey) -> Option<(GroupId, bool)> {
         let id = self.of.remove(&member)?;
         let group = self.groups.get_mut(&id)?;
-        group.members.retain(|&m| m != member);
+        if let Some(place) = group.members.iter().position(|&m| m == member) {
+            group.members.remove(place);
+            // The turn stays on the member it pointed to (the one after a member before it that left).
+            if usize::from(group.turn) > place {
+                group.turn -= 1;
+            }
+        }
         if group.members.len() < 2 {
             for rest in core::mem::take(&mut group.members) {
                 self.of.remove(&rest);
@@ -189,8 +231,31 @@ impl Groups {
     }
 
     /// A group, to change its sharing mode (its members change through [`Groups::join`] and [`Groups::leave`]).
-    pub fn sharing_mut(&mut self, id: GroupId) -> Option<&mut u8> {
+    pub fn sharing_mut(&mut self, id: GroupId) -> Option<&mut Sharing> {
         self.groups.get_mut(&id).map(|group| &mut group.sharing)
+    }
+
+    /// The next member in turn for a drop shared by order: from the group's turn on, in join order and round, the
+    /// first member `eligible` accepts (one standing on the kill's map instance, D161); the turn then passes to the
+    /// member after it. `None` when the group is gone or no member is eligible (the turn stays).
+    pub fn next_in_turn(&mut self, id: GroupId, eligible: impl Fn(PlayerKey) -> bool) -> Option<PlayerKey> {
+        let group = self.groups.get_mut(&id)?;
+        let count = group.members.len();
+        if count == 0 {
+            return None;
+        }
+        let start = usize::from(group.turn) % count;
+        let (place, member) = (0..count)
+            .map(|step| (start + step) % count)
+            .filter_map(|place| group.members.get(place).map(|&member| (place, member)))
+            .find(|&(_, member)| eligible(member))?;
+        group.turn = u8::try_from((place + 1) % count).unwrap_or(0);
+        Some(member)
+    }
+
+    /// Every group, by number.
+    pub fn iter(&self) -> impl Iterator<Item = (GroupId, &Group)> + '_ {
+        self.groups.iter().map(|(&id, group)| (id, group))
     }
 
     /// The group of a player.
