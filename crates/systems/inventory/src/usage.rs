@@ -136,7 +136,7 @@ fn spend_one(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) {
 /// The use of a recovery potion (kind `potion`, effect 0): the HP and MP of its `heal` to the player, or a full pool
 /// for a full potion (`world.toml` `[[full_potion]]`: its maximum) (`Event::HealRequested`: combat's heal path,
 /// clamped to the maxima), one spent. Refused, keeping the potion: one that restores nothing ("You can't use this
-/// item."); dead; within [`POTION_WAIT_MS`] of the last potion; HP and MP both full.
+/// item."); dead; within [`POTION_WAIT_MS`] of the last potion; nothing it restores missing (HP and MP both full, or an HP-only potion at full HP, an MP-only one at full MP).
 ///
 /// Source: reference server, the potion handler (500 ms between potions; nothing at full HP and MP; the item's HP
 /// and MP healed; its full HP, full MP and full HP and MP potions by number heal the maximum; then one removed);
@@ -168,9 +168,6 @@ pub fn potion(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> Re
         u32::try_from(vitals.hp_max).unwrap_or(0),
         u32::try_from(vitals.mp_max).unwrap_or(0),
     );
-    if p.hp >= hp_max && p.mp >= mp_max {
-        return Err(PacketError::NotNow);
-    }
     // A full potion fills its pools to their maxima (the heal path clamps to the missing part).
     let hp = if full.is_some_and(|full| full.hp) {
         hp_max
@@ -182,6 +179,10 @@ pub fn potion(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> Re
     } else {
         u32::from(heal.mp)
     };
+    // Kept when it restores nothing the player lacks: an HP potion at full HP, an MP potion at full MP (PR #18 F4).
+    if (hp == 0 || p.hp >= hp_max) && (mp == 0 || p.mp >= mp_max) {
+        return Err(PacketError::NotNow);
+    }
     let p = ctx.player_mut(player).ok_or(PacketError::NotNow)?;
     if !p.potion_ready(now, POTION_WAIT_MS) {
         return Err(PacketError::NotNow);
