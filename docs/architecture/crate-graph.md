@@ -31,7 +31,7 @@ task 0.1 for the owner to confirm or change.
 | `game-api` | `ids`, `proto`, `content`, `effects`, `rules`, `world`, `packets`, `realm` | proposal; `proto`: D17; `realm`: D153 (`Ctx::realm`, the realm's answers) |
 | `systems/*` | `game-api`, `rules`, `effects`, `content`, `packets`, `ids` | plan |
 | `shard` | `ids`, `proto`, `packets`, `content`, `world`, `game-api`, `realm` | D17 (the deterministic shard core); `realm`: D153 (`Outbound::Realm`, `SaveWith`, `Inbound::Realm`) |
-| `game` | `game-api`, `systems/*` (**every** system) | D17 (lists every system and builds the registry); Phase 8 adds `systems/chat` and `systems/friends` (task 8.3, D170) |
+| `game` | `game-api`, `systems/*` (**every** system) | D17 (lists every system and builds the registry); Phase 8 adds `systems/chat` and `systems/friends` (task 8.3, D170), `systems/mail` (task 8.6) |
 | `net` | `ids`, `proto`, `packets` | proposal |
 | `persistence` | `ids`, `content` | proposal |
 | `lobby` | `ids`, `proto`, `packets`, `net`, `persistence`, `content` | decision 0004 (everything before the world: sessions, login, character screen) |
