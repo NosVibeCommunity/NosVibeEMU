@@ -130,6 +130,11 @@ impl Reservations {
         self.by_op.iter().map(|(&id, reservation)| (id, reservation))
     }
 
+    /// Every reservation, by number, to change what its operation carries (never its key).
+    pub(crate) fn ops_mut(&mut self) -> impl Iterator<Item = &mut RealmOp> {
+        self.by_op.values_mut().map(|reservation| &mut reservation.op)
+    }
+
     /// How many are held.
     #[must_use]
     pub fn len(&self) -> usize {

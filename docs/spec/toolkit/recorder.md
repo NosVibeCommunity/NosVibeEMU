@@ -326,7 +326,9 @@ end truncated=0
   folder) is a separate file, `nosvibe-realm-recording 14`: the realm's state when it started (the directory's
   entries with their profiles, the relations, the reservations and the next operation's number; the families, their
   invitations and leaves, and `family_disbanding <id> <folded name>` for each disbanding not stored yet), then each inbound message
-  with its time (`@<ms> request shard=<n> …`, `@<ms> write_done op=<n> result=…`) and the answers it gave (`<` lines),
+  with its time (`@<ms> request shard=<n> …`, `@<ms> write_done op=<n> result=…`, `@<ms> reindex_bazaar
+  keys=<listing>:<category>:<sub>:<sub>:<level>:<rarity>:<upgrade>,…` or `keys=-` after a content change, review
+  R1-10) and the answers it gave (`<` lines),
   then `end`. `realm::RealmRecording::replay` runs it on a realm restored from the state and names the first answer
   that differs. ([`../realm/coordinator.md`](../realm/coordinator.md) §8.)
 - A reader refuses another format version, an unknown line, a missing field, a bad escape, a file without its `end`

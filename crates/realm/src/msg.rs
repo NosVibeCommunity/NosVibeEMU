@@ -1312,6 +1312,13 @@ pub enum RealmInbound {
         /// The family disbanded.
         family: ids::FamilyId,
     },
+    /// A committed content change touched what the bazaar's search keys come from (the item definitions or
+    /// `bazaar.toml`): the listings' keys as the new version computes them, those that changed only, by listing
+    /// number; a listing reserved and not stored yet takes its new keys too (review R1-10). Never refused.
+    ReindexBazaar {
+        /// Each listing's new keys.
+        keys: Box<[(u64, SearchKeys)]>,
+    },
 }
 
 /// A fault the realm contained: a request's handling panicked (`docs/spec/realm/coordinator.md` §5).

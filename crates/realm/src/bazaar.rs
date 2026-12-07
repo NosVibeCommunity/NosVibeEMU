@@ -8,7 +8,7 @@
 //! research 3 §B6.7).
 
 use crate::msg::{
-    BazaarAnswer, BazaarOp, BazaarOpKind, Listing, ListingStatus, RealmOp, RealmWrite, Refusal, SearchQuery,
+    BazaarAnswer, BazaarOp, BazaarOpKind, Listing, ListingStatus, RealmOp, RealmWrite, Refusal, SearchKeys, SearchQuery,
 };
 use crate::reservations::Reservations;
 use ids::CharacterId;
@@ -50,6 +50,34 @@ impl Bazaar {
         self.by_seller.remove(&(listing.seller, id));
         self.by_vnum.remove(&(listing.vnum, id));
         Some(listing)
+    }
+
+    /// New search keys after a content change (review R1-10): each listing named takes its keys (and its place in the
+    /// index); a listing reserved and not stored yet takes them in its reservation, so it is stored with them.
+    pub(crate) fn reindex(&mut self, reservations: &mut Reservations, keys: &[(u64, SearchKeys)]) {
+        for &(id, new) in keys {
+            if let Some(mut listing) = self.remove(id) {
+                listing.keys = new;
+                self.insert(listing);
+            }
+        }
+        for op in reservations.ops_mut() {
+            let RealmOp::Bazaar(op) = op else {
+                continue;
+            };
+            if op.kind != BazaarOpKind::List {
+                continue;
+            }
+            let Some(&(_, new)) = keys.iter().find(|(id, _)| *id == op.listing) else {
+                continue;
+            };
+            if let Some(listing) = op.item.as_deref_mut() {
+                listing.keys = new;
+            }
+            if let RealmWrite::BazaarList(listing) = &mut op.write {
+                listing.keys = new;
+            }
+        }
     }
 
     /// A listing.

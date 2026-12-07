@@ -956,6 +956,25 @@ pub fn inbound_text(message: &RealmInbound) -> String {
         }
         RealmInbound::Mail(done) => format!("mailed {}", crate::mail::done_text(done)),
         RealmInbound::FamilyDisbanded { family } => format!("family_disbanded family={}", family.get()),
+        RealmInbound::ReindexBazaar { keys } => {
+            let keys: Vec<String> = keys
+                .iter()
+                .map(|(id, k)| {
+                    format!(
+                        "{id}:{}:{}:{}:{}:{}:{}",
+                        k.category, k.subs[0], k.subs[1], k.level, k.rarity, k.upgrade
+                    )
+                })
+                .collect();
+            format!(
+                "reindex_bazaar keys={}",
+                if keys.is_empty() {
+                    "-".to_owned()
+                } else {
+                    keys.join(",")
+                }
+            )
+        }
     }
 }
 
@@ -999,6 +1018,32 @@ pub fn inbound_of(line: &str) -> Option<RealmInbound> {
             })
         }
         ["mailed", rest @ ..] => crate::mail::done_of(rest).map(RealmInbound::Mail),
+        ["reindex_bazaar", rest @ ..] => {
+            let f = Fields::of(rest)?;
+            let keys = match f.raw("keys")? {
+                "-" => Vec::new(),
+                keys => keys
+                    .split(',')
+                    .map(|entry| {
+                        let mut n = entry.split(':');
+                        let mut next = || n.next()?.parse::<u64>().ok();
+                        let id = next()?;
+                        let mut byte = || u8::try_from(next()?).ok();
+                        let keys = SearchKeys {
+                            category: byte()?,
+                            subs: [byte()?, byte()?],
+                            level: byte()?,
+                            rarity: byte()?,
+                            upgrade: byte()?,
+                        };
+                        n.next().is_none().then_some((id, keys))
+                    })
+                    .collect::<Option<Vec<_>>>()?,
+            };
+            Some(RealmInbound::ReindexBazaar {
+                keys: keys.into_boxed_slice(),
+            })
+        }
         ["family_disbanded", rest @ ..] => {
             let f = Fields::of(rest)?;
             Some(RealmInbound::FamilyDisbanded {

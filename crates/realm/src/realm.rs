@@ -164,6 +164,7 @@ impl Realm {
                 RealmInbound::CharacterDeleted { .. } => "character deleted",
                 RealmInbound::Mail(_) => "mailed",
                 RealmInbound::FamilyDisbanded { .. } => "family disbanded",
+                RealmInbound::ReindexBazaar { .. } => "bazaar reindex",
             };
             out.push(RealmOutbound::Fault(RealmFault {
                 during,
@@ -219,6 +220,7 @@ impl Realm {
                 friends::load_failed(&mut self.relations, *character);
             }
             RealmInbound::FamilyDisbanded { family } => self.families.disbanded(*family),
+            RealmInbound::ReindexBazaar { keys } => self.bazaar.reindex(&mut self.reservations, keys),
             RealmInbound::CharacterDeleted { character, at } => {
                 let mut answers = Vec::new();
                 friends::character_deleted(&mut self.relations, &self.directory, *character, &mut answers);

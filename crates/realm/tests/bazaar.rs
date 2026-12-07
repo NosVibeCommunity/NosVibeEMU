@@ -418,6 +418,54 @@ fn listings_count_what_is_reserved_and_a_price_change_lists_again() {
     assert_eq!((listings[0].id, listings[0].price, listings[0].version), (2, 75, 2));
 }
 
+/// Review R1-10: a content change that moves an item to another category moves its live listings there (the
+/// search finds them under their new keys only), and a listing reserved meanwhile is stored with its new keys.
+#[test]
+fn a_reindex_moves_live_and_reserved_listings_to_their_new_keys() {
+    let mut realm = Realm::with_listings([listing(1, 9, 1, 5, 10), listing(2, 9, 2, 5, 10)]);
+    enter(&mut realm, 0, 8, 1);
+    let new = BazaarOp {
+        item: Some(Box::new(listing(3, 8, 1, 1, 50))),
+        ..op(BazaarOpKind::List, 8, 3, 1, 50)
+    };
+    let (op_id, _) = reserved(&reserve(&mut realm, 0, 8, new));
+    let moved = SearchKeys {
+        category: 4,
+        subs: [2, 0],
+        ..SearchKeys::default()
+    };
+    let in_category = |realm: &Realm, category: u8| {
+        let query = SearchQuery {
+            category,
+            page_size: 30,
+            ..SearchQuery::default()
+        };
+        ids(&realm.bazaar().search(&query, NOW))
+    };
+    assert_eq!(in_category(&realm, 9), [1, 2]);
+    realm.handle(
+        RealmInbound::ReindexBazaar {
+            keys: Box::new([(1, moved), (3, moved), (99, moved)]),
+        },
+        Tick(2),
+    );
+    assert_eq!(in_category(&realm, 9), [2], "moved out of its old category");
+    assert_eq!(in_category(&realm, 4), [1]);
+    realm.handle(
+        RealmInbound::WriteDone {
+            op: op_id,
+            result: WriteResult::Stored,
+        },
+        Tick(3),
+    );
+    assert_eq!(
+        realm.bazaar().get(3).map(|l| l.keys),
+        Some(moved),
+        "stored with its new keys"
+    );
+    assert_eq!(in_category(&realm, 4), [1, 3]);
+}
+
 #[test]
 fn requests_that_reserve_nothing_answer_the_shard_that_asked() {
     let mut realm = Realm::with_listings([listing(1, 9, 1, 5, 10)]);
@@ -504,6 +552,22 @@ fn every_bazaar_message_reads_back_from_its_text() {
                 page_size: 30,
             }),
         },
+        RealmInbound::ReindexBazaar {
+            keys: Box::new([
+                (
+                    5,
+                    SearchKeys {
+                        category: 2,
+                        subs: [3, 4],
+                        level: 5,
+                        rarity: 6,
+                        upgrade: 7,
+                    },
+                ),
+                (6, SearchKeys::default()),
+            ]),
+        },
+        RealmInbound::ReindexBazaar { keys: Box::new([]) },
     ];
     for message in inbound {
         assert_eq!(
