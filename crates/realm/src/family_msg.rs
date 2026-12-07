@@ -9,6 +9,7 @@
 //! has no clock (`AGENTS.md` §1.6).
 
 use crate::wire::{wire_enum, wire_struct};
+pub use crate::families::MAX_STACK;
 use ids::{ChannelId, CharacterId, FamilyId, ItemInstanceId};
 
 /// A wall-clock time: microseconds since the Unix epoch.
