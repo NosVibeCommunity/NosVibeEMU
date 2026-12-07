@@ -31,12 +31,14 @@ Each action is checked by the shard (its own side), then **planned by the realm*
 reserved (one durable operation of a family at a time; the family's `version` checked and raised by the write), and
 applied by the acting member's shard, which saves the member with the warehouse's rows in one write (`SaveWith`). Its
 answer (`f_stash` of each slot changed, the inventory's slot) is held until stored. When the member's side no longer
-fits (the item changed or gone, no room), nothing changes and no save carries it: the realm releases the reservation.
+fits (the item changed or gone, no room, **the window closed meanwhile**: R1-6), nothing changes and no save carries
+it: the realm releases the reservation. Nothing of the change is shown before the warehouse's slots are held: the
+inventory's slot (`ivn`) waits behind them (D141).
 
 | Rule | Source |
 |---|---|
 | **Deposit.** From the equipment, main or etc pocket; 1 to 9,999 and at most the stack. Refused: not tradable, not sellable, bound, specialist cards, quest items. Into an empty slot below the capacity, or onto a stack of the same item that stacks (main and etc) up to 9,999. A stack's part is split off with a new number when the action is applied. The item the realm plans with is the whole item as one word (every value and line); when it is applied the inventory's item must still be exactly that (number, amount, values) | reference (the checks, 1..9999, the merge to 9999); D164 (one write; the item checked again) |
-| **Withdraw.** The put and withdraw right; 1 to the slot's amount. The item lands in **a free slot of its pocket** (never onto a stack: its number stays its own); without room the player is told and nothing changes. **Nothing reaches the mail** | reference (the right); ours (room for the amount asked, not the whole stack; the references checked the stack and overflowed to the mail) |
+| **Withdraw.** The put and withdraw right; 1 to the slot's amount, **at most what one inventory slot holds** (the item's `stack`: the warehouse stacks to 9,999; more is refused with `You can take at most <stack> of this item at once.`, nothing changes: R1-5). The item lands in **a free slot of its pocket** (never onto a stack: its number stays its own); without room the player is told and nothing changes. **Nothing reaches the mail** | reference (the right; the stack checked); ours (room for the amount asked, not the whole stack; the references overflowed to the mail) |
 | **Move** (`f_repos`). Into an empty slot: moved whole, or a part split off (a new number); onto the same item that stacks: merged up to 9,999; onto another item: the two swap (whole only) | reference |
 | **History.** Each deposit and withdrawal writes `put`/`withdrawn`, the member, the item, the amount and the time; the newest `[history] max_warehouse_entries` (200) are kept | reference (200) |
 
@@ -54,6 +56,7 @@ that holds it, and refuses an item held by a character and the warehouse at once
 | A **part** withdrawn: a new number, `created {"from":"family","split_from":<stack>}`; the stack keeps its number and reference | D164 |
 | Inside the warehouse items keep their numbers and references; a split takes a new number without a reference. A whole stack with a reference is never merged away: onto a stack without one it takes that stack's place; onto another with one the move is refused | ours (open question 1) |
 | The warehouse is stored item by item (`family_warehouse_items`: the item's number unique, its whole value as `jsonb`); an item never stands in `items` and in the warehouse at once | D164 |
+| A content change that removes an item counts its instances in a live family's warehouse (and in a parcel neither claimed nor deleted) with the characters' (`ItemRepository::count_by_vnum`, D67; R1-20) | ours |
 
 ## 5. Disbanding
 

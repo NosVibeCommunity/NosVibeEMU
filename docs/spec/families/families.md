@@ -19,8 +19,8 @@ client's `npctalk.dat` texts and `Item.dat`), **plan**, **ours**.
 | C→S | `n_run 23 <0\|1> 2 <npc>` (Mimi Mentor), `n_run 1600..1605 0 2 <npc>` (Salim), `shopping`/`buy` at Salim's shop | client (`npctalk.dat`: dialogs 3 and 462) |
 | S→C | `inbox #glmk^ 14 1 191`, `qna #glrm^1 …`, `qna #gleave …`, `qna #fmg^0^<id>^1 …`, `dlg #gjoin^0^<id> #gjoin^1^<id> …`, `dlg #gjoin^2^<id> #gjoin^1^<id> …` | reference |
 | S→C | `gidx 1 <id> <family>.-1 <name>(<rank>) <level> 0\|0\|0` (`gidx 1 <id> -1 - 0` without one), `ginfo …`, `gmbr 0 …`, `gexp …`, `gmsg …`, `gcon <id>\|<0\|1>`, `ghis 0 …` / `ghis …`, `fhis_stc`, `fclear`, `today_stc`, `fmp …`, `fmi` | reference; `gmbr`'s join date as the client reads it (no stray `)`) |
-| S→C | family chat `spk 1 <id> 1 <name> <text>` (the sender's channel) and `say 1 -1 6 <<channel>>[<name>]:<text>` (other channels); a shout `msg 0`; outcomes `info` | reference |
-| S→C | `in`'s family fields `<family>.-1 <name> … <family level>` and `c_info`'s `<family>.-1 <name>(<rank>) … <family level>` | reference |
+| S→C | family chat `spk 1 <id> 1 <name> <text>` and `say 1 -1 6 [<name>]:<text>` (the sender's channel), `say 1 -1 6 <Channel: N>[<name>]:<text>` (other channels); a shout `msg 0`; outcomes `info` | reference; plan §Chat |
+| S→C | `in`'s family fields `<family>.-1 <name> … <family level>` and its faction (`3` angel, `4` demon on a map of the factions, else `0`), and `c_info`'s `<family>.-1 <name>(<rank>) … <family level>` | reference |
 
 Ranks (`FamilyAuthority`): head 0, deputy 1, keeper 2, member 3. Titles 0..23. History kinds (`FamilyLogType`) 1..15.
 *Reference (research 2 §1.5).*
@@ -48,9 +48,11 @@ Ranks (`FamilyAuthority`): head 0, deputy 1, keeper 2, member 3. Titles 0..23. H
 | Rule | Source |
 |---|---|
 | `%Familyinvite <name>`: the inviter must have the right (head, deputy, keeper with the invite right); the invited character online on any channel, in no family nor founding one, not blocking family invitations (`gop 3`), no blacklist between them, the family below its capacity (§8). The invited player's shard keeps the invitation (`[group] invite_timeout_ms`, 60 s) and asks twice: `gjoin 0` asks again, `gjoin 2` joins, `gjoin 1` refuses (the inviter told) | reference (two questions; capacity; `gop 3`); plan D161 (an expiry) |
-| Joining runs the checks again on the realm, then the rejoin cooldown: **24 hours** (`[members] rejoin_cooldown_hours`) since the character last left a family (its ledger, `characters.extra`, and the realm's memory) | client (24 hours; the newer text); reference (configured, never checked: a defect) |
+| The realm refuses an invitation, and an answer, while it has not read the relations (the blacklists) of either character: `Busy`, try again (it cannot tell; R1-10). The invitation keeps the family's capacity as the inviter's shard gave it (its members upgrade), which the answer is checked against (R1-1) | ours |
+| Joining runs **every** check again on the realm (R1-10): the inviter still a member with the invite right, the invited character not blocking family invitations (`gop 3`), no blacklist either way, the family below its capacity; then the rejoin cooldown: **24 hours** (`[members] rejoin_cooldown_hours`) since the character last left a family (its ledger, `characters.extra`, and the realm's memory) | client (24 hours; the newer text); reference (configured, never checked: a defect) |
 | `%Familyleave` asks (`qna #gleave`); `gleave` leaves: **the head may not**; the window cleared, the cooldown starts | reference (only the head refused) |
 | `%Familydismiss <name>`: the head or a deputy dismisses a lower rank; never the head | reference |
+| A character deleted on the character screen leaves its family (its row deleted, the history's leave line, the members online told; no rejoin cooldown kept). **A family's head is not deleted**: the character screen refuses (`The head of a family cannot be deleted: hand the family over or disband it first.`). Should one be deleted all the same (made head while its deletion ran), its first deputy (else its first member) by join time becomes the head (R1-2) | reference (a deleted character is removed from its family); ours (the head refused, the successor) |
 | Entering the world: the realm sends the player's family (its summary cached, the notice shown `info --- Family notice --- <notice>`, `ginfo`, `gmbr`, `gexp`, `gmsg`, `fmp`, `fmi`) and tells the members online (`gcon <id>\|1` and `<name> (<rank>) has logged in.`); leaving: `gcon <id>\|0`, its last time online kept. The `in` a player's map gets at entry is drawn before the family's answer arrives: the `gidx` that follows corrects it | reference; ours (the order) |
 
 ## 5. Ranks and rights
@@ -58,16 +60,17 @@ Ranks (`FamilyAuthority`): head 0, deputy 1, keeper 2, member 3. Titles 0..23. H
 | Rule | Source |
 |---|---|
 | `fmg <authority> <member> [1]`, `%Familydeputy <name>`, `%Familydeputy <old> <new>` (the two swap ranks), `%Familykeeper [Appointment\|Dismiss] <name>`, `%Familyhead <name>`: a head or deputy changes a lower rank to a rank below its own; only the head names deputies (at most `[members] max_deputies`, 2) | reference |
-| Handing the family over: only the head, to a **deputy**, after its question (`qna #fmg^0^<id>^1`); the old head becomes a deputy | reference (the target a deputy; open question 3) |
-| `fauth <rank> <action> <value>` (head and deputies): keepers (rank 2) 0 invite, 1 notice, 2 shout, 3 warehouse history (0 or 1), 4 warehouse (0 none, 1 put, 2 put and withdraw); members (rank 3) 0 warehouse history, 1 warehouse. Anything else refused. The history writes `action + 1` | reference (research 2 §1.5) |
+| Handing the family over: only the head, to a **deputy**, after its question (`qna #fmg^0^<id>^1`); the old head becomes a deputy. The two rows are written in **one transaction**, the old head's first, and the store keeps one head per family (`family_members_head_uniq`); a swap of two ranks too (R1-3) | reference (the target a deputy; open question 3); ours (the one write) |
+| `fauth <rank> <action> <value>` (head and deputies): keepers (rank 2) 0 invite, 1 notice, 2 shout, 3 warehouse history (0 or 1), 4 warehouse (0 none, 1 put, 2 put and withdraw); members (rank 3) 0 warehouse history, 1 warehouse. Anything else refused. The history writes the keepers' numbers: a keeper's `action + 1`, a member's `action + 4` (4 warehouse history, 5 warehouse; R1-16) | reference (research 2 §1.5; the settings change's log) |
 | A new family's rights: keepers may invite, set the notice, shout, read the warehouse history and put; members read the warehouse history only | ours (open question 5) |
-| `%Title <name> <0..23>` (head and deputies), `%Gender <0\|1>` (head: the gender `ginfo` shows): **to the family only** | reference (`%Gender` reached the whole channel: a defect) |
+| `%Title <name> <0..23>` (**the head only**: R1-15), `%Gender <0\|1>` (head: the gender `ginfo` shows): **to the family only** | reference (every `%Title` handler checks the head; `%Gender` reached the whole channel: a defect) |
+| `gmbr`'s hours offline count from the step's wall-clock time when the realm's answer carries none (a notice, a title, a gender, a founding or an upgrade stored: the realm has no clock; R1-18) | ours |
 
 ## 6. Talk
 
 | Rule | Source |
 |---|---|
-| `:<text>`: cut to `[chat] family_max_chars` (60), trimmed; nothing outside a family or for an empty line; **a muted player is told and nothing is sent**; every member online on every channel: `spk 1 <id> 1 <name> <text>` on the sender's channel, `say 1 -1 6 <<channel>>[<name>]:<text>` on others | reference (the forms); plan D160 (the mute) |
+| `:<text>`: cut to `[chat] family_max_chars` (60), trimmed; nothing outside a family or for an empty line; **a muted player is told and nothing is sent**; every member online on every channel: `spk 1 <id> 1 <name> <text>` **and** `say 1 -1 6 [<name>]:<text>` on the sender's channel, `say 1 -1 6 <Channel: N>[<name>]:<text>` on others; each packet written once for all its receivers of a shard (R1-7) | reference (the forms; `INFORMATION_CHANNEL` is `Channel`); plan §Chat, §11 (encoded once), D160 (the mute) |
 | `%Familyshout <text>` (the right to shout; cut to `[texts] shout_max_chars`, 50; the mute checked): `msg 0 <Family> <name>: <text>` to every member online | reference (`msg` to the members); ours (the text's form, open question 4) |
 | `%Notice [text]` (the notice right; cut to `[texts] notice_max_chars`): set, or cleared without text; the members told and their `ginfo` sent again (the notice with `^` for its spaces); shown at each entry | reference; client ("as soon as they log into the game") |
 | `today_cts`: level ≥ `[texts] today_min_level` (30) and no quote this **UTC day** → `today_stc`; `%Today <text>` (cut to `[texts] today_max_chars`) writes it (`gmsg`, the history) | reference |
@@ -76,9 +79,9 @@ Ranks (`FamilyAuthority`): head 0, deputy 1, keeper 2, member 3. Titles 0..23. H
 
 | Rule | Source |
 |---|---|
-| `fhis_cts` → `ghis 0 <entry>…` then `ghis <entry>…`, at most 55 per line, newest first; each `<kind>\|<fields>\|<hours ago>` (rounded down): 1 `name\|quote` (spaces as `0x0B`), 4 `name\|xp`, 5 `level`, 6 `name\|level`, 7 `name\|vnum\|upgrade`, 8 `name\|rank\|action+1\|value`, 9 `actor\|rank\|member`, 10 `name`, 11 `inviter\|member`, 14 `name\|hero level` | reference (research 2 §1.6) |
+| `fhis_cts` → `ghis 0 <entry>…` then `ghis <entry>…`, at most 55 per line, newest first; each `<kind>\|<fields>\|<hours ago>` (rounded down): 1 `name\|quote` (spaces as `0x0B`), 4 `name\|xp`, 5 `level`, 6 `name\|level`, 7 `name\|vnum\|upgrade`, 8 `name\|rank\|right\|value` (§5), 9 `actor\|rank\|member`, 10 `name`, 11 `inviter\|member`, 14 `name\|hero level` | reference (research 2 §1.6) |
 | Each change written tells the members online `fhis_stc` | reference |
-| Kept: the newest `[history] max_entries` (200) in the store; the realm holds them | reference (200) |
+| Kept: the newest `[history] max_entries` (200) in the store; the realm holds them. Every line a member's request writes (leaving and dismissing too: R1-17) trims to the request's `max_entries`; a deletion's line (the realm reads no content) to the realm's 200 | reference (200) |
 | Written: quotes, family experience from a game master, family level-ups, member level-ups that give experience, upgrades above **+4** (equipment) and **+7** (specialist cards: `Event::Upgraded`), rights, ranks, leaving, joining, hero level-ups | reference |
 
 ## 8. Experience, levels and upgrades
@@ -86,9 +89,11 @@ Ranks (`FamilyAuthority`): head 0, deputy 1, keeper 2, member 3. Titles 0..23. H
 | Rule | Source |
 |---|---|
 | Levels 1 to 20 by the least experience of each (`[experience] levels`); `ginfo` shows the experience within the level over its span (the highest level's least at the top) | reference (research 2 §1.7) |
-| Experience: a member's level-up above `level_up_above_level` (20) at each `level_up_step` (10) gives level × `level_up_factor` (20); a hero level-up hero level × `hero_level_up_factor` (20); `family.xp` (a game master). Each adds to the member's and the family's | reference |
+| Experience: a member's level-up above `level_up_above_level` (20) at each `level_up_step` (10) gives level × `level_up_factor` (20); a hero level-up hero level × `hero_level_up_factor` (20); `family.xp` (a game master). Each adds to the member's and the family's. **Every level passed counts**: a jump of several levels at once (29 → 31) gives level 30's too, each with its history line (R1-11) | reference; ours (the jump) |
 | Upgrades are `Item.dat` items (`family_upgrade`: least family level, the upgrade before, kind, level), bought by **the head** from Salim (his shop, menu 5, or his `n_run 1602..1605`): the realm refuses owned, a family level too low, the upgrade before missing, and reserves it (one durable operation of a family at a time: the key `family <id>`, the family's `version` checked by the write); the gold is taken and saved with the upgrade's row in one write | client (Salim's texts: only the head buys); reference (the checks); plan D163 |
-| Only the **highest level** of each kind applies: attack and defence (members and companions: `../stats/sheet.md` §3.9), potions (`+v` % of what a potion restores, not a full potion's maximum), warehouse slots (none without the upgrade), member capacity (`[members] base_capacity`, 50, without it); the values are `families.toml`'s, reconciled into each member's summary on a reload | client; reference (values) |
+| Only the **highest level** of each kind applies: attack and defence (members and companions: `../stats/sheet.md` §3.9), potions (`+v` % of what a potion restores, not a full potion's maximum), warehouse slots (none without the upgrade), member capacity (`[members] base_capacity`, 50, without it); the values are `families.toml`'s and the upgrade items' `family_upgrade`, both reconciled into each member's summary on a reload (`FamilyRules` and `ItemAttributes`: `Reconcile`; R1-8) | client; reference (values) |
+| Salim's `n_run 1602..1605` charge the shop row's price when it has one, else the item's, as his shop's window does; the shop's `buy` lists again and buys nothing under a listing older than the content (D136; R1-9) | reference (`shop item price ?? item price`); plan D136 |
+| A player's `in` shows its family's faction (`3` angel, `4` demon) on a map flagged `faction` (Act 4), never a game master's; `0` elsewhere. `gidx` of an invisible game master reaches itself only (R1-12, R1-13) | reference |
 | Food and teleport upgrades are bought and stored, not applied (their systems are later phases) | ours |
 
 ## 9. Texts
@@ -112,11 +117,12 @@ families`, one snapshot) and numbers new families above every stored one.
 2. **Rejoin cooldown.** The newer client text says 24 hours, an older one three days; 24 hours is configured.
 3. **Head hand-over.** The client's text says the new head must be a "Family Keeper"; the references require a deputy
    (the old translation may call a deputy a keeper). A deputy is required.
-4. **Shout and notice forms.** The `msg` text of a shout (`<Family> <name>: <text>`), the login notice's header and
-   the cross-channel chat line (`<<channel>>[<name>]:<text>`) are not settled by a capture.
+4. **Shout and notice forms.** The `msg` text of a shout (`<Family> <name>: <text>`) and the login notice's header
+   are not settled by a capture.
 5. **A new family's rights.** No source gives them; ours are §5's.
-6. **Faction.** Stored at founding; applying it to members (join, login) and the family eggs (`guri 750`, answered
-   with a text) wait for Act 4.
+6. **Faction.** Stored at founding and shown in `in` on the maps flagged `faction` (none before Act 4); an `in` sent
+   again when a member joins or founds on such a map, and the family eggs (`guri 750`, answered with a text), wait
+   for Act 4.
 7. **Missions and achievements** (`fmi`) are sent empty; the ranking (`frank_cts`) is ignored, as every reference does.
 8. **Who may leave.** The client says neither the head nor "the Family Keepers" may leave; only the head is refused.
 9. **Dismissing.** The client says the head kicks; the references let a deputy dismiss lower ranks too (kept).

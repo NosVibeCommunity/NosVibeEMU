@@ -38,6 +38,7 @@ for that character until it leaves the world; every entry (a channel change too)
 | No room (or an item whose definition is gone): `parcel 5` at once, nothing changes, the reservation released (`Abandoned`); the item is never sent back to mail | reference (`parcel 5`); plan D165 (never overflows to mail) |
 | Delete: `received` then `destroyed` (`{"reason":"parcel deleted"}`) in the receiver's trail, the item never stored; `parcel 7` held until the save with `MailParcelDelete` is stored | reference (`parcel 7`); plan D165 (the delete audited) |
 | A failed save keeps the reservation (another claim of it is busy) and is retried (D141); a logout's final save joins it and stores both | plan D141, D156 |
+| A parcel claimed or deleted is remembered by the realm while its receiver is online: a read of its parcels that started before the claim or the deletion was stored (its entry's, a new parcel's refresh) never lists it again, so it never gets a second number nor a claim that cannot be stored (R1-4) | ours |
 | Stored, the parcel leaves the realm's list; the session's numbers of the others stay | ours |
 
 The shard checks room once the parcel is reserved (the only moment the item is known there): the shard keeps no copy
