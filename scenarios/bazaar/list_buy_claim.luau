@@ -58,7 +58,7 @@ assert_eq(world.audit_realm().clean, true)
 -- A changed price is refused at once (the offer was updated).
 time.advance(1000)
 bo:send("c_buy " .. listing .. " 1200 1 99")
-assert_eq(bo:expect("rc_buy").line, "rc_buy 0 0  0 0 0 0")
+assert_eq(bo:expect("rc_buy").line, "rc_buy 0 0  0 0 0 0 0")
 assert_eq(bo:expect_next("info").line, "info The offer has been updated. The purchase has been aborted.")
 
 -- Ada's own listings: two of four sold, still for sale.

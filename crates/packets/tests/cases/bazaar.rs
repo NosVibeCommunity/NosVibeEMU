@@ -113,7 +113,7 @@ fn the_window_and_simple_answers() {
         "rc_buy 1 4012 Ada 2 2500000 0 9 -2",
         BuyResult<'_>
     );
-    wire!(BuyResult::Refused, "rc_buy 0 0  0 0 0 0", BuyResult<'_>);
+    wire!(BuyResult::Refused, "rc_buy 0 0  0 0 0 0 0", BuyResult<'_>);
     wire!(
         ClaimResult::Claimed {
             price: 233,

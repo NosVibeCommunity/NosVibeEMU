@@ -56,7 +56,7 @@ bo:send("c_blist 0 0 0 0 0 0 0 0 1 12")
 assert_eq(bo:expect("rc_blist").line, "rc_blist 0", "an ended listing is not for sale")
 time.advance(1000)
 bo:send("c_buy " .. dear .. " 12 1 900")
-assert_eq(bo:expect("rc_buy").line, "rc_buy 0 0  0 0 0 0")
+assert_eq(bo:expect("rc_buy").line, "rc_buy 0 0  0 0 0 0 0")
 crammed:send("c_slist 0 3")
 local expired = crammed:expect("rc_slist").line
 assert(string.find(expired, dear .. "|", 1, true), expired)

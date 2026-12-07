@@ -30,7 +30,7 @@ them, sellers claim the unsold rest and the gold. Two halves:
 | `c_slist <page> <filter>` | C→S | own listings; filter 0 all, 1 for sale, 2 sold out, 3 expired (above 3: 3) | ref |
 | `rc_slist <page>  0[ <listing>|<seller>|<vnum>|<sold>|<amount>|<package>|<price>|<status>|<minutes>|<medal>|0|<rarity>|<upgrade>|<runes>|0|<info> ]…` | S→C | the **double space** after the page (the client reads an empty field there); each entry followed by a space; status 1/2/3, minutes −1 when not for sale | ref: the own listings generator |
 | `c_buy <listing> <vnum> <amount> <price>` | C→S | the price the buyer saw | ref |
-| `rc_buy 1 <vnum> <seller> <amount> <price> 0 <upgrade> <rarity>` / `rc_buy 0 0  0 0 0 0` | S→C | bought / refused (an empty field) | ref |
+| `rc_buy 1 <vnum> <seller> <amount> <price> 0 <upgrade> <rarity>` / `rc_buy 0 0  0 0 0 0 0` | S→C | bought / refused: the same eight fields, the seller empty (review R1-2: the client reads eight) | ref |
 | `c_scalc <listing> <vnum> <amount> <max amount> <price>` | C→S | claim | ref |
 | `rc_scalc 1 <price> <sold> <amount> <fee> <profit> <vnum>` / `rc_scalc 0 -1 -1 -1 -1 -1 ` | S→C | claimed / refused (a trailing space) | ref |
 | `c_mod <listing> <vnum> <amount> <price> <0\|1>` | C→S | 0 asks, 1 confirms | ref; D167 (owner question 5: the confirmation and the fee) |

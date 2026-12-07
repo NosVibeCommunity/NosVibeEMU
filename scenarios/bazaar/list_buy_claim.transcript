@@ -86,7 +86,7 @@
 [   62.000] #2 < ivn 2 0.1200.2.0
 [   62.000] #1 < say 1 1 12 Your item 2x River Pebble has been sold in NosBazaar.
 [   63.000] #2 > c_buy 2 1200 1 99
-[   63.000] #2 < rc_buy 0 0  0 0 0 0
+[   63.000] #2 < rc_buy 0 0  0 0 0 0 0
 [   63.000] #2 < info The offer has been updated. The purchase has been aborted.
 [   63.000] #1 > c_slist 0 0
 [   63.000] #1 < rc_slist 0  0 2|1|1200|2|4|0|100|1|1439|0|0|0|0|0|0| 

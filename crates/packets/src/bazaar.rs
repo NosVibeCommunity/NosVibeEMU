@@ -434,7 +434,7 @@ impl<'a> Packet<'a> for MineResult<'a> {
     const HEADER: &'static str = "rc_slist";
 }
 
-/// `rc_buy 1 <vnum> <seller> <amount> <price> 0 <upgrade> <rarity>`, or `rc_buy 0 0  0 0 0 0` (refused: an empty
+/// `rc_buy 1 <vnum> <seller> <amount> <price> 0 <upgrade> <rarity>`, or `rc_buy 0 0  0 0 0 0 0` (refused: an empty
 /// seller name), server to client: the answer to `c_buy`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum BuyResult<'a> {
@@ -481,7 +481,7 @@ impl<'a> Fields<'a> for BuyResult<'a> {
                 w.separator(b' ');
                 rarity.encode(w);
             }
-            Self::Refused => w.push_str("0 0  0 0 0 0"),
+            Self::Refused => w.push_str("0 0  0 0 0 0 0"),
         }
     }
 
