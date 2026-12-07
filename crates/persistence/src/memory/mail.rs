@@ -254,6 +254,21 @@ impl State {
         }
     }
 
+    /// A character deleted at `at` under the save version `version`: its parcels not claimed are deleted with it, their
+    /// items received and destroyed (`crate::mail::deleted_parcel_events`).
+    pub(super) fn delete_parcels_of(&mut self, character: CharacterId, version: u64, at: Timestamp) {
+        let mut settled = Vec::new();
+        for (&id, p) in &mut self.mail.parcels {
+            if p.parcel.receiver == character && p.is_active() {
+                p.deleted_at = Some(at);
+                settled.push((id, p.parcel.item.clone()));
+            }
+        }
+        for event in crate::mail::deleted_parcel_events(&settled, version, at) {
+            self.log(character, event);
+        }
+    }
+
     fn active_parcel_of(&self, item: ItemInstanceId) -> Option<&Parcel> {
         self.mail
             .parcels

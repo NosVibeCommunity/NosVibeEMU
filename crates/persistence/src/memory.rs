@@ -758,11 +758,16 @@ impl CharacterRepository for MemoryStore {
             .characters
             .iter_mut()
             .find(|c| c.deleted_at.is_none() && c.character.account == account && c.character.slot == slot);
+        // The deletion takes a save version of its own (a later save is refused anyway): its parcels' events.
         let deleted = found.map(|c| {
             c.deleted_at = Some(now);
-            c.character.id
+            c.character.save_version += 1;
+            (c.character.id, c.character.save_version)
         });
-        ready(Ok(deleted))
+        if let Some((id, version)) = deleted {
+            state.delete_parcels_of(id, version, now);
+        }
+        ready(Ok(deleted.map(|(id, _)| id)))
     }
 
     fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError> {

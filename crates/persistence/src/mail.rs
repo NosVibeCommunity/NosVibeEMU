@@ -9,7 +9,7 @@
 //!   [`crate::RealmWrite::MailParcelClaim`], [`crate::RealmWrite::MailParcelDelete`]), never alone.
 
 use crate::error::RepoError;
-use crate::item::{ItemLines, ItemValues};
+use crate::item::{ItemEventKind, ItemLines, ItemValues, NewItemEvent};
 use crate::time::Timestamp;
 use ids::{CharacterId, ItemInstanceId, ItemVnum, Rarity};
 use serde::{Deserialize, Serialize};
@@ -255,4 +255,42 @@ pub(crate) fn check_note(note: &NewNote) -> Result<(), RepoError> {
         });
     }
     Ok(())
+}
+
+/// What did it, in the item events of a deleted character's parcels.
+pub const DELETED_CHARACTER_SOURCE: &str = "character deleted";
+
+/// The item events a character's deletion logs for each parcel it had not claimed (number, item), in order: the item
+/// arrives (`received`, paired with the parcel's `sent`) and is destroyed at once, as a parcel the receiver deletes
+/// (`docs/spec/mail/parcels.md`), under the save version `version` the deletion took (order from 0). So the parcel
+/// is settled, `audit.realm` stays clean, and nothing stays in an escrow nobody can claim (PR #21 review).
+pub(crate) fn deleted_parcel_events(parcels: &[(u64, ParcelItem)], version: u64, at: Timestamp) -> Vec<NewItemEvent> {
+    let mut events = Vec::with_capacity(parcels.len() * 2);
+    for (seq, (parcel, item)) in (0u32..).step_by(2).zip(parcels) {
+        let event = |kind, seq, detail: String| NewItemEvent {
+            key: (version, seq),
+            at,
+            kind,
+            item: Some(item.id),
+            vnum: item.values.vnum,
+            amount: item.values.amount,
+            source: DELETED_CHARACTER_SOURCE.to_owned(),
+            detail: Some(detail),
+        };
+        events.push(event(
+            ItemEventKind::Received,
+            seq,
+            format!(
+                r#"{{"from":"mail","ref":{parcel},"rarity":{},"upgrade":{}}}"#,
+                item.values.rarity.get(),
+                item.values.upgrade
+            ),
+        ));
+        events.push(event(
+            ItemEventKind::Destroyed,
+            seq + 1,
+            r#"{"reason":"character deleted"}"#.to_owned(),
+        ));
+    }
+    events
 }
