@@ -17,6 +17,7 @@
     "buff_cycle_allocations": 0,
     "mate_attack_allocations": 0,
     "npc_request_allocations": 0,
+    "upgrade_attempt_allocations": 42,
     "buy_allocations": 13,
     "player_entity_bytes": 640,
     "stat_sheet_bytes": 7560,

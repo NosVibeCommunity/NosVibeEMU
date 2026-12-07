@@ -114,8 +114,14 @@ Contract: migrations (D67). PostgreSQL is the store; the memory backend keeps th
 - **`lines`** (version 1, `persistence::ItemLines`): `bonus` (the seven rarity numbers), `shell` (`level`, `lines` of
   `grade` (`c` `b` `a` `s` `pvp`), `option` and `value`: each line its own grade, council P4B Y4), `runes` (`level`, `lines` of `rune` and `tier`),
   `cellons`, `fairy_rate`, and (version 2, task 6.2) `specialist` (`level`, `xp`, `points` ×4, `wings`) and `partner`
-  (`agility`, `skills`: three entries, each null or `skill` and `rank`). Version 1 still reads (no progress); a version
-  above 2 is refused. Null when there is nothing in them: an item without bonus and lines stores none. A row with
+  (`agility`, `skills`: three entries, each null or `skill` and `rank`), and (version 3, task 7.5, D145) `fixed` (an
+  upgrade rolled "fixed"), `charges` (an amulet's uses left; absent: a new one's, the content's `uses`), `resistances`
+  (fire, water, light, shadow a glove and boot sum fused in, D146), a shell line's `weight` (0 to 2) with the shell's
+  `last` (the line last raised) and `solvent_used`, the runes' `ruined` and `solvent_used`, and a card's `destroyed`,
+  `perfections` and `perfection` (eight values: attack, defence, element, HP and MP, fire, water, light, shadow),
+  `gem_element` (0 neutral to 4 shadow) and `wings_look`, and `original` (a partner's weapon or armour converted from a
+  player's: that item's definition, which gives its numbers and tooltip; council P7B U10). Versions 1 and 2 still read (every newer field optional,
+  absent as none: no migration, *plan D145*); a version above 3 is refused. Null when there is nothing in them: an item without bonus and lines stores none. A row with
   a newer `lines_version` than the server knows is refused (`Corrupt`), never read without its new fields, as
   `characters.extra` is. *Ours.* Lines with nothing in them read back as no lines (open question 5).
 
@@ -285,15 +291,17 @@ format 6: each in its own commit. PR #12: the tattoo events (P2: migration 0004 
 and an optional event item in `game-api` and persistence, `ItemRepository::tattoo_events`), and the item block (P3:
 `Ctx::new_item_id(vnum)` and `NoItemId`, `Inbound::ItemBlock` and `Inbound::ItemLift` with the reload's generation
 (Q1), the lobby's `WorldGate::starting_items` answering
-`StartingItems` with a hold), each in its own commit.
+`StartingItems` with a hold), each in its own commit. Task 7.5: `items.lines` version 3 and recorder format 13's
+item words (D145, `ead5146`, `c93ac79`).
 
 ## 12. Open questions
 
 1. **The hat's design** (`clist`'s `hat_design`, the design of a dyeable hat): the reference server stores it on the
    item instance; no field here holds it yet. The list sends `0`.
-2. **Upgrade maximum of non-equipment** (specialist cards, fairies, …): the definition's maximum is the content's;
-   which kinds may be upgraded at all and how far is for the upgrade systems (Phase 6) to settle. Only the +13 of
-   weapons and armour is checked now (fixtures).
+2. ~~**Upgrade maximum of non-equipment**~~ *Settled by Phase 7* (D146–D149): each upgrade system's table in the
+   content says how far an attempt goes (no row: refused). Equipment: the NPC upgrade stops where its table stops
+   (+10 in the reference data); +11 to +13 stay `$item`-only until the official table is content rows (owner question
+   1 of `docs/plan/phase-7.md`, no code change).
 3. **Expiry** (`expires_at`): stored and kept; what expires when, and what the client is shown, is Phase 6 (D78).
 4. ~~**Rune lines' second number**~~ *Settled by task 4.5* ([`packets.md`](packets.md) §3.1): `tier` is the line's
    level, 1 to the highest level of its rune in the content's rune table (`upgrades/runes.toml`); it picks the BCard

@@ -17,8 +17,8 @@ use game_api::{Register, Registry, RegistryBuilder, RegistryErrors};
 /// animation and effect), moved after `rewards` in task 6.3 (the sheet, the card's skills and `lev` come before its
 /// animation and effect, and turning back ends with the cooldown's `sd`); `companions` in task 6.4 (after `presence`,
 /// so a joiner's mates are drawn after its `in`; before `stats` and `combat`, which follow a mate's arrival and its
-/// record's changes); Phase 7's `npcs` in task 7.3 (after `monsters`, whose NPCs it talks for) and `shops` in task 7.4
-/// (after `npcs`, which runs its crafting kind).
+/// record's changes); Phase 7's `npcs` in task 7.3 (after `monsters`, whose NPCs it talks for), `shops` in task 7.4
+/// (after `npcs`, which runs its crafting kind) and `upgrades` in task 7.5 (after `shops`; it reads `npcs`' windows).
 pub const SYSTEMS: &[(&str, Register)] = &[
     (system_presence::NAME, system_presence::register),
     (system_movement::NAME, system_movement::register),
@@ -29,6 +29,7 @@ pub const SYSTEMS: &[(&str, Register)] = &[
     (system_monsters::NAME, system_monsters::register),
     (system_npcs::NAME, system_npcs::register),
     (system_shops::NAME, system_shops::register),
+    (system_upgrades::NAME, system_upgrades::register),
     (system_combat::NAME, system_combat::register),
     (system_rewards::NAME, system_rewards::register),
     (system_specialists::NAME, system_specialists::register),

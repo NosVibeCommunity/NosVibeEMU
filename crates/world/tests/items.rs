@@ -379,3 +379,41 @@ fn item_numbers_come_from_the_granted_runs_and_a_block_is_asked_for_below_half()
     ids.requested();
     assert!(!ids.wants_block());
 }
+
+/// Council P7B U10: a converted partner item's numbers are its original's: the sheet reads the original definition
+/// (`Gear::worn`), worn by the player or by a partner (`MateGear`).
+#[test]
+fn a_converted_items_sheet_reads_its_original() {
+    use rules::stats::Gear;
+    let mut partner_weapon = item(1, ItemVnum::new(1080), 1);
+    partner_weapon.lines = Some(Box::new(Lines {
+        original: Some(BOW),
+        ..Lines::default()
+    }));
+    assert_eq!(partner_weapon.stats_vnum(), BOW);
+    let mut inventory = Inventory::default();
+    let mut worn = partner_weapon.clone();
+    worn.id = ItemInstanceId::new(2);
+    inventory.insert(ItemPlace::Worn(EquipSlot::MainWeapon), worn).unwrap();
+    inventory
+        .insert(
+            ItemPlace::Partner {
+                mate: 0,
+                part: ids::PartnerPart::Weapon,
+            },
+            partner_weapon,
+        )
+        .unwrap();
+    assert_eq!(
+        Gear::worn(&inventory, EquipSlot::MainWeapon).map(|worn| worn.vnum),
+        Some(BOW)
+    );
+    let gear = world::items::MateGear {
+        partner: Some((&inventory, 0)),
+        buffs: None,
+    };
+    assert_eq!(
+        Gear::worn(&gear, ids::PartnerPart::Weapon.slot()).map(|worn| worn.vnum),
+        Some(BOW)
+    );
+}

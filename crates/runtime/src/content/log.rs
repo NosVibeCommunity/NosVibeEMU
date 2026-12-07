@@ -217,7 +217,7 @@ fn diff_counts(diff: &Diff) -> Value {
             ContentPart::Progression => json!(diff.progression()),
             ContentPart::SpecialistRules => json!(diff.specialists()),
             ContentPart::CompanionRules => json!(diff.companions()),
-            ContentPart::Dialogs => counts(diff.dialogs()),
+            ContentPart::Dialogs => with(counts(diff.dialogs()), "signs", counts(diff.signs())),
             ContentPart::Shops => counts(diff.shops()),
             ContentPart::Recipes => counts(diff.recipes()),
             ContentPart::UpgradeRules => json!(diff.upgrade_rules()),
@@ -510,6 +510,11 @@ mod tests {
             },
         };
         let line = record.line();
+        // Apart: one more nesting level inside the line's `json!` passes the macro's recursion limit.
+        let dialogs = json!({
+            "added": 0, "removed": 0, "changed": 0,
+            "signs": { "added": 0, "removed": 0, "changed": 0 },
+        });
         let hash = format!(
             "{:016x}",
             content::fnv1a(prepared.changes().get("world.toml").flatten().unwrap())
@@ -556,7 +561,7 @@ mod tests {
                     "progression": false,
                     "specialist_rules": false,
                     "companion_rules": false,
-                    "dialogs": { "added": 0, "removed": 0, "changed": 0 },
+                    "dialogs": dialogs,
                     "shops": { "added": 0, "removed": 0, "changed": 0 },
                     "recipes": { "added": 0, "removed": 0, "changed": 0 },
                     "upgrade_rules": false,
@@ -586,6 +591,10 @@ mod tests {
         assert_eq!(levels["runes"]["levels"], true);
         let template = edited("bcards.toml", "format = 4", "format = 5");
         assert_eq!(template["texts"]["templates"]["changed"], 1);
+        // A sign-only edit (PR #18 rider): the dialogs' counts say which signs.
+        let sign = edited("dialogs.toml", "services = [15, 16]", "services = [15]");
+        assert_eq!(sign["dialogs"]["signs"]["changed"], 1);
+        assert_eq!(sign["dialogs"]["changed"], 0);
     }
 
     #[test]

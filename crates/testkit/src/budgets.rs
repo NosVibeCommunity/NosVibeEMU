@@ -161,6 +161,9 @@ pub const BENCH_SP_REARM: &str = "bench_sp_rearm";
 /// level (`CardApplied`, as a skill's or a proc's card): the buffs bench (`buff_cycle_*`).
 pub const BENCH_BUFF: &str = "bench_buff";
 
+/// The bench system's packet that forces the player's next upgrade attempt to fail ([`StepBench::upgraders`]).
+pub const BENCH_FORCE: &str = "bench_force";
+
 /// The buffs bench's line: card 4 of the synthetic content (attack +10 for 5 s) again on the sender. Once it runs,
 /// each one ends the running card and starts it over: its end and its start, `bf`, the sheet rebuilt.
 pub const BUFF_AGAIN: &str = "bench_buff 4";
@@ -194,6 +197,15 @@ pub fn bench_system(r: &mut Registrar<'_>) {
     r.packet(BENCH_BUFF, bench_buff);
     r.packet(BENCH_SP_REARM, bench_sp_rearm);
     r.packet(BENCH_MATE_REARM, bench_mate_rearm);
+    r.packet(BENCH_FORCE, bench_force);
+}
+
+/// `bench_force`: the player's next attempt fails (`upgrade.force fail 1` without the command's path).
+fn bench_force(ctx: &mut Ctx<'_>, player: PlayerKey, _line: &str) -> Result<(), PacketError> {
+    ctx.player_mut(player)
+        .ok_or(PacketError::NotNow)?
+        .force(world::ForcedOutcome::Fail, 1);
+    Ok(())
 }
 
 fn bench_mate_rearm(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
@@ -396,6 +408,11 @@ pub struct StepBench {
     queue: BenchQueue,
     now: GameTime,
     players: usize,
+    /// Whether each save the shard sends is answered as stored in the same step (a database that is up), so a held
+    /// answer is released ([`StepBench::upgraders`]); off, saves are dropped unanswered.
+    answer_saves: bool,
+    /// The saves of a step to answer, kept between steps so warm steps allocate nothing for it.
+    saves: Vec<(CharacterId, SessionId, u64)>,
 }
 
 impl StepBench {
@@ -522,6 +539,42 @@ impl StepBench {
         })
     }
 
+    /// [`StepBench::new`] for the upgrades (`upgrade_attempt_allocations`): every player is a game master (so
+    /// `upgrade.force` would be theirs too) carrying two plain swords in the equipment pocket's
+    /// slots 0 and 1 and plenty of every material of the synthetic upgrade table's first row; 10,000,000 gold. Each
+    /// save is answered as stored in the step that sends it, so each attempt's held answer is released (D141).
+    ///
+    /// # Errors
+    /// [`RegistryErrors`] when the systems' registrations conflict.
+    pub fn upgraders(content: Arc<Content>, players: usize, map: MapId, cell: CellPos) -> Result<Self, RegistryErrors> {
+        let mut bench = Self::with(content, players, |n| {
+            let base = 3_000_000 + n * 100;
+            let item = |k: u64, vnum: u32, amount: u16| {
+                ItemInstance::new(ItemInstanceId::new(base + k), ids::ItemVnum::new(vnum), amount)
+            };
+            let items = vec![
+                (ItemPlace::Pocket(Pocket::Equipment, 0), item(0, 1, 1)),
+                (ItemPlace::Pocket(Pocket::Equipment, 1), item(1, 1, 1)),
+                (ItemPlace::Pocket(Pocket::Main, 0), item(2, 1204, 999)),
+                (ItemPlace::Pocket(Pocket::Etc, 0), item(3, 1200, 999)),
+                (ItemPlace::Pocket(Pocket::Etc, 1), item(4, 1201, 999)),
+            ];
+            CharacterRecord {
+                items: Box::new(world::items::ItemsSnapshot {
+                    items,
+                    ..world::items::ItemsSnapshot::default()
+                }),
+                progress: Box::new(world::ProgressRecord {
+                    gold: 10_000_000,
+                    ..world::ProgressRecord::default()
+                }),
+                ..bench_character(n, map, cell)
+            }
+        })?;
+        bench.answer_saves = true;
+        Ok(bench)
+    }
+
     /// A shard with `players` players made by `character` (from 1), entered and flushed, one save interval later.
     fn with(
         content: Arc<Content>,
@@ -539,6 +592,8 @@ impl StepBench {
             queue: BenchQueue::default(),
             now: GameTime::ZERO,
             players,
+            answer_saves: false,
+            saves: Vec::with_capacity(players),
         };
         for n in 1..=players as u64 {
             let enter = Inbound::Enter {
@@ -611,6 +666,33 @@ impl StepBench {
         self.shard.run_reconciles(self.now);
         self.shard.run_due_timers(self.now);
         self.shard.tick_active_maps(self.now);
+        self.shard.flush_output(&mut |_| {});
+        if !self.answer_saves {
+            self.shard.drain_outbound().for_each(drop);
+            return;
+        }
+        self.saves.clear();
+        for message in self.shard.drain_outbound() {
+            if let shard::Outbound::Save {
+                character,
+                session,
+                version,
+                ..
+            } = message
+            {
+                self.saves.push((character, session, version));
+            }
+        }
+        for index in 0..self.saves.len() {
+            let (character, session, version) = self.saves[index];
+            let done = Inbound::SaveDone {
+                character,
+                session,
+                version,
+                result: Ok(shard::Saved::Stored(version)),
+            };
+            self.shard.handle(done, self.now, &mut self.queue);
+        }
         self.shard.flush_output(&mut |_| {});
         self.shard.drain_outbound().for_each(drop);
     }

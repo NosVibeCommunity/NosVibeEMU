@@ -27,6 +27,7 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (game_api::ENGINE, "Spawns", "ReadAtUse"),
         (game_api::ENGINE, "Dialogs", "ReadAtUse"),
         (game_api::ENGINE, "Shops", "ReadAtUse"), // an NPC sign's services (council P7A N1)
+        (game_api::ENGINE, "ItemStats", "ReadAtUse"), // a stored card's destroyed mark on entering (PR #19 B2)
         (system_presence::NAME, "MapGrid", "ReadAtUse"),
         (system_presence::NAME, "MapAttributes", "ReadAtUse"),
         (system_presence::NAME, "WorldSettings", "ReadAtUse"),
@@ -72,6 +73,16 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_shops::NAME, "Skills", "ReadAtUse"),
         (system_shops::NAME, "WorldSettings", "ReadAtUse"),
         (system_shops::NAME, "Texts", "ReadAtUse"),
+        (system_upgrades::NAME, "ItemStats", "ReadAtUse"),
+        (system_upgrades::NAME, "ItemAttributes", "ReadAtUse"),
+        (system_upgrades::NAME, "UpgradeRules", "ReadAtUse"),
+        (system_upgrades::NAME, "Cellons", "ReadAtUse"),
+        (system_upgrades::NAME, "Texts", "ReadAtUse"),
+        (system_upgrades::NAME, "Shells", "ReadAtUse"),
+        (system_upgrades::NAME, "Runes", "ReadAtUse"), // rune carving (task 7.6)
+        (system_upgrades::NAME, "Tattoos", "ReadAtUse"), // tattoos (task 7.6)
+        (system_upgrades::NAME, "Skills", "ReadAtUse"), // a tattoo skill's name (task 7.6)
+        (system_upgrades::NAME, "SpecialistRules", "ReadAtUse"), // the card upgrade, perfection, wings, gems (task 7.7)
         (system_combat::NAME, "Skills", "Reconcile"),
         (system_combat::NAME, "ItemAttributes", "Reconcile"),
         (system_combat::NAME, "Monsters", "ReadAtUse"),
@@ -82,6 +93,7 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_combat::NAME, "Texts", "ReadAtUse"),
         (system_combat::NAME, "Cards", "ReadAtUse"),
         (system_combat::NAME, "CompanionRules", "ReadAtUse"), // a ranked partner card skill (council P6B T6)
+        (system_combat::NAME, "SpecialistRules", "ReadAtUse"), // the dragon blessing's breath (council P7B U9)
         (system_rewards::NAME, "Progression", "ReadAtUse"),
         (system_rewards::NAME, "Monsters", "ReadAtUse"),
         (system_rewards::NAME, "Drops", "ReadAtUse"),
@@ -101,7 +113,7 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_inventory::NAME, "WorldSettings", "ReadAtUse"), // the full potions (council P7A N8)
         (system_specialists::NAME, "ItemStats", "Reconcile"),
         (system_specialists::NAME, "ItemAttributes", "Reconcile"),
-        (system_specialists::NAME, "SpecialistRules", "ReadAtUse"),
+        (system_specialists::NAME, "SpecialistRules", "Reconcile"),
         (system_companions::NAME, "Monsters", "Reconcile"),
         (system_companions::NAME, "CompanionRules", "Reconcile"),
         (system_companions::NAME, "ItemStats", "Reconcile"),

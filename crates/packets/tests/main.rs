@@ -41,5 +41,7 @@ mod server_lists;
 mod shops;
 #[path = "cases/support.rs"]
 mod support;
+#[path = "cases/upgrades.rs"]
+mod upgrades;
 #[path = "cases/world.rs"]
 mod world;

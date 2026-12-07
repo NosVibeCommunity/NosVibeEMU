@@ -341,7 +341,7 @@ impl Gear for Effects {
         None
     }
 
-    fn shell_line(&self, _: ids::EquipSlot, _: usize) -> Option<(ids::ShellOptionId, i32)> {
+    fn shell_line(&self, _: ids::EquipSlot, _: usize) -> Option<(ids::ShellOptionId, i32, u8)> {
         None
     }
 

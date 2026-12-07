@@ -124,6 +124,10 @@ struct Values {
     bonus: RarityBonus,
     bound: Option<CharacterId>,
     rune_level: u8,
+    runes_ruined: bool,
+    fixed: bool,
+    charges: Option<u16>,
+    resistances: [i16; 4],
     fairy_rate: u16,
     specialist: SpecialistProgress,
     partner: PartnerProgress,
@@ -139,6 +143,14 @@ impl Values {
             bonus: item.bonus,
             bound: item.bound,
             rune_level: crate::listing::rune_level(item),
+            runes_ruined: item
+                .lines
+                .as_deref()
+                .and_then(|lines| lines.runes.as_ref())
+                .is_some_and(|runes| runes.ruined),
+            fixed: item.lines.as_deref().is_some_and(|lines| lines.fixed),
+            charges: item.lines.as_deref().and_then(|lines| lines.charges),
+            resistances: item.lines.as_deref().map_or([0; 4], |lines| lines.resistances),
             fairy_rate: item.lines.as_deref().and_then(|lines| lines.fairy_rate).unwrap_or(0),
             specialist: item.specialist(),
             partner: item.partner(),
@@ -156,11 +168,16 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
     let Some(item) = ctx.player(player).and_then(|p| p.items().get(place)) else {
         return false;
     };
-    let (Some(stats), Some(attributes)) = (view.item(item.vnum), view.item_attributes(item.vnum)) else {
+    // A converted partner item shows its original's numbers, kind and price, its own number (its look), and the
+    // original's number so the client lists that item's effects (council P7B U10).
+    let numbers = item.stats_vnum();
+    let original = (numbers != item.vnum).then_some(numbers);
+    let (Some(stats), Some(attributes)) = (view.item(numbers), view.item_attributes(numbers)) else {
         return false;
     };
     let lines = item.lines.as_deref();
     let shell_count = shell_lines(lines, &mut shells);
+    let shell_display = if stats.heroic { shell_upgrade_display(lines) } else { 0 };
     let rune_count = rune_lines(view, lines, &mut runes);
     let cellon_count = cellon_lines(lines, stats, &mut cellons);
     let item = Values::of(item);
@@ -177,7 +194,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 item: item.vnum,
                 rarity: item.rarity.get(),
                 upgrade: item.upgrade,
-                fixed: false,
+                fixed: item.fixed,
                 level: stats.level,
                 damage_min: i32::from(least) + item.bonus.min_damage,
                 damage_max: i32::from(most) + item.bonus.max_damage,
@@ -187,16 +204,16 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 ammo: 0,
                 max_ammo: 0,
                 price,
-                original: Default::default(),
+                original: packets::companions::Nullable(original),
                 shell_rarity: 0,
                 bound,
                 shell_count: count(shell_count),
                 shells: ShellList {
-                    value: 0,
+                    value: shell_display,
                     lines: Cow::Borrowed(shells.get(..shell_count).unwrap_or_default()),
                 },
                 rune_level: item.rune_level,
-                runes_ruined: false,
+                runes_ruined: item.runes_ruined,
                 rune_count: count(rune_count),
                 runes: RuneList {
                     lines: Cow::Borrowed(runes.get(..rune_count).unwrap_or_default()),
@@ -212,23 +229,23 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 item: item.vnum,
                 rarity: item.rarity.get(),
                 upgrade: item.upgrade,
-                fixed: false,
+                fixed: item.fixed,
                 level: stats.level,
                 melee_defence: defence[0],
                 ranged_defence: defence[1],
                 magic_defence: defence[2],
                 dodge: defence[3],
                 price,
-                original: Default::default(),
+                original: packets::companions::Nullable(original),
                 shell_rarity: 0,
                 bound,
                 shell_count: count(shell_count),
                 shells: ShellList {
-                    value: 0,
+                    value: shell_display,
                     lines: Cow::Borrowed(shells.get(..shell_count).unwrap_or_default()),
                 },
                 rune_level: item.rune_level,
-                runes_ruined: false,
+                runes_ruined: item.runes_ruined,
                 rune_count: count(rune_count),
                 runes: RuneList {
                     lines: Cow::Borrowed(runes.get(..rune_count).unwrap_or_default()),
@@ -260,6 +277,8 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 .free_points(progress.level, item.upgrade)
                 .saturating_sub(progress.spent_total());
             let need = rules.level_xp(card.xp_table, progress.level).unwrap_or(0);
+            // The wings item of a design, and of the look a wings item set (the content's look items: D139).
+            let look_item = |design| rules.cards().wings_look(design).map_or(0, |item| item.get());
             let packet = SpecialistCardInfo {
                 kind: 0,
                 item: item.vnum,
@@ -284,14 +303,14 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 upgrade: item.upgrade,
                 unknown_28: -1,
                 unknown_29: 0,
-                destroyed: item.rarity == Rarity::MIN,
+                destroyed: progress.destroyed,
                 shell_points: Default::default(),
-                stone_upgrade: 0,
-                stones: Default::default(),
-                gem_element: 0,
-                wings: u32::from(progress.wings),
-                wings_look: 0,
-                wings_resettable: false,
+                stone_upgrade: progress.perfection.count,
+                stones: Numbers(progress.perfection.values.map(i32::from)),
+                gem_element: i32::from(progress.gem_code()),
+                wings: look_item(progress.wings),
+                wings_look: look_item(progress.wings_look),
+                wings_resettable: progress.wings_look != 0,
             };
             ctx.send(player, &packet);
         }
@@ -380,6 +399,26 @@ pub const fn shell_rank(grade: ShellGrade) -> u8 {
         ShellGrade::S => 4,
         ShellGrade::Pvp => 9,
     }
+}
+
+/// The shell part's leading value of `e_info`: the shell upgrade's most total weight × 10 plus its total weight, which
+/// the client shows as `(n % 10 / n / 10)`; 0 without lines (D148, `docs/spec/upgrades/shells.md` §4). Sent for heroic
+/// items only, the ones the shell upgrade takes (ours: the second reference server sends it for every item).
+///
+/// Source: the reference server's client notes on the field (read only up to 3 characters, shown when positive); the
+/// second reference server's shell upgrade display (`max × 10 + current`).
+#[must_use]
+pub fn shell_upgrade_display(lines: Option<&Lines>) -> u8 {
+    let Some(shell) = lines.and_then(|lines| lines.shell.as_ref()) else {
+        return 0;
+    };
+    let mut weights = [(ShellGrade::C, 0); MAX_SHELL_LINES];
+    let mut count = 0;
+    for (line, slot) in shell.lines.iter().zip(weights.iter_mut()) {
+        *slot = (line.grade, line.weight);
+        count += 1;
+    }
+    rules::items::shells::display(weights.get(..count).unwrap_or_default())
 }
 
 /// Writes an item's shell lines into `out`; how many. Each line has its own rank (its grade's); an armour option is
@@ -496,6 +535,8 @@ fn send_fashion(
     item: &Values,
 ) {
     let [melee, ranged, magic, dodge] = defences(stats, item);
+    // The definition's resistances and what a sum fused into the item (D146).
+    let [fused_fire, fused_water, fused_light, fused_shadow] = item.resistances.map(i32::from);
     let r = stats.resistances;
     let not_bound = item.bound.is_none();
     match slot {
@@ -509,10 +550,10 @@ fn send_fashion(
                 ranged_defence: ranged,
                 magic_defence: magic,
                 dodge,
-                fire: i32::from(r.fire),
-                water: i32::from(r.water),
-                light: i32::from(r.light),
-                shadow: i32::from(r.dark),
+                fire: i32::from(r.fire) + fused_fire,
+                water: i32::from(r.water) + fused_water,
+                light: i32::from(r.light) + fused_light,
+                shadow: i32::from(r.dark) + fused_shadow,
                 price: attributes.price,
                 unknown_12: -1,
                 not_bound,
@@ -527,7 +568,7 @@ fn send_fashion(
                 item: item.vnum,
                 rarity: item.rarity.get(),
                 upgrade: item.upgrade,
-                fixed: false,
+                fixed: item.fixed,
                 level: stats.level,
                 melee_defence: melee,
                 ranged_defence: ranged,
@@ -550,10 +591,10 @@ fn send_fashion(
                 ranged_defence: ranged,
                 magic_defence: magic,
                 dodge,
-                fire: i32::from(r.fire),
-                water: i32::from(r.water),
-                light: i32::from(r.light),
-                shadow: i32::from(r.dark),
+                fire: i32::from(r.fire) + fused_fire,
+                water: i32::from(r.water) + fused_water,
+                light: i32::from(r.light) + fused_light,
+                shadow: i32::from(r.dark) + fused_shadow,
                 price: attributes.price,
                 upgrade: item.upgrade,
                 unknown_13: 0,
@@ -576,8 +617,9 @@ fn send_jewel(
     let seconds = i64::from(attributes.duration.unwrap_or(0));
     match slot {
         EquipSlot::Amulet | EquipSlot::MiniPet => {
-            // An amulet: its uses, else its time in tenths of a second; a mini-pet its time as the definition has it.
-            let duration = match (slot, attributes.uses) {
+            // An amulet: its charges left (D145), else a new one's uses, else its time in tenths of a second; a
+            // mini-pet its time as the definition has it.
+            let duration = match (slot, item.charges.map(u32::from).or(attributes.uses)) {
                 (EquipSlot::Amulet, Some(uses)) if uses > 0 => i64::from(uses),
                 (EquipSlot::Amulet, _) => seconds * 10,
                 _ => seconds,
@@ -626,7 +668,7 @@ fn send_jewel(
                     monsters_left: 0,
                     bound: item.bound.map_or(0, CharacterId::get),
                     runes_downgraded: false,
-                    fixed: false,
+                    fixed: item.fixed,
                     unknown_13: 0,
                 },
             );

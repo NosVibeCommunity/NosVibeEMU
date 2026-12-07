@@ -45,8 +45,9 @@ fn a_dialog_offers_exactly_the_buttons_it_lists() {
     let town = dialogs.get(100).unwrap();
     assert!(town.offers_run(14, 0));
     assert!(!town.offers_run(14, 1) && !town.offers_run(2, 0));
-    assert!(town.offers_run_kind(14));
-    assert!(!town.offers_run_kind(12));
+    assert!(town.offers_run(12, 0) && !town.offers_run(12, 7));
+    assert!(town.offers_run_kind(14) && town.offers_run_kind(12));
+    assert!(!town.offers_run_kind(2));
     // A dialog's `shopping` names its shop's sign (council P7A N1).
     assert!(town.offers_shopping(1));
     assert!(!town.offers_shopping(2));
@@ -163,10 +164,9 @@ fn the_upgrade_rules_answer_at_their_boundaries() {
     assert_eq!(rules.rarity_weights(true).map(|row| row.rarity).max(), Some(8));
     let amulet = rules.amulet(ItemVnum::new(1208)).unwrap();
     assert_eq!(
-        (amulet.effect, amulet.heroic, amulet.bonus, amulet.shell, amulet.charges),
-        (AmuletEffect::Protection, true, 1000, true, 3)
+        (amulet.effect, amulet.heroic, amulet.bonus, amulet.shell),
+        (AmuletEffect::Protection, true, 1000, true)
     );
-    assert_eq!(rules.amulet(ItemVnum::new(1207)).unwrap().charges, 1);
     assert_eq!(rules.sum(2).unwrap().success, 5000);
     assert!(rules.sum(3).is_none());
     assert_eq!(
@@ -229,6 +229,20 @@ fn the_cost_tables_of_the_upgrade_files_answer() {
     assert!(cards.free_scroll(38).is_none());
     assert_eq!(cards.upgrade_buff(19).map(|card| card.get()), Some(6));
     assert_eq!(cards.wings_look(2), Some(ItemVnum::new(71)));
+    // The blessing from +20: the gem's element's card, else the card of no element.
+    assert_eq!(cards.blessing_card(19, 1), None);
+    assert_eq!(cards.blessing_card(20, 1).map(|card| card.get()), Some(8));
+    assert_eq!(cards.blessing_card(20, 3).map(|card| card.get()), Some(2));
+    assert_eq!(cards.gem_element(ItemVnum::new(1239)), Some(1));
+    assert_eq!(cards.wings_item(ItemVnum::new(1246)).unwrap().needs, Some([2, 3]));
+    assert_eq!(cards.perfection_effects.in_order(), [10, 10, 1, 100, 1, 1, 1, 1]);
+    // While transformed at +20 with wings of design 2 and a fire gem: the wings' cards, the +20 buff, the blessing.
+    let transformed: Vec<u16> = view
+        .specialists()
+        .transformed_cards(2, 20, 1)
+        .map(|card| card.get())
+        .collect();
+    assert_eq!(transformed, [4, 21, 25, 8]);
 }
 
 #[test]
@@ -247,6 +261,13 @@ fn the_tax_is_the_lowest_row_at_or_above_the_dignity() {
 fn rates_above_the_unit_and_bad_rows_are_refused() {
     let content = synthetic();
     let equipment = "upgrades/equipment.toml";
+    // An amulet's charges are its item's `uses` alone (council P7B U16): the rarity row names none.
+    refused(
+        &content,
+        equipment,
+        "{ item = 1207, effect = \"increase\" }",
+        "{ item = 1207, effect = \"increase\", charges = 2 }",
+    );
     assert_eq!(
         refused(
             &content,
@@ -357,7 +378,7 @@ fn what_the_economy_tables_name_must_exist() {
         refused(
             &content,
             "specialists.toml",
-            "upgrade = 18\ncard = 5",
+            "upgrade = 18\ncard = 22",
             "upgrade = 18\ncard = 999"
         ),
         [unknown(ContentKind::Card, 999)]
@@ -458,7 +479,7 @@ fn economy_values_recipe_rarities_and_full_potions_are_checked() {
         ),
         ("item = 1003", Reason::NotForKind(ids::ItemKind::Material)),
     ] {
-        let reasons = refused(&content, "world.toml", "item = 1246", to);
+        let reasons = refused(&content, "world.toml", "item = 1249", to);
         assert!(reasons.contains(&reason), "{to}: {reasons:?}");
     }
     let reasons = refused(&content, "world.toml", "hp = true\nmp = true", "hp = false");
@@ -466,7 +487,7 @@ fn economy_values_recipe_rarities_and_full_potions_are_checked() {
     let full = content
         .view::<Reads>()
         .world()
-        .full_potion(ItemVnum::new(1246))
+        .full_potion(ItemVnum::new(1249))
         .unwrap();
     assert!(full.hp && full.mp);
     assert!(

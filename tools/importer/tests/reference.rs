@@ -434,7 +434,8 @@ fn economy(scratch: &Scratch) {
     );
     scratch.write(
         "ref/systems/upgrade_phenomenal_item_configuration.yaml",
-        "- upgrade: 0\n  up_fix: 0\n  up_fail: 0\n  gold: 5000\n  cella: 40\n  gem: 2\n",
+        "- upgrade: 0\n  up_fix: 0\n  up_fail: 0\n  gold: 5000\n  cella: 40\n  gem: 2\n- upgrade: 9\n  up_fix: 230\n  \
+         up_fail: 760\n  gold: 5000000\n  cella: 800\n  gem: 6\n",
     );
     scratch.write(
         "ref/systems/gambling_configuration.yaml",
@@ -569,6 +570,9 @@ fn shops_recipes_and_the_upgrade_tables_become_content_the_server_loads() {
         )
     );
     assert_eq!(rules.upgrade(true, 0).unwrap().gold, 5000);
+    // The heroic rates are in parts of 1,000 in the reference data: +9 succeeds 1 %, not 90 % (council P7B U8).
+    let heroic9 = rules.upgrade(true, 9).unwrap();
+    assert_eq!((heroic9.fixed, heroic9.fail), (2300, 7600));
     assert_eq!(rules.rarity_success(7), 2200);
     // The sum's percent is a rate; the hand-written scroll and amulets are kept.
     assert_eq!(rules.sum(1).unwrap().success, 8500);

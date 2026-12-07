@@ -37,6 +37,10 @@ pub const USE_NEEDED: &str = "You need to be transformed into a Specialist to do
 /// Points spent with `sl 10` (`INFORMATION_SHOUTMESSAGE_SP_POINTS_SET`), in the middle of the screen.
 pub const POINTS_SET: &str = "Points set.";
 
+/// Transforming with a destroyed card (D138; the reference's `ITEM_SHOUTMESSAGE_CANT_WEAR_SP_DESTROYED`, as it refuses
+/// to wear one), in the middle of the screen.
+pub const CARD_DESTROYED: &str = "You can't wear destroyed Specialist Card.";
+
 /// A short text written on the stack: a message with a number, sent without allocating (turning back is on the
 /// transform bench's path).
 pub struct Text {

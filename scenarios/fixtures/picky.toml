@@ -39,8 +39,7 @@ slot = 4
 vnum = 1100
 slot = 5
 
-# A destroyed specialist card, in the specialist pocket.
+# A specialist card, in the specialist pocket: the scenario destroys it with a failed upgrade (D138).
 [[characters.items]]
 vnum = 50
 slot = 0
-rarity = -2

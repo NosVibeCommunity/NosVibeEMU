@@ -1,6 +1,9 @@
 # Synthetic specialist rules and tables (docs/spec/content/format.md §2, `specialists.toml`): invented values of the
 # same shape as the real ones, which live in the content repository only. Small tables: card level 10.
 
+# Council P7B U11: the soul revival stone.
+revival = [1261]
+
 [transform]
 bar_ms = 2000
 cooldown_ms = 10000
@@ -18,17 +21,24 @@ no_drain_cards = [21]
 [free_points]
 from_level = 2
 per_level = 3
-by_upgrade = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30]
-level_cap = [{ up_to_upgrade = 15, level = 20 }]
+by_upgrade = [0, 2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 33, 36, 39, 42, 45]
+# Above +15 the cap rises by one per upgrade to +19; the last band reaches +20 (the reference's 105 to 120).
+level_cap = [
+    { up_to_upgrade = 15, level = 20 },
+    { up_to_upgrade = 16, level = 21 },
+    { up_to_upgrade = 17, level = 22 },
+    { up_to_upgrade = 18, level = 23 },
+    { up_to_upgrade = 19, level = 24 },
+]
 
 [costs]
-attack = [{ up_to = 5, step = 1 }, { up_to = 15, from = 5, base = 5, step = 2 }, { up_to = 45, from = 15, base = 10, step = 3 }]
+attack = [{ up_to = 5, step = 1 }, { up_to = 15, from = 5, base = 5, step = 2 }, { up_to = 45, from = 15, base = 10, step = 3 }, { up_to = 57, from = 45, base = 20, step = 3 }]
 defence = [{ up_to = 5, step = 1 }, { up_to = 25, from = 5, base = 5, step = 2 }]
 element = [{ up_to = 10, step = 1 }, { up_to = 30, from = 10, base = 10, step = 2 }]
 hp_mp = [{ up_to = 5, step = 1 }, { up_to = 35, from = 5, base = 5, step = 3 }]
 
 [effects]
-attack = [{ up_to = 10, step = 4 }, { up_to = 20, from = 10, base = 40, step = 6 }]
+attack = [{ up_to = 10, step = 4 }, { up_to = 20, from = 10, base = 40, step = 6 }, { up_to = 24, from = 20, base = 100, step = 10 }]
 defence = [{ up_to = 10, step = 2 }, { up_to = 20, from = 10, base = 20, step = 3 }]
 element = [{ up_to = 10, step = 1 }, { up_to = 20, from = 10, base = 10, step = 2 }]
 hp_mp = [{ up_to = 10, step = 1 }, { up_to = 20, from = 10, base = 10, step = 2 }]
@@ -91,6 +101,27 @@ materials = [{ item = 1233, amount = 3 }, { item = 1234, amount = 2 }]
 souls = [{ item = 1235, amount = 3 }]
 scrolls = [1236]
 
+# Two steps of the higher ranges (the rows between are not needed by the tests): the limited scroll 1248 first.
+[[upgrade]]
+upgrade = 14
+level = 10
+success = 3000
+destroy = 3000
+gold = 5000
+materials = [{ item = 1233, amount = 3 }, { item = 1234, amount = 2 }]
+souls = [{ item = 1235, amount = 3 }]
+scrolls = [1248, 1236]
+
+[[upgrade]]
+upgrade = 19
+level = 10
+success = 1000
+destroy = 5000
+gold = 9000
+materials = [{ item = 1233, amount = 3 }, { item = 1234, amount = 2 }]
+souls = [{ item = 1235, amount = 3 }]
+scrolls = [1248, 1236]
+
 [[free_scroll]]
 kind = 35
 item = 1241
@@ -116,6 +147,13 @@ stones = 2
 success = 5000
 points = [1, 2]
 
+[perfection_effects]
+attack = 10
+defence = 10
+element = 1
+hp_mp = 100
+resistance = 1
+
 [perfection_weights]
 attack = 4
 defence = 4
@@ -132,7 +170,7 @@ item = 1237
 
 [[upgrade_buff]]
 upgrade = 18
-card = 5
+card = 22
 
 [[upgrade_buff]]
 upgrade = 19
@@ -140,16 +178,22 @@ card = 6
 
 [[upgrade_buff]]
 upgrade = 20
-card = 7
+card = 25
 
 [blessing]
 upgrade = 20
 gem = [{ item = 1239, element = 1 }]
-card = [{ element = 0, card = 7 }, { element = 1, card = 8 }]
+card = [{ element = 0, card = 2 }, { element = 1, card = 8 }, { element = 2, card = 28, breath = 29 }]
 
 [[wings_item]]
 item = 1240
 designs = [1, 2]
+
+# A colour changer: only on a card that shows design 2 or 3, drawn among them.
+[[wings_item]]
+item = 1246
+designs = [2, 3]
+needs = [2, 3]
 
 [[wings_look]]
 design = 1
@@ -158,3 +202,7 @@ look = 71
 [[wings_look]]
 design = 2
 look = 71
+
+[[wings_look]]
+design = 3
+look = 1247

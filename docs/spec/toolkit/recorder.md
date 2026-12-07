@@ -275,7 +275,13 @@ end truncated=0
   files' names), `id`, `vnum`, `amount`, `rarity`, `upgrade`, `bonus` (the seven rarity numbers: minimum and maximum
   damage, hit rate, melee, ranged and magic defence, dodge), `bound` (a character or `-`), `expires` (microseconds
   since the Unix epoch or `-`), `lines` (0 or 1), and with lines `shell` (`<level>[,<grade>:<option>:<value>]…` or
-  `-`), `runes` (`<level>[,<rune>:<tier>]…` or `-`), `cellons` (`<option>:<value>,…` or `-`), `fairy` (or `-`). An
+  `-`), `runes` (`<level>[,<rune>:<tier>]…` or `-`), `cellons` (`<option>:<value>,…` or `-`), `fairy` (or `-`), and
+  (format 13, task 7.5: `items.lines` version 3, D145) a shell line's weight as a fourth part (`:<weight>`, absent
+  when 0), `fixed` (0 or 1), `charges` (or `-`), `res` (a sum's four resistances), `shell_marks`
+  (`<last line or ->,<solvent 0|1>`, `-` without a shell), `rune_marks` (`<ruined>,<solvent>`, `-` without runes),
+  `sp_v3` (`<destroyed>,<perfections>,<gem element or ->,<eight perfection values>,<wings look>`, `-` without card
+  progress), `orig` (a converted partner item's original item, or `-`: council P7B U10); each absent in a recording
+  of the format's first writer and read as none. An
   `event` line: `key` (`<version>:<seq>`, `-` before a snapshot carried it), `at` (game ms), `kind` (`created`,
   `destroyed`, `changed`, `tattoo`), `item` (`-` for a tattoo change, which names no item), `vnum`, `amount`,
   `source` and `detail` (escaped; `-` for no detail). Items that would not restore (a place or number twice) refuse

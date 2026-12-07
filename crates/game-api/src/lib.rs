@@ -48,6 +48,7 @@ mod request;
 mod slot;
 mod timer;
 
+pub mod listing;
 pub mod skills;
 
 pub use command::{

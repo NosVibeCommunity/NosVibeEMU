@@ -12,6 +12,13 @@ text = 2
 upgrade_bonus = 2
 ranges = { c = [3, 5], b = [6, 9] }
 
+# Council P7B U17: a main weapon only option (more gold), dropped from a shell put on a secondary weapon.
+[[option]]
+id = 31
+text = 4
+upgrade_bonus = 2
+ranges = { c = [2, 4] }
+
 [[option]]
 id = 51
 text = 3
@@ -50,6 +57,12 @@ shell = "full"
 armor = true
 rarity = 1
 lines = ["c_armor"]
+
+# A perfect weapon shell of rarity 1: what a shell amulet's success draws (no PvP options: PvP draws nothing here).
+[[draw]]
+shell = "perfect"
+rarity = 1
+lines = ["c_weapon", "b_weapon"]
 
 # Format 5: identification, application and the shell upgrade (invented values of the second reference server's
 # shape; parts of 10,000).

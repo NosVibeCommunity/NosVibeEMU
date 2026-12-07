@@ -319,7 +319,7 @@ tasks 6.2–6.6'): a card's definition changes `ItemStats` as before; the new fi
 
 | Part | Readers and policies | Reconciler | Client packets |
 |---|---|---|---|
-| `SpecialistRules` | specialists: ReadAtUse (timings, drain); stats: Reconcile (point tables); buffs: ReadAtUse (the wings' buffs of a design, when a transformed player's design changes) | transformed players' sheets dirty | `stat`, `sc` |
+| `SpecialistRules` | specialists: ReadAtUse (timings, drain); stats: Reconcile (point tables); buffs: ReadAtUse (the wings' buffs of a design, when a transformed player's design changes); combat: ReadAtUse (the dragon blessing's breath, at the hit) | transformed players' sheets dirty | `stat`, `sc` |
 | `ItemStats` (a card's definition) | stats: Reconcile (as before, now while transformed); specialists: Reconcile; companions: Reconcile (a partner's card and items) | a transformed player whose card is no longer a specialist (or inert) turns back; a changed `morph` re-sends the look and both quick bars of the new morph; a transformed partner whose card is no longer a partner card turns back (its owner buff ends, `dpski 0`; checker `check_sheets`, PR #17) | `c_mode`, `ski`, `qslot`, `stat`, `dpski`, `psd` |
 | `Skills` | specialists: Reconcile (the card's skill set) | a transformed player's skill list rebuilt, `ski` again | `ski` |
 | `CompanionRules` | companions: ReadAtUse (shares, revival), Reconcile (formula tables, owner buffs); combat: ReadAtUse (ranked partner skill buffs) | companions' sheets dirty (HP and MP within the new maxima; window, gauges and `cond 2` when what they show changed, PR #17); each owner's companion-granted buffs follow the new pet and partner card tables (council P6B) | `pst`, `sc_n`, `sc_p`, `cond`, `bf` |
@@ -745,7 +745,12 @@ rollback to the version before (the files back: a new version with the first one
      (`item.shell`, `item.cellon`, `player.tattoo`, task 4.7) and `stats.get`, `stats.show` and `monster.inspect` run
      for it; the standing player's team fights a monster put next to it (its partner, moved to its owner's cell with
      `ptctl`, casts its card's ranked debuff with `u_ps`: combat's read of `CompanionRules`; its mates attack with
-     `suctl`; its pet falls with `mate.kill`); every client is
+     `suctl`; its pet falls with `mate.kill`); the first client talks to an NPC (`npc_req`, its dialog's buttons, its
+     shop's tabs and a purchase, its crafting list, `npc.inspect`) and, when the dialog's first button opens the upgrade
+     window, tries an upgrade on a new weapon without its materials (`up_gr 1`), uses the cellon eraser with nothing
+     to point at, and, wearing the content's shell amulet, gambles a new weapon of rarity −1 in the rarity window (`n_run
+     12 7`, `up_gr 7`: it always succeeds, so the amulet's shell is drawn) (the upgrades system's reads, task 7.5);
+     every client is
      teleported (`player.teleport`) onto an open portal of the focus map and takes it (`preq`) once the cooldown is
      over; moves to the other channel (`channel.move`, entering there); then a character never saved enters (at the
      start), and time advances past the save interval and the idle time;
@@ -874,7 +879,7 @@ configuration file's folder; its folder is made when needed), and the last **64*
 | `result` | `applied` (with `version` and `digest`, 16 hex digits) or `refused` (with `reason`, one line, and `problems`: every `{file, line, field, reason}` of the content, empty when the refusal was not the content's) |
 | `commit` | `{commit, ref}` of the folder (above), or `null` |
 | `files` | every file written (`{path, fnv1a}`: the FNV-1a hash of its new bytes, 16 hex digits) or removed (`{path, removed: true}`), in path order |
-| `diff` | per part, `map_grid`, `map_attributes`, `portals`, `item_stats`, `item_attributes`, `cards`, `skills`, `monsters`, `cellons`, `tattoos`: `{added, removed, changed}` counts; `shells` with `draws` (the categories and draw tables changed), `runes` with `levels` (the carving steps or side limits changed), `texts` with `templates` (the BCard templates' counts); `world_settings`: whether it changed; `base_speed`, `base_stats`: the classes changed; `null` when the change did not get as far as the diff |
+| `diff` | per part, `map_grid`, `map_attributes`, `portals`, `item_stats`, `item_attributes`, `cards`, `skills`, `monsters`, `cellons`, `tattoos`: `{added, removed, changed}` counts; `shells` with `draws` (the categories and draw tables changed), `runes` with `levels` (the carving steps or side limits changed), `texts` with `templates` (the BCard templates' counts), `dialogs` with `signs` (the shop signs' counts; `content.plan` lists their IDs); `world_settings`: whether it changed; `base_speed`, `base_stats`: the classes changed; `null` when the change did not get as far as the diff |
 | `stages_us` | microseconds per stage: `read`, `parse`, `validate`, `diff`, `plan`, `commit` (sent to every shard settled); `null` for a stage not run |
 
 - A reload that finds no file to change is not a change: no line.

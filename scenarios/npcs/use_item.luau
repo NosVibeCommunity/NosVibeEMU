@@ -49,7 +49,7 @@ drink(1, 1)
 assert_eq(quaffer:expect("say").message, "You can't use this item.")
 quaffer:expect_none("ivn")
 drink(1, 0)
-assert_eq(quaffer:expect("ivn").line, "ivn 1 0.1246.1.0", "one full potion spent")
+assert_eq(quaffer:expect("ivn").line, "ivn 1 0.1249.1.0", "one full potion spent")
 local stat = quaffer:expect("stat").line
 local hp, hp_max, mp, mp_max = stat:match("^stat (%d+) (%d+) (%d+) (%d+)")
 assert_eq(hp, hp_max, "full HP")
@@ -57,7 +57,7 @@ assert_eq(mp, mp_max, "full MP")
 
 drink(1, 2)
 quaffer:expect("sp")
-assert_eq(quaffer:expect("ivn").line, "ivn 1 2.1248.2.0", "one point item spent")
+assert_eq(quaffer:expect("ivn").line, "ivn 1 2.1251.2.0", "one point item spent")
 
 drink(7, 0)
 quaffer:expect("eq")

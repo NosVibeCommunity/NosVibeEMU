@@ -32,12 +32,25 @@ its outcome only once it is stored:
    an answer of an earlier one is held; the caller answers with its busy message. Write-behind actions of the economy
    (shops, crafting) refuse too while `Ctx::busy(player)`, and so does picking up **gold** (a yellow chat line, the
    coins left on the ground: the held answer's `gold` packet shows the balance before the pickup and would overwrite
-   it). *Plan D141; ours: busy also covers a failed save that is being retried (step 4); the pickup, council P7A N4.*
+   it). So do the item actions that change a slot the held answer's `ivn` lines name (`mvi`, `mve`, `wear`, `remove`,
+   `wear_pc`, `b_i`, picking up an item, wearing a card or costume by `u_i`): the same yellow line, nothing moved.
+   *Plan D141; ours: busy also covers a failed save that is being retried (step 4); the pickup, council P7A N4; the
+   item actions, council P7B U3.*
 2. **Apply and hold.** The action changes the world as any action and writes its answer (`eff`, `msg`, `say`, `ivn`,
    `gold`, …) through `Ctx::hold(player)` instead of the session: the packets are written in the player's codepage
    and packed into the player's held answer (`Player.interaction`, boxed: 8 bytes on the row). Held bytes are staged
-   as output is: a handler that panics holds nothing. Packets the action sends outside the hold (a broadcast to the
-   map, a refusal) go out at once. *Plan D141.*
+   as output is: a handler that panics holds nothing. Packets the action sends before its first held packet (a
+   refusal) go out at once. **From its first held packet to the end of the message**, every packet to that player
+   goes into the held answer too: what the action and its events cause (another system's `ski`, `stat`, `sc`,
+   `c_mode`, `slinfo`, `bf` after a tattoo or a card changed) never reaches the client before the save is stored, and
+   comes after the answer. Other players get their copies of a broadcast at once. What a later message sends to the
+   player, while the answer waits, **queues behind it** in order and is released with it (a turn-back `sl 0` after a
+   held wings change, the map after a map change): it is not part of the outcome, so the save the answer waits for
+   stays the same. Bounded as a session's output is (`OUTPUT_LIMIT`): past it the session is cut off as a flood is.
+   Refusals go out at once (`Ctx::send_now`: a busy refusal, an upgrade's refusal), as does the engine's "saving is
+   delayed". *Plan D141; ours (council P7B U2, PR #19 B4): the world routes the player's output into the hold
+   (`World::hold`, ended by `World::take_holding` at the end of the settle, or by the flush) and queues it behind
+   the hold after that, so no system has to know that another one's action is held.*
 3. **The immediate save.** When the message that held it is settled (its events and requests ran: what the action
    caused is in the world), the engine sends a save for each player whose answer waits, **forced** (even if nothing
    else changed) and wherever the player stands (a base map's place, else the place of the last snapshot, as items),

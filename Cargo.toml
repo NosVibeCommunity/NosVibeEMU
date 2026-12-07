@@ -70,6 +70,7 @@ system-rewards = { path = "crates/systems/rewards" }
 system-shops = { path = "crates/systems/shops" }
 system-specialists = { path = "crates/systems/specialists" }
 system-stats = { path = "crates/systems/stats" }
+system-upgrades = { path = "crates/systems/upgrades" }
 telemetry = { path = "crates/telemetry" }
 testkit = { path = "crates/testkit" }
 world = { path = "crates/world" }

@@ -752,7 +752,7 @@ impl Gear for Held<'_> {
         Gear::visit_worn(self.items, visit);
     }
 
-    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32)> {
+    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32, u8)> {
         Gear::shell_line(self.items, slot, index)
     }
 
@@ -789,6 +789,7 @@ impl Gear for Held<'_> {
             upgrade: card.upgrade,
             level: progress.level,
             points: progress.points,
+            perfection: progress.perfection.values,
         })
     }
 }

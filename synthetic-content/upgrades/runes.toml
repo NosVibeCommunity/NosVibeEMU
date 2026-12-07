@@ -77,7 +77,7 @@ gold = 6000
 materials = [{ item = 1225, amount = 3 }]
 
 [scrolls]
-fortune = [1219]
+fortune = [1263, 1219]
 fortune_bonus = 500
 premium = [1220]
 premium_gold_percent = 50

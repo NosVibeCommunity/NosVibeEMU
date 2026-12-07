@@ -1,8 +1,8 @@
 //! Between the database's types and the shard's: game crates never see `persistence` (plan, "Shards and messages").
 
 use crate::clock::Clock;
-use content::{CellPos, ShellGrade};
-use ids::{CardId, CellonOptionId, CharacterId, RuneId, ShellOptionId, SkillVnum};
+use content::{CellPos, Element, ShellGrade};
+use ids::{CardId, CellonOptionId, CharacterId, ItemVnum, RuneId, ShellOptionId, SkillVnum};
 use persistence::{
     AuditData, Character, CharacterSnapshot, CharacterStats, ItemEventKind as StoredKind, ItemLines,
     ItemPlace as StoredPlace, ItemValues, MateKind, NewGoldEvent, NewItemEvent, Position, SavedLooks, StoredBonus,
@@ -13,8 +13,8 @@ use persistence::{
 use shard::{CharacterRecord, SaveSnapshot};
 use world::items::{
     CellonLine, ItemEvent, ItemEventKind, ItemInstance, ItemPlace, ItemsSnapshot, Lines, PartnerProgress, PartnerSkill,
-    PendingEvent, RarityBonus, RuneLine, RuneLines, ShellLine, ShellLines, SpecialistProgress, TATTOO_SLOTS, Tattoo,
-    WallTime,
+    PendingEvent, Perfection, RarityBonus, RuneLine, RuneLines, ShellLine, ShellLines, SpecialistProgress,
+    TATTOO_SLOTS, Tattoo, WallTime,
 };
 use world::{
     AutoRevive, BuffRecord, Companion, CompanionKind, CompanionRef, Earned, GoldEvent, MateLimits, PendingGoldEvent,
@@ -450,8 +450,11 @@ pub(crate) fn item_of_row(row: &StoredItem) -> (ItemPlace, ItemInstance) {
                     grade: grade_of(line.grade),
                     option: ShellOptionId::new(line.option),
                     value: line.value,
+                    weight: line.weight,
                 })
                 .collect(),
+            last: shell.last,
+            solvent_used: shell.solvent_used,
         }),
         runes: stored.runes.as_ref().map(|runes| RuneLines {
             level: runes.level,
@@ -463,6 +466,8 @@ pub(crate) fn item_of_row(row: &StoredItem) -> (ItemPlace, ItemInstance) {
                     tier: line.tier,
                 })
                 .collect(),
+            ruined: runes.ruined,
+            solvent_used: runes.solvent_used,
         }),
         cellons: stored
             .cellons
@@ -478,6 +483,15 @@ pub(crate) fn item_of_row(row: &StoredItem) -> (ItemPlace, ItemInstance) {
             xp: card.xp,
             points: card.points,
             wings: card.wings,
+            destroyed: card.destroyed,
+            perfection: Perfection {
+                count: card.perfections,
+                values: card.perfection,
+            },
+            gem_element: card
+                .gem_element
+                .and_then(|code| Element::ALL.get(usize::from(code)).copied()),
+            wings_look: card.wings_look,
         }),
         partner: stored.partner.map(|card| PartnerProgress {
             agility: card.agility,
@@ -488,6 +502,10 @@ pub(crate) fn item_of_row(row: &StoredItem) -> (ItemPlace, ItemInstance) {
                 })
             }),
         }),
+        fixed: stored.fixed,
+        charges: stored.charges,
+        resistances: stored.resistances,
+        original: stored.original.map(ItemVnum::new),
     };
     let item = ItemInstance {
         id: row.id,
@@ -536,8 +554,11 @@ pub(crate) fn row_of_item(place: ItemPlace, item: &ItemInstance) -> StoredItem {
                     grade: stored_grade(line.grade),
                     option: line.option.get(),
                     value: line.value,
+                    weight: line.weight,
                 })
                 .collect(),
+            last: shell.last,
+            solvent_used: shell.solvent_used,
         });
         lines.runes = held.runes.as_ref().map(|runes| StoredRunes {
             level: runes.level,
@@ -549,6 +570,8 @@ pub(crate) fn row_of_item(place: ItemPlace, item: &ItemInstance) -> StoredItem {
                     tier: line.tier,
                 })
                 .collect(),
+            ruined: runes.ruined,
+            solvent_used: runes.solvent_used,
         });
         lines.cellons = held
             .cellons
@@ -564,6 +587,11 @@ pub(crate) fn row_of_item(place: ItemPlace, item: &ItemInstance) -> StoredItem {
             xp: card.xp,
             points: card.points,
             wings: card.wings,
+            destroyed: card.destroyed,
+            perfections: card.perfection.count,
+            perfection: card.perfection.values,
+            gem_element: card.gem_element.map(|element| element as u8),
+            wings_look: card.wings_look,
         });
         lines.partner = held.partner.map(|card| StoredPartner {
             agility: card.agility,
@@ -574,6 +602,10 @@ pub(crate) fn row_of_item(place: ItemPlace, item: &ItemInstance) -> StoredItem {
                 })
             }),
         });
+        lines.fixed = held.fixed;
+        lines.charges = held.charges;
+        lines.resistances = held.resistances;
+        lines.original = held.original.map(ItemVnum::get);
     }
     StoredItem {
         id: item.id,
@@ -653,8 +685,11 @@ mod tests {
                     grade: ShellGrade::S,
                     option: ShellOptionId::new(1),
                     value: 9,
+                    weight: 2,
                 }]
                 .into_boxed_slice(),
+                last: Some(0),
+                solvent_used: true,
             }),
             runes: Some(RuneLines {
                 level: 2,
@@ -663,6 +698,8 @@ mod tests {
                     tier: 1,
                 }]
                 .into_boxed_slice(),
+                ruined: true,
+                solvent_used: true,
             }),
             cellons: vec![CellonLine {
                 option: CellonOptionId::new(0),
@@ -675,6 +712,13 @@ mod tests {
                 xp: 1234,
                 points: [10, 0, 300, 5],
                 wings: 3,
+                destroyed: true,
+                perfection: Perfection {
+                    count: 12,
+                    values: [5, 4, 3, 2, 1, 0, 50, 7],
+                },
+                gem_element: Some(Element::Shadow),
+                wings_look: 9,
             }),
             partner: Some(PartnerProgress {
                 agility: 40,
@@ -687,6 +731,10 @@ mod tests {
                     None,
                 ],
             }),
+            fixed: true,
+            charges: Some(2),
+            resistances: [1, -2, 3, 0],
+            original: Some(ItemVnum::new(28)),
         }));
         let place = ItemPlace::Worn(EquipSlot::MainWeapon);
         assert_eq!(item_of_row(&row_of_item(place, &item)), (place, item.clone()));

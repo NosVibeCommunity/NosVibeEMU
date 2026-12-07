@@ -399,8 +399,8 @@ fn a_crafting_window_closes_when_a_reload_takes_its_offer_away() {
         &mut sim,
         &content(),
         "dialogs.toml",
-        "run = [[14, 0]]\nshopping = [1]\n\n[[sign]]\nid = 1\nservices = [1, 2, 4,",
-        "shopping = [1]\n\n[[sign]]\nid = 1\nservices = [1, 2, 4, 13,",
+        "run = [[12, 0], [14, 0]]\nshopping = [1]\n\n[[sign]]\nid = 1\nservices = [1, 2, 4,",
+        "run = [[12, 0]]\nshopping = [1]\n\n[[sign]]\nid = 1\nservices = [1, 2, 4, 13,",
     );
     sim.received(session).unwrap();
     assert_eq!(

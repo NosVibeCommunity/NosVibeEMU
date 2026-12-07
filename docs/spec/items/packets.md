@@ -26,10 +26,10 @@ An entry's form follows its pocket (the client reads each pocket's entries its o
 | Pocket | Entry | Source |
 |---|---|---|
 | equipment, on `inv` | `<slot>.<vnum>.<rarity>.<upgrade>.<extra>.<rune level>`; a specialist card has no rune part: `<slot>.<vnum>.<rarity>.<upgrade>.<stone upgrade>` | ref: the startup inventory |
-| equipment, on `ivn` | `<slot>.<vnum>.<rarity>.<upgrade>.<extra>.<rune level>` on every line; the rune level is that of a weapon or an armour (main, secondary, armour slot; an inert item's too), else `0`; `extra` is `1` for a bound item of sub-type 7, else `0` (a specialist card: its stone upgrade, `0` here) | ref: inventory add packet of the equipment pocket |
+| equipment, on `ivn` | `<slot>.<vnum>.<rarity>.<upgrade>.<extra>.<rune level>` on every line; the rune level is that of a weapon or an armour (main, secondary, armour slot; an inert item's too), else `0`; `extra` is `1` for a bound item of sub-type 7, else `0` (a specialist card: its stone upgrade, the perfection count) | ref: inventory add packet of the equipment pocket |
 | main, etc | `<slot>.<vnum>.<amount>.0` | ref |
 | miniland | `<slot>.<vnum>.<amount>` | ref |
-| specialist, costume | `<slot>.<vnum>.<rarity>.<upgrade>.<stone upgrade>` (`0` in the costume pocket) | ref |
+| specialist, costume | `<slot>.<vnum>.<rarity>.<upgrade>.<stone upgrade>`: the card's perfection count (`0` in the costume pocket); a destroyed card's rarity is `-2` (on `inv` and `ivn`, wherever it lies) | ref (a destroyed card's rarity −2, its `SpStoneUpgrade`); council P7B U12 |
 | emptied (`ivn` only) | `<slot>.0.0.0.0` | ref: inventory remove packet; *client notes*: an equipment, specialist or costume slot empties on item `0`, a main or etc slot on amount `0`, so one form empties any pocket's slot |
 
 `upgrade` is a dyeable item's design in the reference server; we do not keep designs yet (`instances.md` open question
@@ -67,13 +67,13 @@ use) plus the instance's: rarity bonus, upgrade, lines.
 
 | Item | Form | Fields after `e_info` |
 |---|---|---|
-| weapon | `0`; `1` for a main weapon of archers alone or a secondary weapon of adventurers or swordsmen alone; `5` for a main weapon of mages alone | form, vnum, rarity, upgrade, fixed `0`, level, damage min, damage max, hit rate (each the definition's plus the rarity bonus), crit chance, crit damage, ammo `0`, max ammo `0`, price, original `-1`, shell rarity `0`, bound character (`0` none), shell count, shell part, rune level, runes ruined `0`, rune count, rune part |
-| armour | `2` | form, vnum, rarity, upgrade, fixed `0`, level, melee, ranged, magic defence, dodge (each plus the rarity bonus), price, original `-1`, shell rarity `0`, bound, shell count, shell part, rune level, runes ruined `0`, rune count, rune part |
-| costume suit | `2` | form, vnum, rarity, upgrade, fixed `0`, level, melee, ranged, magic defence, dodge, price, `-1`, not bound (`1` when not bound), hours left, skin `0` |
+| weapon | `0`; `1` for a main weapon of archers alone or a secondary weapon of adventurers or swordsmen alone; `5` for a main weapon of mages alone | form, vnum, rarity, upgrade, fixed (`1` when the item rolled "fixed", D145), level, damage min, damage max, hit rate (each the definition's plus the rarity bonus), crit chance, crit damage, ammo `0`, max ammo `0`, price, original `-1`, shell rarity `0`, bound character (`0` none), shell count, shell part, rune level, runes ruined (`1` when a carving ruined it, D145), rune count, rune part |
+| armour | `2` | form, vnum, rarity, upgrade, fixed (D145), level, melee, ranged, magic defence, dodge (each plus the rarity bonus), price, original `-1`, shell rarity `0`, bound, shell count, shell part, rune level, runes ruined (D145), rune count, rune part |
+| costume suit | `2` | form, vnum, rarity, upgrade, fixed (D145), level, melee, ranged, magic defence, dodge, price, `-1`, not bound (`1` when not bound), hours left, skin `0` |
 | costume hat | `3` | form, vnum, level, melee, ranged, magic defence, dodge, fire, water, light, shadow resistance, price, `-1`, not bound, hours left, skin `0` |
-| other fashion (hat, gloves, boots, mask, weapon skin, wings) | `3` | form, vnum, level, melee, ranged, magic defence, dodge, fire, water, light, shadow, price, upgrade, `0`, `-1` |
-| amulet, mini-pet | `4` | form, vnum, level, duration (an amulet: its uses, else its time × 10; a mini-pet: its time), left kind `0`, `0`, price |
-| fairy | `4` | form, vnum, element, rate (definition + instance), `0`, xp `0`, price, trade (`0`; for a fairy of 70, 80 or 90 %: `1`, `2` when bound), state (`1` at its highest rate, else `2` when bound, else `0`), monsters left `0`, bound, runes downgraded `0`, fixed `0`, `0` |
+| other fashion (hat, gloves, boots, mask, weapon skin, wings) | `3` | form, vnum, level, melee, ranged, magic defence, dodge, fire, water, light, shadow (the definition's plus what a sum fused in, D146), price, upgrade, `0`, `-1` |
+| amulet, mini-pet | `4` | form, vnum, level, duration (an amulet: its charges left (`Lines::charges`, D145), else a new one's uses, else its time × 10; a mini-pet: its time), left kind `0`, `0`, price |
+| fairy | `4` | form, vnum, element, rate (definition + instance), `0`, xp `0`, price, trade (`0`; for a fairy of 70, 80 or 90 %: `1`, `2` when bound), state (`1` at its highest rate, else `2` when bound, else `0`), monsters left `0`, bound, runes downgraded `0`, fixed (D145), `0` |
 | necklace, ring, bracelet | `4` | form, vnum, level, max cellon level, max cellons, cellon count, price, then each cellon line `<option> <level> <value>` (nothing when none) |
 | specialist card | `slinfo 0 ...` | §3.2 |
 | partner card (`specialist.partner`) | `pslinfo ...` | §3.3 |
@@ -109,8 +109,11 @@ hours, `0` when it does not expire (the time left of a bound timed costume needs
 <stone upgrade> <stones ×8> <gem element> <wings> <wings look> <wings resettable>`. `0` for a card the player holds
 (equipment or specialist pocket, or worn), `2` otherwise. Skills: their numbers joined by `.`, `-1` for none. The
 morph is the item's `morph`; level, xp, the skills (the card's, by its morph), the spent points and the wings come
-from the card's progress (task 6.2, [`../specialists/cards.md`](../specialists/cards.md) §2); xp needed, free points,
-stones and the shell points `0` (task 6.3 and later). Re-sent when a worn card's instance changes.
+from the card's progress (task 6.2, [`../specialists/cards.md`](../specialists/cards.md) §2); xp needed and free points
+(task 6.3); the destroyed mark, the stone upgrade and stones (the perfection count and values), the gem element, the
+wings item of the design, the look item and its reset mark (task 7.7,
+[`../upgrades/specialists.md`](../upgrades/specialists.md) §8); the shell points `0`. Re-sent when a worn card's
+instance changes.
 *Ref: specialist card information packet.*
 
 ### 3.3 `pslinfo`

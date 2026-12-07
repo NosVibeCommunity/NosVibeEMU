@@ -256,17 +256,39 @@ pub fn probe(r: &mut Registrar<'_>) {
             .and_then(|w| w.parse().ok())
             .ok_or(PacketError::NotNow)?;
         if ctx.durable(player).is_err() {
-            ctx.send_text(player, "busy");
+            ctx.send_text_now(player, "busy");
             return Ok(());
         }
         let Ok(gold) = ctx.change_gold(player, delta, "test attempt", Some("{\"roll\":1}")) else {
             ctx.send_text(player, "refused");
             return Ok(());
         };
+        ctx.send_text(player, "map sees it");
         ctx.hold(player).send_text(&format!("gold {gold} 0"));
         ctx.hold(player).send_text("msg 0 done");
-        ctx.send_text(player, "map sees it");
         Ok(())
+    });
+    // `attempt-caused`: a durable action whose answer is held, then a packet to the player and an event whose
+    // subscriber sends to the player and to its map (council P7B U2: the player's copies wait with the answer).
+    r.packet("attempt-caused", |ctx, player, _| {
+        if ctx.durable(player).is_err() {
+            ctx.send_text_now(player, "busy");
+            return Ok(());
+        }
+        let _ = ctx.change_gold(player, 1, "test attempt", None);
+        ctx.hold(player).send_text("msg 0 done");
+        ctx.send_text(player, "sent after the hold");
+        ctx.emit(Event::TattooChanged { player });
+        Ok(())
+    });
+    r.on(EventKind::TattooChanged, |ctx, event| {
+        let Event::TattooChanged { player } = *event else {
+            return;
+        };
+        ctx.send_text(player, "caused");
+        if let Some(instance) = ctx.player(player).and_then(|p| p.instance()) {
+            ctx.broadcast_text(Audience::Map(instance), "the map sees the change");
+        }
     });
     // Holds an answer, then fails: nothing of it may remain.
     r.packet("attempt-boom", |ctx, player, _| {

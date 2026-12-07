@@ -33,7 +33,7 @@ pub struct Form {
     pub morph: u16,
     /// The card's upgrade.
     pub upgrade: u8,
-    /// The card's wings' design.
+    /// The wings design the card is drawn with: its look when a wings item set one, else its design (D139).
     pub wings: u8,
 }
 
@@ -54,7 +54,7 @@ pub fn form(player: &Player) -> Form {
     Form {
         morph: transformation.morph,
         upgrade: card.upgrade,
-        wings: card.specialist().wings,
+        wings: card.specialist().shown_wings(),
     }
 }
 

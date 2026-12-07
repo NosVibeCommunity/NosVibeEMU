@@ -67,6 +67,7 @@ content::declare_reads!(
         Texts: ReadAtUse,  // a traced modifier's client text
         Cards: ReadAtUse,  // a traced modifier's card name
         CompanionRules: ReadAtUse, // a ranked partner card skill's buffs (`ranked_buffs_from`)
+        SpecialistRules: ReadAtUse, // the dragon blessing's breath buff (`[blessing] card` `breath`)
     }
 );
 

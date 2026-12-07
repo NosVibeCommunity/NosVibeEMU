@@ -48,12 +48,12 @@ fn refused(
 #[test]
 fn the_synthetic_content_holds_every_kind() {
     let content = synthetic();
-    assert_eq!(content.items().len(), 88);
+    assert_eq!(content.items().len(), 95);
     assert_eq!(content.items().thousands().collect::<Vec<_>>(), [0, 1]);
-    assert_eq!(content.cards().len(), 18);
+    assert_eq!(content.cards().len(), 20);
     assert_eq!(content.skills().len(), 36);
     assert_eq!(content.monsters().len(), 8);
-    assert_eq!(content.shells().options().len(), 3);
+    assert_eq!(content.shells().options().len(), 4);
     assert_eq!(content.runes().runes().len(), 4);
     assert_eq!(content.cellons().options().len(), 3);
     assert_eq!(content.tattoos().designs().len(), 2);
@@ -71,7 +71,7 @@ fn the_synthetic_content_holds_every_kind() {
     assert_eq!(sword.attributes().stack, 1);
     assert_eq!(
         content.items().iter().map(content::ItemDef::id).next_back(),
-        Some(ItemVnum::new(1248))
+        Some(ItemVnum::new(1263))
     );
 }
 
@@ -95,7 +95,7 @@ fn every_effect_slot_of_the_synthetic_content_decodes() {
             .flat_map(|monster| monster.effects.iter().map(|effect| &effect.effect)),
     );
     slots.extend(content.runes().runes().iter().flat_map(|rune| rune.tiers.iter()));
-    assert_eq!(slots.len(), 57);
+    assert_eq!(slots.len(), 59);
     for slot in &slots {
         assert_ne!(slot.decoded.status(), Verification::Unknown, "{slot:?}");
     }
@@ -112,8 +112,8 @@ fn every_effect_slot_of_the_synthetic_content_decodes() {
     let coverage = content.coverage();
     let proc = content::effects::ServerId::new(BCardId::new(25, 1).unwrap(), Sign::X1);
     assert_eq!(coverage.uses(proc), 11);
-    // 49 slots, and the three tattoo skills' slots again as tattoos.
-    assert_eq!(coverage.entries().map(|entry| entry.uses).sum::<u32>(), 52);
+    // 51 slots, and the three tattoo skills' slots again as tattoos.
+    assert_eq!(coverage.entries().map(|entry| entry.uses).sum::<u32>(), 54);
     // A tattoo skill's slots as a tattoo are passive while held, not the skill's per-cast effects (effects.md §3.2).
     let skill = content.skill(SkillVnum::new(700)).unwrap();
     assert_eq!(
@@ -833,7 +833,7 @@ fn the_views_and_indexes_of_the_game_data() {
         .options_for(ShellGrade::C, false)
         .map(|option| option.id.get())
         .collect();
-    assert_eq!(weapon_c, [1, 9]);
+    assert_eq!(weapon_c, [1, 9, 31]);
     let armor_c: Vec<u8> = view
         .shells()
         .options_for(ShellGrade::C, true)

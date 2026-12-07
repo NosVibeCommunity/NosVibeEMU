@@ -37,6 +37,14 @@ pub enum SaveRefused {
     },
     /// The store failed it on request ([`SimStore::fail_next`]): a database that is down.
     Failed,
+    /// An item or gold event's detail is not a JSON object: the database refuses it as unstorable, every time
+    /// (`persistence`'s `check_events`; council P7B U1).
+    Unstorable,
+}
+
+/// Whether an event's detail is storable: none, or a JSON object's text.
+fn storable(detail: Option<&str>) -> bool {
+    detail.is_none_or(|detail| serde_json::from_str::<serde_json::Value>(detail).is_ok_and(|value| value.is_object()))
 }
 
 impl SimStore {
@@ -62,7 +70,9 @@ impl SimStore {
                 vnum: item.vnum,
                 amount: item.amount,
                 source: "fixture".into(),
-                detail: None,
+                // Its values as created, as the host's store logs them (PR #19: the audit compares the stored rarity
+                // and upgrade with the last ones logged).
+                detail: Some(format!("{{\"rarity\":{},\"upgrade\":{}}}", item.rarity.get(), item.upgrade).into()),
             };
             self.events.insert((id, (0, seq)), event);
         }
@@ -102,6 +112,14 @@ impl SimStore {
             hair_style,
         } = snapshot;
         let ItemsSnapshot { items, tattoos, events } = items;
+        let unstorable = events.iter().any(|pending| !storable(pending.event.detail.as_deref()))
+            || progress
+                .gold_events
+                .iter()
+                .any(|pending| !storable(pending.event.detail.as_deref()));
+        if unstorable {
+            return Err(SaveRefused::Unstorable);
+        }
         stored.map = map;
         stored.cell = cell;
         stored.hp = hp;

@@ -501,6 +501,9 @@ pub struct TattooChange {
     /// The remover (`up_gr 82 2 …`).
     #[serde(default)]
     pub remover: u32,
+    /// The crystals that change the pattern to a design of another cast (`tchange 0`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub crystals: Vec<u32>,
 }
 
 impl TattooCosts {
@@ -536,6 +539,10 @@ impl TattooCosts {
             .for_each(|&item| push("change.random_scrolls", item));
         push("change.protection", self.change.protection);
         push("change.remover", self.change.remover);
+        self.change
+            .crystals
+            .iter()
+            .for_each(|&item| push("change.crystals", item));
     }
 
     pub(crate) fn heap_bytes(&self) -> usize {

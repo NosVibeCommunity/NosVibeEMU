@@ -13,7 +13,7 @@ gives) is [`points.md`](points.md) §4 and task 6.3's.
 | A card without progress in its lines reads as a new one: level 1, nothing spent, no wings (`ItemInstance::specialist()`): a card made by `$item`, a fixture, the starting items, and every card stored before `items.lines` version 2 | plan D106 ("the client's minimum") |
 | Lines with progress never stack (`stacks_with`); cards never stack anyway | plan D106 |
 | Stored in `items.lines` (jsonb) version 2: `specialist: { level, xp, points, wings }`, `partner: { agility, skills }`, each left out when absent; version 1 reads as version 2 without them; a newer version is refused (`RepoError::Corrupt`). No migration | plan D106; [`../items/instances.md`](../items/instances.md) |
-| Phase 7 adds stones and perfection to the same struct | plan D106, D130 |
+| Phase 7 adds (`items.lines` v3, D145): `destroyed` (a failed upgrade's mark, D138), `perfection { count, values: [8] }`, `gem_element`, `wings_look` (the look a look item drew; 0 the design's own). The rules: [`../upgrades/specialists.md`](../upgrades/specialists.md) | plan D138, D139, D145 |
 
 ## 2. `slinfo`
 
@@ -30,8 +30,9 @@ design it no longer has; council P6A). *Source: reference server, `slinfo` gener
 reached, entries 1 to 10; `SlPoint(spent, kind)` for each kind, `SpPointsBasic − spent`, the card's transport ID;
 sent again after the points are spent).*
 
-The weapon shell's points (`shell_points`), stones, perfection and the wings' look stay `0` (Phase 7;
-[`points.md`](points.md) question 4).
+Task 7.7 adds the destroyed mark, the perfection count and values, the gem element, the wings item of the design and
+the look item with its reset mark ([`../upgrades/specialists.md`](../upgrades/specialists.md) §8). The weapon shell's
+points (`shell_points`) stay `0` ([`points.md`](points.md) question 4).
 
 ## 3. Game masters
 

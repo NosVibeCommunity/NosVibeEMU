@@ -57,6 +57,9 @@ pub struct Protection {
     /// The amulet that lets a fixed item be upgraded, one charge an attempt.
     #[serde(default)]
     pub reinforcement_amulet: u32,
+    /// The release scroll: used on a fixed item, the item is no longer fixed (council P7B U11).
+    #[serde(default)]
+    pub release: u32,
 }
 
 /// `[protection.gold_scroll]`.
@@ -148,7 +151,7 @@ pub enum AmuletEffect {
     Increase,
 }
 
-/// `[[rarity.amulet]]`.
+/// `[[rarity.amulet]]`. A new amulet's charges are its item's `uses`, their one source (council P7B U16).
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct RarityAmulet {
@@ -165,13 +168,6 @@ pub struct RarityAmulet {
     /// A success also gives the item a random shell (the reference's random and first increase champion amulets).
     #[serde(default, skip_serializing_if = "is_false")]
     pub shell: bool,
-    /// The charges a new one has.
-    #[serde(default = "one")]
-    pub charges: u8,
-}
-
-const fn one() -> u8 {
-    1
 }
 
 #[allow(
@@ -411,6 +407,7 @@ impl UpgradeRules {
         push("protection.scroll", doc.protection.scroll);
         push("protection.gold_scroll.item", doc.protection.gold_scroll.item);
         push("protection.reinforcement_amulet", doc.protection.reinforcement_amulet);
+        push("protection.release", doc.protection.release);
         for &item in &doc.protection.gold_scroll.materials {
             push("protection.gold_scroll.materials", item);
         }
@@ -558,9 +555,6 @@ fn rarity(rarity: &mut Rarity, location: &Location, problems: &mut Vec<Problem>)
                     sum: u32::from(amulet.bonus),
                 },
             ));
-        }
-        if amulet.charges == 0 {
-            problems.push(Problem::new(location.field("rarity.amulet.charges"), Reason::Zero));
         }
     }
 }

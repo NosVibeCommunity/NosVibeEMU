@@ -44,5 +44,5 @@ pocket; it asks with `wear <slot> 0 1`, which names the equipment pocket's slot:
    armour shell, the family), refuses on PvP and potion-free maps, waits 30 s in Act 4 and refuses full potions
    there. None of those systems exists yet. *Full potions settled (council P7A N8): `[[full_potion]]`.*
 2. **The two point effects.** The reference treats 150 and 152 alike; what tells them apart in the client is not known.
-3. **Synthetic content.** *Settled (council P7A N15):* it has a specialist point item (1248, effect 150) and a costume
+3. **Synthetic content.** *Settled (council P7A N15):* it has a specialist point item (1251, effect 150) and a costume
    kept in the costume pocket (76); `scenarios/items/use.luau` covers both.

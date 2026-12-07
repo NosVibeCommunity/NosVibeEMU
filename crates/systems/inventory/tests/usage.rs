@@ -33,15 +33,15 @@ fn a_potion_at_full_hp_and_mp_is_kept() {
     assert_eq!(items_of(&sim, 1), [(main(0), vnum::POTION, 1)]);
 }
 
-/// A full potion (`world.toml` `[[full_potion]]`, synthetic 1246: both pools) fills HP and MP to their maxima; a
-/// potion restoring nothing (1247) is never spent (council P7A N8).
+/// A full potion (`world.toml` `[[full_potion]]`, synthetic 1249: both pools) fills HP and MP to their maxima; a
+/// potion restoring nothing (1250) is never spent (council P7A N8).
 #[test]
 fn a_full_potion_fills_both_pools_and_an_empty_one_is_kept() {
     let mut record = hero(
         1,
         vec![
-            (main(0), item(1, ids::ItemVnum::new(1246), 1)),
-            (main(1), item(2, ids::ItemVnum::new(1247), 1)),
+            (main(0), item(1, ids::ItemVnum::new(1249), 1)),
+            (main(1), item(2, ids::ItemVnum::new(1250), 1)),
         ],
     );
     record.hp = 10;

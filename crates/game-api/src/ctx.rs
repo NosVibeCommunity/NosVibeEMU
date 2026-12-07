@@ -403,8 +403,9 @@ impl<'s> Ctx<'s> {
     /// The answer of a durable action, held instead of sent (D141): what is written here reaches `player`'s client
     /// only once the engine stored the save it sends at the end of this step, which holds every change the action
     /// made. Never sent to another session; dropped if the player leaves first (its final save carries the outcome,
-    /// and the next entry shows it). Packets the action sends outside it (a refusal, a broadcast to the map) go out at
-    /// once.
+    /// and the next entry shows it). Packets sent before the first held one (a refusal) go out at once; from it to the
+    /// end of the message, every packet to `player` (its events' packets from other systems included) is held too,
+    /// while others get their copies of a broadcast at once (council P7B U2).
     pub fn hold(&mut self, player: PlayerKey) -> Hold<'_, 's> {
         Hold { ctx: self, player }
     }
@@ -977,11 +978,20 @@ impl<'s> Ctx<'s> {
             .linked_instance_by(instance, |map| view.map(map).and_then(MapAttributesRef::linked))
     }
 
-    /// Sends a packet to one player.
+    /// Sends a packet to one player. While the player's answer is held ([`Ctx::hold`]), it waits behind it, in order
+    /// (PR #19 B4).
     pub fn send<'p, P: Packet<'p>>(&mut self, to: PlayerKey, packet: &P) {
         self.text.clear();
         proto::encode_into(packet, self.text);
         self.world.send(to, self.text);
+    }
+
+    /// Sends a packet to one player at once, never behind its held answer: a refusal, which changes nothing the
+    /// answer shows (above all the refusal of a busy player, which is about the wait itself).
+    pub fn send_now<'p, P: Packet<'p>>(&mut self, to: PlayerKey, packet: &P) {
+        self.text.clear();
+        proto::encode_into(packet, self.text);
+        self.world.send_now(to, self.text);
     }
 
     /// Sends a packet of a shared entity listing (a map join slot of [`crate::MapJoinSlot::is_shared`]) to `joiner`: at a
@@ -1032,6 +1042,11 @@ impl<'s> Ctx<'s> {
     /// Sends a packet given as text to one player (for tests and replays; systems send typed packets).
     pub fn send_text(&mut self, to: PlayerKey, text: &str) {
         self.world.send(to, text);
+    }
+
+    /// Sends a packet given as text to one player at once ([`Ctx::send_now`]).
+    pub fn send_text_now(&mut self, to: PlayerKey, text: &str) {
+        self.world.send_now(to, text);
     }
 
     /// Sends a packet given as text to an audience.

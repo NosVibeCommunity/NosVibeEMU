@@ -45,8 +45,9 @@ content::declare_reads!(
         MapAttributes: Reconcile,
         WorldSettings: ReadAtUse,
         BaseSpeed: ReadAtUse,
-        Spawns: ReadAtUse,  // an NPC's dialog (`Ctx::npc_dialog`, D131)
-        Dialogs: ReadAtUse, // what that dialog offers, checked at each request
-        Shops: ReadAtUse,   // an NPC's shop sign, whose services open windows (`Ctx::npc_offers_run`)
+        Spawns: ReadAtUse,    // an NPC's dialog (`Ctx::npc_dialog`, D131)
+        Dialogs: ReadAtUse,   // what that dialog offers, checked at each request
+        Shops: ReadAtUse,     // an NPC's shop sign, whose services open windows (`Ctx::npc_offers_run`)
+        ItemStats: ReadAtUse, // a stored specialist card's destroyed mark, settled on entering (PR #19 B2)
     }
 );

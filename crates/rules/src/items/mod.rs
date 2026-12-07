@@ -1,10 +1,15 @@
 //! Item rules shared by the systems that make or change items (`docs/spec/items/commands.md` §2,
 //! `docs/spec/shops/shops.md`, `docs/spec/upgrades/rarity.md`): the rarity bonus an item rolls ([`rarity`]) and the
-//! rarity a reputation-priced item rolls when bought ([`rarity::reputation_rarity`]).
+//! rarity a reputation-priced item rolls when bought ([`rarity::reputation_rarity`]); the draw of a shell's lines and
+//! the shell upgrade's line rules ([`shells`]), the carving of runes ([`runes`]).
 //!
-//! Deterministic: every draw comes from the caller's generator through [`Draw`] (the shard's, `world::Rng`).
+//! Deterministic: every draw comes from the caller's generator, through [`Draw`] (the shard's, `world::Rng`) or a
+//! `below` closure (`below(n)` is a number in `0..n`: the shard's generator in game, a forced value in a scenario, a
+//! fixed sequence in a test). Nothing here keeps state.
 
 pub mod rarity;
+pub mod runes;
+pub mod shells;
 
 /// A source of uniform random numbers: the shard's generator implements it (`world::Rng`), tests script it.
 pub trait Draw {

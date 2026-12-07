@@ -30,6 +30,7 @@ system-movement.workspace = true
 system-monsters.workspace = true
 system-npcs.workspace = true
 system-shops.workspace = true
+system-upgrades.workspace = true
 system-portals.workspace = true
 system-specialists.workspace = true
 system-companions.workspace = true

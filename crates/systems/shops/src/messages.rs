@@ -75,6 +75,33 @@ pub fn memo(ctx: &mut Ctx<'_>, player: PlayerKey, kind: u8, text: &str) {
     );
 }
 
+/// The busy refusal in the shop window's log (`s_memo 3`), at once: not behind the held answer it is about (PR #19
+/// B4).
+pub fn memo_busy(ctx: &mut Ctx<'_>, player: PlayerKey) {
+    ctx.send_now(
+        player,
+        &ShopMemo {
+            kind: memo_kind::ERROR,
+            message: ChatText::new(BUSY),
+        },
+    );
+}
+
+/// The busy refusal in the chat in yellow, at once: not behind the held answer it is about (PR #19 B4).
+pub fn say_busy(ctx: &mut Ctx<'_>, player: PlayerKey) {
+    let Some(character) = ctx.player(player).map(game_api::Player::character) else {
+        return;
+    };
+    ctx.send_now(
+        player,
+        &Speech {
+            speaker: EntityRef::player(character),
+            color: ChatColor::YELLOW,
+            message: ChatText::new(BUSY),
+        },
+    );
+}
+
 /// An error in the shop window's log (`s_memo 3`).
 pub fn memo_error(ctx: &mut Ctx<'_>, player: PlayerKey, text: &str) {
     memo(ctx, player, memo_kind::ERROR, text);
