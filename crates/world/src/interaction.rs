@@ -134,6 +134,16 @@ pub enum WindowKind {
         /// The item's slot.
         slot: u8,
     },
+    /// NosBazaar (`wopen 32`, D167): opened at its NPC (`n_run 60`, the NPC in [`OpenWindow::npc`]) or anywhere with a
+    /// NosMerchant Medal (`c_skill`). Its requests' throttles are kept here: what they allow is a window's.
+    Bazaar {
+        /// Whether a medal was in force when it opened.
+        medal: bool,
+        /// When the last request that searches or changes the bazaar was made, in game milliseconds (0: none).
+        request_at: u64,
+        /// When the player's own listings were last asked for (0: none).
+        list_at: u64,
+    },
 }
 
 /// The window open for a player (D133): what it is, the NPC whose dialog opened it (`None` for an item's window), the
