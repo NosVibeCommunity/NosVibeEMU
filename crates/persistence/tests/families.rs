@@ -145,9 +145,15 @@ async fn founding_writes_the_family_with_the_founders_save(repos: Repositories) 
         created(&repos, "Second").await,
     );
     let members = vec![member(a.id, 0), member(b.id, 1), member(c.id, 1)];
-    save_with(&repos, &a, 1, 0, FamilyWriteRow::Create(family(1, "Hearth", members.clone())))
-        .await
-        .unwrap();
+    save_with(
+        &repos,
+        &a,
+        1,
+        0,
+        FamilyWriteRow::Create(family(1, "Hearth", members.clone())),
+    )
+    .await
+    .unwrap();
     let loaded = loaded_family(&repos, 1).await.unwrap();
     assert_eq!(loaded.family.name, "Hearth");
     assert_eq!(loaded.family.members.len(), 3);
@@ -165,19 +171,37 @@ async fn founding_writes_the_family_with_the_founders_save(repos: Repositories) 
 /// family nor the save is written.
 async fn a_name_is_taken_without_case_and_a_character_is_in_one_family(repos: Repositories) {
     let (a, b) = (created(&repos, "Head").await, created(&repos, "Other").await);
-    save_with(&repos, &a, 1, 0, FamilyWriteRow::Create(family(1, "Hearth", vec![member(a.id, 0)])))
-        .await
-        .unwrap();
-    let error = save_with(&repos, &b, 1, 5, FamilyWriteRow::Create(family(2, "HEARTH", vec![member(b.id, 0)])))
-        .await
-        .unwrap_err();
+    save_with(
+        &repos,
+        &a,
+        1,
+        0,
+        FamilyWriteRow::Create(family(1, "Hearth", vec![member(a.id, 0)])),
+    )
+    .await
+    .unwrap();
+    let error = save_with(
+        &repos,
+        &b,
+        1,
+        5,
+        FamilyWriteRow::Create(family(2, "HEARTH", vec![member(b.id, 0)])),
+    )
+    .await
+    .unwrap_err();
     assert!(
         matches!(error, SaveCharacterError::Repo(RepoError::Unstorable { .. })),
         "{error:?}"
     );
-    let error = save_with(&repos, &b, 1, 5, FamilyWriteRow::Create(family(2, "Fire", vec![member(a.id, 0)])))
-        .await
-        .unwrap_err();
+    let error = save_with(
+        &repos,
+        &b,
+        1,
+        5,
+        FamilyWriteRow::Create(family(2, "Fire", vec![member(a.id, 0)])),
+    )
+    .await
+    .unwrap_err();
     assert!(
         matches!(error, SaveCharacterError::Repo(RepoError::Unstorable { .. })),
         "{error:?}"
@@ -192,9 +216,15 @@ async fn a_name_is_taken_without_case_and_a_character_is_in_one_family(repos: Re
         }))
         .await
         .unwrap();
-    save_with(&repos, &b, 1, 5, FamilyWriteRow::Create(family(2, "hearth", vec![member(b.id, 0)])))
-        .await
-        .unwrap();
+    save_with(
+        &repos,
+        &b,
+        1,
+        5,
+        FamilyWriteRow::Create(family(2, "hearth", vec![member(b.id, 0)])),
+    )
+    .await
+    .unwrap();
     let loaded = repos.realm.families().await.unwrap();
     assert_eq!(loaded.families.len(), 1);
     assert_eq!(loaded.next_id, 3);
@@ -203,9 +233,15 @@ async fn a_name_is_taken_without_case_and_a_character_is_in_one_family(repos: Re
 /// An upgrade expects the family's version and raises it: a second write expecting the old one writes nothing.
 async fn an_upgrade_checks_and_raises_the_version(repos: Repositories) {
     let a = created(&repos, "Head").await;
-    save_with(&repos, &a, 1, 0, FamilyWriteRow::Create(family(1, "Hearth", vec![member(a.id, 0)])))
-        .await
-        .unwrap();
+    save_with(
+        &repos,
+        &a,
+        1,
+        0,
+        FamilyWriteRow::Create(family(1, "Hearth", vec![member(a.id, 0)])),
+    )
+    .await
+    .unwrap();
     let upgrade = |vnum| FamilyWriteRow::Upgrade {
         family: FamilyId::new(1),
         version: 1,
@@ -218,7 +254,10 @@ async fn an_upgrade_checks_and_raises_the_version(repos: Repositories) {
         "{error:?}"
     );
     let loaded = loaded_family(&repos, 1).await.unwrap();
-    assert_eq!((loaded.family.upgrades.as_slice(), loaded.family.version), (&[1280][..], 2));
+    assert_eq!(
+        (loaded.family.upgrades.as_slice(), loaded.family.version),
+        (&[1280][..], 2)
+    );
 }
 
 fn transfer(key: u64, item: ItemInstanceId, received: bool, reference: u64) -> NewItemEvent {
@@ -246,9 +285,15 @@ fn transfer(key: u64, item: ItemInstanceId, received: bool, reference: u64) -> N
 /// the escrow row; a withdrawal moves it back (`received`), both audits stay clean.
 async fn the_warehouse_holds_an_item_in_escrow_and_gives_it_back(repos: Repositories) {
     let a = created(&repos, "Head").await;
-    save_with(&repos, &a, 1, 0, FamilyWriteRow::Create(family(1, "Hearth", vec![member(a.id, 0)])))
-        .await
-        .unwrap();
+    save_with(
+        &repos,
+        &a,
+        1,
+        0,
+        FamilyWriteRow::Create(family(1, "Hearth", vec![member(a.id, 0)])),
+    )
+    .await
+    .unwrap();
     let item = a.items[0].clone();
     // The place is not stored (the slot is): a warehouse item reads at the main pocket's first slot.
     let stash = |id: ItemInstanceId| StoredStashItem {
@@ -352,9 +397,15 @@ async fn the_warehouse_holds_an_item_in_escrow_and_gives_it_back(repos: Reposito
 /// family's row; the load reads them with the member's name now.
 async fn the_write_behind_rows_and_the_load(repos: Repositories) {
     let (a, b) = (created(&repos, "Head").await, created(&repos, "Joiner").await);
-    save_with(&repos, &a, 1, 0, FamilyWriteRow::Create(family(1, "Hearth", vec![member(a.id, 0)])))
-        .await
-        .unwrap();
+    save_with(
+        &repos,
+        &a,
+        1,
+        0,
+        FamilyWriteRow::Create(family(1, "Hearth", vec![member(a.id, 0)])),
+    )
+    .await
+    .unwrap();
     let write = |w| async { repos.realm.apply_realm(RealmWrite::Family(w)).await };
     let mut joined = member(b.id, 3);
     joined.daily_message = "hi there".to_owned();
@@ -396,7 +447,11 @@ async fn the_write_behind_rows_and_the_load(repos: Repositories) {
     .unwrap();
     let loaded = loaded_family(&repos, 1).await.unwrap();
     assert_eq!(
-        (loaded.family.level, loaded.family.experience, loaded.family.notice.as_str()),
+        (
+            loaded.family.level,
+            loaded.family.experience,
+            loaded.family.notice.as_str()
+        ),
         (3, 250, "Welcome")
     );
     assert_eq!(loaded.family.rights.member_warehouse, 2);

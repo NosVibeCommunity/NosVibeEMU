@@ -4,11 +4,11 @@
 
 use super::rows::{self, database, db_id, ts, ts_column, ts_param};
 use crate::error::RepoError;
+use crate::family::escrow_row;
 use crate::family::{
     FamilyWriteRow, LOADED_LOGS, LoadedFamilyRow, LoadedFamilyRows, StoredFamily, StoredFamilyLog, StoredFamilyMember,
     StoredFamilyRights, StoredStashItem, StoredStashLog, snapshot_json, snapshot_of,
 };
-use crate::family::escrow_row;
 use crate::realm::EscrowRow;
 use ids::{CharacterId, FamilyId};
 use sqlx::Row;
@@ -26,8 +26,7 @@ fn big(value: u64, column: &'static str) -> Result<i64, RepoError> {
 /// Checks and raises a family's version (a durable operation's write): refused as unstorable when another write moved
 /// it (the realm serializes them, so it never should) or the family is disbanded.
 async fn bump(connection: &mut PgConnection, family: FamilyId, version: u64) -> Result<(), RepoError> {
-    const SQL: &str =
-        "UPDATE families SET version = version + 1 WHERE id = $1 AND version = $2 AND deleted_at IS NULL";
+    const SQL: &str = "UPDATE families SET version = version + 1 WHERE id = $1 AND version = $2 AND deleted_at IS NULL";
     let done = sqlx::query(SQL)
         .bind(id_of(family)?)
         .bind(big(version, "families.version")?)
@@ -281,7 +280,9 @@ async fn create(connection: &mut PgConnection, family: &StoredFamily) -> Result<
         .execute(&mut *connection)
         .await
         .map_err(|e| match rows::violation(&e) {
-            Some(rows::Violation::Unique(_)) => RepoError::Unstorable { column: "families.name" },
+            Some(rows::Violation::Unique(_)) => RepoError::Unstorable {
+                column: "families.name",
+            },
             _ => database("writing a family")(e),
         })?;
     for &vnum in &family.upgrades {
@@ -417,7 +418,8 @@ pub(super) async fn load(connection: &mut PgConnection) -> Result<LoadedFamilyRo
         .map_err(database("reading the families"))?
     {
         let id: i64 = row.try_get("id").map_err(database("reading a row"))?;
-        let get_bool = |name: &'static str| -> Result<bool, RepoError> { row.try_get(name).map_err(database("reading a row")) };
+        let get_bool =
+            |name: &'static str| -> Result<bool, RepoError> { row.try_get(name).map_err(database("reading a row")) };
         let family = StoredFamily {
             id: FamilyId::new(rows::value::<i64, u64>(&row, "id", "families.id")?),
             name: row.try_get("name").map_err(database("reading a row"))?,
@@ -473,7 +475,11 @@ pub(super) async fn load(connection: &mut PgConnection) -> Result<LoadedFamilyRo
     {
         let id: i64 = row.try_get("family_id").map_err(database("reading a row"))?;
         let member = StoredFamilyMember {
-            character: CharacterId::new(rows::value::<i64, u64>(&row, "character_id", "family_members.character_id")?),
+            character: CharacterId::new(rows::value::<i64, u64>(
+                &row,
+                "character_id",
+                "family_members.character_id",
+            )?),
             authority: row.try_get("authority").map_err(database("reading a row"))?,
             title: row.try_get("title").map_err(database("reading a row"))?,
             daily_message: row.try_get("daily_message").map_err(database("reading a row"))?,

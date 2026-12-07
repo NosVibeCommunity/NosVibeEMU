@@ -343,7 +343,9 @@ impl State {
                     .values()
                     .any(|f| !f.deleted && f.family.name.eq_ignore_ascii_case(&family.name));
                 if taken {
-                    return Err(RepoError::Unstorable { column: "families.name" });
+                    return Err(RepoError::Unstorable {
+                        column: "families.name",
+                    });
                 }
                 for member in &family.members {
                     member_ok(family.id, member.character)?;

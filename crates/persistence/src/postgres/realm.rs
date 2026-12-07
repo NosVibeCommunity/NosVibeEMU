@@ -183,7 +183,10 @@ pub(super) async fn audit_realm(connection: &mut PgConnection) -> Result<RealmAu
         .collect::<Result<Vec<_>, RepoError>>()?;
     let escrow = super::families::escrow(connection).await?;
     let mut stored = stored;
-    let escrowed: Vec<i64> = escrow.iter().filter_map(|row| i64::try_from(row.item.get()).ok()).collect();
+    let escrowed: Vec<i64> = escrow
+        .iter()
+        .filter_map(|row| i64::try_from(row.item.get()).ok())
+        .collect();
     let also = sqlx::query(STORED)
         .bind(&escrowed)
         .fetch_all(&mut *connection)
