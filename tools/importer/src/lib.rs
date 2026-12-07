@@ -12,6 +12,7 @@ pub mod portals;
 pub mod publish;
 pub mod reference;
 pub mod shops;
+pub mod social;
 pub mod tables;
 pub mod text_archive;
 pub mod upgrades;

@@ -43,6 +43,14 @@ commands:
       folders must exist with a .yaml file, else nothing is written. A row the content would refuse (a map,
       monster or item it lacks, a blocked cell, an id twice) is left out and listed. Prints the counts, what
       was left out, the fields not converted, and the drop comparison.
+  social-data <reference-content-dir> <content-dir>
+      Converts the reference data's family and NosBazaar configuration (systems/family_configuration.yaml,
+      systems/bazaar_configuration.yaml) into <content-dir>/families.toml and bazaar.toml (decision D168: run
+      once; the files are ours from then on). Only the values the reference data holds are replaced: the
+      founding, deputies, rejoin cooldown, FXP levels and upgrade values; the page size, throttles and listings
+      without a medal. The rest is the destination file's, or the official values when it has none. Nothing is
+      written if a file or key is missing or the content refuses the result. Prints what was converted and what
+      was not.
   maps <NStcData.NOS> <content-dir>
       Writes the grid of every map in the client's NStcData.NOS to <content-dir>/grids/<map>.bin.
       Entries that are not grids are skipped and listed.
@@ -102,6 +110,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
         (Some("upgrades"), [systems, content]) => import_upgrades(systems, content),
         (Some("reference-data"), [reference, content]) => import_reference(reference, content, None),
         (Some("reference-data"), [reference, content, second]) => import_reference(reference, content, Some(second)),
+        (Some("social-data"), [reference, content]) => import_social(reference, content),
         (Some("maps"), [archive, content]) => import_maps(archive, content),
         (Some("portals"), [folder, content]) => import_portals(folder, content),
         (Some("grid-from-text"), [drawing, grid]) => grid_from_text(drawing, grid),
@@ -271,6 +280,25 @@ fn import_reference(folder: &Path, content: &Path, second: Option<&Path>) -> Res
         message
     })?;
     publish::replace(content, &converted.files, &reference::OWNED)?;
+    print!("{}", converted.report);
+    println!("{} files written to {}", converted.files.len(), content.display());
+    Ok(())
+}
+
+fn import_social(folder: &Path, content: &Path) -> Result<(), String> {
+    if !folder.is_dir() {
+        return Err(format!("{}: not a folder, nothing written", folder.display()));
+    }
+    let loaded = content::load(content).map_err(|refused| format!("{}: {refused}", content.display()))?;
+    let converted = crate::social::convert(&ReferenceContent(folder), &loaded).map_err(|errors| {
+        let mut message = format!("{} problems, nothing written:", errors.len());
+        for error in &errors {
+            message.push_str("\n  ");
+            message.push_str(error);
+        }
+        message
+    })?;
+    publish::replace(content, &converted.files, &[])?;
     print!("{}", converted.report);
     println!("{} files written to {}", converted.files.len(), content.display());
     Ok(())
