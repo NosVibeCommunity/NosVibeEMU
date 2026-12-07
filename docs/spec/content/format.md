@@ -147,7 +147,7 @@ The walk keys describe the reference server's check (its numbers in integer form
 | `client_map` | u16 | no (the map's `id`) | the client map it is drawn as: its grid file, and the map `at` sends |
 | `name_id` | u32 | yes | the text ID of its name (`c_map`) |
 | `music` | u32 | yes | its music (`at`) |
-| `flags` | list | no (none) | `"base"`: a permanent map; positions are saved only on one |
+| `flags` | list | no (none) | `"base"`: a permanent map; positions are saved only on one. `"faction"`: a map of the two factions (Act 4): a player's `in` shows its faction there (`docs/spec/families/families.md` §8) |
 | `linked` | u16 | no (none) | the map linked to this one: the players of each see and hear those of the other on the same channel (the town and its sea twin, [`../world/visibility.md`](../world/visibility.md) §1); both maps name each other |
 
 Source: reference server, configured map object (`map_id`, `map_vnum`, `map_name_id`, `map_music_id`, `flags`). Its
