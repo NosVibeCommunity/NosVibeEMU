@@ -43,6 +43,7 @@ pub const LIBRARIES: &[&str] = &[
     "content",
     "rules",
     "world",
+    "realm",
     "game-api",
     "shard",
     "game",
@@ -66,9 +67,12 @@ pub const EDGES: &[(&str, Allowed)] = &[
     ("content", Allowed::Only(&["ids", "effects", "content-kinds"])),
     ("rules", Allowed::Only(&["ids", "effects", "content"])),
     ("world", Allowed::Only(&["ids", "proto", "content", "effects", "rules"])),
+    ("realm", Allowed::Only(&["ids", "content"])),
     (
         "game-api",
-        Allowed::Only(&["ids", "proto", "content", "effects", "rules", "world", "packets"]),
+        Allowed::Only(&[
+            "ids", "proto", "content", "effects", "rules", "world", "packets", "realm",
+        ]),
     ),
     (
         SYSTEMS,
@@ -76,7 +80,7 @@ pub const EDGES: &[(&str, Allowed)] = &[
     ),
     (
         "shard",
-        Allowed::Only(&["ids", "proto", "packets", "content", "world", "game-api"]),
+        Allowed::Only(&["ids", "proto", "packets", "content", "world", "game-api", "realm"]),
     ),
     (GAME, Allowed::OnlyAndSystems(&["game-api"])),
     ("net", Allowed::Only(&["ids", "proto", "packets"])),
@@ -95,6 +99,7 @@ pub const EDGES: &[(&str, Allowed)] = &[
             "packets",
             "content",
             "world",
+            "realm",
             "game-api",
             "shard",
             "lobby",
@@ -138,6 +143,7 @@ pub const STRICT: &[&str] = &[
     "rules",
     "effects",
     "world",
+    "realm",
     "game-api",
     SYSTEMS,
     "shard",
