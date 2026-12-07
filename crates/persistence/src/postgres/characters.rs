@@ -8,7 +8,8 @@ use crate::character::{
     CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterSnapshot, CharacterStats, NewCharacter,
     Position,
 };
-use crate::error::{CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError};
+use crate::error::{CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError, SaveJointError};
+use crate::realm::RealmWrite;
 use crate::repository::{CharacterRepository, ReplaceAccount, Replaced, RepoFuture, check_binding, check_replacements};
 use crate::time::Timestamp;
 use ids::{AccountId, CharacterId, CharacterSlot, Class, Gender, HairColor, HairStyle, MapId};
@@ -130,6 +131,92 @@ async fn with_items(
 /// A `u64` value for a `bigint CHECK (>= 0)` column; [`CharacterStats::check_storable`] has checked that it fits.
 fn unsigned(value: u64) -> i64 {
     i64::try_from(value).unwrap_or(i64::MAX)
+}
+
+/// Writes a save's core columns and `extra` under its version check, locking the character's row: its database ID,
+/// or [`SaveCharacterError::Stale`] / [`SaveCharacterError::UnknownCharacter`] with nothing written.
+///
+/// One statement. `target` locks the row (`FOR UPDATE`) and reads whether it is live and older than this save from the
+/// row it locked: once a concurrent save or soft delete of the same character commits, the lock is taken on the newest
+/// row and the values are read from it, never from the statement's older snapshot. The update writes only when those
+/// values say so, and the answer is classified from the same values, so a save racing a delete reports the character
+/// gone, and the higher version wins in any order.
+async fn write_core(
+    tx: &mut sqlx::PgConnection,
+    snapshot: &CharacterSnapshot,
+    version: u64,
+) -> Result<i64, SaveCharacterError> {
+    const SQL: &str = concat!(
+        "WITH target AS (SELECT id, deleted_at IS NULL AS live, save_version < $17 AS newer ",
+        "FROM characters WHERE id = $1 FOR UPDATE), ",
+        "saved AS (UPDATE characters SET level = $2, level_xp = $3, job_level = $4, job_level_xp = $5, ",
+        "hero_level = $6, hero_xp = $7, hp = $8, mp = $9, gold = $10, reputation = $11, map_id = $12, ",
+        "map_x = $13, map_y = $14, extra = $15::jsonb, extra_version = $16, save_version = $17, ",
+        "class = COALESCE($18, characters.class), hair_style = COALESCE($19, characters.hair_style) ",
+        "FROM target WHERE characters.id = target.id AND target.live AND target.newer ",
+        "RETURNING characters.id) ",
+        "SELECT EXISTS (SELECT 1 FROM saved) AS saved, ",
+        "COALESCE((SELECT live FROM target), FALSE) AS live"
+    );
+    snapshot.check_storable()?;
+    let version = i64::try_from(version).map_err(|_| RepoError::Unstorable {
+        column: "characters.save_version",
+    })?;
+    let Some(id) = db_id(snapshot.id.get()) else {
+        return Err(SaveCharacterError::UnknownCharacter);
+    };
+    let stats = &snapshot.stats;
+    let extra = serde_json::to_string(&stats.extra).map_err(|_| RepoError::Unstorable {
+        column: "characters.extra",
+    })?;
+    let row = sqlx::query(SQL)
+        .bind(id)
+        .bind(i16::from(stats.level))
+        .bind(unsigned(stats.level_xp))
+        .bind(i16::from(stats.job_level))
+        .bind(unsigned(stats.job_level_xp))
+        .bind(i16::from(stats.hero_level))
+        .bind(unsigned(stats.hero_xp))
+        .bind(i64::from(stats.hp))
+        .bind(i64::from(stats.mp))
+        .bind(unsigned(stats.gold))
+        .bind(stats.reputation)
+        .bind(i32::from(stats.position.map.get()))
+        .bind(i32::from(stats.position.x))
+        .bind(i32::from(stats.position.y))
+        .bind(extra)
+        .bind(CharacterExtra::VERSION)
+        .bind(version)
+        .bind(snapshot.looks.map(|looks| i16::from(looks.class.code())))
+        .bind(snapshot.looks.map(|looks| i16::from(looks.hair_style.code())))
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(database("saving a character"))?;
+    let saved: bool = row.try_get("saved").map_err(database("reading a row"))?;
+    let live: bool = row.try_get("live").map_err(database("reading a row"))?;
+    match (saved, live) {
+        (true, _) => Ok(id),
+        (false, true) => Err(SaveCharacterError::Stale),
+        (false, false) => Err(SaveCharacterError::UnknownCharacter),
+    }
+}
+
+/// Writes the rest of a save after its core columns and items: its companions' rows and its item and gold events.
+async fn write_rest(tx: &mut sqlx::PgConnection, id: i64, snapshot: &CharacterSnapshot) -> Result<(), RepoError> {
+    if let Some(mates) = &snapshot.mates {
+        mates::replace(&mut *tx, id, mates).await?;
+    }
+    items::log(&mut *tx, id, &snapshot.events).await?;
+    super::gold::log(&mut *tx, id, &snapshot.gold_events).await
+}
+
+/// Commits a save's transaction.
+async fn commit(tx: sqlx::Transaction<'_, sqlx::Postgres>) -> Result<(), RepoError> {
+    tx.commit().await.map_err(|e| match rows::violation(&e) {
+        // The deferred one-item-per-place check: the snapshot's places were checked to differ.
+        Some(Violation::Unique(_)) => RepoError::Unstorable { column: "items.place" },
+        _ => database("committing a save")(e),
+    })
 }
 
 impl CharacterRepository for Database {
@@ -279,80 +366,69 @@ impl CharacterRepository for Database {
 
     fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError> {
         Box::pin(async move {
-            // One statement. `target` locks the row (`FOR UPDATE`) and reads whether it is live and older than this
-            // save from the row it locked: once a concurrent save or soft delete of the same character commits, the
-            // lock is taken on the newest row and the values are read from it, never from the statement's older
-            // snapshot. The update writes only when those values say so, and the answer is classified from the same
-            // values, so a save racing a delete reports the character gone, and the higher version wins in any order.
-            const SQL: &str = concat!(
-                "WITH target AS (SELECT id, deleted_at IS NULL AS live, save_version < $17 AS newer ",
-                "FROM characters WHERE id = $1 FOR UPDATE), ",
-                "saved AS (UPDATE characters SET level = $2, level_xp = $3, job_level = $4, job_level_xp = $5, ",
-                "hero_level = $6, hero_xp = $7, hp = $8, mp = $9, gold = $10, reputation = $11, map_id = $12, ",
-                "map_x = $13, map_y = $14, extra = $15::jsonb, extra_version = $16, save_version = $17, ",
-                "class = COALESCE($18, characters.class), hair_style = COALESCE($19, characters.hair_style) ",
-                "FROM target WHERE characters.id = target.id AND target.live AND target.newer ",
-                "RETURNING characters.id) ",
-                "SELECT EXISTS (SELECT 1 FROM saved) AS saved, ",
-                "COALESCE((SELECT live FROM target), FALSE) AS live"
-            );
-            snapshot.check_storable()?;
-            let version = i64::try_from(version).map_err(|_| RepoError::Unstorable {
-                column: "characters.save_version",
-            })?;
-            let Some(id) = db_id(snapshot.id.get()) else {
-                return Err(SaveCharacterError::UnknownCharacter);
-            };
-            let stats = &snapshot.stats;
-            let extra = serde_json::to_string(&stats.extra).map_err(|_| RepoError::Unstorable {
-                column: "characters.extra",
-            })?;
             // The core columns, the item rows and the events in one transaction, all under the version check: a stale
             // save (or one of a deleted character) rolls back before it wrote anything else.
             let mut tx = self.pool().begin().await.map_err(database("starting a transaction"))?;
-            let row = sqlx::query(SQL)
-                .bind(id)
-                .bind(i16::from(stats.level))
-                .bind(unsigned(stats.level_xp))
-                .bind(i16::from(stats.job_level))
-                .bind(unsigned(stats.job_level_xp))
-                .bind(i16::from(stats.hero_level))
-                .bind(unsigned(stats.hero_xp))
-                .bind(i64::from(stats.hp))
-                .bind(i64::from(stats.mp))
-                .bind(unsigned(stats.gold))
-                .bind(stats.reputation)
-                .bind(i32::from(stats.position.map.get()))
-                .bind(i32::from(stats.position.x))
-                .bind(i32::from(stats.position.y))
-                .bind(extra)
-                .bind(CharacterExtra::VERSION)
-                .bind(version)
-                .bind(snapshot.looks.map(|looks| i16::from(looks.class.code())))
-                .bind(snapshot.looks.map(|looks| i16::from(looks.hair_style.code())))
-                .fetch_one(&mut *tx)
-                .await
-                .map_err(database("saving a character"))?;
-            let saved: bool = row.try_get("saved").map_err(database("reading a row"))?;
-            let live: bool = row.try_get("live").map_err(database("reading a row"))?;
-            match (saved, live) {
-                (true, _) => {}
-                (false, true) => return Err(SaveCharacterError::Stale),
-                (false, false) => return Err(SaveCharacterError::UnknownCharacter),
-            }
+            let id = write_core(&mut tx, &snapshot, version).await?;
             if let Some(items) = &snapshot.items {
                 items::replace(&mut tx, id, items).await?;
             }
-            if let Some(mates) = &snapshot.mates {
-                mates::replace(&mut tx, id, mates).await?;
+            write_rest(&mut tx, id, &snapshot).await?;
+            commit(tx).await?;
+            Ok(())
+        })
+    }
+
+    fn save_characters(&self, parts: [(CharacterSnapshot, u64); 2]) -> RepoFuture<'_, (), SaveJointError> {
+        Box::pin(async move {
+            if parts[0].0.id == parts[1].0.id {
+                return Err(RepoError::Unstorable {
+                    column: "characters.id",
+                }
+                .into());
             }
-            items::log(&mut tx, id, &snapshot.events).await?;
-            super::gold::log(&mut tx, id, &snapshot.gold_events).await?;
-            tx.commit().await.map_err(|e| match rows::violation(&e) {
-                // The deferred one-item-per-place check: the snapshot's places were checked to differ.
-                Some(Violation::Unique(_)) => RepoError::Unstorable { column: "items.place" },
-                _ => database("committing a save")(e),
-            })?;
+            // Locked in ascending character order (`write_core` locks its row): two joint saves of one pair, in either
+            // order of parts, take the locks in the same order and never deadlock.
+            let order: [usize; 2] = if parts[0].0.id <= parts[1].0.id { [0, 1] } else { [1, 0] };
+            let mut tx = self.pool().begin().await.map_err(database("starting a transaction"))?;
+            let mut ids = [0i64; 2];
+            for index in order {
+                let (snapshot, version) = &parts[index];
+                ids[index] = write_core(&mut tx, snapshot, *version)
+                    .await
+                    .map_err(|e| SaveJointError::of_part(index, e))?;
+            }
+            // Every delete of both before any write: an item one gives keeps its number with the other.
+            let carried: Vec<(i64, &[crate::item::StoredItem])> = parts
+                .iter()
+                .zip(ids)
+                .filter_map(|((snapshot, _), id)| snapshot.items.as_deref().map(|items| (id, items)))
+                .collect();
+            items::replace_all(&mut tx, &carried).await?;
+            for ((snapshot, _), id) in parts.iter().zip(ids) {
+                write_rest(&mut tx, id, snapshot).await.map_err(SaveJointError::Repo)?;
+            }
+            commit(tx).await?;
+            Ok(())
+        })
+    }
+
+    fn save_character_with(
+        &self,
+        snapshot: CharacterSnapshot,
+        version: u64,
+        write: RealmWrite,
+    ) -> RepoFuture<'_, (), SaveCharacterError> {
+        Box::pin(async move {
+            write.check_storable()?;
+            let mut tx = self.pool().begin().await.map_err(database("starting a transaction"))?;
+            let id = write_core(&mut tx, &snapshot, version).await?;
+            if let Some(items) = &snapshot.items {
+                items::replace(&mut tx, id, items).await?;
+            }
+            write_rest(&mut tx, id, &snapshot).await?;
+            super::realm::apply(&mut tx, &write).await?;
+            commit(tx).await?;
             Ok(())
         })
     }

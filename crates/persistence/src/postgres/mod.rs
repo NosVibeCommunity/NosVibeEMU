@@ -9,6 +9,7 @@ mod characters;
 mod gold;
 mod items;
 mod mates;
+mod realm;
 mod rows;
 
 use crate::error::DatabaseError;
