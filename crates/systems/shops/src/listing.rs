@@ -81,6 +81,7 @@ pub fn list(ctx: &mut Ctx<'_>, player: PlayerKey, npc: NpcKey, tab: u8) -> Resul
         window: WindowKind::Shop { tab, tax },
         npc: Some(npc),
         version: view.version(),
+        shown: None,
     });
     let class = p.appearance.class.code();
     if shop.is_skill_shop() {

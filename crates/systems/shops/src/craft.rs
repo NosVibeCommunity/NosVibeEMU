@@ -59,6 +59,7 @@ pub fn open_at_npc(ctx: &mut Ctx<'_>, player: PlayerKey, call: NpcRunCall) -> Re
         },
         npc: Some(npc),
         version: view.version(),
+        shown: None,
     });
     ctx.send(
         player,
@@ -101,6 +102,7 @@ pub fn open_with_item(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_
         },
         npc: None,
         version: view.version(),
+        shown: None,
     });
     ctx.send(
         player,

@@ -32,6 +32,7 @@ pub(crate) fn shop_window(ctx: &Ctx<'_>, player: PlayerKey, npc: NpcKey) -> Opti
             window: WindowKind::Shop { tab, tax },
             npc: Some(at),
             version,
+            ..
         }) if at == npc => Some(Listed { tab, tax, version }),
         _ => None,
     }

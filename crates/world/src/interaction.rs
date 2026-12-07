@@ -7,7 +7,7 @@
 use crate::NpcKey;
 use crate::time::GameTime;
 use content::ContentVersion;
-use ids::Pocket;
+use ids::{ItemVnum, Pocket};
 use std::collections::VecDeque;
 
 /// The answer of a durable action (D141): the packets a handler wrote through `Ctx::hold`, packed for the player's
@@ -136,8 +136,9 @@ pub enum WindowKind {
     },
 }
 
-/// The window open for a player (D133): what it is, the NPC whose dialog opened it (`None` for an item's window), and
-/// the content version it was opened under (a shop listing older than the shop's content is listed again).
+/// The window open for a player (D133): what it is, the NPC whose dialog opened it (`None` for an item's window), the
+/// content version it was opened under (a shop listing older than the shop's content is listed again), and in a
+/// crafting window the recipe whose materials were shown last, with the version they were shown under.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct OpenWindow {
     /// The window.
@@ -146,6 +147,9 @@ pub struct OpenWindow {
     pub npc: Option<NpcKey>,
     /// The content version it was opened (or listed) under.
     pub version: ContentVersion,
+    /// A crafting window's recipe (by the item it makes) whose materials were shown last, and the content version they
+    /// were shown under: after a reload only that recipe is made unshown (PR #18 F9). `None` elsewhere.
+    pub shown: Option<(ItemVnum, ContentVersion)>,
 }
 
 /// What a player is in the middle of with the server (see the module documentation). The row keeps it boxed and only
