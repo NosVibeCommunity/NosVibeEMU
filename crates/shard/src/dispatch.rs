@@ -121,8 +121,9 @@ impl Shard {
     /// have been moved, so the rest would run on a stale event.
     pub(crate) fn raise(&mut self, event: Event) -> Result<(), Faulted> {
         let kind = event.kind();
-        // What the realm's directory keeps changed (D154: levels, class).
-        if let Event::LevelChanged { player } | Event::ClassChanged { player } = event {
+        // What the realm's directory keeps changed (D154: levels, class, options).
+        if let Event::LevelChanged { player } | Event::ClassChanged { player } | Event::OptionChanged { player } = event
+        {
             self.report_presence(player, false);
         }
         let instance = match event {
@@ -146,7 +147,9 @@ impl Shard {
             | Event::VisibilityChanged { player, .. }
             | Event::ClassChanged { player }
             | Event::PocketSlotChanged { player, .. }
-            | Event::SkillsTaught { player } => self.state.world.player(player).and_then(Player::instance),
+            | Event::SkillsTaught { player }
+            | Event::OptionChanged { player }
+            | Event::GroupSharingRequested { player, .. } => self.state.world.player(player).and_then(Player::instance),
             Event::NpcTalked { npc, .. } => Some(npc.instance()),
             Event::Linked { instance, .. } | Event::InstanceOpened { instance } => Some(instance),
             Event::MonsterAttacks { monster, .. } | Event::DespawnMonster { monster, .. } => Some(monster.instance()),
