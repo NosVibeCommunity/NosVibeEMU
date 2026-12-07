@@ -59,6 +59,7 @@ realm = { path = "crates/realm" }
 rules = { path = "crates/rules" }
 runtime = { path = "crates/runtime" }
 shard = { path = "crates/shard" }
+system-bazaar = { path = "crates/systems/bazaar" }
 system-buffs = { path = "crates/systems/buffs" }
 system-chat = { path = "crates/systems/chat" }
 system-combat = { path = "crates/systems/combat" }
