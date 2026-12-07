@@ -289,52 +289,53 @@ pub fn read_item(f: &ItemFields<'_>) -> Result<ItemInstance, ItemTextError> {
     else {
         return Err(ItemTextError::bad("bonus"));
     };
-    let lines = if f.flag("lines")? {
-        Some(Box::new(Lines {
-            shell: f.mapped("shell", shell_of)?,
-            runes: f.mapped("runes", runes_of_text)?,
-            cellons: f.mapped("cellons", cellons_of)?,
-            fairy_rate: f
-                .optional("fairy")?
-                .map(u16::try_from)
-                .transpose()
-                .map_err(|_| ItemTextError::bad("fairy"))?,
-            specialist: f.mapped("sp", specialist_of)?,
-            partner: f.mapped("partner", partner_of)?,
-            fixed: f.has("fixed") && f.flag("fixed")?,
-            charges: if f.has("charges") {
-                f.optional("charges")?
+    let lines = if f.has("lines") {
+        if f.flag("lines")? {
+            let mut lines = Box::new(Lines {
+                shell: f.mapped("shell", shell_of)?,
+                runes: f.mapped("runes", runes_of_text)?,
+                cellons: f.mapped("cellons", cellons_of)?,
+                fairy_rate: f
+                    .optional("fairy")?
                     .map(u16::try_from)
                     .transpose()
-                    .map_err(|_| ItemTextError::bad("charges"))?
-            } else {
-                None
-            },
-            resistances: if f.has("res") {
-                let values: Vec<i16> = f.numbers("res")?;
-                <[i16; 4]>::try_from(values).map_err(|_| ItemTextError::bad("res"))?
-            } else {
-                [0; 4]
-            },
-            original: if f.has("orig") {
-                f.optional("orig")?
-                    .map(u32::try_from)
-                    .transpose()
-                    .map_err(|_| ItemTextError::bad("orig"))?
-                    .map(ItemVnum::new)
-            } else {
-                None
-            },
-        }))
-    } else {
-        None
-    };
-    let lines = match lines {
-        Some(mut lines) => {
+                    .map_err(|_| ItemTextError::bad("fairy"))?,
+                specialist: f.mapped("sp", specialist_of)?,
+                partner: f.mapped("partner", partner_of)?,
+                fixed: f.has("fixed") && f.flag("fixed")?,
+                charges: if f.has("charges") {
+                    f.optional("charges")?
+                        .map(u16::try_from)
+                        .transpose()
+                        .map_err(|_| ItemTextError::bad("charges"))?
+                } else {
+                    None
+                },
+                resistances: if f.has("res") {
+                    let values: Vec<i16> = f.numbers("res")?;
+                    <[i16; 4]>::try_from(values).map_err(|_| ItemTextError::bad("res"))?
+                } else {
+                    [0; 4]
+                },
+                original: if f.has("orig") {
+                    f.optional("orig")?
+                        .map(u32::try_from)
+                        .transpose()
+                        .map_err(|_| ItemTextError::bad("orig"))?
+                        .map(ItemVnum::new)
+                } else {
+                    None
+                },
+            });
             read_marks(f, &mut lines)?;
             Some(lines)
+        } else {
+            None
         }
-        None => None,
+    } else if f.has("shell") {
+        Some(Box::new(read_legacy_lines(f)?))
+    } else {
+        None
     };
     let item = ItemInstance {
         id: ItemInstanceId::new(f.num("id")?),
@@ -549,4 +550,117 @@ fn grade_of(name: &str) -> Option<ShellGrade> {
         "pvp" => ShellGrade::Pvp,
         _ => return None,
     })
+}
+
+/// Reads the pre-unification Batch B parcel item lines (format 14 recordings written without `lines=`).
+fn read_legacy_lines(f: &ItemFields<'_>) -> Result<Lines, ItemTextError> {
+    let resistances: Vec<i16> = f.numbers("res")?;
+    let resistances = <[i16; 4]>::try_from(resistances).map_err(|_| ItemTextError::bad("res"))?;
+    Ok(Lines {
+        shell: f.mapped("shell", legacy_shell_of)?,
+        runes: f.mapped("runes", legacy_runes_of)?,
+        cellons: f.mapped("cellons", cellons_of)?,
+        fairy_rate: f
+            .optional("fairy")?
+            .map(u16::try_from)
+            .transpose()
+            .map_err(|_| ItemTextError::bad("fairy"))?,
+        specialist: f.mapped("sp", legacy_specialist_of)?,
+        partner: f.mapped("partner", partner_of)?,
+        fixed: f.flag("fixed")?,
+        charges: f
+            .optional("charges")?
+            .map(u16::try_from)
+            .transpose()
+            .map_err(|_| ItemTextError::bad("charges"))?,
+        resistances,
+        original: f
+            .optional("orig")?
+            .map(u32::try_from)
+            .transpose()
+            .map_err(|_| ItemTextError::bad("orig"))?
+            .map(ItemVnum::new),
+    })
+}
+
+fn legacy_shell_of(text: &str) -> Option<Option<ShellLines>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let mut parts = text.split(',');
+    let head: Vec<&str> = parts.next()?.split(':').collect();
+    let &[level, last, solvent] = head.as_slice() else {
+        return None;
+    };
+    let lines = parts
+        .map(|word| {
+            let p: Vec<&str> = word.split(':').collect();
+            let &[grade, option, value, weight] = p.as_slice() else {
+                return None;
+            };
+            Some(ShellLine {
+                grade: grade_of(grade)?,
+                option: ShellOptionId::new(option.parse().ok()?),
+                value: value.parse().ok()?,
+                weight: weight.parse().ok()?,
+            })
+        })
+        .collect::<Option<Box<[_]>>>()?;
+    let mut shell = ShellLines::new(level.parse().ok()?, lines);
+    shell.last = if last == "-" { None } else { Some(last.parse().ok()?) };
+    shell.solvent_used = flag_of(solvent)?;
+    Some(Some(shell))
+}
+
+fn legacy_runes_of(text: &str) -> Option<Option<RuneLines>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let mut parts = text.split(',');
+    let head: Vec<&str> = parts.next()?.split(':').collect();
+    let &[level, ruined, solvent] = head.as_slice() else {
+        return None;
+    };
+    let lines = parts
+        .map(|word| {
+            let (rune, tier) = word.split_once(':')?;
+            Some(RuneLine {
+                rune: RuneId::new(rune.parse().ok()?),
+                tier: tier.parse().ok()?,
+            })
+        })
+        .collect::<Option<Box<[_]>>>()?;
+    let mut runes = RuneLines::new(level.parse().ok()?, lines);
+    runes.ruined = flag_of(ruined)?;
+    runes.solvent_used = flag_of(solvent)?;
+    Some(Some(runes))
+}
+
+fn legacy_specialist_of(text: &str) -> Option<Option<SpecialistProgress>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let p: Vec<&str> = text.split(':').collect();
+    let &[level, xp, points, wings, destroyed, count, values, gem, wings_look] = p.as_slice() else {
+        return None;
+    };
+    let points: Vec<u16> = points.split(',').map(|n| n.parse().ok()).collect::<Option<_>>()?;
+    let values: Vec<u8> = values.split(',').map(|n| n.parse().ok()).collect::<Option<_>>()?;
+    Some(Some(SpecialistProgress {
+        level: level.parse().ok()?,
+        xp: xp.parse().ok()?,
+        points: points.try_into().ok()?,
+        wings: wings.parse().ok()?,
+        destroyed: flag_of(destroyed)?,
+        perfection: Perfection {
+            count: count.parse().ok()?,
+            values: values.try_into().ok()?,
+        },
+        gem_element: if gem == "-" {
+            None
+        } else {
+            Some(*Element::ALL.get(gem.parse::<usize>().ok()?)?)
+        },
+        wings_look: wings_look.parse().ok()?,
+    }))
 }

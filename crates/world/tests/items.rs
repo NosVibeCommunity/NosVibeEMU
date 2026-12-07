@@ -429,7 +429,7 @@ fn an_item_reads_back_from_its_text() {
         ShellLines, SpecialistProgress, WallTime, item_of_text, item_text,
     };
     let plain = ItemInstance::new(ItemInstanceId::new(7), ItemVnum::new(900), 5);
-    assert_eq!(item_of_text(&item_text(&plain)), Some(plain));
+    assert_eq!(item_of_text(&item_text(&plain)).as_ref(), Some(&plain));
     let mut shell = ShellLines::new(
         80,
         Box::new([ShellLine {
@@ -518,4 +518,14 @@ fn an_item_reads_back_from_its_text() {
     ] {
         assert_eq!(item_of_text(bad), None, "{bad}");
     }
+    // Pre-unification Batch B parcel item text (format 14 recordings without `lines=`) still decodes cleanly.
+    let legacy_plain = "id=7 vnum=900 amount=5 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=-";
+    assert_eq!(item_of_text(legacy_plain), Some(plain));
+    let legacy_full = concat!(
+        "id=4294967304 vnum=1 amount=1 rarity=-2 upgrade=13 bonus=1,-2,3,4,5,6,7 bound=3 expires=-5 ",
+        "shell=80:1:1,pvp:3:-9:2 runes=4:1:0,2:3 cellons=1:50 fairy=12 ",
+        "sp=99:123456:1,2,3,4:5:1:2:1,2,3,4,5,6,7,8:4:9 ",
+        "partner=100,-,44:2,- fixed=1 charges=3 res=1,-2,3,-4 orig=77"
+    );
+    assert_eq!(item_of_text(legacy_full).as_ref(), Some(&full));
 }

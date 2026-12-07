@@ -587,6 +587,7 @@ fn every_bazaar_message_reads_back_from_its_text() {
             pocket: ids::Pocket::Etc,
             slot: 17,
             item: ItemInstanceId::new(49),
+            fee: 500,
         }),
         write: RealmWrite::BazaarList(Box::new(odd.clone())),
         ..op(BazaarOpKind::List, 9, 5, 3, 2_500_000)

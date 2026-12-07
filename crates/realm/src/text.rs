@@ -1203,7 +1203,15 @@ fn bazaar_op_text(op: &BazaarOp) -> String {
         op.item.as_deref().map_or_else(|| "-".to_owned(), listing_text),
         op.source.map_or_else(
             || "-".to_owned(),
-            |source| format!("{}.{}.{}", source.pocket.code(), source.slot, source.item.get())
+            |source| {
+                format!(
+                    "{}.{}.{}.{}",
+                    source.pocket.code(),
+                    source.slot,
+                    source.item.get(),
+                    source.fee
+                )
+            },
         ),
         write_text(&op.write),
     )
@@ -1232,6 +1240,10 @@ fn bazaar_op_of(f: &Fields<'_>) -> Option<BazaarOp> {
                     pocket: ids::Pocket::from_code(n.next()?.parse().ok()?)?,
                     slot: n.next()?.parse().ok()?,
                     item: ItemInstanceId::new(n.next()?.parse().ok()?),
+                    fee: match n.next() {
+                        Some(fee) => fee.parse().ok()?,
+                        None => 0,
+                    },
                 };
                 if n.next().is_some() {
                     return None;

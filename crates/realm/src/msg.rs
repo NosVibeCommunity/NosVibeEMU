@@ -482,7 +482,8 @@ pub struct BazaarOp {
     pub write: RealmWrite,
 }
 
-/// The item a listing is made from, as the seller chose it (`c_reg`'s pocket and slot) and which item was there.
+/// The item a listing is made from, as the seller chose it (`c_reg`'s pocket and slot), which item was there, and
+/// the listing fee the client agreed to (`c_reg`'s `tax`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ListSource {
     /// Its pocket.
@@ -491,6 +492,8 @@ pub struct ListSource {
     pub slot: u8,
     /// Its number when the listing was asked for.
     pub item: ItemInstanceId,
+    /// The listing fee checked at `c_reg`: must still match when reserved.
+    pub fee: u64,
 }
 
 impl BazaarOp {

@@ -64,6 +64,13 @@ impl Invitations {
         before - self.pending.len()
     }
 
+    /// Drops every outgoing invitation `from` made for `kind`; how many.
+    pub fn cancel_outgoing(&mut self, from: CharacterId, kind: InviteKind) -> usize {
+        let before = self.pending.len();
+        self.pending.retain(|&(sender, _, k), _| !(sender == from && k == kind));
+        before - self.pending.len()
+    }
+
     /// Drops every invitation `character` made or got (it left the world); how many.
     pub fn drop_character(&mut self, character: CharacterId) -> usize {
         let before = self.pending.len();
