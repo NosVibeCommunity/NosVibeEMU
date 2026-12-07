@@ -17,14 +17,22 @@ use rules::items::rarity;
 use std::borrow::Cow;
 use std::fmt::Write as _;
 
-/// The shop window `player` has open at `npc`, its tab and the content version it was listed under.
-pub(crate) fn shop_window(ctx: &Ctx<'_>, player: PlayerKey, npc: NpcKey) -> Option<(u8, content::ContentVersion)> {
+/// A shop window as listed: its tab, the dignity tax and the content version it was listed under.
+#[derive(Clone, Copy)]
+pub(crate) struct Listed {
+    pub tab: u8,
+    pub tax: u16,
+    pub version: content::ContentVersion,
+}
+
+/// The shop window `player` has open at `npc`, as listed.
+pub(crate) fn shop_window(ctx: &Ctx<'_>, player: PlayerKey, npc: NpcKey) -> Option<Listed> {
     match ctx.player(player)?.window() {
         Some(&OpenWindow {
-            window: WindowKind::Shop { tab, .. },
+            window: WindowKind::Shop { tab, tax },
             npc: Some(at),
             version,
-        }) if at == npc => Some((tab, version)),
+        }) if at == npc => Some(Listed { tab, tax, version }),
         _ => None,
     }
 }
@@ -33,14 +41,10 @@ pub(crate) fn shop_window(ctx: &Ctx<'_>, player: PlayerKey, npc: NpcKey) -> Opti
 /// reads: the NPC still has an item or skill shop with the listed tab ([`shop_of`], as `shopping` checks it). A
 /// window a reload took away (the shop or its tab removed, the menu changed) is closed (council P7A N9): nothing is
 /// listed again or sold under it.
-pub(crate) fn allowed_window(
-    ctx: &mut Ctx<'_>,
-    player: PlayerKey,
-    npc: NpcKey,
-) -> Option<(u8, content::ContentVersion)> {
-    let (tab, version) = shop_window(ctx, player, npc)?;
-    if shop_of(ctx, npc).is_some_and(|(shop, _)| shop.has_tab(tab)) {
-        return Some((tab, version));
+pub(crate) fn allowed_window(ctx: &mut Ctx<'_>, player: PlayerKey, npc: NpcKey) -> Option<Listed> {
+    let listed = shop_window(ctx, player, npc)?;
+    if shop_of(ctx, npc).is_some_and(|(shop, _)| shop.has_tab(listed.tab)) {
+        return Some(listed);
     }
     if let Some(p) = ctx.player_mut(player) {
         p.close_window();
@@ -50,7 +54,8 @@ pub(crate) fn allowed_window(
 
 /// `buy 2 <npc> <slot> <amount>`: the NPC within reach with its shop window open (`shopping` listed a tab of it) and
 /// still allowed ([`allowed_window`]: else the window is closed). A listing older than the content the step reads (a
-/// reload in between) is listed again and the buy refused: the player pays only for what it was shown. Then an item
+/// reload in between), or listed with another dignity tax than the player's now (PR #18 F5), is listed again and the
+/// buy refused: the player pays only for what it was shown. Then an item
 /// shop sells the row at `slot` of the listed tab ([`buy_item`]), a skill shop teaches the skill `slot` names
 /// ([`buy_skill`]). Refused while a durable answer is held (D141). A
 /// player's shop (`buy 1 …`) is Phase 8's.
@@ -67,12 +72,16 @@ pub fn buy(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Packe
         return Err(PacketError::NotNow);
     }
     let npc = ctx.npc_at_hand(player, packet.owner).map_err(|_| PacketError::NotNow)?;
-    let (tab, version) = allowed_window(ctx, player, npc).ok_or(PacketError::NotNow)?;
+    let Listed { tab, tax, version } = allowed_window(ctx, player, npc).ok_or(PacketError::NotNow)?;
     if ctx.busy(player) {
         memo_error(ctx, player, messages::BUSY);
         return Ok(());
     }
-    if ctx.view::<Reads>().version() != version {
+    let view = ctx.view::<Reads>();
+    let dignity = ctx.player(player).map_or(0, |p| p.progress().standing().dignity);
+    // Another content or another dignity tax (a dignity change since: `player.dignity`, a fight) than the listing's:
+    // listed again, nothing spent (PR #18 F5).
+    if view.version() != version || view.world().economy().tax_percent(dignity) != tax {
         return listing::list(ctx, player, npc, tab);
     }
     let (shop, placement) = shop_of(ctx, npc).ok_or(PacketError::NotNow)?;

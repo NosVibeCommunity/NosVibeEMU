@@ -99,6 +99,30 @@ fn the_dignity_tax_is_shown_and_charged_alike() {
     assert_eq!(of(&lines, "gold"), ["gold 967 0"], "3 × 11");
 }
 
+/// A dignity change between the listing and the buy (`player.dignity`) lists the tab again with its tax and spends
+/// nothing; the next buy pays the tax shown (PR #18 F5).
+#[test]
+fn a_dignity_change_since_the_listing_lists_again_before_charging() {
+    let (mut sim, session) = Hero::near(1000).enter();
+    exchange(&mut sim, session, "shopping 1 0 2 1");
+    sim.command(
+        ids::ChannelId::new(1),
+        "player.dignity",
+        "player=Buyer value=-200",
+        testkit::sim::CommandCaller::Operator,
+    )
+    .unwrap()
+    .unwrap();
+    sim.received(session).unwrap();
+    assert_eq!(
+        exchange(&mut sim, session, "buy 2 1 1 3"),
+        ["n_inv 2 1 0 110 0.0.1.1.2.60.0.0 2.1.1200.-1.11 0.2.12.0.0.132.0.0"]
+    );
+    assert_eq!(player(&sim).progress().gold(), 1000);
+    let lines = exchange(&mut sim, session, "buy 2 1 1 3");
+    assert_eq!(of(&lines, "gold"), ["gold 967 0"], "3 × 11");
+}
+
 #[test]
 fn out_of_reach_nothing_is_listed() {
     let mut hero = Hero::near(0);
