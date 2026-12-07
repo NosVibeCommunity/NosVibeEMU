@@ -16,7 +16,8 @@ fn tiers(rune: &RuneDef) -> u8 {
 }
 
 /// Carves the step of level `level` on an item of a side (`armor`; `wand` for a mage's main weapon) holding `lines`:
-/// the rune drawn (one number below the total weight), raised or added in `lines`. The rune and its tier after;
+/// the rune drawn (one number below the total weight), raised (and moved last) or added last in `lines`. The rune and
+/// its tier after;
 /// `None` when the content has no such step or nothing is left to draw (no number drawn then).
 pub fn step(
     table: &Runes,
@@ -66,12 +67,17 @@ pub fn step(
             hit
         })?
         .id;
-    if let Some(line) = lines.iter_mut().find(|line| line.0 == id) {
-        line.1 += 1;
-        return Some(*line);
-    }
-    lines.push((id, 1));
-    Some((id, 1))
+    // A rune held goes a tier up and moves last: the newest step is always the last line of its kind, which is what
+    // the solvent undoes ([`undo`]; council P7B U14: raised in place, the solvent took a tier off another rune).
+    let line = match lines.iter().position(|line| line.0 == id) {
+        Some(at) => {
+            let (id, tier) = lines.remove(at);
+            (id, tier + 1)
+        }
+        None => (id, 1),
+    };
+    lines.push(line);
+    Some(line)
 }
 
 /// Carves runes to `level` from none: each step from 1 in turn ([`step`]).
