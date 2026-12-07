@@ -1,12 +1,15 @@
 //! Listing an item (`c_reg`, D155, D156, D167): checked here against `bazaar.toml`, reserved by the realm (its
 //! listing limit), then the item leaves the inventory whole with its number (a part of a stack is split off first,
-//! with a new number), the listing fee is paid, and the seller's save writes the listing's row with it.
+//! with a new number), the listing fee is paid, and the seller's save writes the listing's row with it. Once
+//! reserved, the listing is taken only from the item the seller chose, at its place, still listable (review R1-3).
 
 use crate::window::{self, Throttle};
 use crate::{Reads, messages, search};
 use content::{ItemFacts, ItemFlag};
 use game_api::items::{ItemEvent, ItemEventKind, ItemInstance, ItemPlace, item_text};
-use game_api::realm::{BazaarOp, BazaarOpKind, Listing, RealmOp, RealmOpId, RealmRequest, RealmWrite, SearchKeys};
+use game_api::realm::{
+    BazaarOp, BazaarOpKind, ListSource, Listing, RealmOp, RealmOpId, RealmRequest, RealmWrite, SearchKeys,
+};
 use game_api::{Ctx, Event, PacketError, PlayerKey};
 use ids::{CharacterId, ItemKind, Pocket};
 use packets::bazaar::{BazaarRegister, BazaarRegistered};
@@ -19,10 +22,22 @@ const DAY: i64 = crate::medal::DAY_MICROS;
 /// What a `c_reg` names, checked: the item, its place and how many.
 struct Checked {
     item: ItemInstance,
+    pocket: Pocket,
+    slot: u8,
     amount: u16,
     price: u64,
     days: u16,
     medal: bool,
+    /// Sold only whole (`c_reg`'s package flag, review R1-1).
+    package: bool,
+}
+
+/// Whether the bazaar takes items from a pocket: the equipment, main, etc and specialist pockets (never what is worn).
+const fn listable_pocket(pocket: Pocket) -> bool {
+    matches!(
+        pocket,
+        Pocket::Equipment | Pocket::Main | Pocket::Etc | Pocket::Specialist
+    )
 }
 
 /// Why a listing is refused, as the seller is told.
@@ -96,7 +111,11 @@ pub fn register(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), 
             max_listings,
             page_size,
             item: Some(Box::new(listing)),
-            source: None,
+            source: Some(ListSource {
+                pocket: checked.pocket,
+                slot: checked.slot,
+                item: checked.item.id,
+            }),
             write: RealmWrite::None,
         })),
     });
@@ -107,12 +126,7 @@ pub fn register(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), 
 /// fails.
 fn check(ctx: &Ctx<'_>, player: PlayerKey, packet: &BazaarRegister, medal: bool) -> Result<Checked, &'static str> {
     let pocket = Pocket::from_code(packet.pocket_code())
-        .filter(|pocket| {
-            matches!(
-                pocket,
-                Pocket::Equipment | Pocket::Main | Pocket::Etc | Pocket::Specialist
-            )
-        })
+        .filter(|pocket| listable_pocket(*pocket))
         .ok_or(messages::CANNOT_LIST)?;
     let place = ItemPlace::Pocket(pocket, packet.slot);
     let p = ctx.player(player).ok_or(messages::CANNOT_LIST)?;
@@ -148,10 +162,13 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, packet: &BazaarRegister, medal: bool)
     }
     Ok(Checked {
         item,
+        pocket,
+        slot: packet.slot,
         amount: packet.amount,
         price: packet.price,
         days,
         medal,
+        package: packet.package,
     })
 }
 
@@ -202,7 +219,7 @@ fn new_listing(
         amount: checked.amount,
         sold: 0,
         price: checked.price,
-        package: false,
+        package: checked.package,
         medal: checked.medal,
         days: checked.days,
         listed_at: now,
@@ -214,15 +231,18 @@ fn new_listing(
     }
 }
 
-/// The realm reserved a listing: the item (still there, as many) leaves the inventory with a `sent` to the bazaar (a
-/// part split off first, `created` with its own number), the fee is paid (`bazaar fee <listing>`), `rc_reg 1` and the
-/// lines are held, and the save writes the listing's row with it. Anything changed meanwhile: abandoned (the realm
-/// releases the reservation).
+/// The realm reserved a listing: the item the seller chose (still at its place in a listable pocket, still that item,
+/// still listable, with as many and the same values) gives the listing: a part split off (`created` with its own
+/// number), or the whole item with its number; a whole stack that grew meanwhile keeps the rest under a new number
+/// (`created`, split from it), so no unit is lost. Then the listed item leaves with a `sent` to the bazaar, the fee is
+/// paid (`bazaar fee <listing>`), `rc_reg 1` and the lines are held, and the save writes the listing's row with it.
+/// The window closed, a trade opened or anything changed meanwhile: abandoned (the realm releases the reservation;
+/// review R1-3, R1-4).
 pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op: &BazaarOp) {
     let Some(player) = ctx.world().player_by_character(character) else {
         return;
     };
-    let Some(listing) = op.item.as_deref() else {
+    let (Some(listing), Some(source)) = (op.item.as_deref(), op.source) else {
         return;
     };
     let item: Option<ItemInstance> = search::item_of(listing);
@@ -230,66 +250,88 @@ pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op:
         messages::info(ctx, player, messages::BUSY);
         return;
     };
+    if !window::still_open(ctx, player) {
+        messages::info(ctx, player, messages::BUSY);
+        return;
+    }
     let fee = ctx.view::<Reads>().bazaar_rules().listing_fee(
         listing.medal,
         listing.price.saturating_mul(u64::from(listing.amount)),
         listing.days,
     );
-    // The item listed from: the whole item (its number), or the stack the part comes from (the same values).
-    let found = ctx.player(player).and_then(|p| {
-        let items = p.items();
-        match items.find(listed.id) {
-            Some(place) => Some((place, listed.id)),
-            None => items
-                .items()
-                .filter(|(place, _)| matches!(place, ItemPlace::Pocket(..)))
-                .find(|(_, item)| {
-                    item.vnum == listed.vnum && item.amount > listing.amount && same_values(item, &listed)
-                })
-                .map(|(place, item)| (place, item.id)),
-        }
-    });
-    let ok = ctx.durable(player).is_ok()
+    let place = ItemPlace::Pocket(source.pocket, source.slot);
+    let whole = listed.id == source.item;
+    let found = ctx.player(player).and_then(|p| p.items().get(place)).cloned();
+    let ok = listable_pocket(source.pocket)
+        && ctx.durable(player).is_ok()
         && ctx.player(player).is_some_and(|p| p.progress().gold() >= fee)
-        && found.is_some_and(|(place, _)| {
-            ctx.player(player)
-                .and_then(|p| p.items().get(place))
-                .is_some_and(|item| item.amount >= listing.amount && item.bound.is_none())
+        && found.as_ref().is_some_and(|item| {
+            item.id == source.item
+                && item.vnum == listed.vnum
+                && same_values(item, &listed)
+                && listable(ctx, item)
+                && if whole {
+                    item.amount >= listing.amount
+                } else {
+                    item.amount > listing.amount && item.lines.is_none()
+                }
         });
-    let Some((place, from)) = found.filter(|_| ok) else {
+    let Some(stack) = found.filter(|_| ok) else {
         messages::info(ctx, player, messages::OFFER_UPDATED);
         return;
     };
+    // A whole stack that grew meanwhile (a pickup): the listed number leaves with the listing's amount, the rest stays
+    // under a new number.
+    let rest = if whole && stack.amount > listing.amount {
+        let Ok(id) = ctx.new_item_id(stack.vnum) else {
+            messages::info(ctx, player, messages::BUSY);
+            return;
+        };
+        Some(id)
+    } else {
+        None
+    };
     let now = ctx.now();
     let reference = listing.id;
+    let source_text: Box<str> = format!("bazaar list {reference}").into();
+    let split = |item: ids::ItemInstanceId, amount: u16| ItemEvent {
+        at: now,
+        kind: ItemEventKind::Created,
+        item: Some(item),
+        vnum: listed.vnum,
+        amount,
+        source: source_text.clone(),
+        detail: Some(
+            format!(
+                r#"{{"split_from":{},"rarity":{},"upgrade":{}}}"#,
+                source.item.get(),
+                listed.rarity.get(),
+                listed.upgrade
+            )
+            .into(),
+        ),
+    };
     let Some(p) = ctx.player_mut(player) else {
         return;
     };
     let items = p.items_mut();
-    let whole = from == listed.id;
-    if whole {
-        items.remove(place);
-    } else {
-        if let Some(stack) = items.get_mut(place) {
-            stack.amount -= listing.amount;
+    match (whole, rest) {
+        (true, None) => {
+            items.remove(place);
         }
-        items.log(ItemEvent {
-            at: now,
-            kind: ItemEventKind::Created,
-            item: Some(listed.id),
-            vnum: listed.vnum,
-            amount: listing.amount,
-            source: format!("bazaar list {reference}").into(),
-            detail: Some(
-                format!(
-                    r#"{{"split_from":{},"rarity":{},"upgrade":{}}}"#,
-                    from.get(),
-                    listed.rarity.get(),
-                    listed.upgrade
-                )
-                .into(),
-            ),
-        });
+        (true, Some(rest)) => {
+            if let Some(kept) = items.get_mut(place) {
+                kept.id = rest;
+                kept.amount -= listing.amount;
+            }
+            items.log(split(rest, stack.amount - listing.amount));
+        }
+        (false, _) => {
+            if let Some(kept) = items.get_mut(place) {
+                kept.amount -= listing.amount;
+            }
+            items.log(split(listed.id, listing.amount));
+        }
     }
     items.log(ItemEvent {
         at: now,
@@ -297,7 +339,7 @@ pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op:
         item: Some(listed.id),
         vnum: listed.vnum,
         amount: listing.amount,
-        source: format!("bazaar list {reference}").into(),
+        source: source_text.clone(),
         detail: Some(format!(r#"{{"to":"bazaar","ref":{reference}}}"#).into()),
     });
     let detail = format!(
@@ -315,9 +357,11 @@ pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op:
     ctx.hold(player).send(&Gold { gold, bank: 0 });
     messages::chat(ctx, player, ChatColor::YELLOW, &messages::added(listing.amount, &name));
     messages::middle(ctx, player, messages::LISTED);
-    if let ItemPlace::Pocket(pocket, slot) = place {
-        ctx.emit(Event::PocketSlotChanged { player, pocket, slot });
-    }
+    ctx.emit(Event::PocketSlotChanged {
+        player,
+        pocket: source.pocket,
+        slot: source.slot,
+    });
     ctx.save_with(player, op_id, op.write.clone());
 }
 

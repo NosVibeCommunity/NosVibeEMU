@@ -68,10 +68,18 @@ Checks, in order (the first that fails is told, `info`; nothing is reserved):
 
 The listing's number is a fresh **item number** from the shard's block (`ctx.new_item_id`): unique across shards and
 never reused. The realm then reserves `("bazaar", listing)` and counts the seller's listings **and its listings
-reserved and not stored yet** against `max_listings` (30 / 100; refused: CS 11840). Once reserved, the shard checks
-again (the item still there with as many, the gold) and in one step: takes the item out (a part of a stack is split
-first, §6), pays the fee (gold log `bazaar fee <listing>`), holds `rc_reg 1`, `gold`, the yellow `<n>x <item> added`
-line and CS 11828, and saves with `RealmWrite::BazaarList` (the row). *Ref; D156 (one transaction); D167.*
+reserved and not stored yet** against `max_listings` (30 / 100; refused: CS 11840). The request carries the item the
+seller chose (`BazaarOp::source`: its pocket, slot and number). Once reserved, the shard checks again: the window
+still open (its NPC in reach or a medal) and no trade open (else `The NosBazaar is busy. Try again.`); the item at
+that place, in a listable pocket, still that item (its number), still listable, with the same values and as many (a
+part: more than the part, without lines), and the gold (else CS 11831). Then in one step it takes the item out: a part
+of a stack is split first (§6); a whole stack that grew meanwhile (a pickup, a merge) gives the listing its amount
+under its number and keeps the rest under a new number (`created`, split from it), so no unit is destroyed. It pays
+the fee (gold log `bazaar fee <listing>`), holds `rc_reg 1`, `gold`, the yellow `<n>x <item> added` line and CS
+11828, and saves with `RealmWrite::BazaarList` (the row). *Ref; D156 (one transaction); D167; review R1-3, R1-4 (a
+worn item, another stack, a grown stack, a trade meanwhile).*
+
+`c_reg`'s package flag is kept on the listing (`package`): a package is bought only whole (§5). *Ref; review R1-1.*
 
 A listing's status at a time: **2 sold out** once nothing is left, else **3 expired** once `expires_at` passed, else
 **1 for sale**; minutes left are whole minutes, −1 unless for sale. An expired listing is not found, not bought, not
@@ -186,7 +194,11 @@ lines, a twelve-character seller name, the three index entries; 266 before the c
   purchase at once after a search and a second one throttled with `rc_buy 0`, no change once sold);
   `races` (two buyers on two channels, buy against claim, a failed save released and retried);
   `expiry_refusals` (an expired listing not found nor bought, status 3 and −1, claims refused for room and for the gold
-  limit, then done; the listing limit); `reindex` (a content reload moves a live listing to its new category).
+  limit, then done; the listing limit); `reindex` (a content reload moves a live listing to its new category);
+  `package` (a package found as one, refused in part, bought whole).
+- Simulator (`crates/testkit/tests/cases/bazaar.rs`, one batch of lines puts a change between a request and its
+  reservation): a weapon listed then worn is not listed; a whole stack that grew keeps the rest under a new number; a
+  trade accepted meanwhile stops a listing.
 
 ## 11. Open questions
 

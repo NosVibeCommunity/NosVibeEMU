@@ -1,0 +1,156 @@
+//! NosBazaar's reserved operations against what changed meanwhile (`docs/spec/bazaar/bazaar.md` §3, §5; review R1-3,
+//! R1-4): the lines a client sends in one batch are handled in one step, before the realm answers the first, so a
+//! batch puts a change between a request and its reservation. The flows themselves are the scenarios'
+//! (`scenarios/bazaar/`).
+
+use content::CellPos;
+use game_api::ProgressRecord;
+use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
+use std::path::Path;
+use std::sync::Arc;
+use testkit::sim::{CharacterRecord, CommandCaller, Login, Region, Role, SimConfig, Simulator};
+use world::SessionId;
+
+const CHANNEL: ChannelId = ChannelId::new(1);
+const OFFER_UPDATED: &str = "info The offer has been updated. The purchase has been aborted.";
+
+fn simulator() -> Simulator {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content");
+    let content = Arc::new(content::load(&root).unwrap());
+    Simulator::with_game(content, SimConfig::default()).expect("the game registers")
+}
+
+/// A character at NosBazaar's NPC (map 7) with gold, in the world.
+fn enter(sim: &mut Simulator, id: u64, name: &str) -> SessionId {
+    sim.store_mut().insert(CharacterRecord {
+        id: CharacterId::new(id),
+        name: name.into(),
+        class: Class::Adventurer,
+        gender: Gender::Female,
+        hair_style: HairStyle::new(0),
+        hair_color: HairColor::new(0),
+        level: 10,
+        job_level: 1,
+        hero_level: 0,
+        hp: 1_000,
+        mp: 100,
+        map: MapId::new(7),
+        cell: CellPos { x: 9, y: 3 },
+        items: Box::default(),
+        progress: Box::new(ProgressRecord::default()),
+        save_version: 1,
+    });
+    let session = sim
+        .enter(Login {
+            account: AccountId::new(id),
+            role: Role::GameMaster,
+            character: CharacterId::new(id),
+            channel: CHANNEL,
+            region: Region::English,
+        })
+        .unwrap();
+    command(sim, "player.gold", &format!("amount=10000 player={name}"));
+    sim.advance(60_000).unwrap();
+    session
+}
+
+fn command(sim: &mut Simulator, name: &str, args: &str) -> String {
+    sim.command(CHANNEL, name, args, CommandCaller::Operator)
+        .unwrap()
+        .unwrap_or_else(|e| panic!("{name} {args}: {e}"))
+}
+
+/// What the client received since the last look, the lines starting with `header`.
+fn lines(sim: &mut Simulator, session: SessionId, header: &str) -> Vec<String> {
+    sim.received(session)
+        .unwrap()
+        .into_iter()
+        .filter(|line| line.split(' ').next() == Some(header))
+        .collect()
+}
+
+fn audits_clean(sim: &mut Simulator, name: &str) {
+    let audit = sim.store_mut().audit(name).expect("stored");
+    assert!(audit.mismatch.is_none(), "{audit:?}");
+    let realm = sim.store_mut().audit_realm();
+    assert!(realm.mismatch.is_none(), "{realm:?}");
+}
+
+/// Review R1-3: a weapon listed, then worn in the same batch, is not listed (the reserved handler finds no item at
+/// the place the seller chose; before, it found the worn weapon by its number and took it off her); a whole stack
+/// that grew in the same batch gives the listing its amount and keeps the rest under a new number.
+#[test]
+fn a_listing_takes_only_the_item_at_the_place_chosen() {
+    let mut sim = simulator();
+    let ada = enter(&mut sim, 1, "Ada");
+    command(&mut sim, "item.create", "vnum=1 amount=1 player=Ada");
+    command(&mut sim, "item.create", "vnum=1200 amount=9 player=Ada");
+    sim.send(ada, &["n_run 60 0 2 3"]).unwrap();
+    sim.received(ada).unwrap();
+
+    sim.send(ada, &["c_reg 0 0 0 0 0 1 0 1 100 500 0", "wear 0 0"]).unwrap();
+    let received = sim.received(ada).unwrap();
+    assert!(received.iter().any(|line| line == OFFER_UPDATED), "{received:?}");
+    assert!(!received.iter().any(|line| line.starts_with("rc_reg")), "{received:?}");
+    let worn = command(&mut sim, "player.items", "player=Ada");
+    assert!(worn.contains("\"vnum\":1,"), "still hers: {worn}");
+    audits_clean(&mut sim, "Ada");
+
+    // Six and three in two slots; six listed whole, the three merged onto them in the same batch.
+    sim.advance(1_000).unwrap();
+    sim.send(ada, &["mvi 2 0 3 1"]).unwrap();
+    sim.received(ada).unwrap();
+    sim.send(ada, &["c_reg 0 2 0 0 0 1 0 6 100 500 0", "mvi 2 1 3 0"])
+        .unwrap();
+    assert_eq!(lines(&mut sim, ada, "rc_reg"), ["rc_reg 1"]);
+    let world = sim.shard(0).unwrap().world();
+    let p = world
+        .player(world.player_by_character(CharacterId::new(1)).unwrap())
+        .unwrap();
+    let kept = p
+        .items()
+        .get(world::items::ItemPlace::Pocket(ids::Pocket::Etc, 0))
+        .expect("the rest stays");
+    assert_eq!(kept.amount, 3, "nine less the six listed");
+    let listing = sim.realm().bazaar().iter().next().expect("listed").clone();
+    assert_eq!(listing.amount, 6);
+    assert_ne!(
+        kept.id, listing.item_id,
+        "the listed number left; the rest has a new one"
+    );
+    audits_clean(&mut sim, "Ada");
+}
+
+/// Review R1-4: a trade accepted after a listing was asked for, before the realm answered, closes the window: the
+/// listing is not made (nothing leaves the inventory mid-trade).
+#[test]
+fn a_trade_opened_meanwhile_stops_a_listing() {
+    let mut sim = simulator();
+    let ada = enter(&mut sim, 1, "Ada");
+    let bo = enter(&mut sim, 2, "Bo");
+    command(&mut sim, "item.create", "vnum=1200 amount=5 player=Ada");
+    sim.send(ada, &["n_run 60 0 2 3"]).unwrap();
+    sim.send(bo, &["req_exc 1 1"]).unwrap();
+    sim.received(ada).unwrap();
+    sim.send(ada, &["c_reg 0 2 0 0 0 1 0 5 100 500 0", "req_exc^2^2"])
+        .unwrap();
+    let received = sim.received(ada).unwrap();
+    assert!(
+        received.iter().any(|line| line.starts_with("exc_list")),
+        "the trade opened: {received:?}"
+    );
+    assert!(!received.iter().any(|line| line.starts_with("rc_reg")), "{received:?}");
+    assert!(
+        received
+            .iter()
+            .any(|line| line == "info The NosBazaar is busy. Try again."),
+        "{received:?}"
+    );
+    assert_eq!(sim.realm().bazaar().len(), 0);
+    let gold = sim.shard(0).unwrap().world();
+    let p = gold
+        .player(gold.player_by_character(CharacterId::new(1)).unwrap())
+        .unwrap();
+    assert_eq!(p.progress().gold(), 10_000, "no fee paid");
+    audits_clean(&mut sim, "Ada");
+}

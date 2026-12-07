@@ -202,3 +202,10 @@ pub fn checked(ctx: &mut Ctx<'_>, player: PlayerKey, throttle: Throttle) -> Resu
     }
     Ok(medal)
 }
+
+/// Whether the player may still act in the bazaar now that the realm reserved its operation: the window still the
+/// bazaar's with its NPC in reach or a medal in force (else it closes, as [`checked`] does), and no trade open
+/// (review R1-4). No throttle is taken.
+pub fn still_open(ctx: &mut Ctx<'_>, player: PlayerKey) -> bool {
+    checked(ctx, player, Throttle::None).is_ok() && ctx.player(player).is_some_and(|p| p.trade().is_none())
+}
