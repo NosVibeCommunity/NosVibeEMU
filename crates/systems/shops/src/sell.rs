@@ -30,7 +30,7 @@ pub fn sell(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
     let npc = ctx.npc_at_hand(player, packet.npc).map_err(|_| PacketError::NotNow)?;
     allowed_window(ctx, player, npc).ok_or(PacketError::NotNow)?;
     if ctx.busy(player) {
-        memo_error(ctx, player, messages::BUSY);
+        messages::memo_busy(ctx, player);
         return Ok(());
     }
     let (shop, placement) = shop_of(ctx, npc).ok_or(PacketError::NotNow)?;

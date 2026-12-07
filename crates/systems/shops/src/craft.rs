@@ -222,7 +222,7 @@ pub fn pdtse(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pac
         }
     };
     if ctx.busy(player) {
-        messages::say(ctx, player, ChatColor::YELLOW, messages::BUSY);
+        messages::say_busy(ctx, player);
         return Ok(());
     }
     let recipe = u32::try_from(packet.item)

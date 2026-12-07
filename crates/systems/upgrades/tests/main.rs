@@ -56,7 +56,16 @@ fn materials() -> Vec<(ItemPlace, ItemInstance)> {
 
 /// A level-1 adventurer with `gold` and `items` (the materials added) on (18, 3) of the town, 2 cells from NPC 1, in
 /// the world; what it received on entering is dropped.
-fn entered(gold: u64, mut items: Vec<(ItemPlace, ItemInstance)>) -> (Simulator, SessionId) {
+fn entered(gold: u64, items: Vec<(ItemPlace, ItemInstance)>) -> (Simulator, SessionId) {
+    entered_as((Class::Adventurer, 1, 1), gold, items)
+}
+
+/// [`entered`] as a character of `class` at `level` and job level `job`.
+fn entered_as(
+    (class, level, job_level): (Class, u8, u8),
+    gold: u64,
+    mut items: Vec<(ItemPlace, ItemInstance)>,
+) -> (Simulator, SessionId) {
     let mut sim = Simulator::with_game(content(), SimConfig::default()).expect("the game's registry builds");
     items.extend(materials());
     let progress = ProgressRecord {
@@ -66,12 +75,12 @@ fn entered(gold: u64, mut items: Vec<(ItemPlace, ItemInstance)>) -> (Simulator, 
     sim.store_mut().insert(CharacterRecord {
         id: ME,
         name: "Smith".into(),
-        class: Class::Adventurer,
+        class,
         gender: Gender::Male,
         hair_style: HairStyle::new(0),
         hair_color: HairColor::new(0),
-        level: 1,
-        job_level: 1,
+        level,
+        job_level,
         hero_level: 0,
         hp: 221,
         mp: 60,

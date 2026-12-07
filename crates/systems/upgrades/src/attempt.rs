@@ -477,7 +477,8 @@ impl<'c, 's> Answer<'c, 's> {
     }
 }
 
-/// Refusals: sent at once (nothing changed, nothing is held), as the reference answers them.
+/// Refusals: sent at once, never behind a held answer ([`Ctx::send_now`]: nothing changed, nothing is held), as the
+/// reference answers them.
 pub mod refuse {
     use super::{ChatColor, ChatText, Ctx, EntityRef, MessageKind, PlayerKey, ScreenMessage, Speech};
     use game_api::Audience;
@@ -498,7 +499,7 @@ pub mod refuse {
         let Some(character) = ctx.player(player).map(game_api::Player::character) else {
             return;
         };
-        ctx.send(
+        ctx.send_now(
             player,
             &Speech {
                 speaker: EntityRef::player(character),
@@ -510,7 +511,7 @@ pub mod refuse {
 
     /// A message in the middle of the screen.
     pub fn middle(ctx: &mut Ctx<'_>, player: PlayerKey, text: &str) {
-        ctx.send(
+        ctx.send_now(
             player,
             &ScreenMessage {
                 kind: MessageKind::Middle,
@@ -521,7 +522,7 @@ pub mod refuse {
 
     /// `shop_end`.
     pub fn shop_end(ctx: &mut Ctx<'_>, player: PlayerKey, window: ShopEnd) {
-        ctx.send(player, &window);
+        ctx.send_now(player, &window);
     }
 }
 

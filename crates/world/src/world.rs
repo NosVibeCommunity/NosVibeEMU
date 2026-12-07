@@ -12,7 +12,7 @@ use crate::items::{ItemBlock, ItemIds, ItemsSnapshot, NoItemId};
 use crate::mates::{Mate, NewMate};
 use crate::monsters::{Monster, NewMonster};
 use crate::npcs::{NewNpc, Npc};
-use crate::output::{Audience, CODEPAGES, Flushed, OUTPUT_SHRINKS_PER_FLUSH, Output, codepage_index};
+use crate::output::{Audience, CODEPAGES, Flushed, OUTPUT_LIMIT, OUTPUT_SHRINKS_PER_FLUSH, Output, codepage_index};
 use crate::path::{PathFinder, PathStats, Search};
 use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
 use crate::population::{PopulationLayout, Respawn};
@@ -1797,15 +1797,45 @@ impl World {
     }
 }
 
-/// Appends packed bytes for a player: into its held answer while its output is routed there ([`World::hold`]), else
-/// to its session's buffer.
+/// Appends packed bytes for a player: into its held answer while its output is routed there ([`World::hold`]), behind
+/// it while it waits for its save ([`queue_behind`]), else to its session's buffer.
 fn append(entry: &mut Entry, key: PlayerKey, bytes: &[u8], sinks: &mut Sinks) {
     // Few players are routed at once (the one whose message runs): a scan of the list, kept off the player's row.
     if !sinks.routed.is_empty() && sinks.routed.contains(&key) {
         hold_packed(entry, key, bytes, sinks);
-    } else {
+    } else if !queue_behind(entry, key, bytes, sinks) {
         append_output(entry, key, bytes, &mut sinks.stage, &mut sinks.pending);
     }
+}
+
+/// Queues packed bytes behind a player's held answer, when it has one: once an answer is held, everything later sent
+/// to the player reaches it after the answer, in order (PR #19 B4: a turn-back sent while a wings change waits for its
+/// save would otherwise be overtaken by the older look). Queued bytes are not part of the outcome: the save the answer
+/// waits for stays the same. Bounded as the session's output is: past [`OUTPUT_LIMIT`] queued, the session is cut off
+/// as a flood is. Whether the bytes were taken (queued or dropped).
+fn queue_behind(entry: &mut Entry, key: PlayerKey, bytes: &[u8], sinks: &mut Sinks) -> bool {
+    let Some(held) = entry.player.interaction.as_mut().and_then(|i| i.held.as_mut()) else {
+        return false;
+    };
+    let stage = &mut sinks.stage;
+    if held.bytes.len() + bytes.len() > OUTPUT_LIMIT {
+        if stage.open && entry.staged_in != stage.epoch {
+            entry.staged_in = stage.epoch;
+            stage
+                .touched
+                .push((key, entry.output.bytes.len(), entry.output.overflowed));
+        }
+        if entry.output.is_idle() {
+            sinks.pending.push(key);
+        }
+        entry.output.overflowed = true;
+        return true;
+    }
+    if stage.open && !stage.held.iter().any(|(touched, _)| *touched == key) {
+        stage.held.push((key, Some((held.bytes.len(), held.version))));
+    }
+    held.bytes.extend_from_slice(bytes);
+    true
 }
 
 /// Appends packed bytes to a session's buffer, recording the buffer first when a stage is open, and lists the

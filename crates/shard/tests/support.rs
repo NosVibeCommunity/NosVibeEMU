@@ -256,7 +256,7 @@ pub fn probe(r: &mut Registrar<'_>) {
             .and_then(|w| w.parse().ok())
             .ok_or(PacketError::NotNow)?;
         if ctx.durable(player).is_err() {
-            ctx.send_text(player, "busy");
+            ctx.send_text_now(player, "busy");
             return Ok(());
         }
         let Ok(gold) = ctx.change_gold(player, delta, "test attempt", Some("{\"roll\":1}")) else {
@@ -272,7 +272,7 @@ pub fn probe(r: &mut Registrar<'_>) {
     // subscriber sends to the player and to its map (council P7B U2: the player's copies wait with the answer).
     r.packet("attempt-caused", |ctx, player, _| {
         if ctx.durable(player).is_err() {
-            ctx.send_text(player, "busy");
+            ctx.send_text_now(player, "busy");
             return Ok(());
         }
         let _ = ctx.change_gold(player, 1, "test attempt", None);

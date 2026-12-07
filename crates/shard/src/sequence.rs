@@ -618,7 +618,7 @@ impl Shard {
             let State { world, text, .. } = &mut self.state;
             text.clear();
             proto::encode_into(&line, text);
-            world.send(player, text);
+            world.send_now(player, text);
         }
         if !self.state.durable_retries.contains_key(&player) {
             let retry = u64::from(self.env.view().world().economy().durable_retry_ms);

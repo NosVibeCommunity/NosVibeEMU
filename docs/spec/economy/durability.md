@@ -44,9 +44,13 @@ its outcome only once it is stored:
    goes into the held answer too: what the action and its events cause (another system's `ski`, `stat`, `sc`,
    `c_mode`, `slinfo`, `bf` after a tattoo or a card changed) never reaches the client before the save is stored, and
    comes after the answer. Other players get their copies of a broadcast at once. What a later message sends to the
-   player goes out at once (a busy refusal, the map). *Plan D141; ours (council P7B U2): the world routes the
-   player's output into the hold (`World::hold`, ended by `World::take_holding` at the end of the settle, or by the
-   flush), so no system has to know that another one's action is held.*
+   player, while the answer waits, **queues behind it** in order and is released with it (a turn-back `sl 0` after a
+   held wings change, the map after a map change): it is not part of the outcome, so the save the answer waits for
+   stays the same. Bounded as a session's output is (`OUTPUT_LIMIT`): past it the session is cut off as a flood is.
+   Refusals go out at once (`Ctx::send_now`: a busy refusal, an upgrade's refusal), as does the engine's "saving is
+   delayed". *Plan D141; ours (council P7B U2, PR #19 B4): the world routes the player's output into the hold
+   (`World::hold`, ended by `World::take_holding` at the end of the settle, or by the flush) and queues it behind
+   the hold after that, so no system has to know that another one's action is held.*
 3. **The immediate save.** When the message that held it is settled (its events and requests ran: what the action
    caused is in the world), the engine sends a save for each player whose answer waits, **forced** (even if nothing
    else changed) and wherever the player stands (a base map's place, else the place of the last snapshot, as items),

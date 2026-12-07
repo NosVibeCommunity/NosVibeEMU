@@ -395,3 +395,51 @@ fn a_perfected_card_in_the_equipment_pocket_is_answered_with_its_perfections() {
     assert!(has(&lines, "ivn 0 0.50.0.1.3.0"), "the perfections: {lines:?}");
     audit_clean(&sim);
 }
+
+/// PR #19 B4: once a player's answer is held, what is sent to it later waits behind it, in order. A wings change is
+/// held while its save fails; turning back (`sl 0`) meanwhile is answered behind it, so once the save is stored the
+/// client's last `c_mode` is the untransformed one, not the held transformed look.
+#[test]
+fn a_turn_back_while_the_wings_change_is_held_is_answered_after_it() {
+    let worn = ItemPlace::Worn(EquipSlot::Specialist);
+    let items = vec![
+        (worn, card(1, 50, 1, 1, Perfection::NONE)),
+        (MAIN(9), item(930, 1247, 1)),
+    ];
+    let (mut sim, session) = entered_as((Class::Swordsman, 20, 10), 0, items);
+    exchange(&mut sim, session, "sl 0");
+    sim.advance(2_000).expect("the shard runs");
+    sim.received(session).expect("the session is open");
+    let lines = exchange(&mut sim, session, "sl 1");
+    assert!(has(&lines, "c_mode 1 1 1 1 0 "), "transformed: {lines:?}");
+    assert!(
+        exchange(&mut sim, session, "u_i 1 1 1 9")
+            .iter()
+            .any(|line| line.starts_with("qna "))
+    );
+    sim.store_mut().fail_next(1);
+    let mut lines = exchange(&mut sim, session, "#u_i^1^1^1^9^3");
+    assert!(
+        has(&lines, "say 1 1 11 Saving is delayed"),
+        "the delay is told at once: {lines:?}"
+    );
+    lines.extend(exchange(&mut sim, session, "sl 0"));
+    assert!(
+        !has(&lines, "c_mode "),
+        "the turn-back waits behind the held answer: {lines:?}"
+    );
+    sim.advance(10_000).expect("the shard runs");
+    lines.extend(sim.received(session).expect("the session is open"));
+    let modes: Vec<&str> = lines
+        .iter()
+        .filter(|line| line.starts_with("c_mode "))
+        .map(String::as_str)
+        .collect();
+    assert_eq!(
+        modes,
+        ["c_mode 1 1 1 1 3 0 100 0", "c_mode 1 1 0 0 0 0 100 0"],
+        "the held wings first, the untransformed look last"
+    );
+    assert_eq!(at(&sim, MAIN(9)).map(|item| item.amount), None, "the wings item spent");
+    audit_clean(&sim);
+}

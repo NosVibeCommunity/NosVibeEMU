@@ -84,7 +84,8 @@ fn superseded_releases_nothing_and_the_newer_save_releases_it() {
         "superseded is not stored"
     );
     answer(&mut h, 1, 5, Ok(Saved::Stored(5)));
-    assert!(h.take(1).ends_with(&["gold 5 0".to_owned(), "msg 0 done".to_owned()]));
+    // The answer first, then the map change that waited behind it (PR #19 B4).
+    assert!(h.take(1).starts_with(&["gold 5 0".to_owned(), "msg 0 done".to_owned()]));
 }
 
 #[test]
@@ -114,9 +115,9 @@ fn a_failed_save_tells_the_player_once_and_is_sent_again_until_stored() {
         told[0].starts_with("say 1 1 11 ") && told[0].ends_with(SAVE_DELAYED),
         "{told:?}"
     );
-    // Busy while it waits; plays on otherwise.
+    // Busy at once while it waits; plays on otherwise, its output behind the answer (PR #19 B4).
     h.send(1, &["attempt 1", "echo hi"]);
-    assert_eq!(h.take(1), ["busy", "echo hi"]);
+    assert_eq!(h.take(1), ["busy"]);
     assert!(saves(&h.take_outbound()).is_empty());
     h.advance_to(DURABLE_RETRY_MS - 1);
     assert!(saves(&h.take_outbound()).is_empty());
@@ -127,7 +128,7 @@ fn a_failed_save_tells_the_player_once_and_is_sent_again_until_stored() {
     h.advance_to(2 * DURABLE_RETRY_MS);
     assert_eq!(saves(&h.take_outbound()), [(1, 6)]);
     answer(&mut h, 1, 6, Ok(Saved::Stored(6)));
-    assert_eq!(h.take(1), ["gold 5 0", "msg 0 done"]);
+    assert_eq!(h.take(1), ["gold 5 0", "msg 0 done", "echo hi"]);
     h.advance_to(3 * DURABLE_RETRY_MS);
     assert!(saves(&h.take_outbound()).is_empty(), "no retry once released");
 }
@@ -143,7 +144,8 @@ fn a_later_periodic_save_stored_releases_a_delayed_answer_and_ends_the_retries()
     h.send(1, &["walk 1 1", "go 2 1 1"]);
     assert_eq!(saves(&h.take_outbound()), [(1, 5)]);
     answer(&mut h, 1, 5, Ok(Saved::Stored(5)));
-    assert!(h.take(1).ends_with(&["gold 5 0".to_owned(), "msg 0 done".to_owned()]));
+    // The answer first, then the map change that waited behind it (PR #19 B4).
+    assert!(h.take(1).starts_with(&["gold 5 0".to_owned(), "msg 0 done".to_owned()]));
     h.advance_to(DURABLE_RETRY_MS);
     assert!(saves(&h.take_outbound()).is_empty(), "the retry was cancelled");
 }
@@ -163,7 +165,8 @@ fn a_covering_save_sent_before_a_retry_releases_the_answer() {
     h.advance_to(DURABLE_RETRY_MS);
     assert_eq!(saves(&h.take_outbound()), [(1, 6)], "the retry");
     answer(&mut h, 1, 5, Ok(Saved::Stored(5)));
-    assert!(h.take(1).ends_with(&["gold 5 0".to_owned(), "msg 0 done".to_owned()]));
+    // The answer first, then the map change that waited behind it (PR #19 B4).
+    assert!(h.take(1).starts_with(&["gold 5 0".to_owned(), "msg 0 done".to_owned()]));
     answer(&mut h, 1, 6, Ok(Saved::Stored(6)));
     assert!(h.take(1).is_empty(), "released once");
     h.advance_to(2 * DURABLE_RETRY_MS);
@@ -235,7 +238,7 @@ fn what_a_held_action_causes_for_the_player_waits_with_its_answer() {
     assert!(h.take(1).is_empty(), "nothing before the save is stored");
     assert_eq!(h.take(2), ["the map sees the change"], "the others at once");
     let version = saves(&h.take_outbound())[0].1;
-    // What a later message sends goes out at once.
+    // A later message's refusal goes out at once.
     h.send(1, &["attempt 5"]);
     assert_eq!(h.take(1), ["busy"]);
     answer(&mut h, 1, version, Ok(Saved::Stored(version)));

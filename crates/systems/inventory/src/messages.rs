@@ -53,7 +53,15 @@ pub fn busy(ctx: &mut Ctx<'_>, player: PlayerKey) -> bool {
     if !ctx.busy(player) {
         return false;
     }
-    say(ctx, player, BUSY);
+    // At once, not behind the held answer it is about (PR #19 B4).
+    if let Some(character) = ctx.player(player).map(game_api::Player::character) {
+        let line = Speech {
+            speaker: EntityRef::player(character),
+            color: ChatColor::YELLOW,
+            message: ChatText::new(BUSY),
+        };
+        ctx.send_now(player, &line);
+    }
     true
 }
 

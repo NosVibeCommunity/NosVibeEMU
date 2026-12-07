@@ -75,7 +75,7 @@ pub fn buy(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Packe
     let npc = ctx.npc_at_hand(player, packet.owner).map_err(|_| PacketError::NotNow)?;
     let Listed { tab, tax, version } = allowed_window(ctx, player, npc).ok_or(PacketError::NotNow)?;
     if ctx.busy(player) {
-        memo_error(ctx, player, messages::BUSY);
+        messages::memo_busy(ctx, player);
         return Ok(());
     }
     let view = ctx.view::<Reads>();
