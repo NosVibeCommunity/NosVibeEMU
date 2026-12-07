@@ -124,3 +124,7 @@ shops.rs` (every packet's layout), `crates/rules/tests/items.rs` (the reputation
    weapons 10, armour 11, other gear 12, everything else 0, a skill shop's class tab 1) are what the client sends;
    no source here maps a `shoptype.dat` service to its tab, so the check is the shop's own tabs, not the sign's
    services.
+8. **A row's design.** A shop row's `design` is what the listing shows for a dyeable item (in place of its upgrade),
+   but an item instance has no design yet: the item bought is undyed whatever the row shows. The real content has no
+   designs, so nothing shows wrong today; when designs come (the dye items' phase), the item made from a row takes
+   the row's design. Council P7A N13.
