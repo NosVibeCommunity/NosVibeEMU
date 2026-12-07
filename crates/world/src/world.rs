@@ -1477,6 +1477,20 @@ impl World {
         append(entry, key, &self.packed, &mut self.sinks);
     }
 
+    /// Sends a packet, given as text, to a player's output at once, never behind its held answer: what the engine says
+    /// about the wait itself (the save is delayed).
+    pub fn send_now(&mut self, key: PlayerKey, text: &str) {
+        let Some(entry) = self.players.get_mut(key.0) else {
+            return;
+        };
+        self.encoded.clear();
+        entry.player.codepage.encode_into(text, &mut self.encoded);
+        self.packed.clear();
+        encode_server_packet(&self.encoded, &mut self.packed);
+        self.packed_packets += 1;
+        append_output(entry, key, &self.packed, &mut self.sinks.stage, &mut self.sinks.pending);
+    }
+
     /// Sends a packet, given as text, to an audience: the text is written and packed once per codepage present in the
     /// audience (once in all when it is ASCII), and the bytes appended to each recipient's buffer. `content` says
     /// which maps are linked ([`World::linked_instance`]).

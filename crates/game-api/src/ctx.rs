@@ -978,11 +978,20 @@ impl<'s> Ctx<'s> {
             .linked_instance_by(instance, |map| view.map(map).and_then(MapAttributesRef::linked))
     }
 
-    /// Sends a packet to one player.
+    /// Sends a packet to one player. While the player's answer is held ([`Ctx::hold`]), it waits behind it, in order
+    /// (PR #19 B4).
     pub fn send<'p, P: Packet<'p>>(&mut self, to: PlayerKey, packet: &P) {
         self.text.clear();
         proto::encode_into(packet, self.text);
         self.world.send(to, self.text);
+    }
+
+    /// Sends a packet to one player at once, never behind its held answer: a refusal, which changes nothing the
+    /// answer shows (above all the refusal of a busy player, which is about the wait itself).
+    pub fn send_now<'p, P: Packet<'p>>(&mut self, to: PlayerKey, packet: &P) {
+        self.text.clear();
+        proto::encode_into(packet, self.text);
+        self.world.send_now(to, self.text);
     }
 
     /// Sends a packet of a shared entity listing (a map join slot of [`crate::MapJoinSlot::is_shared`]) to `joiner`: at a
@@ -1033,6 +1042,11 @@ impl<'s> Ctx<'s> {
     /// Sends a packet given as text to one player (for tests and replays; systems send typed packets).
     pub fn send_text(&mut self, to: PlayerKey, text: &str) {
         self.world.send(to, text);
+    }
+
+    /// Sends a packet given as text to one player at once ([`Ctx::send_now`]).
+    pub fn send_text_now(&mut self, to: PlayerKey, text: &str) {
+        self.world.send_now(to, text);
     }
 
     /// Sends a packet given as text to an audience.
