@@ -9,6 +9,8 @@ pub use gear::MateGear;
 mod ids;
 mod instance;
 mod inventory;
+mod text;
+pub use text::{item_of_text, item_text};
 
 pub use events::{ItemEvent, ItemEventKind, PendingEvent};
 pub use ids::{ITEM_ID_BLOCK, IdRun, ItemBlock, ItemIds, NoItemId};

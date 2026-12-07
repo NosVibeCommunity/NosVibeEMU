@@ -13,6 +13,7 @@ use crate::error::{
 use crate::gold::AuditData;
 use crate::item::{IdRun, StoredItemEvent};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken};
+use crate::mail::{NewNote, NoteBox, NoteLimits, SendNoteError, StoredNote, StoredParcel};
 use crate::realm::{NamedRelation, RealmAuditData, RealmWrite, RelationRow};
 use crate::time::Timestamp;
 use ids::{AccountId, CharacterId, CharacterSlot, ItemInstanceId, ItemVnum, MapId};
@@ -177,8 +178,8 @@ pub trait ItemRepository: Send + Sync {
     fn audit_realm(&self) -> RepoFuture<'_, RealmAuditData>;
 }
 
-/// The realm's own rows (D153): what its write-behind writes (non-economic state: relations, later notes and family
-/// logs) and what it reads back.
+/// The realm's own rows (D153): what its write-behind writes (non-economic state: relations, notes, later family logs)
+/// and what it reads back.
 pub trait RealmRepository: Send + Sync {
     /// Writes `write`'s rows in one transaction, without a character's save.
     fn apply_realm(&self, write: RealmWrite) -> RepoFuture<'_, ()>;
@@ -189,6 +190,32 @@ pub trait RealmRepository: Send + Sync {
     /// The relations of `character` with each related character's name as it is now (read from `characters` with the
     /// relation, never a copy: D162), by related character; deleted characters left out.
     fn named_relations(&self, character: CharacterId) -> RepoFuture<'_, Vec<NamedRelation>>;
+
+    /// Sends a note (D165, `docs/spec/mail/notes.md`): the receiver found by name without case among the live
+    /// characters; refused, writing nothing, when there is none ([`SendNoteError::NotFound`]), it is the sender
+    /// ([`SendNoteError::ToSelf`]), it blacklists the sender and `limits` says that blocks notes
+    /// ([`SendNoteError::Blacklisted`]), its inbox holds [`NoteLimits::max_inbox`] notes ([`SendNoteError::InboxFull`])
+    /// or the sender's outbox [`NoteLimits::max_outbox`] ([`SendNoteError::OutboxFull`]). The note stored, with both
+    /// names now.
+    fn send_note(&self, note: NewNote, limits: NoteLimits) -> RepoFuture<'_, StoredNote, SendNoteError>;
+
+    /// The notes of `character` it did not delete, received and sent, by date then number, with the names now.
+    fn notes(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredNote>>;
+
+    /// Opens note `id` of `character`'s `list` (one it did not delete): marked opened when it is the receiver's. `None`
+    /// when it has no such note.
+    fn open_note(&self, character: CharacterId, list: NoteBox, id: u64) -> RepoFuture<'_, Option<StoredNote>>;
+
+    /// Deletes note `id` from `character`'s `list`, stored at once; the row goes when the other side deleted it too.
+    /// Whether it had the note.
+    fn delete_note(&self, character: CharacterId, list: NoteBox, id: u64) -> RepoFuture<'_, bool>;
+
+    /// The live character named `name` (without case), with its name as stored: a note's or a parcel's receiver,
+    /// online or not.
+    fn character_by_name<'a>(&'a self, name: &'a str) -> RepoFuture<'a, Option<(CharacterId, String)>>;
+
+    /// The parcels of `character` neither claimed nor deleted, by date then number.
+    fn parcels(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredParcel>>;
 }
 
 /// The account of [`CharacterRepository::replace_characters`].

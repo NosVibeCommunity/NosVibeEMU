@@ -27,6 +27,8 @@ mod groups;
 mod hostile;
 #[path = "cases/items.rs"]
 mod items;
+#[path = "cases/mail.rs"]
+mod mail;
 #[path = "cases/monsters.rs"]
 mod monsters;
 #[path = "cases/movement.rs"]

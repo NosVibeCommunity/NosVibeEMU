@@ -29,6 +29,7 @@ mod error;
 mod gold;
 mod item;
 mod launcher;
+mod mail;
 mod mate;
 mod memory;
 mod postgres;
@@ -56,6 +57,9 @@ pub use item::{
     StoredShell, StoredShellGrade, StoredShellLine, StoredSpecialist,
 };
 pub use launcher::{LauncherCodeDigest, NewLauncherToken};
+pub use mail::{
+    GIFT_NORMAL, NewNote, NoteBox, NoteLimits, NoteLook, ParcelItem, SendNoteError, StoredNote, StoredParcel,
+};
 pub use mate::{MATE_NAME_MAX, MateKind, StoredMate};
 pub use memory::MemoryStore;
 pub use postgres::{Database, DatabaseConfig};

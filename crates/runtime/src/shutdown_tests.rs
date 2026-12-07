@@ -117,12 +117,45 @@ impl persistence::RealmRepository for SlowRealm {
     fn named_relations(&self, _: ids::CharacterId) -> persistence::RepoFuture<'_, Vec<persistence::NamedRelation>> {
         Box::pin(async { Ok(Vec::new()) })
     }
+
+    fn send_note(
+        &self,
+        _: persistence::NewNote,
+        _: persistence::NoteLimits,
+    ) -> persistence::RepoFuture<'_, persistence::StoredNote, persistence::SendNoteError> {
+        Box::pin(async { Err(persistence::SendNoteError::NotFound) })
+    }
+
+    fn notes(&self, _: ids::CharacterId) -> persistence::RepoFuture<'_, Vec<persistence::StoredNote>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
+
+    fn open_note(
+        &self,
+        _: ids::CharacterId,
+        _: persistence::NoteBox,
+        _: u64,
+    ) -> persistence::RepoFuture<'_, Option<persistence::StoredNote>> {
+        Box::pin(async { Ok(None) })
+    }
+
+    fn delete_note(&self, _: ids::CharacterId, _: persistence::NoteBox, _: u64) -> persistence::RepoFuture<'_, bool> {
+        Box::pin(async { Ok(false) })
+    }
+
+    fn character_by_name<'a>(&'a self, _: &'a str) -> persistence::RepoFuture<'a, Option<(ids::CharacterId, String)>> {
+        Box::pin(async { Ok(None) })
+    }
+
+    fn parcels(&self, _: ids::CharacterId) -> persistence::RepoFuture<'_, Vec<persistence::StoredParcel>> {
+        Box::pin(async { Ok(Vec::new()) })
+    }
 }
 
 /// Queues `rows` realm writes on a write-behind over `store`, then lets go of the queue, as the realm's thread does at
 /// its end.
 fn queued(tokio: &tokio::runtime::Runtime, store: &Arc<SlowRealm>, rows: usize) -> crate::realm_host::WriteBehind {
-    let loaded: crate::realm_host::Loaded = Arc::new(|_, _| {});
+    let loaded: crate::realm_host::Loaded = Arc::new(|_| {});
     let (queue, writes) = crate::realm_host::spawn_write_behind(
         Arc::clone(store) as Arc<dyn persistence::RealmRepository>,
         loaded,

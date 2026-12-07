@@ -4,6 +4,7 @@
 use super::Database;
 use super::rows::{self, database, db_id};
 use crate::error::RepoError;
+use crate::mail::{NewNote, NoteBox, NoteLimits, SendNoteError, StoredNote, StoredParcel};
 use crate::realm::{NamedRelation, RealmAuditData, RealmWrite, RelationRow, TransferEvent};
 use crate::repository::{RealmRepository, RepoFuture};
 use ids::{CharacterId, ItemInstanceId};
@@ -20,6 +21,9 @@ pub(super) async fn apply(connection: &mut PgConnection, write: &RealmWrite) -> 
     write.check_storable()?;
     match write {
         RealmWrite::None => Ok(()),
+        RealmWrite::MailParcelCreate(_) | RealmWrite::MailParcelClaim { .. } | RealmWrite::MailParcelDelete { .. } => {
+            super::mail::apply(connection, write).await
+        }
         RealmWrite::Relations(changes) => {
             for change in changes {
                 let unknown = || RepoError::Unstorable {
@@ -86,6 +90,44 @@ impl RealmRepository for Database {
     fn named_relations(&self, character: CharacterId) -> RepoFuture<'_, Vec<NamedRelation>> {
         Box::pin(async move { named_relations(self.pool(), character).await })
     }
+
+    fn send_note(&self, note: NewNote, limits: NoteLimits) -> RepoFuture<'_, StoredNote, SendNoteError> {
+        Box::pin(async move { super::mail::send_note(self.pool(), note, limits).await })
+    }
+
+    fn notes(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredNote>> {
+        Box::pin(async move { super::mail::notes(self.pool(), character).await })
+    }
+
+    fn open_note(&self, character: CharacterId, list: NoteBox, id: u64) -> RepoFuture<'_, Option<StoredNote>> {
+        Box::pin(async move { super::mail::open_note(self.pool(), character, list, id).await })
+    }
+
+    fn delete_note(&self, character: CharacterId, list: NoteBox, id: u64) -> RepoFuture<'_, bool> {
+        Box::pin(async move { super::mail::delete_note(self.pool(), character, list, id).await })
+    }
+
+    fn character_by_name<'a>(&'a self, name: &'a str) -> RepoFuture<'a, Option<(CharacterId, String)>> {
+        Box::pin(async move {
+            const SQL: &str = "SELECT id, name FROM characters WHERE lower(name) = lower($1) AND deleted_at IS NULL";
+            let Some(row) = sqlx::query(SQL)
+                .bind(name)
+                .fetch_optional(self.pool())
+                .await
+                .map_err(database("finding a character by name"))?
+            else {
+                return Ok(None);
+            };
+            Ok(Some((
+                CharacterId::new(rows::value::<i64, u64>(&row, "id", "characters.id")?),
+                row.try_get("name").map_err(database("reading a row"))?,
+            )))
+        })
+    }
+
+    fn parcels(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredParcel>> {
+        Box::pin(async move { super::mail::parcels(self.pool(), character).await })
+    }
 }
 
 /// The relations of a character with the related characters' names now (a join: never a stale copy).
@@ -149,10 +191,15 @@ pub(super) async fn audit_realm(connection: &mut PgConnection) -> Result<RealmAu
             reference: TransferEvent::reference_of(detail.as_deref()),
         });
     }
+    let escrow = super::mail::escrow(&mut *connection).await?;
+    // The escrowed items too: one both stored and in escrow is a duplicate.
     let mut ids: Vec<i64> = transfers
         .iter()
-        .filter_map(|event| i64::try_from(event.item.get()).ok())
+        .map(|event| event.item)
+        .chain(escrow.iter().map(|row| row.item))
+        .filter_map(|item| i64::try_from(item.get()).ok())
         .collect();
+    ids.sort_unstable();
     ids.dedup();
     let stored = sqlx::query(STORED)
         .bind(&ids)
@@ -170,6 +217,6 @@ pub(super) async fn audit_realm(connection: &mut PgConnection) -> Result<RealmAu
     Ok(RealmAuditData {
         transfers,
         stored,
-        escrow: Vec::new(),
+        escrow,
     })
 }

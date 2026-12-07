@@ -66,6 +66,7 @@ system-companions = { path = "crates/systems/companions" }
 system-friends = { path = "crates/systems/friends" }
 system-groups = { path = "crates/systems/groups" }
 system-inventory = { path = "crates/systems/inventory" }
+system-mail = { path = "crates/systems/mail" }
 system-movement = { path = "crates/systems/movement" }
 system-npcs = { path = "crates/systems/npcs" }
 system-monsters = { path = "crates/systems/monsters" }

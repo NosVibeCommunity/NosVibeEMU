@@ -1,6 +1,6 @@
 //! The realm's host (D153, `docs/spec/realm/coordinator.md` §7): the realm coordinator on a thread of its own
 //! (`realm-0`) with a bounded inbox, the routing of its answers into the shards' inboxes, and its write-behind worker
-//! for the realm's own rows (relations, later notes and family logs).
+//! for the realm's own rows (relations, notes; later family logs) and its reads (relations, notes and parcels).
 //!
 //! - A shard's request takes a place in the inbox; when the inbox is full it is refused and its requester answered
 //!   "busy" (`realm::RealmRequest::refused`): a broadcast is dropped and logged. A presence report is never refused
@@ -137,12 +137,8 @@ impl RealmLink {
         }
     }
 
-    /// The write-behind's read of a character's relations: never refused.
-    pub(crate) fn loaded(&self, character: ids::CharacterId, relations: Option<Box<[realm::LoadedRelation]>>) {
-        let message = match relations {
-            Some(relations) => RealmInbound::Loaded { character, relations },
-            None => RealmInbound::LoadFailed { character },
-        };
+    /// The write-behind's answer (a character's relations, a mail job's outcome): never refused.
+    pub(crate) fn behind(&self, message: RealmInbound) {
         if self
             .send(RealmEnvelope::Message {
                 message,
@@ -150,7 +146,7 @@ impl RealmLink {
             })
             .is_err()
         {
-            tracing::debug!(%character, "the realm is gone: a character's relations were dropped");
+            tracing::debug!("the realm is gone: a write-behind answer was dropped");
         }
     }
 
@@ -232,7 +228,7 @@ pub(crate) fn start(
     tokio: &tokio::runtime::Handle,
 ) -> std::io::Result<(JoinHandle<()>, WriteBehind)> {
     let to_realm = Arc::clone(&hub);
-    let loaded: Loaded = Arc::new(move |character, relations| to_realm.realm.loaded(character, relations));
+    let loaded: Loaded = Arc::new(move |message| to_realm.realm.behind(message));
     let (queue, writes) = spawn_write_behind(repository, loaded, tokio);
     let thread = std::thread::Builder::new()
         .name("realm-0".to_owned())
@@ -240,8 +236,8 @@ pub(crate) fn start(
     Ok((thread, writes))
 }
 
-/// Where the write-behind's reads of a character's relations go: the realm's inbox (`None` when all reads failed).
-pub(crate) type Loaded = Arc<dyn Fn(ids::CharacterId, Option<Box<[realm::LoadedRelation]>>) + Send + Sync>;
+/// Where the write-behind's answers go (a character's relations, a mail job's outcome): the realm's inbox.
+pub(crate) type Loaded = Arc<dyn Fn(RealmInbound) + Send + Sync>;
 
 /// Starts the write-behind task on `tokio`: the realm thread's end of its queue, and the task as the stop waits for it.
 pub(crate) fn spawn_write_behind(
@@ -308,6 +304,7 @@ fn run(inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clock, persist: &Queu
                         }
                         RealmOutbound::Persist(write) => persist.send(Behind::Write(write)),
                         RealmOutbound::Load(character) => persist.send(Behind::Load(character)),
+                        RealmOutbound::Mail(job) => persist.send(Behind::Mail(job)),
                         RealmOutbound::Fault(fault) => {
                             tracing::error!(during = fault.during, message = %fault.message,
                                 released = ?fault.released, "the realm contained a fault");
@@ -346,6 +343,8 @@ pub(crate) enum Behind {
     Write(RealmWrite),
     /// Read a character's relations (after the writes before it) and give them to the realm.
     Load(ids::CharacterId),
+    /// Run a mail job (after the writes before it) and give its outcome to the realm.
+    Mail(realm::MailJob),
 }
 
 /// The realm's write-behind (non-economic rows): each write in order, retried a few times; each load in the same
@@ -360,9 +359,13 @@ async fn write_behind(
         match next {
             Behind::Write(write) => store(&*repository, &write).await,
             Behind::Load(character) => {
-                let relations = load(&*repository, character).await;
-                loaded(character, relations);
+                let message = match load(&*repository, character).await {
+                    Some(relations) => RealmInbound::Loaded { character, relations },
+                    None => RealmInbound::LoadFailed { character },
+                };
+                loaded(message);
             }
+            Behind::Mail(job) => loaded(RealmInbound::Mail(crate::mail::run(&*repository, job).await)),
         }
         pending.fetch_sub(1, Ordering::AcqRel);
     }

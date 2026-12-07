@@ -18,6 +18,7 @@ pub mod groups;
 pub mod handshake;
 pub mod items;
 pub mod login;
+pub mod mail;
 pub mod monsters;
 pub mod movement;
 pub mod npcs;

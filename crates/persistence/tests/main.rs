@@ -11,6 +11,7 @@ mod drops;
 mod gold;
 mod items;
 mod launcher;
+mod mail;
 mod mates;
 mod names;
 mod postgres;

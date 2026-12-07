@@ -476,6 +476,8 @@ impl ProbeWorld {
             // A line of map chat (task 8.3: the chat's lengths and the chat links of the maps) and a line of friend
             // chat to nobody's friend (the friends' lengths; the realm answers it is no friend).
             self.send(index, &["say probe", "btk 999999 probe"])?;
+            // A note to nobody (task 8.6: the notes' rules; the store answers that nobody has the name).
+            self.send(index, &["pst 1 1 0 0 0 Nobody probe"])?;
         }
         // The bar over, every client transforms (task 6.3): the sheet reads the card's tables, combat its skills, the
         // rewards its level (`lev`); the rest of the activity runs transformed, and the channel change ends it.
@@ -500,6 +502,12 @@ impl ProbeWorld {
         // read (texts, card names, monsters).
         if let Some(&index) = open.first() {
             self.commands_on(index)?;
+        }
+        // The game master sends itself a parcel and claims it (task 8.6).
+        if let Ok(master) = self.client("master")
+            && open.contains(&master)
+        {
+            self.parcel_on(master, &content)?;
         }
 
         // The walker invites the first client into a group, which accepts (task 8.4: the groups' reads of the social
@@ -607,6 +615,24 @@ impl ProbeWorld {
     ///
     /// # Errors
     /// [`ProbeFailure`] when a command is refused.
+    /// A parcel to oneself, then claimed (task 8.6): what `mail.parcel` reads of the item (its definition and stack)
+    /// and what its listing and claim read (its pocket). Run as the game master's own `$` line: the item's events are
+    /// its own.
+    fn parcel_on(&mut self, index: usize, content: &Content) -> Result<(), ProbeFailure> {
+        let (Some(client), Some(vnum)) = (self.clients.get(index), content::probe::probe_item(content)) else {
+            return Ok(());
+        };
+        let (channel, session, name) = (client.channel, client.session, client.name.clone());
+        let args = format!("player={name} vnum={}", vnum.get());
+        // Refused (a full pocket, an item without a definition) is part of what is probed, not a failure.
+        let _ = self
+            .sim
+            .command(channel, "mail.parcel", &args, CommandCaller::Session(session));
+        self.pump()?;
+        self.send(index, &["pcl 2 1"])?;
+        Ok(())
+    }
+
     fn commands_on(&mut self, index: usize) -> Result<(), ProbeFailure> {
         let Some(player) = self.player(index) else {
             return Ok(());

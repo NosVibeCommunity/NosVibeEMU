@@ -13,6 +13,7 @@ use crate::error::{
 use crate::gold::{AuditData, NewGoldEvent};
 use crate::item::{IdRun, ItemEventKind, NewItemEvent, StoredItem, StoredItemEvent};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken, StoredLauncherToken};
+use crate::mail::{NewNote, NoteBox, NoteLimits, SendNoteError, StoredNote, StoredParcel};
 use crate::mate::StoredMate;
 use crate::realm::{NamedRelation, RealmAuditData, RealmWrite, RelationRow, TransferEvent};
 use crate::repository::{
@@ -23,6 +24,8 @@ use crate::time::Timestamp;
 use ids::{AccountId, CharacterId, CharacterSlot, ItemInstanceId, ItemVnum, MapId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+
+mod mail;
 
 /// The in-memory backend. Nothing survives the process.
 #[derive(Debug, Default)]
@@ -53,6 +56,8 @@ struct State {
     gold_events: BTreeMap<(CharacterId, (u64, u32)), NewGoldEvent>,
     /// Every relation, by character and related character (`character_relations`), its code.
     relations: BTreeMap<(CharacterId, CharacterId), i16>,
+    /// The notes and parcels (migration 0009).
+    mail: mail::Mail,
 }
 
 #[derive(Debug)]
@@ -270,8 +275,12 @@ impl State {
     /// Checks a realm write's rows against the store (its foreign keys).
     fn check_realm(&self, write: &RealmWrite) -> Result<(), RepoError> {
         write.check_storable()?;
+        self.check_mail(write)?;
         match write {
-            RealmWrite::None => Ok(()),
+            RealmWrite::None
+            | RealmWrite::MailParcelCreate(_)
+            | RealmWrite::MailParcelClaim { .. }
+            | RealmWrite::MailParcelDelete { .. } => Ok(()),
             RealmWrite::Relations(rows) => {
                 if rows
                     .iter()
@@ -290,6 +299,9 @@ impl State {
     fn apply_realm(&mut self, write: RealmWrite) {
         match write {
             RealmWrite::None => {}
+            write @ (RealmWrite::MailParcelCreate(_)
+            | RealmWrite::MailParcelClaim { .. }
+            | RealmWrite::MailParcelDelete { .. }) => self.apply_mail(write),
             RealmWrite::Relations(rows) => {
                 for row in rows {
                     match row.relation {
@@ -743,11 +755,19 @@ impl ItemRepository for MemoryStore {
             .iter()
             .filter_map(|event| state.items.get(&event.item).map(|(owner, _)| (event.item, *owner)))
             .collect();
+        let escrow = state.mail_escrow();
+        // The items held in escrow too, wherever stored: an item both stored and in escrow is a duplicate.
+        stored.extend(
+            escrow
+                .iter()
+                .filter_map(|row| state.items.get(&row.item).map(|(owner, _)| (row.item, *owner))),
+        );
+        stored.sort_unstable();
         stored.dedup();
         ready(Ok(RealmAuditData {
             transfers,
             stored,
-            escrow: Vec::new(),
+            escrow,
         }))
     }
 
@@ -805,5 +825,33 @@ impl RealmRepository for MemoryStore {
             })
             .collect();
         ready(Ok(rows))
+    }
+    fn send_note(&self, note: NewNote, limits: NoteLimits) -> RepoFuture<'_, StoredNote, SendNoteError> {
+        ready(self.state().send_note(note, limits))
+    }
+
+    fn notes(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredNote>> {
+        ready(Ok(self.state().notes(character)))
+    }
+
+    fn open_note(&self, character: CharacterId, list: NoteBox, id: u64) -> RepoFuture<'_, Option<StoredNote>> {
+        ready(Ok(self.state().open_note(character, list, id)))
+    }
+
+    fn delete_note(&self, character: CharacterId, list: NoteBox, id: u64) -> RepoFuture<'_, bool> {
+        ready(Ok(self.state().delete_note(character, list, id)))
+    }
+
+    fn character_by_name<'a>(&'a self, name: &'a str) -> RepoFuture<'a, Option<(CharacterId, String)>> {
+        let state = self.state();
+        let found = state
+            .live_characters()
+            .find(|c| c.name.as_str().eq_ignore_ascii_case(name))
+            .map(|c| (c.id, c.name.as_str().to_owned()));
+        ready(Ok(found))
+    }
+
+    fn parcels(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredParcel>> {
+        ready(Ok(self.state().parcels(character)))
     }
 }

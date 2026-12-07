@@ -230,6 +230,6 @@ fn probe_answered(ctx: &mut Ctx<'_>, answer: &RealmAnswer) {
                 );
             }
         }
-        RealmAnswer::Deliver { .. } | RealmAnswer::Chat(_) | RealmAnswer::Friends(_) => {}
+        RealmAnswer::Deliver { .. } | RealmAnswer::Chat(_) | RealmAnswer::Friends(_) | RealmAnswer::Mail(_) => {}
     }
 }

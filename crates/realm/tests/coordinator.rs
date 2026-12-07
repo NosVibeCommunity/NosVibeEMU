@@ -38,10 +38,11 @@ fn enter(realm: &mut Realm, shard: u16, id: u64, name: &str, channel: u8, family
         ),
         Tick(0),
     );
-    // A first entry asks for the character's relations (task 8.3), and is answered with nothing else.
+    // A first entry asks for the character's relations (task 8.3) and its mail (task 8.6), and is answered with
+    // nothing else.
     assert!(
-        out.iter()
-            .all(|out| matches!(out, RealmOutbound::Load(c) if *c == CharacterId::new(id))),
+        out.iter().all(|out| matches!(out, RealmOutbound::Load(c) if *c == CharacterId::new(id))
+            || matches!(out, RealmOutbound::Mail(realm::MailJob::Load { character }) if *character == CharacterId::new(id))),
         "a presence is answered with nothing but the load: {out:?}"
     );
 }

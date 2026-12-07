@@ -6,6 +6,10 @@
 //! Every type here is plain data: the shard, the host and the simulator carry it, and the recorder writes it as text
 //! ([`crate::text`]). Later tasks extend it where marked (*extension point*), each variant in its own contract commit.
 
+pub use crate::mail::{
+    GIFT_NORMAL, LoadedParcel, MailAnswer, MailDone, MailJob, MailNotice, MailRequest, NoteContent, NoteLimits,
+    NoteLine, NoteList, NoteLook, ParcelAction, ParcelLine, ParcelOp, ParcelRow, SendNote, SentNote,
+};
 use core::fmt;
 use ids::{ChannelId, CharacterId, Class, FamilyId, Gender, MapId};
 
@@ -180,8 +184,7 @@ pub struct RelationChange {
 /// The realm rows a write changes (D156): with a character's save in one transaction (`SaveWith`, the realm decided and
 /// reserved it first), or alone through the realm's write-behind ([`RealmOutbound::Persist`], non-economic state).
 ///
-/// *Extension point:* families (`FamilyCreate`, `FamilyUpgrade`, `FamilyWarehouse`, task 8.5), mail parcels
-/// (`MailParcelClaim`, task 8.6) and the bazaar (`BazaarList`, `BazaarBuy`, `BazaarClaim`, `BazaarMod`, task 8.8) add
+/// *Extension point:* families (`FamilyCreate`, `FamilyUpgrade`, `FamilyWarehouse`, task 8.5) and the bazaar (`BazaarList`, `BazaarBuy`, `BazaarClaim`, `BazaarMod`, task 8.8) add
 /// their variants here, each carrying the rows' values and the version its optimistic check expects.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub enum RealmWrite {
@@ -190,6 +193,32 @@ pub enum RealmWrite {
     None,
     /// Relations set or cleared, all in one transaction.
     Relations(Box<[RelationChange]>),
+    /// A parcel made (`mail_parcels`, task 8.6), with the save of the game master whose save logs its item's `created`
+    /// and `sent`.
+    MailParcelCreate(Box<ParcelRow>),
+    /// A parcel claimed, with the save of its receiver that stores the item: only while it is neither claimed nor
+    /// deleted (else the save is refused whole).
+    MailParcelClaim {
+        /// The parcel.
+        parcel: u64,
+        /// Its receiver.
+        receiver: CharacterId,
+        /// Its item's number.
+        item: u64,
+        /// When, in microseconds since the Unix epoch.
+        at: i64,
+    },
+    /// A parcel deleted, with the save of its receiver that logs its item's end: as a claim.
+    MailParcelDelete {
+        /// The parcel.
+        parcel: u64,
+        /// Its receiver.
+        receiver: CharacterId,
+        /// Its item's number.
+        item: u64,
+        /// When, in microseconds since the Unix epoch.
+        at: i64,
+    },
 }
 
 impl RealmWrite {
@@ -199,6 +228,9 @@ impl RealmWrite {
         match self {
             Self::None => "none",
             Self::Relations(_) => "relations",
+            Self::MailParcelCreate(_) => "mail_parcel_create",
+            Self::MailParcelClaim { .. } => "mail_parcel_claim",
+            Self::MailParcelDelete { .. } => "mail_parcel_delete",
         }
     }
 }
@@ -228,6 +260,8 @@ pub enum RealmOp {
         /// What the save writes with it.
         write: RealmWrite,
     },
+    /// A parcel made, claimed or deleted (task 8.6): the shard of the character it is for writes the rows.
+    MailParcel(Box<ParcelOp>),
 }
 
 /// The probe key whose reservation panics inside the realm: the fault containment's test ([`RealmOp::Probe`]).
@@ -239,6 +273,7 @@ impl RealmOp {
     pub const fn answer_kind(&self) -> RealmAnswerKind {
         match self {
             Self::Probe { .. } => RealmAnswerKind::Probe,
+            Self::MailParcel(_) => RealmAnswerKind::Mail,
         }
     }
 
@@ -250,14 +285,23 @@ impl RealmOp {
                 domain: "probe",
                 id: *key,
             },
+            Self::MailParcel(op) => ReservationKey {
+                domain: match op.action {
+                    ParcelAction::Create => "parcel_new",
+                    ParcelAction::Claim | ParcelAction::Delete => "parcel",
+                },
+                id: op.id,
+            },
         }
     }
 
-    /// The realm rows the character's save writes with it.
+    /// The realm rows the character's save writes with it, when the realm knows them (a parcel's are the shard's to
+    /// make: [`RealmWrite::None`] here).
     #[must_use]
     pub const fn write(&self) -> &RealmWrite {
         match self {
             Self::Probe { write, .. } => write,
+            Self::MailParcel(_) => &RealmWrite::None,
         }
     }
 }
@@ -295,6 +339,8 @@ pub enum RealmRequest {
     Chat(ChatRequest),
     /// A friend or blacklist request (task 8.3, D162).
     Friends(FriendsRequest),
+    /// A note or parcel request (task 8.6, D165).
+    Mail(MailRequest),
 }
 
 /// What the chat system asks the realm (D160, `docs/spec/chat/chat.md`): the lines that cross channels. The shard
@@ -431,7 +477,14 @@ impl RealmRequest {
                 kind: op.answer_kind(),
                 why,
             }),
-            Self::Presence(_) | Self::Broadcast { .. } | Self::Chat(_) | Self::Friends(_) => None,
+            Self::Mail(
+                request @ (MailRequest::Claim { .. } | MailRequest::Delete { .. } | MailRequest::Parcel { .. }),
+            ) => Some(RealmAnswer::Refused {
+                character: request.character(),
+                kind: RealmAnswerKind::Mail,
+                why,
+            }),
+            Self::Presence(_) | Self::Broadcast { .. } | Self::Chat(_) | Self::Friends(_) | Self::Mail(_) => None,
         }
     }
 
@@ -482,6 +535,8 @@ pub enum RealmAnswerKind {
     Chat,
     /// Friends' answers ([`FriendsAnswer`]).
     Friends,
+    /// Mail's answers ([`MailAnswer`], the parcels' reservations).
+    Mail,
 }
 
 impl RealmAnswerKind {
@@ -493,6 +548,7 @@ impl RealmAnswerKind {
             Self::Probe => "probe",
             Self::Chat => "chat",
             Self::Friends => "friends",
+            Self::Mail => "mail",
         }
     }
 
@@ -504,6 +560,7 @@ impl RealmAnswerKind {
             "probe" => Self::Probe,
             "chat" => Self::Chat,
             "friends" => Self::Friends,
+            "mail" => Self::Mail,
             _ => return None,
         })
     }
@@ -542,6 +599,8 @@ pub enum RealmAnswer {
     Chat(ChatAnswer),
     /// Friends and blacklist for players of the shard.
     Friends(FriendsAnswer),
+    /// Notes and parcels for a player of the shard.
+    Mail(MailAnswer),
 }
 
 /// Why a whisper did not go (the sender is told; nothing is echoed: D160).
@@ -737,6 +796,7 @@ impl RealmAnswer {
             Self::Refused { kind, .. } => *kind,
             Self::Chat(_) => RealmAnswerKind::Chat,
             Self::Friends(_) => RealmAnswerKind::Friends,
+            Self::Mail(_) => RealmAnswerKind::Mail,
         }
     }
 
@@ -748,6 +808,7 @@ impl RealmAnswer {
             Self::Reserved { character, .. } | Self::Refused { character, .. } => Some(*character),
             Self::Chat(answer) => answer.character(),
             Self::Friends(answer) => answer.character(),
+            Self::Mail(answer) => Some(answer.character()),
         }
     }
 }
@@ -811,6 +872,8 @@ pub enum RealmInbound {
         /// The deleted character.
         character: CharacterId,
     },
+    /// The write-behind's answer to a [`RealmOutbound::Mail`] job (task 8.6). Never refused.
+    Mail(MailDone),
 }
 
 /// A fault the realm contained: a request's handling panicked (`docs/spec/realm/coordinator.md` §5).
@@ -839,6 +902,8 @@ pub enum RealmOutbound {
     /// Read a character's relations through the same worker, after the writes before it, and answer
     /// [`RealmInbound::Loaded`] (D162: loaded at the character's first entry, kept while the realm runs).
     Load(CharacterId),
+    /// Hand a mail job to the write-behind worker, after the writes before it; it answers [`RealmInbound::Mail`].
+    Mail(MailJob),
     /// A fault was contained; the host logs it.
     Fault(RealmFault),
 }

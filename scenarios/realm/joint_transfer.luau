@@ -11,6 +11,8 @@ bo:received()
 time.advance(60000)
 assert_eq(world.audit("Ada").clean, true, "the sword is stored with Ada")
 
+-- A live server's store holds earlier scripts' transfers: the audit's counts are compared to these.
+local base = world.audit_realm()
 world.fail_saves(1)
 local moved = world.command("item.transfer", { player = "Ada", to = "Bo", pocket = 0, slot = 0 })
 assert_eq(moved.to_slot, 0)
@@ -21,7 +23,7 @@ bo:expect_none("say")
 -- Neither is stored: the store still holds the sword with Ada, and no transfer.
 assert_eq(world.audit("Ada").clean, true, "nothing of the transfer stored")
 assert_eq(world.audit_realm().clean, true)
-assert_eq(world.audit_realm().sent, 0)
+assert_eq(world.audit_realm().sent - base.sent, 0)
 -- Busy while the answer is held.
 local ok, why = pcall(world.command, "item.transfer", { player = "Bo", to = "Ada", pocket = 0, slot = 0 })
 assert_eq(ok, false, "busy while the answers are held")
@@ -35,7 +37,7 @@ assert_eq(world.audit("Ada").clean, true, "Ada's trail ends with the sent sword"
 assert_eq(world.audit("Bo").clean, true, "Bo's trail starts with the received sword")
 local realm = world.audit_realm()
 assert_eq(realm.clean, true, "the transfer is paired")
-assert_eq({ realm.sent, realm.received }, { 1, 1 })
+assert_eq({ realm.sent - base.sent, realm.received - base.received }, { 1, 1 })
 
 -- And back: a second transfer of the same item pairs with its own number.
 world.command("item.transfer", { player = "Bo", to = "Ada", pocket = 0, slot = 0 })
@@ -44,4 +46,4 @@ assert_eq(ada:expect("say").message, "Received: item 1 x1.")
 assert_eq(world.audit("Ada").clean, true)
 assert_eq(world.audit("Bo").clean, true)
 assert_eq(world.audit_realm().clean, true)
-assert_eq(world.audit_realm().sent, 2)
+assert_eq(world.audit_realm().sent - base.sent, 2)
