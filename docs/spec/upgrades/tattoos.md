@@ -20,7 +20,7 @@ tattoo handlers, the tattoo change packet handler, the tattoo configurations), *
 | Refused before anything is spent: no tattoo of that skill, transformed, the protection scroll not held, at +9, no step, the materials and gold | reference |
 | Gold, materials and the scroll are always spent; the first `downgrade` numbers downgrade, the next `fail` fail, the rest succeed | reference (rates); ours (written order) |
 | Success: +1, "Upgraded the {skill} tattoo! +{level}" (chat green and middle), the effect 3005; at +9 the server-wide shout | reference |
-| Downgrade: −1 unless protected or at 0 ("Major failure! Level has been reduced by 1." or "… prevented the level from dropping."); a tattoo is never deleted; the effect 3004 | reference |
+| Downgrade: −1 unless protected or at 0 ("Major failure! Level has been reduced by 1."; protected: "… prevented the level from dropping."; at 0 without the scroll: "Upgrade failed!", not the reference's protected line); a tattoo is never deleted; the effect 3004 | reference; reference defect (council P7B U17) |
 | Fail: "Upgrade failed!"; `shop_end 2` after a protected attempt, `shop_end 1` otherwise | reference |
 | Remove: `up_gr 82 2 <skill>` or `85 2 <skill>`: not transformed, the remover held (missing: the "not enough items" line, not the reference's "not enough space"); the remover spent, the slot cleared, `modal 1 Removed the {skill} tattoo.`, `shop_end 1` | reference; reference defect (its text) |
 | `tchange 1 <skill> <target>`: to another skill of the same design, kept level, with the first change scroll of `[change] scrolls` held | reference (its "same cast": our design) |

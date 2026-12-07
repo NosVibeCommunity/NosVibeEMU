@@ -31,7 +31,7 @@ remove`, `upgrade runes anvil`, `upgrade runes solvent`.
 | Success: one level more, the step's rune drawn by [`rules::items::runes::step`] (a rune of the step's kind and side by weight; a held rune one tier up and moved to the end of the lines, a new one at tier 1 at the end (so the newest step is the last line of its kind, what the solvent undoes: council P7B U14); a full side draws among its runes; **a rune at its last tier is never drawn**, the reference's spin defect), the solvent mark clears; the effect 3005 and `ru_suc 0 <type.sub.first×4.second×4.tier> 2448 <item> <level>`; at +21 the server-wide shout | reference |
 | Fail: "The rune upgrade failed. All materials have been used up."; the effect 3004 | reference |
 | Ruin: unprotected, the item is ruined ("… the equipment has been damaged …"); protected, kept ("… the scroll kept the equipment from being damaged."); the effect 3004 | reference |
-| The item is bound to the user if it was not; `shop_end 1` while the scroll is still held, else `shop_end 2` | reference |
+| The item is bound to the user if it was not; `shop_end 1` while a scroll of the mode's list is still held (the limited copy spent, the other left: council P7B U17), else `shop_end 2` | reference |
 | Draws in order (D143): the outcome; on a success, the rune; for a protected attempt, a number below 10,000 for the materials | ours (written order; the reference's order) |
 
 ## 3. Removal, repair, solvent

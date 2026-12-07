@@ -48,12 +48,12 @@ fn refused(
 #[test]
 fn the_synthetic_content_holds_every_kind() {
     let content = synthetic();
-    assert_eq!(content.items().len(), 94);
+    assert_eq!(content.items().len(), 95);
     assert_eq!(content.items().thousands().collect::<Vec<_>>(), [0, 1]);
     assert_eq!(content.cards().len(), 20);
     assert_eq!(content.skills().len(), 36);
     assert_eq!(content.monsters().len(), 8);
-    assert_eq!(content.shells().options().len(), 3);
+    assert_eq!(content.shells().options().len(), 4);
     assert_eq!(content.runes().runes().len(), 4);
     assert_eq!(content.cellons().options().len(), 3);
     assert_eq!(content.tattoos().designs().len(), 2);
@@ -71,7 +71,7 @@ fn the_synthetic_content_holds_every_kind() {
     assert_eq!(sword.attributes().stack, 1);
     assert_eq!(
         content.items().iter().map(content::ItemDef::id).next_back(),
-        Some(ItemVnum::new(1262))
+        Some(ItemVnum::new(1263))
     );
 }
 
@@ -833,7 +833,7 @@ fn the_views_and_indexes_of_the_game_data() {
         .options_for(ShellGrade::C, false)
         .map(|option| option.id.get())
         .collect();
-    assert_eq!(weapon_c, [1, 9]);
+    assert_eq!(weapon_c, [1, 9, 31]);
     let armor_c: Vec<u8> = view
         .shells()
         .options_for(ShellGrade::C, true)

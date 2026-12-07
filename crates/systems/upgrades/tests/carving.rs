@@ -480,6 +480,64 @@ fn a_crystal_changes_a_tattoo_to_another_design() {
     audit_clean(&sim);
 }
 
+/// Council P7B U17: a downgrade at level 0 without the safeguard scroll is a plain failure (nothing protected it).
+#[test]
+fn a_tattoo_downgrade_at_zero_without_the_scroll_fails_plainly() {
+    let (mut sim, session) = entered(100_000, tattoo_items());
+    force(&mut sim, &["1"]);
+    exchange(&mut sim, session, "up_gr 81 1 5");
+    force(&mut sim, &["downgrade"]);
+    let lines = exchange(&mut sim, session, "up_gr 82 1 701");
+    assert!(has(&lines, "say 1 1 11 Upgrade failed!"), "{lines:?}");
+    assert!(!has(&lines, "say 1 1 11 Major failure!"), "{lines:?}");
+    assert_eq!(tattoo(&sim).map(|t| t.level), Some(0));
+
+    audit_clean(&sim);
+}
+
+/// Council P7B U17: with the limited fortune scroll spent and the other still held, the carving window stays open.
+#[test]
+fn the_carving_window_stays_while_any_fortune_scroll_is_left() {
+    let mut items = rune_items();
+    items.push((MAIN(10), item(36, 1263, 1)));
+    items.push((WEAPON, item(1, 1, 1)));
+    let (mut sim, session) = entered(50_000, items);
+    force(&mut sim, &["success", "0"]);
+    let lines = exchange(&mut sim, session, "up_gr 86 1 0 0");
+    assert!(has(&lines, "ru_suc "), "{lines:?}");
+    assert!(at(&sim, MAIN(10)).is_none(), "the limited copy is spent first");
+    assert_eq!(amount(&sim, MAIN(5)), 2);
+    assert!(has(&lines, "shop_end 1"), "{lines:?}");
+    audit_clean(&sim);
+}
+
+/// Council P7B U17: a shell of main weapon lines only put on a secondary weapon leaves it without a shell, not with
+/// an empty one.
+#[test]
+fn a_main_weapon_shell_on_a_secondary_weapon_leaves_no_shell() {
+    let mut weapon = item(2, 8, 1);
+    weapon.rarity = Rarity::new(1).unwrap();
+    let mut identified = shell(1, 1);
+    identified.lines = Some(Box::new(Lines {
+        shell: Some(ShellLines::new(
+            1,
+            Box::new([ShellLine {
+                grade: content::ShellGrade::C,
+                option: ShellOptionId::new(31),
+                value: 3,
+                weight: 0,
+            }]),
+        )),
+        ..Lines::default()
+    }));
+    let (mut sim, session) = entered(0, vec![(WEAPON, weapon), (SHELL, identified)]);
+    exchange(&mut sim, session, "u_i 1 1 0 1 1 1 0 0");
+    assert!(at(&sim, SHELL).is_none(), "the shell is spent");
+    let weapon = at(&sim, WEAPON).expect("the weapon");
+    assert_eq!(weapon.lines.as_deref().and_then(|l| l.shell.as_ref()), None);
+    audit_clean(&sim);
+}
+
 /// Council P7B U2: while saving fails, nothing the learned tattoo causes reaches the player (the skill window, the
 /// stats): it comes with the answer once the retry is stored.
 #[test]

@@ -35,7 +35,7 @@ shell`, `upgrade shell solvent`, `upgrade shell purifier`), every gold change a 
 | Answer `0` (the first use): `qna #u_i^1^<user>^<pocket>^<slot>^1^1^<target pocket>^<target slot> <question>`, the question "add" or, when the item has a shell, "replace" (50 %) | reference (shell options question) |
 | Answer `1`, refused before anything is spent, in this order: bound to another ("use perfume first"), the item's rarity below the shell's, a heroic item, the item's level below the shell's level | reference |
 | An item that has a shell loses the new one at `[apply] loss` (5,000: one time in two): the outcome roll, its first `loss` numbers; "The shell was destroyed because you failed to insert it." | reference (`RandomNumber() >= 50`) |
-| A secondary weapon drops the main weapon's four options (anti magic disorder, more experience, more job experience, more gold) from the lines it takes | reference |
+| A secondary weapon drops the main weapon's four options (anti magic disorder, more experience, more job experience, more gold) from the lines it takes; none left: the weapon has no shell (not an empty one: council P7B U17) | reference |
 | Success: the item's shell replaced (weights 0), the item bound to the user, the shell destroyed; `guri 17 0 0 1` and "Shell options have been added." once per line | reference |
 | The shell's rarity is not kept on the item: `e_info`'s shell rarity field stays 0 (open question 2) | ours |
 

@@ -338,8 +338,18 @@ pub fn use_shell(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) ->
     let _ = write!(detail, ",\"bound\":{}}}", me.get());
     let mut id = None;
     if let Some(item) = ctx.player_mut(player).and_then(|p| p.items_mut().get_mut(at)) {
-        item.lines.get_or_insert_with(Box::default).shell =
-            Some(ShellLines::new(shell.level, lines.into_boxed_slice()));
+        // A secondary weapon's shell of main weapon lines only leaves no shell (council P7B U17), not an empty one.
+        if lines.is_empty() {
+            if let Some(item_lines) = item.lines.as_deref_mut() {
+                item_lines.shell = None;
+            }
+            if item.lines.as_deref().is_some_and(game_api::items::Lines::is_empty) {
+                item.lines = None;
+            }
+        } else {
+            item.lines.get_or_insert_with(Box::default).shell =
+                Some(ShellLines::new(shell.level, lines.into_boxed_slice()));
+        }
         item.bound = Some(me);
         id = Some(item.id);
     }

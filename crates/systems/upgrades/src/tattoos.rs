@@ -354,13 +354,14 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
         }
         Outcome::Downgrade => {
             answer.effect(FAIL_EFFECT);
-            let dropped = !protected && tattoo.level > 0;
+            // At level 0 without the scroll nothing is lost and nothing protected it: the plain failure (council
+            // P7B U17; the reference says the scroll protected it).
             answer.both(
                 ChatColor::RED,
-                if dropped {
-                    text::DOWNGRADE
-                } else {
-                    text::DOWNGRADE_PROTECTED
+                match (protected, tattoo.level) {
+                    (true, _) => text::DOWNGRADE_PROTECTED,
+                    (false, 0) => text::FAILED,
+                    (false, _) => text::DOWNGRADE,
                 },
             );
         }
@@ -447,6 +448,8 @@ pub fn change(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
         return Err(PacketError::NotNow);
     };
     let change = &view.tattoos().costs().change;
+    // Every skill a design names is in the same version (the content refuses a design naming a skill it does not
+    // have, and no reader pins the designs): a change cannot go to a removed skill.
     let others = || design.skills.iter().copied().filter(|&other| other != skill);
     // The skills of the designs of another cast (`tchange 0`): every one a tattoo skill of the content.
     let cast_skills = |cast: u16| {

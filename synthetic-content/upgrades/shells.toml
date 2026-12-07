@@ -12,6 +12,13 @@ text = 2
 upgrade_bonus = 2
 ranges = { c = [3, 5], b = [6, 9] }
 
+# Council P7B U17: a main weapon only option (more gold), dropped from a shell put on a secondary weapon.
+[[option]]
+id = 31
+text = 4
+upgrade_bonus = 2
+ranges = { c = [2, 4] }
+
 [[option]]
 id = 51
 text = 3

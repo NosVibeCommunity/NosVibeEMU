@@ -303,10 +303,8 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
         let who = ctx.player(player).map_or("", |p| &*p.name);
         messages::upgraded(who, name, after)
     });
-    let left = scroll.is_some_and(|scroll| {
-        ctx.player(player)
-            .is_some_and(|p| attempt::carried(p.items(), scroll) > 0)
-    });
+    // Any scroll of the list left keeps the window (the limited copy spent, the other still held: council P7B U17).
+    let left = scroll.is_some() && held_scroll(ctx, player, list).is_some();
     let mut answer = Answer::new(ctx, player);
     match outcome {
         Outcome::Success => {

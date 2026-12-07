@@ -511,3 +511,11 @@ id = 1262
 name = 12
 pocket = "main"
 kind = "upgrade"
+
+# Council P7B U17: the limited copy of the fortune carving scroll 1219 (`upgrades/runes.toml` `[scrolls] fortune`).
+
+[[item]]
+id = 1263
+name = 12
+pocket = "main"
+kind = "upgrade"
