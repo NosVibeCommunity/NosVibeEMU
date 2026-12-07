@@ -81,10 +81,14 @@ pub use world::{
     Location, MAX_ADDITIONAL_POINTS, MAX_FORCED, MAX_GOLD, MAX_NORMAL_POINTS, MS_PER_INTERVAL, MapInstance,
     MapInstanceId, Mate, MateContent, MateFight, MateKey, MateLimits, MateRevival, Monster, MonsterCast, MonsterKey,
     NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, OpenWindow, Player, PlayerFlags, PlayerKey, PointPool,
-    Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role, SavedBuff, Standing, TRACE_HITS,
-    TeamDelay, TimerKey, Transformation, Walk, WindowKind, World, landing_cell, nearest_walkable_cell,
+    Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role, SavedBuff, Social, Standing,
+    TRACE_HITS, TeamDelay, TimerKey, Transformation, Walk, WindowKind, World, landing_cell, nearest_walkable_cell,
     random_open_cell, random_walkable_cell,
 };
+
+/// The shard's social side tables (D157): invitations, groups, the players' social caches, as the social systems name
+/// them.
+pub use world::social;
 
 /// Paths on a map's grid (`docs/spec/monsters/ai.md` §5): what [`Ctx::search_path`] answers and the route a walker
 /// keeps.
