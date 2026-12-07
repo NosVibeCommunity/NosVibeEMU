@@ -1,6 +1,9 @@
 # Synthetic specialist rules and tables (docs/spec/content/format.md §2, `specialists.toml`): invented values of the
 # same shape as the real ones, which live in the content repository only. Small tables: card level 10.
 
+# Council P7B U11: the soul revival stone.
+revival = [1261]
+
 [transform]
 bar_ms = 2000
 cooldown_ms = 10000

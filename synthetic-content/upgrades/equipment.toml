@@ -4,6 +4,7 @@
 [protection]
 scroll = 1204
 reinforcement_amulet = 1209
+release = 1260
 gold_scroll = { item = 1205, percent = 50, materials = [1200] }
 
 [[upgrade]]

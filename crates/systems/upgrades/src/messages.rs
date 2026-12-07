@@ -192,3 +192,13 @@ pub const GEM_NEEDS_MAX: &str =
 
 /// A dragon gem used (`SPECIALIST_ENCHANTED`), in the middle of the screen.
 pub const GEM_SET: &str = "The Specialist Card has been enchanted with a dragon element.";
+
+/// The release scroll on an item that is not fixed (*ours*: the reference answers `GAMBLING_CHATMESSAGE_ITEM_IS_FIXED`,
+/// which says the opposite), in red.
+pub const NOT_FIXED: &str = "This item's level is not fixed.";
+
+/// An item released from its fixed level (`ITEM_CHATMESSAGE_UNFIXED`), in green.
+pub const RELEASED: &str = "Your item is no longer level fixed!";
+
+/// A destroyed card revived (`SPECIALIST_SHOUTMESSAGE_RESURRECTED`), in the middle.
+pub const REVIVED: &str = "Your Specialist Card soul has been resurrected!";

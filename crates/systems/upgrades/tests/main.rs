@@ -763,3 +763,36 @@ fn a_reload_that_takes_the_service_away_refuses_the_open_window() {
     // The jewellery service is still offered: its window opens.
     open(&mut sim, session, "n_run 10 0 2 1");
 }
+
+/// Council P7B U11: the release scroll unfixes a fixed item (its `ivn`, `eff 3003`, `guri 17 1 <slot>`, the green
+/// line), spent; on an item that is not fixed it is refused and kept.
+///
+/// Source: reference server, the upgrade item handler (release scroll).
+#[test]
+fn the_release_scroll_unfixes_a_fixed_item() {
+    let mut fixed = item(1, 1, 1);
+    fixed.lines = Some(Box::new(Lines {
+        fixed: true,
+        ..Lines::default()
+    }));
+    let scroll = (ItemPlace::Pocket(Pocket::Main, 5), item(70, 1260, 2));
+    let (mut sim, session) = entered(0, vec![(WEAPON, fixed), (SECOND, item(2, 1, 1)), scroll]);
+    let lines = exchange(&mut sim, session, "u_i 1 1 1 5 0 0 0 1");
+    assert!(has(&lines, "say 1 1 11 This item's level is not fixed."), "{lines:?}");
+    let lines = exchange(&mut sim, session, "u_i 1 1 1 5 0 0 0 0");
+    assert!(has(&lines, "eff 1 1 3003"), "{lines:?}");
+    assert!(has(&lines, "guri 17 1 0 1"), "{lines:?}");
+    assert!(
+        has(&lines, "say 1 1 12 Your item is no longer level fixed!"),
+        "{lines:?}"
+    );
+    assert!(
+        at(&sim, WEAPON).is_some_and(|item| item.lines.is_none()),
+        "no longer fixed"
+    );
+    assert_eq!(
+        at(&sim, ItemPlace::Pocket(Pocket::Main, 5)).map(|item| item.amount),
+        Some(1)
+    );
+    audit_clean(&sim);
+}

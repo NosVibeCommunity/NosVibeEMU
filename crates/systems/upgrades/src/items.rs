@@ -4,7 +4,7 @@
 //! the content. Tasks 7.6 and 7.7 add their items (pearls, erasers, solvents, the anvil and hammer, wings, sigils) as
 //! rows.
 
-use crate::{Reads, cards, cellons, perfume, runes, shell_upgrade, shells, wings};
+use crate::{Reads, cards, cellons, perfume, recovery, runes, shell_upgrade, shells, wings};
 use content::View;
 use game_api::{Ctx, ItemUseCall, ItemUseHandler, ItemUsed, PacketError, PlayerKey};
 use packets::upgrades::OpenScrollWindow;
@@ -83,6 +83,10 @@ pub const ITEMS: &[UpgradeItem] = &[
         handler: |ctx, player, _| open_window(ctx, player, OpenScrollWindow::EQUIPMENT_GOLD),
     },
     UpgradeItem {
+        item: |view| view.upgrade_rules().protection().release,
+        handler: recovery::release,
+    },
+    UpgradeItem {
         item: |view| view.tattoos().costs().change.protection,
         handler: |ctx, player, _| open_window(ctx, player, OpenScrollWindow::TATTOO),
     },
@@ -151,6 +155,8 @@ fn card_item(view: View<'_, Reads>, item: ids::ItemVnum) -> Option<ItemUseHandle
         Some(wings::use_gem)
     } else if cards.wings_item(item).is_some() {
         Some(wings::use_look)
+    } else if recovery::is_revival(view, item) {
+        Some(recovery::revive)
     } else {
         None
     }

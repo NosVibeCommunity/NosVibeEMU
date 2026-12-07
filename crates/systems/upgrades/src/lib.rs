@@ -34,6 +34,7 @@ pub mod messages;
 pub mod perfection;
 pub mod perfume;
 pub mod rarity;
+pub mod recovery;
 pub mod route;
 pub mod runes;
 pub mod shell_upgrade;

@@ -64,6 +64,12 @@ choice made here, with its reason).
 | Then the end-dancing guri and `shop_end 1` | reference |
 | Detail: `{"roll":…,"of":10000,"outcome":"success|fixed|fail","upgrade":[before,after],"protected":…}` (`roll` −1 when forced) | plan D142 |
 
+The **release scroll** (`[protection] release`: 1219), `u_i` pointed at a wearable of the equipment pocket: busy
+refused; not fixed: "This item's level is not fixed." in red (*ours*: the reference answers the gambling refusal's
+text, which says the opposite), nothing spent; else the scroll spent (`upgrade release`), the item no longer fixed
+(`changed` `{"fixed":[true,false]}`), its `ivn`, `eff 3003`, `guri 17 1 <slot> <character>` and "Your item is no
+longer level fixed!" in green, held until stored (D141). *Reference: the upgrade item handler; council P7B U11.*
+
 ### 3.1 Amulet charges
 
 | Rule | Source |

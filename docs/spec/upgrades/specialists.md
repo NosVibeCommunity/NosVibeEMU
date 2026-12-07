@@ -51,7 +51,13 @@ converted once from the reference data; the code's own tables hand-written). A c
 `specialist.destroyed` (D145, `items.lines` v3): the card stays in its pocket. It cannot be worn ("You can't wear
 destroyed Specialist Card." in the middle: the inventory's equip rules), transformed into (the same line at `sl 0`/`sl
 1`: ours, the reference cannot wear one), upgraded or perfected (§2), take a sigil or a gem (§3, §7). `slinfo` sends it
-(§8). *Ref: rarity −2 and its checks; the mark is ours (D138).* Nothing repairs it (no source has a repair).
+(§8). *Ref: rarity −2 and its checks; the mark is ours (D138).*
+
+A **soul revival stone** (`revival`: 1365, 9039), `u_i` pointed at a destroyed player card (§1; an intact card:
+nothing, the stone kept): busy refused; the stone spent (`upgrade card revival`), the card intact again (`changed`
+`{"destroyed":[true,false],"points":…}`), the daily specialist points full; "Your Specialist Card soul has been
+resurrected!" in the middle, `guri 13 1 1 <character>`, `sp`, the card's `ivn`, held until stored (D141). *Ref: the
+upgrade item handler (rarity −2 back to 0, the basic points to their maximum); council P7B U11.*
 
 ## 3. The free scrolls and the sigil
 

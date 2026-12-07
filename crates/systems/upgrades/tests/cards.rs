@@ -306,3 +306,40 @@ fn the_perfection_draw_skips_the_values_at_50() {
     assert_eq!(pick(open, 15), None);
     assert_eq!(pick(weights(&table, [50; 8]), 0), None);
 }
+
+/// Council P7B U11: the soul revival stone brings a destroyed card back (the daily points full), held until stored;
+/// on an intact card it does nothing and is kept.
+///
+/// Source: reference server, the upgrade item handler (soul revival stones).
+#[test]
+fn a_revival_stone_brings_a_destroyed_card_back() {
+    let mut dead = card(1, 50, 3, 1, Perfection::NONE);
+    let mut progress = dead.specialist();
+    progress.destroyed = true;
+    dead.set_specialist(progress);
+    let items = card_items(vec![(CARD, dead), (OTHER, card(2, 50, 0, 1, Perfection::NONE))]);
+    let mut items = items;
+    items.push((MAIN(9), item(930, 1261, 2)));
+    let (mut sim, session) = entered(0, items);
+    // An intact card: nothing, the stone kept.
+    assert!(exchange(&mut sim, session, "u_i 1 1 1 9 0 0 6 1").is_empty());
+    assert_eq!(amount(&sim, MAIN(9)), 2);
+    sim.store_mut().fail_next(1);
+    let lines = exchange(&mut sim, session, "u_i 1 1 1 9 0 0 6 0");
+    assert!(!has(&lines, "msg 0 Your Specialist Card soul"), "held: {lines:?}");
+    assert!(!progress_of_card(&sim).destroyed, "revived in the world at once");
+    sim.advance(10_000).expect("the shard runs");
+    let lines = sim.received(session).expect("the session is open");
+    assert!(
+        has(&lines, "msg 0 Your Specialist Card soul has been resurrected!"),
+        "{lines:?}"
+    );
+    assert!(has(&lines, "guri 13 1 1 1"), "{lines:?}");
+    assert!(has(&lines, "sp "), "{lines:?}");
+    assert_eq!((upgrade(&sim, CARD), amount(&sim, MAIN(9))), (3, 1));
+    audit_clean(&sim);
+}
+
+fn progress_of_card(sim: &Simulator) -> SpecialistProgress {
+    progress(sim, CARD)
+}

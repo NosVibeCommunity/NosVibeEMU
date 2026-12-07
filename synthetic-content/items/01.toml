@@ -489,3 +489,17 @@ id = 1248
 name = 12
 pocket = "main"
 kind = "upgrade"
+
+# Council P7B U11: the release scroll (`[protection] release`) and a soul revival stone (`specialists.toml` revival).
+
+[[item]]
+id = 1260
+name = 12
+pocket = "main"
+kind = "upgrade"
+
+[[item]]
+id = 1261
+name = 12
+pocket = "main"
+kind = "upgrade"
