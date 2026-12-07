@@ -7,7 +7,7 @@
 use crate::NpcKey;
 use crate::time::GameTime;
 use content::ContentVersion;
-use ids::{CharacterId, ItemVnum, Pocket};
+use ids::{CharacterId, ItemInstanceId, ItemVnum, Pocket};
 use std::collections::VecDeque;
 
 /// The answer of a durable action (D141): the packets a handler wrote through `Ctx::hold`, packed for the player's
@@ -152,13 +152,17 @@ pub struct OpenWindow {
     pub shown: Option<(ItemVnum, ContentVersion)>,
 }
 
-/// An item a player put into a trade: where it is and how many of it (D166).
+/// An item a player put into a trade: where it is, which item it was when listed, and how many of it (D166). The
+/// trade moves it only if that slot still holds that item (`docs/spec/trade/exchange.md` §5): a swap after the other
+/// side saw the window closes the trade instead.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct TradeItem {
     /// Its pocket.
     pub pocket: Pocket,
     /// Its slot.
     pub slot: u8,
+    /// The item listed there.
+    pub item: ItemInstanceId,
     /// How many of it.
     pub amount: u16,
 }

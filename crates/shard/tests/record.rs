@@ -676,6 +676,32 @@ fn a_recording_keeps_the_joint_saves_number_and_the_social_caches() {
     replay(&read, content(), registry()).unwrap();
 }
 
+/// Task 8.7: a recording started mid-trade keeps each side (partner, gold, flags, and the items with their numbers),
+/// and reads back as written.
+#[test]
+fn a_recording_keeps_a_trade_side_with_its_item_numbers() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(2, 3));
+    h.enter(2, TOWN, cell(2, 3));
+    answer_saves(&mut h);
+    h.send(1, &["tradeside 2"]);
+    h.shard.start_recording().unwrap();
+    let recording = stop(&mut h);
+    let side = recording
+        .snapshot
+        .players
+        .iter()
+        .find(|p| p.character == CharacterId::new(1))
+        .and_then(|p| p.trade.clone())
+        .expect("its trade");
+    assert_eq!(side.items.first().map(|item| item.item.get()), Some(77));
+    let text = recording.to_text();
+    assert!(text.contains("2/25/1/0/1:3:4:77"), "{text}");
+    let read = Recording::from_text(&text).unwrap();
+    assert_eq!(read, recording);
+    replay(&read, content(), registry()).unwrap();
+}
+
 /// PR #20 review: a recording started mid-session preserves pending shard-local invitations (with kinds and deadlines)
 /// and the group ID counter so replay matches the live shard when accepting the invitation and forming the next group.
 #[test]
