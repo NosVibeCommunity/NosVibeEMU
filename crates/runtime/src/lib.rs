@@ -12,6 +12,7 @@ mod commands;
 mod config;
 mod content;
 mod convert;
+mod family_convert;
 pub mod fixture;
 mod host;
 mod hub;

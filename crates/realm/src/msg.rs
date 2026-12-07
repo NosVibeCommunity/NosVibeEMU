@@ -6,6 +6,7 @@
 //! Every type here is plain data: the shard, the host and the simulator carry it, and the recorder writes it as text
 //! ([`crate::text`]). Later tasks extend it where marked (*extension point*), each variant in its own contract commit.
 
+use crate::family_msg::{FamiliesAnswer, FamiliesRequest, FamilyOp, FamilyWrite};
 use core::fmt;
 use ids::{ChannelId, CharacterId, Class, FamilyId, Gender, MapId};
 
@@ -190,6 +191,8 @@ pub enum RealmWrite {
     None,
     /// Relations set or cleared, all in one transaction.
     Relations(Box<[RelationChange]>),
+    /// Family rows (task 8.5): with a save (founding, an upgrade, the warehouse) or written behind (the rest).
+    Family(Box<FamilyWrite>),
 }
 
 impl RealmWrite {
@@ -199,6 +202,7 @@ impl RealmWrite {
         match self {
             Self::None => "none",
             Self::Relations(_) => "relations",
+            Self::Family(write) => write.name(),
         }
     }
 }
@@ -228,6 +232,8 @@ pub enum RealmOp {
         /// What the save writes with it.
         write: RealmWrite,
     },
+    /// A family's durable operation (task 8.5): founding, an upgrade bought, a warehouse action.
+    Family(Box<FamilyOp>),
 }
 
 /// The probe key whose reservation panics inside the realm: the fault containment's test ([`RealmOp::Probe`]).
@@ -239,6 +245,7 @@ impl RealmOp {
     pub const fn answer_kind(&self) -> RealmAnswerKind {
         match self {
             Self::Probe { .. } => RealmAnswerKind::Probe,
+            Self::Family(_) => RealmAnswerKind::Families,
         }
     }
 
@@ -250,14 +257,19 @@ impl RealmOp {
                 domain: "probe",
                 id: *key,
             },
+            Self::Family(op) => ReservationKey {
+                domain: "family",
+                id: op.key(),
+            },
         }
     }
 
     /// The realm rows the character's save writes with it.
     #[must_use]
-    pub const fn write(&self) -> &RealmWrite {
+    pub fn write(&self) -> RealmWrite {
         match self {
-            Self::Probe { write, .. } => write,
+            Self::Probe { write, .. } => write.clone(),
+            Self::Family(op) => RealmWrite::Family(Box::new(op.write())),
         }
     }
 }
@@ -295,6 +307,8 @@ pub enum RealmRequest {
     Chat(ChatRequest),
     /// A friend or blacklist request (task 8.3, D162).
     Friends(FriendsRequest),
+    /// A family request (task 8.5, D163, D164).
+    Families(Box<FamiliesRequest>),
 }
 
 /// What the chat system asks the realm (D160, `docs/spec/chat/chat.md`): the lines that cross channels. The shard
@@ -431,6 +445,12 @@ impl RealmRequest {
                 kind: op.answer_kind(),
                 why,
             }),
+            Self::Families(request) => Some(RealmAnswer::Families(Box::new(
+                crate::family_msg::FamiliesAnswer::Refused {
+                    to: request.character(),
+                    why: crate::family_msg::FamilyRefusal::Busy,
+                },
+            ))),
             Self::Presence(_) | Self::Broadcast { .. } | Self::Chat(_) | Self::Friends(_) => None,
         }
     }
@@ -482,6 +502,8 @@ pub enum RealmAnswerKind {
     Chat,
     /// Friends' answers ([`FriendsAnswer`]).
     Friends,
+    /// Families' answers ([`FamiliesAnswer`]) and their operations.
+    Families,
 }
 
 impl RealmAnswerKind {
@@ -493,6 +515,7 @@ impl RealmAnswerKind {
             Self::Probe => "probe",
             Self::Chat => "chat",
             Self::Friends => "friends",
+            Self::Families => "families",
         }
     }
 
@@ -504,6 +527,7 @@ impl RealmAnswerKind {
             "probe" => Self::Probe,
             "chat" => Self::Chat,
             "friends" => Self::Friends,
+            "families" => Self::Families,
             _ => return None,
         })
     }
@@ -542,6 +566,8 @@ pub enum RealmAnswer {
     Chat(ChatAnswer),
     /// Friends and blacklist for players of the shard.
     Friends(FriendsAnswer),
+    /// Families for players of the shard.
+    Families(Box<FamiliesAnswer>),
 }
 
 /// Why a whisper did not go (the sender is told; nothing is echoed: D160).
@@ -737,6 +763,7 @@ impl RealmAnswer {
             Self::Refused { kind, .. } => *kind,
             Self::Chat(_) => RealmAnswerKind::Chat,
             Self::Friends(_) => RealmAnswerKind::Friends,
+            Self::Families(_) => RealmAnswerKind::Families,
         }
     }
 
@@ -748,6 +775,7 @@ impl RealmAnswer {
             Self::Reserved { character, .. } | Self::Refused { character, .. } => Some(*character),
             Self::Chat(answer) => answer.character(),
             Self::Friends(answer) => answer.character(),
+            Self::Families(answer) => answer.character(),
         }
     }
 }

@@ -35,6 +35,7 @@ pub(crate) fn realm_write(write: &realm::RealmWrite) -> persistence::RealmWrite 
                 })
                 .collect(),
         ),
+        realm::RealmWrite::Family(write) => persistence::RealmWrite::Family(crate::family_convert::family_write(write)),
     }
 }
 

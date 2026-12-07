@@ -3,13 +3,15 @@
 //! with the time, and carry out its [`RealmOutbound`] messages.
 
 use crate::directory::Directory;
+use crate::families::{self as family_rules, Families};
+use crate::family_msg::{FamiliesAnswer, FamilyRefusal, LoadedFamilies};
 use crate::friends::{self, Decided, Relations};
 use crate::msg::{
     self as realm_msg, PROBE_FAULT, Presence, RealmAnswer, RealmFault, RealmInbound, RealmOp, RealmOutbound,
     RealmRequest, RealmWrite, Refusal, ShardIndex, Tick,
 };
 use crate::record::{RealmRecorder, RealmRecording};
-use crate::reservations::{Reservations, Settled};
+use crate::reservations::{Reservation, Reservations, Settled};
 use crate::{chat, routing};
 use core::any::Any;
 use std::panic::{AssertUnwindSafe, catch_unwind};
@@ -35,6 +37,7 @@ pub struct RealmStats {
 pub struct Realm {
     directory: Directory,
     relations: Relations,
+    families: Families,
     reservations: Reservations,
     stats: RealmStats,
     now: Tick,
@@ -58,6 +61,17 @@ impl Realm {
     #[must_use]
     pub const fn relations(&self) -> &Relations {
         &self.relations
+    }
+
+    /// The families.
+    #[must_use]
+    pub const fn families(&self) -> &Families {
+        &self.families
+    }
+
+    /// Takes the families as the store holds them (the host calls it once, before the first message).
+    pub fn load_families(&mut self, loaded: LoadedFamilies) {
+        self.families.load(loaded);
     }
 
     /// The reservations held.
@@ -109,6 +123,7 @@ impl Realm {
                         RealmRequest::Reserve { .. } => "reserve",
                         RealmRequest::Chat(_) => "chat",
                         RealmRequest::Friends(_) => "friends",
+                        RealmRequest::Families(_) => "families",
                     }
                 }
                 RealmInbound::WriteDone { op, .. } => {
@@ -135,7 +150,7 @@ impl Realm {
         match message {
             RealmInbound::Request { shard, request } => self.request(*shard, request, out),
             RealmInbound::WriteDone { op, result } => match self.reservations.settle(*op, *result) {
-                Settled::Final(reservation) => self.finalize(reservation.op.write()),
+                Settled::Final(reservation) => self.finalize(&reservation, out),
                 Settled::Released(_) | Settled::Kept | Settled::Unknown => {}
             },
             RealmInbound::Loaded { character, relations } => {
@@ -191,6 +206,7 @@ impl Realm {
                     });
                 }
             }
+            RealmRequest::Families(request) => self.families_request(shard, request, out),
             RealmRequest::Reserve { character, op } => {
                 if let RealmOp::Probe { key: PROBE_FAULT, .. } = op {
                     // The probe's fault on purpose, after the reservation: containment must release it.
@@ -258,14 +274,86 @@ impl Realm {
         }
     }
 
-    /// A stored write's effect on the realm's memory (the rows are written already, with the character's save).
-    fn finalize(&mut self, write: &RealmWrite) {
-        match write {
-            RealmWrite::None => {}
-            RealmWrite::Relations(changes) => {
-                for &change in changes {
-                    self.relations.apply_stored(change);
+    /// A stored operation's effect on the realm's memory (the rows are written already, with the character's save).
+    fn finalize(&mut self, reservation: &Reservation, out: &mut Vec<RealmOutbound>) {
+        match &reservation.op {
+            RealmOp::Probe { write, .. } => match write {
+                RealmWrite::None | RealmWrite::Family(_) => {}
+                RealmWrite::Relations(changes) => {
+                    for &change in changes {
+                        self.relations.apply_stored(change);
+                    }
                 }
+            },
+            RealmOp::Family(op) => {
+                let mut decided = family_rules::Decided::default();
+                self.families
+                    .finalize(&self.directory, op, reservation.character, &mut decided);
+                self.families_out(decided, out);
+            }
+        }
+    }
+
+    /// A family request: decided, its rows written behind, its answers routed, its operation reserved.
+    fn families_request(
+        &mut self,
+        shard: ShardIndex,
+        request: &crate::family_msg::FamiliesRequest,
+        out: &mut Vec<RealmOutbound>,
+    ) {
+        let founding = family_rules::founding_of(self.reservations.iter().map(|(_, r)| &r.op));
+        let reservations = &self.reservations;
+        let reserved = |id: u64| {
+            reservations
+                .iter()
+                .any(|(_, r)| matches!(&r.op, RealmOp::Family(op) if op.key() == id))
+        };
+        let mut decided = family_rules::Decided::default();
+        let seen = family_rules::Seen {
+            directory: &self.directory,
+            relations: &self.relations,
+            reserved: &reserved,
+            founding: &founding,
+        };
+        self.families.decide(&seen, request, &mut decided);
+        if let Some((character, op)) = decided.reserve.take() {
+            let here = self.directory.get(character).is_some_and(|entry| entry.shard == shard);
+            let reserved = if here {
+                self.reservations.reserve(shard, character, op.clone(), self.now)
+            } else {
+                Err(Refusal::Absent)
+            };
+            let answer = match reserved {
+                Ok(op_id) => {
+                    self.stats.reserved += 1;
+                    RealmAnswer::Reserved { character, op_id, op }
+                }
+                Err(why) => {
+                    self.stats.refused += 1;
+                    let _ = why;
+                    RealmAnswer::Families(Box::new(FamiliesAnswer::Refused {
+                        to: character,
+                        why: FamilyRefusal::Busy,
+                    }))
+                }
+            };
+            out.push(RealmOutbound::ToShard { shard, answer });
+        }
+        self.families_out(decided, out);
+    }
+
+    /// Routes family answers and queues their rows.
+    fn families_out(&mut self, decided: family_rules::Decided, out: &mut Vec<RealmOutbound>) {
+        for write in decided.writes {
+            out.push(RealmOutbound::Persist(RealmWrite::Family(Box::new(write))));
+        }
+        for answer in &decided.answers {
+            for (shard, answer) in family_rules::route(&self.directory, answer) {
+                self.stats.deliveries += 1;
+                out.push(RealmOutbound::ToShard {
+                    shard,
+                    answer: RealmAnswer::Families(Box::new(answer)),
+                });
             }
         }
     }
@@ -288,10 +376,17 @@ impl Realm {
     }
 
     /// A realm in the state a recording starts from.
-    pub(crate) fn restored(directory: Directory, relations: Relations, reservations: Reservations, now: Tick) -> Self {
+    pub(crate) fn restored(
+        directory: Directory,
+        relations: Relations,
+        families: Families,
+        reservations: Reservations,
+        now: Tick,
+    ) -> Self {
         Self {
             directory,
             relations,
+            families,
             reservations,
             stats: RealmStats::default(),
             now,

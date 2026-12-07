@@ -201,7 +201,7 @@ fn a_reservation_holds_its_key_until_its_write_is_stored() {
     else {
         panic!("{out:?}");
     };
-    assert_eq!(op.write(), &write);
+    assert_eq!(op.write(), write);
     let op_id = *op_id;
     // Bob, on shard 1, wants the same key: taken, answered on his shard.
     assert_eq!(
