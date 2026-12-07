@@ -79,8 +79,9 @@ pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
     }
 }
 
-/// On `ItemChanged` of the card a player is transformed with (`sp.set wings`): the buffs lasting while transformed
-/// that its wings' design no longer gives end (the specialists system lands the new design's).
+/// On `ItemChanged` of the card a player is transformed with (a wings item, a gem, `sp.set wings`): the buffs lasting
+/// while transformed that its card no longer gives end (`Specialists::transformed_cards`: its wings design's, its
+/// upgrade's, the blessing; the specialists system lands the new ones).
 pub fn on_card_changed(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::ItemChanged { player, instance } = *event else {
         return;
@@ -92,11 +93,17 @@ pub fn on_card_changed(ctx: &mut Ctx<'_>, event: &Event) {
     if p.specialist.as_deref().is_none_or(|t| t.card != instance) {
         return;
     }
-    let wings = p
+    let Some((design, upgrade, gem)) = p
         .items()
         .worn_in(ids::EquipSlot::Specialist)
         .filter(|card| card.id == instance)
-        .map_or(0, |card| card.specialist().wings);
+        .map(|card| {
+            let progress = card.specialist();
+            (progress.wings, card.upgrade, progress.gem_code())
+        })
+    else {
+        return;
+    };
     let rules = view.specialists();
     let entity = Entity::Player(player);
     let mut ended = false;
@@ -107,7 +114,12 @@ pub fn on_card_changed(ctx: &mut Ctx<'_>, event: &Event) {
                 effects
                     .buffs()
                     .iter()
-                    .find(|buff| buff.while_transformed && !rules.wings(wings).any(|c| c == buff.card))
+                    .find(|buff| {
+                        buff.while_transformed
+                            && !rules
+                                .transformed_cards(design, upgrade, gem)
+                                .any(|c| c == buff.card)
+                    })
             })
             .map(|buff| buff.card);
         let Some(card) = stale else {

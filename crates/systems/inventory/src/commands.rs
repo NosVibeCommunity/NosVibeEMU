@@ -23,8 +23,8 @@ use ids::{CellonOptionId, EquipSlot, ItemKind, ItemVnum, Pocket, Rarity, ShellOp
 use rules::items::rarity;
 use rules::items::{runes as rune_rules, shells as shell_rules};
 
-/// The most upgrade of a specialist card (Phase 7 upgrades them; the game shows up to +15).
-pub const MAX_SPECIALIST_UPGRADE: u8 = 15;
+/// The most upgrade of a specialist card: +20 (D138; the client's "Dragon Card Protection Scroll … level 15-19").
+pub const MAX_SPECIALIST_UPGRADE: u8 = content::MAX_CARD_UPGRADE;
 
 const GAME_MASTER: Access = Access {
     role: Role::GameMaster,
@@ -200,7 +200,7 @@ fn place_named(name: &str) -> Option<ItemPlace> {
     }
 }
 
-/// The highest upgrade an item may have: +13 for weapons and armour (official), +15 for a specialist card, a shell's
+/// The highest upgrade an item may have: +13 for weapons and armour (official), +20 for a specialist card, a shell's
 /// most level for a shell, none for anything else.
 #[must_use]
 pub fn max_upgrade(stats: &ItemStats) -> u8 {

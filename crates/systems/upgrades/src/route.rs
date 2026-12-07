@@ -6,7 +6,7 @@
 //! ([`crate::attempt`]).
 
 use crate::attempt::refuse;
-use crate::{conversion, equipment, messages, rarity, runes, shell_upgrade, sum, tattoos};
+use crate::{cards, conversion, equipment, messages, perfection, rarity, runes, shell_upgrade, sum, tattoos};
 use game_api::items::ItemPlace;
 use game_api::{Ctx, OpenWindow, PacketError, PlayerKey, WindowKind};
 use ids::Pocket;
@@ -48,6 +48,19 @@ const GOLD_SCROLL_WINDOWS: &[u8] = &[window_code::UPGRADE, upgrade_type::EQUIPME
 /// The windows rarity's scroll variant comes from: the NPC's rarity window, or its own (`wopen 21`).
 const RARITY_WINDOWS: &[u8] = &[window_code::RARITY, upgrade_type::RARITY_SCROLL];
 
+/// The windows the card upgrade comes from: the NPC's card upgrade window (`n_run 12 9`), or the scroll variant's own
+/// (`wopen 25`, `26` or `90` through `n_run 12`), as the equipment's scroll variants.
+const CARD_WINDOWS: &[u8] = &[window_code::SPECIALIST_UPGRADE];
+const CARD_LOWER_WINDOWS: &[u8] = &[window_code::SPECIALIST_UPGRADE, upgrade_type::SPECIALIST_LOWER_SCROLL];
+const CARD_HIGHER_WINDOWS: &[u8] = &[window_code::SPECIALIST_UPGRADE, upgrade_type::SPECIALIST_HIGHER_SCROLL];
+const CARD_DRAGON_WINDOWS: &[u8] = &[window_code::SPECIALIST_UPGRADE, upgrade_type::SPECIALIST_DRAGON_SCROLL];
+/// The free scrolls' windows: each the scroll's own, opened by its `u_i` (`wopen 35`, `38`, `42`).
+const FREE_WINDOWS: [&[u8]; 3] = [
+    &[upgrade_type::SPECIALIST_FREE[0]],
+    &[upgrade_type::SPECIALIST_FREE[1]],
+    &[upgrade_type::SPECIALIST_FREE[2]],
+];
+
 /// The partner conversion's window (`wopen 0`, the reference's "partner exchange").
 pub const PARTNER_WINDOW: u8 = 0;
 
@@ -57,6 +70,46 @@ pub const PARTNER_WINDOW: u8 = 0;
 /// The fairy upgrade, the fairy enchantment and the Act 6 fairy creation (`up_gr 50`–`52`) are the owner's (D151):
 /// their rows go here when they are built. Costume fusion (53) and partner card fusion (93) are out (D151).
 pub const TYPES: &[UpgradeType] = &[
+    UpgradeType {
+        kind: upgrade_type::SPECIALIST,
+        gate: Gate::Window(CARD_WINDOWS),
+        handler: cards::request,
+    },
+    UpgradeType {
+        kind: upgrade_type::SPECIALIST_LOWER_SCROLL,
+        gate: Gate::Window(CARD_LOWER_WINDOWS),
+        handler: cards::request,
+    },
+    UpgradeType {
+        kind: upgrade_type::SPECIALIST_HIGHER_SCROLL,
+        gate: Gate::Window(CARD_HIGHER_WINDOWS),
+        handler: cards::request,
+    },
+    UpgradeType {
+        kind: upgrade_type::SPECIALIST_DRAGON_SCROLL,
+        gate: Gate::Window(CARD_DRAGON_WINDOWS),
+        handler: cards::request,
+    },
+    UpgradeType {
+        kind: upgrade_type::SPECIALIST_FREE[0],
+        gate: Gate::Window(FREE_WINDOWS[0]),
+        handler: cards::free,
+    },
+    UpgradeType {
+        kind: upgrade_type::SPECIALIST_FREE[1],
+        gate: Gate::Window(FREE_WINDOWS[1]),
+        handler: cards::free,
+    },
+    UpgradeType {
+        kind: upgrade_type::SPECIALIST_FREE[2],
+        gate: Gate::Window(FREE_WINDOWS[2]),
+        handler: cards::free,
+    },
+    UpgradeType {
+        kind: upgrade_type::PERFECTION,
+        gate: Gate::Window(&[window_code::PERFECTION]),
+        handler: perfection::request,
+    },
     UpgradeType {
         kind: upgrade_type::PARTNER_CONVERSION,
         gate: Gate::Window(&[PARTNER_WINDOW]),

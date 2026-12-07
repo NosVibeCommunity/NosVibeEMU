@@ -13,6 +13,7 @@ use std::path::Path;
 use std::sync::{Arc, OnceLock};
 use testkit::sim::{CharacterRecord, CommandCaller, Login, Region, SessionId, SimConfig, Simulator};
 
+mod cards;
 mod carving;
 
 const CH1: ChannelId = ChannelId::new(1);

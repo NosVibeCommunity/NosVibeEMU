@@ -454,3 +454,11 @@ name = 12
 pocket = "main"
 kind = "special"
 usage = { effect = 650, value = 3 }
+
+# Task 7.7: the limited copy of the card protection scroll 1236 (`specialists.toml` steps +14 and +19).
+
+[[item]]
+id = 1248
+name = 12
+pocket = "main"
+kind = "upgrade"

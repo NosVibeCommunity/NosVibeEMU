@@ -273,6 +273,8 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 .free_points(progress.level, item.upgrade)
                 .saturating_sub(progress.spent_total());
             let need = rules.level_xp(card.xp_table, progress.level).unwrap_or(0);
+            // The wings item of a design, and of the look a wings item set (the content's look items: D139).
+            let look_item = |design| rules.cards().wings_look(design).map_or(0, |item| item.get());
             let packet = SpecialistCardInfo {
                 kind: 0,
                 item: item.vnum,
@@ -297,14 +299,14 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 upgrade: item.upgrade,
                 unknown_28: -1,
                 unknown_29: 0,
-                destroyed: item.rarity == Rarity::MIN,
+                destroyed: progress.destroyed,
                 shell_points: Default::default(),
-                stone_upgrade: 0,
-                stones: Default::default(),
-                gem_element: 0,
-                wings: u32::from(progress.wings),
-                wings_look: 0,
-                wings_resettable: false,
+                stone_upgrade: progress.perfection.count,
+                stones: Numbers(progress.perfection.values.map(i32::from)),
+                gem_element: i32::from(progress.gem_code()),
+                wings: look_item(progress.wings),
+                wings_look: look_item(progress.wings_look),
+                wings_resettable: progress.wings_look != 0,
             };
             ctx.send(player, &packet);
         }

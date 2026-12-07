@@ -80,6 +80,7 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_upgrades::NAME, "Runes", "ReadAtUse"), // rune carving (task 7.6)
         (system_upgrades::NAME, "Tattoos", "ReadAtUse"), // tattoos (task 7.6)
         (system_upgrades::NAME, "Skills", "ReadAtUse"), // a tattoo skill's name (task 7.6)
+        (system_upgrades::NAME, "SpecialistRules", "ReadAtUse"), // the card upgrade, perfection, wings, gems (task 7.7)
         (system_combat::NAME, "Skills", "Reconcile"),
         (system_combat::NAME, "ItemAttributes", "Reconcile"),
         (system_combat::NAME, "Monsters", "ReadAtUse"),
@@ -107,7 +108,7 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_inventory::NAME, "CompanionRules", "ReadAtUse"), // the partner gear lists (task 6.5)
         (system_specialists::NAME, "ItemStats", "Reconcile"),
         (system_specialists::NAME, "ItemAttributes", "Reconcile"),
-        (system_specialists::NAME, "SpecialistRules", "ReadAtUse"),
+        (system_specialists::NAME, "SpecialistRules", "Reconcile"),
         (system_companions::NAME, "Monsters", "Reconcile"),
         (system_companions::NAME, "CompanionRules", "Reconcile"),
         (system_companions::NAME, "ItemStats", "Reconcile"),

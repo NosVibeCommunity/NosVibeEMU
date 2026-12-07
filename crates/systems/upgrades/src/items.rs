@@ -4,7 +4,7 @@
 //! the content. Tasks 7.6 and 7.7 add their items (pearls, erasers, solvents, the anvil and hammer, wings, sigils) as
 //! rows.
 
-use crate::{Reads, cellons, perfume, runes, shell_upgrade, shells};
+use crate::{Reads, cards, cellons, perfume, runes, shell_upgrade, shells, wings};
 use content::View;
 use game_api::{Ctx, ItemUseCall, ItemUseHandler, ItemUsed, PacketError, PlayerKey};
 
@@ -67,7 +67,26 @@ pub const ITEMS: &[UpgradeItem] = &[
         item: |view| view.runes().carving().scrolls.solvent,
         handler: runes::use_solvent,
     },
+    UpgradeItem {
+        item: |view| view.specialists().cards().sigil.item,
+        handler: cards::use_sigil,
+    },
 ];
+
+/// The card items the specialist tables list by row (task 7.7): the free scrolls, the dragon gems, the wings look
+/// items; the handler of `item`'s row, if any.
+fn card_item(view: View<'_, Reads>, item: ids::ItemVnum) -> Option<ItemUseHandler> {
+    let cards = view.specialists().cards();
+    if cards.free_scroll.iter().any(|row| row.item == item.get()) {
+        Some(cards::open_free)
+    } else if cards.gem_element(item).is_some() {
+        Some(wings::use_gem)
+    } else if cards.wings_item(item).is_some() {
+        Some(wings::use_look)
+    } else {
+        None
+    }
+}
 
 /// `u_i` of an item of the shared key: the row whose item it is; none: the item has no use here (nothing happens, as
 /// the reference's general handler for a number it does not know).
@@ -84,6 +103,9 @@ pub fn use_item(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> 
         Some(row) => (row.handler)(ctx, player, call),
         // The carving scrolls are lists (the limited copies first).
         None if runes::is_scroll(view, call.vnum.get()) => runes::use_scroll(ctx, player, call),
-        None => Err(PacketError::NotNow),
+        None => match card_item(view, call.vnum) {
+            Some(handler) => handler(ctx, player, call),
+            None => Err(PacketError::NotNow),
+        },
     }
 }

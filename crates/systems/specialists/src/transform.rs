@@ -4,7 +4,7 @@ use crate::{Reads, messages, points, timing};
 use content::{Element, ItemAttributes, ItemStats, View};
 use game_api::items::ItemInstance;
 use game_api::{Audience, Ctx, Entity, Event, PacketError, Player, PlayerKey, Transformation};
-use ids::{EquipSlot, ItemKind};
+use ids::{CardId, EquipSlot, ItemKind};
 use packets::chat::ChatColor;
 use packets::entity::EntityRef;
 use packets::monsters::EntityEffect;
@@ -160,7 +160,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
         messages::middle(ctx, player, messages::NO_CARD);
         return Err(PacketError::NotNow);
     };
-    let (card_id, vnum) = (card.id, card.vnum);
+    let (card_id, vnum, destroyed) = (card.id, card.vnum, card.specialist().destroyed);
     if p.fight.is_dead() {
         return Err(PacketError::NotNow);
     }
@@ -183,6 +183,11 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
         }
         turn_back(ctx, player, Why::Asked);
         return Ok(());
+    }
+    // A destroyed card (D138) never transforms: neither its bar nor `sl 1` (ours: the reference cannot wear one).
+    if destroyed {
+        refuse(ctx, player, &Refusal::Middle(messages::CARD_DESTROYED, true));
+        return Err(PacketError::NotNow);
     }
     if let Some(seconds) = cooldown_left(p, now) {
         refuse(ctx, player, &Refusal::Cooldown(seconds, false));
@@ -420,19 +425,19 @@ pub fn turn_back(ctx: &mut Ctx<'_>, player: PlayerKey, why: Why) {
     ctx.emit(Event::TurnedBack { player });
 }
 
-/// On [`Event::Transformed`]: the end of the dancing and the transform effect to the map, then the buffs of the
-/// card's wings design (D114: `specialists.toml` `[wings]`), cast by the player at its level, lasting while it stays
-/// transformed (no end, kept on death, ended on turning back); they land after the buffs a specialist change ends
-/// ([`Event::CardApplied`] follows every subscriber of this event).
+/// On [`Event::Transformed`]: the end of the dancing and the transform effect to the map, then the buffs its card
+/// gives while transformed ([`kept_cards`]: its wings design's, D114; its upgrade's at +18 to +20 and the +20
+/// blessing, D139), cast by the player at its level, lasting while it stays transformed (no end, kept on death, ended
+/// on turning back); they land after the buffs a specialist change ends ([`Event::CardApplied`] follows every
+/// subscriber of this event).
 ///
-/// Source: reference server, the transform handler (the end of the dancing, the effect, then the wings' buffs last,
-/// permanent: removed on turning back).
+/// Source: reference server, the transform handler (the end of the dancing, the effect, the blessing's BCards, the
+/// upgrade's buff, then the wings' buffs last, permanent: removed on turning back).
 pub fn on_transformed(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::Transformed { player } = *event else {
         return;
     };
     broadcast_end_dancing(ctx, player);
-    let view = ctx.view::<Reads>();
     let Some(p) = ctx.player(player) else {
         return;
     };
@@ -440,66 +445,73 @@ pub fn on_transformed(ctx: &mut Ctx<'_>, event: &Event) {
         entity: EntityRef::player(p.character()),
         effect: timing::TRANSFORM_EFFECT,
     };
-    let level = p.levels.level;
-    let wings = p
-        .specialist
-        .as_deref()
-        .and_then(|t| {
-            p.items()
-                .worn_in(EquipSlot::Specialist)
-                .filter(|card| card.id == t.card)
-        })
-        .map_or(0, |card| card.specialist().wings);
     if let Some(audience) = crate::points::audience(p, player) {
         ctx.broadcast(audience, &effect);
     }
-    for card in view.specialists().wings(wings) {
-        ctx.emit(Event::CardApplied {
-            target: Entity::Player(player),
-            card,
-            caster: Some(Entity::Player(player)),
-            level,
-            while_transformed: true,
-            while_companion: false,
-        });
-    }
+    land_kept(ctx, player);
 }
 
-/// On [`Event::ItemChanged`] of the card a player is transformed with (`sp.set wings`): the buffs of its wings'
-/// design that do not run yet land, lasting while transformed; the buffs system ends those of a design it no longer
-/// has.
+/// On [`Event::ItemChanged`] of the card a player is transformed with (a wings item, a gem, `sp.set`): the buffs it
+/// gives while transformed that do not run yet land; the buffs system ends those it no longer gives.
 pub fn on_card_changed_progress(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::ItemChanged { player, instance } = *event else {
         return;
     };
+    if ctx
+        .player(player)
+        .and_then(|p| p.specialist.as_deref())
+        .is_some_and(|t| t.card == instance)
+    {
+        land_kept(ctx, player);
+    }
+}
+
+/// The most buffs a transformation keeps running (a wings design's, the upgrade's, the blessing) that land at once.
+pub const KEPT_CARDS: usize = 10;
+
+/// The buffs `player`'s transformation keeps running: those of `Specialists::transformed_cards` for the card it
+/// transformed with (its wings design, upgrade and gem), each once, on the stack. Empty when it is not transformed.
+#[must_use]
+pub fn kept_cards(view: View<'_, Reads>, player: &Player) -> [Option<CardId>; KEPT_CARDS] {
+    let mut cards = [None; KEPT_CARDS];
+    let Some(card) = player.specialist.as_deref().and_then(|t| {
+        player
+            .items()
+            .worn_in(EquipSlot::Specialist)
+            .filter(|card| card.id == t.card)
+    }) else {
+        return cards;
+    };
+    let progress = card.specialist();
+    let mut len = 0;
+    for kept in view
+        .specialists()
+        .transformed_cards(progress.wings, card.upgrade, progress.gem_code())
+    {
+        if len < KEPT_CARDS && !cards[..len].contains(&Some(kept)) {
+            cards[len] = Some(kept);
+            len += 1;
+        }
+    }
+    cards
+}
+
+/// The kept buffs of `player` that do not run yet land, lasting while transformed.
+pub fn land_kept(ctx: &mut Ctx<'_>, player: PlayerKey) {
     let view = ctx.view::<Reads>();
     let Some(p) = ctx.player(player) else {
         return;
     };
-    if p.specialist.as_deref().is_none_or(|t| t.card != instance) {
-        return;
-    }
-    let Some(wings) = p
-        .items()
-        .worn_in(EquipSlot::Specialist)
-        .filter(|card| card.id == instance)
-        .map(|card| card.specialist().wings)
-    else {
-        return;
-    };
     let level = p.levels.level;
+    let kept = kept_cards(view, p);
     let me = Entity::Player(player);
-    let running = |card| {
-        ctx.effects(me)
-            .is_some_and(|effects| effects.buffs().iter().any(|b| b.card == card && b.while_transformed))
-    };
-    let missing = view.specialists().wings(wings).filter(|&card| !running(card));
-    // At most a handful of cards per design: collected on the stack before emitting.
-    let mut cards = [None; WINGS_CARDS];
-    for (slot, card) in cards.iter_mut().zip(missing) {
-        *slot = Some(card);
-    }
-    for card in cards.into_iter().flatten() {
+    for card in kept.into_iter().flatten() {
+        let running = ctx
+            .effects(me)
+            .is_some_and(|effects| effects.buffs().iter().any(|b| b.card == card && b.while_transformed));
+        if running {
+            continue;
+        }
         ctx.emit(Event::CardApplied {
             target: me,
             card,
@@ -511,8 +523,30 @@ pub fn on_card_changed_progress(ctx: &mut Ctx<'_>, event: &Event) {
     }
 }
 
-/// The most buffs one wings design gives that a change of design lands at once.
-const WINGS_CARDS: usize = 8;
+/// The buffs `player` runs while transformed that its card no longer gives end ([`Event::CardEndRequested`]): a reload
+/// changed the wings, upgrade buff or blessing tables.
+pub fn end_stale(ctx: &mut Ctx<'_>, player: PlayerKey) {
+    let view = ctx.view::<Reads>();
+    let Some(p) = ctx.player(player) else {
+        return;
+    };
+    let kept = kept_cards(view, p);
+    let me = Entity::Player(player);
+    let mut stale = [None; KEPT_CARDS];
+    if let Some(effects) = ctx.effects(me) {
+        let running = effects
+            .buffs()
+            .iter()
+            .filter(|b| b.while_transformed && !kept.contains(&Some(b.card)))
+            .map(|b| b.card);
+        for (slot, card) in stale.iter_mut().zip(running) {
+            *slot = Some(card);
+        }
+    }
+    for card in stale.into_iter().flatten() {
+        ctx.emit(Event::CardEndRequested { target: me, card });
+    }
+}
 
 /// On [`Event::TurnedBack`]: the end of the dancing to the map, then the cooldown's chat line and `sd`.
 ///

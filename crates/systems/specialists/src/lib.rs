@@ -8,7 +8,8 @@
 //! - [`points`]: the character's point pool: `sp` at world entry and on every change, the drain while transformed
 //!   and fighting, the daily refill (the shard's day, `Inbound::DayChanged`).
 //! - [`tick`]: the map tick: the cooldown's end, the drain, the refill of the day.
-//! - [`reconcile`]: a reload that changes the worn card's definition turns the player back or redraws its look.
+//! - [`reconcile`]: a reload that changes the worn card's definition turns the player back or redraws its look; one
+//!   that changes `specialists.toml` ends and lands the buffs a transformed card keeps running (D139).
 //! - [`commands`]: `sp.set` and `sp.points`.
 //!
 //! **Timers are data.** The bar's start and the cooldown's end are times on the player's [`game_api::Fight`], the
@@ -37,7 +38,9 @@ content::declare_reads!(
     pub struct Reads {
         ItemStats: Reconcile, // the worn card (kind, partner, points, element, reputation level), the fairy's element
         ItemAttributes: Reconcile, // the card's item `morph`
-        SpecialistRules: ReadAtUse, // the bar, the cooldown, the pools' maxima, the drain, the wings' buffs
+        // The bar, the cooldown, the pools' maxima, the drain at use; the buffs a transformed card keeps running (its
+        // wings', its upgrade's, the blessing: D139) reconciled.
+        SpecialistRules: Reconcile,
     }
 );
 
@@ -47,6 +50,8 @@ pub fn register(r: &mut Registrar<'_>) {
     for (part, reconciler) in reconcile::RECONCILERS {
         r.reconcile(part, reconciler, Some(reconcile::check));
     }
+    let (part, reconciler) = reconcile::KEPT_BUFFS;
+    r.reconcile(part, reconciler, None);
 
     r.world_entry(WorldEntrySlot::SpecialistPoints, points::send_on_entry);
 

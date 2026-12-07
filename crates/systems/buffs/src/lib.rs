@@ -40,7 +40,7 @@ content::declare_reads!(
     pub struct Reads {
         Cards: ReadAtUse,           // a card's group, level, duration, slots, marks, the card on expiry
         Monsters: ReadAtUse,        // a monster's level and element (its overlay, a card's element)
-        SpecialistRules: ReadAtUse, // the wings' buffs of a design (a transformed player's design changed)
+        SpecialistRules: ReadAtUse, // the buffs a transformed card keeps (its wings design, upgrade, blessing)
     }
 );
 

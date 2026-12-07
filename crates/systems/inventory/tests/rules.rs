@@ -154,7 +154,7 @@ fn the_job_level_must_reach_the_item() {
 }
 
 #[test]
-fn a_specialist_card_of_rarity_minus_2_is_destroyed() {
+fn a_destroyed_specialist_card_is_refused() {
     let swordsman = Wearer {
         class: Class::Swordsman,
         level: 20,
@@ -166,7 +166,12 @@ fn a_specialist_card_of_rarity_minus_2_is_destroyed() {
         check(&swordsman, &card, Some(stats(vnum::CARD)), false),
         allowed(EquipSlot::Specialist, false)
     );
+    // Rarity −2 is the reference's mark, not ours (D138).
     card.rarity = Rarity::MIN;
+    assert!(check(&swordsman, &card, Some(stats(vnum::CARD)), false).is_ok());
+    let mut progress = card.specialist();
+    progress.destroyed = true;
+    card.set_specialist(progress);
     assert_eq!(
         check(&swordsman, &card, Some(stats(vnum::CARD)), false),
         Err(Refusal::CardDestroyed)
