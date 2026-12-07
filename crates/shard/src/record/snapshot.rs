@@ -276,6 +276,8 @@ pub struct WindowState {
     pub npc: Option<(usize, SlabKey)>,
     /// The content version it was opened under.
     pub version: content::ContentVersion,
+    /// A crafting window's recipe shown last (the item it makes) and the version it was shown under.
+    pub shown: Option<(ids::ItemVnum, content::ContentVersion)>,
 }
 
 /// An engine timer of a [`Snapshot`].
@@ -525,6 +527,7 @@ impl Shard {
                         .npc
                         .and_then(|npc| Some((*instance_index.get(&npc.instance())?, npc.slab_key()))),
                     version: open.version,
+                    shown: open.shown,
                 }),
                 potion: player.interaction().and_then(world::Interaction::potion),
             })
@@ -666,6 +669,7 @@ impl Shard {
                     window: open.window,
                     npc,
                     version: open.version,
+                    shown: open.shown,
                 });
             }
             player.last_walk = saved.last_walk;

@@ -256,6 +256,7 @@ pub fn open_free(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) ->
         },
         npc: None,
         version: view.version(),
+        shown: None,
     });
     ctx.send(player, &WindowPacket { code, data: 0 });
     Ok(ItemUsed::Kept)

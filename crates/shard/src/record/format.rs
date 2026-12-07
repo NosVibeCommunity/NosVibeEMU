@@ -517,8 +517,9 @@ fn forced_of(text: &str) -> Option<Vec<(ForcedOutcome, u16)>> {
         .collect()
 }
 
-/// An open window as `<kind>.<code>[.<pocket>.<slot>|.<tax>]:<npc>:<version>`: kind `shop` (code: the tab, then the
-/// tax it was listed with), `npc` or `item`; the NPC `<instance index>.<slot>` or `-`.
+/// An open window as `<kind>.<code>[.<pocket>.<slot>|.<tax>]:<npc>:<version>:<shown>`: kind `shop` (code: the tab,
+/// then the tax it was listed with), `npc` or `item`; the NPC `<instance index>.<slot>` or `-`; the recipe shown last
+/// as `<item>.<version>` or `-`.
 fn window_text(open: WindowState) -> String {
     let window = match open.window {
         WindowKind::Shop { tab, tax } => format!("shop.{tab}.{tax}"),
@@ -528,7 +529,10 @@ fn window_text(open: WindowState) -> String {
     let npc = open
         .npc
         .map_or_else(|| "-".to_owned(), |(instance, slot)| format!("{instance}.{slot}"));
-    format!("{window}:{npc}:{}", open.version.get())
+    let shown = open
+        .shown
+        .map_or_else(|| "-".to_owned(), |(item, at)| format!("{}.{}", item.get(), at.get()));
+    format!("{window}:{npc}:{}:{shown}", open.version.get())
 }
 
 fn window_of(text: &str) -> Option<Option<WindowState>> {
@@ -558,10 +562,19 @@ fn window_of(text: &str) -> Option<Option<WindowState>> {
         }
     };
     let version = ContentVersion::new(parts.next()?.parse().ok()?);
-    parts
-        .next()
-        .is_none()
-        .then_some(Some(WindowState { window, npc, version }))
+    let shown = match parts.next()? {
+        "-" => None,
+        shown => {
+            let (item, at) = shown.split_once('.')?;
+            Some((ItemVnum::new(item.parse().ok()?), ContentVersion::new(at.parse().ok()?)))
+        }
+    };
+    parts.next().is_none().then_some(Some(WindowState {
+        window,
+        npc,
+        version,
+        shown,
+    }))
 }
 
 /// The `companion` lines of a player or an entering character, after its items and events.

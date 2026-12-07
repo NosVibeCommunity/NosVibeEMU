@@ -17,6 +17,7 @@ pub fn open(ctx: &mut Ctx<'_>, player: PlayerKey, npc: NpcKey, code: u8) {
         window: WindowKind::Npc { code },
         npc: Some(npc),
         version,
+        shown: None,
     });
     ctx.send(player, &npcs::OpenWindow { code, data: 0 });
 }
