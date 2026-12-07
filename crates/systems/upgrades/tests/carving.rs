@@ -279,6 +279,21 @@ fn runes_of(sim: &Simulator) -> Option<RuneLines> {
         .and_then(|l| l.runes.clone())
 }
 
+/// Council P7B U5: a carving scroll opens the client's window for it (fortune 93, premium 89, super premium 107), not
+/// the `up_gr` type the window then sends.
+#[test]
+fn a_carving_scroll_opens_the_clients_window() {
+    let mut items = rune_items();
+    items.push((MAIN(10), item(36, 1221, 1)));
+    let (mut sim, session) = entered(0, items);
+    for (slot, window) in [(5, 93), (6, 89), (10, 107)] {
+        assert_eq!(
+            exchange(&mut sim, session, &format!("u_i 1 1 1 {slot}")),
+            [format!("guri 12 1 1 {window} 0")]
+        );
+    }
+}
+
 #[test]
 fn a_carving_success_draws_a_rune_and_answers_ru_suc() {
     let mut items = rune_items();

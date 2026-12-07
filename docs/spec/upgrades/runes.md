@@ -15,7 +15,7 @@ remove`, `upgrade runes anvil`, `upgrade runes solvent`.
 | Rule | Source |
 |---|---|
 | `up_gr <type> <mode> _ <slot>`: the item at the third field's slot of the equipment pocket; type 83 plain, 84 premium, 86 the fortune scroll, 91 super premium; mode 1 carves, mode 2 removes (with the hammer) whatever the type | reference |
-| A carving scroll's `u_i` opens its window: `guri 12 1 <character> <type> 0` (fortune 86, premium 84, super premium 91) | reference (scrolls by effect value) |
+| A carving scroll's `u_i` opens its window: `guri 12 1 <character> <window> 0` with the client's window code (fortune 93, premium 89, super premium 107), from which the client sends `up_gr` 86, 84 or 91 | reference (scrolls by effect value; its item loader gives them these values, the client's data has none); council P7B U5 (the `up_gr` type was sent) |
 | The anvil, hammer and solvent are used on an item: `u_i` with the target in the seventh and eighth fields ([`shells.md`](shells.md) §2) | reference |
 | No NPC window is recorded for these types: the client opens the carving window itself; the attempt checks the item and pays its cost (open question 1) | ours |
 

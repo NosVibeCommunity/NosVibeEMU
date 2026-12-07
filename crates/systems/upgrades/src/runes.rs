@@ -552,9 +552,11 @@ pub fn use_solvent(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) 
     Ok(ItemUsed::Kept)
 }
 
-/// A carving scroll's use: its window opens (`guri 12 1 <id> <type> 0`: fortune 86, premium 84, super premium 91).
+/// A carving scroll's use: its window opens (`guri 12 1 <id> <window> 0`: the client's windows, fortune 93, premium
+/// 89, super premium 107; the client then sends `up_gr` 86, 84 or 91; council P7B U5: the `up_gr` type was sent).
 ///
-/// Source: reference server, the upgrade item handler (a scroll's effect value sent as `guri 12`).
+/// Source: reference server, the upgrade item handler (a scroll's effect value sent as `guri 12`) and its item loader
+/// (the values of the rune scrolls 5823 and its event copy 93, 5813 89, the premium protection scrolls 107).
 ///
 /// # Errors
 /// [`PacketError::NotNow`] for an item that is no carving scroll.
@@ -563,27 +565,15 @@ pub fn use_scroll(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -
     let scrolls = &view.runes().carving().scrolls;
     let item = call.vnum.get();
     let window = [
-        (&scrolls.fortune, upgrade_type::RUNES_SCROLL),
-        (&scrolls.premium, upgrade_type::RUNES_PREMIUM),
-        (&scrolls.super_premium, upgrade_type::RUNES_SUPER_PREMIUM),
+        (&scrolls.fortune, OpenScrollWindow::RUNES_FORTUNE),
+        (&scrolls.premium, OpenScrollWindow::RUNES_PREMIUM),
+        (&scrolls.super_premium, OpenScrollWindow::RUNES_SUPER_PREMIUM),
     ]
     .into_iter()
     .find(|(list, _)| list.contains(&item))
     .map(|(_, window)| window)
     .ok_or(PacketError::NotNow)?;
-    if let Some(character) = ctx.player(player).map(game_api::Player::character) {
-        ctx.send(
-            player,
-            &OpenScrollWindow {
-                kind: 12,
-                argument: 1,
-                character: character.get(),
-                window: u16::from(window),
-                mode: 0,
-            },
-        );
-    }
-    Ok(ItemUsed::Kept)
+    crate::items::open_window(ctx, player, window)
 }
 
 /// Whether `item` is a carving scroll (its `u_i` row).

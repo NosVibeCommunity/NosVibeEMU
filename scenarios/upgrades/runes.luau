@@ -27,7 +27,7 @@ assert_eq(s:expect("ru_suc").line, "ru_suc 0 3.0.28.0.1 2448 1 1")
 s:received()
 -- The fortune scroll opens its window; a protected ruin keeps the item.
 s:send(string.format("u_i 1 %d 1 0", s.id))
-assert_eq(s:expect("guri").line, string.format("guri 12 1 %d 86 0", s.id))
+assert_eq(s:expect("guri").line, string.format("guri 12 1 %d 93 0", s.id))
 force("ruin")
 s:send("up_gr 86 1 0 0")
 assert_eq(string.sub(s:expect("msg").line, 7), "The rune upgrade failed, but the scroll kept the equipment from being damaged.")
