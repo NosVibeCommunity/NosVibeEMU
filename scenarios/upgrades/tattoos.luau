@@ -36,6 +36,8 @@ s:received()
 -- The pattern: to the design's other skill.
 s:send("tchange 1 700 701")
 s:expect("ski")
+-- The rest of the answer is held until the change is saved (D141): live, it comes after the save.
+s:expect("shop_end")
 s:received()
 s:send("up_gr 82 2 701")
 s:expect("modal")
