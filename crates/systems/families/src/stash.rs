@@ -307,7 +307,8 @@ pub fn stash_item(item: &ItemInstance, pocket: Pocket) -> StashItem {
         id: item.id,
         vnum: item.vnum.get(),
         amount: item.amount,
-        stacks: matches!(pocket, Pocket::Main | Pocket::Etc),
+        // An item with lines never stacks (`ItemInstance::stacks_with`): the realm merges only what is marked so.
+        stacks: matches!(pocket, Pocket::Main | Pocket::Etc) && item.lines.is_none(),
         reference: 0,
         data: item_text(item),
     }

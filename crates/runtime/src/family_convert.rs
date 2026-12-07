@@ -143,7 +143,8 @@ fn stash_item_of(stored: &StoredStashItem) -> StashItem {
         id: instance.id,
         vnum: instance.vnum.get(),
         amount: instance.amount,
-        stacks: item.stacks,
+        // A row stored before items with lines were kept from stacking says so now.
+        stacks: item.stacks && instance.lines.is_none(),
         reference: item.reference,
         data: game_api::stash::item_text(&instance),
     }

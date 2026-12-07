@@ -381,15 +381,126 @@ fn rights_take_the_client_action_numbers_by_rank() {
     assert_eq!(refusals(&ask(&mut realm, rights(2, 1, 2))), [FamilyRefusal::NotAllowed]);
 }
 
+/// `gmbr` shows an online member's class as it is now, not as it was when it came online (PR #21 review).
+#[test]
+fn the_members_list_shows_a_class_changed_since_coming_online() {
+    let mut realm = founded();
+    realm.handle(
+        RealmInbound::Request {
+            shard: 0,
+            request: RealmRequest::Presence(Presence::Updated {
+                character: c(2),
+                profile: Box::new(Profile {
+                    name: "Two".into(),
+                    channel: ChannelId::new(1),
+                    map: MapId::new(7),
+                    level: 10,
+                    hero_level: 0,
+                    class: Class::Archer,
+                    gender: Gender::Female,
+                    options: 0,
+                    muted_until: None,
+                    family: Some(FamilyId::new(1)),
+                }),
+            }),
+        },
+        Tick(1),
+    );
+    let out = ask(
+        &mut realm,
+        FamiliesRequest::Window {
+            character: c(1),
+            window: FamilyWindow::Members,
+            wall: 5,
+        },
+    );
+    let classes: Vec<(u64, u8)> = answers(&out)
+        .iter()
+        .flat_map(|a| match a {
+            FamiliesAnswer::Members { members, .. } => {
+                members.iter().map(|(m, _)| (m.character.get(), m.class)).collect()
+            }
+            _ => Vec::new(),
+        })
+        .collect();
+    assert!(classes.contains(&(2, Class::Archer.code())), "{classes:?}");
+    assert!(classes.contains(&(1, Class::Swordsman.code())), "{classes:?}");
+}
+
 fn item(id: u64, vnum: u32, amount: u16, reference: u64) -> StashItem {
+    item_with(id, vnum, amount, reference, 0, 0)
+}
+
+/// An item whose text is the shard's (number, definition, amount, rarity, upgrade, the bonus, binding, expiry, lines).
+fn item_with(id: u64, vnum: u32, amount: u16, reference: u64, rarity: i8, upgrade: u8) -> StashItem {
     StashItem {
         id: ItemInstanceId::new(id),
         vnum,
         amount,
         stacks: true,
         reference,
-        data: "x".into(),
+        data: format!("{id},{vnum},{amount},{rarity},{upgrade},0,0,0,0,0,0,0,-,-,0").into(),
     }
+}
+
+/// Two stacks of one definition that differ in anything but their number and amount never merge (a merge keeps the
+/// stack it lands on: the other's rarity, upgrade, binding or expiry would be lost), on a deposit or a move; nor does
+/// an item that does not stack (one with lines).
+#[test]
+fn stacks_of_one_definition_but_other_properties_never_merge() {
+    let mut stash = BTreeMap::new();
+    stash.insert(0, item_with(10, 5, 3, 0, 0, 0));
+    stash.insert(1, item_with(20, 5, 3, 0, 0, 2));
+    let deposit = |item: StashItem| StashAction::Deposit {
+        source: item.id,
+        item,
+        slot: 0,
+        pocket: 1,
+        from: 0,
+    };
+    // Same properties, another number and amount: merged.
+    assert!(plan(&stash, &deposit(item_with(11, 5, 4, 0, 0, 0)), 3, [50, 51]).is_some());
+    // Another rarity, another upgrade, a binding: refused.
+    assert!(plan(&stash, &deposit(item_with(11, 5, 4, 0, 3, 0)), 3, [50, 51]).is_none());
+    assert!(plan(&stash, &deposit(item_with(11, 5, 4, 0, 0, 2)), 3, [50, 51]).is_none());
+    let mut bound = item_with(11, 5, 4, 0, 0, 0);
+    bound.data = "11,5,4,0,0,0,0,0,0,0,0,0,+,7,-,0".into();
+    assert!(plan(&stash, &deposit(bound), 3, [50, 51]).is_none());
+    // An item that does not stack (lines), even with equal text.
+    let mut lined = item_with(11, 5, 4, 0, 0, 0);
+    lined.stacks = false;
+    assert!(plan(&stash, &deposit(lined), 3, [50, 51]).is_none());
+    // A text that does not read never merges.
+    let mut odd = item_with(11, 5, 4, 0, 0, 0);
+    odd.data = "x".into();
+    assert!(plan(&stash, &deposit(odd), 3, [50, 51]).is_none());
+    // A part moved onto a stack of other properties is refused; the whole stack swaps places.
+    assert!(
+        plan(
+            &stash,
+            &StashAction::Move {
+                from: 0,
+                amount: 1,
+                to: 1
+            },
+            9,
+            [50, 51]
+        )
+        .is_none()
+    );
+    let swap = plan(
+        &stash,
+        &StashAction::Move {
+            from: 0,
+            amount: 3,
+            to: 1,
+        },
+        9,
+        [50, 51],
+    )
+    .unwrap();
+    assert_eq!(swap.after[0].item.as_ref().unwrap().id.get(), 20);
+    assert_eq!(swap.after[1].item.as_ref().unwrap().amount, 3);
 }
 
 #[test]
@@ -496,6 +607,85 @@ fn disbanding_is_refused_while_the_warehouse_holds_items() {
         },
     );
     assert_eq!(refusals(&out), [FamilyRefusal::WarehouseNotEmpty]);
+}
+
+/// A disbanded family's name stays taken until the write-behind stored the disbanding (the store's unique name index
+/// still holds the old row: a founding before would park its founder's save; PR #21 review), then is free.
+#[test]
+fn a_disbanded_name_is_free_only_once_the_disbanding_is_stored() {
+    let mut realm = founded();
+    let out = ask(
+        &mut realm,
+        FamiliesRequest::Disband {
+            character: c(1),
+            wall: 0,
+        },
+    );
+    let disbands: Vec<FamilyId> = out
+        .iter()
+        .filter_map(|o| match o {
+            RealmOutbound::Persist(write) => write.disbands(),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(disbands, [FamilyId::new(1)]);
+    assert!(realm.families().by_name("Hearth").is_none());
+    let found = |realm: &mut Realm| {
+        ask(
+            realm,
+            FamiliesRequest::Create {
+                founder: c(4),
+                name: "hearth".into(),
+                deputies: Box::new([c(5)]),
+                faction: 1,
+                fee: 1000,
+                left: Box::new([None, None]),
+                limits: limits(),
+                wall: 0,
+            },
+        )
+    };
+    assert_eq!(refusals(&found(&mut realm)), [FamilyRefusal::NameTaken]);
+    // A recording started meanwhile keeps the name held, and the message that frees it.
+    realm.start_recording();
+    realm.handle(
+        RealmInbound::FamilyDisbanded {
+            family: FamilyId::new(1),
+        },
+        Tick(3),
+    );
+    found(&mut realm);
+    let recording = realm.stop_recording().unwrap();
+    let text = recording.to_text();
+    assert!(text.contains("\nfamily_disbanding 1 hearth\n"), "{text}");
+    let read = realm::RealmRecording::from_text(&text).unwrap();
+    assert_eq!(read.to_text(), text);
+    read.replay().unwrap();
+    let mut realm = founded();
+    ask(
+        &mut realm,
+        FamiliesRequest::Disband {
+            character: c(1),
+            wall: 0,
+        },
+    );
+    // Another family's disbanding stored frees nothing.
+    realm.handle(
+        RealmInbound::FamilyDisbanded {
+            family: FamilyId::new(9),
+        },
+        Tick(3),
+    );
+    assert_eq!(refusals(&found(&mut realm)), [FamilyRefusal::NameTaken]);
+    realm.handle(
+        RealmInbound::FamilyDisbanded {
+            family: FamilyId::new(1),
+        },
+        Tick(4),
+    );
+    let out = found(&mut realm);
+    assert!(refusals(&out).is_empty(), "{out:?}");
+    assert!(reserved(&out).is_some());
 }
 
 #[test]

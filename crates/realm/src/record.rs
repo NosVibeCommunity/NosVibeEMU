@@ -235,6 +235,9 @@ impl RealmRecording {
         for (character, at) in left {
             let _ = writeln!(out, "family_left {} {at}", character.get());
         }
+        for (family, name) in self.families.disbanding() {
+            let _ = writeln!(out, "family_disbanding {} {name}", family.get());
+        }
         for listing in self.bazaar.iter() {
             let _ = writeln!(out, "listing {}", text::listing_text(listing));
         }
@@ -298,11 +301,15 @@ impl RealmRecording {
         let mut family_next = 0;
         let mut invitations = Vec::new();
         let mut left = Vec::new();
+        let mut disbanding = Vec::new();
         loop {
             let (n, line) = next().map_err(|_| text.lines().count())?;
             if line == "end" {
                 recording.families.restore(core::mem::take(&mut families), family_next);
                 recording.families.restore_memory(invitations, left);
+                for (family, name) in disbanding {
+                    recording.families.restore_disbanding(family, name);
+                }
                 return Ok(recording);
             }
             let read = (|| -> Option<()> {
@@ -353,6 +360,10 @@ impl RealmRecording {
                 } else if let Some(rest) = line.strip_prefix("family_left ") {
                     let (character, at) = rest.split_once(' ')?;
                     left.push((ids::CharacterId::new(character.parse().ok()?), at.parse().ok()?));
+                } else if let Some(rest) = line.strip_prefix("family_disbanding ") {
+                    // Format 14's first writers wrote none.
+                    let (family, name) = rest.split_once(' ')?;
+                    disbanding.push((ids::FamilyId::new(family.parse().ok()?), name));
                 } else if let Some(rest) = line.strip_prefix("listing ") {
                     recording.bazaar.insert(text::listing_of(rest)?);
                 } else if let Some(rest) = line.strip_prefix("next_op ") {

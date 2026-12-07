@@ -42,6 +42,7 @@ Ranks (`FamilyAuthority`): head 0, deputy 1, keeper 2, member 3. Titles 0..23. H
 |---|---|
 | `n_run 23 1`, `%Familydisband` or `glrm` without `1`: the head is asked (`qna #glrm^1`); anyone else is refused | reference |
 | `glrm 1`: head only; **refused while the warehouse holds an item** (none may be lost with the family); then every member leaves (`fclear`, `gidx` to the map, its rejoin cooldown starts) and the family is soft-deleted (`deleted_at`): its name is free again | ours for the warehouse (the references orphan its items: a defect); reference (head only) |
+| A disbanded family's name stays taken for a founding until the realm's write-behind has stored the disbanding (`RealmInbound::FamilyDisbanded`): the store's unique name index holds the old row until then, and a founding meeting it would park its founder's save. A disbanding the write-behind drops keeps the name held until the realm restarts | ours (PR #21 review) |
 
 ## 4. Members
 
@@ -65,6 +66,7 @@ Ranks (`FamilyAuthority`): head 0, deputy 1, keeper 2, member 3. Titles 0..23. H
 | A new family's rights: keepers may invite, set the notice, shout, read the warehouse history and put; members read the warehouse history only | ours (open question 5) |
 | `%Title <name> <0..23>` (**the head only**: R1-15), `%Gender <0\|1>` (head: the gender `ginfo` shows): **to the family only** | reference (every `%Title` handler checks the head; `%Gender` reached the whole channel: a defect) |
 | `gmbr`'s hours offline count from the step's wall-clock time when the realm's answer carries none (a notice, a title, a gender, a founding or an upgrade stored: the realm has no clock; R1-18) | ours |
+| `gmbr`'s class of an online member is the directory's (a class changed since it came online shows at once); an offline member's is the one last known | ours (PR #21 review) |
 
 ## 6. Talk
 

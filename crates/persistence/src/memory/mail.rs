@@ -195,7 +195,7 @@ impl State {
         let unstorable = |column| Err(RepoError::Unstorable { column });
         match write {
             RealmWrite::MailParcelCreate(parcel) => {
-                if self.live_character(parcel.receiver).is_none() {
+                if !self.has_character(parcel.receiver) {
                     return unstorable("mail_parcels.receiver_id");
                 }
                 if self.mail.parcels.contains_key(&parcel.id) {
@@ -237,14 +237,32 @@ impl State {
     pub(super) fn apply_mail(&mut self, write: RealmWrite) {
         match write {
             RealmWrite::MailParcelCreate(parcel) => {
+                let receiver = parcel.receiver;
+                let deleted_version = usize::try_from(receiver.get())
+                    .ok()
+                    .and_then(|n| n.checked_sub(1))
+                    .and_then(|index| self.characters.get_mut(index))
+                    .and_then(|stored| {
+                        stored.deleted_at?;
+                        stored.character.save_version = stored.character.save_version.saturating_add(1);
+                        Some(stored.character.save_version)
+                    });
+                let parcel_id = parcel.id;
+                let at = parcel.created_at;
+                let item = parcel.item.clone();
                 self.mail.parcels.insert(
-                    parcel.id,
+                    parcel_id,
                     Parcel {
                         parcel: *parcel,
                         claimed_at: None,
-                        deleted_at: None,
+                        deleted_at: deleted_version.map(|_| at),
                     },
                 );
+                if let Some(version) = deleted_version {
+                    for event in crate::mail::deleted_parcel_events(&[(parcel_id, item)], version, at) {
+                        self.log(receiver, event);
+                    }
+                }
             }
             RealmWrite::MailParcelClaim { parcel, at, .. } => {
                 if let Some(p) = self.mail.parcels.get_mut(&parcel) {
@@ -263,6 +281,21 @@ impl State {
             | RealmWrite::BazaarBuy { .. }
             | RealmWrite::BazaarClaim { .. }
             | RealmWrite::BazaarMod { .. } => {}
+        }
+    }
+
+    /// A character deleted at `at` under the save version `version`: its parcels not claimed are deleted with it, their
+    /// items received and destroyed (`crate::mail::deleted_parcel_events`).
+    pub(super) fn delete_parcels_of(&mut self, character: CharacterId, version: u64, at: Timestamp) {
+        let mut settled = Vec::new();
+        for (&id, p) in &mut self.mail.parcels {
+            if p.parcel.receiver == character && p.is_active() {
+                p.deleted_at = Some(at);
+                settled.push((id, p.parcel.item.clone()));
+            }
+        }
+        for event in crate::mail::deleted_parcel_events(&settled, version, at) {
+            self.log(character, event);
         }
     }
 

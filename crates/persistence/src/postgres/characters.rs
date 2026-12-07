@@ -344,23 +344,37 @@ impl CharacterRepository for Database {
         now: Timestamp,
     ) -> RepoFuture<'_, Option<CharacterId>> {
         Box::pin(async move {
+            // The deletion takes a save version of its own (a later save is refused anyway): its parcels' events.
             const SQL: &str = concat!(
                 "UPDATE characters SET deleted_at = ",
                 ts_param!(3),
-                " WHERE account_id = $1 AND slot = $2 AND deleted_at IS NULL RETURNING id"
+                ", save_version = save_version + 1",
+                " WHERE account_id = $1 AND slot = $2 AND deleted_at IS NULL RETURNING id, save_version"
             );
             let Some(account) = db_id(account.get()) else {
                 return Ok(None);
             };
+            // The character and its parcels in one transaction: a parcel is never left in an escrow nobody can claim.
+            let mut tx = self.pool().begin().await.map_err(database("starting a transaction"))?;
             let row = sqlx::query(SQL)
                 .bind(account)
                 .bind(i16::from(slot.get()))
                 .bind(rows::ts(now))
-                .fetch_optional(self.pool())
+                .fetch_optional(&mut *tx)
                 .await
                 .map_err(database("deleting a character"))?;
-            row.map(|row| Ok(CharacterId::new(rows::value::<i64, u64>(&row, "id", "characters.id")?)))
-                .transpose()
+            let Some(row) = row else {
+                return Ok(None);
+            };
+            let id: i64 = row.try_get("id").map_err(database("reading a row"))?;
+            let version = rows::value::<i64, u64>(&row, "save_version", "characters.save_version")?;
+            super::mail::delete_parcels_of(&mut tx, id, version, now).await?;
+            commit(tx).await?;
+            Ok(Some(CharacterId::new(rows::value::<i64, u64>(
+                &row,
+                "id",
+                "characters.id",
+            )?)))
         })
     }
 

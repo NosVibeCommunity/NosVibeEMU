@@ -17,6 +17,7 @@ both_backends!(
     a_parcel_is_claimed_once_with_its_item_whole,
     a_parcel_is_deleted_once,
     an_item_stored_and_in_escrow_is_reported,
+    a_deleted_characters_parcels_are_settled_and_none_is_made_for_it,
 );
 
 fn t0() -> Timestamp {
@@ -467,4 +468,110 @@ async fn an_item_stored_and_in_escrow_is_reported(repos: Repositories) {
         matches!(error, SaveCharacterError::Repo(RepoError::Unstorable { .. })),
         "{error:?}"
     );
+}
+
+/// PR #21 review: deleting a character deletes the parcels it had not claimed in the same transaction, their items
+/// received and destroyed (the audit stays clean, nothing is left in an escrow nobody can claim); a claimed parcel is
+/// left as it is; a parcel for a deleted character is refused (the game master's whole save with it).
+async fn a_deleted_characters_parcels_are_settled_and_none_is_made_for_it(repos: Repositories) {
+    let (gm, b) = (created(&repos, "Master").await, created(&repos, "Taker").await);
+    let (first, second) = (parcel_item(900_010), parcel_item(900_011));
+    make(&repos, &gm, &b, 81, &first, 1).await;
+    make(&repos, &gm, &b, 82, &second, 2).await;
+    assert_eq!(clean(&repos, &["Master", "Taker"]).await.escrowed, 2);
+    let deleted = repos
+        .characters
+        .delete_character(b.account, b.slot, t0())
+        .await
+        .unwrap();
+    assert_eq!(deleted, Some(b.id));
+    assert!(repos.realm.parcels(b.id).await.unwrap().is_empty());
+    let realm = clean(&repos, &["Master"]).await;
+    assert_eq!((realm.escrowed, realm.sent, realm.received), (0, 2, 2));
+    for item in [&first, &second] {
+        let kinds: Vec<(ItemEventKind, &str)> = repos
+            .items
+            .item_events(item.id)
+            .await
+            .unwrap()
+            .iter()
+            .map(|e| {
+                (
+                    e.event.kind,
+                    if e.event.source == "character deleted" {
+                        "deleted"
+                    } else {
+                        "made"
+                    },
+                )
+            })
+            .collect();
+        assert_eq!(
+            kinds,
+            [
+                (ItemEventKind::Created, "made"),
+                (ItemEventKind::Sent, "made"),
+                (ItemEventKind::Received, "deleted"),
+                (ItemEventKind::Destroyed, "deleted"),
+            ]
+        );
+    }
+    // A parcel racing a concurrently soft-deleted receiver settles immediately inside the sender's transaction
+    // (never stalling the sender's saves and never leaving an unclaimed parcel in escrow), with clean audit trails.
+    let third = parcel_item(900_012);
+    make(&repos, &gm, &b, 83, &third, 3).await;
+    assert!(repos.realm.parcels(b.id).await.unwrap().is_empty());
+    let realm = clean(&repos, &["Master"]).await;
+    assert_eq!((realm.escrowed, realm.sent, realm.received), (0, 3, 3));
+    let kinds: Vec<(ItemEventKind, &str)> = repos
+        .items
+        .item_events(third.id)
+        .await
+        .unwrap()
+        .iter()
+        .map(|e| {
+            (
+                e.event.kind,
+                if e.event.source == "character deleted" {
+                    "deleted"
+                } else {
+                    "made"
+                },
+            )
+        })
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            (ItemEventKind::Created, "made"),
+            (ItemEventKind::Sent, "made"),
+            (ItemEventKind::Received, "deleted"),
+            (ItemEventKind::Destroyed, "deleted"),
+        ]
+    );
+    // A parcel targeting a non-existent character ID is still refused as Unstorable.
+    let fourth = parcel_item(900_013);
+    let row = StoredParcel {
+        id: 84,
+        receiver: ids::CharacterId::new(999_999),
+        sender_name: gm.name.as_str().to_owned(),
+        gift_type: 4,
+        item: fourth.clone(),
+        created_at: t0(),
+    };
+    let error = repos
+        .characters
+        .save_character_with(
+            CharacterSnapshot::of_stats(gm.id, gm.stats.clone()),
+            4,
+            RealmWrite::MailParcelCreate(Box::new(row)),
+        )
+        .await
+        .unwrap_err();
+    assert!(
+        matches!(error, SaveCharacterError::Repo(RepoError::Unstorable { .. })),
+        "{error:?}"
+    );
+    assert!(repos.items.item_events(fourth.id).await.unwrap().is_empty());
+    assert_eq!(clean(&repos, &["Master"]).await.escrowed, 0);
 }

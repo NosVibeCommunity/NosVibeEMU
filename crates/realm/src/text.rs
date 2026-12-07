@@ -955,6 +955,7 @@ pub fn inbound_text(message: &RealmInbound) -> String {
             format!("character_deleted character={} at={at}", character.get())
         }
         RealmInbound::Mail(done) => format!("mailed {}", crate::mail::done_text(done)),
+        RealmInbound::FamilyDisbanded { family } => format!("family_disbanded family={}", family.get()),
     }
 }
 
@@ -998,6 +999,12 @@ pub fn inbound_of(line: &str) -> Option<RealmInbound> {
             })
         }
         ["mailed", rest @ ..] => crate::mail::done_of(rest).map(RealmInbound::Mail),
+        ["family_disbanded", rest @ ..] => {
+            let f = Fields::of(rest)?;
+            Some(RealmInbound::FamilyDisbanded {
+                family: ids::FamilyId::new(f.num("family")?),
+            })
+        }
         ["request", shard, kind, rest @ ..] => {
             let shard = shard.strip_prefix("shard=")?.parse().ok()?;
             let request = match *kind {

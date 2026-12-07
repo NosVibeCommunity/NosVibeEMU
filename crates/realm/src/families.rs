@@ -230,6 +230,10 @@ pub struct Families {
     invitations: BTreeMap<(CharacterId, CharacterId), Invitation>,
     /// When characters left a family since the realm started.
     left: BTreeMap<CharacterId, Wall>,
+    /// The folded names of families disbanded whose `Disband` row is not stored yet: held (a founding with one is
+    /// refused, the name taken) until the write-behind says it stored it ([`Families::disbanded`]), so a founding
+    /// never meets the old row in the store's unique name index and parks its founder's save (PR #21 review).
+    disbanding: BTreeMap<FamilyId, Box<str>>,
 }
 
 /// A family's name as the index keeps it (the database's `LOWER(name)`: ASCII names, `^[a-zA-Z0-9_\-\*]+$`).
@@ -387,10 +391,31 @@ impl Families {
         )
     }
 
+    /// The names held by disbandings not stored yet (the recorder's snapshot).
+    pub fn disbanding(&self) -> impl Iterator<Item = (FamilyId, &str)> + '_ {
+        self.disbanding.iter().map(|(&id, name)| (id, &**name))
+    }
+
+    /// Holds `name` for the disbanding of `family` not stored yet (a recording's state).
+    pub fn restore_disbanding(&mut self, family: FamilyId, name: &str) {
+        self.disbanding.insert(family, fold(name));
+    }
+
+    /// The write-behind stored `family`'s disbanding: its name may be founded again.
+    pub fn disbanded(&mut self, family: FamilyId) {
+        self.disbanding.remove(&family);
+    }
+
     /// Puts back the pending invitations and the leaves remembered (a recording's state).
     pub fn restore_memory(&mut self, invitations: Invitations, left: Vec<(CharacterId, Wall)>) {
         self.invitations = invitations.into_iter().collect();
         self.left = left.into_iter().collect();
+    }
+
+    /// Whether `name` is a family's, or a disbanded family's whose row the store still holds.
+    fn name_held(&self, name: &str) -> bool {
+        let folded = fold(name);
+        self.by_name.contains_key(&folded) || self.disbanding.values().any(|held| *held == folded)
     }
 
     fn members_online(&self, directory: &Directory, family: &Family) -> Vec<CharacterId> {
@@ -1049,7 +1074,7 @@ impl Families {
             .any(|(n, &c)| !self.cooldown_over(c, left.get(n).copied().flatten(), limits, wall))
         {
             Some(FamilyRefusal::Cooldown)
-        } else if self.by_name.contains_key(&fold(name)) {
+        } else if self.name_held(name) {
             Some(FamilyRefusal::NameTaken)
         } else if all.iter().any(|&c| seen.directory.get(c).is_none()) {
             Some(FamilyRefusal::NotFound)
@@ -1130,7 +1155,9 @@ impl Families {
         let Some(family) = self.families.remove(&id) else {
             return;
         };
-        self.by_name.remove(&fold(&family.name));
+        let folded = fold(&family.name);
+        self.by_name.remove(&folded);
+        self.disbanding.insert(id, folded);
         self.invitations.retain(|_, invitation| invitation.family != id);
         let members: Vec<CharacterId> = family.members.keys().copied().collect();
         let online: Vec<CharacterId> = members
@@ -1946,12 +1973,23 @@ pub const fn right_logged(rank: u8, action: u8) -> u8 {
     if rank == 3 { action + 4 } else { action + 1 }
 }
 
-/// The members' lines with whether each is online, by join time then character.
+/// The members' lines with whether each is online, by join time then character. An online member's class is the
+/// directory's (a class changed since it came online shows at once: PR #21 review); an offline one's is the last
+/// known.
 fn members_lines(directory: &Directory, family: &Family) -> Box<[(Member, bool)]> {
     let mut lines: Vec<(Member, bool)> = family
         .members
         .values()
-        .map(|m| (m.clone(), directory.get(m.character).is_some()))
+        .map(|m| match directory.get(m.character) {
+            Some(entry) => (
+                Member {
+                    class: entry.profile.class.code(),
+                    ..m.clone()
+                },
+                true,
+            ),
+            None => (m.clone(), false),
+        })
         .collect();
     lines.sort_by_key(|(m, _)| (m.joined_at, m.character));
     lines.into_boxed_slice()
@@ -1981,7 +2019,7 @@ pub fn plan(
     };
     let fits = |slot: u16| slot < capacity;
     let merges = |a: &StashItem, b: &StashItem, amount: u16| {
-        a.stacks && b.stacks && a.vnum == b.vnum && b.amount.checked_add(amount).is_some_and(|sum| sum <= MAX_STACK)
+        a.stacks_with(b) && b.amount.checked_add(amount).is_some_and(|sum| sum <= MAX_STACK)
     };
     let mut planned = StashPlan {
         action: action.clone(),

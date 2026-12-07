@@ -163,6 +163,7 @@ impl Realm {
                 RealmInbound::LoadFailed { .. } => "load failed",
                 RealmInbound::CharacterDeleted { .. } => "character deleted",
                 RealmInbound::Mail(_) => "mailed",
+                RealmInbound::FamilyDisbanded { .. } => "family disbanded",
             };
             out.push(RealmOutbound::Fault(RealmFault {
                 during,
@@ -217,6 +218,7 @@ impl Realm {
             RealmInbound::LoadFailed { character } => {
                 friends::load_failed(&mut self.relations, *character);
             }
+            RealmInbound::FamilyDisbanded { family } => self.families.disbanded(*family),
             RealmInbound::CharacterDeleted { character, at } => {
                 let mut answers = Vec::new();
                 friends::character_deleted(&mut self.relations, &self.directory, *character, &mut answers);

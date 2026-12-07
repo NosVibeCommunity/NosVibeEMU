@@ -292,25 +292,39 @@ pub(super) async fn parcels(pool: &PgPool, character: CharacterId) -> Result<Vec
 
 /// Writes a mail write's rows inside the transaction of `connection` (checked by the caller).
 pub(super) async fn apply(connection: &mut PgConnection, write: &RealmWrite) -> Result<(), RepoError> {
+    // For a live receiver: insert active parcel with `FOR SHARE` on the receiver row so a concurrent deletion waits
+    // and settles it. For a receiver already soft-deleted between lookup and commit: settle it immediately inside this
+    // same transaction (deleted_at = created_at + received/destroyed audit events) so the sender's save never stalls
+    // and no parcel is stranded in escrow.
     const CREATE: &str = concat!(
         "INSERT INTO mail_parcels (id, receiver_id, sender_name, gift_type, item_id, item_snapshot, created_at) ",
+        "SELECT $1, c.id, $3, $4, $5, $6::jsonb, ",
+        ts_param!(7),
+        " FROM (SELECT id FROM characters WHERE id = $2 AND deleted_at IS NULL FOR SHARE) AS c"
+    );
+    const CREATE_DELETED: &str = concat!(
+        "INSERT INTO mail_parcels (id, receiver_id, sender_name, gift_type, item_id, item_snapshot, created_at, deleted_at) ",
         "VALUES ($1, $2, $3, $4, $5, $6::jsonb, ",
+        ts_param!(7),
+        ", ",
         ts_param!(7),
         ")"
     );
+    const BUMP_DELETED: &str = "UPDATE characters SET save_version = save_version + 1 WHERE id = $1 AND deleted_at IS NOT NULL RETURNING save_version";
     let unstorable = |column| RepoError::Unstorable { column };
     match write {
         RealmWrite::MailParcelCreate(parcel) => {
             let id = db_id(parcel.id).ok_or_else(|| unstorable("mail_parcels.id"))?;
             let receiver = db_id(parcel.receiver.get()).ok_or_else(|| unstorable("mail_parcels.receiver_id"))?;
             let item = db_id(parcel.item.id.get()).ok_or_else(|| unstorable("mail_parcels.item_id"))?;
-            sqlx::query(CREATE)
+            let json = parcel.item.to_json()?;
+            let made = sqlx::query(CREATE)
                 .bind(id)
                 .bind(receiver)
                 .bind(&parcel.sender_name)
                 .bind(i16::from(parcel.gift_type))
                 .bind(item)
-                .bind(parcel.item.to_json()?)
+                .bind(&json)
                 .bind(ts(parcel.created_at))
                 .execute(&mut *connection)
                 .await
@@ -318,8 +332,40 @@ pub(super) async fn apply(connection: &mut PgConnection, write: &RealmWrite) -> 
                     Some(rows::Violation::ForeignKey) => unstorable("mail_parcels.receiver_id"),
                     Some(rows::Violation::Unique(_)) => unstorable("mail_parcels.item_id"),
                     None => database("writing a parcel")(e),
+                })?
+                .rows_affected();
+            if made == 1 {
+                return Ok(());
+            }
+            // Receiver was not live: if soft-deleted concurrently, settle the parcel immediately in this transaction
+            // rather than rejecting and parking the sender's save; if no row exists at all, refuse as unstorable.
+            let deleted_row = sqlx::query(BUMP_DELETED)
+                .bind(receiver)
+                .fetch_optional(&mut *connection)
+                .await
+                .map_err(database("checking deleted parcel receiver"))?;
+            let Some(deleted_row) = deleted_row else {
+                return Err(unstorable("mail_parcels.receiver_id"));
+            };
+            let version = rows::value::<i64, u64>(&deleted_row, "save_version", "characters.save_version")?;
+            sqlx::query(CREATE_DELETED)
+                .bind(id)
+                .bind(receiver)
+                .bind(&parcel.sender_name)
+                .bind(i16::from(parcel.gift_type))
+                .bind(item)
+                .bind(&json)
+                .bind(ts(parcel.created_at))
+                .execute(&mut *connection)
+                .await
+                .map_err(|e| match rows::violation(&e) {
+                    Some(rows::Violation::ForeignKey) => unstorable("mail_parcels.receiver_id"),
+                    Some(rows::Violation::Unique(_)) => unstorable("mail_parcels.item_id"),
+                    None => database("writing a settled parcel")(e),
                 })?;
-            Ok(())
+            let events =
+                crate::mail::deleted_parcel_events(&[(parcel.id, parcel.item.clone())], version, parcel.created_at);
+            super::items::log(connection, receiver, &events).await
         }
         RealmWrite::MailParcelClaim {
             parcel,
@@ -373,6 +419,40 @@ pub(super) async fn apply(connection: &mut PgConnection, write: &RealmWrite) -> 
         | RealmWrite::BazaarClaim { .. }
         | RealmWrite::BazaarMod { .. } => Ok(()),
     }
+}
+
+/// Deletes the parcels `character` had not claimed (its deletion, inside its transaction) and logs their items received
+/// and destroyed under the deletion's save version (`crate::mail::deleted_parcel_events`).
+pub(super) async fn delete_parcels_of(
+    connection: &mut PgConnection,
+    character: i64,
+    version: u64,
+    at: crate::time::Timestamp,
+) -> Result<(), RepoError> {
+    const SQL: &str = concat!(
+        "UPDATE mail_parcels SET deleted_at = ",
+        ts_param!(2),
+        " WHERE receiver_id = $1 AND claimed_at IS NULL AND deleted_at IS NULL ",
+        "RETURNING id, item_snapshot::text AS item_snapshot"
+    );
+    let found = sqlx::query(SQL)
+        .bind(character)
+        .bind(ts(at))
+        .fetch_all(&mut *connection)
+        .await
+        .map_err(database("deleting a deleted character's parcels"))?;
+    let mut parcels = Vec::with_capacity(found.len());
+    for row in &found {
+        let snapshot: String = row.try_get("item_snapshot").map_err(database("reading a row"))?;
+        parcels.push((
+            rows::value::<i64, u64>(row, "id", "mail_parcels.id")?,
+            crate::mail::ParcelItem::from_json(&snapshot)?,
+        ));
+    }
+    // In the parcels' order, so the events' order is the same in every store.
+    parcels.sort_by_key(|(id, _)| *id);
+    let events = crate::mail::deleted_parcel_events(&parcels, version, at);
+    super::items::log(connection, character, &events).await
 }
 
 /// The active parcels, for the realm audit (read in its snapshot).

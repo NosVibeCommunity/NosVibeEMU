@@ -444,7 +444,14 @@ async fn write_behind(
 ) {
     while let Some(next) = rows.recv().await {
         match next {
-            Behind::Write(write) => store(&*repository, &write).await,
+            Behind::Write(write) => {
+                // A disbanding stored frees its name for a founding (a dropped one keeps it held).
+                if store(&*repository, &write).await
+                    && let Some(family) = write.disbands()
+                {
+                    loaded(RealmInbound::FamilyDisbanded { family });
+                }
+            }
             Behind::Load(character) => {
                 let message = match load(&*repository, character).await {
                     Some(relations) => RealmInbound::Loaded { character, relations },
@@ -458,13 +465,13 @@ async fn write_behind(
     }
 }
 
-/// Writes one realm write, retried a few times, then logged and dropped.
-async fn store(repository: &dyn RealmRepository, write: &RealmWrite) {
+/// Writes one realm write, retried a few times, then logged and dropped. Whether it was stored.
+async fn store(repository: &dyn RealmRepository, write: &RealmWrite) -> bool {
     const ATTEMPTS: u32 = 5;
     let stored = convert::realm_write(write);
     for attempt in 1..=ATTEMPTS {
         match repository.apply_realm(stored.clone()).await {
-            Ok(()) => break,
+            Ok(()) => return true,
             Err(error) if attempt == ATTEMPTS => {
                 tracing::error!(%error, write = write.name(), "a realm write failed: dropped");
             }
@@ -474,6 +481,7 @@ async fn store(repository: &dyn RealmRepository, write: &RealmWrite) {
             }
         }
     }
+    false
 }
 
 /// A character's relations as stored, for the realm; read again a few times when the store fails, then `None`

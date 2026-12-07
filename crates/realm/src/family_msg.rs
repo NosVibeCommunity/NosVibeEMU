@@ -197,12 +197,36 @@ pub struct StashItem {
     pub vnum: u32,
     /// How many.
     pub amount: u16,
-    /// Whether two stacks of its definition merge (an item of the main or etc pocket).
+    /// Whether it stacks at all (an item of the main or etc pocket without lines); two stacks merge only when
+    /// [`StashItem::stacks_with`] says so.
     pub stacks: bool,
     /// The transfer that put it there.
     pub reference: u64,
     /// The whole item (opaque to the realm).
     pub data: Box<str>,
+}
+
+impl StashItem {
+    /// Whether `self` and `other` are one kind of stack, so one merges onto the other: both stack (an item of the main
+    /// or etc pocket without lines: the shard says so), of one definition, and their texts equal but for the number
+    /// and the amount (rarity, upgrade, bonus, binding, expiry: what `ItemInstance::stacks_with` compares). A text
+    /// that does not read as an item's never merges.
+    ///
+    /// Source: the items' own rule (`ItemInstance::stacks_with`); a merge keeps the stack it lands on, so two items
+    /// that differ in anything but their amount would lose one's properties (PR #21 review).
+    #[must_use]
+    pub fn stacks_with(&self, other: &Self) -> bool {
+        self.stacks
+            && other.stacks
+            && self.vnum == other.vnum
+            && properties(&self.data).is_some_and(|own| properties(&other.data) == Some(own))
+    }
+}
+
+/// An item's text without its number and amount (its first three values: number, definition, amount): what two
+/// stacks of one kind share. `None` when it has fewer values.
+fn properties(data: &str) -> Option<&str> {
+    data.splitn(4, ',').nth(3)
 }
 
 wire_struct!(StashItem {
