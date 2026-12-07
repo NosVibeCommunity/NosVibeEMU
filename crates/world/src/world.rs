@@ -272,11 +272,12 @@ impl World {
         &mut self.social
     }
 
-    /// What the social side tables hold of one player, in bytes (`social_bytes_per_player`).
+    /// What one player's social state costs, in bytes (`social_bytes_per_player`, D157): its part of the ledger
+    /// ([`crate::progress::Social`], in the box the player row points to) and what the social side tables hold of it.
     #[must_use]
     pub fn social_bytes(&self, key: PlayerKey) -> Option<usize> {
         self.player(key)
-            .map(|player| self.social.player_bytes(key, player.character))
+            .map(|player| size_of::<crate::progress::Social>() + self.social.player_bytes(key, player.character))
     }
 
     /// The current day number (`docs/spec/specialists/points.md` §3); 0 until the host sent one.

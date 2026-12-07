@@ -21,6 +21,23 @@ use world::{
     PendingGoldEvent, PointPool, ProgressRecord, QuickEntry, Social, Standing,
 };
 
+/// A realm write as the store takes it (D156).
+pub(crate) fn realm_write(write: &realm::RealmWrite) -> persistence::RealmWrite {
+    match write {
+        realm::RealmWrite::None => persistence::RealmWrite::None,
+        realm::RealmWrite::Relations(changes) => persistence::RealmWrite::Relations(
+            changes
+                .iter()
+                .map(|change| persistence::RelationRow {
+                    character: change.character,
+                    related: change.related,
+                    relation: change.relation.map(realm::RelationType::code),
+                })
+                .collect(),
+        ),
+    }
+}
+
 /// The shard's record of a stored character, as stored, with the item events an older session left to store (a
 /// takeover hands them over).
 pub(crate) fn record(

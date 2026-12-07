@@ -31,6 +31,7 @@ content::declare_reads!(
 /// the server adds it to the systems', [`WORLD_COMMANDS`]).
 pub fn register_world_commands(r: &mut Registrar<'_>) {
     r.reads::<WorldCommandReads>();
+    super::transfers::register(r);
     r.command(CommandSpec {
         name: "players.list",
         aliases: &["players"],

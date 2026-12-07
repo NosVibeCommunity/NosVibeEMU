@@ -236,14 +236,11 @@ pub struct SocialCache {
 }
 
 impl SocialCache {
-    /// The bytes it holds on the heap (a B-tree node per few entries is estimated per entry).
+    /// The bytes it holds on the heap: the blacklist's entries (B-tree nodes estimated per entry) and the family's
+    /// name (the summary itself is inline).
     #[must_use]
     pub fn heap_bytes(&self) -> usize {
-        self.blacklist.len() * size_of::<CharacterId>()
-            + self
-                .family
-                .as_ref()
-                .map_or(0, |family| size_of::<FamilySummary>() + family.name.len())
+        self.blacklist.len() * size_of::<CharacterId>() + self.family.as_ref().map_or(0, |family| family.name.len())
     }
 }
 

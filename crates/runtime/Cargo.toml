@@ -16,6 +16,8 @@ path = "tests/main.rs"
 workspace = true
 
 [dependencies]
+# The realm coordinator (D153): its thread, its write-behind, the save worker's answers to it.
+realm.workspace = true
 content.workspace = true
 control.workspace = true
 game-api.workspace = true

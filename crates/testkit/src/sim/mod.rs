@@ -5,6 +5,11 @@
 //! Everything a client sends and receives goes into a [`Transcript`]; [`run_twice`] runs a scenario on two
 //! simulators built alike and fails at the first line where their transcripts differ.
 //!
+//! The realm coordinator (D153) is one more participant of every round: after the shards' round, the requests they
+//! sent it (in shard order, then the order sent) and the save worker's answers about its operations are fed to it,
+//! and its answers go into the shards' inboxes for the next round. Multi-channel scenarios are as deterministic as
+//! single-shard ones.
+//!
 //! ```
 //! use testkit::sim::{SimConfig, Simulator};
 //! # let content = std::sync::Arc::new(content::load(std::path::Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../synthetic-content"))).unwrap());
@@ -164,6 +169,8 @@ pub enum HostEvent {
     },
     /// A fault was contained.
     Fault(FaultReport),
+    /// The realm contained a fault.
+    RealmFault(realm::RealmFault),
 }
 
 /// The sessions' inbound queues.
@@ -200,6 +207,25 @@ impl PacketQueues for Queues {
 struct SimShard {
     shard: Shard,
     inbox: VecDeque<Inbound>,
+}
+
+/// A save the shards asked for, applied at the next round.
+#[derive(Debug)]
+enum PendingSave {
+    /// One character.
+    Single(usize, Box<shard::SavePart>),
+    /// A joint save of two.
+    Joint(usize, Box<[shard::SavePart; 2]>),
+    /// A save with realm rows.
+    With(usize, Box<shard::SavePart>, realm::RealmOpId, realm::RealmWrite),
+}
+
+/// A barrier not stored yet: its parts with their shards, its realm rows, whether it has something new to write.
+#[derive(Debug)]
+struct SimBarrier {
+    parts: Vec<(usize, shard::SavePart)>,
+    realm: Option<(realm::RealmOpId, realm::RealmWrite)>,
+    fresh: bool,
 }
 
 /// The port of channel 1 in the addresses the simulator publishes for `mz` ([`Simulator::channel_address`]); channel
@@ -250,7 +276,14 @@ pub struct Simulator {
     join_end: Option<&'static str>,
     queues: Queues,
     store: SimStore,
-    pending_saves: Vec<(usize, CharacterId, SessionId, shard::SaveSnapshot, u64)>,
+    pending_saves: Vec<PendingSave>,
+    /// The barriers (joint saves, saves with realm rows) not stored yet, in the order submitted (the host's save worker
+    /// keeps them the same way: `runtime::saves`).
+    barriers: Vec<SimBarrier>,
+    /// The realm coordinator.
+    realm: realm::Realm,
+    /// The realm's inbox for the next realm step.
+    realm_inbox: Vec<realm::RealmInbound>,
     transcript: Transcript,
     events: Vec<HostEvent>,
     replies: BTreeMap<u64, Result<String, CommandError>>,
@@ -302,6 +335,9 @@ impl Simulator {
             queues: Queues::default(),
             store: SimStore::new(),
             pending_saves: Vec::new(),
+            barriers: Vec::new(),
+            realm: realm::Realm::new(),
+            realm_inbox: Vec::new(),
             transcript: Transcript::default(),
             events: Vec::new(),
             replies: BTreeMap::new(),
@@ -369,6 +405,17 @@ impl Simulator {
     #[must_use]
     pub const fn store(&self) -> &SimStore {
         &self.store
+    }
+
+    /// The realm coordinator, to inspect.
+    #[must_use]
+    pub const fn realm(&self) -> &realm::Realm {
+        &self.realm
+    }
+
+    /// The realm coordinator, to record it (`realm::Realm::start_recording`).
+    pub fn realm_mut(&mut self) -> &mut realm::Realm {
+        &mut self.realm
     }
 
     /// The character store, to add characters or carry it to another simulator.
@@ -826,11 +873,33 @@ impl Simulator {
             for index in 0..self.shards.len() {
                 busy |= self.run_shard(index)?;
             }
-            if !busy && self.pending_saves.is_empty() {
+            busy |= self.run_realm();
+            if !busy && self.pending_saves.is_empty() && self.realm_inbox.is_empty() {
                 return Ok(());
             }
         }
         Ok(())
+    }
+
+    /// The realm's part of a round: what the shards sent it this round, in shard order and then the order sent, and the
+    /// save answers of its operations; its answers go into the shards' inboxes. Whether it had anything to do.
+    fn run_realm(&mut self) -> bool {
+        if self.realm_inbox.is_empty() {
+            return false;
+        }
+        let now = realm::Tick(self.now.as_millis());
+        for message in core::mem::take(&mut self.realm_inbox) {
+            for out in self.realm.handle(message, now) {
+                match out {
+                    realm::RealmOutbound::ToShard { shard, answer } => {
+                        self.push(usize::from(shard), Inbound::Realm(answer));
+                    }
+                    realm::RealmOutbound::Persist(write) => self.store.apply_realm(&write),
+                    realm::RealmOutbound::Fault(fault) => self.events.push(HostEvent::RealmFault(fault)),
+                }
+            }
+        }
+        true
     }
 
     fn push(&mut self, index: usize, message: Inbound) {
@@ -898,7 +967,24 @@ impl Simulator {
                 session,
                 snapshot,
                 version,
-            } => self.pending_saves.push((index, character, session, snapshot, version)),
+            } => self.pending_saves.push(PendingSave::Single(
+                index,
+                Box::new(shard::SavePart {
+                    character,
+                    session,
+                    snapshot,
+                    version,
+                }),
+            )),
+            Outbound::SaveJoint { saves, .. } => self.pending_saves.push(PendingSave::Joint(index, saves)),
+            Outbound::SaveWith { save, realm, op_id } => {
+                self.pending_saves.push(PendingSave::With(index, save, op_id, realm));
+            }
+            // The simulator's realm inbox has no bound: it never refuses (the runtime's does, `inbox_limit`).
+            Outbound::Realm { request } => self.realm_inbox.push(realm::RealmInbound::Request {
+                shard: u16::try_from(index).unwrap_or(u16::MAX),
+                request,
+            }),
             Outbound::Refused { session, .. } => self.close(session, "refused"),
             Outbound::Disconnect { session, .. } => {
                 // The connection ends; the lobby reports the exit to the world.
@@ -1001,45 +1087,135 @@ impl Simulator {
     }
 
     /// Applies the saves of the last round to the store and answers the shards; a channel move waiting for one of them
-    /// goes on when it is written, and is cancelled when it is not.
+    /// goes on when it is written, and is cancelled when it is not. Joint saves and saves with realm rows are barriers,
+    /// as the host's save worker keeps them (`runtime::saves`): a later save of one of their characters joins the last
+    /// barrier it is in, and a barrier that failed stays until a new save of its characters writes it again.
     fn apply_saves(&mut self) {
-        for (index, character, session, snapshot, version) in core::mem::take(&mut self.pending_saves) {
-            let applied = self.store.save(character, snapshot, version).is_ok();
-            self.events.push(HostEvent::Saved {
-                character,
-                version,
-                applied,
-            });
-            let waiting: Vec<(SessionId, ChannelId)> = self
-                .moves
-                .iter()
-                .filter(|(session, (_, after))| {
-                    *after <= version && self.held.get(session).is_some_and(|held| held.character == character)
-                })
-                .map(|(&session, &(channel, _))| (session, channel))
-                .collect();
-            // The shard hears the answer first, then the move goes on (its exit follows), as the host does.
-            let result = if applied {
-                Ok(shard::Saved::Stored(version))
-            } else {
-                Err(shard::SaveFailed)
-            };
-            self.push(
-                index,
-                Inbound::SaveDone {
-                    character,
-                    session,
-                    version,
-                    result,
-                },
-            );
-            for (session, channel) in waiting {
-                self.moves.remove(&session);
-                if applied {
-                    self.grant_move(session, channel);
-                } else {
-                    self.line_moves.remove(&session);
+        for pending in core::mem::take(&mut self.pending_saves) {
+            match pending {
+                PendingSave::Single(index, part) => {
+                    let joined = self
+                        .barriers
+                        .iter_mut()
+                        .rev()
+                        .find(|barrier| barrier.parts.iter().any(|(_, p)| p.character == part.character));
+                    if let Some(barrier) = joined {
+                        if let Some(slot) = barrier.parts.iter_mut().find(|(_, p)| p.character == part.character) {
+                            let (old_index, older) = core::mem::replace(slot, (index, *part));
+                            barrier.fresh = true;
+                            self.push(
+                                old_index,
+                                Inbound::SaveDone {
+                                    character: older.character,
+                                    session: older.session,
+                                    version: older.version,
+                                    result: Ok(shard::Saved::Superseded),
+                                },
+                            );
+                        }
+                        continue;
+                    }
+                    let applied = self.store.save(part.character, part.snapshot, part.version).is_ok();
+                    self.saved(index, part.character, part.session, part.version, applied);
                 }
+                PendingSave::Joint(index, parts) => {
+                    let [a, b] = *parts;
+                    self.barriers.push(SimBarrier {
+                        parts: vec![(index, a), (index, b)],
+                        realm: None,
+                        fresh: true,
+                    });
+                }
+                PendingSave::With(index, part, op, write) => self.barriers.push(SimBarrier {
+                    parts: vec![(index, *part)],
+                    realm: Some((op, write)),
+                    fresh: true,
+                }),
+            }
+        }
+        self.write_barriers();
+    }
+
+    /// Writes the barriers with something new, in the order submitted; one of a character whose earlier barrier is
+    /// still not stored waits behind it.
+    fn write_barriers(&mut self) {
+        let mut blocked: BTreeSet<CharacterId> = BTreeSet::new();
+        let mut kept = Vec::new();
+        for mut barrier in core::mem::take(&mut self.barriers) {
+            let characters: Vec<CharacterId> = barrier.parts.iter().map(|(_, p)| p.character).collect();
+            if !barrier.fresh || characters.iter().any(|c| blocked.contains(c)) {
+                blocked.extend(characters);
+                kept.push(barrier);
+                continue;
+            }
+            barrier.fresh = false;
+            let stored = match (barrier.parts.as_slice(), &barrier.realm) {
+                ([(_, a), (_, b)], _) => self.store.save_joint(&[a.clone(), b.clone()]).is_ok(),
+                ([(_, part)], Some((_, write))) => self.store.save_with(part, write).is_ok(),
+                ([(_, part)], None) => self
+                    .store
+                    .save(part.character, part.snapshot.clone(), part.version)
+                    .is_ok(),
+                _ => false,
+            };
+            for (index, part) in &barrier.parts {
+                self.saved(*index, part.character, part.session, part.version, stored);
+            }
+            if let Some((op, _)) = &barrier.realm {
+                self.realm_inbox.push(realm::RealmInbound::WriteDone {
+                    op: *op,
+                    result: if stored {
+                        realm::WriteResult::Stored
+                    } else {
+                        realm::WriteResult::Failed
+                    },
+                });
+            }
+            if !stored {
+                blocked.extend(characters);
+                kept.push(barrier);
+            }
+        }
+        self.barriers = kept;
+    }
+
+    /// A save of `character` was written (`applied`) or refused: the event, the shard's answer, and the channel moves
+    /// waiting for it.
+    fn saved(&mut self, index: usize, character: CharacterId, session: SessionId, version: u64, applied: bool) {
+        self.events.push(HostEvent::Saved {
+            character,
+            version,
+            applied,
+        });
+        let waiting: Vec<(SessionId, ChannelId)> = self
+            .moves
+            .iter()
+            .filter(|(session, (_, after))| {
+                *after <= version && self.held.get(session).is_some_and(|held| held.character == character)
+            })
+            .map(|(&session, &(channel, _))| (session, channel))
+            .collect();
+        // The shard hears the answer first, then the move goes on (its exit follows), as the host does.
+        let result = if applied {
+            Ok(shard::Saved::Stored(version))
+        } else {
+            Err(shard::SaveFailed)
+        };
+        self.push(
+            index,
+            Inbound::SaveDone {
+                character,
+                session,
+                version,
+                result,
+            },
+        );
+        for (session, channel) in waiting {
+            self.moves.remove(&session);
+            if applied {
+                self.grant_move(session, channel);
+            } else {
+                self.line_moves.remove(&session);
             }
         }
     }
