@@ -1060,6 +1060,7 @@ fn a_partner_sheet_fits_its_budget() {
         partner: true,
         level: 50,
         transformed: true,
+        family: 0,
     };
     let gear = MateGear {
         partner: Some((&items, 0)),

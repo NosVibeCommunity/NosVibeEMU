@@ -339,6 +339,13 @@ pub struct SocialCache {
 }
 
 impl SocialCache {
+    /// Its family's attack and defence percent (0 outside a family): what the stat sheets of the player and its
+    /// companions add (task 8.5).
+    #[must_use]
+    pub fn family_percent(&self) -> u8 {
+        self.family.as_ref().map_or(0, |family| family.attack_defence)
+    }
+
     /// The bytes it holds on the heap: the blacklist's entries (B-tree nodes estimated per entry) and the family's
     /// name (the summary itself is inline).
     #[must_use]
