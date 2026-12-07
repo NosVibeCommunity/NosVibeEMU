@@ -74,10 +74,14 @@ pub fn buy(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Packe
     }
     let npc = ctx.npc_at_hand(player, packet.owner).map_err(|_| PacketError::NotNow)?;
     if let Some(shop) = crate::family::shop_of(ctx, npc) {
-        let Listed { tab, .. } = shop_window(ctx, player, npc).ok_or(PacketError::NotNow)?;
+        let Listed { tab, version, .. } = shop_window(ctx, player, npc).ok_or(PacketError::NotNow)?;
         if ctx.busy(player) {
             messages::memo_busy(ctx, player);
             return Ok(());
+        }
+        // A listing older than the content the step reads: listed again, nothing bought (D136, R1-9).
+        if ctx.view::<Reads>().version() != version {
+            return crate::family::list(ctx, player, npc, tab);
         }
         let slot = u16::try_from(packet.slot).map_err(|_| PacketError::NotNow)?;
         return crate::family::buy(ctx, player, shop, tab, slot);
