@@ -1073,3 +1073,78 @@ fn a_partner_sheet_fits_its_budget() {
     let bytes = size_of::<StatSheet>() + sheet.heap_bytes();
     check("mate_sheet_bytes", bytes as f64).unwrap();
 }
+
+/// A player's social state (D157, `social_bytes_per_player`): its part of the ledger (options, mute, medal, the family
+/// cooldown), and in the shard's side tables a blacklist of ten, a family summary, a place in a group of three and two
+/// invitations pending; nothing of it on the player row (`player_entity_bytes`).
+#[test]
+fn a_players_social_state_fits_its_budget() {
+    use world::social::{FamilySummary, InviteKind};
+    let mut world = world::World::new();
+    let keys: Vec<world::PlayerKey> = (1..=3u64)
+        .map(|n| {
+            let mut progress = world::Progress::default();
+            progress.set_social(world::Social {
+                muted_until: Some(world::items::WallTime(1)),
+                medal: Some(world::Medal {
+                    tier: 1,
+                    until: world::items::WallTime(2),
+                }),
+                ..world::Social::default()
+            });
+            let player = world::Player::new(world::NewPlayer {
+                character: CharacterId::new(n),
+                account: AccountId::new(n),
+                session: world::SessionId::new(n),
+                role: world::Role::Player,
+                channel: ChannelId::new(1),
+                codepage: proto::Codepage::Windows1252,
+                name: format!("P{n}").into(),
+                appearance: world::Appearance {
+                    class: Class::Adventurer,
+                    gender: ids::Gender::Male,
+                    hair_style: ids::HairStyle::new(0),
+                    hair_color: ids::HairColor::new(0),
+                },
+                levels: world::Levels {
+                    level: 1,
+                    job: 1,
+                    hero: 0,
+                },
+                hp: 200,
+                mp: 60,
+                speed: 11,
+                items: world::items::Inventory::new(),
+                progress,
+                companions: world::Companions::default(),
+                save_version: 0,
+            });
+            world.insert_player(player).unwrap()
+        })
+        .collect();
+    let cache = world.social_mut().cache_mut(keys[0]);
+    cache.blacklist.extend((100..110).map(CharacterId::new));
+    cache.family = Some(FamilySummary {
+        id: ids::FamilyId::new(1),
+        name: "Twelve chars".into(),
+        level: 5,
+        rank: 2,
+    });
+    let group = world.social_mut().groups.form(&keys).unwrap();
+    assert_eq!(world.social().groups.of(keys[0]), Some(group));
+    let invitations = &mut world.social_mut().invitations;
+    invitations.invite(
+        CharacterId::new(1),
+        CharacterId::new(2),
+        InviteKind::Friend,
+        world::GameTime::ZERO,
+    );
+    invitations.invite(
+        CharacterId::new(3),
+        CharacterId::new(1),
+        InviteKind::Trade,
+        world::GameTime::ZERO,
+    );
+    let bytes = world.social_bytes(keys[0]).unwrap();
+    check("social_bytes_per_player", bytes as f64).unwrap();
+}

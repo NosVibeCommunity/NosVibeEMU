@@ -19,6 +19,7 @@ use crate::population::{PopulationLayout, Respawn};
 use crate::progress::ProgressRecord;
 use crate::sheets::MonsterSheets;
 use crate::slab::{Slab, SlabKey, SlabLayoutError};
+use crate::social::SocialTables;
 use crate::time::GameTime;
 use content::{CellPos, Content, Grid};
 use core::fmt;
@@ -185,6 +186,8 @@ pub struct World {
     exhausted: Vec<MapInstanceId>,
     /// The shard's path searches and their scratch (D86).
     paths: PathFinder,
+    /// The social side tables: invitations, groups, each player's social cache (D157).
+    social: SocialTables,
 }
 
 impl World {
@@ -236,6 +239,7 @@ impl World {
         let entry = self.players.remove(key.0).ok_or(WorldError::NoPlayer(key))?;
         self.by_session.remove(&entry.player.session);
         self.by_character.remove(&entry.player.character);
+        self.social.drop_player(key, entry.player.character);
         Ok((entry.player, left))
     }
 
@@ -255,6 +259,25 @@ impl World {
     #[must_use]
     pub fn save_state_mut(&mut self, key: PlayerKey) -> Option<&mut SaveState> {
         self.players.get_mut(key.0).map(|entry| &mut entry.player.save)
+    }
+
+    /// The social side tables (D157): pending invitations, groups and the players' social caches.
+    #[must_use]
+    pub const fn social(&self) -> &SocialTables {
+        &self.social
+    }
+
+    /// The social side tables, to change (the social systems'; a player's entries go when it leaves the world).
+    pub const fn social_mut(&mut self) -> &mut SocialTables {
+        &mut self.social
+    }
+
+    /// What one player's social state costs, in bytes (`social_bytes_per_player`, D157): its part of the ledger
+    /// ([`crate::progress::Social`], in the box the player row points to) and what the social side tables hold of it.
+    #[must_use]
+    pub fn social_bytes(&self, key: PlayerKey) -> Option<usize> {
+        self.player(key)
+            .map(|player| size_of::<crate::progress::Social>() + self.social.player_bytes(key, player.character))
     }
 
     /// The current day number (`docs/spec/specialists/points.md` §3); 0 until the host sent one.
@@ -1772,6 +1795,7 @@ impl World {
             + self.packed.capacity()
             + self.packed_by_codepage.iter().map(Vec::capacity).sum::<usize>();
         self.players.heap_bytes()
+            + self.social.heap_bytes()
             + players
             + self.instances.heap_bytes()
             + instances

@@ -9,8 +9,10 @@ task 0.1 for the owner to confirm or change.
 
 *D17* = decision D17 in [`docs/plan/phase-2.md`](../plan/phase-2.md) (the crates of the runtime).
 
-**Deterministic game crates** (plan §5, `AGENTS.md` §1.6): `rules`, `effects`, `world`, `game-api`, `systems/*`,
-`shard`, `game`.
+**Deterministic game crates** (plan §5, `AGENTS.md` §1.6): `rules`, `effects`, `world`, `realm`, `game-api`,
+`systems/*`, `shard`, `game`.
+
+*D153* = decision D153 in [`docs/plan/phase-8.md`](../plan/phase-8.md) (the realm coordinator).
 
 ## Allowed normal dependencies
 
@@ -25,16 +27,17 @@ task 0.1 for the owner to confirm or change.
 | `content` | `ids`, `effects`, `content-kinds` | proposal (definitions carry decoded effects); `content-kinds`: the kinds it loads, checks and serves, re-exported whole so other crates name them through `content` |
 | `rules` | `ids`, `effects`, `content` | proposal |
 | `world` | `ids`, `proto`, `content`, `effects`, `rules` | proposal; `proto` from task 2.4 (output buffers hold packets encoded once per codepage) |
-| `game-api` | `ids`, `proto`, `content`, `effects`, `rules`, `world`, `packets` | proposal; `proto`: D17 |
+| `realm` | `ids`, `content` | D153 (the deterministic realm coordinator and its contract with the shards; `content` for the rules later realm modules read) |
+| `game-api` | `ids`, `proto`, `content`, `effects`, `rules`, `world`, `packets`, `realm` | proposal; `proto`: D17; `realm`: D153 (`Ctx::realm`, the realm's answers) |
 | `systems/*` | `game-api`, `rules`, `effects`, `content`, `packets`, `ids` | plan |
-| `shard` | `ids`, `proto`, `packets`, `content`, `world`, `game-api` | D17 (the deterministic shard core) |
+| `shard` | `ids`, `proto`, `packets`, `content`, `world`, `game-api`, `realm` | D17 (the deterministic shard core); `realm`: D153 (`Outbound::Realm`, `SaveWith`, `Inbound::Realm`) |
 | `game` | `game-api`, `systems/*` (**every** system) | D17 (lists every system and builds the registry) |
 | `net` | `ids`, `proto`, `packets` | proposal |
 | `persistence` | `ids`, `content` | proposal |
 | `lobby` | `ids`, `proto`, `packets`, `net`, `persistence`, `content` | decision 0004 (everything before the world: sessions, login, character screen) |
 | `control` | `ids`, `content`, `world`, `game-api` | proposal |
 | `telemetry` | nothing (a leaf: the counting allocator, histograms, the resident size, the heap trim) | D17 (low-level telemetry, the only crate besides `proto` allowed `unsafe`) |
-| `runtime` | `ids`, `proto`, `packets`, `content`, `world`, `game-api`, `shard`, `lobby`, `net`, `persistence`, `control`, `telemetry` | D17 (the host: shard threads, the clock, saves, the step metrics) |
+| `runtime` | `ids`, `proto`, `packets`, `content`, `world`, `realm`, `game-api`, `shard`, `lobby`, `net`, `persistence`, `control`, `telemetry` | D17 (the host: shard threads, the clock, saves, the step metrics); `realm`: D153 (the `realm-0` thread and its write-behind) |
 | `server` | every library crate above (the systems through `game`) | D17 |
 | `testkit` | every library crate above (the systems through `game`) | D17 |
 | `scenario` | `testkit`, `control`, `runtime`, `game`, `game-api`, `lobby`, `persistence`, `packets`, `proto`, `content`, `ids` | D17 (the Luau runner on `testkit`'s simulator and headless client; `mlua` stays out of every other crate) |
@@ -73,7 +76,7 @@ Clippy reads the nearest `clippy.toml` upwards from a crate's directory, so the 
 
 | Level | Crates | `clippy.toml` |
 |---|---|---|
-| **Strict** | `rules`, `effects`, `world`, `game-api`, `systems/*`, `shard`, `game`, `ids`, `proto`, `proto-derive`, `packets` | none of their own: they inherit the root file |
+| **Strict** | `rules`, `effects`, `world`, `realm`, `game-api`, `systems/*`, `shard`, `game`, `ids`, `proto`, `proto-derive`, `packets` | none of their own: they inherit the root file |
 | **Relaxed** | `net`, `lobby`, `persistence`, `control`, `runtime`, `server`, `telemetry`, `testkit`, `scenario`, `content`, `content-kinds`, `tools/damage-lab`, `tools/importer`, `workspace-hack`, `xtask` | their own, with no bans |
 
 - The root file bans what breaks determinism (plan §5, `AGENTS.md` §1.6): the wall clock and `thread::sleep`, global

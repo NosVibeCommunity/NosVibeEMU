@@ -17,8 +17,8 @@ mod shard;
 
 pub use config::{DEFAULT_TICK_MS, ShardConfig, assign_channels};
 pub use message::{
-    CharacterRecord, CommandCaller, CommandId, Commit, FaultReport, Inbound, NoPackets, Outbound, PacketBatch,
-    PacketQueues, SaveFailed, SaveSnapshot, Saved,
+    CharacterRecord, CommandCaller, CommandId, Commit, FaultReport, Inbound, JointId, JointPart, NoPackets, Outbound,
+    PacketBatch, PacketQueues, SaveFailed, SavePart, SaveSnapshot, Saved,
 };
 pub use record::{RECORDING_LIMIT, RecordError, Recording};
 pub use reload::{

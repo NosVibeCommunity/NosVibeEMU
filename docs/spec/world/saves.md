@@ -184,6 +184,16 @@ database server every 15 s, which writes them every 60 s; a logout leaves groups
 (reference server: character save system, character manager, character save on disconnect handler). Ours writes
 directly, every `saves.interval_seconds` (content, 300 in the synthetic set), spread per player (runtime.md §6).
 
+**Barriers** (task 8.2, D156; the rules in [`../economy/durability.md`](../economy/durability.md) §6). A joint save
+of two characters (`SaveWorker::submit_joint`, from `Outbound::SaveJoint`) and a save with realm rows
+(`SaveWorker::submit_with`, from `Outbound::SaveWith`) are barriers: one transaction for all their parts, written in the
+order submitted, each occupying the slot of every character in it (a character's single saves wait behind its
+barriers; a waiting older snapshot of the same session is superseded by its part, a newer one joins it). A barrier
+whose write failed after the attempts is **parked**, each part answered failed: the next snapshot of one of its
+characters joins it and writes it again, whole. A claim never drops a barrier: its part is the newest state the claim
+hands over. A barrier with realm rows tells the realm what became of it (`RealmSink`: `Stored`, `Failed`, or
+`Abandoned` when its session no longer held the character). *Plan D156; ours: parked until a newer snapshot.*
+
 ## 5. Leaving the world, and a character taken over
 
 | Rule | Source |
@@ -224,7 +234,9 @@ exits anyway).
   after the row was read, a character forgotten once written); the clocks; the backoff. `crates/shard/tests/items.rs`
   (task 4.4): every save carries every item and the events until the newest is stored, a failed save carries them
   again; entry with stored items and handed-over events; an entry whose items do not restore is refused; item number
-  blocks asked for below half, once.
+  blocks asked for below half, once. Barriers (task 8.2): a joint save written whole and answered per part, a failed
+  one parked and written whole by a later snapshot of either character, a save with realm rows telling the realm
+  (failed, then stored by the next snapshot), a barrier of a session that does not hold its character abandoned.
 - `crates/testkit/tests/cases/world.rs`, over TCP on the memory backend and PostgreSQL, with a probe system for `at`
   and `c_map`: entering a map, packet lines in order (unknown and malformed lines counted), a periodic save on the
   manual clock, the final save before a new login of the account, a map winding down on the manual clock, a takeover
@@ -254,3 +266,7 @@ exits anyway).
    takes nothing over, and the older session's waiting final save is still written (`cases/world.rs`,
    `a_takeover_refused_by_a_shard_that_poisons_leaves_the_older_save_alone`). The cost is one presence lock and one
    save worker lock on the shard thread per entry, which the gate took before.
+4. **A barrier parked at the stop.** The stop waits for the worker to drain; a parked barrier is not being written, so
+   the drain does not wait for it, and the final saves of the stop join it and write it (or fail with it, the database
+   being down). Whether the stop should try a parked barrier once more on its own is open
+   ([`../economy/durability.md`](../economy/durability.md) §7 Q4).

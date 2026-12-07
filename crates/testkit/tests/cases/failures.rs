@@ -122,6 +122,7 @@ impl Stalling {
             accounts: Arc::clone(self) as Arc<dyn AccountRepository>,
             characters: Arc::clone(self) as Arc<dyn CharacterRepository>,
             items: Arc::clone(&self.inner.items),
+            realm: Arc::clone(&self.inner.realm),
         }
     }
 }
@@ -225,6 +226,19 @@ impl CharacterRepository for Stalling {
 
     fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError> {
         self.inner.characters.save_character(snapshot, version)
+    }
+
+    fn save_characters(&self, parts: [(CharacterSnapshot, u64); 2]) -> RepoFuture<'_, (), persistence::SaveJointError> {
+        self.inner.characters.save_characters(parts)
+    }
+
+    fn save_character_with(
+        &self,
+        snapshot: CharacterSnapshot,
+        version: u64,
+        write: persistence::RealmWrite,
+    ) -> RepoFuture<'_, (), SaveCharacterError> {
+        self.inner.characters.save_character_with(snapshot, version, write)
     }
 
     fn replace_characters(

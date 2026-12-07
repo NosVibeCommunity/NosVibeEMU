@@ -58,11 +58,14 @@ pub use command::{
 pub use ctx::{Busy, Ctx, CtxParts, EntityError, Hold, MoveError, NpcRefused, Outgoing, Queue, QueueMark};
 pub use event::{Event, EventKind};
 pub use pin::{Pin, PinKey, Pins};
+/// The realm's contract (D153–D156): what systems ask the realm and what it answers. Systems name it through here
+/// (`docs/architecture/crate-graph.md`: a system depends on `game-api`, not on `realm`).
+pub use realm::msg as realm;
 pub use reconcile::{Checker, EngineReads, Reconciler, ReconcilerEntry};
 pub use registry::{
     Arrival, ENGINE, EventHandler, GuriHandler, ItemUseCall, ItemUseHandler, ItemUseKey, ItemUsed, NpcRun, NpcRunCall,
-    NpcRunHandler, PacketEntry, PacketError, PacketHandler, PlacementHandler, Register, Registered, Registrar,
-    Registry, RegistryBuilder, RegistryError, RegistryErrors, SlotContributor, TickHandler,
+    NpcRunHandler, PacketEntry, PacketError, PacketHandler, PlacementHandler, RealmAnswerHandler, Register, Registered,
+    Registrar, Registry, RegistryBuilder, RegistryError, RegistryErrors, SlotContributor, TickHandler,
 };
 pub use request::{DisconnectReason, Request};
 pub use slot::{MapJoinSlot, WorldEntrySlot};

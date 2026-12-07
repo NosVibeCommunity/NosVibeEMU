@@ -463,6 +463,7 @@ dependencies = [
  "ids",
  "packets",
  "proto",
+ "realm",
  "rules",
  "workspace-hack",
  "world",
@@ -1067,6 +1068,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 
 [[package]]
+name = "realm"
+version = "0.0.0"
+dependencies = [
+ "ids",
+ "workspace-hack",
+]
+
+[[package]]
 name = "redox_syscall"
 version = "0.5.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1098,6 +1107,7 @@ dependencies = [
  "packets",
  "persistence",
  "proto",
+ "realm",
  "serde_json",
  "shard",
  "telemetry",
@@ -1275,6 +1285,7 @@ dependencies = [
  "ids",
  "packets",
  "proto",
+ "realm",
  "workspace-hack",
  "world",
 ]
@@ -1757,6 +1768,7 @@ dependencies = [
  "packets",
  "persistence",
  "proto",
+ "realm",
  "rules",
  "runtime",
  "serde_json",

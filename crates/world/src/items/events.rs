@@ -14,6 +14,12 @@ pub enum ItemEventKind {
     Changed,
     /// A tattoo slot changed (a command set, replaced or cleared it): an event of no item.
     Tattoo,
+    /// It left the character whole, with its number, to another character or an escrow (a trade, a bazaar listing,
+    /// a parcel, the family warehouse): detail `{"to": ..., "ref": ...}` (D155).
+    Sent,
+    /// It arrived whole, with its number, from another character or an escrow: detail `{"from": ..., "ref": ...,
+    /// "rarity": r, "upgrade": u}` (D155; the values the audit compares with the stored ones).
+    Received,
 }
 
 impl ItemEventKind {
@@ -25,6 +31,8 @@ impl ItemEventKind {
             Self::Destroyed => "destroyed",
             Self::Changed => "changed",
             Self::Tattoo => "tattoo",
+            Self::Sent => "sent",
+            Self::Received => "received",
         }
     }
 
@@ -36,6 +44,8 @@ impl ItemEventKind {
             "destroyed" => Self::Destroyed,
             "changed" => Self::Changed,
             "tattoo" => Self::Tattoo,
+            "sent" => Self::Sent,
+            "received" => Self::Received,
             _ => return None,
         })
     }

@@ -258,6 +258,15 @@ pub const FUNCTIONS: &[Function] = &[
         call: world_audit,
     },
     Function {
+        name: "world.audit_realm",
+        params: &[],
+        returns: Some("Json"),
+        summary: "Audits every item transfer between characters (`audit.realm`, D155): each `sent` item event pairs \
+                  with one `received` of the same item and ref (or an escrow row), each `received` with its `sent`, no \
+                  item stored twice. `clean`, the counts and the first `mismatch` (nil when clean). Reads the store.",
+        call: world_audit_realm,
+    },
+    Function {
         name: "world.fail_saves",
         params: &[param("count", "number")],
         returns: Some("Json"),
@@ -1036,6 +1045,11 @@ fn world_create_item(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> 
 fn world_audit(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
     let name: String = args(lua, values)?;
     command(lua, "audit.check", json!({ "player": name }))
+}
+
+fn world_audit_realm(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let (): () = args(lua, values)?;
+    command(lua, "audit.realm", json!({}))
 }
 
 fn world_fail_saves(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {

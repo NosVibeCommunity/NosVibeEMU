@@ -1,0 +1,244 @@
+//! [`Realm`]: the deterministic realm coordinator (D153). One per server: the runtime runs it on its own thread
+//! (`realm-0`), the simulator steps it after each round of the shards; both feed it the same [`RealmInbound`] messages
+//! with the time, and carry out its [`RealmOutbound`] messages.
+
+use crate::directory::Directory;
+use crate::friends::Relations;
+use crate::msg::{
+    PROBE_FAULT, Presence, RealmAnswer, RealmFault, RealmInbound, RealmOp, RealmOutbound, RealmRequest, RealmWrite,
+    Refusal, ShardIndex, Tick,
+};
+use crate::record::{RealmRecorder, RealmRecording};
+use crate::reservations::{Reservations, Settled};
+use crate::routing;
+use core::any::Any;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+
+/// Counters of what the realm did, for metrics.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RealmStats {
+    /// Messages handled.
+    pub messages: u64,
+    /// Deliveries sent to shards.
+    pub deliveries: u64,
+    /// Operations reserved.
+    pub reserved: u64,
+    /// Operations refused (taken, failed).
+    pub refused: u64,
+    /// Faults contained.
+    pub faults: u64,
+}
+
+/// The realm coordinator: its state and what it did (see the module documentation). Everything it does is a function
+/// of its messages, their order and their times.
+#[derive(Debug, Default)]
+pub struct Realm {
+    directory: Directory,
+    relations: Relations,
+    reservations: Reservations,
+    stats: RealmStats,
+    now: Tick,
+    recorder: Option<Box<RealmRecorder>>,
+}
+
+impl Realm {
+    /// An empty realm: nobody online, nothing reserved.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// The online directory.
+    #[must_use]
+    pub const fn directory(&self) -> &Directory {
+        &self.directory
+    }
+
+    /// The relations it knows.
+    #[must_use]
+    pub const fn relations(&self) -> &Relations {
+        &self.relations
+    }
+
+    /// The reservations held.
+    #[must_use]
+    pub const fn reservations(&self) -> &Reservations {
+        &self.reservations
+    }
+
+    /// Its counters.
+    #[must_use]
+    pub const fn stats(&self) -> RealmStats {
+        self.stats
+    }
+
+    /// The time of its last message.
+    #[must_use]
+    pub const fn now(&self) -> Tick {
+        self.now
+    }
+
+    /// Handles one message at `now`; what the host does next, in order.
+    ///
+    /// A panic while it runs is contained (`docs/spec/realm/coordinator.md` §5): the reservations the message made (or
+    /// the one it settled) are released, the requester of a reservation is answered [`Refusal::Failed`], and the
+    /// fault is reported ([`RealmOutbound::Fault`]). The realm goes on with the next message.
+    pub fn handle(&mut self, message: RealmInbound, now: Tick) -> Vec<RealmOutbound> {
+        self.now = self.now.max(now);
+        self.stats.messages += 1;
+        if let Some(recorder) = &mut self.recorder {
+            recorder.inbound(self.now, &message);
+        }
+        let mark = self.reservations.mark();
+        let mut out = Vec::new();
+        let outcome = catch_unwind(AssertUnwindSafe(|| self.step(&message, &mut out)));
+        if let Err(payload) = outcome {
+            out.clear();
+            self.stats.faults += 1;
+            let mut released = self.reservations.release_since(mark);
+            let during = match &message {
+                RealmInbound::Request { request, .. } => {
+                    if let Some(answer) = request.refused(Refusal::Failed)
+                        && let RealmInbound::Request { shard, .. } = &message
+                    {
+                        out.push(RealmOutbound::ToShard { shard: *shard, answer });
+                    }
+                    match request {
+                        RealmRequest::Presence(_) => "presence",
+                        RealmRequest::Broadcast { .. } => "broadcast",
+                        RealmRequest::Reserve { .. } => "reserve",
+                    }
+                }
+                RealmInbound::WriteDone { op, .. } => {
+                    if self.reservations.remove(*op).is_some() {
+                        released.push(*op);
+                    }
+                    "write done"
+                }
+            };
+            out.push(RealmOutbound::Fault(RealmFault {
+                during,
+                message: panic_message(payload.as_ref()),
+                released,
+            }));
+        }
+        if let Some(recorder) = &mut self.recorder {
+            recorder.outbound(&out);
+        }
+        out
+    }
+
+    fn step(&mut self, message: &RealmInbound, out: &mut Vec<RealmOutbound>) {
+        match message {
+            RealmInbound::Request { shard, request } => self.request(*shard, request, out),
+            RealmInbound::WriteDone { op, result } => match self.reservations.settle(*op, *result) {
+                Settled::Final(reservation) => self.finalize(reservation.op.write()),
+                Settled::Released(_) | Settled::Kept | Settled::Unknown => {}
+            },
+        }
+    }
+
+    fn request(&mut self, shard: ShardIndex, request: &RealmRequest, out: &mut Vec<RealmOutbound>) {
+        match request {
+            RealmRequest::Presence(presence) => self.presence(shard, presence),
+            RealmRequest::Broadcast { audience, text } => {
+                for (to_shard, to) in routing::resolve(&self.directory, &self.relations, audience) {
+                    self.stats.deliveries += 1;
+                    out.push(RealmOutbound::ToShard {
+                        shard: to_shard,
+                        answer: RealmAnswer::Deliver { to, text: text.clone() },
+                    });
+                }
+            }
+            RealmRequest::Reserve { character, op } => {
+                if let RealmOp::Probe { key: PROBE_FAULT, .. } = op {
+                    // The probe's fault on purpose, after the reservation: containment must release it.
+                    let _ = self.reservations.reserve(shard, *character, op.clone(), self.now);
+                    panic!("the probe's fault (key {PROBE_FAULT})");
+                }
+                let answer = match self.reservations.reserve(shard, *character, op.clone(), self.now) {
+                    Ok(op_id) => {
+                        self.stats.reserved += 1;
+                        RealmAnswer::Reserved {
+                            character: *character,
+                            op_id,
+                            op: op.clone(),
+                        }
+                    }
+                    Err(why) => {
+                        self.stats.refused += 1;
+                        RealmAnswer::Refused {
+                            character: *character,
+                            kind: op.answer_kind(),
+                            why,
+                        }
+                    }
+                };
+                // To the shard the character is on now; the requester's shard if it left meanwhile.
+                let to = self.directory.get(*character).map_or(shard, |entry| entry.shard);
+                out.push(RealmOutbound::ToShard { shard: to, answer });
+            }
+        }
+    }
+
+    fn presence(&mut self, shard: ShardIndex, presence: &Presence) {
+        match presence {
+            Presence::Entered { character, profile } => self.directory.entered(shard, *character, (**profile).clone()),
+            Presence::Updated { character, profile } => self.directory.updated(shard, *character, (**profile).clone()),
+            Presence::MapChanged { character, map } => self.directory.map_changed(shard, *character, *map),
+            Presence::Left { character } => self.directory.left(shard, *character),
+        }
+    }
+
+    /// A stored write's effect on the realm's memory (the rows are written already, with the character's save).
+    fn finalize(&mut self, write: &RealmWrite) {
+        match write {
+            RealmWrite::None => {}
+            RealmWrite::Relations(changes) => {
+                for &change in changes {
+                    self.relations.apply(change);
+                }
+            }
+        }
+    }
+
+    /// Starts recording the realm's inbox from its state now (`docs/spec/toolkit/recorder.md`, format 14's realm
+    /// part); a recording that runs is replaced.
+    pub fn start_recording(&mut self) {
+        self.recorder = Some(Box::new(RealmRecorder::new(self)));
+    }
+
+    /// Ends the recording that runs, if any, and hands it over.
+    pub fn stop_recording(&mut self) -> Option<RealmRecording> {
+        self.recorder.take().map(|recorder| recorder.finish())
+    }
+
+    /// Whether a recording runs.
+    #[must_use]
+    pub const fn is_recording(&self) -> bool {
+        self.recorder.is_some()
+    }
+
+    /// A realm in the state a recording starts from.
+    pub(crate) fn restored(directory: Directory, relations: Relations, reservations: Reservations, now: Tick) -> Self {
+        Self {
+            directory,
+            relations,
+            reservations,
+            stats: RealmStats::default(),
+            now,
+            recorder: None,
+        }
+    }
+}
+
+/// The message of a panic: its `&str` or `String` payload.
+fn panic_message(payload: &(dyn Any + Send)) -> String {
+    if let Some(message) = payload.downcast_ref::<&str>() {
+        (*message).to_owned()
+    } else if let Some(message) = payload.downcast_ref::<String>() {
+        message.clone()
+    } else {
+        "a panic without a message".to_owned()
+    }
+}

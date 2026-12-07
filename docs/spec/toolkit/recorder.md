@@ -1,7 +1,7 @@
 # The recorder and replay
 
 A shard's packets recorded on a running server and replayed in the simulator, so an in-game bug becomes a failing
-test. Task 2.12; content commits (format 5) task 3.4; items (format 6) task 4.4. Code: `crates/shard/src/record/` (recorder, snapshot, file format, replay), `crates/runtime/src/record.rs`
+test. Task 2.12; content commits (format 5) task 3.4; items (format 6) task 4.4; the realm (format 14) task 8.2. Code: `crates/shard/src/record/` (recorder, snapshot, file format, replay), `crates/runtime/src/record.rs`
 and `commands/record.rs` (the commands, the files), `crates/testkit/src/replay.rs` (replay of a file with the server's
 systems), `Simulator::start_recording`.
 
@@ -194,12 +194,12 @@ every change after it. It exits 0 when the replay did what the recording says, 1
 differs, 2 when it could not run (no file, a malformed file, a folder that does not load, other content, a change
 set that does not prepare to the recorded version). *Plan D46: one folder replays any number of reloads.*
 
-## 4. File format (version 13)
+## 4. File format (version 14)
 
 UTF-8 text, one item per line, so a recording can be read, cut down by hand into a test, and diffed:
 
 ```text
-nosvibe-recording 13
+nosvibe-recording 14
 content version=1 maps=4 portals=4 grid_bytes=1512 digest=<16 hex digits>
 shard index=0 seed=1 tick_ms=100 channels=1
 snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1 item_ids=1025+1023 asked=0 item_block=0:-
@@ -291,7 +291,9 @@ end truncated=0
   before a removing commit's last count; version 7), `item_lift` (`generation=<n>`: that reload's block lifted, it was
   refused or abandoned; version 7), `packets`
   (with `lines=<n>` lines after it), `exit`, `command` (`caller=operator` or `session:<n>`), `save_done`
-  (`session=<n>`, `result=stored:<version>`, `superseded` or `failed`: format 13), `shutdown`. A commit is `content` (`version`, `digest`, `files=<k>` lines
+  (`session=<n>`, `result=stored:<version>`, `superseded` or `failed`: format 13), `realm` (the realm's answer: `deliver
+  to=<all|except:<character>|channel:<n>|characters:<a>,<b>…> text=<escaped>`, `reserved character=<n> op_id=<n>
+  <operation>`, `refused character=<n> kind=<kind> why=<busy|taken|failed>`: format 14), `shutdown`. A commit is `content` (`version`, `digest`, `files=<k>` lines
   after it, in path order: `file path=<p> bytes=<lowercase hex, two digits a byte; - for an empty file>` or `removed
   path=<p>`); a run of reconcile work is `reconciles`.
 - Entities (version 8): the `instance` line carries `next_id` (the client ID the next entity gets) and the free slots
@@ -306,6 +308,17 @@ end truncated=0
   `attackers` the monster's attacker list in its order, `<entity>@<last hit in ms>` joined by `,`, or `-` (council
   P5A, [`../monsters/ai.md`](../monsters/ai.md) §3; a list naming an entity twice or more than eight is refused); an
   NPC's line has its `next_think` and `route` too; `owner` is a character or `-`. *Plan D102; here for the form.*
+- Format 14 (task 8.2, D153): the `realm` message above; on the `player` (and `enter`) lines, `social=<options>.<muted
+  until or ->.<medal tier:until or ->.<family left at or ->` (the social part of the ledger, D157) and `trade=` (the
+  trade side in the interaction box: `<partner or ->/<gold>/<registered>/<confirmed>/<pocket:slot:amount>+…` (`~` for no
+  items), or `-` without one). A version-13 file is refused (its players lack the social state). The joint saves and saves with
+  realm rows the shard asked for are `<` lines, as every `Outbound`. *Plan D153.*
+- **The realm's own recording** (`realm.record.start`, `realm.record.stop`: `realm-<unix ms>.nvrealm` in the same
+  folder) is a separate file, `nosvibe-realm-recording 14`: the realm's state when it started (the directory's
+  entries with their profiles, the relations, the reservations and the next operation's number), then each inbound message
+  with its time (`@<ms> request shard=<n> …`, `@<ms> write_done op=<n> result=…`) and the answers it gave (`<` lines),
+  then `end`. `realm::RealmRecording::replay` runs it on a realm restored from the state and names the first answer
+  that differs. ([`../realm/coordinator.md`](../realm/coordinator.md) §8.)
 - A reader refuses another format version, an unknown line, a missing field, a bad escape, a file without its `end`
   line, and any line after it (the file ends there), naming the line (`FormatError`). *Here: an edited file must
   fail loudly, not replay something else.* Version 3 added the empty flushes and the `take` lines; a version-2 file
@@ -378,3 +391,6 @@ end truncated=0
 4. A pin of an older version than the shard's, or a running buff copied from one (task 5.7: a buff that landed
    before a reload), keeps `record.start` refused until it is let go or ends. The file could carry that version as a change set from the header's
    version, prepared at the restore; it waits for the first system that pins, which shows how long pins live.
+5. A realm recording replays only in tests (`RealmRecording::replay`); `scenario replay` takes a shard's file. A
+   replay of a whole server (the shards' recordings and the realm's, interleaved as the simulator steps them) is not
+   built: the live order between shards and the realm is not recorded.

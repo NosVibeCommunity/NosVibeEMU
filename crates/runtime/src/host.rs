@@ -1603,12 +1603,61 @@ impl ShardHost {
                     message = %report.message, instance = ?report.instance, players = report.players,
                     "a fault was contained");
             }
+            Outbound::SaveJoint { saves, id } => {
+                let [first, second] = *saves;
+                match (self.save_job(first), self.save_job(second)) {
+                    (Some(first), Some(second)) => self.hub.saves.submit_joint([first, second]),
+                    _ => tracing::error!(
+                        shard = self.index,
+                        joint = id.0,
+                        "a joint save of a character the host does not hold"
+                    ),
+                }
+            }
+            Outbound::SaveWith { save, realm, op_id } => match self.save_job(*save) {
+                Some(job) => self.hub.saves.submit_with(job, op_id, convert::realm_write(&realm)),
+                None => {
+                    tracing::error!(shard = self.index, %op_id, "a save with realm rows of a character the host does not hold");
+                    self.hub.realm.write_done(op_id, realm::WriteResult::Abandoned);
+                }
+            },
+            Outbound::Realm { request } => {
+                let shard = u16::try_from(self.index).unwrap_or(u16::MAX);
+                if let Err(request) = self.hub.realm.request(shard, request) {
+                    tracing::warn!(shard = self.index, "the realm's inbox is full: a request was refused");
+                    if let Some(answer) = crate::realm_host::busy(&request) {
+                        let _ = self.hub.send(self.index, Envelope::Message(Inbound::Realm(answer)));
+                    }
+                }
+            }
             Outbound::Stopped => self.hub.set_state(self.index, ShardState::Stopped),
             Outbound::ItemIds { count } => match &self.item_ids {
                 Some(blocks) => blocks.reserve(self.index, count),
                 None => tracing::debug!(shard = self.index, "no item numbers to reserve here"),
             },
         }
+    }
+
+    /// A save part as the worker takes it (the [`Outbound::Save`] branch's conversion); `None` when the host does not
+    /// hold its character.
+    fn save_job(&mut self, part: shard::SavePart) -> Option<SaveJob> {
+        let shard::SavePart {
+            character,
+            snapshot,
+            version,
+            ..
+        } = part;
+        let session = *self.in_world.get(&character)?;
+        let held = self.sessions.get_mut(&session)?;
+        held.saves.sent = held.saves.sent.max(version);
+        Some(SaveJob {
+            shard: self.index,
+            session,
+            account: held.account,
+            slot: held.slot,
+            version,
+            snapshot: convert::snapshot(character, &held.entered, snapshot, &self.clock),
+        })
     }
 
     /// The shard asks to move a session to `channel` once `after_save` is written (`docs/spec/world/channels.md` §2):

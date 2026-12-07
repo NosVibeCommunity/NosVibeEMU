@@ -580,7 +580,8 @@ impl Backend for SimBackend {
         if let Some(dotted) = content_command(name) {
             return self.content_command(dotted, &args);
         }
-        // The economy's host commands, on the simulator's store (`runtime`'s `audit.check` and `saves.fail`).
+        // The economy's host commands, on the simulator's store (`runtime`'s `audit.check`, `audit.realm` and
+        // `saves.fail`).
         match name {
             "audit.check" | "audit" | "audit_check" => {
                 let player = args
@@ -595,6 +596,10 @@ impl Backend for SimBackend {
                     message: game_api::CommandError::NotFound("character").to_string(),
                 })?;
                 return serde_json::from_str(&report.to_json()).map_err(|_| Error::NotJson("audit.check".to_owned()));
+            }
+            "audit.realm" | "audit_realm" => {
+                let report = self.sim().store().audit_realm();
+                return serde_json::from_str(&report.to_json()).map_err(|_| Error::NotJson("audit.realm".to_owned()));
             }
             "saves.fail" | "saves_fail" => {
                 let count = args

@@ -197,6 +197,9 @@ pub enum Inbound {
         /// The reload's generation.
         generation: u64,
     },
+    /// The realm's answer (D154): a delivery the engine writes to its players, or an answer for the system registered
+    /// for its kind (`game_api::Registrar::realm_answer`).
+    Realm(realm::RealmAnswer),
 }
 
 /// The part of a character the world saves: its position on a base map (`docs/spec/world/runtime.md`, "Saves"), its
@@ -223,6 +226,27 @@ pub struct SaveSnapshot {
     /// Its hair style (a change to adventurer resets it).
     pub hair_style: HairStyle,
 }
+
+/// One character's part of a save: whose, of which session, what, under which version (D156: a joint save has two, a
+/// save with realm rows one).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct SavePart {
+    /// The character.
+    pub character: CharacterId,
+    /// The session whose snapshot it is: [`Inbound::SaveDone`] names it back.
+    pub session: SessionId,
+    /// What to save.
+    pub snapshot: SaveSnapshot,
+    /// Its version: above every earlier one of the character.
+    pub version: u64,
+}
+
+/// A part of a joint save ([`Outbound::SaveJoint`]).
+pub type JointPart = SavePart;
+
+/// A joint save's number on its shard, from 1 (logs and recordings).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct JointId(pub u64);
 
 /// A fault contained by the shard: a handler (or the engine) panicked (`docs/spec/world/runtime.md`, "Faults").
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -308,6 +332,30 @@ pub enum Outbound {
     ItemIds {
         /// How many.
         count: u32,
+    },
+    /// Save two characters in one transaction, both or neither (D156: a trade); answer each part with
+    /// [`Inbound::SaveDone`]. A later save of either is written as a joint of both until this one is stored.
+    SaveJoint {
+        /// The two parts.
+        saves: Box<[JointPart; 2]>,
+        /// Its number.
+        id: JointId,
+    },
+    /// Save a character with the realm rows of an operation the realm reserved, in one transaction (D156); answer the
+    /// shard with [`Inbound::SaveDone`] and the realm with `realm::RealmInbound::WriteDone`.
+    SaveWith {
+        /// The character's part.
+        save: Box<SavePart>,
+        /// The realm rows.
+        realm: realm::RealmWrite,
+        /// The operation.
+        op_id: realm::RealmOpId,
+    },
+    /// Carry a request to the realm's inbox (D154), in the order emitted; the host answers a refused one itself
+    /// (`realm::RealmRequest::refused`).
+    Realm {
+        /// The request.
+        request: realm::RealmRequest,
     },
 }
 

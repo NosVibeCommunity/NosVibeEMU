@@ -44,6 +44,39 @@ pub(crate) fn write(dir: &Path, recording: &Recording) -> io::Result<PathBuf> {
     write_at(dir, recording, unix_ms)
 }
 
+/// The extension of a realm recording file.
+pub(crate) const REALM_EXTENSION: &str = "nvrealm";
+
+/// Writes the realm's recording into `dir` (created when missing) as `realm-<unix ms>.nvrealm`; its path.
+///
+/// # Errors
+/// The operating system's error.
+pub(crate) fn write_realm(dir: &Path, recording: &realm::RealmRecording) -> io::Result<PathBuf> {
+    fs::create_dir_all(dir)?;
+    let unix_ms = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |since| since.as_millis());
+    for n in 0..NAME_TRIES {
+        let name = if n == 0 {
+            format!("realm-{unix_ms:015}.{REALM_EXTENSION}")
+        } else {
+            format!("realm-{unix_ms:015}-{n}.{REALM_EXTENSION}")
+        };
+        let path = dir.join(name);
+        match fs::OpenOptions::new().write(true).create_new(true).open(&path) {
+            Ok(mut file) => {
+                use std::io::Write as _;
+                file.write_all(recording.to_text().as_bytes())?;
+                file.sync_all()?;
+                return Ok(path);
+            }
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {}
+            Err(error) => return Err(error),
+        }
+    }
+    Err(io::ErrorKind::AlreadyExists.into())
+}
+
 /// [`write`] at a given time (tests of names taken).
 pub(crate) fn write_at(dir: &Path, recording: &Recording, unix_ms: u128) -> io::Result<PathBuf> {
     fs::create_dir_all(dir)?;

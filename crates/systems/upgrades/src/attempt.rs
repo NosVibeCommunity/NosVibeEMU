@@ -456,14 +456,18 @@ impl<'c, 's> Answer<'c, 's> {
         self.middle(text);
     }
 
-    /// A shout to the shard (`msg 5`), held for the player, at once for everyone else on the shard.
+    /// A shout to every channel (`msg 5`): held for the player, at once for everyone else, on every channel through
+    /// the realm (D154, `docs/spec/upgrades/equipment.md` §10 Q1 settled: the official shout is server-wide).
     pub fn shout(&mut self, text: &str) {
         let packet = ScreenMessage {
             kind: MessageKind::BottomRed,
             message: ChatText::new(text),
         };
         self.ctx.hold(self.player).send(&packet);
-        self.ctx.broadcast(Audience::ShardExcept(self.player), &packet);
+        if let Some(character) = self.ctx.player(self.player).map(game_api::Player::character) {
+            self.ctx
+                .realm_broadcast(game_api::realm::RealmAudience::AllExcept(character), &packet);
+        }
     }
 
     /// The hold itself, for any other packet.

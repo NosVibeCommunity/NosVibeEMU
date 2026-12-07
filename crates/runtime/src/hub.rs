@@ -3,6 +3,7 @@
 
 use crate::convert;
 use crate::host::{Entering, Envelope, ShardHost};
+use crate::realm_host::RealmLink;
 use crate::record::RecordingSlot;
 use crate::runtime::RuntimeError;
 use crate::saves::SaveWorker;
@@ -107,6 +108,8 @@ pub(crate) struct Hub {
     /// ([`crate::Runtime::publish_channels`]).
     addresses: Mutex<HashMap<ChannelId, SocketAddrV4>>,
     pub(crate) saves: SaveWorker,
+    /// The realm's thread (D153).
+    pub(crate) realm: Arc<RealmLink>,
     next_session: AtomicU64,
     /// Woken when a shard's state changes.
     pub(crate) changed: Notify,
@@ -121,13 +124,19 @@ pub(crate) struct Hub {
 }
 
 impl Hub {
-    pub(crate) fn new(shards: Vec<ShardLink>, shard_of: HashMap<ChannelId, usize>, saves: SaveWorker) -> Self {
+    pub(crate) fn new(
+        shards: Vec<ShardLink>,
+        shard_of: HashMap<ChannelId, usize>,
+        saves: SaveWorker,
+        realm: Arc<RealmLink>,
+    ) -> Self {
         Self {
             shards,
             shard_of,
             presences: Mutex::new(HashMap::new()),
             addresses: Mutex::new(HashMap::new()),
             saves,
+            realm,
             next_session: AtomicU64::new(1),
             changed: Notify::new(),
             game_commands: Mutex::new(None),

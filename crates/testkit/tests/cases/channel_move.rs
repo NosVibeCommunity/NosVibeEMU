@@ -69,6 +69,19 @@ impl CharacterRepository for RefusedSaves {
         self.inner.save_character(snapshot, version)
     }
 
+    fn save_characters(&self, parts: [(CharacterSnapshot, u64); 2]) -> RepoFuture<'_, (), persistence::SaveJointError> {
+        self.inner.save_characters(parts)
+    }
+
+    fn save_character_with(
+        &self,
+        snapshot: CharacterSnapshot,
+        version: u64,
+        write: persistence::RealmWrite,
+    ) -> RepoFuture<'_, (), SaveCharacterError> {
+        self.inner.save_character_with(snapshot, version, write)
+    }
+
     fn replace_characters(
         &self,
         account: ReplaceAccount,
@@ -127,6 +140,19 @@ impl CharacterRepository for GatedSaves {
             }
             self.inner.save_character(snapshot, version).await
         })
+    }
+
+    fn save_characters(&self, parts: [(CharacterSnapshot, u64); 2]) -> RepoFuture<'_, (), persistence::SaveJointError> {
+        self.inner.save_characters(parts)
+    }
+
+    fn save_character_with(
+        &self,
+        snapshot: CharacterSnapshot,
+        version: u64,
+        write: persistence::RealmWrite,
+    ) -> RepoFuture<'_, (), SaveCharacterError> {
+        self.inner.save_character_with(snapshot, version, write)
     }
 
     fn replace_characters(
@@ -243,6 +269,7 @@ async fn a_move_behind_a_replaced_save(
         accounts: Arc::clone(&repos.accounts),
         characters: Arc::clone(&gated) as Arc<dyn CharacterRepository>,
         items: Arc::clone(&repos.items),
+        realm: Arc::clone(&repos.realm),
     };
     let server = start(repos).await;
     let (mut client, _, account) = alice_in_world(&server).await;
@@ -382,6 +409,7 @@ async fn a_save_that_is_not_written_cancels_the_move(repos: Repositories) {
         accounts: Arc::clone(&repos.accounts),
         characters: Arc::clone(&refused) as Arc<dyn CharacterRepository>,
         items: Arc::clone(&repos.items),
+        realm: Arc::clone(&repos.realm),
     };
     let server = start(repos).await;
     let (mut client, _, _) = alice_in_world(&server).await;

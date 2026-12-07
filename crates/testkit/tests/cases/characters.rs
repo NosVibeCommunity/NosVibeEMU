@@ -203,7 +203,11 @@ async fn a_hidden_hat_shows_as_0(repos: Repositories) {
     let server = server(repos.clone()).await;
     let id = server.account("alice", "secret").await;
     let mut start = StartingValues::adventurer();
-    start.stats.extra.options.hide_hat = true;
+    start
+        .stats
+        .extra
+        .options
+        .set(persistence::CharacterOptions::HIDE_HAT, true);
     start.items = runtime::fixture::starting_items(&synthetic_content(), Class::Adventurer).unwrap();
     repos
         .characters

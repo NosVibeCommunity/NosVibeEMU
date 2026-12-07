@@ -264,6 +264,8 @@ pub struct PlayerState {
     pub window: Option<WindowState>,
     /// When it last used a recovery potion, while that is kept (format 13).
     pub potion: Option<GameTime>,
+    /// Its side of a trade (format 14, D157).
+    pub trade: Option<world::TradeSide>,
 }
 
 /// An open window of a [`PlayerState`] (D133): its NPC by its instance's index in [`Snapshot::instances`] and its
@@ -530,6 +532,7 @@ impl Shard {
                     shown: open.shown,
                 }),
                 potion: player.interaction().and_then(world::Interaction::potion),
+                trade: player.trade().cloned(),
             })
             .collect();
         // Timers that would fire as no-ops (a player gone, an instance woken since) are left out.
@@ -654,6 +657,9 @@ impl Shard {
             }
             if let Some(at) = saved.potion {
                 player.note_potion(at);
+            }
+            if let Some(trade) = saved.trade.clone() {
+                *player.trade_mut() = trade;
             }
             if let Some(open) = saved.window {
                 let npc = match open.npc {

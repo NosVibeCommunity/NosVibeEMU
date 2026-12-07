@@ -244,3 +244,54 @@ fn a_failed_handler_holds_nothing() {
     assert!(world.release_held(key, 2));
     assert_eq!(flushed(&mut world), ["gold 5 0"]);
 }
+
+/// The social side tables (D157): an invitation counts until it expires and goes with either side; a group disbands
+/// when one member is left, its leader the first in join order.
+#[test]
+fn invitations_expire_and_groups_disband_at_one_member() {
+    use world::social::{Groups, Invitations, InviteKind};
+    let (a, b, c) = (
+        ids::CharacterId::new(1),
+        ids::CharacterId::new(2),
+        ids::CharacterId::new(3),
+    );
+    let mut invitations = Invitations::default();
+    invitations.invite(a, b, InviteKind::Group, GameTime::from_millis(60_000));
+    invitations.invite(c, a, InviteKind::Trade, GameTime::from_millis(10_000));
+    assert!(invitations.is_pending(a, b, InviteKind::Group, GameTime::from_millis(59_999)));
+    assert!(
+        !invitations.is_pending(a, b, InviteKind::Friend, GameTime::ZERO),
+        "another kind"
+    );
+    assert!(
+        !invitations.is_pending(a, b, InviteKind::Group, GameTime::from_millis(60_000)),
+        "expired"
+    );
+    assert_eq!(invitations.expire(GameTime::from_millis(10_000)), 1);
+    assert_eq!(invitations.drop_character(b), 1, "the invited one left");
+    assert!(invitations.is_empty());
+
+    let mut world = World::new();
+    let keys: Vec<PlayerKey> = (1..=3)
+        .map(|n| world.insert_player(player(n, Codepage::Windows1252)).unwrap())
+        .collect();
+    // The player's entries go when it leaves the world.
+    world.social_mut().cache_mut(keys[0]).blacklist.insert(b);
+    assert!(world.social().blacklists(keys[0], b));
+    assert!(world.social_bytes(keys[0]).unwrap() > 0);
+    world.remove_player(keys[0], GameTime::ZERO).unwrap();
+    assert!(world.social().cache(keys[0]).is_none());
+    let mut groups = Groups::default();
+    let id = groups.form(&keys[..2]).unwrap();
+    assert!(groups.join(id, keys[2]));
+    assert!(!groups.join(id, keys[2]), "already in it");
+    assert_eq!(groups.leave(keys[0]), Some((id, false)));
+    assert_eq!(
+        groups.get(id).unwrap().members,
+        vec![keys[1], keys[2]],
+        "the next in join order leads"
+    );
+    assert_eq!(groups.leave(keys[1]), Some((id, true)), "one left: disbanded");
+    assert_eq!(groups.of(keys[2]), None);
+    assert!(groups.is_empty());
+}

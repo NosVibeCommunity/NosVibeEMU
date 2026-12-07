@@ -7,10 +7,13 @@
 
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
 use crate::character::{Character, CharacterSnapshot, NewCharacter};
-use crate::error::{CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError};
+use crate::error::{
+    CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError, SaveJointError,
+};
 use crate::gold::AuditData;
 use crate::item::{IdRun, StoredItemEvent};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken};
+use crate::realm::{RealmAuditData, RealmWrite, RelationRow};
 use crate::time::Timestamp;
 use ids::{AccountId, CharacterId, CharacterSlot, ItemInstanceId, ItemVnum, MapId};
 use std::future::Future;
@@ -100,6 +103,27 @@ pub trait CharacterRepository: Send + Sync {
     /// another character, or an item is bound to a character that does not exist.
     fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError>;
 
+    /// Writes two snapshots, each as [`Self::save_character`] would, in **one** atomic step (D156: a trade): both or
+    /// neither. The rows are locked in ascending character order (two joint saves of the same pair never deadlock);
+    /// both versions are checked; every item row either snapshot drops is deleted before any is written, so an item
+    /// that moves from one to the other keeps its number; both characters' item and gold events are logged.
+    ///
+    /// Fails, writing nothing of either, as [`Self::save_character`] does for either part ([`SaveJointError`] names
+    /// the part), and with [`RepoError::Unstorable`] when both parts are of one character.
+    fn save_characters(&self, parts: [(CharacterSnapshot, u64); 2]) -> RepoFuture<'_, (), SaveJointError>;
+
+    /// Writes `snapshot` as [`Self::save_character`] would, and `write`'s realm rows, in **one** atomic step (D156: a
+    /// bazaar listing, a parcel's claim, a family's warehouse): the realm decided and reserved the operation first,
+    /// and the character's save makes it real. Fails, writing nothing, as [`Self::save_character`] does, and with
+    /// [`RepoError::Unstorable`] when a realm row does not fit (each realm table checks its own version when it has
+    /// one).
+    fn save_character_with(
+        &self,
+        snapshot: CharacterSnapshot,
+        version: u64,
+        write: RealmWrite,
+    ) -> RepoFuture<'_, (), SaveCharacterError>;
+
     /// Puts `characters` in their slots of one account in one atomic step (a fixture, `fixture.apply`), creating the
     /// account first when it is [`ReplaceAccount::New`]: the live character of each listed slot is deleted at `now`
     /// (soft, as [`Self::delete_character`]: its name is free for the replacements), then each character is stored
@@ -147,6 +171,20 @@ pub trait ItemRepository: Send + Sync {
     /// gold and items, its gold log and its item events, each log by key. `None` when no live character has the name.
     /// Read in one snapshot of the store, so a save landing meanwhile is wholly in it or wholly not.
     fn audit<'a>(&'a self, name: &'a str) -> RepoFuture<'a, Option<AuditData>>;
+
+    /// What the realm audit checks ([`crate::audit_realm`], D155): every `sent` and `received` item event, where each
+    /// transferred item is stored, and every escrow row. Read in one snapshot of the store.
+    fn audit_realm(&self) -> RepoFuture<'_, RealmAuditData>;
+}
+
+/// The realm's own rows (D153): what its write-behind writes (non-economic state: relations, later notes and family
+/// logs) and what it reads back.
+pub trait RealmRepository: Send + Sync {
+    /// Writes `write`'s rows in one transaction, without a character's save.
+    fn apply_realm(&self, write: RealmWrite) -> RepoFuture<'_, ()>;
+
+    /// The relations of `character`, by related character.
+    fn relations(&self, character: CharacterId) -> RepoFuture<'_, Vec<RelationRow>>;
 }
 
 /// The account of [`CharacterRepository::replace_characters`].
@@ -210,18 +248,23 @@ pub struct Repositories {
     pub characters: Arc<dyn CharacterRepository>,
     /// Item numbers and item questions.
     pub items: Arc<dyn ItemRepository>,
+    /// The realm's own rows.
+    pub realm: Arc<dyn RealmRepository>,
 }
 
 impl Repositories {
     /// The repositories of a backend that implements both. Callers use
     /// [`Database::repositories`](crate::Database::repositories) or
     /// [`MemoryStore::repositories`](crate::MemoryStore::repositories), so nothing outside the crate is generic.
-    pub(crate) fn of<B: AccountRepository + CharacterRepository + ItemRepository + 'static>(backend: B) -> Self {
+    pub(crate) fn of<B: AccountRepository + CharacterRepository + ItemRepository + RealmRepository + 'static>(
+        backend: B,
+    ) -> Self {
         let backend = Arc::new(backend);
         Self {
             accounts: backend.clone(),
             characters: backend.clone(),
-            items: backend,
+            items: backend.clone(),
+            realm: backend,
         }
     }
 }

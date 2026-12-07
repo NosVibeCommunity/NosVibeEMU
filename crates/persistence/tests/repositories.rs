@@ -418,7 +418,10 @@ async fn a_created_character_reads_back_unchanged(repos: Repositories) {
     new.stats.reputation = -5;
     new.stats.position.x = u16::MAX;
     new.stats.extra.dignity = -12.5;
-    new.stats.extra.options.hide_hat = true;
+    new.stats
+        .extra
+        .options
+        .set(persistence::CharacterOptions::HIDE_HAT, true);
 
     let created = repos.characters.create_character(new.clone()).await.unwrap();
     assert_eq!(created.save_version, 0);
@@ -669,7 +672,11 @@ fn moved(character: &Character, x: u16) -> CharacterSnapshot {
     stats.extra.sp_points = 10_000;
     // Version 4: quick bars per morph, the refill day.
     stats.extra.sp_refilled_day = 20_430;
-    stats.extra.options.hide_hat = !stats.extra.options.hide_hat;
+    let hidden = stats.extra.options.hide_hat();
+    stats
+        .extra
+        .options
+        .set(persistence::CharacterOptions::HIDE_HAT, !hidden);
     // Version 3: skills, the quick bar, saved buffs.
     stats.extra.skills = vec![200, 201, 220];
     stats.extra.quick_bar = vec![persistence::StoredQuickSlot {

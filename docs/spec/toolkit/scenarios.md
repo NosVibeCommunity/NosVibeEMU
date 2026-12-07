@@ -134,6 +134,13 @@ Every function is written once over a backend per mode; the modes differ only wh
 - **`setup({ channels, seed })`** comes before anything else: the simulator's channels (1 to 8, round-robin over at
   most two shards as `world.shards`' default) and seed. A live server keeps its own seed; its channels must include
   the script's. *Here.*
+- **Several channels** (task 8.2, D153): `quick_login(fixture, { channel = 2 })` and `login(fixture, { channel = 2 })`
+  enter on that channel (its shard in the simulator); `client.channel` says which. The realm coordinator is part of
+  the world in both modes: in the simulator it runs after each round of the shards, so what one channel sends another
+  through it (a shout, a reserved operation's answer) has arrived when the call returns, as on one shard; live, the
+  `expect` waits for it. `world.audit_realm()` audits the transfers (`audit.realm`, `../economy/audit.md` §3) on the
+  simulator's store or the server's; `world.fail_saves` counts a joint save or a save with realm rows as one save
+  (`../economy/durability.md` §6). `scenarios/realm/` uses them. *Plan D153.*
 - **The VM** is Luau, sandboxed: the base functions but `require` (files relative to the working directory),
   `loadstring` (code compiled at run time), `collectgarbage` and `gcinfo` (the VM's memory, which differs between
   runs); the libraries `table`, `string`, `utf8`, `bit32`, `math`, `buffer`, `coroutine`; no `os` (the wall clock and

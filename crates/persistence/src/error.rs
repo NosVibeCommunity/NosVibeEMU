@@ -231,6 +231,54 @@ impl From<RepoError> for SaveCharacterError {
     }
 }
 
+/// A joint save of two characters failed ([`crate::CharacterRepository::save_characters`]): nothing of either was
+/// written. The index names the part (0 or 1) as given.
+#[derive(Debug)]
+pub enum SaveJointError {
+    /// The stored save version of that part's character is the same as the one given or newer.
+    Stale(usize),
+    /// No live character has that part's ID.
+    UnknownCharacter(usize),
+    /// The repository failed, or a value does not fit its column ([`RepoError::Unstorable`]).
+    Repo(RepoError),
+}
+
+impl fmt::Display for SaveJointError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Stale(part) => write!(f, "part {part}: a save with the same or a newer version is stored"),
+            Self::UnknownCharacter(part) => write!(f, "part {part}: no such character"),
+            Self::Repo(e) => e.fmt(f),
+        }
+    }
+}
+
+impl std::error::Error for SaveJointError {
+    fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
+        match self {
+            Self::Stale(_) | Self::UnknownCharacter(_) => None,
+            Self::Repo(e) => Some(e),
+        }
+    }
+}
+
+impl From<RepoError> for SaveJointError {
+    fn from(e: RepoError) -> Self {
+        Self::Repo(e)
+    }
+}
+
+impl SaveJointError {
+    /// The error of part `part` as a single save's.
+    pub(crate) fn of_part(part: usize, error: SaveCharacterError) -> Self {
+        match error {
+            SaveCharacterError::Stale => Self::Stale(part),
+            SaveCharacterError::UnknownCharacter => Self::UnknownCharacter(part),
+            SaveCharacterError::Repo(e) => Self::Repo(e),
+        }
+    }
+}
+
 /// Hashing or checking a credential failed. A wrong password is not an error: verification returns `false`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CredentialError {

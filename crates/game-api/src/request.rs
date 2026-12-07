@@ -2,11 +2,12 @@
 
 use content::CellPos;
 use ids::{ChannelId, MapId};
+use realm::{RealmOpId, RealmRequest, RealmWrite};
 use world::{MapInstanceId, PlayerKey};
 
 /// Something only the engine does, because it runs a sequence other systems take part in (`docs/spec/world/runtime.md`,
 /// "Sequences"). Requests run in the order they were made, after the handler that made them.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Request {
     /// Moves a player to a map: off its map (`LeftMap`), onto the target (map join slots, `JoinedMap`), then a save.
     ChangeMap {
@@ -52,6 +53,32 @@ pub enum Request {
         player: PlayerKey,
         /// The channel.
         channel: ChannelId,
+    },
+    /// Sends a request to the realm (D154): the host carries it to the realm's inbox in the order made.
+    Realm(RealmRequest),
+    /// Saves two players of the shard in one transaction (D156: a trade): a snapshot of each, sent as one joint save.
+    /// Their held answers are released when it is stored; until then, the host writes every later save of either as a
+    /// joint of both.
+    SaveJoint {
+        /// The two players.
+        players: [PlayerKey; 2],
+    },
+    /// Saves a player with the realm rows of an operation the realm reserved, in one transaction (D156): the save is
+    /// answered to the shard and to the realm, which then makes the operation final (or keeps it while the save is sent
+    /// again).
+    SaveWith {
+        /// The player.
+        player: PlayerKey,
+        /// The operation the realm reserved ([`realm::RealmAnswer::Reserved`]).
+        op: RealmOpId,
+        /// What it writes.
+        write: RealmWrite,
+    },
+    /// Tells the realm's directory what changed of a player (its options, mute, family; the engine reports levels and
+    /// maps itself).
+    SyncPresence {
+        /// The player.
+        player: PlayerKey,
     },
 }
 
