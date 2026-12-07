@@ -17,7 +17,7 @@ its reason).
 |---|---|
 | One realm per server. It owns its state alone; shards reach it only by messages (`Outbound::Realm` → `RealmInbound::Request`), and it reaches them only by answers (`RealmOutbound::ToShard` → `Inbound::Realm`). No shard reads its state, it reads none of theirs | plan D153, plan §3 |
 | `Realm::handle(message, now) -> Vec<RealmOutbound>` is a pure step: no wall clock (the host gives `now`, a `Tick` in milliseconds that never goes back), no randomness, no I/O, `BTreeMap`/`BTreeSet` only. The same messages in the same order give the same answers | plan D153; `AGENTS.md` §1.6 |
-| Its parts: the online directory (§3), routing (§4), the reservation ledger (§5), and slots the later tasks fill: `friends` (8.3: the relations cache over `character_relations`, migration 0007; filled today only by what the realm finalizes, the load at start is 8.3's), `families` (8.5), `mail` (8.6), `bazaar` (8.8). The crate depends on `ids` only (`docs/architecture/crate-graph.md`) | plan 8.2 |
+| Its parts: the online directory (§3), routing (§4), the reservation ledger (§5), and slots the later tasks fill: `friends` (8.3: the relations over `character_relations`, loaded per character at its first entry through the write-behind worker (`RealmOutbound::Load` → `RealmInbound::Loaded`), the friend and blacklist decisions: [`../social/friends.md`](../social/friends.md)), `chat` (8.3: whispers and shouts, [`../chat/chat.md`](../chat/chat.md)), `families` (8.5), `mail` (8.6), `bazaar` (8.8). The crate depends on `ids` only (`docs/architecture/crate-graph.md`) | plan 8.2 |
 | Nothing of it is saved by itself: the directory is rebuilt by the shards' presence reports, a reservation lives from its request to its save's answer. What must survive goes into rows written with a character's save (§5) or by its write-behind (§7) | ours: the database stays the authority, as for the shards |
 
 ## 2. Messages
@@ -30,8 +30,12 @@ its reason).
 | | `Presence(Left { character })` | after the player left the shard (an exit, a channel move's leave) |
 | | `Broadcast { audience, text }` | a packet's text for a `RealmAudience` (§4); `Ctx::realm_broadcast` encodes the packet once |
 | | `Reserve { character, op }` | a durable operation to decide (§5) |
+| | `Chat(Whisper \| Shout)` | task 8.3: a whisper to route by name, a speaker, item speaker or hero line to shout ([`../chat/chat.md`](../chat/chat.md)) |
+| | `Friends(Invite \| Answer \| Delete \| Block \| Unblock \| Talk)` | task 8.3: friends and blacklist ([`../social/friends.md`](../social/friends.md)) |
 | realm → shard | `Deliver { to, text }` | the shard's share of a broadcast: `All`, `AllExcept(character)`, `Channel(channel)`, `Characters(list)`; the engine writes the text to each player in its codepage (no system sees it) |
 | | `Reserved { character, op_id, op }` / `Refused { character, kind, why }` | the operation's answer, dispatched to the handler registered for its kind (`Registrar::realm_answer`); `why`: `Busy` (the inbox was full), `Taken` (its key is reserved), `Failed` (the realm faulted) |
+| realm → shard | `Chat(…)`, `Friends(…)` | task 8.3: whisper outcomes, shouts per shard, notices, invitations, lists, online status, friend chat |
+| write-behind → realm | `Loaded { character, relations }` | task 8.3: a character's relations as stored, with names now, answering `RealmOutbound::Load` after every write queued before it. Never refused |
 | save worker → realm | `WriteDone { op, result }` | `Stored`, `Failed` (kept: a later snapshot writes it), `Abandoned` (the session no longer held the character) |
 
 The answer kinds are a closed list (`RealmAnswerKind`): `Deliver` is the engine's (a system registering it is refused
@@ -97,15 +101,15 @@ message. *Plan D153.* `RealmOp::Probe { key: PROBE_FAULT }` reserves and then pa
 | Rule | Source |
 |---|---|
 | **Runtime:** one thread, `realm-0`, reading its inbox (an `mpsc` channel). A shard's request takes one of `inbox_limit` places (the shards' setting); when none is free it is refused at once and its requester answered as the realm would with `Refused(Busy)` (a broadcast has no answer: dropped and counted). Presence reports and `WriteDone` are never refused: the directory and the ledger must not go stale | plan D153 |
-| Its answers go into the shards' inboxes (`Hub::send`); an answer for a shard that stopped is dropped. `Persist` writes (relations today) go to a write-behind task on the network runtime: each in order, five attempts with a doubling wait, then logged and dropped | plan D153; ours: the attempts |
+| Its answers go into the shards' inboxes (`Hub::send`); an answer for a shard that stopped is dropped. `Persist` writes (relations today) go to a write-behind task on the network runtime: each in order, five attempts with a doubling wait, then logged and dropped. `Load` reads (task 8.3) go through the same task, in the same order, so a load reads every write before it | plan D153; ours: the attempts |
 | The stop: the realm halts after the shards stopped and the saves were written, so the last `Left` reports and `WriteDone`s are in its inbox first | ours |
 | **Simulator:** the realm is one more participant of each round: after every shard ran, the requests they sent it (in shard order, then the order sent) and the save worker's answers are handled in one realm step, its answers queued into the shards' inboxes for the next round. Its inbox has no bound (nothing refuses in the simulator). Multi-channel scenarios are as deterministic as single-shard ones | plan D153 |
 | Commands (host): `realm.status` (`$realm`: directory size, reservations, operations made final, counters, recording), `realm.record.start`, `realm.record.stop` (§8) | ours |
 
 ## 8. Recording
 
-`realm.record.start` starts recording the realm: its state at that point (the directory's entries, the relations, the
-reservations with the ledger's counters), then each message with its time and the answers it gave. `realm.record.stop`
+`realm.record.start` starts recording the realm: its state at that point (the directory's entries, the relations, the characters
+whose relations are loaded and the names known (task 8.3), the reservations with the ledger's counters), then each message with its time and the answers it gave. `realm.record.stop`
 writes it to the recordings folder as `realm-<ms>.nvrealm` (`nosvibe-realm-recording 14`: format 14's realm part, the
 shard recordings' text conventions). `RealmRecording::replay` runs the messages on a realm restored from the state and
 reports the first answer that differs (`RealmDivergence`). A shard's recording (format 14) records the realm's answers
