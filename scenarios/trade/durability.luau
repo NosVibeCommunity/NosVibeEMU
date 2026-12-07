@@ -3,6 +3,8 @@
 -- the trade's outcome, nothing is stored, both are busy; the retry stores both and releases both answers. Then a side
 -- leaves while its answer is held: its final save joins the joint save, both are stored, the other's answer shows,
 -- and the next entry shows what it received. The audits are clean after each.
+-- A live server's store holds the transfers of the scripts before: counted from here.
+local start = world.audit_realm()
 local ada = quick_login("ada")
 local bo = quick_login("bo")
 world.create_item("Ada", 1001, 10)
@@ -34,7 +36,7 @@ assert_eq(ada:expect("say").message, "Saving is delayed; the result shows once i
 assert_eq(bo:expect("say").message, "Saving is delayed; the result shows once it is stored.")
 ada:expect_none("exc_close")
 bo:expect_none("exc_close")
-assert_eq(world.audit_realm().sent, 0, "nothing stored")
+assert_eq(world.audit_realm().sent - start.sent, 0, "nothing stored")
 assert_eq(world.audit("Ada").clean, true)
 -- Busy until it is stored: no new trade, no move.
 ada:send("req_exc 1 " .. bo.id)
@@ -50,7 +52,7 @@ for _, name in { "Ada", "Bo" } do
     assert_eq(world.audit(name).clean, true, name)
 end
 local realm = world.audit_realm()
-assert_eq({ realm.clean, realm.sent, realm.received }, { true, 2, 2 })
+assert_eq({ realm.clean, realm.sent - start.sent, realm.received - start.received }, { true, 2, 2 })
 ada:received()
 bo:received()
 
@@ -67,7 +69,7 @@ for _, name in { "Ada", "Bo" } do
     assert_eq(world.audit(name).clean, true, name)
 end
 realm = world.audit_realm()
-assert_eq({ realm.clean, realm.sent, realm.received }, { true, 3, 3 })
+assert_eq({ realm.clean, realm.sent - start.sent, realm.received - start.received }, { true, 3, 3 })
 bo = login("bo")
 assert_eq(world.player("Bo").gold, 0)
 local potions = 0

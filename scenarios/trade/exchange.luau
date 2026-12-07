@@ -3,6 +3,8 @@
 -- included), `eqinfo 5` on the other side's items, the first confirmation waiting, the second moving both sides at
 -- once: the sword keeps its number and values, a part of the potions is split off first, the gold moves net. Both
 -- answers are held until the one joint save stores both; the audits are clean (D155, D156).
+-- A live server's store holds the transfers of the scripts before: counted from here.
+local start = world.audit_realm()
 local ada = quick_login("ada")
 local bo = quick_login("bo")
 local sword = world.create_item("Ada", 1, 1, 5, 7)
@@ -88,7 +90,7 @@ assert_eq({ a.clean, a.gold, a.items }, { true, 250, 2 })
 local b = world.audit("Bo")
 assert_eq({ b.clean, b.gold, b.items }, { true, 550, 3 })
 local realm = world.audit_realm()
-assert_eq({ realm.clean, realm.sent, realm.received }, { true, 3, 3 })
+assert_eq({ realm.clean, realm.sent - start.sent, realm.received - start.received }, { true, 3, 3 })
 
 -- The trade is over: Ada walks again.
 ada:send("walk 13 6 0 14")

@@ -3,6 +3,8 @@
 -- bank gold, more gold than carried, an untradable item; at the transfer, an item made untradable by a reload since
 -- it was listed, a side without room counted net (the slots its own items free count), a side that would end above the
 -- most gold counted net (what it gives counts). Every refusal closes both windows and moves nothing.
+-- A live server's store holds the transfers of the scripts before: counted from here.
+local start = world.audit_realm()
 local ada = quick_login("ada")
 local bo = quick_login("bo")
 local cy = quick_login("cy", { map = 1, x = 13, y = 7 })
@@ -172,4 +174,4 @@ for _, name in { "Ada", "Bo", "Crammed" } do
     assert_eq(world.audit(name).clean, true, name)
 end
 local realm = world.audit_realm()
-assert_eq({ realm.clean, realm.sent }, { true, 2 })
+assert_eq({ realm.clean, realm.sent - start.sent }, { true, 2 })
