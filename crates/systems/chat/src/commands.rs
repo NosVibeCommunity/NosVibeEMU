@@ -99,7 +99,7 @@ fn shout(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
             },
         );
     }
-    Ok(format!("{{\"reached\":{}}}", players.len()))
+    Ok(format!("[{{\"reached\":{}}}]", players.len()))
 }
 
 /// `chat.mute`: the player's mute ends `minutes` from now (wall-clock time, saved with it: `characters.extra`); the

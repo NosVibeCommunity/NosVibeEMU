@@ -16,7 +16,7 @@
 [    0.000] #1 < c_mode 1 1 0 0 0 0 100 0
 [    0.000] #1 < equip 0 0
 [    0.000] #1 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
-[    0.000] #1 < stat 221 221 221 60 0 0
+[    0.000] #1 < stat 221 221 221 60 0 66816
 [    0.000] #1 < at 1 1 10 11 2 0 1 -1
 [    0.000] #1 < cond 1 1 0 0 14
 [    0.000] #1 < eq 1 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
@@ -27,6 +27,8 @@
 [    0.000] #1 < gp 1 6 3 -1 2 0
 [    0.000] #1 < in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #1 < shop 2 1 1 0 1 Synthetic Goods
+[    0.000] #1 < finit
+[    0.000] #1 < blinit
 [    0.000] #2 < ski 0 1525 1529
 [    0.000] #2 < exts 0 48 48 48 0
 [    0.000] #2 < sc_p_stc 0 0
@@ -44,7 +46,7 @@
 [    0.000] #2 < c_mode 1 2 0 0 0 0 100 0
 [    0.000] #2 < equip 0 0
 [    0.000] #2 < lev 81 0 55 0 0 0 0 150 0 0 10000 0
-[    0.000] #2 < stat 9801 11713 3306 2722 0 0
+[    0.000] #2 < stat 9801 11713 3306 2722 0 66816
 [    0.000] #2 < at 2 1 12 9 2 0 1 -1
 [    0.000] #2 < cond 1 2 0 0 14
 [    0.000] #2 < eq 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
@@ -57,6 +59,8 @@
 [    0.000] #2 < in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #2 < shop 2 1 1 0 1 Synthetic Goods
 [    0.000] #1 < in 1 Bo - 2 12 9 2 0 1 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 83 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 81 0 0|0|0 0 0 100 0 0
+[    0.000] #2 < finit
+[    0.000] #2 < blinit
 [    0.000] #3 < ski 0 200 201
 [    0.000] #3 < exts 0 48 48 48 0
 [    0.000] #3 < sc_p_stc 0 0
@@ -74,7 +78,7 @@
 [    0.000] #3 < c_mode 1 3 0 0 0 0 100 0
 [    0.000] #3 < equip 0 0
 [    0.000] #3 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
-[    0.000] #3 < stat 221 221 221 60 0 0
+[    0.000] #3 < stat 221 221 221 60 0 66816
 [    0.000] #3 < at 3 1 11 12 2 2 1 -1
 [    0.000] #3 < cond 1 3 0 0 14
 [    0.000] #3 < eq 3 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
@@ -89,6 +93,8 @@
 [    0.000] #3 < shop 2 1 1 0 1 Synthetic Goods
 [    0.000] #1 < in 1 Keeper - 3 11 12 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
 [    0.000] #2 < in 1 Keeper - 3 11 12 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #3 < finit
+[    0.000] #3 < blinit
 [    0.000] #4 < ski 0 200 201
 [    0.000] #4 < exts 0 48 48 48 0
 [    0.000] #4 < sc_p_stc 0 0
@@ -106,7 +112,7 @@
 [    0.000] #4 < c_mode 1 4 0 0 0 0 100 0
 [    0.000] #4 < equip 0 0
 [    0.000] #4 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
-[    0.000] #4 < stat 221 221 221 60 0 0
+[    0.000] #4 < stat 221 221 221 60 0 66816
 [    0.000] #4 < at 4 1 22 6 2 0 1 -1
 [    0.000] #4 < cond 1 4 0 0 14
 [    0.000] #4 < eq 4 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
@@ -123,6 +129,8 @@
 [    0.000] #1 < in 1 Dee - 4 22 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
 [    0.000] #2 < in 1 Dee - 4 22 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
 [    0.000] #3 < in 1 Dee - 4 22 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #4 < finit
+[    0.000] #4 < blinit
 [    0.000] #5 < ski 0 200 201
 [    0.000] #5 < exts 0 48 48 48 0
 [    0.000] #5 < sc_p_stc 0 0
@@ -140,7 +148,7 @@
 [    0.000] #5 < c_mode 1 5 0 0 0 0 100 0
 [    0.000] #5 < equip 0 0
 [    0.000] #5 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
-[    0.000] #5 < stat 221 221 221 60 0 0
+[    0.000] #5 < stat 221 221 221 60 0 66816
 [    0.000] #5 < at 5 1 10 11 2 0 5 -1
 [    0.000] #5 < cond 1 5 0 0 14
 [    0.000] #5 < eq 5 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
@@ -163,6 +171,8 @@
 [    0.000] #3 < cl 5 1 0
 [    0.000] #4 < in 1 Cy - 5 10 11 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
 [    0.000] #4 < cl 5 1 0
+[    0.000] #5 < finit
+[    0.000] #5 < blinit
 [    0.000] #6 < ski 0 200 201
 [    0.000] #6 < exts 0 48 48 48 0
 [    0.000] #6 < sc_p_stc 0 0
@@ -180,7 +190,7 @@
 [    0.000] #6 < c_mode 1 6 0 0 0 0 100 0
 [    0.000] #6 < equip 0 0
 [    0.000] #6 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
-[    0.000] #6 < stat 221 221 221 60 0 0
+[    0.000] #6 < stat 221 221 221 60 0 66816
 [    0.000] #6 < at 6 1 9 12 2 0 1 -1
 [    0.000] #6 < cond 1 6 0 0 14
 [    0.000] #6 < eq 6 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
@@ -191,6 +201,8 @@
 [    0.000] #6 < gp 1 6 3 -1 2 0
 [    0.000] #6 < in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #6 < shop 2 1 1 0 1 Synthetic Goods
+[    0.000] #6 < finit
+[    0.000] #6 < blinit
 [    0.000] #7 < ski 0 1525 1529
 [    0.000] #7 < exts 0 48 48 48 0
 [    0.000] #7 < sc_p_stc 0 0
@@ -208,7 +220,7 @@
 [    0.000] #7 < c_mode 1 7 0 0 0 0 100 0
 [    0.000] #7 < equip 0 0
 [    0.000] #7 < lev 81 0 55 0 0 0 0 150 0 0 10000 0
-[    0.000] #7 < stat 9801 11713 3306 2722 0 0
+[    0.000] #7 < stat 9801 11713 3306 2722 0 66816
 [    0.000] #7 < at 7 2 5 5 2 0 2 -1
 [    0.000] #7 < cond 1 7 0 0 14
 [    0.000] #7 < eq 7 0 0 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
@@ -222,6 +234,8 @@
 [    0.000] #7 < in 3 1 3 12 3 2 100 100 0 0 0 -1 1 0 0 - 0 -1 0 0 0 0 0 0 0 0
 [    0.000] #7 < in 2 2 4 16 1 0 100 100 7 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
 [    0.000] #7 < shop 2 4 1 1 2 Synthetic Teacher
+[    0.000] #7 < finit
+[    0.000] #7 < blinit
 [    0.000] #8 < ski 0 200 201
 [    0.000] #8 < exts 0 48 48 48 0
 [    0.000] #8 < sc_p_stc 0 0
@@ -239,7 +253,7 @@
 [    0.000] #8 < c_mode 1 8 0 0 0 0 100 0
 [    0.000] #8 < equip 0 0
 [    0.000] #8 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
-[    0.000] #8 < stat 221 221 221 60 0 0
+[    0.000] #8 < stat 221 221 221 60 0 66816
 [    0.000] #8 < at 8 3 10 2 2 0 3 -1
 [    0.000] #8 < cond 1 8 0 0 14
 [    0.000] #8 < eq 8 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
@@ -248,6 +262,8 @@
 [    0.000] #8 < pairy 1 8 0 0 0 0
 [    0.000] #8 < gp 1 2 1 -1 5 0
 [    0.000] #8 < gp 38 2 3 -1 7 0
+[    0.000] #8 < finit
+[    0.000] #8 < blinit
 [    0.000] #3 < eq 3 6 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
 [    0.000] #1 < out 1 3
 [    0.000] #2 < out 1 3
@@ -317,7 +333,7 @@
 [    0.000] #8 < rest 1 8 1
 [    0.000] #8 < rest 1 8 0
 [    0.000] content.overlay {"overlay":[{"bytes":340,"path":"grids/1.bin"},{"bytes":399,"path":"maps/maps.toml"}]}
-[    0.000] content.apply {"caller":"operator","diff":{"parts":{"map_grid":{"added":[],"changed":[1,2,5],"maps":[1,2,5],"removed":[]}},"text":"map grid: added none; removed none; changed 1, 2, 5"},"digest":"7dfd3f19e1df448e","files":[{"bytes":340,"path":"grids/1.bin"},{"path":"grids/2.bin","removed":true},{"bytes":644,"path":"grids/6.bin"},{"bytes":399,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_grid"],"players":4},{"channel":1,"map":5,"parts":["map_grid"],"players":1}],"on_blocked_cells":[1,2,3,5],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["map_grid"],"players":1},{"channel":2,"map":2,"parts":["map_grid"],"players":1}],"on_blocked_cells":[6],"on_redrawn_maps":[7],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"map_grid","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"companions"},{"policy":"reconcile","system":"monsters"},{"policy":"read_at_use","system":"combat"},{"policy":"read_at_use","system":"rewards"},{"policy":"read_at_use","system":"world-commands"}],"reconcilers":["engine","monsters"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"map_grid","queued":2,"ran":2,"system":"engine"},{"part":"map_grid","queued":2,"ran":2,"system":"monsters"}],"runs":[{"channel":1,"map":1,"part":"map_grid","system":"engine"},{"channel":1,"map":5,"part":"map_grid","system":"engine"},{"channel":1,"map":1,"part":"map_grid","system":"monsters"},{"channel":1,"map":5,"part":"map_grid","system":"monsters"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":0,"faults":0,"items":[{"part":"map_grid","queued":2,"ran":2,"system":"engine"},{"part":"map_grid","queued":2,"ran":2,"system":"monsters"}],"runs":[{"channel":2,"map":1,"part":"map_grid","system":"engine"},{"channel":2,"map":2,"part":"map_grid","system":"engine"},{"channel":2,"map":1,"part":"map_grid","system":"monsters"},{"channel":2,"map":2,"part":"map_grid","system":"monsters"}],"shard":1,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"map_grid":{"added":[],"changed":[1,2,5],"maps":[1,2,5],"removed":[]}},"text":"map grid: added none; removed none; changed 1, 2, 5"},"digest":"be146aba9e0b15f2","files":[{"bytes":340,"path":"grids/1.bin"},{"path":"grids/2.bin","removed":true},{"bytes":644,"path":"grids/6.bin"},{"bytes":399,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_grid"],"players":4},{"channel":1,"map":5,"parts":["map_grid"],"players":1}],"on_blocked_cells":[1,2,3,5],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["map_grid"],"players":1},{"channel":2,"map":2,"parts":["map_grid"],"players":1}],"on_blocked_cells":[6],"on_redrawn_maps":[7],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"map_grid","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"companions"},{"policy":"reconcile","system":"monsters"},{"policy":"read_at_use","system":"combat"},{"policy":"read_at_use","system":"rewards"},{"policy":"read_at_use","system":"world-commands"}],"reconcilers":["engine","monsters"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"map_grid","queued":2,"ran":2,"system":"engine"},{"part":"map_grid","queued":2,"ran":2,"system":"monsters"}],"runs":[{"channel":1,"map":1,"part":"map_grid","system":"engine"},{"channel":1,"map":5,"part":"map_grid","system":"engine"},{"channel":1,"map":1,"part":"map_grid","system":"monsters"},{"channel":1,"map":5,"part":"map_grid","system":"monsters"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":0,"faults":0,"items":[{"part":"map_grid","queued":2,"ran":2,"system":"engine"},{"part":"map_grid","queued":2,"ran":2,"system":"monsters"}],"runs":[{"channel":2,"map":1,"part":"map_grid","system":"engine"},{"channel":2,"map":2,"part":"map_grid","system":"engine"},{"channel":2,"map":1,"part":"map_grid","system":"monsters"},{"channel":2,"map":2,"part":"map_grid","system":"monsters"}],"shard":1,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
 [    0.000] #1 < tp 1 1 10 9 0
 [    0.000] #1 < tp 1 2 10 9 0
 [    0.000] #1 < tp 1 5 10 9 0
@@ -341,7 +357,7 @@
 [    0.000] #7 < c_mode 1 7 0 0 0 0 100 0
 [    0.000] #7 < equip 0 0
 [    0.000] #7 < lev 81 0 55 0 0 0 0 150 0 0 10000 0
-[    0.000] #7 < stat 9801 11713 2722 2722 0 0
+[    0.000] #7 < stat 9801 11713 2722 2722 0 66816
 [    0.000] #7 < at 7 6 5 5 2 0 2 -1
 [    0.000] #7 < cond 1 7 0 0 14
 [    0.000] #7 < eq 7 0 0 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
@@ -412,9 +428,9 @@
 [    0.000] #8 > rest 2 1 8 1 8
 [    0.000] #8 < rest 1 8 1
 [    0.000] #8 < rest 1 8 0
-[    2.000] #2 < stat 9812 11713 3306 2722 0 0
+[    2.000] #2 < stat 9812 11713 3306 2722 0 66816
 [    2.000] #7 < mv 3 2 19 15 10
-[    2.000] #7 < stat 9812 11713 2722 2722 0 0
+[    2.000] #7 < stat 9812 11713 2722 2722 0 66816
 [    2.000] #1 > walk 11 9 0 14
 [    2.000] #2 < mv 1 1 11 9 14
 [    2.000] #3 < mv 1 1 11 9 14
@@ -506,14 +522,14 @@
 [    2.000] #8 > rest 2 1 8 1 8
 [    2.000] #8 < rest 1 8 1
 [    2.000] #8 < rest 1 8 0
-[    2.000] content.rollback {"caller":"operator","diff":{"parts":{"map_grid":{"added":[],"changed":[1,2,5],"maps":[1,2,5],"removed":[]}},"text":"map grid: added none; removed none; changed 1, 2, 5"},"digest":"4eafe0b94926977a","files":[{"bytes":340,"path":"grids/1.bin"},{"bytes":644,"path":"grids/2.bin"},{"path":"grids/6.bin","removed":true},{"bytes":1337,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_grid"],"players":4},{"channel":1,"map":5,"parts":["map_grid"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["map_grid"],"players":1},{"channel":2,"map":2,"parts":["map_grid"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[7],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"rollback","previous":2,"readers":[{"part":"map_grid","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"companions"},{"policy":"reconcile","system":"monsters"},{"policy":"read_at_use","system":"combat"},{"policy":"read_at_use","system":"rewards"},{"policy":"read_at_use","system":"world-commands"}],"reconcilers":["engine","monsters"]}],"result":"applied","rollback_to":1,"saved":[],"shards":[{"at_ms":2000,"faults":0,"items":[{"part":"map_grid","queued":2,"ran":2,"system":"engine"},{"part":"map_grid","queued":2,"ran":2,"system":"monsters"}],"runs":[{"channel":1,"map":1,"part":"map_grid","system":"engine"},{"channel":1,"map":5,"part":"map_grid","system":"engine"},{"channel":1,"map":1,"part":"map_grid","system":"monsters"},{"channel":1,"map":5,"part":"map_grid","system":"monsters"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":2000,"faults":0,"items":[{"part":"map_grid","queued":2,"ran":2,"system":"engine"},{"part":"map_grid","queued":2,"ran":2,"system":"monsters"}],"runs":[{"channel":2,"map":1,"part":"map_grid","system":"engine"},{"channel":2,"map":2,"part":"map_grid","system":"engine"},{"channel":2,"map":1,"part":"map_grid","system":"monsters"},{"channel":2,"map":2,"part":"map_grid","system":"monsters"}],"shard":1,"stale":0,"state":"settled"}],"version":3,"warnings":[]}
+[    2.000] content.rollback {"caller":"operator","diff":{"parts":{"map_grid":{"added":[],"changed":[1,2,5],"maps":[1,2,5],"removed":[]}},"text":"map grid: added none; removed none; changed 1, 2, 5"},"digest":"9c4e4a216db1aa76","files":[{"bytes":340,"path":"grids/1.bin"},{"bytes":644,"path":"grids/2.bin"},{"path":"grids/6.bin","removed":true},{"bytes":1337,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_grid"],"players":4},{"channel":1,"map":5,"parts":["map_grid"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["map_grid"],"players":1},{"channel":2,"map":2,"parts":["map_grid"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[7],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"rollback","previous":2,"readers":[{"part":"map_grid","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"companions"},{"policy":"reconcile","system":"monsters"},{"policy":"read_at_use","system":"combat"},{"policy":"read_at_use","system":"rewards"},{"policy":"read_at_use","system":"world-commands"}],"reconcilers":["engine","monsters"]}],"result":"applied","rollback_to":1,"saved":[],"shards":[{"at_ms":2000,"faults":0,"items":[{"part":"map_grid","queued":2,"ran":2,"system":"engine"},{"part":"map_grid","queued":2,"ran":2,"system":"monsters"}],"runs":[{"channel":1,"map":1,"part":"map_grid","system":"engine"},{"channel":1,"map":5,"part":"map_grid","system":"engine"},{"channel":1,"map":1,"part":"map_grid","system":"monsters"},{"channel":1,"map":5,"part":"map_grid","system":"monsters"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":2000,"faults":0,"items":[{"part":"map_grid","queued":2,"ran":2,"system":"engine"},{"part":"map_grid","queued":2,"ran":2,"system":"monsters"}],"runs":[{"channel":2,"map":1,"part":"map_grid","system":"engine"},{"channel":2,"map":2,"part":"map_grid","system":"engine"},{"channel":2,"map":1,"part":"map_grid","system":"monsters"},{"channel":2,"map":2,"part":"map_grid","system":"monsters"}],"shard":1,"stale":0,"state":"settled"}],"version":3,"warnings":[]}
 [    2.000] #7 < c_map 0 1002 0
 [    2.000] #7 < mapout
 [    2.000] #7 < c_info Fin - -1 -1 - 7 0 0 0 0 4 0 0 0 0 0 0 0 0
 [    2.000] #7 < c_mode 1 7 0 0 0 0 100 0
 [    2.000] #7 < equip 0 0
 [    2.000] #7 < lev 81 0 55 0 0 0 0 150 0 0 10000 0
-[    2.000] #7 < stat 9812 11713 2722 2722 0 0
+[    2.000] #7 < stat 9812 11713 2722 2722 0 66816
 [    2.000] #7 < at 7 2 6 5 2 0 2 -1
 [    2.000] #7 < cond 1 7 0 0 14
 [    2.000] #7 < eq 7 0 0 0 0 4 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
@@ -587,7 +603,7 @@
 [    2.000] #8 < rest 1 8 1
 [    2.000] #8 < rest 1 8 0
 [    2.000] content.overlay {"overlay":[{"bytes":384,"path":"maps/maps.toml"}]}
-[    2.000] content.apply {"caller":"operator","diff":{"parts":{"map_attributes":{"changed":[1],"maps":[1]}},"text":"map attributes: changed 1"},"digest":"a6ebef23d4b4fd39","files":[{"bytes":384,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_attributes"],"players":4}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["map_attributes"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":3,"readers":[{"part":"map_attributes","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"rewards"}],"reconcilers":["engine"]}],"result":"applied","saved":[],"shards":[{"at_ms":2000,"faults":0,"items":[{"part":"map_attributes","queued":1,"ran":1,"system":"engine"}],"runs":[{"part":"map_attributes","system":"engine"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":2000,"faults":0,"items":[{"part":"map_attributes","queued":1,"ran":1,"system":"engine"}],"runs":[{"part":"map_attributes","system":"engine"}],"shard":1,"stale":0,"state":"settled"}],"version":4,"warnings":[]}
+[    2.000] content.apply {"caller":"operator","diff":{"parts":{"map_attributes":{"changed":[1],"maps":[1]}},"text":"map attributes: changed 1"},"digest":"d37d44eb36080901","files":[{"bytes":384,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_attributes"],"players":4}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["map_attributes"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":3,"readers":[{"part":"map_attributes","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"rewards"}],"reconcilers":["engine"]}],"result":"applied","saved":[],"shards":[{"at_ms":2000,"faults":0,"items":[{"part":"map_attributes","queued":1,"ran":1,"system":"engine"}],"runs":[{"part":"map_attributes","system":"engine"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":2000,"faults":0,"items":[{"part":"map_attributes","queued":1,"ran":1,"system":"engine"}],"runs":[{"part":"map_attributes","system":"engine"}],"shard":1,"stale":0,"state":"settled"}],"version":4,"warnings":[]}
 [    2.000] content.check {"unchecked":[],"version":4,"violations":[]}
 [    2.000] #1 > rest 2 1 1 1 1
 [    2.000] #1 < rest 1 1 1
@@ -651,7 +667,7 @@
 [    2.000] #1 < c_mode 1 1 0 0 0 0 100 0
 [    2.000] #1 < equip 0 0
 [    2.000] #1 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
-[    2.000] #1 < stat 221 221 60 60 0 0
+[    2.000] #1 < stat 221 221 60 60 0 66816
 [    2.000] #1 < at 1 1 11 9 2 0 9 -1
 [    2.000] #1 < cond 1 1 0 0 14
 [    2.000] #1 < eq 1 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
@@ -686,10 +702,10 @@
 [    2.000] #1 < rest 1 1 0
 [    2.000] #5 < rest 1 1 1
 [    2.000] #5 < rest 1 1 0
-[    4.000] #2 < stat 9823 11713 3306 2722 0 0
+[    4.000] #2 < stat 9823 11713 3306 2722 0 66816
 [    4.000] #7 < mv 3 1 18 5 10
 [    4.000] #7 < mv 3 2 20 14 10
-[    4.000] #7 < stat 9823 11713 2722 2722 0 0
+[    4.000] #7 < stat 9823 11713 2722 2722 0 66816
 [    4.000] #1 > walk 12 9 0 14
 [    4.000] #2 < mv 1 1 12 9 14
 [    4.000] #3 < mv 1 1 12 9 14
@@ -780,7 +796,7 @@
 [    4.000] #8 > rest 2 1 8 1 8
 [    4.000] #8 < rest 1 8 1
 [    4.000] #8 < rest 1 8 0
-[    4.000] content.rollback {"caller":"operator","diff":{"parts":{"map_attributes":{"changed":[1],"maps":[1]}},"text":"map attributes: changed 1"},"digest":"4eafe0b94926977a","files":[{"bytes":1337,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_attributes"],"players":4}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["map_attributes"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"rollback","previous":4,"readers":[{"part":"map_attributes","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"rewards"}],"reconcilers":["engine"]}],"result":"applied","rollback_to":3,"saved":[],"shards":[{"at_ms":4000,"faults":0,"items":[{"part":"map_attributes","queued":1,"ran":1,"system":"engine"}],"runs":[{"part":"map_attributes","system":"engine"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":4000,"faults":0,"items":[{"part":"map_attributes","queued":1,"ran":1,"system":"engine"}],"runs":[{"part":"map_attributes","system":"engine"}],"shard":1,"stale":0,"state":"settled"}],"version":5,"warnings":[]}
+[    4.000] content.rollback {"caller":"operator","diff":{"parts":{"map_attributes":{"changed":[1],"maps":[1]}},"text":"map attributes: changed 1"},"digest":"9c4e4a216db1aa76","files":[{"bytes":1337,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_attributes"],"players":4}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["map_attributes"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"rollback","previous":4,"readers":[{"part":"map_attributes","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"rewards"}],"reconcilers":["engine"]}],"result":"applied","rollback_to":3,"saved":[],"shards":[{"at_ms":4000,"faults":0,"items":[{"part":"map_attributes","queued":1,"ran":1,"system":"engine"}],"runs":[{"part":"map_attributes","system":"engine"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":4000,"faults":0,"items":[{"part":"map_attributes","queued":1,"ran":1,"system":"engine"}],"runs":[{"part":"map_attributes","system":"engine"}],"shard":1,"stale":0,"state":"settled"}],"version":5,"warnings":[]}
 [    4.000] content.overlay {"overlay":[]}
 [    4.000] content.apply {"result":"unchanged","version":5}
 [    4.000] content.check {"unchecked":[],"version":5,"violations":[]}
@@ -841,7 +857,7 @@
 [    4.000] #8 < rest 1 8 1
 [    4.000] #8 < rest 1 8 0
 [    4.000] content.overlay {"overlay":[{"bytes":631,"path":"portals/portals.toml"}]}
-[    4.000] content.apply {"caller":"operator","diff":{"parts":{"portals":{"added":[8],"changed":[1,2],"maps":[1],"removed":[]}},"text":"portals: added 8; removed none; changed 1, 2; on maps 1"},"digest":"763b274e95aa4c13","files":[{"bytes":631,"path":"portals/portals.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["portals"],"players":4}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["portals"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":5,"readers":[{"part":"portals","readers":[{"policy":"reconcile","system":"portals"}],"reconcilers":["portals"]}],"result":"applied","saved":[],"shards":[{"at_ms":4000,"faults":0,"items":[{"part":"portals","queued":1,"ran":1,"system":"portals"}],"runs":[{"channel":1,"map":1,"part":"portals","system":"portals"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":4000,"faults":0,"items":[{"part":"portals","queued":1,"ran":1,"system":"portals"}],"runs":[{"channel":2,"map":1,"part":"portals","system":"portals"}],"shard":1,"stale":0,"state":"settled"}],"version":6,"warnings":[]}
+[    4.000] content.apply {"caller":"operator","diff":{"parts":{"portals":{"added":[8],"changed":[1,2],"maps":[1],"removed":[]}},"text":"portals: added 8; removed none; changed 1, 2; on maps 1"},"digest":"da8b6763c9443a27","files":[{"bytes":631,"path":"portals/portals.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["portals"],"players":4}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["portals"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":5,"readers":[{"part":"portals","readers":[{"policy":"reconcile","system":"portals"}],"reconcilers":["portals"]}],"result":"applied","saved":[],"shards":[{"at_ms":4000,"faults":0,"items":[{"part":"portals","queued":1,"ran":1,"system":"portals"}],"runs":[{"channel":1,"map":1,"part":"portals","system":"portals"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":4000,"faults":0,"items":[{"part":"portals","queued":1,"ran":1,"system":"portals"}],"runs":[{"channel":2,"map":1,"part":"portals","system":"portals"}],"shard":1,"stale":0,"state":"settled"}],"version":6,"warnings":[]}
 [    4.000] #2 < mapclear
 [    4.000] #2 < gp 22 7 2 -1 1 0
 [    4.000] #2 < gp 1 6 3 -1 2 1
@@ -929,11 +945,11 @@
 [    4.000] #8 > rest 2 1 8 1 8
 [    4.000] #8 < rest 1 8 1
 [    4.000] #8 < rest 1 8 0
-[    6.000] #2 < stat 9834 11713 3306 2722 0 0
+[    6.000] #2 < stat 9834 11713 3306 2722 0 66816
 [    6.000] #7 < mv 3 1 18 8 10
 [    6.000] #7 < eff 3 3 5000
 [    6.000] #7 < mv 2 4 17 1 4
-[    6.000] #7 < stat 9834 11713 2722 2722 0 0
+[    6.000] #7 < stat 9834 11713 2722 2722 0 66816
 [    6.000] #1 > walk 13 9 0 14
 [    6.000] #2 < mv 1 1 13 9 14
 [    6.000] #3 < mv 1 1 13 9 14
@@ -1024,7 +1040,7 @@
 [    6.000] #8 > rest 2 1 8 1 8
 [    6.000] #8 < rest 1 8 1
 [    6.000] #8 < rest 1 8 0
-[    6.000] content.rollback {"caller":"operator","diff":{"parts":{"portals":{"added":[],"changed":[1,2],"maps":[1],"removed":[8]}},"text":"portals: added none; removed 8; changed 1, 2; on maps 1"},"digest":"4eafe0b94926977a","files":[{"bytes":951,"path":"portals/portals.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["portals"],"players":4}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["portals"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"rollback","previous":6,"readers":[{"part":"portals","readers":[{"policy":"reconcile","system":"portals"}],"reconcilers":["portals"]}],"result":"applied","rollback_to":5,"saved":[],"shards":[{"at_ms":6000,"faults":0,"items":[{"part":"portals","queued":1,"ran":1,"system":"portals"}],"runs":[{"channel":1,"map":1,"part":"portals","system":"portals"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":6000,"faults":0,"items":[{"part":"portals","queued":1,"ran":1,"system":"portals"}],"runs":[{"channel":2,"map":1,"part":"portals","system":"portals"}],"shard":1,"stale":0,"state":"settled"}],"version":7,"warnings":[]}
+[    6.000] content.rollback {"caller":"operator","diff":{"parts":{"portals":{"added":[],"changed":[1,2],"maps":[1],"removed":[8]}},"text":"portals: added none; removed 8; changed 1, 2; on maps 1"},"digest":"9c4e4a216db1aa76","files":[{"bytes":951,"path":"portals/portals.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["portals"],"players":4}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["portals"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"rollback","previous":6,"readers":[{"part":"portals","readers":[{"policy":"reconcile","system":"portals"}],"reconcilers":["portals"]}],"result":"applied","rollback_to":5,"saved":[],"shards":[{"at_ms":6000,"faults":0,"items":[{"part":"portals","queued":1,"ran":1,"system":"portals"}],"runs":[{"channel":1,"map":1,"part":"portals","system":"portals"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":6000,"faults":0,"items":[{"part":"portals","queued":1,"ran":1,"system":"portals"}],"runs":[{"channel":2,"map":1,"part":"portals","system":"portals"}],"shard":1,"stale":0,"state":"settled"}],"version":7,"warnings":[]}
 [    6.000] #2 < mapclear
 [    6.000] #2 < gp 22 6 2 -1 1 0
 [    6.000] #2 < gp 1 6 3 -1 2 0
@@ -1110,7 +1126,7 @@
 [    6.000] #8 < rest 1 8 1
 [    6.000] #8 < rest 1 8 0
 [    6.000] content.overlay {"overlay":[{"bytes":1057,"path":"world.toml"}]}
-[    6.000] content.apply {"caller":"operator","diff":{"parts":{"world_settings":{"maps":"all"}},"text":"world settings: changed"},"digest":"ef1c5a00363ac469","files":[{"bytes":1057,"path":"world.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["world_settings"],"players":4},{"channel":1,"map":5,"parts":["world_settings"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["world_settings"],"players":1},{"channel":2,"map":2,"parts":["world_settings"],"players":1},{"channel":2,"map":3,"parts":["world_settings"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":7,"readers":[{"part":"world_settings","readers":[{"policy":"read_at_use","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"portals"},{"policy":"read_at_use","system":"inventory"},{"policy":"read_at_use","system":"shops"},{"policy":"read_at_use","system":"combat"}],"reconcilers":[]}],"result":"applied","saved":[],"shards":[{"at_ms":6000,"faults":0,"items":[],"runs":[],"shard":0,"stale":0,"state":"settled"},{"at_ms":6000,"faults":0,"items":[],"runs":[],"shard":1,"stale":0,"state":"settled"}],"version":8,"warnings":[]}
+[    6.000] content.apply {"caller":"operator","diff":{"parts":{"world_settings":{"maps":"all"}},"text":"world settings: changed"},"digest":"c40c2a0ce9a2eb31","files":[{"bytes":1057,"path":"world.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["world_settings"],"players":4},{"channel":1,"map":5,"parts":["world_settings"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["world_settings"],"players":1},{"channel":2,"map":2,"parts":["world_settings"],"players":1},{"channel":2,"map":3,"parts":["world_settings"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":7,"readers":[{"part":"world_settings","readers":[{"policy":"read_at_use","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"portals"},{"policy":"read_at_use","system":"inventory"},{"policy":"read_at_use","system":"shops"},{"policy":"read_at_use","system":"combat"},{"policy":"read_at_use","system":"chat"}],"reconcilers":[]}],"result":"applied","saved":[],"shards":[{"at_ms":6000,"faults":0,"items":[],"runs":[],"shard":0,"stale":0,"state":"settled"},{"at_ms":6000,"faults":0,"items":[],"runs":[],"shard":1,"stale":0,"state":"settled"}],"version":8,"warnings":[]}
 [    6.000] content.check {"unchecked":[],"version":8,"violations":[]}
 [    6.000] #1 > rest 2 1 1 1 1
 [    6.000] #2 < rest 1 1 1
@@ -1168,9 +1184,9 @@
 [    6.000] #8 > rest 2 1 8 1 8
 [    6.000] #8 < rest 1 8 1
 [    6.000] #8 < rest 1 8 0
-[    8.000] #2 < stat 9845 11713 3306 2722 0 0
+[    8.000] #2 < stat 9845 11713 3306 2722 0 66816
 [    8.000] #7 < mv 3 1 14 9 10
-[    8.000] #7 < stat 9845 11713 2722 2722 0 0
+[    8.000] #7 < stat 9845 11713 2722 2722 0 66816
 [    8.000] #1 > walk 14 9 0 14
 [    8.000] #1 < cond 1 1 0 0 14
 [    8.000] #1 < tp 1 1 13 9 0
@@ -1264,7 +1280,7 @@
 [    8.000] #8 > rest 2 1 8 1 8
 [    8.000] #8 < rest 1 8 1
 [    8.000] #8 < rest 1 8 0
-[    8.000] content.rollback {"caller":"operator","diff":{"parts":{"world_settings":{"maps":"all"}},"text":"world settings: changed"},"digest":"4eafe0b94926977a","files":[{"bytes":2546,"path":"world.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["world_settings"],"players":4},{"channel":1,"map":5,"parts":["world_settings"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["world_settings"],"players":1},{"channel":2,"map":2,"parts":["world_settings"],"players":1},{"channel":2,"map":3,"parts":["world_settings"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"rollback","previous":8,"readers":[{"part":"world_settings","readers":[{"policy":"read_at_use","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"portals"},{"policy":"read_at_use","system":"inventory"},{"policy":"read_at_use","system":"shops"},{"policy":"read_at_use","system":"combat"}],"reconcilers":[]}],"result":"applied","rollback_to":7,"saved":[],"shards":[{"at_ms":8000,"faults":0,"items":[],"runs":[],"shard":0,"stale":0,"state":"settled"},{"at_ms":8000,"faults":0,"items":[],"runs":[],"shard":1,"stale":0,"state":"settled"}],"version":9,"warnings":[]}
+[    8.000] content.rollback {"caller":"operator","diff":{"parts":{"world_settings":{"maps":"all"}},"text":"world settings: changed"},"digest":"9c4e4a216db1aa76","files":[{"bytes":2546,"path":"world.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["world_settings"],"players":4},{"channel":1,"map":5,"parts":["world_settings"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["world_settings"],"players":1},{"channel":2,"map":2,"parts":["world_settings"],"players":1},{"channel":2,"map":3,"parts":["world_settings"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"rollback","previous":8,"readers":[{"part":"world_settings","readers":[{"policy":"read_at_use","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"portals"},{"policy":"read_at_use","system":"inventory"},{"policy":"read_at_use","system":"shops"},{"policy":"read_at_use","system":"combat"},{"policy":"read_at_use","system":"chat"}],"reconcilers":[]}],"result":"applied","rollback_to":7,"saved":[],"shards":[{"at_ms":8000,"faults":0,"items":[],"runs":[],"shard":0,"stale":0,"state":"settled"},{"at_ms":8000,"faults":0,"items":[],"runs":[],"shard":1,"stale":0,"state":"settled"}],"version":9,"warnings":[]}
 [    8.000] content.overlay {"overlay":[]}
 [    8.000] content.apply {"result":"unchanged","version":9}
 [    8.000] content.check {"unchecked":[],"version":9,"violations":[]}
@@ -1325,8 +1341,8 @@
 [    8.000] #8 < rest 1 8 1
 [    8.000] #8 < rest 1 8 0
 [    8.000] content.overlay {"overlay":[{"bytes":1057,"path":"world.toml"}]}
-[    8.000] content.apply {"caller":"operator","diff":{"parts":{"base_speed":{"classes":["MartialArtist"],"maps":"all"},"world_settings":{"maps":"all"}},"text":"world settings: changed\nbase speed: MartialArtist"},"digest":"0e137e6f56cc341f","files":[{"bytes":1057,"path":"world.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["world_settings","base_speed"],"players":4},{"channel":1,"map":5,"parts":["world_settings","base_speed"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[2],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["world_settings","base_speed"],"players":1},{"channel":2,"map":2,"parts":["world_settings","base_speed"],"players":1},{"channel":2,"map":3,"parts":["world_settings","base_speed"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[7],"state":"answered"}],"origin":"apply","previous":9,"readers":[{"part":"world_settings","readers":[{"policy":"read_at_use","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"portals"},{"policy":"read_at_use","system":"inventory"},{"policy":"read_at_use","system":"shops"},{"policy":"read_at_use","system":"combat"}],"reconcilers":[]},{"part":"base_speed","readers":[{"policy":"read_at_use","system":"engine"},{"policy":"reconcile","system":"stats"}],"reconcilers":["stats"]}],"result":"applied","saved":[],"shards":[{"at_ms":8000,"faults":0,"items":[{"part":"base_speed","queued":2,"ran":2,"system":"stats"}],"runs":[{"channel":1,"map":1,"part":"base_speed","system":"stats"},{"channel":1,"map":5,"part":"base_speed","system":"stats"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":8000,"faults":0,"items":[{"part":"base_speed","queued":3,"ran":3,"system":"stats"}],"runs":[{"channel":2,"map":1,"part":"base_speed","system":"stats"},{"channel":2,"map":2,"part":"base_speed","system":"stats"},{"channel":2,"map":3,"part":"base_speed","system":"stats"}],"shard":1,"stale":0,"state":"settled"}],"version":10,"warnings":[]}
-[    8.000] #2 < stat 9845 11713 2722 2722 0 0
+[    8.000] content.apply {"caller":"operator","diff":{"parts":{"base_speed":{"classes":["MartialArtist"],"maps":"all"},"world_settings":{"maps":"all"}},"text":"world settings: changed\nbase speed: MartialArtist"},"digest":"4f77cd8bed026d3b","files":[{"bytes":1057,"path":"world.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["world_settings","base_speed"],"players":4},{"channel":1,"map":5,"parts":["world_settings","base_speed"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[2],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["world_settings","base_speed"],"players":1},{"channel":2,"map":2,"parts":["world_settings","base_speed"],"players":1},{"channel":2,"map":3,"parts":["world_settings","base_speed"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[7],"state":"answered"}],"origin":"apply","previous":9,"readers":[{"part":"world_settings","readers":[{"policy":"read_at_use","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"portals"},{"policy":"read_at_use","system":"inventory"},{"policy":"read_at_use","system":"shops"},{"policy":"read_at_use","system":"combat"},{"policy":"read_at_use","system":"chat"}],"reconcilers":[]},{"part":"base_speed","readers":[{"policy":"read_at_use","system":"engine"},{"policy":"reconcile","system":"stats"}],"reconcilers":["stats"]}],"result":"applied","saved":[],"shards":[{"at_ms":8000,"faults":0,"items":[{"part":"base_speed","queued":2,"ran":2,"system":"stats"}],"runs":[{"channel":1,"map":1,"part":"base_speed","system":"stats"},{"channel":1,"map":5,"part":"base_speed","system":"stats"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":8000,"faults":0,"items":[{"part":"base_speed","queued":3,"ran":3,"system":"stats"}],"runs":[{"channel":2,"map":1,"part":"base_speed","system":"stats"},{"channel":2,"map":2,"part":"base_speed","system":"stats"},{"channel":2,"map":3,"part":"base_speed","system":"stats"}],"shard":1,"stale":0,"state":"settled"}],"version":10,"warnings":[]}
+[    8.000] #2 < stat 9845 11713 2722 2722 0 66816
 [    8.000] #2 < cond 1 2 0 0 20
 [    8.000] #7 < cond 1 7 0 0 20
 [    8.000] content.check {"unchecked":[],"version":10,"violations":[]}
@@ -1386,9 +1402,9 @@
 [    8.000] #8 > rest 2 1 8 1 8
 [    8.000] #8 < rest 1 8 1
 [    8.000] #8 < rest 1 8 0
-[   10.000] #2 < stat 9856 11713 2722 2722 0 0
+[   10.000] #2 < stat 9856 11713 2722 2722 0 66816
 [   10.000] #7 < mv 3 1 15 9 10
-[   10.000] #7 < stat 9856 11713 2722 2722 0 0
+[   10.000] #7 < stat 9856 11713 2722 2722 0 66816
 [   10.000] #1 > walk 14 9 0 14
 [   10.000] #1 < cond 1 1 0 0 14
 [   10.000] #1 < tp 1 1 13 9 0
@@ -1482,7 +1498,7 @@
 [   10.000] #8 > rest 2 1 8 1 8
 [   10.000] #8 < rest 1 8 1
 [   10.000] #8 < rest 1 8 0
-[   10.000] content.rollback {"caller":"operator","diff":{"parts":{"base_speed":{"classes":["MartialArtist"],"maps":"all"},"world_settings":{"maps":"all"}},"text":"world settings: changed\nbase speed: MartialArtist"},"digest":"4eafe0b94926977a","files":[{"bytes":2546,"path":"world.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["world_settings","base_speed"],"players":4},{"channel":1,"map":5,"parts":["world_settings","base_speed"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[2],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["world_settings","base_speed"],"players":1},{"channel":2,"map":2,"parts":["world_settings","base_speed"],"players":1},{"channel":2,"map":3,"parts":["world_settings","base_speed"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[7],"state":"answered"}],"origin":"rollback","previous":10,"readers":[{"part":"world_settings","readers":[{"policy":"read_at_use","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"portals"},{"policy":"read_at_use","system":"inventory"},{"policy":"read_at_use","system":"shops"},{"policy":"read_at_use","system":"combat"}],"reconcilers":[]},{"part":"base_speed","readers":[{"policy":"read_at_use","system":"engine"},{"policy":"reconcile","system":"stats"}],"reconcilers":["stats"]}],"result":"applied","rollback_to":9,"saved":[],"shards":[{"at_ms":10000,"faults":0,"items":[{"part":"base_speed","queued":2,"ran":2,"system":"stats"}],"runs":[{"channel":1,"map":1,"part":"base_speed","system":"stats"},{"channel":1,"map":5,"part":"base_speed","system":"stats"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":10000,"faults":0,"items":[{"part":"base_speed","queued":3,"ran":3,"system":"stats"}],"runs":[{"channel":2,"map":1,"part":"base_speed","system":"stats"},{"channel":2,"map":2,"part":"base_speed","system":"stats"},{"channel":2,"map":3,"part":"base_speed","system":"stats"}],"shard":1,"stale":0,"state":"settled"}],"version":11,"warnings":[]}
+[   10.000] content.rollback {"caller":"operator","diff":{"parts":{"base_speed":{"classes":["MartialArtist"],"maps":"all"},"world_settings":{"maps":"all"}},"text":"world settings: changed\nbase speed: MartialArtist"},"digest":"9c4e4a216db1aa76","files":[{"bytes":2546,"path":"world.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["world_settings","base_speed"],"players":4},{"channel":1,"map":5,"parts":["world_settings","base_speed"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[2],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["world_settings","base_speed"],"players":1},{"channel":2,"map":2,"parts":["world_settings","base_speed"],"players":1},{"channel":2,"map":3,"parts":["world_settings","base_speed"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[7],"state":"answered"}],"origin":"rollback","previous":10,"readers":[{"part":"world_settings","readers":[{"policy":"read_at_use","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"portals"},{"policy":"read_at_use","system":"inventory"},{"policy":"read_at_use","system":"shops"},{"policy":"read_at_use","system":"combat"},{"policy":"read_at_use","system":"chat"}],"reconcilers":[]},{"part":"base_speed","readers":[{"policy":"read_at_use","system":"engine"},{"policy":"reconcile","system":"stats"}],"reconcilers":["stats"]}],"result":"applied","rollback_to":9,"saved":[],"shards":[{"at_ms":10000,"faults":0,"items":[{"part":"base_speed","queued":2,"ran":2,"system":"stats"}],"runs":[{"channel":1,"map":1,"part":"base_speed","system":"stats"},{"channel":1,"map":5,"part":"base_speed","system":"stats"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":10000,"faults":0,"items":[{"part":"base_speed","queued":3,"ran":3,"system":"stats"}],"runs":[{"channel":2,"map":1,"part":"base_speed","system":"stats"},{"channel":2,"map":2,"part":"base_speed","system":"stats"},{"channel":2,"map":3,"part":"base_speed","system":"stats"}],"shard":1,"stale":0,"state":"settled"}],"version":11,"warnings":[]}
 [   10.000] #2 < cond 1 2 0 0 14
 [   10.000] #7 < cond 1 7 0 0 14
 [   10.000] content.overlay {"overlay":[]}
@@ -1545,7 +1561,7 @@
 [   10.000] #8 < rest 1 8 1
 [   10.000] #8 < rest 1 8 0
 [   10.000] content.overlay {"overlay":[{"bytes":326,"path":"maps/maps.toml"},{"bytes":300,"path":"portals/portals.toml"}]}
-[   10.000] content.apply {"caller":"operator","diff":{"parts":{"map_grid":{"added":[],"changed":[],"maps":[3],"removed":[3]},"portals":{"added":[],"changed":[],"maps":[1,3],"removed":[2,5,7]}},"text":"map grid: added none; removed 3; changed none\nportals: added none; removed 2, 5, 7; changed none; on maps 1, 3"},"digest":"319ec97bd7a55a3b","files":[{"path":"grids/3.bin","removed":true},{"bytes":326,"path":"maps/maps.toml"},{"bytes":300,"path":"portals/portals.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["portals"],"players":4}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["portals"],"players":1},{"channel":2,"map":3,"parts":["map_grid","portals"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[8],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":11,"readers":[{"part":"map_grid","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"companions"},{"policy":"reconcile","system":"monsters"},{"policy":"read_at_use","system":"combat"},{"policy":"read_at_use","system":"rewards"},{"policy":"read_at_use","system":"world-commands"}],"reconcilers":["engine","monsters"]},{"part":"portals","readers":[{"policy":"reconcile","system":"portals"}],"reconcilers":["portals"]}],"result":"applied","saved":[{"characters":1,"map":3}],"shards":[{"at_ms":10000,"faults":0,"items":[{"part":"map_grid","queued":0,"ran":0,"system":"engine"},{"part":"portals","queued":1,"ran":1,"system":"portals"},{"part":"map_grid","queued":0,"ran":0,"system":"monsters"}],"runs":[{"channel":1,"map":1,"part":"portals","system":"portals"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":10000,"faults":0,"items":[{"part":"map_grid","queued":1,"ran":1,"system":"engine"},{"part":"portals","queued":2,"ran":2,"system":"portals"},{"part":"map_grid","queued":1,"ran":1,"system":"monsters"}],"runs":[{"channel":2,"map":3,"part":"map_grid","system":"engine"},{"channel":2,"map":1,"part":"portals","system":"portals"},{"channel":2,"map":3,"part":"portals","system":"portals"},{"channel":2,"map":3,"part":"map_grid","system":"monsters"}],"shard":1,"stale":0,"state":"settled"}],"version":12,"warnings":["1 character(s) are saved on map 3, which this version removes: they enter at the safe place at their next login"]}
+[   10.000] content.apply {"caller":"operator","diff":{"parts":{"map_grid":{"added":[],"changed":[],"maps":[3],"removed":[3]},"portals":{"added":[],"changed":[],"maps":[1,3],"removed":[2,5,7]}},"text":"map grid: added none; removed 3; changed none\nportals: added none; removed 2, 5, 7; changed none; on maps 1, 3"},"digest":"d33d4b2487cab83f","files":[{"path":"grids/3.bin","removed":true},{"bytes":326,"path":"maps/maps.toml"},{"bytes":300,"path":"portals/portals.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["portals"],"players":4}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["portals"],"players":1},{"channel":2,"map":3,"parts":["map_grid","portals"],"players":1}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[8],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":11,"readers":[{"part":"map_grid","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"companions"},{"policy":"reconcile","system":"monsters"},{"policy":"read_at_use","system":"combat"},{"policy":"read_at_use","system":"rewards"},{"policy":"read_at_use","system":"world-commands"}],"reconcilers":["engine","monsters"]},{"part":"portals","readers":[{"policy":"reconcile","system":"portals"}],"reconcilers":["portals"]}],"result":"applied","saved":[{"characters":1,"map":3}],"shards":[{"at_ms":10000,"faults":0,"items":[{"part":"map_grid","queued":0,"ran":0,"system":"engine"},{"part":"portals","queued":1,"ran":1,"system":"portals"},{"part":"map_grid","queued":0,"ran":0,"system":"monsters"}],"runs":[{"channel":1,"map":1,"part":"portals","system":"portals"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":10000,"faults":0,"items":[{"part":"map_grid","queued":1,"ran":1,"system":"engine"},{"part":"portals","queued":2,"ran":2,"system":"portals"},{"part":"map_grid","queued":1,"ran":1,"system":"monsters"}],"runs":[{"channel":2,"map":3,"part":"map_grid","system":"engine"},{"channel":2,"map":1,"part":"portals","system":"portals"},{"channel":2,"map":3,"part":"portals","system":"portals"},{"channel":2,"map":3,"part":"map_grid","system":"monsters"}],"shard":1,"stale":0,"state":"settled"}],"version":12,"warnings":["1 character(s) are saved on map 3, which this version removes: they enter at the safe place at their next login"]}
 [   10.000] #2 < mapclear
 [   10.000] #2 < gp 22 6 2 -1 1 0
 [   10.000] #2 < in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
@@ -1567,7 +1583,7 @@
 [   10.000] #8 < c_mode 1 8 0 0 0 0 100 0
 [   10.000] #8 < equip 0 0
 [   10.000] #8 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
-[   10.000] #8 < stat 221 221 60 60 0 0
+[   10.000] #8 < stat 221 221 60 60 0 66816
 [   10.000] #8 < at 8 4 3 3 2 0 4 -1
 [   10.000] #8 < cond 1 8 0 0 14
 [   10.000] #8 < eq 8 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
@@ -1636,9 +1652,9 @@
 [   10.000] #8 > rest 2 1 8 1 8
 [   10.000] #8 < rest 1 8 1
 [   10.000] #8 < rest 1 8 0
-[   12.000] #2 < stat 9867 11713 2722 2722 0 0
+[   12.000] #2 < stat 9867 11713 2722 2722 0 66816
 [   12.000] #7 < mv 3 1 18 10 10
-[   12.000] #7 < stat 9867 11713 2722 2722 0 0
+[   12.000] #7 < stat 9867 11713 2722 2722 0 66816
 [   12.000] #1 > walk 14 9 0 14
 [   12.000] #1 < cond 1 1 0 0 14
 [   12.000] #1 < tp 1 1 13 9 0
@@ -1733,7 +1749,7 @@
 [   12.000] #8 > rest 2 1 8 1 8
 [   12.000] #8 < rest 1 8 1
 [   12.000] #8 < rest 1 8 0
-[   12.000] content.rollback {"caller":"operator","diff":{"parts":{"map_grid":{"added":[3],"changed":[],"maps":[3],"removed":[]},"portals":{"added":[2,5,7],"changed":[],"maps":[1,3],"removed":[]}},"text":"map grid: added 3; removed none; changed none\nportals: added 2, 5, 7; removed none; changed none; on maps 1, 3"},"digest":"4eafe0b94926977a","files":[{"bytes":204,"path":"grids/3.bin"},{"bytes":1337,"path":"maps/maps.toml"},{"bytes":951,"path":"portals/portals.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["portals"],"players":4}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["portals"],"players":1},{"channel":2,"map":3,"parts":["map_grid","portals"],"players":0}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"rollback","previous":12,"readers":[{"part":"map_grid","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"companions"},{"policy":"reconcile","system":"monsters"},{"policy":"read_at_use","system":"combat"},{"policy":"read_at_use","system":"rewards"},{"policy":"read_at_use","system":"world-commands"}],"reconcilers":["engine","monsters"]},{"part":"portals","readers":[{"policy":"reconcile","system":"portals"}],"reconcilers":["portals"]}],"result":"applied","rollback_to":11,"saved":[],"shards":[{"at_ms":12000,"faults":0,"items":[{"part":"map_grid","queued":0,"ran":0,"system":"engine"},{"part":"portals","queued":1,"ran":1,"system":"portals"},{"part":"map_grid","queued":0,"ran":0,"system":"monsters"}],"runs":[{"channel":1,"map":1,"part":"portals","system":"portals"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":12000,"faults":0,"items":[{"part":"map_grid","queued":1,"ran":1,"system":"engine"},{"part":"portals","queued":2,"ran":2,"system":"portals"},{"part":"map_grid","queued":1,"ran":1,"system":"monsters"}],"runs":[{"channel":2,"map":3,"part":"map_grid","system":"engine"},{"channel":2,"map":1,"part":"portals","system":"portals"},{"channel":2,"map":3,"part":"portals","system":"portals"},{"channel":2,"map":3,"part":"map_grid","system":"monsters"}],"shard":1,"stale":0,"state":"settled"}],"version":13,"warnings":[]}
+[   12.000] content.rollback {"caller":"operator","diff":{"parts":{"map_grid":{"added":[3],"changed":[],"maps":[3],"removed":[]},"portals":{"added":[2,5,7],"changed":[],"maps":[1,3],"removed":[]}},"text":"map grid: added 3; removed none; changed none\nportals: added 2, 5, 7; removed none; changed none; on maps 1, 3"},"digest":"9c4e4a216db1aa76","files":[{"bytes":204,"path":"grids/3.bin"},{"bytes":1337,"path":"maps/maps.toml"},{"bytes":951,"path":"portals/portals.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["portals"],"players":4}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"},{"instances":[{"channel":2,"map":1,"parts":["portals"],"players":1},{"channel":2,"map":3,"parts":["map_grid","portals"],"players":0}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":1,"speed_changes":[],"state":"answered"}],"origin":"rollback","previous":12,"readers":[{"part":"map_grid","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"movement"},{"policy":"read_at_use","system":"companions"},{"policy":"reconcile","system":"monsters"},{"policy":"read_at_use","system":"combat"},{"policy":"read_at_use","system":"rewards"},{"policy":"read_at_use","system":"world-commands"}],"reconcilers":["engine","monsters"]},{"part":"portals","readers":[{"policy":"reconcile","system":"portals"}],"reconcilers":["portals"]}],"result":"applied","rollback_to":11,"saved":[],"shards":[{"at_ms":12000,"faults":0,"items":[{"part":"map_grid","queued":0,"ran":0,"system":"engine"},{"part":"portals","queued":1,"ran":1,"system":"portals"},{"part":"map_grid","queued":0,"ran":0,"system":"monsters"}],"runs":[{"channel":1,"map":1,"part":"portals","system":"portals"}],"shard":0,"stale":0,"state":"settled"},{"at_ms":12000,"faults":0,"items":[{"part":"map_grid","queued":1,"ran":1,"system":"engine"},{"part":"portals","queued":2,"ran":2,"system":"portals"},{"part":"map_grid","queued":1,"ran":1,"system":"monsters"}],"runs":[{"channel":2,"map":3,"part":"map_grid","system":"engine"},{"channel":2,"map":1,"part":"portals","system":"portals"},{"channel":2,"map":3,"part":"portals","system":"portals"},{"channel":2,"map":3,"part":"map_grid","system":"monsters"}],"shard":1,"stale":0,"state":"settled"}],"version":13,"warnings":[]}
 [   12.000] #2 < gp 1 6 3 -1 2 0
 [   12.000] #3 < gp 1 6 3 -1 2 0
 [   12.000] #4 < gp 1 6 3 -1 2 0
