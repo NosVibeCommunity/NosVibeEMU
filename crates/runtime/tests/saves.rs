@@ -1018,3 +1018,73 @@ fn a_barrier_with_a_deleted_character_is_dropped_and_the_partner_goes_on() {
         [(realm::RealmOpId(4), realm::WriteResult::Abandoned)]
     );
 }
+
+/// Review R1-7: a save with realm rows tells the realm before it answers the shard, so the realm's `WriteDone` is
+/// queued before the shard releases what the save held (`rc_reg 1`): a page the client asks for then finds the row.
+#[test]
+fn a_save_with_realm_rows_tells_the_realm_before_the_shard() {
+    let rt = runtime();
+    let store = FakeStore::new(true);
+    let told = Arc::new(Mutex::new(Vec::new()));
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let (told_by_answer, seen_by_answer) = (Arc::clone(&told), Arc::clone(&seen));
+    let realm_sink = Arc::clone(&told);
+    let worker = SaveWorker::new(
+        Arc::clone(&store) as Arc<dyn CharacterRepository>,
+        FAST,
+        rt.handle().clone(),
+        Arc::new(move |answer: SaveAnswer| {
+            // What the realm had heard when the shard was answered.
+            let heard: usize = told_by_answer.lock().unwrap().len();
+            seen_by_answer.lock().unwrap().push((answer.version, heard));
+        }),
+    )
+    .with_realm(Arc::new(move |op, result| {
+        realm_sink.lock().unwrap().push((op, result));
+    }));
+    worker.claim(HERO, OLD, 0);
+    worker.submit_with(job(OLD, 1, 10), realm::RealmOpId(5), RealmWrite::None);
+    rt.block_on(worker.drained(tokio::time::Instant::now() + Duration::from_secs(5)));
+    assert_eq!(
+        *told.lock().unwrap(),
+        [(realm::RealmOpId(5), realm::WriteResult::Stored)]
+    );
+    assert_eq!(*seen.lock().unwrap(), [(1, 1)], "the realm heard first");
+}
+
+/// Review R1-11: an item in a save's realm rows (a listing's, a parcel's, the family warehouse's) is in no snapshot
+/// while the save is not written; the content's removal check counts it until it is.
+#[test]
+fn items_in_realm_rows_not_written_yet_count_as_pending() {
+    use ids::{ItemInstanceId, ItemVnum};
+    let rt = runtime();
+    let (b, _) = realm_bench(&rt, FAST);
+    let listed = ItemVnum::new(4321);
+    let row = persistence::ListingRow {
+        id: 100,
+        seller: HERO,
+        item_id: ItemInstanceId::new(55),
+        item: persistence::ItemValues::new(listed, 3),
+        amount: 3,
+        sold: 0,
+        price: 10,
+        package: false,
+        medal: false,
+        days: 1,
+        listed_at: Timestamp::from_unix_micros(0),
+        expires_at: Timestamp::from_unix_micros(1),
+        gold_held: 0,
+        sale_fee_percent: 5,
+        version: 1,
+    };
+    b.worker.claim(HERO, OLD, 0);
+    b.store.fail_next(&[Fail::Passing; 4]);
+    b.worker
+        .submit_with(job(OLD, 1, 10), realm::RealmOpId(5), RealmWrite::BazaarList(Box::new(row)));
+    b.wait_parked(&rt);
+    assert_eq!(b.worker.items_pending(&[listed]), 1, "the listed item counts while its save waits");
+    assert_eq!(b.worker.items_pending(&[ItemVnum::new(1)]), 0);
+    b.worker.submit(job(OLD, 2, 11));
+    b.drain(&rt);
+    assert_eq!(b.worker.items_pending(&[listed]), 0, "stored: the store counts it now");
+}

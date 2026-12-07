@@ -99,7 +99,10 @@ three steps:
    shard's inbox. So every reservation ends: final, or released. *Ours: review R1-1.*
 3. **Finalize.** The save worker tells the realm (`WriteDone`): `Stored` makes the operation final (the realm applies
    its rows to its own state and drops the reservation, freeing the key); `Failed` keeps the reservation (the key stays
-   taken: the character's next snapshot writes the barrier again, D141's retry); `Abandoned` releases it. *Plan D156.*
+   taken: the character's next snapshot writes the barrier again, D141's retry); `Abandoned` releases it. The worker
+   tells the realm **before** it answers the shard: the `WriteDone` is in the realm's inbox before the shard releases
+   what the save held (`rc_reg 1`, `rc_buy 1`…), so a request the client sends on seeing it (a `c_slist`) is handled
+   after the operation is final. *Plan D156; ours: the order (review R1-7).*
 
 The bazaar (task 8.8, [`../bazaar/bazaar.md`](../bazaar/bazaar.md) §5) is the first owner of realm rows: its
 operations' key is `("bazaar", <listing>)`; the realm **decides** each one before reserving it (`Bazaar::decide`:

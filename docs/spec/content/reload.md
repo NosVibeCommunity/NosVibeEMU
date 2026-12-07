@@ -247,7 +247,8 @@ store that does not answer in time or fails gives `saved: null` with a warning, 
 **The refusal holds at the commit** (council P4B, Y2). Items are made while the dry run runs (a command, a split) and
 saves land meanwhile, so production counts again at the commit boundary, under the service's lock, just before the
 commit is admitted: the live instances in every shard (asked again), then those in the saves the worker holds and has
-not written (waiting or being written, `SaveWorker::items_pending`), then the saved ones. An instance only moves
+not written (waiting or being written, `SaveWorker::items_pending`, with the items in their realm rows: a listing's,
+a parcel's, the family warehouse's slots, in no snapshot until stored: review R1-11), then the saved ones. An instance only moves
 forward along that path (a shard's player, its save in the worker, the store; the worker lets go of a snapshot only
 after the store committed it), so looked at in that order none is missed between two looks. Any found, a shard that
 does not answer within the dry run's wait, or a store that fails refuses the apply: nothing changes. *Ours.*
