@@ -12,8 +12,8 @@ use game_api::{Ctx, PacketError, PlayerKey};
 use ids::{CharacterId, Class, EquipSlot, ItemKind, ItemVnum, Pocket, Rarity, SkillVnum};
 use packets::items::{
     AmuletInfo, ArmorInfo, CellonEntry, CellonList, CostumeHatInfo, CostumeSuitInfo, FairyInfo, FashionInfo,
-    ItemInfoRequest, JewelryInfo, Numbers, PartnerCardInfo, RuneEntry, RuneList, ShellEntry, ShellList, SkillList,
-    SpecialistCardInfo, WeaponInfo,
+    ItemInfoRequest, JewelryInfo, Numbers, PartnerCardInfo, RuneEntry, RuneList, ShellEntry, ShellInfo, ShellLines,
+    ShellList, SkillList, SpecialistCardInfo, WeaponInfo,
 };
 use std::borrow::Cow;
 
@@ -260,11 +260,25 @@ fn write_info(ctx: &mut Ctx<'_>, source: Source<'_>, out: &mut Out<'_>) -> bool 
     let rune_count = rune_lines(view, lines, &mut runes);
     let cellon_count = cellon_lines(lines, stats, &mut cellons);
     let item = Values::of(item);
+    let price = attributes.price;
+    if stats.kind == ItemKind::Shell {
+        // A shell on its own (worn by nothing): its lines, as on the item it would be applied to (review R1-8).
+        let packet = ShellInfo {
+            kind: 9,
+            item: item.vnum,
+            upgrade: item.upgrade,
+            rarity: item.rarity.get(),
+            price,
+            shell_count: count(shell_count),
+            shells: (shell_count > 0).then(|| ShellLines(Cow::Borrowed(shells.get(..shell_count).unwrap_or_default()))),
+        };
+        put!(ctx, out, &packet);
+        return true;
+    }
     let Some(slot) = stats.slot else {
         return false;
     };
     let bound = item.bound.map_or(0, CharacterId::get);
-    let price = attributes.price;
     match stats.kind {
         ItemKind::Weapon => {
             let [least, most] = stats.damage.unwrap_or_default();
