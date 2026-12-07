@@ -5,7 +5,9 @@
 
 use crate::support::{problems, synthetic};
 use content::reload::{ContentKind, ContentPart};
-use content::{ChangeSet, ChatScope, Content, FamilyUpgradeKind, MedalTier, Reason};
+use content::{
+    BazaarKeys, BazaarRules, ChangeSet, ChatScope, Content, FamilyUpgradeKind, ItemFacts, MedalTier, Reason, level_band,
+};
 use ids::{ItemVnum, MapId};
 
 content::declare_reads!(
@@ -99,6 +101,91 @@ fn the_bazaar_rules_are_read_as_written() {
     assert_eq!(bazaar.category(5).unwrap().sub[1].name, "crusader");
     assert!(bazaar.category(2).is_none());
     assert_eq!(bazaar.doc().expired_storage_days, None);
+}
+
+/// The search keys of a listed item (D167; the reference's categorisation and filter bands): a weapon of two classes
+/// has no class subcategory; a card is searched by its own level and its perfection, under its morph's subcategory
+/// (named in the tree); a jewel by its definition's level; a rarity of −2 has no band.
+#[test]
+fn an_items_search_keys_come_from_its_definition_and_values() {
+    let content = synthetic();
+    let view = content.view::<Reads>();
+    let keys = |rules: &BazaarRules, vnum: u32, facts: ItemFacts| {
+        let vnum = ItemVnum::new(vnum);
+        rules.search_keys(
+            content.item(vnum).unwrap().stats(),
+            view.item_attributes(vnum).unwrap(),
+            facts,
+        )
+    };
+    let synthetic_rules = view.bazaar_rules();
+    assert_eq!(
+        keys(
+            synthetic_rules,
+            1,
+            ItemFacts {
+                rarity: 7,
+                upgrade: 10,
+                ..ItemFacts::default()
+            }
+        ),
+        BazaarKeys {
+            category: 1,
+            subs: [0, 0],
+            level: 1,
+            rarity: 8,
+            upgrade: 11
+        }
+    );
+    assert_eq!(
+        keys(
+            synthetic_rules,
+            30,
+            ItemFacts {
+                rarity: -2,
+                upgrade: 16,
+                ..ItemFacts::default()
+            }
+        ),
+        BazaarKeys {
+            category: 4,
+            subs: [0, 0],
+            level: 1,
+            rarity: 0,
+            upgrade: 0
+        },
+        "the synthetic tree has no accessories"
+    );
+    let card = ItemFacts {
+        card_level: 45,
+        perfection: 23,
+        upgrade: 3,
+        ..ItemFacts::default()
+    };
+    assert_eq!(
+        keys(&BazaarRules::default(), 50, card),
+        BazaarKeys {
+            category: 5,
+            subs: [16, 0],
+            level: 5,
+            rarity: 3,
+            upgrade: 4
+        },
+        "the pyjama card (morph 1) under its official subcategory"
+    );
+    assert_eq!(
+        keys(&BazaarRules::default(), 30, ItemFacts::default()).subs,
+        [2, 0],
+        "a ring"
+    );
+    assert_eq!(
+        (level_band(0, false), level_band(99, false), level_band(100, false)),
+        (0, 10, 0)
+    );
+    assert_eq!(
+        (level_band(1, true), level_band(60, true), level_band(61, true)),
+        (12, 17, 11)
+    );
 }
 
 /// Source: the reference's experience generation (research 1 §2.6): 69/120 and 75/120 for two, 52/120 and 60/120 for
