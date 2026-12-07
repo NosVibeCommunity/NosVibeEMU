@@ -294,6 +294,32 @@ fn a_busy_player_is_refused_until_its_answer_is_stored() {
     assert_eq!(at(&sim, WEAPON).map(|item| item.upgrade), Some(1), "one attempt only");
 }
 
+/// Council P7B U3: while the answer waits for its save, the upgraded item cannot be moved, worn or destroyed (the held
+/// `ivn` of its slot, released later, would overwrite where it went); once stored it can.
+#[test]
+fn items_stay_in_place_while_an_answer_is_held() {
+    let (mut sim, session) = entered(10_000, vec![(WEAPON, item(1, 1, 1))]);
+    open(&mut sim, session, "n_run 2 0 2 1");
+    sim.store_mut().fail_next(1);
+    force(&mut sim, &["success"]);
+    exchange(&mut sim, session, "up_gr 1 0 0");
+    assert!(me(&sim).is_holding());
+    for line in ["mvi 0 0 1 5", "wear 0 0", "b_i 0 0 2"] {
+        let lines = exchange(&mut sim, session, line);
+        assert!(
+            has(&lines, "say 1 1 10 Your last action is still being saved."),
+            "{line}: {lines:?}"
+        );
+    }
+    assert_eq!(at(&sim, WEAPON).map(|item| item.upgrade), Some(1), "in place");
+    sim.advance(10_000).expect("the shard runs");
+    assert!(!me(&sim).is_holding());
+    let lines = exchange(&mut sim, session, "mvi 0 0 1 5");
+    assert!(!has(&lines, "say 1 1 10 Your last action"), "{lines:?}");
+    assert!(at(&sim, WEAPON).is_none(), "moved once stored");
+    audit_clean(&sim);
+}
+
 #[test]
 fn the_sum_fuses_two_gloves_and_a_failure_destroys_both() {
     let gloves = |id| item(id, 62, 1);

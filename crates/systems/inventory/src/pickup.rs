@@ -97,6 +97,10 @@ pub fn pick_up(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
         crate::messages::say(ctx, player, NOT_YOURS);
         return Ok(());
     }
+    // The new stack's `ivn` would be overwritten by a held answer's line of the same slot (council P7B U3).
+    if crate::messages::busy(ctx, player) {
+        return Ok(());
+    }
     let source = source(item.dropped_by.map(ids::MonsterVnum::get));
     // Above the stack limit, the equal stacks with room are topped up first, in slot order; then parts of at most a
     // stack, each as the inventory takes it (each but the last fills a slot of its own), while there is room. Each
@@ -277,8 +281,7 @@ fn pick_gold(
     }
     // A held durable answer carries a `gold` line of the balance before this pickup: shown after it, it would undo the
     // balance shown here. Refused before the coins leave the ground, as every other economic action is (D141).
-    if ctx.busy(player) {
-        crate::messages::say(ctx, player, crate::messages::BUSY);
+    if crate::messages::busy(ctx, player) {
         return Ok(());
     }
     let character = ctx.player(player).ok_or(PacketError::NotNow)?.character();

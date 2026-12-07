@@ -32,7 +32,10 @@ its outcome only once it is stored:
    an answer of an earlier one is held; the caller answers with its busy message. Write-behind actions of the economy
    (shops, crafting) refuse too while `Ctx::busy(player)`, and so does picking up **gold** (a yellow chat line, the
    coins left on the ground: the held answer's `gold` packet shows the balance before the pickup and would overwrite
-   it). *Plan D141; ours: busy also covers a failed save that is being retried (step 4); the pickup, council P7A N4.*
+   it). So do the item actions that change a slot the held answer's `ivn` lines name (`mvi`, `mve`, `wear`, `remove`,
+   `wear_pc`, `b_i`, picking up an item, wearing a card or costume by `u_i`): the same yellow line, nothing moved.
+   *Plan D141; ours: busy also covers a failed save that is being retried (step 4); the pickup, council P7A N4; the
+   item actions, council P7B U3.*
 2. **Apply and hold.** The action changes the world as any action and writes its answer (`eff`, `msg`, `say`, `ivn`,
    `gold`, …) through `Ctx::hold(player)` instead of the session: the packets are written in the player's codepage
    and packed into the player's held answer (`Player.interaction`, boxed: 8 bytes on the row). Held bytes are staged

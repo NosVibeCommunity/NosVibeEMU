@@ -197,6 +197,9 @@ const fn sex_fits(sex: Option<Sex>, gender: Gender) -> bool {
 pub fn wear(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: Wear = game_api::decode(line)?;
     if packet.pet != 0 {
+        if messages::busy(ctx, player) {
+            return Err(PacketError::NotNow);
+        }
         return crate::partner::wear(ctx, player, &packet);
     }
     wear_from(ctx, player, Pocket::Equipment, packet.slot, packet.bind == Some(true))
@@ -218,6 +221,9 @@ pub fn wear_from(
     bind: bool,
 ) -> Result<(), PacketError> {
     let place = ItemPlace::Pocket(pocket, slot);
+    if messages::busy(ctx, player) {
+        return Err(PacketError::NotNow);
+    }
     let view = ctx.view::<Reads>();
     let p = ctx.player(player).ok_or(PacketError::NotNow)?;
     p.location().ok_or(PacketError::NotNow)?;
@@ -308,6 +314,9 @@ fn refuse(ctx: &mut Ctx<'_>, player: PlayerKey, pocket: Pocket, slot: u8, refusa
 /// ([`crate::partner::take_off`]).
 pub fn take_off(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: TakeOff = game_api::decode(line)?;
+    if messages::busy(ctx, player) {
+        return Err(PacketError::NotNow);
+    }
     if packet.pet != 0 {
         return crate::partner::take_off(ctx, player, &packet);
     }
