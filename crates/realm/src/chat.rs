@@ -33,7 +33,8 @@ pub fn route(directory: &Directory, relations: &Relations, request: &ChatRequest
 }
 
 /// A whisper: the receiver found by name without case; refused (and told to the sender alone) when it is offline,
-/// blocks whispers, or blacklists the sender (a game master passes both); else the receiver's line and the sender's
+/// blocks whispers, or blacklists the sender (a game master passes both), or as offline while its blacklist is not
+/// read yet (a game master passes); else the receiver's line and the sender's
 /// echo, each with the other's channel when they differ. A whisper to oneself is dropped.
 ///
 /// Source: reference servers, the whisper handler and its cross-channel receive handler (the checks on the receiver's
@@ -67,6 +68,10 @@ fn whisper(
     if !gm && relations.blacklists(receiver, from) {
         return refused(WhisperRefusal::Blacklisted);
     }
+    // Its blacklist is not read yet (its load is in flight): refused as offline until it is (fails closed).
+    if !gm && !relations.is_loaded(receiver) {
+        return refused(WhisperRefusal::Offline);
+    }
     let crossed = sender.profile.channel != entry.profile.channel;
     vec![
         (
@@ -92,8 +97,8 @@ fn whisper(
     ]
 }
 
-/// A shout: everyone online in its scope, but who blocks speakers and (a speaker's) who blacklists the sender; one
-/// answer per shard, its receivers in character order.
+/// A shout: everyone online in its scope, but who blocks speakers and (a speaker's) who blacklists the sender or whose
+/// blacklist is not read yet; one answer per shard, its receivers in character order.
 ///
 /// Source: reference servers, the speaker event (its broadcast skips who blocks speakers and who blacklists the
 /// sender) and the hero packet handler (who blocks speakers only).
@@ -119,7 +124,8 @@ fn shout(
         if entry.profile.options & HERO_CHAT_BLOCKED != 0 {
             continue;
         }
-        if blacklist_checked && relations.blacklists(character, from) {
+        // A receiver whose blacklist is not read yet (its load is in flight) is skipped: it fails closed.
+        if blacklist_checked && (relations.blacklists(character, from) || !relations.is_loaded(character)) {
             continue;
         }
         by_shard.entry(entry.shard).or_default().push(character);

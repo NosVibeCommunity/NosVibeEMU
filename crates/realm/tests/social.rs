@@ -560,3 +560,261 @@ fn a_social_recording_reads_back_and_replays() {
     assert_eq!(back, later);
     back.replay().unwrap();
 }
+
+fn friend(of: u64, name: &str) -> LoadedRelation {
+    LoadedRelation {
+        related: c(of),
+        relation: RelationType::Friend,
+        name: name.into(),
+    }
+}
+
+fn enters_loading(realm: &mut Realm, shard: u16, id: u64, name: &str, channel: u8, options: u32) {
+    let out = ask(
+        realm,
+        shard,
+        RealmRequest::Presence(Presence::Entered {
+            character: c(id),
+            profile: profile(name, channel, options, None),
+        }),
+    );
+    assert_eq!(out, vec![RealmOutbound::Load(c(id))]);
+}
+
+fn loaded(realm: &mut Realm, id: u64, relations: &[LoadedRelation]) -> Vec<RealmOutbound> {
+    realm.handle(
+        RealmInbound::Loaded {
+            character: c(id),
+            relations: relations.into(),
+        },
+        Tick(1),
+    )
+}
+
+/// Review R1-3: a change to a character's relations made while its load is in flight is not undone by the rows read
+/// (which may predate the change's write): Bo deletes Ada while Ada's load runs, and the read still names Bo.
+#[test]
+fn a_change_made_while_a_load_is_in_flight_outlives_the_read() {
+    let mut realm = Realm::new();
+    enter_with(&mut realm, 1, 2, "Bo", 2, 0, &[friend(1, "Ada")]);
+    enters_loading(&mut realm, 0, 1, "Ada", 1, 0);
+    assert!(realm.relations().is_loading(c(1)));
+    // A takeover meanwhile asks nothing more: the same load answers it.
+    let again = ask(
+        &mut realm,
+        0,
+        RealmRequest::Presence(Presence::Entered {
+            character: c(1),
+            profile: profile("Ada", 1, 0, None),
+        }),
+    );
+    assert!(again.is_empty(), "{again:?}");
+    let out = friends(
+        &mut realm,
+        FriendsRequest::Delete {
+            from: c(2),
+            friend: c(1),
+        },
+    );
+    assert_eq!(writes(&out).len(), 1, "both rows written away");
+    // The read predates the write: it still holds Bo.
+    let out = loaded(&mut realm, 1, &[friend(2, "Bo")]);
+    assert_eq!(realm.relations().get(c(1), c(2)), None, "the deletion is replayed");
+    assert!(!realm.relations().is_loading(c(1)) && realm.relations().is_loaded(c(1)));
+    assert_eq!(
+        answers(&out).first(),
+        Some(&(
+            0,
+            &RealmAnswer::Friends(FriendsAnswer::Lists {
+                character: c(1),
+                friends: Box::new([]),
+                blacklist: Box::new([]),
+            })
+        )),
+        "Ada's lists hold no Bo"
+    );
+}
+
+/// Review R1-17: while a character's load is in flight its blacklist is unknown, so what it would filter fails closed:
+/// a whisper to it is refused as offline (a game master's passes), a speaker skips it, an invitation to it is dropped.
+#[test]
+fn a_character_whose_load_is_in_flight_fails_closed() {
+    let mut realm = Realm::new();
+    enter(&mut realm, 0, 1, "Ada", 1, 0);
+    enters_loading(&mut realm, 1, 2, "Bo", 2, 0);
+    assert_eq!(
+        answers(&whisper(&mut realm, 1, false, "bo")),
+        vec![(
+            0,
+            &RealmAnswer::Chat(ChatAnswer::WhisperRefused {
+                sender: c(1),
+                why: WhisperRefusal::Offline,
+            })
+        )]
+    );
+    assert_eq!(
+        answers(&whisper(&mut realm, 1, true, "bo")).len(),
+        2,
+        "a game master's passes"
+    );
+    let shout = ask(
+        &mut realm,
+        0,
+        RealmRequest::Chat(ChatRequest::Shout {
+            from: c(1),
+            kind: ShoutKind::Speaker,
+            scope: ShoutScope::Realm,
+            text: "hi".into(),
+        }),
+    );
+    assert!(
+        answers(&shout).iter().all(|(shard, _)| *shard == 0),
+        "Bo is skipped: {shout:?}"
+    );
+    let invite = friends(
+        &mut realm,
+        FriendsRequest::Invite {
+            from: c(1),
+            to: c(2),
+            max_friends: 50,
+        },
+    );
+    assert!(invite.is_empty());
+    // Read: Bo blacklists Ada.
+    loaded(&mut realm, 2, &[blacklisted(1, "Ada")]);
+    assert_eq!(
+        answers(&whisper(&mut realm, 1, false, "bo")),
+        vec![(
+            0,
+            &RealmAnswer::Chat(ChatAnswer::WhisperRefused {
+                sender: c(1),
+                why: WhisperRefusal::Blacklisted,
+            })
+        )]
+    );
+}
+
+/// Review R1-8: a friend invitation ends when its inviter leaves the world: accepting it afterwards (or after the
+/// inviter came back) makes no friendship; an answer to an invitation the realm never let through neither.
+#[test]
+fn an_invitation_ends_when_its_inviter_leaves() {
+    let mut realm = Realm::new();
+    enter(&mut realm, 0, 1, "Ada", 1, 0);
+    enter(&mut realm, 1, 2, "Bo", 2, 0);
+    let invite = |realm: &mut Realm| {
+        friends(
+            realm,
+            FriendsRequest::Invite {
+                from: c(1),
+                to: c(2),
+                max_friends: 50,
+            },
+        )
+    };
+    let accept = |realm: &mut Realm| {
+        friends(
+            realm,
+            FriendsRequest::Answer {
+                inviter: c(1),
+                invitee: c(2),
+                accept: true,
+                max_friends: 50,
+            },
+        )
+    };
+    assert!(accept(&mut realm).is_empty(), "never invited");
+    assert_eq!(answers(&invite(&mut realm)).len(), 1);
+    ask(
+        &mut realm,
+        0,
+        RealmRequest::Presence(Presence::Left { character: c(1) }),
+    );
+    assert!(accept(&mut realm).is_empty(), "the inviter left");
+    assert_eq!(realm.relations().get(c(2), c(1)), None);
+    // Back in the world (loaded already): the old invitation is gone all the same.
+    ask(
+        &mut realm,
+        0,
+        RealmRequest::Presence(Presence::Entered {
+            character: c(1),
+            profile: profile("Ada", 1, 0, None),
+        }),
+    );
+    assert!(accept(&mut realm).is_empty(), "the old invitation is gone");
+    // A new one goes through, once.
+    invite(&mut realm);
+    assert_eq!(writes(&accept(&mut realm)).len(), 1);
+    assert_eq!(realm.relations().get(c(2), c(1)), Some(RelationType::Friend));
+}
+
+/// Review R1-12: the friend request block stops the requests a character receives, not the answer to its own: Cy,
+/// blocking requests, invites Ada, and Ada's acceptance makes them friends.
+#[test]
+fn an_inviter_blocking_requests_is_still_answered() {
+    let mut realm = Realm::new();
+    enter(&mut realm, 0, 1, "Ada", 1, 0);
+    enter(&mut realm, 0, 3, "Cy", 1, FRIEND_REQUEST_BLOCKED);
+    friends(
+        &mut realm,
+        FriendsRequest::Invite {
+            from: c(3),
+            to: c(1),
+            max_friends: 50,
+        },
+    );
+    let out = friends(
+        &mut realm,
+        FriendsRequest::Answer {
+            inviter: c(3),
+            invitee: c(1),
+            accept: true,
+            max_friends: 50,
+        },
+    );
+    assert_eq!(writes(&out).len(), 1, "{out:?}");
+    assert_eq!(realm.relations().get(c(1), c(3)), Some(RelationType::Friend));
+}
+
+/// The loads in flight (with the changes made meanwhile) and the invitations pending are part of a recording's state.
+#[test]
+fn a_recording_keeps_the_loads_in_flight_and_the_invitations() {
+    let mut realm = Realm::new();
+    enter_with(&mut realm, 1, 2, "Bo", 2, 0, &[friend(1, "Ada")]);
+    enter(&mut realm, 0, 3, "Cy", 1, 0);
+    enters_loading(&mut realm, 0, 1, "Ada", 1, 0);
+    friends(
+        &mut realm,
+        FriendsRequest::Delete {
+            from: c(2),
+            friend: c(1),
+        },
+    );
+    friends(
+        &mut realm,
+        FriendsRequest::Invite {
+            from: c(3),
+            to: c(2),
+            max_friends: 50,
+        },
+    );
+    realm.start_recording();
+    loaded(&mut realm, 1, &[friend(2, "Bo")]);
+    friends(
+        &mut realm,
+        FriendsRequest::Answer {
+            inviter: c(3),
+            invitee: c(2),
+            accept: true,
+            max_friends: 50,
+        },
+    );
+    let recording = realm.stop_recording().unwrap();
+    let text = recording.to_text();
+    assert!(
+        text.contains("\nloading 1\npending ") && text.contains("\ninvitation 3 2\n"),
+        "{text}"
+    );
+    let back = RealmRecording::from_text(&text).unwrap();
+    assert_eq!(back, recording, "{text}");
+    back.replay().unwrap();
+}

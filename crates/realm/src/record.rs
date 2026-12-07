@@ -1,8 +1,9 @@
 //! The realm's recording (`docs/spec/toolkit/recorder.md`, format 14's realm part): its state when the recording
-//! started (the directory, the relations, the reservations), then every inbox message with its time and what the realm
-//! did after it. The realm is deterministic given its inbox, so a replay feeds the messages to a realm restored from
-//! the state and compares what it does ([`RealmRecording::replay`]); live nondeterminism is only in the order messages
-//! arrive from the shards' threads, which the recording keeps.
+//! started (the directory, the relations with the loads in flight and the friend invitations pending, the
+//! reservations), then every inbox message with its time and what the realm did after it. The realm is deterministic
+//! given its inbox, so a replay feeds the messages to a realm restored from the state and compares what it does
+//! ([`RealmRecording::replay`]); live nondeterminism is only in the order messages arrive from the shards' threads,
+//! which the recording keeps.
 
 use crate::directory::Directory;
 use crate::friends::Relations;
@@ -192,6 +193,15 @@ impl RealmRecording {
         for character in self.relations.loaded() {
             let _ = writeln!(out, "loaded {}", character.get());
         }
+        for (character, pending) in self.relations.loading() {
+            let _ = writeln!(out, "loading {}", character.get());
+            for change in pending {
+                let _ = writeln!(out, "pending {}", text::relation_text(change));
+            }
+        }
+        for (inviter, invitee) in self.relations.invitations() {
+            let _ = writeln!(out, "invitation {} {}", inviter.get(), invitee.get());
+        }
         for (character, name) in self.relations.names() {
             let _ = writeln!(out, "name {} {}", character.get(), text::escape(name));
         }
@@ -265,6 +275,19 @@ impl RealmRecording {
                     recording
                         .relations
                         .mark_loaded(ids::CharacterId::new(rest.parse().ok()?));
+                } else if let Some(rest) = line.strip_prefix("loading ") {
+                    recording
+                        .relations
+                        .restore_loading(ids::CharacterId::new(rest.parse().ok()?), None);
+                } else if let Some(rest) = line.strip_prefix("pending ") {
+                    let change = text::relation_of(rest)?;
+                    recording.relations.restore_loading(change.character, Some(change));
+                } else if let Some(rest) = line.strip_prefix("invitation ") {
+                    let (inviter, invitee) = rest.split_once(' ')?;
+                    recording.relations.invite(
+                        ids::CharacterId::new(inviter.parse().ok()?),
+                        ids::CharacterId::new(invitee.parse().ok()?),
+                    );
                 } else if let Some(rest) = line.strip_prefix("name ") {
                     let (character, name) = rest.split_once(' ')?;
                     recording

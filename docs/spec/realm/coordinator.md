@@ -116,8 +116,9 @@ message. *Plan D153.* `RealmOp::Probe { key: PROBE_FAULT }` reserves and then pa
 
 ## 8. Recording
 
-`realm.record.start` starts recording the realm: its state at that point (the directory's entries, the relations, the characters
-whose relations are loaded and the names known (task 8.3), the reservations with the ledger's counters), then each message with its time and the answers it gave. `realm.record.stop`
+`realm.record.start` starts recording the realm: its state at that point (the directory's entries, the relations, the
+characters whose relations are loaded, the loads in flight with the changes made meanwhile (`loading`, `pending`), the
+friend invitations pending (`invitation`) and the names known (task 8.3), the reservations with the ledger's counters), then each message with its time and the answers it gave. `realm.record.stop`
 writes it to the recordings folder as `realm-<ms>.nvrealm` (`nosvibe-realm-recording 14`: format 14's realm part, the
 shard recordings' text conventions). `RealmRecording::replay` runs the messages on a realm restored from the state and
 reports the first answer that differs (`RealmDivergence`). A shard's recording (format 14) records the realm's answers

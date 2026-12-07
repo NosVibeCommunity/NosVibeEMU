@@ -7,6 +7,12 @@
 //!   only written (a friend it lost, a blacklist row): its copy is read, whole, at its first entry.
 //! - The names the realm knows: of every character online since it started and of every loaded relation, read with
 //!   the relation (never a stale copy).
+//! - While a character's load is in flight its relations are *loading*: every change made to them meanwhile is applied
+//!   and kept, and replayed on the rows read when they arrive (the read may predate the change's write), so a change
+//!   made during the load is never lost. Until the load arrives, what depends on its blacklist fails closed: no
+//!   whisper reaches it, no speaker, no friend invitation (`docs/spec/social/friends.md` §3).
+//! - A friend invitation the realm let through is kept until it is answered or either side leaves the world: an answer
+//!   to one no longer kept (its inviter logged out meanwhile) makes no friendship.
 //! - [`decide`] answers a friends request; [`entered`] and [`left`] push the lists and the online status.
 
 use crate::directory::Directory;
@@ -22,12 +28,14 @@ use std::collections::{BTreeMap, BTreeSet};
 /// Source: reference servers, the character option enum (friend request blocked is option 2).
 pub const FRIEND_REQUEST_BLOCKED: u32 = 1 << 1;
 
-/// The relations the realm knows, by character then related character, which characters' relations are loaded, and
-/// the names it knows.
+/// The relations the realm knows, by character then related character, which characters' relations are loaded (or
+/// loading, with the changes made meanwhile), the friend invitations pending, and the names it knows.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Relations {
     of: BTreeMap<CharacterId, BTreeMap<CharacterId, RelationType>>,
     loaded: BTreeSet<CharacterId>,
+    loading: BTreeMap<CharacterId, Vec<RelationChange>>,
+    invitations: BTreeSet<(CharacterId, CharacterId)>,
     names: BTreeMap<CharacterId, Box<str>>,
 }
 
@@ -52,10 +60,22 @@ impl Relations {
         }
     }
 
-    /// Applies a change to the copy of a loaded character (one never loaded is read whole at its entry).
+    /// Applies a change to the copy of a loaded character (one never loaded is read whole at its entry); for one whose
+    /// load is in flight it is also kept, to be replayed on the rows read.
     fn apply_loaded(&mut self, change: RelationChange) {
         if self.loaded.contains(&change.character) {
             self.apply(change);
+        } else if self.loading.contains_key(&change.character) {
+            self.apply_stored(change);
+        }
+    }
+
+    /// Applies a change written with a character's save (a reservation made final): to every copy, and kept for a
+    /// character whose load is in flight, to be replayed on the rows read.
+    pub fn apply_stored(&mut self, change: RelationChange) {
+        self.apply(change);
+        if let Some(pending) = self.loading.get_mut(&change.character) {
+            pending.push(change);
         }
     }
 
@@ -120,8 +140,36 @@ impl Relations {
         self.loaded.insert(character);
     }
 
-    /// Takes `character`'s relations as stored: its copy replaced, the names learnt. A second load of the same
-    /// character is ignored (the realm's copy is newer than any read).
+    /// Whether `character`'s load is in flight (asked, not answered yet).
+    #[must_use]
+    pub fn is_loading(&self, character: CharacterId) -> bool {
+        self.loading.contains_key(&character)
+    }
+
+    /// Marks `character`'s load in flight; `false` when it is loaded or loading already (nothing to ask).
+    pub fn start_loading(&mut self, character: CharacterId) -> bool {
+        if self.loaded.contains(&character) || self.loading.contains_key(&character) {
+            return false;
+        }
+        self.loading.insert(character, Vec::new());
+        true
+    }
+
+    /// The characters whose load is in flight, each with the changes made meanwhile, in order (the recorder's
+    /// snapshot).
+    pub fn loading(&self) -> impl Iterator<Item = (CharacterId, &[RelationChange])> + '_ {
+        self.loading.iter().map(|(&c, changes)| (c, changes.as_slice()))
+    }
+
+    /// Puts back a load in flight with a change made meanwhile, if any (a recording's state).
+    pub fn restore_loading(&mut self, character: CharacterId, change: Option<RelationChange>) {
+        let pending = self.loading.entry(character).or_default();
+        pending.extend(change);
+    }
+
+    /// Takes `character`'s relations as stored: its copy replaced, the names learnt, then the changes made while the
+    /// load was in flight applied again (the read may predate their writes). A second load of the same character is
+    /// ignored (the realm's copy is newer than any read).
     pub fn load(&mut self, character: CharacterId, relations: &[LoadedRelation]) -> bool {
         if !self.loaded.insert(character) {
             return false;
@@ -135,7 +183,31 @@ impl Relations {
             });
             self.learn(relation.related, &relation.name);
         }
+        for change in self.loading.remove(&character).unwrap_or_default() {
+            self.apply(change);
+        }
         true
+    }
+
+    /// Keeps a friend invitation the realm let through.
+    pub fn invite(&mut self, inviter: CharacterId, invitee: CharacterId) {
+        self.invitations.insert((inviter, invitee));
+    }
+
+    /// Takes a pending friend invitation; whether it was kept.
+    pub fn take_invitation(&mut self, inviter: CharacterId, invitee: CharacterId) -> bool {
+        self.invitations.remove(&(inviter, invitee))
+    }
+
+    /// Drops every pending friend invitation `character` is in (it left the world).
+    pub fn drop_invitations(&mut self, character: CharacterId) {
+        self.invitations
+            .retain(|&(inviter, invitee)| inviter != character && invitee != character);
+    }
+
+    /// The pending friend invitations, `(inviter, invitee)` in order (the recorder's snapshot).
+    pub fn invitations(&self) -> impl Iterator<Item = (CharacterId, CharacterId)> + '_ {
+        self.invitations.iter().copied()
     }
 
     /// The name of a character, if known.
@@ -235,7 +307,10 @@ pub fn entered(
         relations.learn(character, &entry.profile.name);
     }
     if !relations.is_loaded(character) {
-        out.push(RealmOutbound::Load(character));
+        // Asked once: a takeover while the load is in flight waits for the same answer.
+        if relations.start_loading(character) {
+            out.push(RealmOutbound::Load(character));
+        }
         return;
     }
     arrived(relations, directory, character, first, answers);
@@ -269,8 +344,14 @@ pub fn loaded(
     }
 }
 
-/// `character` left the world: its friends online are told.
-pub fn left(relations: &Relations, directory: &Directory, character: CharacterId, answers: &mut Vec<FriendsAnswer>) {
+/// `character` left the world: the friend invitations it is in are dropped, and its friends online told.
+pub fn left(
+    relations: &mut Relations,
+    directory: &Directory,
+    character: CharacterId,
+    answers: &mut Vec<FriendsAnswer>,
+) {
+    relations.drop_invitations(character);
     if let Some(status) = status(relations, directory, character, false) {
         answers.push(status);
     }
@@ -300,12 +381,15 @@ fn are_friends(relations: &Relations, a: CharacterId, b: CharacterId) -> bool {
 }
 
 /// The checks an invitation and its acceptance share (reference servers' order, the refuse not among them: D162).
+/// `answering`: `from` accepts `to`'s invitation, so `to`'s friend request block is not checked (it blocks the requests
+/// it receives, never the answers to its own).
 fn may_befriend(
     relations: &Relations,
     directory: &Directory,
     from: CharacterId,
     to: CharacterId,
     max: u16,
+    answering: bool,
 ) -> Result<(), FriendNotice> {
     let max = usize::from(max);
     if relations.count(from, true) >= max {
@@ -322,9 +406,10 @@ fn may_befriend(
             .unwrap_or_default();
         return Err(FriendNotice::AlreadyFriend(name));
     }
-    if directory
-        .get(to)
-        .is_some_and(|entry| entry.profile.options & FRIEND_REQUEST_BLOCKED != 0)
+    if !answering
+        && directory
+            .get(to)
+            .is_some_and(|entry| entry.profile.options & FRIEND_REQUEST_BLOCKED != 0)
     {
         return Err(FriendNotice::RequestBlocked);
     }
@@ -345,12 +430,13 @@ pub fn decide(relations: &mut Relations, directory: &Directory, request: &Friend
             if from == to || directory.get(to).is_none() || !relations.is_loaded(from) || !relations.is_loaded(to) {
                 return;
             }
-            match may_befriend(relations, directory, from, to, max_friends) {
+            match may_befriend(relations, directory, from, to, max_friends, false) {
                 Err(notice) => decided.notice(from, notice),
                 Ok(()) => {
                     let Some(name) = directory.get(from).map(|entry| entry.profile.name.clone()) else {
                         return;
                     };
+                    relations.invite(from, to);
                     decided.answers.push(FriendsAnswer::Invited {
                         invitee: to,
                         inviter: from,
@@ -365,14 +451,21 @@ pub fn decide(relations: &mut Relations, directory: &Directory, request: &Friend
             accept,
             max_friends,
         } => {
+            // The invitation the realm let through, still kept: an inviter who left meanwhile took it with it.
+            let invited = relations.take_invitation(inviter, invitee);
             if !accept {
                 decided.notice(inviter, FriendNotice::Refused);
                 return;
             }
-            if !relations.is_loaded(inviter) || !relations.is_loaded(invitee) || inviter == invitee {
+            if !invited
+                || directory.get(inviter).is_none()
+                || !relations.is_loaded(inviter)
+                || !relations.is_loaded(invitee)
+                || inviter == invitee
+            {
                 return;
             }
-            if let Err(notice) = may_befriend(relations, directory, invitee, inviter, max_friends) {
+            if let Err(notice) = may_befriend(relations, directory, invitee, inviter, max_friends, true) {
                 decided.notice(invitee, notice);
                 return;
             }

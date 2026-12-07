@@ -251,7 +251,7 @@ impl Realm {
                 self.directory.left(shard, *character);
                 if here {
                     let mut answers = Vec::new();
-                    friends::left(&self.relations, &self.directory, *character, &mut answers);
+                    friends::left(&mut self.relations, &self.directory, *character, &mut answers);
                     self.friends_out(answers, out);
                 }
             }
@@ -264,7 +264,7 @@ impl Realm {
             RealmWrite::None => {}
             RealmWrite::Relations(changes) => {
                 for &change in changes {
-                    self.relations.apply(change);
+                    self.relations.apply_stored(change);
                 }
             }
         }
