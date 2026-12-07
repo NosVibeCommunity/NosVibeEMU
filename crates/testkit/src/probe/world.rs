@@ -514,6 +514,13 @@ impl ProbeWorld {
             _ => None,
         };
 
+        // The walker and the first client trade (task 8.7): an empty trade both confirm (the trade's reads of the
+        // base maps and the most gold), then an offer of the first client's first pocket item, cancelled (its read of
+        // the item's attributes).
+        if let Some((walker, &first)) = partner.zip(open.first()) {
+            self.trade(walker, first)?;
+        }
+
         // A monster engages the first client: one of the first hostile kind with skills is put next to it and time
         // passes, so the AI notices it and draws its skills (the monsters' reads of `Progression` and `Skills`) and
         // combat answers its attacks; then the client dies and revives at its save point.
@@ -1083,6 +1090,36 @@ impl ProbeWorld {
         let (a, b) = (a.character.get(), b.character.get());
         self.send(inviter, &[&format!("pjoin 1 {b}")])?;
         self.send(invited, &[&format!("pjoin 3 {a}")])?;
+        self.pump().map(drop)
+    }
+
+    /// Client `asker` asks client `asked` to trade (`req_exc 1`), which accepts (`req_exc 2`); `asked` offers its first
+    /// item of the equipment, main or etc pocket and `asker` cancels (`req_exc 4`). Then a second trade, where both
+    /// offer nothing and confirm (`exc_list 0 0`, `req_exc 3`), which ends in a joint save.
+    fn trade(&mut self, asker: usize, asked: usize) -> Result<(), ProbeFailure> {
+        let (Some(a), Some(b)) = (self.clients.get(asker), self.clients.get(asked)) else {
+            return Ok(());
+        };
+        let (a, b) = (a.character.get(), b.character.get());
+        let open = |world: &mut Self| -> Result<(), ProbeFailure> {
+            world.send(asker, &[&format!("req_exc 1 {b}")])?;
+            world.send(asked, &[&format!("req_exc 2 {a}")])
+        };
+        let first = self.player(asked).and_then(|player| {
+            [ids::Pocket::Equipment, ids::Pocket::Main, ids::Pocket::Etc]
+                .into_iter()
+                .find_map(|pocket| player.items().pocket(pocket).next().map(|(slot, _)| (pocket, slot)))
+        });
+        if let Some((pocket, slot)) = first {
+            open(self)?;
+            self.send(asked, &[&format!("exc_list 0 0 {} {slot} 1", pocket.code())])?;
+            self.send(asker, &["req_exc 4"])?;
+        }
+        open(self)?;
+        self.send(asker, &["exc_list 0 0"])?;
+        self.send(asked, &["exc_list 0 0"])?;
+        self.send(asker, &["req_exc 3"])?;
+        self.send(asked, &["req_exc 3"])?;
         self.pump().map(drop)
     }
 
