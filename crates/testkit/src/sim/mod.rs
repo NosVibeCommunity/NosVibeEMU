@@ -311,6 +311,7 @@ impl Simulator {
                     channels,
                     seed: config.seed,
                     tick_ms: config.tick_ms,
+                    wall_start_us: 0,
                 };
                 SimShard {
                     shard: Shard::new(shard_config, Arc::clone(&content), Arc::clone(&registry)),

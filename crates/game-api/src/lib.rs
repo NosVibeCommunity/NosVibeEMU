@@ -126,6 +126,10 @@ pub fn header_of(line: &str) -> &str {
 #[must_use]
 pub fn glued_body(line: &str, prefix: u8) -> Option<&str> {
     let trimmed = line.trim_start_matches([' ', '^']);
-    let rest = trimmed.as_bytes().first().filter(|&&b| b == prefix).map(|_| &trimmed[1..])?;
+    let rest = trimmed
+        .as_bytes()
+        .first()
+        .filter(|&&b| b == prefix)
+        .map(|_| &trimmed[1..])?;
     Some(rest.strip_prefix(' ').unwrap_or(rest))
 }

@@ -4,7 +4,7 @@
 //! ```text
 //! nosvibe-recording 13
 //! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
-//! shard index=0 seed=1 tick_ms=100 channels=1,2
+//! shard index=0 seed=1 tick_ms=100 channels=1,2 wall=0
 //! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:- day=20430
 //! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0 next_id=3 free_monsters=- free_npcs=- free_ground=- free_mates=-
 //! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=- attackers=- maxima=1 skills_ready=0 cast=- mp_regen=0 effects=-
@@ -198,11 +198,12 @@ impl Recording {
         )?;
         writeln!(
             out,
-            "shard index={} seed={} tick_ms={} channels={}",
+            "shard index={} seed={} tick_ms={} channels={} wall={}",
             header.shard,
             header.seed,
             header.tick_ms,
-            list(header.channels.iter().map(|c| c.get()))
+            list(header.channels.iter().map(|c| c.get())),
+            header.wall_start_us
         )?;
         let [a, b, c, d] = snapshot.rng;
         writeln!(
@@ -2394,6 +2395,7 @@ impl Recording {
             channels: f.numbers::<u8>("channels")?.into_iter().map(ChannelId::new).collect(),
             seed: f.num("seed")?,
             tick_ms: f.num("tick_ms")?,
+            wall_start_us: if f.has("wall") { f.num("wall")? } else { 0 },
         };
         let snapshot = read_snapshot(&mut lines)?;
         lines.expect("events")?;

@@ -237,6 +237,13 @@ impl Social {
         id >= 1 && id <= 32 && self.options & (1 << (id - 1)) != 0
     }
 
+    /// Whether the character may not chat at wall-clock time `now` (`muted_until` after `now`): the one mute rule every
+    /// player-authored chat channel checks (D160: map, whisper, group, family, friend, speaker, hero).
+    #[must_use]
+    pub fn is_muted(&self, now: WallTime) -> bool {
+        self.muted_until.is_some_and(|until| until > now)
+    }
+
     /// Sets or clears option `id` (1 to 32; any other number changes nothing).
     pub const fn set_option(&mut self, id: u8, on: bool) {
         if id >= 1 && id <= 32 {

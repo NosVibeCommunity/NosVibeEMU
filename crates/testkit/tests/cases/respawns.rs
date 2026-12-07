@@ -88,6 +88,7 @@ fn a_respawn_that_cannot_come_back_stays_listed_and_is_counted() {
         channels: config.channels.clone(),
         seed: config.seed,
         tick_ms: config.tick_ms,
+        wall_start_us: 0,
     };
     let mut shard = Shard::restore(shard_config, content, registry, &recording.snapshot).unwrap();
     let start = shard.now().as_millis();

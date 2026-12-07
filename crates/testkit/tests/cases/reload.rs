@@ -558,6 +558,7 @@ fn a_large_map_blocked_whole_under_a_steps_players_is_left_in_one_cheap_step() {
         channels: vec![CH1],
         seed: 7,
         tick_ms: 100,
+        wall_start_us: 0,
     };
     let registry = Arc::new(game_api::RegistryBuilder::new().build().unwrap());
     let mut shard = shard::Shard::new(config, Arc::new(build(&grid('.'))), registry);

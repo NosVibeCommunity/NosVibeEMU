@@ -712,6 +712,7 @@ impl Harness {
             channels: vec![CHANNEL],
             seed,
             tick_ms: 100,
+            wall_start_us: 0,
         };
         Self {
             shard: Shard::new(config, content, registry),

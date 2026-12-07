@@ -140,7 +140,8 @@ impl Shard {
     #[must_use]
     pub fn new(config: ShardConfig, content: Arc<Content>, registry: Arc<Registry>) -> Self {
         let rng = Rng::for_shard(config.seed, config.index);
-        let world = World::new();
+        let mut world = World::new();
+        world.set_wall_start(config.wall_start_us);
         Self {
             env: Env {
                 config,
@@ -494,6 +495,7 @@ impl Shard {
             channels: self.env.config.channels.clone(),
             seed: self.env.config.seed,
             tick_ms: self.env.config.tick_ms,
+            wall_start_us: self.env.config.wall_start_us,
         };
         self.state.recorder = Some(Box::new(Recorder::new(header, snapshot, limit)));
         Ok(())

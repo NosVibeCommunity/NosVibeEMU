@@ -403,6 +403,7 @@ impl Runtime {
                 channels,
                 seed: config.seed,
                 tick_ms: config.tick_ms,
+                wall_start_us: clock.wall_start(),
             };
             let shard = Shard::new(shard_config, Arc::clone(&content), Arc::clone(&registry));
             let host = ShardHost::new(index, shard, inbox, Arc::clone(&clock), Arc::clone(&hub))
