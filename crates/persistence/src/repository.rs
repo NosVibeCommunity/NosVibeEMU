@@ -13,7 +13,7 @@ use crate::error::{
 use crate::gold::AuditData;
 use crate::item::{IdRun, StoredItemEvent};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken};
-use crate::realm::{RealmAuditData, RealmWrite, RelationRow};
+use crate::realm::{NamedRelation, RealmAuditData, RealmWrite, RelationRow};
 use crate::time::Timestamp;
 use ids::{AccountId, CharacterId, CharacterSlot, ItemInstanceId, ItemVnum, MapId};
 use std::future::Future;
@@ -185,6 +185,10 @@ pub trait RealmRepository: Send + Sync {
 
     /// The relations of `character`, by related character.
     fn relations(&self, character: CharacterId) -> RepoFuture<'_, Vec<RelationRow>>;
+
+    /// The relations of `character` with each related character's name as it is now (read from `characters` with the
+    /// relation, never a copy: D162), by related character; deleted characters left out.
+    fn named_relations(&self, character: CharacterId) -> RepoFuture<'_, Vec<NamedRelation>>;
 }
 
 /// The account of [`CharacterRepository::replace_characters`].

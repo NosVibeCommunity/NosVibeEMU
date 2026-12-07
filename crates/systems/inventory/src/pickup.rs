@@ -350,7 +350,7 @@ fn acquired(ctx: &mut Ctx<'_>, player: PlayerKey, character: CharacterId, line: 
     ctx.send(
         player,
         &Speech {
-            speaker: EntityRef::player(character),
+            speaker: EntityRef::player(character).into(),
             color: ChatColor::GREEN,
             message: ChatText::new(line),
         },

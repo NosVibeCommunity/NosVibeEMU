@@ -237,6 +237,44 @@ impl Social {
         id >= 1 && id <= 32 && self.options & (1 << (id - 1)) != 0
     }
 
+    /// Whether the character may not chat at wall-clock time `now` (`muted_until` after `now`): the one mute rule every
+    /// player-authored chat channel checks (D160: map, whisper, group, family, friend, speaker, hero).
+    #[must_use]
+    pub fn is_muted(&self, now: WallTime) -> bool {
+        self.muted_until.is_some_and(|until| until > now)
+    }
+
+    /// The options as `stat`'s last field writes them (the client draws its option window from it; D158): the bits as
+    /// stored for options 1 to 5 and 10 to 17 (`2^(id-1)`); `64` when a pet's automatic revival is off and `128` when a
+    /// partner's is (`auto`); `256` when the mouse aim lock (option 9) is off; options 18 and 19 at `2^19` and `2^20`.
+    /// The "cannot attack" and "cannot move" bits (`2^17`, `2^18`) are `cond`'s, not sent here
+    /// (`docs/spec/social/options.md` §3).
+    ///
+    /// Source: reference servers, the `stat` generator (its sum of option flags; open question O1 of
+    /// `docs/spec/social/options.md` on the positions of the two revivals).
+    #[must_use]
+    pub const fn stat_bits(&self, auto: AutoRevive) -> u32 {
+        /// Options 1 to 5 and 10 to 17, as stored.
+        const STORED: u32 = 0b1_1111_1110_0001_1111;
+        let mut bits = self.options & STORED;
+        if !auto.pets {
+            bits |= 64;
+        }
+        if !auto.partners {
+            bits |= 128;
+        }
+        if !self.option(9) {
+            bits |= 256;
+        }
+        if self.option(18) {
+            bits |= 1 << 19;
+        }
+        if self.option(19) {
+            bits |= 1 << 20;
+        }
+        bits
+    }
+
     /// Sets or clears option `id` (1 to 32; any other number changes nothing).
     pub const fn set_option(&mut self, id: u8, on: bool) {
         if id >= 1 && id <= 32 {

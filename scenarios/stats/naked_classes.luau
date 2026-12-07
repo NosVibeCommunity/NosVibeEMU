@@ -30,5 +30,5 @@ end
 -- Level 1: 221 HP and 60 MP for every class (docs/spec/world/entry.md §2, D29). The `sc` is the formula's on the
 -- synthetic class constants (invented); the real level-1 table is checked on the full content (testkit, `sheet.rs`).
 local one = quick_login("naked_archer")
-assert_eq(find(one.join, "stat").line, "stat 221 221 221 60 0 0", "level 1: 221 HP, 60 MP (the stored MP is 221)")
+assert_eq(find(one.join, "stat").line, "stat 221 221 221 60 0 66816", "level 1: 221 HP, 60 MP (the stored MP is 221)")
 assert_eq(find(one.join, "sc").line, "sc 1 0 45 45 33 0 0 0 0 10 10 21 0 0 0 5 19 5 22 5 0 0 0 0", "an archer")

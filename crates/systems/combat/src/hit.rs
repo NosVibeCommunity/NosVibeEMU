@@ -647,7 +647,7 @@ pub fn send_vitals(ctx: &mut Ctx<'_>, key: PlayerKey) {
         mp: p.mp,
         mp_max,
         transformed: false,
-        options: Vitals::auto_revive_bits(auto.pets, auto.partners),
+        options: p.progress().social().stat_bits(auto),
     };
     ctx.send(key, &packet);
 }

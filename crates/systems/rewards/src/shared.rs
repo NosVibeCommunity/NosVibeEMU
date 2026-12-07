@@ -86,7 +86,7 @@ pub fn drop_owner(
         ctx.send(
             member,
             &Speech {
-                speaker: EntityRef::player(character),
+                speaker: EntityRef::player(character).into(),
                 color: ChatColor::YELLOW,
                 message: ChatText::new(&line),
             },

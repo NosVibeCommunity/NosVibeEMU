@@ -6,8 +6,9 @@
 //! that would end a word or a list (space, `%`, `,`, `+`, `:`, `=`, line ends, tabs).
 
 use crate::msg::{
-    Deliver, Presence, Profile, RealmAnswer, RealmAnswerKind, RealmAudience, RealmInbound, RealmOp, RealmOpId,
-    RealmRequest, RealmWrite, Refusal, RelationChange, RelationType, WriteResult,
+    ChatAnswer, ChatRequest, Deliver, FriendLine, FriendNotice, FriendsAnswer, FriendsRequest, LoadedRelation,
+    Presence, Profile, RealmAnswer, RealmAnswerKind, RealmAudience, RealmInbound, RealmOp, RealmOpId, RealmRequest,
+    RealmWrite, Refusal, RelationChange, RelationType, ShoutKind, ShoutScope, WhisperRefusal, WriteResult,
 };
 use core::fmt::Write as _;
 use ids::{ChannelId, CharacterId, Class, FamilyId, Gender, MapId};
@@ -282,7 +283,463 @@ pub fn answer_text(answer: &RealmAnswer) -> String {
             kind.name(),
             why.name()
         ),
+        RealmAnswer::Chat(answer) => format!("chat {}", chat_answer_text(answer)),
+        RealmAnswer::Friends(answer) => format!("friends {}", friends_answer_text(answer)),
     }
+}
+
+fn flag(value: bool) -> u8 {
+    u8::from(value)
+}
+
+fn flag_of(word: &str) -> Option<bool> {
+    match word {
+        "0" => Some(false),
+        "1" => Some(true),
+        _ => None,
+    }
+}
+
+fn characters_text(list: &[CharacterId]) -> String {
+    if list.is_empty() {
+        return "-".to_owned();
+    }
+    list.iter().map(|c| c.get().to_string()).collect::<Vec<_>>().join("+")
+}
+
+fn characters_of(text: &str) -> Option<Box<[CharacterId]>> {
+    if text == "-" {
+        return Some(Box::new([]));
+    }
+    text.split('+')
+        .map(|word| word.parse().ok().map(CharacterId::new))
+        .collect::<Option<Vec<_>>>()
+        .map(Vec::into_boxed_slice)
+}
+
+/// A list of items written with `write` joined by `+`, `-` when empty.
+fn list_text<T>(items: &[T], write: impl Fn(&T) -> String) -> String {
+    if items.is_empty() {
+        return "-".to_owned();
+    }
+    items.iter().map(write).collect::<Vec<_>>().join("+")
+}
+
+fn list_of<T>(text: &str, read: impl Fn(&str) -> Option<T>) -> Option<Box<[T]>> {
+    if text == "-" {
+        return Some(Box::new([]));
+    }
+    text.split('+')
+        .map(read)
+        .collect::<Option<Vec<_>>>()
+        .map(Vec::into_boxed_slice)
+}
+
+fn channel_text(channel: Option<ChannelId>) -> String {
+    optional(channel.map(ChannelId::get))
+}
+
+fn channel_of(word: &str) -> Option<Option<ChannelId>> {
+    optional_of::<u8>(word).map(|channel| channel.map(ChannelId::new))
+}
+
+fn shout_kind_text(kind: &ShoutKind) -> String {
+    match kind {
+        ShoutKind::Speaker => "speaker".to_owned(),
+        ShoutKind::Hero => "hero".to_owned(),
+        ShoutKind::ItemSpeaker { vnum, info } => format!("item:{vnum}:{}", escape(info)),
+    }
+}
+
+fn shout_kind_of(text: &str) -> Option<ShoutKind> {
+    Some(match text {
+        "speaker" => ShoutKind::Speaker,
+        "hero" => ShoutKind::Hero,
+        _ => {
+            let (vnum, info) = text.strip_prefix("item:")?.split_once(':')?;
+            ShoutKind::ItemSpeaker {
+                vnum: vnum.parse().ok()?,
+                info: unescape(info)?.into_boxed_str(),
+            }
+        }
+    })
+}
+
+const fn refusal_name(why: WhisperRefusal) -> &'static str {
+    match why {
+        WhisperRefusal::Offline => "offline",
+        WhisperRefusal::Blocked => "blocked",
+        WhisperRefusal::Blacklisted => "blacklisted",
+    }
+}
+
+fn chat_answer_text(answer: &ChatAnswer) -> String {
+    match answer {
+        ChatAnswer::WhisperRefused { sender, why } => {
+            format!("whisper_refused sender={} why={}", sender.get(), refusal_name(*why))
+        }
+        ChatAnswer::WhisperSent {
+            sender,
+            to,
+            channel,
+            text,
+        } => format!(
+            "whisper_sent sender={} to={} channel={} text={}",
+            sender.get(),
+            escape(to),
+            channel_text(*channel),
+            escape(text)
+        ),
+        ChatAnswer::Whisper {
+            receiver,
+            from,
+            name,
+            gm,
+            channel,
+            text,
+        } => format!(
+            "whisper receiver={} from={} name={} gm={} channel={} text={}",
+            receiver.get(),
+            from.get(),
+            escape(name),
+            flag(*gm),
+            channel_text(*channel),
+            escape(text)
+        ),
+        ChatAnswer::Shout {
+            receivers,
+            from,
+            name,
+            kind,
+            text,
+        } => format!(
+            "shout receivers={} from={} name={} kind={} text={}",
+            characters_text(receivers),
+            from.get(),
+            escape(name),
+            shout_kind_text(kind),
+            escape(text)
+        ),
+    }
+}
+
+fn chat_answer_of(words: &[&str]) -> Option<ChatAnswer> {
+    let (&name, rest) = words.split_first()?;
+    let f = Fields::of(rest)?;
+    let text = |key| unescape(f.raw(key)?).map(String::into_boxed_str);
+    Some(match name {
+        "whisper_refused" => ChatAnswer::WhisperRefused {
+            sender: f.character("sender")?,
+            why: match f.raw("why")? {
+                "offline" => WhisperRefusal::Offline,
+                "blocked" => WhisperRefusal::Blocked,
+                "blacklisted" => WhisperRefusal::Blacklisted,
+                _ => return None,
+            },
+        },
+        "whisper_sent" => ChatAnswer::WhisperSent {
+            sender: f.character("sender")?,
+            to: text("to")?,
+            channel: channel_of(f.raw("channel")?)?,
+            text: text("text")?,
+        },
+        "whisper" => ChatAnswer::Whisper {
+            receiver: f.character("receiver")?,
+            from: f.character("from")?,
+            name: text("name")?,
+            gm: flag_of(f.raw("gm")?)?,
+            channel: channel_of(f.raw("channel")?)?,
+            text: text("text")?,
+        },
+        "shout" => ChatAnswer::Shout {
+            receivers: characters_of(f.raw("receivers")?)?,
+            from: f.character("from")?,
+            name: text("name")?,
+            kind: shout_kind_of(f.raw("kind")?)?,
+            text: text("text")?,
+        },
+        _ => return None,
+    })
+}
+
+fn notice_text(notice: &FriendNotice) -> String {
+    match notice {
+        FriendNotice::ListFull => "list_full".to_owned(),
+        FriendNotice::TargetListFull => "target_list_full".to_owned(),
+        FriendNotice::Blocking => "blocking".to_owned(),
+        FriendNotice::Blocked => "blocked".to_owned(),
+        FriendNotice::AlreadyFriend(name) => format!("already_friend:{}", escape(name)),
+        FriendNotice::RequestBlocked => "request_blocked".to_owned(),
+        FriendNotice::Added => "added".to_owned(),
+        FriendNotice::Refused => "refused".to_owned(),
+        FriendNotice::Deleted => "deleted".to_owned(),
+        FriendNotice::BlacklistAdded(name) => format!("blacklist_added:{}", escape(name)),
+        FriendNotice::BlacklistDeleted => "blacklist_deleted".to_owned(),
+        FriendNotice::BlacklistFull => "blacklist_full".to_owned(),
+        FriendNotice::NotFriend => "not_friend".to_owned(),
+        FriendNotice::NotConnected => "not_connected".to_owned(),
+    }
+}
+
+fn notice_of(text: &str) -> Option<FriendNotice> {
+    if let Some((kind, name)) = text.split_once(':') {
+        let name = unescape(name)?.into_boxed_str();
+        return match kind {
+            "already_friend" => Some(FriendNotice::AlreadyFriend(name)),
+            "blacklist_added" => Some(FriendNotice::BlacklistAdded(name)),
+            _ => None,
+        };
+    }
+    Some(match text {
+        "list_full" => FriendNotice::ListFull,
+        "target_list_full" => FriendNotice::TargetListFull,
+        "blocking" => FriendNotice::Blocking,
+        "blocked" => FriendNotice::Blocked,
+        "request_blocked" => FriendNotice::RequestBlocked,
+        "added" => FriendNotice::Added,
+        "refused" => FriendNotice::Refused,
+        "deleted" => FriendNotice::Deleted,
+        "blacklist_deleted" => FriendNotice::BlacklistDeleted,
+        "blacklist_full" => FriendNotice::BlacklistFull,
+        "not_friend" => FriendNotice::NotFriend,
+        "not_connected" => FriendNotice::NotConnected,
+        _ => return None,
+    })
+}
+
+fn friends_answer_text(answer: &FriendsAnswer) -> String {
+    match answer {
+        FriendsAnswer::Notice { to, notice } => format!("notice to={} notice={}", to.get(), notice_text(notice)),
+        FriendsAnswer::Invited { invitee, inviter, name } => format!(
+            "invited invitee={} inviter={} name={}",
+            invitee.get(),
+            inviter.get(),
+            escape(name)
+        ),
+        FriendsAnswer::Lists {
+            character,
+            friends,
+            blacklist,
+        } => format!(
+            "lists character={} friends={} blacklist={}",
+            character.get(),
+            list_text(friends, |line| format!(
+                "{}:{}:{}:{}",
+                line.character.get(),
+                line.relation.code(),
+                flag(line.online),
+                escape(&line.name)
+            )),
+            list_text(blacklist, |(character, name)| format!(
+                "{}:{}",
+                character.get(),
+                escape(name)
+            ))
+        ),
+        FriendsAnswer::Status {
+            to,
+            friend,
+            name,
+            online,
+        } => format!(
+            "status to={} friend={} name={} online={}",
+            characters_text(to),
+            friend.get(),
+            escape(name),
+            flag(*online)
+        ),
+        FriendsAnswer::Talk { to, from, text } => {
+            format!("talk to={} from={} text={}", to.get(), from.get(), escape(text))
+        }
+    }
+}
+
+fn friends_answer_of(words: &[&str]) -> Option<FriendsAnswer> {
+    let (&name, rest) = words.split_first()?;
+    let f = Fields::of(rest)?;
+    let text = |key| unescape(f.raw(key)?).map(String::into_boxed_str);
+    Some(match name {
+        "notice" => FriendsAnswer::Notice {
+            to: f.character("to")?,
+            notice: notice_of(f.raw("notice")?)?,
+        },
+        "invited" => FriendsAnswer::Invited {
+            invitee: f.character("invitee")?,
+            inviter: f.character("inviter")?,
+            name: text("name")?,
+        },
+        "lists" => FriendsAnswer::Lists {
+            character: f.character("character")?,
+            friends: list_of(f.raw("friends")?, |item| {
+                let parts: Vec<&str> = item.split(':').collect();
+                let &[character, relation, online, name] = parts.as_slice() else {
+                    return None;
+                };
+                Some(FriendLine {
+                    character: CharacterId::new(character.parse().ok()?),
+                    relation: RelationType::from_code(relation.parse().ok()?)?,
+                    online: flag_of(online)?,
+                    name: unescape(name)?.into_boxed_str(),
+                })
+            })?,
+            blacklist: list_of(f.raw("blacklist")?, |item| {
+                let (character, name) = item.split_once(':')?;
+                Some((
+                    CharacterId::new(character.parse().ok()?),
+                    unescape(name)?.into_boxed_str(),
+                ))
+            })?,
+        },
+        "status" => FriendsAnswer::Status {
+            to: characters_of(f.raw("to")?)?,
+            friend: f.character("friend")?,
+            name: text("name")?,
+            online: flag_of(f.raw("online")?)?,
+        },
+        "talk" => FriendsAnswer::Talk {
+            to: f.character("to")?,
+            from: f.character("from")?,
+            text: text("text")?,
+        },
+        _ => return None,
+    })
+}
+
+fn chat_request_text(request: &ChatRequest) -> String {
+    match request {
+        ChatRequest::Whisper { from, gm, to, text } => format!(
+            "whisper from={} gm={} to={} text={}",
+            from.get(),
+            flag(*gm),
+            escape(to),
+            escape(text)
+        ),
+        ChatRequest::Shout {
+            from,
+            kind,
+            scope,
+            text,
+        } => format!(
+            "shout from={} kind={} scope={} text={}",
+            from.get(),
+            shout_kind_text(kind),
+            match scope {
+                ShoutScope::Realm => "realm".to_owned(),
+                ShoutScope::Channel(channel) => channel.get().to_string(),
+            },
+            escape(text)
+        ),
+    }
+}
+
+fn chat_request_of(words: &[&str]) -> Option<ChatRequest> {
+    let (&name, rest) = words.split_first()?;
+    let f = Fields::of(rest)?;
+    let text = |key| unescape(f.raw(key)?).map(String::into_boxed_str);
+    Some(match name {
+        "whisper" => ChatRequest::Whisper {
+            from: f.character("from")?,
+            gm: flag_of(f.raw("gm")?)?,
+            to: text("to")?,
+            text: text("text")?,
+        },
+        "shout" => ChatRequest::Shout {
+            from: f.character("from")?,
+            kind: shout_kind_of(f.raw("kind")?)?,
+            scope: match f.raw("scope")? {
+                "realm" => ShoutScope::Realm,
+                channel => ShoutScope::Channel(ChannelId::new(channel.parse().ok()?)),
+            },
+            text: text("text")?,
+        },
+        _ => return None,
+    })
+}
+
+fn friends_request_text(request: &FriendsRequest) -> String {
+    match request {
+        FriendsRequest::Invite { from, to, max_friends } => {
+            format!("invite from={} to={} max={max_friends}", from.get(), to.get())
+        }
+        FriendsRequest::Answer {
+            inviter,
+            invitee,
+            accept,
+            max_friends,
+        } => format!(
+            "answer inviter={} invitee={} accept={} max={max_friends}",
+            inviter.get(),
+            invitee.get(),
+            flag(*accept)
+        ),
+        FriendsRequest::Delete { from, friend } => format!("delete from={} friend={}", from.get(), friend.get()),
+        FriendsRequest::Block {
+            from,
+            target,
+            max_blacklist,
+        } => format!("block from={} target={} max={max_blacklist}", from.get(), target.get()),
+        FriendsRequest::Unblock { from, target } => format!("unblock from={} target={}", from.get(), target.get()),
+        FriendsRequest::Talk { from, to, text } => {
+            format!("talk from={} to={} text={}", from.get(), to.get(), escape(text))
+        }
+    }
+}
+
+fn friends_request_of(words: &[&str]) -> Option<FriendsRequest> {
+    let (&name, rest) = words.split_first()?;
+    let f = Fields::of(rest)?;
+    Some(match name {
+        "invite" => FriendsRequest::Invite {
+            from: f.character("from")?,
+            to: f.character("to")?,
+            max_friends: f.num("max")?,
+        },
+        "answer" => FriendsRequest::Answer {
+            inviter: f.character("inviter")?,
+            invitee: f.character("invitee")?,
+            accept: flag_of(f.raw("accept")?)?,
+            max_friends: f.num("max")?,
+        },
+        "delete" => FriendsRequest::Delete {
+            from: f.character("from")?,
+            friend: f.character("friend")?,
+        },
+        "block" => FriendsRequest::Block {
+            from: f.character("from")?,
+            target: f.character("target")?,
+            max_blacklist: f.num("max")?,
+        },
+        "unblock" => FriendsRequest::Unblock {
+            from: f.character("from")?,
+            target: f.character("target")?,
+        },
+        "talk" => FriendsRequest::Talk {
+            from: f.character("from")?,
+            to: f.character("to")?,
+            text: unescape(f.raw("text")?)?.into_boxed_str(),
+        },
+        _ => return None,
+    })
+}
+
+fn loaded_text(relations: &[LoadedRelation]) -> String {
+    list_text(relations, |r| {
+        format!("{}:{}:{}", r.related.get(), r.relation.code(), escape(&r.name))
+    })
+}
+
+fn loaded_of(text: &str) -> Option<Box<[LoadedRelation]>> {
+    list_of(text, |item| {
+        let parts: Vec<&str> = item.split(':').collect();
+        let &[related, relation, name] = parts.as_slice() else {
+            return None;
+        };
+        Some(LoadedRelation {
+            related: CharacterId::new(related.parse().ok()?),
+            relation: RelationType::from_code(relation.parse().ok()?)?,
+            name: unescape(name)?.into_boxed_str(),
+        })
+    })
 }
 
 /// An answer as [`answer_text`] writes it.
@@ -315,6 +772,8 @@ pub fn answer_of(line: &str) -> Option<RealmAnswer> {
                 why: refusal_of(f.raw("why")?)?,
             })
         }
+        "chat" => chat_answer_of(rest).map(RealmAnswer::Chat),
+        "friends" => friends_answer_of(rest).map(RealmAnswer::Friends),
         _ => None,
     }
 }
@@ -377,10 +836,19 @@ pub fn inbound_text(message: &RealmInbound) -> String {
                 RealmRequest::Reserve { character, op } => {
                     format!("reserve character={} {}", character.get(), op_text(op))
                 }
+                RealmRequest::Chat(request) => format!("chat {}", chat_request_text(request)),
+                RealmRequest::Friends(request) => format!("friends {}", friends_request_text(request)),
             };
             format!("request shard={shard} {request}")
         }
         RealmInbound::WriteDone { op, result } => format!("write_done op={} result={}", op.0, result.name()),
+        RealmInbound::Loaded { character, relations } => {
+            format!(
+                "loaded character={} relations={}",
+                character.get(),
+                loaded_text(relations)
+            )
+        }
     }
 }
 
@@ -402,6 +870,13 @@ pub fn inbound_of(line: &str) -> Option<RealmInbound> {
                 result,
             })
         }
+        ["loaded", rest @ ..] => {
+            let f = Fields::of(rest)?;
+            Some(RealmInbound::Loaded {
+                character: f.character("character")?,
+                relations: loaded_of(f.raw("relations")?)?,
+            })
+        }
         ["request", shard, kind, rest @ ..] => {
             let shard = shard.strip_prefix("shard=")?.parse().ok()?;
             let request = match *kind {
@@ -420,6 +895,8 @@ pub fn inbound_of(line: &str) -> Option<RealmInbound> {
                         op: op_of(op)?,
                     }
                 }
+                "chat" => RealmRequest::Chat(chat_request_of(rest)?),
+                "friends" => RealmRequest::Friends(friends_request_of(rest)?),
                 _ => return None,
             };
             Some(RealmInbound::Request { shard, request })

@@ -711,7 +711,7 @@ impl Shard {
             && let Some(character) = self.state.world.player(player).map(world::Player::character)
         {
             let line = Speech {
-                speaker: EntityRef::player(character),
+                speaker: EntityRef::player(character).into(),
                 color: ChatColor::RED,
                 message: ChatText::new(SAVE_DELAYED),
             };

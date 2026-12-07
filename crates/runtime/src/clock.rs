@@ -101,6 +101,13 @@ impl Clock {
         })
     }
 
+    /// The wall-clock time at the start, in microseconds since the Unix epoch: the shards' anchor for comparing stored
+    /// wall-clock times (`shard::ShardConfig::wall_start_us`).
+    #[must_use]
+    pub const fn wall_start(&self) -> i64 {
+        self.wall_start
+    }
+
     /// A game time as the database stores it (an item event's time): the wall-clock time of the start plus the game
     /// time. On a manual clock, the start plus the time moved by hand.
     #[must_use]

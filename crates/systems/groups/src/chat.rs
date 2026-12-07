@@ -37,13 +37,8 @@ pub fn group_chat(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<()
     let Some(text) = cut(body, max) else {
         return Ok(());
     };
-    let Some((character, name, muted)) = ctx.player(player).map(|p| {
-        (
-            p.character(),
-            p.name.clone(),
-            p.progress().social().muted_until.is_some(),
-        )
-    }) else {
+    let muted = ctx.is_muted(player);
+    let Some((character, name)) = ctx.player(player).map(|p| (p.character(), p.name.clone())) else {
         return Ok(());
     };
     if muted {

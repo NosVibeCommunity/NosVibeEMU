@@ -201,7 +201,7 @@ UTF-8 text, one item per line, so a recording can be read, cut down by hand into
 ```text
 nosvibe-recording 14
 content version=1 maps=4 portals=4 grid_bytes=1512 digest=<16 hex digits>
-shard index=0 seed=1 tick_ms=100 channels=1
+shard index=0 seed=1 tick_ms=100 channels=1 wall=0
 snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1 item_ids=1025+1023 asked=0 item_block=0:-
   day=20430                                                                     (one line in the file)
 instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0,1 next_id=6 free_monsters=2#1 free_npcs=-
@@ -261,6 +261,9 @@ end truncated=0
 - Fields are `key=value`. In a value `\` is `\\`, a space `\s`, a line break `\n`, a carriage return `\r`, any other
   control character `\u{hex}`. The rest of a `|` (packet line), `>` (output: session, then the packet) or `<` line
   keeps its spaces and escapes the rest alike.
+- The `shard` line's `wall` (task 8.3) is the wall-clock time of game time zero, in microseconds since the Unix epoch
+  (`ShardConfig::wall_start_us`: the host clock's start, the simulator's `0`), so a replay compares a mute's end with
+  the same wall-clock time; absent in a recording made before it, and read as `0`.
 - `-` is "none" (`next_tick`, `warm_since`, `last_walk`, `rested_at`, `cell`, an empty free list). A table slot is
   `<slot>#<generation>`; the free lists are in free-list order (the next arrival takes the last). `last_walk` is
   `from_x,from_y,to_x,to_y,at,until`; `save` is `version,sent,answered,confirmed,dirty`, `saved_at` the place the newest snapshot holds

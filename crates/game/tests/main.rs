@@ -103,6 +103,9 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_rewards::NAME, "ItemStats", "ReadAtUse"),
         (system_rewards::NAME, "CompanionRules", "ReadAtUse"),
         (system_rewards::NAME, "Skills", "ReadAtUse"), // the class points in `lev` (council P7A N7)
+        (system_chat::NAME, "SocialRules", "ReadAtUse"),
+        (system_chat::NAME, "WorldSettings", "ReadAtUse"),
+        (system_friends::NAME, "SocialRules", "ReadAtUse"),
         (system_buffs::NAME, "Cards", "ReadAtUse"),
         (system_buffs::NAME, "Monsters", "ReadAtUse"),
         (system_buffs::NAME, "SpecialistRules", "ReadAtUse"),

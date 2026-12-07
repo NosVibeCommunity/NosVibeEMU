@@ -311,6 +311,7 @@ impl Simulator {
                     channels,
                     seed: config.seed,
                     tick_ms: config.tick_ms,
+                    wall_start_us: 0,
                 };
                 SimShard {
                     shard: Shard::new(shard_config, Arc::clone(&content), Arc::clone(&registry)),
@@ -895,6 +896,13 @@ impl Simulator {
                         self.push(usize::from(shard), Inbound::Realm(answer));
                     }
                     realm::RealmOutbound::Persist(write) => self.store.apply_realm(&write),
+                    // The store answers at once, after every write before it (the host's write-behind order): read
+                    // by the next realm step.
+                    realm::RealmOutbound::Load(character) => {
+                        let relations = self.store.named_relations(character);
+                        self.realm_inbox
+                            .push(realm::RealmInbound::Loaded { character, relations });
+                    }
                     realm::RealmOutbound::Fault(fault) => self.events.push(HostEvent::RealmFault(fault)),
                 }
             }

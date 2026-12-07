@@ -102,7 +102,7 @@ pub fn say(ctx: &mut Ctx<'_>, player: PlayerKey, color: ChatColor, text: &str) {
         return;
     };
     let line = Speech {
-        speaker: EntityRef::player(character),
+        speaker: EntityRef::player(character).into(),
         color,
         message: ChatText::new(text),
     };

@@ -60,8 +60,10 @@ rules = { path = "crates/rules" }
 runtime = { path = "crates/runtime" }
 shard = { path = "crates/shard" }
 system-buffs = { path = "crates/systems/buffs" }
+system-chat = { path = "crates/systems/chat" }
 system-combat = { path = "crates/systems/combat" }
 system-companions = { path = "crates/systems/companions" }
+system-friends = { path = "crates/systems/friends" }
 system-groups = { path = "crates/systems/groups" }
 system-inventory = { path = "crates/systems/inventory" }
 system-movement = { path = "crates/systems/movement" }

@@ -441,6 +441,72 @@ pub const SHAPES: &[PacketShape] = &[
         fields: &[int("kind"), int("id"), int("color"), rest("message")],
         check: |line| decode_line::<packets::chat::Speech<'_>>(line).map(drop),
     },
+    PacketShape {
+        header: "spk",
+        layout: None,
+        type_name: "SpkPacket",
+        summary: "A whisper, group or family line: its sender, its type (5 whisper, 15 a game master's), the sender's \
+                  name, the text.",
+        fields: &[int("kind"), int("id"), int("speak_type"), word("name"), rest("message")],
+        check: |line| decode_line::<packets::chat::Speak<'_>>(line).map(drop),
+    },
+    PacketShape {
+        header: "sayitemt",
+        layout: None,
+        type_name: "SayitemtPacket",
+        summary: "An item speaker's line: its sender, colour 17, the item, the sender's name, the text (`|` for spaces, \
+                  `%s` for the item's name), the item's information packet.",
+        fields: &[
+            int("kind"),
+            int("id"),
+            int("color"),
+            int("unknown_4"),
+            int("vnum"),
+            word("name"),
+            word("message"),
+            rest("info"),
+        ],
+        check: |line| decode_line::<packets::chat::SayItem<'_>>(line).map(drop),
+    },
+    PacketShape {
+        header: "msg",
+        layout: None,
+        type_name: "MsgPacket",
+        summary: "A message on the screen: where (0 middle, 2 middle yellow, 5 bottom red), the text.",
+        fields: &[int("kind"), rest("message")],
+        check: |line| decode_line::<packets::chat::ScreenMessage<'_>>(line).map(drop),
+    },
+    PacketShape {
+        header: "talk",
+        layout: None,
+        type_name: "TalkPacket",
+        summary: "A friend's line of friend chat: the friend, the text.",
+        fields: &[int("character"), rest("message")],
+        check: |line| decode_line::<packets::friends::FriendTalk<'_>>(line).map(drop),
+    },
+    PacketShape {
+        header: "finfo",
+        layout: None,
+        type_name: "FinfoPacket",
+        summary: "A friend came online or went offline: `<id>.<1|0>.<name>`.",
+        fields: &[word("status")],
+        check: |line| decode_line::<packets::friends::FriendStatus<'_>>(line).map(drop),
+    },
+    PacketShape {
+        header: "stat",
+        layout: None,
+        type_name: "StatPacket",
+        summary: "HP and MP, their maxima, and the character's options as bits (`gop`).",
+        fields: &[
+            int("hp"),
+            int("hp_max"),
+            int("mp"),
+            int("mp_max"),
+            flag("transformed"),
+            int("options"),
+        ],
+        check: |line| decode_line::<packets::world::Vitals>(line).map(drop),
+    },
 ];
 
 /// The header of a line: its first word.

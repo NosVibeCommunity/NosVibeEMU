@@ -317,7 +317,7 @@ pub fn probe(r: &mut Registrar<'_>) {
             game_api::realm::RealmAnswer::Refused { why, .. } => {
                 ctx.send_text_now(player, &format!("refused {why:?}"));
             }
-            game_api::realm::RealmAnswer::Deliver { .. } => {}
+            _ => {}
         }
     });
     // `attempt-caused`: a durable action whose answer is held, then a packet to the player and an event whose
@@ -712,6 +712,7 @@ impl Harness {
             channels: vec![CHANNEL],
             seed,
             tick_ms: 100,
+            wall_start_us: 0,
         };
         Self {
             shard: Shard::new(config, content, registry),

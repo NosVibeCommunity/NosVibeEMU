@@ -60,7 +60,8 @@ pub use mate::{MATE_NAME_MAX, MateKind, StoredMate};
 pub use memory::MemoryStore;
 pub use postgres::{Database, DatabaseConfig};
 pub use realm::{
-    EscrowRow, RealmAuditData, RealmAuditReport, RealmMismatch, RealmWrite, RelationRow, TransferEvent, audit_realm,
+    EscrowRow, NamedRelation, RealmAuditData, RealmAuditReport, RealmMismatch, RealmWrite, RelationRow, TransferEvent,
+    audit_realm,
 };
 pub use repository::{
     AccountRepository, CharacterRepository, ItemRepository, RealmRepository, ReplaceAccount, Replaced, RepoFuture,

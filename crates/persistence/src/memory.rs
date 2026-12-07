@@ -14,7 +14,7 @@ use crate::gold::{AuditData, NewGoldEvent};
 use crate::item::{IdRun, ItemEventKind, NewItemEvent, StoredItem, StoredItemEvent};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken, StoredLauncherToken};
 use crate::mate::StoredMate;
-use crate::realm::{RealmAuditData, RealmWrite, RelationRow, TransferEvent};
+use crate::realm::{NamedRelation, RealmAuditData, RealmWrite, RelationRow, TransferEvent};
 use crate::repository::{
     AccountRepository, CharacterRepository, ItemRepository, RealmRepository, ReplaceAccount, Replaced, RepoFuture,
     Repositories, check_binding, check_replacements,
@@ -782,6 +782,26 @@ impl RealmRepository for MemoryStore {
                 character,
                 related,
                 relation: Some(relation),
+            })
+            .collect();
+        ready(Ok(rows))
+    }
+
+    fn named_relations(&self, character: CharacterId) -> RepoFuture<'_, Vec<NamedRelation>> {
+        let state = self.state();
+        let rows = state
+            .relations
+            .range((character, CharacterId::new(0))..=(character, CharacterId::new(u64::MAX)))
+            .filter_map(|(&(_, related), &relation)| {
+                let stored = state
+                    .characters
+                    .iter()
+                    .find(|stored| stored.character.id == related && stored.deleted_at.is_none())?;
+                Some(NamedRelation {
+                    related,
+                    relation,
+                    name: stored.character.name.as_str().to_owned(),
+                })
             })
             .collect();
         ready(Ok(rows))

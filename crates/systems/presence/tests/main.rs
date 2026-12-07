@@ -5,5 +5,6 @@ mod support;
 
 mod emote;
 mod entry;
+mod options;
 mod placement;
 mod visibility;

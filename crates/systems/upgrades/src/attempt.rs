@@ -436,7 +436,7 @@ impl<'c, 's> Answer<'c, 's> {
     pub fn say(&mut self, color: ChatColor, text: &str) {
         let Some((character, _)) = self.whom() else { return };
         self.ctx.hold(self.player).send(&Speech {
-            speaker: EntityRef::player(character),
+            speaker: EntityRef::player(character).into(),
             color,
             message: ChatText::new(text),
         });
@@ -508,7 +508,7 @@ pub mod refuse {
         ctx.send_now(
             player,
             &Speech {
-                speaker: EntityRef::player(character),
+                speaker: EntityRef::player(character).into(),
                 color,
                 message: ChatText::new(text),
             },

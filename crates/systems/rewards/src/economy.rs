@@ -192,7 +192,7 @@ fn attempt(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandEr
     hold.send(&Gold { gold, bank: 0 });
     if let Some(character) = character {
         hold.send(&Speech {
-            speaker: EntityRef::player(character),
+            speaker: EntityRef::player(character).into(),
             color: ChatColor::GREEN,
             message: ChatText::new(ATTEMPT_DONE),
         });

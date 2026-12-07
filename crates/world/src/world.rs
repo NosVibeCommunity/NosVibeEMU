@@ -8,7 +8,7 @@ use crate::entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, Local,
 use crate::ground::{GroundItem, NewGroundItem};
 use crate::instance::{MapInstance, MapInstanceId};
 use crate::interaction::HeldAnswer;
-use crate::items::{ItemBlock, ItemIds, ItemsSnapshot, NoItemId};
+use crate::items::{ItemBlock, ItemIds, ItemsSnapshot, NoItemId, WallTime};
 use crate::mates::{Mate, NewMate};
 use crate::monsters::{Monster, NewMonster};
 use crate::npcs::{NewNpc, Npc};
@@ -174,6 +174,8 @@ pub struct World {
     /// The day number the host last sent (`DayChanged`): the day the specialist points refill on (D109); 0 until the
     /// host sent one.
     day: u32,
+    /// The wall-clock time of game time zero, in microseconds since the Unix epoch (the shard's configuration).
+    wall_start: i64,
     /// The monster sheets of the content version, one per kind in use (D88).
     monster_sheets: MonsterSheets,
     /// Respawns listed again because they could not come back ([`World::retry_respawn`]).
@@ -284,6 +286,24 @@ impl World {
     #[must_use]
     pub const fn day(&self) -> u32 {
         self.day
+    }
+
+    /// The wall-clock time of game time `at` (microseconds since the Unix epoch): the shard's start as the host gave
+    /// it plus `at`. The only way the world compares a stored wall-clock time (a mute's end), and as deterministic as
+    /// its game time (`AGENTS.md` §1.6: the anchor is configuration, recorded with the shard).
+    #[must_use]
+    pub const fn wall_time(&self, at: GameTime) -> WallTime {
+        let millis = if at.as_millis() > i64::MAX as u64 {
+            i64::MAX
+        } else {
+            at.as_millis() as i64
+        };
+        WallTime(self.wall_start.saturating_add(millis.saturating_mul(1000)))
+    }
+
+    /// Sets the wall-clock time of game time zero: the engine's, from its configuration.
+    pub const fn set_wall_start(&mut self, micros: i64) {
+        self.wall_start = micros;
     }
 
     /// Sets the current day: the engine's, on the host's `DayChanged`.

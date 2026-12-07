@@ -355,6 +355,22 @@ impl<'s> Ctx<'s> {
         }
     }
 
+    /// The wall-clock time now (microseconds since the Unix epoch), from the shard's configured start and its game time
+    /// ([`World::wall_time`]): what a stored wall-clock time (a mute's end) is compared with.
+    #[must_use]
+    pub const fn wall_now(&self) -> world::items::WallTime {
+        self.world.wall_time(self.now)
+    }
+
+    /// Whether `player` is muted now ([`world::Social::is_muted`]): every player-authored chat channel checks it (D160).
+    #[must_use]
+    pub fn is_muted(&self, player: PlayerKey) -> bool {
+        let now = self.wall_now();
+        self.world
+            .player(player)
+            .is_some_and(|p| p.progress().social().is_muted(now))
+    }
+
     /// The shard's world, to read. It changes through the other methods: see the type's documentation.
     #[must_use]
     pub fn world(&self) -> &World {

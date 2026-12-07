@@ -19,6 +19,17 @@ pub struct RelationRow {
     pub relation: Option<i16>,
 }
 
+/// A relation as the realm loads it: the related character, the relation's code, and the related character's name now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct NamedRelation {
+    /// The related character.
+    pub related: CharacterId,
+    /// The relation's code (`-1` blacklisted, `1` friend, `2` hidden spouse, `5` spouse).
+    pub relation: i16,
+    /// Its name.
+    pub name: String,
+}
+
 /// The realm rows one write changes, in one transaction (the game's `realm::RealmWrite`, converted by the host).
 ///
 /// *Extension point:* the family, mail and bazaar tables (migrations 0008 and 0009) add their variants, each with the

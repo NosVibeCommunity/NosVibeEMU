@@ -298,6 +298,8 @@ pub struct SocialCache {
     pub blacklist: BTreeSet<CharacterId>,
     /// Its family, if any.
     pub family: Option<FamilySummary>,
+    /// When it last used a speaker (the chat system's cooldown, `social.toml` `speaker_cooldown_ms`).
+    pub last_speaker: Option<GameTime>,
 }
 
 impl SocialCache {

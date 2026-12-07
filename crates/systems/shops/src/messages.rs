@@ -95,7 +95,7 @@ pub fn say_busy(ctx: &mut Ctx<'_>, player: PlayerKey) {
     ctx.send_now(
         player,
         &Speech {
-            speaker: EntityRef::player(character),
+            speaker: EntityRef::player(character).into(),
             color: ChatColor::YELLOW,
             message: ChatText::new(BUSY),
         },
@@ -115,7 +115,7 @@ pub fn say(ctx: &mut Ctx<'_>, player: PlayerKey, color: ChatColor, text: &str) {
     ctx.send(
         player,
         &Speech {
-            speaker: EntityRef::player(character),
+            speaker: EntityRef::player(character).into(),
             color,
             message: ChatText::new(text),
         },

@@ -74,7 +74,7 @@ fn hold_line(ctx: &mut Ctx<'_>, player: PlayerKey, text: &str) {
         return;
     };
     ctx.hold(player).send(&Speech {
-        speaker: EntityRef::player(character),
+        speaker: EntityRef::player(character).into(),
         color: ChatColor::YELLOW,
         message: ChatText::new(text),
     });
@@ -222,13 +222,13 @@ fn probe_answered(ctx: &mut Ctx<'_>, answer: &RealmAnswer) {
                 ctx.send_now(
                     player,
                     &Speech {
-                        speaker: EntityRef::player(character),
+                        speaker: EntityRef::player(character).into(),
                         color: ChatColor::RED,
                         message: ChatText::new(text),
                     },
                 );
             }
         }
-        RealmAnswer::Deliver { .. } => {}
+        RealmAnswer::Deliver { .. } | RealmAnswer::Chat(_) | RealmAnswer::Friends(_) => {}
     }
 }

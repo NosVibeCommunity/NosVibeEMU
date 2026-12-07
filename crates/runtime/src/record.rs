@@ -408,6 +408,7 @@ mod tests {
                 channels: Vec::new(),
                 seed: 1,
                 tick_ms: 100,
+                wall_start_us: 0,
             },
             snapshot: Snapshot {
                 now: GameTime::from_millis(0),

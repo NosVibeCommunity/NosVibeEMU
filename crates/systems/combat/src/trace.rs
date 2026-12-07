@@ -107,7 +107,7 @@ fn say(ctx: &mut Ctx<'_>, watcher: PlayerKey, line: &str) {
     ctx.send(
         watcher,
         &Speech {
-            speaker: EntityRef::player(character),
+            speaker: EntityRef::player(character).into(),
             color: ChatColor::YELLOW,
             message: ChatText::new(text),
         },

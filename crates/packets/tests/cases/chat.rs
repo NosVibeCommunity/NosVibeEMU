@@ -11,7 +11,7 @@ use crate::support::{channel_packet, wire};
 fn the_server_lines() {
     wire!(
         Speech {
-            speaker: EntityRef::player(CharacterId::new(42)),
+            speaker: EntityRef::player(CharacterId::new(42)).into(),
             color: ChatColor::WHITE,
             message: ChatText::new("hello world"),
         },
@@ -21,7 +21,7 @@ fn the_server_lines() {
     // A shout reaches each player with the player itself as the speaker.
     wire!(
         Speech {
-            speaker: EntityRef::player(CharacterId::new(7)),
+            speaker: EntityRef::player(CharacterId::new(7)).into(),
             color: ChatColor::YELLOW,
             message: ChatText::new("(Administrator): Server restarts soon"),
         },
@@ -66,7 +66,7 @@ fn a_caret_is_a_space_once_read_and_once_written() {
     let mut line = String::new();
     proto::encode_into(
         &Speech {
-            speaker: EntityRef::player(CharacterId::new(1)),
+            speaker: EntityRef::player(CharacterId::new(1)).into(),
             color: ChatColor::WHITE,
             message: say.message,
         },
@@ -180,4 +180,158 @@ fn a_guri_emote_and_a_longer_guri() {
     assert_eq!((bar.kind, bar.data, bar.value.map(|v| v.0)), (5, Some(50), Some("3")));
     let bare = channel_packet::<Guri<'_>>("guri 2").unwrap();
     assert_eq!((bare.kind, bare.argument, bare.user), (2, None, None));
+}
+
+/// A line in the chat window with no speaker (`docs/spec/world/packets.md` question 9, settled): the family chat's
+/// `say 1 -1 6 ...` reads and writes back; a `-1` of another kind is refused.
+#[test]
+fn a_line_without_a_speaker() {
+    use packets::chat::SpeechSpeaker;
+    wire!(
+        Speech {
+            speaker: SpeechSpeaker::Nobody,
+            color: ChatColor::BLUE,
+            message: ChatText::new("[Ada]:hello"),
+        },
+        "say 1 -1 6 [Ada]:hello",
+        Speech<'_>
+    );
+    assert!(proto::decode_line::<Speech<'_>>("say 2 -1 6 x").is_err());
+    let speech = proto::decode_line::<Speech<'_>>("say 1 42 0 x").unwrap();
+    assert_eq!(speech.speaker.entity(), Some(EntityRef::player(CharacterId::new(42))));
+    assert_eq!(SpeechSpeaker::Nobody.entity(), None);
+}
+
+#[test]
+fn the_official_colours_have_their_codes() {
+    for (color, code) in [
+        (ChatColor::WHITE, 0),
+        (ChatColor::PLAYER_SAY, 1),
+        (ChatColor::BLUE, 6),
+        (ChatColor::LIGHT_YELLOW, 7),
+        (ChatColor::YELLOW, 10),
+        (ChatColor::RED, 11),
+        (ChatColor::GREEN, 12),
+        (ChatColor::LIGHT_PURPLE, 13),
+        (ChatColor::BLACK_PURPLE, 17),
+        (ChatColor::NOSVILLE_TO_CYLLOAN, 30),
+        (ChatColor::CYLLOAN_TO_NOSVILLE, 31),
+    ] {
+        assert_eq!(color.code(), code);
+    }
+}
+
+/// `spk`, `sayitemt` and `hero` as the reference servers write and the client sends them.
+#[test]
+fn speak_item_speaker_and_hero_lines() {
+    use packets::chat::{HeroChat, SayItem, Speak, SpeakType};
+    wire!(
+        Speak {
+            sender: EntityRef::player(CharacterId::new(7)),
+            speak_type: SpeakType::Player,
+            name: "Ada",
+            message: ChatText::new("hi there"),
+        },
+        "spk 1 7 5 Ada hi there",
+        Speak<'_>
+    );
+    for (kind, code) in [
+        (SpeakType::Normal, 0),
+        (SpeakType::Family, 1),
+        (SpeakType::Group, 3),
+        (SpeakType::Player, 5),
+        (SpeakType::TimeSpace, 7),
+        (SpeakType::GameMaster, 15),
+    ] {
+        let line = format!("spk 1 7 {code} Ada x");
+        assert_eq!(proto::decode_line::<Speak<'_>>(&line).map(|s| s.speak_type), Ok(kind));
+    }
+    assert!(proto::decode_line::<Speak<'_>>("spk 1 7 2 Ada x").is_err());
+    wire!(
+        SayItem {
+            sender: EntityRef::player(CharacterId::new(7)),
+            color: ChatColor::BLACK_PURPLE,
+            unknown_4: 1,
+            vnum: 1,
+            name: "Ada",
+            message: "look|at|%s!",
+            info: Rest("IconInfo 1"),
+        },
+        "sayitemt 1 7 17 1 1 Ada look|at|%s! IconInfo 1",
+        SayItem<'_>
+    );
+    let hero = channel_packet::<HeroChat<'_>>("hero hello^all").unwrap();
+    assert_eq!(hero.message, ChatText::new("hello all"));
+    assert_eq!(
+        channel_packet::<HeroChat<'_>>("hero"),
+        Err((DecodeErrorKind::UnexpectedEnd, "HeroChat.message"))
+    );
+}
+
+/// Every new chat packet reads back as written, over seeded random values.
+#[test]
+fn the_new_chat_packets_round_trip() {
+    use crate::support::{Rng, round_trip};
+    use packets::chat::{SayItem, Speak, SpeakType, SpeechSpeaker};
+    let mut rng = Rng::new(0x5eed_c4a7);
+    let kinds = [
+        SpeakType::Normal,
+        SpeakType::Family,
+        SpeakType::Group,
+        SpeakType::Player,
+        SpeakType::TimeSpace,
+        SpeakType::GameMaster,
+    ];
+    for _ in 0..200 {
+        let id = CharacterId::new(rng.next() >> 1);
+        let name = String::from_utf8({
+            let n = 1 + rng.below(12);
+            rng.bytes(n, b"abcXYZ019")
+        })
+        .unwrap();
+        let text = String::from_utf8({
+            let n = 1 + rng.below(40);
+            rng.bytes(n, b"ab c!?%s")
+        })
+        .unwrap();
+        let text = text.trim_start();
+        if text.is_empty() {
+            continue;
+        }
+        round_trip!(
+            Speak {
+                sender: EntityRef::player(id),
+                speak_type: kinds[rng.below(kinds.len())],
+                name: &name,
+                message: ChatText::new(text),
+            },
+            Speak<'_>
+        );
+        let speaker = if rng.below(2) == 0 {
+            SpeechSpeaker::Nobody
+        } else {
+            SpeechSpeaker::Entity(EntityRef::player(id))
+        };
+        round_trip!(
+            Speech {
+                speaker,
+                color: ChatColor::new(rng.below(60) as u8),
+                message: ChatText::new(text),
+            },
+            Speech<'_>
+        );
+        let word = text.replace(' ', "|");
+        round_trip!(
+            SayItem {
+                sender: EntityRef::player(id),
+                color: ChatColor::BLACK_PURPLE,
+                unknown_4: 1,
+                vnum: rng.next() as u32,
+                name: &name,
+                message: &word,
+                info: Rest("e_info 0 1 2"),
+            },
+            SayItem<'_>
+        );
+    }
 }

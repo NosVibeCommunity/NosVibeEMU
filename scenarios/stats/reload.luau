@@ -424,7 +424,7 @@ mp = 2
 assert_eq(content.edit({ ["classes.toml"] = classes }).result, "applied", "a class constant changed")
 assert_eq(g:expect_next("sc").words[3], tostring(before + 7), "Geared's melee attack")
 -- Ada's first rebuild cuts her stored MP 221 to the maximum 60 (PR #12, P1).
-assert_eq(a:expect_next("stat").line, "stat 221 221 60 60 0 0", "Ada's MP cut to its maximum")
+assert_eq(a:expect_next("stat").line, "stat 221 221 60 60 0 66816", "Ada's MP cut to its maximum")
 assert_eq(a:expect_next("sc").words[3], tostring(ada + 7), "and Ada's")
 assert_eq(content.check().violations, {}, "every sheet is the version's")
 

@@ -85,12 +85,31 @@ type ItPacket = Packet & { mode: number }
 -- `say`: A chat line: who speaks, its colour (12 a command's answer, 11 its error), the text.
 type SayPacket = Packet & { kind: number, id: number, color: number, message: string }
 
+-- `spk`: A whisper, group or family line: its sender, its type (5 whisper, 15 a game master's), the sender's name, the text.
+type SpkPacket = Packet & { kind: number, id: number, speak_type: number, name: string, message: string }
+
+-- `sayitemt`: An item speaker's line: its sender, colour 17, the item, the sender's name, the text (`|` for spaces, `%s` for the item's name), the item's information packet.
+type SayitemtPacket = Packet & { kind: number, id: number, color: number, unknown_4: number, vnum: number, name: string, message: string, info: string }
+
+-- `msg`: A message on the screen: where (0 middle, 2 middle yellow, 5 bottom red), the text.
+type MsgPacket = Packet & { kind: number, message: string }
+
+-- `talk`: A friend's line of friend chat: the friend, the text.
+type TalkPacket = Packet & { character: number, message: string }
+
+-- `finfo`: A friend came online or went offline: `<id>.<1|0>.<name>`.
+type FinfoPacket = Packet & { status: string }
+
+-- `stat`: HP and MP, their maxima, and the character's options as bits (`gop`).
+type StatPacket = Packet & { hp: number, hp_max: number, mp: number, mp_max: number, transformed: boolean, options: number }
+
 declare class Client
     name: string
     id: number
     account: number
     channel: number
     join: { Packet }
+    lists: { Packet }
     function send(self: Client, line: string)
     function expect(self: Client, header: string, options: Wait?): Packet
     function expect_next(self: Client, header: string, options: Wait?): Packet

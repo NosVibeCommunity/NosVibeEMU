@@ -70,7 +70,7 @@ pub fn yellow(ctx: &mut Ctx<'_>, player: PlayerKey, text: &str) {
     ctx.send(
         player,
         &Speech {
-            speaker: EntityRef::player(character),
+            speaker: EntityRef::player(character).into(),
             color: ChatColor::YELLOW,
             message: ChatText::new(text),
         },

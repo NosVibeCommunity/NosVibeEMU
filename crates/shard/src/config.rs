@@ -13,6 +13,10 @@ pub struct ShardConfig {
     pub seed: u64,
     /// How often active map instances tick, in milliseconds, when a system has a tick handler.
     pub tick_ms: u32,
+    /// The wall-clock time of game time zero, in microseconds since the Unix epoch (the host's clock start; the
+    /// simulator's is 0): what the world adds to its game time to compare a stored wall-clock time, a mute's end
+    /// (`world::World::wall_time`). A recording keeps it, so a replay compares the same.
+    pub wall_start_us: i64,
 }
 
 /// The default tick of active map instances, in milliseconds. Nothing ticks in Phase 2; monsters (Phase 4) set the
