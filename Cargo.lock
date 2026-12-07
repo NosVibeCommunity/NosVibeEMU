@@ -439,8 +439,11 @@ version = "0.0.0"
 dependencies = [
  "game-api",
  "system-buffs",
+ "system-chat",
  "system-combat",
  "system-companions",
+ "system-friends",
+ "system-groups",
  "system-inventory",
  "system-monsters",
  "system-movement",
@@ -463,6 +466,7 @@ dependencies = [
  "ids",
  "packets",
  "proto",
+ "realm",
  "rules",
  "workspace-hack",
  "world",
@@ -1067,6 +1071,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 
 [[package]]
+name = "realm"
+version = "0.0.0"
+dependencies = [
+ "ids",
+ "workspace-hack",
+]
+
+[[package]]
 name = "redox_syscall"
 version = "0.5.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1098,6 +1110,7 @@ dependencies = [
  "packets",
  "persistence",
  "proto",
+ "realm",
  "serde_json",
  "shard",
  "telemetry",
@@ -1275,6 +1288,7 @@ dependencies = [
  "ids",
  "packets",
  "proto",
+ "realm",
  "workspace-hack",
  "world",
 ]
@@ -1569,6 +1583,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "system-chat"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
 name = "system-combat"
 version = "0.0.0"
 dependencies = [
@@ -1592,6 +1618,30 @@ dependencies = [
  "ids",
  "packets",
  "rules",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-friends"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-groups"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
  "testkit",
  "workspace-hack",
 ]
@@ -1757,6 +1807,7 @@ dependencies = [
  "packets",
  "persistence",
  "proto",
+ "realm",
  "rules",
  "runtime",
  "serde_json",

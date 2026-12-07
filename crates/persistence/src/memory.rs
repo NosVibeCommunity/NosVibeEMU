@@ -7,14 +7,17 @@
 
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
 use crate::character::{Character, CharacterSnapshot, NewCharacter};
-use crate::error::{CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError};
+use crate::error::{
+    CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError, SaveJointError,
+};
 use crate::gold::{AuditData, NewGoldEvent};
 use crate::item::{IdRun, ItemEventKind, NewItemEvent, StoredItem, StoredItemEvent};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken, StoredLauncherToken};
 use crate::mate::StoredMate;
+use crate::realm::{NamedRelation, RealmAuditData, RealmWrite, RelationRow, TransferEvent};
 use crate::repository::{
-    AccountRepository, CharacterRepository, ItemRepository, ReplaceAccount, Replaced, RepoFuture, Repositories,
-    check_binding, check_replacements,
+    AccountRepository, CharacterRepository, ItemRepository, RealmRepository, ReplaceAccount, Replaced, RepoFuture,
+    Repositories, check_binding, check_replacements,
 };
 use crate::time::Timestamp;
 use ids::{AccountId, CharacterId, CharacterSlot, ItemInstanceId, ItemVnum, MapId};
@@ -48,6 +51,8 @@ struct State {
     mates: BTreeMap<CharacterId, Vec<StoredMate>>,
     /// Every gold event, by character and key (`gold_events`, one per key).
     gold_events: BTreeMap<(CharacterId, (u64, u32)), NewGoldEvent>,
+    /// Every relation, by character and related character (`character_relations`), its code.
+    relations: BTreeMap<(CharacterId, CharacterId), i16>,
 }
 
 #[derive(Debug)]
@@ -171,6 +176,140 @@ impl State {
             deleted_at: None,
         });
         created
+    }
+
+    /// Every check of a save before any change ([`CharacterRepository::save_character`]): the values fit, the version is
+    /// above the stored one, the character is live, no item belongs to another character (but those in `released`,
+    /// which a joint save's other part drops), every binding names a character.
+    fn check_save(
+        &self,
+        snapshot: &CharacterSnapshot,
+        version: u64,
+        released: &BTreeSet<ItemInstanceId>,
+    ) -> Result<(), SaveCharacterError> {
+        snapshot.check_storable()?;
+        if i64::try_from(version).is_err() {
+            return Err(RepoError::Unstorable {
+                column: "characters.save_version",
+            }
+            .into());
+        }
+        let id = snapshot.id;
+        let stored = self.live_character(id).ok_or(SaveCharacterError::UnknownCharacter)?;
+        if version <= stored.save_version {
+            return Err(SaveCharacterError::Stale);
+        }
+        if let Some(items) = &snapshot.items {
+            let foreign = items.iter().any(|item| {
+                self.items
+                    .get(&item.id)
+                    .is_some_and(|(owner, _)| *owner != id && !released.contains(&item.id))
+            });
+            if foreign {
+                return Err(RepoError::Unstorable { column: "items.id" }.into());
+            }
+            let unbound = items
+                .iter()
+                .filter_map(|item| item.values.bound_to)
+                .any(|to| !self.has_character(to));
+            if unbound {
+                return Err(RepoError::Unstorable {
+                    column: "items.bound_to",
+                }
+                .into());
+            }
+        }
+        Ok(())
+    }
+
+    /// Deletes the item rows of `owner` not among `kept`, when its snapshot carries items.
+    fn drop_items(&mut self, owner: CharacterId, kept: &BTreeSet<ItemInstanceId>, carried: bool) {
+        if carried {
+            self.items.retain(|id, (o, _)| *o != owner || kept.contains(id));
+        }
+    }
+
+    /// Writes a checked save ([`State::check_save`]).
+    fn apply_save(&mut self, snapshot: CharacterSnapshot, version: u64) {
+        let id = snapshot.id;
+        let CharacterSnapshot {
+            stats,
+            items,
+            events,
+            gold_events,
+            mates,
+            looks,
+            ..
+        } = snapshot;
+        if let Some(mut mates) = mates {
+            mates.sort_by_key(|mate| (mate.kind, mate.slot));
+            self.mates.insert(id, mates);
+        }
+        if let Some(stored) = self.live_character_mut(id) {
+            stored.stats = stats;
+            stored.save_version = version;
+            if let Some(looks) = looks {
+                stored.class = looks.class;
+                stored.hair_style = looks.hair_style;
+            }
+        }
+        if let Some(items) = items {
+            self.items.retain(|_, (owner, _)| *owner != id);
+            for item in items {
+                self.items.insert(item.id, (id, item));
+            }
+        }
+        for event in events {
+            self.log(id, event);
+        }
+        for event in gold_events {
+            self.gold_events.entry((id, event.key)).or_insert(event);
+        }
+    }
+
+    /// Checks a realm write's rows against the store (its foreign keys).
+    fn check_realm(&self, write: &RealmWrite) -> Result<(), RepoError> {
+        write.check_storable()?;
+        match write {
+            RealmWrite::None => Ok(()),
+            RealmWrite::Relations(rows) => {
+                if rows
+                    .iter()
+                    .any(|row| !self.has_character(row.character) || !self.has_character(row.related))
+                {
+                    return Err(RepoError::Unstorable {
+                        column: "character_relations.character_id",
+                    });
+                }
+                Ok(())
+            }
+        }
+    }
+
+    /// Writes a checked realm write ([`State::check_realm`]).
+    fn apply_realm(&mut self, write: RealmWrite) {
+        match write {
+            RealmWrite::None => {}
+            RealmWrite::Relations(rows) => {
+                for row in rows {
+                    match row.relation {
+                        Some(relation) => {
+                            self.relations.insert((row.character, row.related), relation);
+                        }
+                        None => {
+                            self.relations.remove(&(row.character, row.related));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// A live character.
+    fn live_character(&self, id: CharacterId) -> Option<&Character> {
+        let index = usize::try_from(id.get().checked_sub(1)?).ok()?;
+        let stored = self.characters.get(index)?;
+        stored.deleted_at.is_none().then_some(&stored.character)
     }
 
     /// Logs an event unless one with its key is stored.
@@ -352,76 +491,81 @@ impl CharacterRepository for MemoryStore {
     }
 
     fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError> {
-        if let Err(e) = snapshot.check_storable() {
-            return ready(Err(e.into()));
+        let mut state = self.state();
+        // Every check before the first change, under the one lock: the save is atomic, and two saves carrying the same
+        // new number run one after the other, so the second finds the first's row and is refused.
+        if let Err(e) = state.check_save(&snapshot, version, &BTreeSet::new()) {
+            return ready(Err(e));
         }
-        if i64::try_from(version).is_err() {
+        state.apply_save(snapshot, version);
+        ready(Ok(()))
+    }
+
+    fn save_characters(&self, parts: [(CharacterSnapshot, u64); 2]) -> RepoFuture<'_, (), SaveJointError> {
+        let mut state = self.state();
+        let [(a, a_version), (b, b_version)] = parts;
+        if a.id == b.id {
             return ready(Err(RepoError::Unstorable {
-                column: "characters.save_version",
+                column: "characters.id",
             }
             .into()));
         }
-        let mut state = self.state();
-        let id = snapshot.id;
-        let Some(stored) = state.live_character_mut(id) else {
-            return ready(Err(SaveCharacterError::UnknownCharacter));
+        // The items each part drops are free for the other (all deletes before any write): a traded item keeps its
+        // number. An item in both snapshots is a bug.
+        let ids = |snapshot: &CharacterSnapshot| -> BTreeSet<ItemInstanceId> {
+            snapshot.items.iter().flatten().map(|item| item.id).collect()
         };
-        if version <= stored.save_version {
-            return ready(Err(SaveCharacterError::Stale));
+        let (a_ids, b_ids) = (ids(&a), ids(&b));
+        if a_ids.intersection(&b_ids).next().is_some() {
+            return ready(Err(RepoError::Unstorable { column: "items.id" }.into()));
         }
-        // Every check before the first change, under the one lock: the save is atomic, and two saves carrying the same
-        // new number run one after the other, so the second finds the first's row and is refused.
-        if let Some(items) = &snapshot.items {
-            let foreign = items
+        let dropped = |owner: CharacterId, snapshot: &CharacterSnapshot, kept: &BTreeSet<ItemInstanceId>| {
+            if snapshot.items.is_none() {
+                return BTreeSet::new();
+            }
+            state
+                .items
                 .iter()
-                .any(|item| state.items.get(&item.id).is_some_and(|(owner, _)| *owner != id));
-            if foreign {
-                return ready(Err(RepoError::Unstorable { column: "items.id" }.into()));
-            }
-            let unbound = items
-                .iter()
-                .filter_map(|item| item.values.bound_to)
-                .any(|to| !state.has_character(to));
-            if unbound {
-                return ready(Err(RepoError::Unstorable {
-                    column: "items.bound_to",
-                }
-                .into()));
+                .filter(|(id, (o, _))| *o == owner && !kept.contains(id))
+                .map(|(&id, _)| id)
+                .collect::<BTreeSet<_>>()
+        };
+        let (a_drops, b_drops) = (dropped(a.id, &a, &a_ids), dropped(b.id, &b, &b_ids));
+        for (part, (snapshot, version, released)) in [(&a, a_version, &b_drops), (&b, b_version, &a_drops)]
+            .into_iter()
+            .enumerate()
+        {
+            if let Err(e) = state.check_save(snapshot, version, released) {
+                return ready(Err(SaveJointError::of_part(part, e)));
             }
         }
-        let CharacterSnapshot {
-            stats,
-            items,
-            events,
-            gold_events,
-            mates,
-            looks,
-            ..
-        } = snapshot;
-        if let Some(mut mates) = mates {
-            mates.sort_by_key(|mate| (mate.kind, mate.slot));
-            state.mates.insert(id, mates);
+        // `b` first: an item `a` takes from `b` must not be dropped by `b`'s write after `a` wrote it (the map is keyed
+        // by the item's number, so either order holds; this one deletes before it writes, as the database does).
+        state.drop_items(b.id, &b_ids, b.items.is_some());
+        state.drop_items(a.id, &a_ids, a.items.is_some());
+        state.apply_save(a, a_version);
+        state.apply_save(b, b_version);
+        ready(Ok(()))
+    }
+
+    fn save_character_with(
+        &self,
+        snapshot: CharacterSnapshot,
+        version: u64,
+        write: RealmWrite,
+    ) -> RepoFuture<'_, (), SaveCharacterError> {
+        let mut state = self.state();
+        if let Err(e) = write.check_storable() {
+            return ready(Err(e.into()));
         }
-        if let Some(stored) = state.live_character_mut(id) {
-            stored.stats = stats;
-            stored.save_version = version;
-            if let Some(looks) = looks {
-                stored.class = looks.class;
-                stored.hair_style = looks.hair_style;
-            }
+        if let Err(e) = state.check_save(&snapshot, version, &BTreeSet::new()) {
+            return ready(Err(e));
         }
-        if let Some(items) = items {
-            state.items.retain(|_, (owner, _)| *owner != id);
-            for item in items {
-                state.items.insert(item.id, (id, item));
-            }
+        if let Err(e) = state.check_realm(&write) {
+            return ready(Err(e.into()));
         }
-        for event in events {
-            state.log(id, event);
-        }
-        for event in gold_events {
-            state.gold_events.entry((id, event.key)).or_insert(event);
-        }
+        state.apply_save(snapshot, version);
+        state.apply_realm(write);
         ready(Ok(()))
     }
 
@@ -573,6 +717,40 @@ impl ItemRepository for MemoryStore {
         ready(Ok(Some(data)))
     }
 
+    fn audit_realm(&self) -> RepoFuture<'_, RealmAuditData> {
+        let state = self.state();
+        let mut transfers: Vec<TransferEvent> = state
+            .events
+            .iter()
+            .filter_map(|stored| {
+                let event = &stored.event;
+                let received = match event.kind {
+                    ItemEventKind::Sent => false,
+                    ItemEventKind::Received => true,
+                    _ => return None,
+                };
+                Some(TransferEvent {
+                    character: stored.character,
+                    item: event.item?,
+                    received,
+                    key: event.key,
+                    reference: TransferEvent::reference_of(event.detail.as_deref()),
+                })
+            })
+            .collect();
+        transfers.sort_by_key(|event| (event.item, event.key, event.character));
+        let mut stored: Vec<(ItemInstanceId, CharacterId)> = transfers
+            .iter()
+            .filter_map(|event| state.items.get(&event.item).map(|(owner, _)| (event.item, *owner)))
+            .collect();
+        stored.dedup();
+        ready(Ok(RealmAuditData {
+            transfers,
+            stored,
+            escrow: Vec::new(),
+        }))
+    }
+
     fn tattoo_events(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredItemEvent>> {
         let state = self.state();
         let found = state
@@ -582,5 +760,50 @@ impl ItemRepository for MemoryStore {
             .cloned()
             .collect();
         ready(Ok(found))
+    }
+}
+
+impl RealmRepository for MemoryStore {
+    fn apply_realm(&self, write: RealmWrite) -> RepoFuture<'_, ()> {
+        let mut state = self.state();
+        if let Err(e) = state.check_realm(&write) {
+            return ready(Err(e));
+        }
+        state.apply_realm(write);
+        ready(Ok(()))
+    }
+
+    fn relations(&self, character: CharacterId) -> RepoFuture<'_, Vec<RelationRow>> {
+        let state = self.state();
+        let rows = state
+            .relations
+            .range((character, CharacterId::new(0))..=(character, CharacterId::new(u64::MAX)))
+            .map(|(&(character, related), &relation)| RelationRow {
+                character,
+                related,
+                relation: Some(relation),
+            })
+            .collect();
+        ready(Ok(rows))
+    }
+
+    fn named_relations(&self, character: CharacterId) -> RepoFuture<'_, Vec<NamedRelation>> {
+        let state = self.state();
+        let rows = state
+            .relations
+            .range((character, CharacterId::new(0))..=(character, CharacterId::new(u64::MAX)))
+            .filter_map(|(&(_, related), &relation)| {
+                let stored = state
+                    .characters
+                    .iter()
+                    .find(|stored| stored.character.id == related && stored.deleted_at.is_none())?;
+                Some(NamedRelation {
+                    related,
+                    relation,
+                    name: stored.character.name.as_str().to_owned(),
+                })
+            })
+            .collect();
+        ready(Ok(rows))
     }
 }

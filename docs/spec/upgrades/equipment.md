@@ -21,7 +21,7 @@ choice made here, with its reason).
 | `guri 205 <argument> <slot> <pocket>` | C→S | the item perfume is used on | reference (perfume guri handler: the slot in the user field, the pocket in the data) |
 | `eff 1 <character> <effect>` | S→C, map | `3005` a success, `3004` a fixed item or a protected failure | reference (effect type enum `UpgradeSuccess`, `UpgradeFail`) |
 | `bf 1 <character> <charges>.62.<uses> <level>` | S→C | the worn amulet's charges after one is spent (`0.62.0` when gone) | reference (the amulet buff packet) |
-| `msg 5 <text>` | S→shard | the +10 shout | reference (global shout, `BottomRed`) |
+| `msg 5 <text>` | S→every channel | the +10 shout | reference (global shout, `BottomRed`) |
 
 ## 2. The system: one packet, one table, one shape
 
@@ -57,7 +57,7 @@ choice made here, with its reason).
 | Cost: the row's gold and materials; `20` adds the protection scroll (`[protection] scroll`), `43` the gold scroll, which leaves `percent` % (rounded down) of the gold and of its listed materials (`gold_scroll.materials`: the cella), the rest whole. Missing: "Not enough gold." or "Not enough items - <n>x <item>." in the chat in yellow, the guri | reference (gold and cella halved; the gem not) |
 | Spent before the roll: the cost; with a scroll, `shop_end 2` when none is left, else `shop_end 0`; on a fixed item, one charge of the amulet ([§3.1](#31-amulet-charges)) | reference |
 | Roll: band 0 the row's `fixed` (on a fixed item: none, its share fails), band 1 `fail`, the rest success | reference; plan D146 |
-| **Success:** upgrade +1; `eff 3005`; "Upgrade successful!" green in the chat and in the middle; at +10 and above, the shout "Congratulations! <name> has upgraded their <item> to +<n>!" (`msg 5`) to the shard | reference (its shout goes server-wide; ours to the shard: §9) |
+| **Success:** upgrade +1; `eff 3005`; "Upgrade successful!" green in the chat and in the middle; at +10 and above, the shout "Congratulations! <name> has upgraded their <item> to +<n>!" (`msg 5`) to every channel | reference (its shout goes server-wide); D154: the player's own copy is held with its answer, everyone else's goes through the realm (`RealmAudience::AllExcept`) |
 | **Fixed:** `Lines::fixed` set; `eff 3004`; "Level fixed." red and in the middle | reference |
 | **Fail, unprotected:** the item is destroyed (`destroyed` event); "Upgrade failed!" red and in the middle | reference |
 | **Fail, protected:** kept; `eff 3004`; "Protection Scroll has been used!" red, "Upgrade failed but the item was saved." in the middle | reference |
@@ -130,8 +130,11 @@ graph (`systems/upgrades`, `96e679c`, with `Audience::ShardExcept` in `world`).
 
 ## 10. Open questions
 
-1. **The shout's audience.** The reference shouts +10 server-wide; the world reaches its own shard only
-   (`Audience::ShardExcept`). Server-wide needs the host (a request to every shard).
+1. ~~**The shout's audience.**~~ *Settled in Phase 8 (D154, task 8.2):* the shout goes server-wide as the
+   reference's: the player's own copy is held with its answer (`ctx.hold`), everyone else's goes through the realm
+   coordinator (`ctx.realm_broadcast(RealmAudience::AllExcept(player), …)`) to every channel, each shard writing it in
+   its players' codepages (`docs/spec/realm/coordinator.md` §4; `scenarios/realm/upgrade_shout.luau`). Players on the
+   upgrading player's own shard get it one realm round later than before (no client-visible difference).
 2. **+11 to +13** (owner question 1): no source gives their rows; adding them to `[[upgrade]]` needs no code.
 3. **Where the client opens the windows.** The full content's `dialogs.toml` (imported from the client's
    `npctalk.dat`) has no `n_run 2`, `10` or `12` button: the upgrade, rarity, jewellery, sum and card windows open as

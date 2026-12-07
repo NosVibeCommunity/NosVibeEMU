@@ -303,6 +303,19 @@ impl CharacterRepository for HeldSaves {
         })
     }
 
+    fn save_characters(&self, parts: [(CharacterSnapshot, u64); 2]) -> RepoFuture<'_, (), persistence::SaveJointError> {
+        self.inner.save_characters(parts)
+    }
+
+    fn save_character_with(
+        &self,
+        snapshot: CharacterSnapshot,
+        version: u64,
+        write: persistence::RealmWrite,
+    ) -> RepoFuture<'_, (), SaveCharacterError> {
+        self.inner.save_character_with(snapshot, version, write)
+    }
+
     fn replace_characters(
         &self,
         account: ReplaceAccount,
@@ -333,6 +346,7 @@ fn a_fixture_waits_for_a_leaving_sessions_final_save() {
             accounts: Arc::clone(&repos.accounts),
             characters: Arc::clone(&held) as Arc<dyn CharacterRepository>,
             items: Arc::clone(&repos.items),
+            realm: Arc::clone(&repos.realm),
         };
         let world = world_with(repos, Mode::Development, |config| {
             config.timeouts.leave = Duration::from_secs(1);
@@ -425,7 +439,7 @@ fn production_has_no_development_commands_and_mcp_runs_the_others() {
             Err(CallError::Command(game_api::CommandError::NotFound(_)))
         ));
         let status = world.call("content.status", json!({})).await.unwrap();
-        assert_eq!((&status["version"], &status["maps"]), (&json!(1), &json!(5)));
+        assert_eq!((&status["version"], &status["maps"]), (&json!(1), &json!(6)));
         world.server.stop().await;
     });
 }

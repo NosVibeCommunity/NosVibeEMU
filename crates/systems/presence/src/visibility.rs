@@ -3,7 +3,7 @@
 
 use crate::Reads;
 use crate::character::{DEFAULT_SIZE, REPUTATION_ICON, gm_flag};
-use crate::look::{fairy, marks, worn_items};
+use crate::look::{fairy, marks};
 use content::View;
 use game_api::{Audience, Ctx, Event, Location, MapInstanceId, Player, PlayerKey};
 use ids::EquipSlot;
@@ -213,7 +213,7 @@ pub fn player_in<'p>(view: View<'_, Reads>, player: &'p Player, at: Location, no
         hair_style: player.appearance.hair_style,
         hair_color: player.appearance.hair_color,
         class: player.appearance.class,
-        worn: worn_items(items),
+        worn: crate::look::shown_items(player),
         hp_percent: percent(player.hp, player.stats.sheet.vitals().hp_max),
         mp_percent: percent(player.mp, player.stats.sheet.vitals().mp_max),
         sitting: player.flags.sitting,

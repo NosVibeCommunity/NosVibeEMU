@@ -2,7 +2,8 @@
 
 use content::CellPos;
 use ids::{CharacterId, MapId};
-use shard::{CharacterRecord, SaveSnapshot};
+use realm::{RealmWrite, RelationType};
+use shard::{CharacterRecord, SavePart, SaveSnapshot};
 use std::collections::BTreeMap;
 use world::GoldEvent;
 use world::items::{ItemEvent, ItemsSnapshot};
@@ -21,8 +22,11 @@ pub struct SimStore {
     events: BTreeMap<(CharacterId, (u64, u32)), ItemEvent>,
     /// The gold events saves stored, by character and key (D140).
     gold_events: BTreeMap<(CharacterId, (u64, u32)), GoldEvent>,
-    /// How many of the next saves fail as a database that is down would (`world.fail_saves`, D141).
+    /// How many of the next saves fail as a database that is down would (`world.fail_saves`, D141): a joint save or a
+    /// save with realm rows is one.
     failing: u32,
+    /// The relations stored (`character_relations`), by character and related character.
+    relations: BTreeMap<(CharacterId, CharacterId), RelationType>,
 }
 
 /// A save refused by the version rule.
@@ -94,12 +98,119 @@ impl SimStore {
             self.failing -= 1;
             return Err(SaveRefused::Failed);
         }
-        let stored = self.characters.get_mut(&id).ok_or(SaveRefused::Unknown)?;
+        self.check(id, &snapshot, version)?;
+        self.write(id, snapshot, version);
+        Ok(())
+    }
+
+    /// Applies a joint save of two characters (D156, `CharacterRepository::save_characters`): both or neither. The
+    /// index of a refused part comes with the refusal.
+    ///
+    /// # Errors
+    /// [`SaveRefused`], with the part it is about (0 for a failure of the whole).
+    pub fn save_joint(&mut self, parts: &[SavePart; 2]) -> Result<(), (usize, SaveRefused)> {
+        if self.failing > 0 {
+            self.failing -= 1;
+            return Err((0, SaveRefused::Failed));
+        }
+        if parts[0].character == parts[1].character {
+            return Err((0, SaveRefused::Unstorable));
+        }
+        for (index, part) in parts.iter().enumerate() {
+            self.check(part.character, &part.snapshot, part.version)
+                .map_err(|refused| (index, refused))?;
+        }
+        for part in parts {
+            self.write(part.character, part.snapshot.clone(), part.version);
+        }
+        Ok(())
+    }
+
+    /// Applies a save with realm rows (D156, `CharacterRepository::save_character_with`): both or neither.
+    ///
+    /// # Errors
+    /// [`SaveRefused`].
+    pub fn save_with(&mut self, part: &SavePart, write: &RealmWrite) -> Result<(), SaveRefused> {
+        if self.failing > 0 {
+            self.failing -= 1;
+            return Err(SaveRefused::Failed);
+        }
+        self.check(part.character, &part.snapshot, part.version)?;
+        self.write(part.character, part.snapshot.clone(), part.version);
+        self.apply_realm(write);
+        Ok(())
+    }
+
+    /// Writes realm rows alone (the realm's write-behind).
+    pub fn apply_realm(&mut self, write: &RealmWrite) {
+        match write {
+            RealmWrite::None => {}
+            RealmWrite::Relations(changes) => {
+                for change in changes {
+                    match change.relation {
+                        Some(relation) => {
+                            self.relations.insert((change.character, change.related), relation);
+                        }
+                        None => {
+                            self.relations.remove(&(change.character, change.related));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The relations stored of a character, by related character.
+    pub fn relations(&self, id: CharacterId) -> impl Iterator<Item = (CharacterId, RelationType)> + '_ {
+        self.relations
+            .range((id, CharacterId::new(0))..=(id, CharacterId::new(u64::MAX)))
+            .map(|(&(_, related), &relation)| (related, relation))
+    }
+
+    /// The relations stored of a character with each related character's name as stored now (the realm's load).
+    #[must_use]
+    pub fn named_relations(&self, id: CharacterId) -> Box<[realm::LoadedRelation]> {
+        self.relations(id)
+            .filter_map(|(related, relation)| {
+                Some(realm::LoadedRelation {
+                    related,
+                    relation,
+                    name: self.characters.get(&related)?.name.clone(),
+                })
+            })
+            .collect()
+    }
+
+    /// The checks of a save before anything is written: a known character, a version above the stored one, storable
+    /// events.
+    fn check(&self, id: CharacterId, snapshot: &SaveSnapshot, version: u64) -> Result<(), SaveRefused> {
+        let stored = self.characters.get(&id).ok_or(SaveRefused::Unknown)?;
         if version <= stored.save_version {
             return Err(SaveRefused::Stale {
                 stored: stored.save_version,
             });
         }
+        let unstorable = snapshot
+            .items
+            .events
+            .iter()
+            .any(|pending| !storable(pending.event.detail.as_deref()))
+            || snapshot
+                .progress
+                .gold_events
+                .iter()
+                .any(|pending| !storable(pending.event.detail.as_deref()));
+        if unstorable {
+            return Err(SaveRefused::Unstorable);
+        }
+        Ok(())
+    }
+
+    /// Writes a checked save.
+    fn write(&mut self, id: CharacterId, snapshot: SaveSnapshot, version: u64) {
+        let Some(stored) = self.characters.get_mut(&id) else {
+            return;
+        };
         let SaveSnapshot {
             map,
             cell,
@@ -112,14 +223,6 @@ impl SimStore {
             hair_style,
         } = snapshot;
         let ItemsSnapshot { items, tattoos, events } = items;
-        let unstorable = events.iter().any(|pending| !storable(pending.event.detail.as_deref()))
-            || progress
-                .gold_events
-                .iter()
-                .any(|pending| !storable(pending.event.detail.as_deref()));
-        if unstorable {
-            return Err(SaveRefused::Unstorable);
-        }
         stored.map = map;
         stored.cell = cell;
         stored.hp = hp;
@@ -148,7 +251,6 @@ impl SimStore {
                 self.gold_events.entry((id, key)).or_insert(pending.event);
             }
         }
-        Ok(())
     }
 
     /// The next `count` saves fail, writing nothing, as when the database is down (the scenarios'
@@ -175,6 +277,47 @@ impl SimStore {
             self.gold_events(character.id),
         );
         Some(persistence::audit(&data))
+    }
+
+    /// The realm audit of the store (D155, `audit.realm`): every transfer paired, no item held twice.
+    #[must_use]
+    pub fn audit_realm(&self) -> persistence::RealmAuditReport {
+        let mut transfers: Vec<persistence::TransferEvent> = self
+            .events
+            .iter()
+            .filter_map(|(&(character, key), event)| {
+                let received = match event.kind {
+                    world::items::ItemEventKind::Sent => false,
+                    world::items::ItemEventKind::Received => true,
+                    _ => return None,
+                };
+                Some(persistence::TransferEvent {
+                    character,
+                    item: event.item?,
+                    received,
+                    key,
+                    reference: persistence::TransferEvent::reference_of(event.detail.as_deref()),
+                })
+            })
+            .collect();
+        transfers.sort_by_key(|event| (event.item, event.key, event.character));
+        let stored = self
+            .characters
+            .values()
+            .flat_map(|character| {
+                character
+                    .items
+                    .items
+                    .iter()
+                    .map(move |(_, item)| (item.id, character.id))
+            })
+            .filter(|(item, _)| transfers.iter().any(|event| event.item == *item))
+            .collect();
+        persistence::audit_realm(&persistence::RealmAuditData {
+            transfers,
+            stored,
+            escrow: Vec::new(),
+        })
     }
 
     /// The item events stored for a character, by key.

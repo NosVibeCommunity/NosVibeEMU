@@ -1,0 +1,423 @@
+//! The realm's host (D153, `docs/spec/realm/coordinator.md` §7): the realm coordinator on a thread of its own
+//! (`realm-0`) with a bounded inbox, the routing of its answers into the shards' inboxes, and its write-behind worker
+//! for the realm's own rows (relations, later notes and family logs).
+//!
+//! - A shard's request takes a place in the inbox; when the inbox is full it is refused and its requester answered
+//!   "busy" (`realm::RealmRequest::refused`): a broadcast is dropped and logged. A presence report is never refused
+//!   (the directory would go stale), nor is the save worker's `WriteDone`.
+//! - The realm's faults are contained inside [`realm::Realm::handle`]; the host logs them.
+//! - Its write-behind queue is bounded ([`WRITE_BEHIND_LIMIT`], plan §6): when it is full the realm's thread waits for
+//!   a place (the rows are never dropped for room). The task ends once the realm's thread ended and every row queued
+//!   before is written; the runtime's stop waits for it until its deadline ([`WriteBehind`]), so the store does not
+//!   close under queued relation writes (review R1-7).
+
+use crate::clock::Clock;
+use crate::convert;
+use crate::host::Envelope;
+use crate::hub::Hub;
+use persistence::RealmRepository;
+use realm::{
+    Realm, RealmInbound, RealmOpId, RealmOutbound, RealmRecording, RealmRequest, RealmStats, RealmWrite, Refusal,
+    ShardIndex, Tick, WriteResult,
+};
+use shard::Inbound;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::mpsc::{Receiver, Sender};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::thread::JoinHandle;
+use std::time::Duration;
+use tokio::sync::oneshot;
+
+/// A message to the realm's thread.
+#[derive(Debug)]
+pub(crate) enum RealmEnvelope {
+    /// A message for the realm; `admitted` when it took a place in the inbox.
+    Message { message: RealmInbound, admitted: bool },
+    /// Start (or stop and hand over) the realm's recording.
+    Record {
+        /// Start when `true`; stop when `false`.
+        start: bool,
+        /// The stopped recording.
+        reply: oneshot::Sender<Option<RealmRecording>>,
+    },
+    /// A view of the realm, for `realm.status`.
+    Inspect(oneshot::Sender<RealmView>),
+    /// The runtime stops: end the thread.
+    Halt,
+}
+
+/// What `realm.status` shows.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct RealmView {
+    /// Characters in the directory.
+    pub(crate) online: usize,
+    /// Operations reserved.
+    pub(crate) reservations: usize,
+    /// Operations made final.
+    pub(crate) finalized: u64,
+    /// Its counters.
+    pub(crate) stats: RealmStats,
+    /// Whether a recording runs.
+    pub(crate) recording: bool,
+}
+
+/// The realm's thread, as the shards and the save worker reach it.
+#[derive(Debug)]
+pub(crate) struct RealmLink {
+    inbox: Mutex<Option<Sender<RealmEnvelope>>>,
+    admitted: AtomicUsize,
+    limit: usize,
+    /// Requests refused because the inbox was full.
+    refused: AtomicUsize,
+}
+
+impl RealmLink {
+    pub(crate) fn new(inbox: Sender<RealmEnvelope>, limit: usize) -> Self {
+        Self {
+            inbox: Mutex::new(Some(inbox)),
+            admitted: AtomicUsize::new(0),
+            limit: limit.max(1),
+            refused: AtomicUsize::new(0),
+        }
+    }
+
+    fn send(&self, envelope: RealmEnvelope) -> Result<(), RealmEnvelope> {
+        // Nothing panics while holding the lock.
+        match &*self.inbox.lock().unwrap_or_else(PoisonError::into_inner) {
+            Some(inbox) => inbox.send(envelope).map_err(|error| error.0),
+            None => Err(envelope),
+        }
+    }
+
+    /// A shard's request: in the inbox, or refused when it is full (a presence report never is); the refused request
+    /// comes back.
+    ///
+    /// # Errors
+    /// The request, refused.
+    pub(crate) fn request(&self, shard: ShardIndex, request: RealmRequest) -> Result<(), RealmRequest> {
+        let admitted = !request.is_never_refused();
+        if admitted
+            && self
+                .admitted
+                .try_update(Ordering::AcqRel, Ordering::Acquire, |n| {
+                    (n < self.limit).then_some(n + 1)
+                })
+                .is_err()
+        {
+            self.refused.fetch_add(1, Ordering::Relaxed);
+            return Err(request);
+        }
+        let message = RealmInbound::Request { shard, request };
+        self.send(RealmEnvelope::Message { message, admitted })
+            .map_err(|envelope| {
+                if admitted {
+                    self.release_place();
+                }
+                match envelope {
+                    RealmEnvelope::Message {
+                        message: RealmInbound::Request { request, .. },
+                        ..
+                    } => request,
+                    _ => unreachable!("the envelope sent"),
+                }
+            })
+    }
+
+    /// The save worker's answer to a save with realm rows: never refused.
+    pub(crate) fn write_done(&self, op: RealmOpId, result: WriteResult) {
+        let message = RealmInbound::WriteDone { op, result };
+        if self
+            .send(RealmEnvelope::Message {
+                message,
+                admitted: false,
+            })
+            .is_err()
+        {
+            tracing::warn!(%op, ?result, "the realm is gone: a write's answer was dropped");
+        }
+    }
+
+    /// The write-behind's read of a character's relations: never refused.
+    pub(crate) fn loaded(&self, character: ids::CharacterId, relations: Option<Box<[realm::LoadedRelation]>>) {
+        let message = match relations {
+            Some(relations) => RealmInbound::Loaded { character, relations },
+            None => RealmInbound::LoadFailed { character },
+        };
+        if self
+            .send(RealmEnvelope::Message {
+                message,
+                admitted: false,
+            })
+            .is_err()
+        {
+            tracing::debug!(%character, "the realm is gone: a character's relations were dropped");
+        }
+    }
+
+    /// A character was deleted on the character screen: never refused.
+    pub(crate) fn character_deleted(&self, character: ids::CharacterId) {
+        let message = RealmInbound::CharacterDeleted { character };
+        if self
+            .send(RealmEnvelope::Message {
+                message,
+                admitted: false,
+            })
+            .is_err()
+        {
+            tracing::debug!(%character, "the realm is gone: a deletion notice was dropped");
+        }
+    }
+
+    fn release_place(&self) {
+        let _ = self
+            .admitted
+            .try_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+    }
+
+    /// Starts or stops the realm's recording; the stopped recording.
+    pub(crate) async fn record(&self, start: bool) -> Option<RealmRecording> {
+        let (reply, answer) = oneshot::channel();
+        self.send(RealmEnvelope::Record { start, reply }).ok()?;
+        answer.await.ok().flatten()
+    }
+
+    /// A view of the realm; `None` when it is gone.
+    pub(crate) async fn inspect(&self) -> Option<RealmView> {
+        let (reply, answer) = oneshot::channel();
+        self.send(RealmEnvelope::Inspect(reply)).ok()?;
+        answer.await.ok()
+    }
+
+    /// Ends the realm's thread (after the shards stopped and the saves were written).
+    pub(crate) fn halt(&self) {
+        let _ = self.send(RealmEnvelope::Halt);
+    }
+
+    /// How many requests were refused because the inbox was full.
+    pub(crate) fn refused(&self) -> usize {
+        self.refused.load(Ordering::Relaxed)
+    }
+}
+
+/// The most rows and loads the realm's write-behind queue holds; beyond, the realm's thread waits for a place.
+pub(crate) const WRITE_BEHIND_LIMIT: usize = 4096;
+
+/// The realm's write-behind task, as the runtime's stop waits for it.
+#[derive(Debug)]
+pub(crate) struct WriteBehind {
+    task: tokio::task::JoinHandle<()>,
+    /// Rows and loads queued and not done yet.
+    pending: Arc<AtomicUsize>,
+}
+
+impl WriteBehind {
+    /// Waits until every queued row is written (the task ends once the realm's thread dropped its end of the queue),
+    /// at most until `deadline`; how many were left unfinished (0 when it drained).
+    pub(crate) async fn drained(self, deadline: tokio::time::Instant) -> usize {
+        // A deadline already gone still gives the queue a moment: the realm's thread just ended.
+        let until = deadline.max(tokio::time::Instant::now() + Duration::from_millis(100));
+        match tokio::time::timeout_at(until, self.task).await {
+            Ok(_) => 0,
+            Err(_) => self.pending.load(Ordering::Acquire).max(1),
+        }
+    }
+}
+
+/// Starts the realm's thread (`realm-0`) and its write-behind worker on `tokio`.
+pub(crate) fn start(
+    inbox: Receiver<RealmEnvelope>,
+    hub: Arc<Hub>,
+    clock: Arc<Clock>,
+    repository: Arc<dyn RealmRepository>,
+    tokio: &tokio::runtime::Handle,
+) -> std::io::Result<(JoinHandle<()>, WriteBehind)> {
+    let to_realm = Arc::clone(&hub);
+    let loaded: Loaded = Arc::new(move |character, relations| to_realm.realm.loaded(character, relations));
+    let (queue, writes) = spawn_write_behind(repository, loaded, tokio);
+    let thread = std::thread::Builder::new()
+        .name("realm-0".to_owned())
+        .spawn(move || run(&inbox, &hub, &clock, &queue))?;
+    Ok((thread, writes))
+}
+
+/// Where the write-behind's reads of a character's relations go: the realm's inbox (`None` when all reads failed).
+pub(crate) type Loaded = Arc<dyn Fn(ids::CharacterId, Option<Box<[realm::LoadedRelation]>>) + Send + Sync>;
+
+/// Starts the write-behind task on `tokio`: the realm thread's end of its queue, and the task as the stop waits for it.
+pub(crate) fn spawn_write_behind(
+    repository: Arc<dyn RealmRepository>,
+    loaded: Loaded,
+    tokio: &tokio::runtime::Handle,
+) -> (Queue, WriteBehind) {
+    let (sender, rows) = tokio::sync::mpsc::channel(WRITE_BEHIND_LIMIT);
+    let pending = Arc::new(AtomicUsize::new(0));
+    let task = tokio.spawn(write_behind(rows, repository, loaded, Arc::clone(&pending)));
+    (
+        Queue {
+            sender,
+            pending: Arc::clone(&pending),
+        },
+        WriteBehind { task, pending },
+    )
+}
+
+/// The realm thread's end of the write-behind queue.
+pub(crate) struct Queue {
+    sender: tokio::sync::mpsc::Sender<Behind>,
+    pending: Arc<AtomicUsize>,
+}
+
+impl Queue {
+    /// Queues a row or a load, waiting for a place when the queue is full (never dropped for room). Not from inside
+    /// the network runtime (the realm's thread is a thread of its own).
+    pub(crate) fn send(&self, behind: Behind) {
+        self.pending.fetch_add(1, Ordering::AcqRel);
+        if self.sender.blocking_send(behind).is_err() {
+            self.pending.fetch_sub(1, Ordering::AcqRel);
+            tracing::error!("the realm's write-behind is gone: a realm row was dropped");
+        }
+    }
+}
+
+fn run(inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clock, persist: &Queue) {
+    let mut realm = Realm::new();
+    while let Ok(envelope) = inbox.recv() {
+        match envelope {
+            RealmEnvelope::Message { message, admitted } => {
+                if admitted {
+                    hub.realm.release_place();
+                }
+                let now = Tick(clock.now().as_millis());
+                for out in realm.handle(message, now) {
+                    match out {
+                        RealmOutbound::ToShard { shard, answer } => {
+                            let reserved = match &answer {
+                                realm::RealmAnswer::Reserved { op_id, .. } => Some(*op_id),
+                                _ => None,
+                            };
+                            if hub
+                                .send(usize::from(shard), Envelope::Message(Inbound::Realm(answer)))
+                                .is_err()
+                            {
+                                tracing::debug!(shard, "a realm answer for a shard that is gone was dropped");
+                                // Nobody saves the operation: its reservation is released (D156).
+                                if let Some(op_id) = reserved {
+                                    hub.realm.write_done(op_id, WriteResult::Abandoned);
+                                }
+                            }
+                        }
+                        RealmOutbound::Persist(write) => persist.send(Behind::Write(write)),
+                        RealmOutbound::Load(character) => persist.send(Behind::Load(character)),
+                        RealmOutbound::Fault(fault) => {
+                            tracing::error!(during = fault.during, message = %fault.message,
+                                released = ?fault.released, "the realm contained a fault");
+                        }
+                    }
+                }
+            }
+            RealmEnvelope::Record { start, reply } => {
+                let stopped = if start {
+                    realm.start_recording();
+                    None
+                } else {
+                    realm.stop_recording()
+                };
+                let _ = reply.send(stopped);
+            }
+            RealmEnvelope::Inspect(reply) => {
+                let _ = reply.send(RealmView {
+                    online: realm.directory().len(),
+                    reservations: realm.reservations().len(),
+                    finalized: realm.reservations().finalized(),
+                    stats: realm.stats(),
+                    recording: realm.is_recording(),
+                });
+            }
+            RealmEnvelope::Halt => break,
+        }
+    }
+    tracing::info!(stats = ?realm.stats(), "realm stopped");
+}
+
+/// What the realm's write-behind does, in the order the realm asked.
+#[derive(Debug)]
+pub(crate) enum Behind {
+    /// Write rows.
+    Write(RealmWrite),
+    /// Read a character's relations (after the writes before it) and give them to the realm.
+    Load(ids::CharacterId),
+}
+
+/// The realm's write-behind (non-economic rows): each write in order, retried a few times; each load in the same
+/// order, so it reads every write the realm made before it (D162).
+async fn write_behind(
+    mut rows: tokio::sync::mpsc::Receiver<Behind>,
+    repository: Arc<dyn RealmRepository>,
+    loaded: Loaded,
+    pending: Arc<AtomicUsize>,
+) {
+    while let Some(next) = rows.recv().await {
+        match next {
+            Behind::Write(write) => store(&*repository, &write).await,
+            Behind::Load(character) => {
+                let relations = load(&*repository, character).await;
+                loaded(character, relations);
+            }
+        }
+        pending.fetch_sub(1, Ordering::AcqRel);
+    }
+}
+
+/// Writes one realm write, retried a few times, then logged and dropped.
+async fn store(repository: &dyn RealmRepository, write: &RealmWrite) {
+    const ATTEMPTS: u32 = 5;
+    let stored = convert::realm_write(write);
+    for attempt in 1..=ATTEMPTS {
+        match repository.apply_realm(stored.clone()).await {
+            Ok(()) => break,
+            Err(error) if attempt == ATTEMPTS => {
+                tracing::error!(%error, write = write.name(), "a realm write failed: dropped");
+            }
+            Err(error) => {
+                tracing::warn!(%error, attempt, write = write.name(), "a realm write failed; retrying");
+                tokio::time::sleep(Duration::from_millis(100 << attempt)).await;
+            }
+        }
+    }
+}
+
+/// A character's relations as stored, for the realm; read again a few times when the store fails, then `None`
+/// (fail-closed: the character stays unloaded so a later entry retries rather than erasing saved blocks).
+async fn load(repository: &dyn RealmRepository, character: ids::CharacterId) -> Option<Box<[realm::LoadedRelation]>> {
+    const ATTEMPTS: u32 = 5;
+    for attempt in 1..=ATTEMPTS {
+        match repository.named_relations(character).await {
+            Ok(rows) => {
+                return Some(
+                    rows.into_iter()
+                        .filter_map(|row| {
+                            Some(realm::LoadedRelation {
+                                related: row.related,
+                                relation: realm::RelationType::from_code(row.relation)?,
+                                name: row.name.into_boxed_str(),
+                            })
+                        })
+                        .collect(),
+                );
+            }
+            Err(error) if attempt == ATTEMPTS => {
+                tracing::error!(%error, %character, "reading a character's relations failed: staying unloaded");
+            }
+            Err(error) => {
+                tracing::warn!(%error, attempt, %character, "reading a character's relations failed; retrying");
+                tokio::time::sleep(std::time::Duration::from_millis(100 << attempt)).await;
+            }
+        }
+    }
+    None
+}
+
+/// The answer a shard gets for a request the realm's inbox refused.
+pub(crate) fn busy(request: &RealmRequest) -> Option<realm::RealmAnswer> {
+    request.refused(Refusal::Busy)
+}

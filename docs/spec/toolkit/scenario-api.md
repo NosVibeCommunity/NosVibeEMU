@@ -21,6 +21,7 @@ What a scenario script calls, in both modes. How scenarios run, their transcript
 - `world.invisible(name: string, on: boolean?): Json`: Makes a game master invisible (`true`), visible (`false`), or the other of the two (`player.invisible`).
 - `world.create_item(name: string, vnum: number, amount: number?, rarity: number?, upgrade: number?): Json`: Creates an item for a player (`item.create`): in the first free slot of its pocket, onto an equal stack first, its rarity bonus rolled with the shard's generator; the answer names its number, pocket and slot.
 - `world.audit(name: string): Json`: Audits a character against what is stored (`audit.check`, D142): the gold log's balances chain to the stored gold, every stored item was created and not destroyed, every item created and not destroyed is stored. `clean`, the counts and the first `mismatch` (nil when clean). Reads the store: what the world has not saved yet is not in it.
+- `world.audit_realm(): Json`: Audits every item transfer between characters (`audit.realm`, D155): each `sent` item event pairs with one `received` of the same item and ref (or an escrow row), each `received` with its `sent`, no item stored twice. `clean`, the counts and the first `mismatch` (nil when clean). Reads the store.
 - `world.fail_saves(count: number): Json`: The next `count` saves fail without writing (0 stops it), as when the database is down: the simulator's store refuses them, a live server's save worker answers them failed (`saves.fail`, development only).
 - `world.command(name: string, args: { [string]: any }?): Json`: Any command by name with JSON arguments. In the simulator, the commands that run on the shards only (those of the systems and the world); live, every command the server offers.
 
@@ -47,6 +48,7 @@ What `quick_login` and `login` return.
 - `client.account: number`: Its account's ID.
 - `client.channel: number`: The channel it entered.
 - `client.join: { Packet }`: The map join it entered with, whole, from `c_info` on (`find(client.join, "at")`).
+- `client.lists: { Packet }`: The friend list and the blacklist the realm sent after its entry (`finit`, `blinit`: always, empty too; `find(client.lists, "finit")`).
 - `client:send(line: string)`: Sends a packet line as the game client would (a `$` line is a command).
 - `client:expect(header: string, options: Wait?): Packet`: The first unread packet with this header; it and every packet before it are read. Fails, naming the unread headers, when none comes.
 - `client:expect_next(header: string, options: Wait?): Packet`: The next unread packet, which must have this header: it is read. Fails, naming it, when another comes first, or when none comes. A client's lines are handled in order, so after a `send` this proves nothing came before the line's answer (unlike `expect`, which reads past what comes first).
@@ -97,5 +99,11 @@ A received packet whose header has a shape also has its words by name, in order,
 | `mz` | `MzPacket` | `address`" `port` `slot` | A channel move: the address and port of the channel to reconnect to, and the character's slot. |
 | `it` | `ItPacket` | `mode` | How the client shows the channel move that follows (`3`: to Port Alveus). |
 | `say` | `SayPacket` | `kind` `id` `color` `message`… | A chat line: who speaks, its colour (12 a command's answer, 11 its error), the text. |
+| `spk` | `SpkPacket` | `kind` `id` `speak_type` `name`" `message`… | A whisper, group or family line: its sender, its type (5 whisper, 15 a game master's), the sender's name, the text. |
+| `sayitemt` | `SayitemtPacket` | `kind` `id` `color` `unknown_4` `vnum` `name`" `message`" `info`… | An item speaker's line: its sender, colour 17, the item, the sender's name, the text (`|` for spaces, `%s` for the item's name), the item's information packet. |
+| `msg` | `MsgPacket` | `kind` `message`… | A message on the screen: where (0 middle, 2 middle yellow, 5 bottom red), the text. |
+| `talk` | `TalkPacket` | `character` `message`… | A friend's line of friend chat: the friend, the text. |
+| `finfo` | `FinfoPacket` | `status`" | A friend came online or went offline: `<id>.<1|0>.<name>`. |
+| `stat` | `StatPacket` | `hp` `hp_max` `mp` `mp_max` `transformed`? `options` | HP and MP, their maxima, and the character's options as bits (`gop`). |
 
 Fields: plain a number, `?` a flag (boolean), `"` a word (string), `…` the rest of the line (string).

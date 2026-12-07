@@ -16,7 +16,11 @@
 //!   item rows and item events, companions' rows) under a save version that must rise with every save, so a late save never overwrites
 //!   a newer one (plan §9).
 //! - [`ItemRepository`] hands out item numbers in blocks (D66), counts the saved instances of item definitions, and
-//!   reads what an audit of a character checks (its gold log and item events against its rows: [`audit`], D142).
+//!   reads what an audit of a character checks (its gold log and item events against its rows: [`audit`], D142), and
+//!   what the realm audit checks (every transfer paired, no item stored twice: [`audit_realm`], D155).
+//! - [`CharacterRepository::save_characters`] writes two characters in one transaction (a trade) and
+//!   [`CharacterRepository::save_character_with`] a character with realm rows ([`RealmWrite`], D156);
+//!   [`RealmRepository`] writes the realm's rows alone (its write-behind).
 
 mod account;
 mod character;
@@ -28,6 +32,7 @@ mod launcher;
 mod mate;
 mod memory;
 mod postgres;
+mod realm;
 mod repository;
 mod starting;
 mod time;
@@ -37,12 +42,12 @@ pub mod scratch;
 pub use account::{Account, AccountStatus, Ban, LoginName, LoginNameError, NewAccount, NewBan, Role};
 pub use character::{
     CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterNameError, CharacterOptions, CharacterSnapshot,
-    CharacterStats, NewCharacter, Position, SavedLooks, StoredBuff, StoredQuickSlot, StoredTattoo,
+    CharacterStats, NewCharacter, Position, SavedLooks, StoredBuff, StoredMedal, StoredQuickSlot, StoredTattoo,
 };
 pub use credential::{ClientPasswordDigest, CredentialHasher, DigestError, HasherConfig, PasswordHash};
 pub use error::{
     CreateAccountError, CreateCharacterError, CredentialError, DatabaseError, ReplaceCharactersError, RepoError,
-    SaveCharacterError,
+    SaveCharacterError, SaveJointError,
 };
 pub use gold::{AuditData, AuditReport, Mismatch, NewGoldEvent, audit};
 pub use item::{
@@ -54,8 +59,13 @@ pub use launcher::{LauncherCodeDigest, NewLauncherToken};
 pub use mate::{MATE_NAME_MAX, MateKind, StoredMate};
 pub use memory::MemoryStore;
 pub use postgres::{Database, DatabaseConfig};
+pub use realm::{
+    EscrowRow, NamedRelation, RealmAuditData, RealmAuditReport, RealmMismatch, RealmWrite, RelationRow, TransferEvent,
+    audit_realm,
+};
 pub use repository::{
-    AccountRepository, CharacterRepository, ItemRepository, ReplaceAccount, Replaced, RepoFuture, Repositories,
+    AccountRepository, CharacterRepository, ItemRepository, RealmRepository, ReplaceAccount, Replaced, RepoFuture,
+    Repositories,
 };
 pub use starting::StartingValues;
 pub use time::Timestamp;

@@ -13,6 +13,8 @@ pub mod chat;
 pub mod combat;
 pub mod companions;
 pub mod entity;
+pub mod friends;
+pub mod groups;
 pub mod handshake;
 pub mod items;
 pub mod login;

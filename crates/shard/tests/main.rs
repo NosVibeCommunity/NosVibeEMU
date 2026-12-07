@@ -9,6 +9,7 @@ mod entry;
 mod faults;
 mod items;
 mod maps;
+mod realm;
 mod reconcile;
 mod record;
 mod saves;

@@ -7,6 +7,7 @@ mod economy;
 mod host;
 mod metrics;
 mod record;
+mod transfers;
 mod world;
 
 pub(crate) use economy::register_economy;

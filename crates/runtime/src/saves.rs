@@ -22,13 +22,29 @@
 //! - **Memory.** A character whose last session let go and whose saves are answered is remembered for
 //!   [`SavePolicy::remember`], then forgotten: the memory is bounded by the characters online and those that left
 //!   within that time.
+//! - **Barriers** (D156, `docs/spec/economy/durability.md` §6). A joint save of two characters ([`SaveWorker::submit_joint`],
+//!   a trade) and a save with realm rows ([`SaveWorker::submit_with`], a bazaar listing, a parcel's claim) are
+//!   *barriers*: written in one transaction, both parts or neither, in the order submitted. A barrier occupies the slot
+//!   of every character in it: an older waiting snapshot of the same session is superseded by it, a newer one never
+//!   supersedes it but **joins** it (its part is replaced by the newer snapshot, the barrier written as a whole). A
+//!   barrier whose write failed stays, parked, until it is stored: every later snapshot of either character joins it
+//!   and writes it again, so neither side of a trade (nor a character without its realm rows) is ever stored alone,
+//!   even when the other player left meanwhile. A later snapshot joins the *last* barrier of its character; a parked
+//!   barrier before it is unparked then (as it is when a new barrier queues behind it), so it is written again with
+//!   its own parts first and never blocks the ones behind it for good (review R1-2). A claim never drops a barrier: a
+//!   newer session enters with its part (the newest state) and the barrier is still written. A barrier with a
+//!   character that is no longer stored (deleted) can never be written: it is dropped, its parts answered failed, so
+//!   the other character's saves go on alone (review R1-16). Each part is answered ([`SaveAnswer`]); a barrier with
+//!   realm rows also tells the realm ([`RealmSink`]: stored, failed and kept, or abandoned).
 
 use crate::config::SavePolicy;
 use ids::{AccountId, CharacterId, CharacterSlot, ItemVnum};
-use persistence::{CharacterRepository, CharacterSnapshot, RepoError, SaveCharacterError};
+use persistence::{CharacterRepository, CharacterSnapshot, RealmWrite, RepoError, SaveCharacterError, SaveJointError};
+use realm::{RealmOpId, WriteResult};
 use std::collections::hash_map::Entry;
 use std::collections::{HashMap, VecDeque};
 use std::fmt;
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Instant;
@@ -96,6 +112,24 @@ pub struct SaveAnswer {
 /// Where answers go: the host routes them to the shard's inbox (tests collect them).
 pub type AnswerSink = Arc<dyn Fn(SaveAnswer) + Send + Sync>;
 
+/// Where the answers of a save with realm rows also go: the realm's inbox (`realm::RealmInbound::WriteDone`, never
+/// refused). Tests collect them.
+pub type RealmSink = Arc<dyn Fn(RealmOpId, WriteResult) + Send + Sync>;
+
+/// A barrier: a joint save, or a save with realm rows (see the module documentation).
+#[derive(Clone, Debug)]
+struct Barrier {
+    /// Its parts: two for a joint save, one with realm rows.
+    parts: Vec<SaveJob>,
+    /// The realm's operation and rows, for a save with realm rows.
+    realm: Option<(RealmOpId, RealmWrite)>,
+    /// Whether a task writes it now.
+    writing: bool,
+    /// Whether it has something new to write: false once a write of it failed (parked), true again when a newer
+    /// snapshot joins it.
+    fresh: bool,
+}
+
 /// The last state the worker wrote for a character.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Written {
@@ -141,6 +175,8 @@ struct Slot {
     in_flight: bool,
     /// When the slot went idle, the time it may be forgotten.
     forget_at: Option<Instant>,
+    /// The barriers the character is in, not stored yet, in the order submitted.
+    barriers: VecDeque<u64>,
 }
 
 impl Slot {
@@ -154,12 +190,13 @@ impl Slot {
             waiting: None,
             in_flight: false,
             forget_at: None,
+            barriers: VecDeque::new(),
         }
     }
 
-    /// Whether nothing needs the slot any more: its session let go, nothing waits or is being written.
-    const fn is_idle(&self) -> bool {
-        !self.holding && self.waiting.is_none() && !self.in_flight
+    /// Whether nothing needs the slot any more: its session let go, nothing waits or is being written, no barrier.
+    fn is_idle(&self) -> bool {
+        !self.holding && self.waiting.is_none() && !self.in_flight && self.barriers.is_empty()
     }
 }
 
@@ -189,6 +226,10 @@ impl Verdict {
 #[derive(Debug, Default)]
 struct State {
     slots: HashMap<CharacterId, Slot>,
+    /// The barriers not stored yet, by number.
+    barriers: HashMap<u64, Barrier>,
+    /// The last barrier's number.
+    next_barrier: u64,
     /// Idle slots to forget, in the order they went idle (each checked against its own `forget_at`).
     idle: VecDeque<(Instant, CharacterId)>,
     /// Tasks writing.
@@ -232,6 +273,113 @@ impl State {
     fn verdict(&self, job: &SaveJob) -> Verdict {
         Verdict::of(self.slots.get(&job.character()), job.session)
     }
+
+    /// Unparks every barrier of `character` before `last` that is not being written: something newer queued behind
+    /// them, so they are written again (each with its own parts) instead of blocking it for good.
+    fn unpark_before(&mut self, character: CharacterId, last: u64) {
+        let Some(slot) = self.slots.get(&character) else {
+            return;
+        };
+        for id in slot.barriers.iter().take_while(|&&id| id != last) {
+            if let Some(barrier) = self.barriers.get_mut(id)
+                && !barrier.writing
+            {
+                barrier.fresh = true;
+            }
+        }
+    }
+
+    /// `job` joins barrier `id`: it replaces its character's part (the older part is answered superseded, in
+    /// `answers`). Not while the barrier is being written.
+    fn join(&mut self, id: u64, job: SaveJob, answers: &mut Vec<(SaveJob, SaveOutcome)>) {
+        let Some(barrier) = self.barriers.get_mut(&id) else {
+            return;
+        };
+        if let Some(part) = barrier
+            .parts
+            .iter_mut()
+            .find(|part| part.character() == job.character())
+        {
+            let older = core::mem::replace(part, job);
+            answers.push((older, SaveOutcome::Superseded));
+            barrier.fresh = true;
+        }
+    }
+
+    /// What the task of `character` does next: a barrier it may write now (every other character of it free and at
+    /// the same barrier), else its waiting snapshot when it is in no barrier, else nothing. A waiting snapshot newer
+    /// than a parked barrier joins it first.
+    fn next(&mut self, character: CharacterId, answers: &mut Vec<(SaveJob, SaveOutcome)>) -> Next {
+        let Some(slot) = self.slots.get_mut(&character) else {
+            return Next::Done;
+        };
+        if let Some(&last) = slot.barriers.back()
+            && self.barriers.get(&last).is_some_and(|barrier| !barrier.writing)
+            && let Some(job) = slot.waiting.take()
+        {
+            self.join(last, job, answers);
+            self.unpark_before(character, last);
+        }
+        let Some(slot) = self.slots.get(&character) else {
+            return Next::Done;
+        };
+        if let Some(&front) = slot.barriers.front() {
+            let Some(barrier) = self.barriers.get(&front) else {
+                return Next::Done;
+            };
+            // Being written by another task, or parked: a failed barrier waits for a newer snapshot to join it.
+            if barrier.writing || !barrier.fresh {
+                return Next::Done;
+            }
+            let others: Vec<CharacterId> = barrier
+                .parts
+                .iter()
+                .map(SaveJob::character)
+                .filter(|&other| other != character)
+                .collect();
+            let free = others.iter().all(|other| {
+                self.slots
+                    .get(other)
+                    .is_some_and(|slot| !slot.in_flight && slot.barriers.front() == Some(&front))
+            });
+            if !free {
+                return Next::Done;
+            }
+            for other in &others {
+                if let Some(slot) = self.slots.get_mut(other) {
+                    slot.in_flight = true;
+                }
+            }
+            if let Some(barrier) = self.barriers.get_mut(&front) {
+                barrier.writing = true;
+                return Next::Barrier(front, barrier.clone());
+            }
+            return Next::Done;
+        }
+        let Some(slot) = self.slots.get_mut(&character) else {
+            return Next::Done;
+        };
+        match slot.waiting.take() {
+            Some(job) => {
+                slot.writing = Some(Written {
+                    version: job.version,
+                    snapshot: job.snapshot.clone(),
+                });
+                Next::Single(Box::new(job))
+            }
+            None => Next::Done,
+        }
+    }
+}
+
+/// What a writing task does next ([`State::next`]).
+enum Next {
+    /// Write this snapshot.
+    Single(Box<SaveJob>),
+    /// Write this barrier (a copy; its number to settle it).
+    Barrier(u64, Barrier),
+    /// Nothing: end the task.
+    Done,
 }
 
 struct Shared {
@@ -242,6 +390,8 @@ struct Shared {
     repository: Arc<dyn CharacterRepository>,
     policy: SavePolicy,
     answer: AnswerSink,
+    /// Where the realm hears of its operations' writes.
+    realm: OnceLock<RealmSink>,
 }
 
 impl fmt::Debug for Shared {
@@ -272,6 +422,13 @@ impl Shared {
             stored,
             outcome,
         });
+    }
+
+    /// Tells the realm what became of an operation's write.
+    fn tell_realm(&self, op: RealmOpId, result: WriteResult) {
+        if let Some(sink) = self.realm.get() {
+            sink(op, result);
+        }
     }
 
     /// What becomes of `job` now (§4's rule).
@@ -315,8 +472,103 @@ impl SaveWorker {
                 repository,
                 policy,
                 answer,
+                realm: OnceLock::new(),
             }),
             runtime,
+        }
+    }
+
+    /// Has the answers of saves with realm rows also go to `sink` (the realm's inbox); set once.
+    #[must_use]
+    pub fn with_realm(self, sink: RealmSink) -> Self {
+        let _ = self.shared.realm.set(sink);
+        self
+    }
+
+    /// Writes two snapshots in one transaction, both or neither ([`CharacterRepository::save_characters`], D156): a
+    /// barrier (see the module documentation). An older waiting snapshot of either is superseded by its part; a part of
+    /// a session that is not the latest claim on its character (or let go of it) is answered taken over, and so is
+    /// the whole joint save.
+    pub fn submit_joint(&self, parts: [SaveJob; 2]) {
+        self.submit_barrier(parts.into(), None);
+    }
+
+    /// Writes a snapshot with the realm rows of operation `op` in one transaction
+    /// ([`CharacterRepository::save_character_with`], D156): a barrier of one part. The realm hears what became of it.
+    pub fn submit_with(&self, job: SaveJob, op: RealmOpId, write: RealmWrite) {
+        self.submit_barrier(vec![job], Some((op, write)));
+    }
+
+    fn submit_barrier(&self, parts: Vec<SaveJob>, realm: Option<(RealmOpId, RealmWrite)>) {
+        let mut state = self.shared.state();
+        let held = parts.iter().all(|job| {
+            state
+                .slots
+                .get(&job.character())
+                .is_some_and(|slot| slot.claim == job.session && slot.holding)
+        });
+        let distinct = parts.first().map(SaveJob::character) != parts.get(1).map(SaveJob::character);
+        if !held || !distinct {
+            drop(state);
+            tracing::warn!(
+                parts = parts.len(),
+                "a joint save or a save with realm rows of a session that no longer \
+                holds its character was dropped"
+            );
+            for job in &parts {
+                self.shared.answer(job, SaveOutcome::TakenOver);
+            }
+            if let Some((op, _)) = realm {
+                self.shared.tell_realm(op, WriteResult::Abandoned);
+            }
+            return;
+        }
+        state.next_barrier += 1;
+        let id = state.next_barrier;
+        let mut superseded = Vec::new();
+        let mut start = Vec::new();
+        for job in &parts {
+            let character = job.character();
+            if let Some(slot) = state.slots.get_mut(&character) {
+                slot.highest = slot.highest.max(job.version);
+                // The part is newer than the session's waiting snapshot, and holds its state.
+                if let Some(older) = slot.waiting.take() {
+                    superseded.push(older);
+                }
+                slot.barriers.push_back(id);
+            }
+        }
+        // One task is enough to write it (it takes the other slot when that one is free); a second one is started only
+        // when the first character's task runs already.
+        for job in &parts {
+            if let Some(slot) = state.slots.get_mut(&job.character())
+                && !slot.in_flight
+            {
+                slot.in_flight = true;
+                start.push(job.character());
+                break;
+            }
+        }
+        state.active += start.len();
+        // A parked barrier ahead of this one is written again first, then this one.
+        for job in &parts {
+            state.unpark_before(job.character(), id);
+        }
+        state.barriers.insert(
+            id,
+            Barrier {
+                parts,
+                realm,
+                writing: false,
+                fresh: true,
+            },
+        );
+        drop(state);
+        for older in superseded {
+            self.shared.answer(&older, SaveOutcome::Superseded);
+        }
+        for character in start {
+            self.runtime.spawn(write(Arc::clone(&self.shared), character));
         }
     }
 
@@ -338,12 +590,29 @@ impl SaveWorker {
         slot.holding = true;
         slot.forget_at = None;
         let dropped = slot.waiting.take_if(|job| job.session != session);
+        // A barrier is never dropped: its part is the newest state after a waiting snapshot, and it is still written.
+        let last_barrier = slot.barriers.back().copied();
+        let barrier_part = last_barrier
+            .and_then(|id| state.barriers.get(&id))
+            .and_then(|barrier| barrier.parts.iter().find(|part| part.character() == character))
+            .map(|part| Written {
+                version: part.version,
+                snapshot: part.snapshot.clone(),
+            });
+        let Some(slot) = state.slots.get_mut(&character) else {
+            return Claimed {
+                floor: 0,
+                newer: None,
+                newer_stored: false,
+            };
+        };
         let unstored = dropped
             .as_ref()
             .map(|job| Written {
                 version: job.version,
                 snapshot: job.snapshot.clone(),
             })
+            .or(barrier_part)
             .or_else(|| slot.writing.clone());
         let newest = match unstored {
             Some(state) => Some((state, false)),
@@ -405,6 +674,8 @@ impl SaveWorker {
         };
         slot.highest = slot.highest.max(job.version);
         let replaced = slot.waiting.replace(job);
+        // A character in a barrier: the snapshot joins it when its task runs ([`State::next`]); a parked barrier needs
+        // a task to be written again.
         let start = !slot.in_flight;
         if start {
             slot.in_flight = true;
@@ -435,30 +706,53 @@ impl SaveWorker {
             })
         };
         let state = self.shared.state();
-        state
-            .slots
+        let barriers: u64 = state
+            .barriers
             .values()
-            .map(|slot| {
-                slot.waiting.as_ref().map_or(0, |job| count(&job.snapshot))
-                    + slot.writing.as_ref().map_or(0, |written| count(&written.snapshot))
-            })
-            .sum()
+            .flat_map(|barrier| barrier.parts.iter())
+            .map(|part| count(&part.snapshot))
+            .sum();
+        barriers
+            + state
+                .slots
+                .values()
+                .map(|slot| {
+                    slot.waiting.as_ref().map_or(0, |job| count(&job.snapshot))
+                        + slot.writing.as_ref().map_or(0, |written| count(&written.snapshot))
+                })
+                .sum::<u64>()
     }
 
-    /// Whether no save is being written or waiting.
+    /// Whether `character` is held in the world or has a save not settled yet (waiting, being written, or a barrier not
+    /// stored): a deletion must wait (review R1-16).
+    #[must_use]
+    pub fn is_unsettled(&self, character: CharacterId) -> bool {
+        self.shared
+            .state()
+            .slots
+            .get(&character)
+            .is_some_and(|slot| slot.holding || slot.waiting.is_some() || slot.in_flight || !slot.barriers.is_empty())
+    }
+
+    /// Whether no save is being written, waiting, or parked (unwritten barriers count as unfinished).
     #[must_use]
     pub fn is_idle(&self) -> bool {
-        self.shared.state().active == 0
+        let state = self.shared.state();
+        state.active == 0 && state.barriers.is_empty()
     }
 
-    /// Waits until no save is being written or waiting, at most until `deadline`; whether it got there.
+    /// Waits until no save task is actively writing or waiting, at most until `deadline`; returns `true` only when
+    /// everything finished cleanly (`active == 0` and no parked unwritten barriers remain).
     pub async fn drained(&self, deadline: tokio::time::Instant) -> bool {
         loop {
             let notified = self.shared.idle.notified();
             let mut notified = std::pin::pin!(notified);
             notified.as_mut().enable();
-            if self.is_idle() {
-                return true;
+            {
+                let state = self.shared.state();
+                if state.active == 0 {
+                    return state.barriers.is_empty();
+                }
             }
             if tokio::time::timeout_at(deadline, notified).await.is_err() {
                 return self.is_idle();
@@ -467,56 +761,254 @@ impl SaveWorker {
     }
 }
 
-/// Writes the snapshots of `character` one after the other until none waits.
+/// Writes the snapshots and barriers of `character` one after the other until none waits.
 async fn write(shared: Arc<Shared>, character: CharacterId) {
     loop {
-        let job = {
+        let mut answers = Vec::new();
+        let next = {
             let mut state = shared.state();
-            let job = state.slots.get_mut(&character).and_then(|slot| {
-                let job = slot.waiting.take();
-                slot.writing = job.as_ref().map(|job| Written {
-                    version: job.version,
-                    snapshot: job.snapshot.clone(),
-                });
-                job
-            });
-            if job.is_none() {
+            let next = state.next(character, &mut answers);
+            if matches!(next, Next::Done) {
                 if let Some(slot) = state.slots.get_mut(&character) {
                     slot.in_flight = false;
                 }
                 state.settle(character, shared.policy.remember);
                 state.active -= 1;
-                let idle = state.active == 0;
+                let quiet = state.active == 0;
                 drop(state);
-                if idle {
+                for (job, outcome) in &answers {
+                    shared.answer(job, *outcome);
+                }
+                if quiet {
                     shared.idle.notify_waiters();
                 }
                 return;
             }
-            job
+            next
         };
-        let Some(job) = job else { return };
-        let (outcome, stored) = write_one(&shared, &job).await;
-        let answer = SaveAnswer {
-            shard: job.shard,
-            session: job.session,
-            character,
-            version: job.version,
-            stored,
-            outcome,
-        };
-        // Recorded before the answer, under the lock a claim takes, in one step with the end of `writing`: a session
-        // claiming the character from now on enters with this state if it read an older row.
-        if let Some(slot) = shared.state().slots.get_mut(&character) {
-            slot.writing = None;
-            if outcome == SaveOutcome::Durable && slot.written.as_ref().is_none_or(|written| written.version < stored) {
-                slot.written = Some(Written {
-                    version: stored,
-                    snapshot: job.snapshot,
-                });
+        for (job, outcome) in &answers {
+            shared.answer(job, *outcome);
+        }
+        match next {
+            Next::Single(job) => write_single(&shared, character, *job).await,
+            Next::Barrier(id, barrier) => write_barrier_job(&shared, character, id, barrier).await,
+            Next::Done => return,
+        }
+    }
+}
+
+/// Writes one snapshot of `character` and records it.
+async fn write_single(shared: &Arc<Shared>, character: CharacterId, job: SaveJob) {
+    let (outcome, stored) = write_one(shared, &job).await;
+    let answer = SaveAnswer {
+        shard: job.shard,
+        session: job.session,
+        character,
+        version: job.version,
+        stored,
+        outcome,
+    };
+    // Recorded before the answer, under the lock a claim takes, in one step with the end of `writing`: a session
+    // claiming the character from now on enters with this state if it read an older row.
+    if let Some(slot) = shared.state().slots.get_mut(&character) {
+        slot.writing = None;
+        if outcome == SaveOutcome::Durable && slot.written.as_ref().is_none_or(|written| written.version < stored) {
+            slot.written = Some(Written {
+                version: stored,
+                snapshot: job.snapshot,
+            });
+        }
+    }
+    (shared.answer)(answer);
+}
+
+/// Writes barrier `id` from the task of `character` (which holds every other slot of it), records and answers it: a
+/// stored barrier leaves every slot's queue; a failed one stays parked; the other characters' tasks start again when
+/// they have work.
+async fn write_barrier_job(shared: &Arc<Shared>, character: CharacterId, id: u64, barrier: Barrier) {
+    let result = write_barrier(shared, &barrier).await;
+    let stored = result.is_ok();
+    // Stored, or never to be (a character of it is gone): it leaves every queue either way.
+    let ended = stored || result == Err(BarrierFailed::Gone);
+    let mut start = Vec::new();
+    {
+        let mut state = shared.state();
+        if ended {
+            state.barriers.remove(&id);
+        } else if let Some(parked) = state.barriers.get_mut(&id) {
+            parked.writing = false;
+            // Parked: a newer snapshot of one of its characters (waiting already, or to come) joins it and writes it.
+            parked.fresh = false;
+        }
+        for (part, version) in barrier.parts.iter().zip(result.as_deref().unwrap_or(&[])) {
+            if let Some(slot) = state.slots.get_mut(&part.character()) {
+                slot.highest = slot.highest.max(*version);
+                if slot.written.as_ref().is_none_or(|written| written.version < *version) {
+                    slot.written = Some(Written {
+                        version: *version,
+                        snapshot: part.snapshot.clone(),
+                    });
+                }
             }
         }
-        (shared.answer)(answer);
+        for part in &barrier.parts {
+            let other = part.character();
+            let Some(slot) = state.slots.get_mut(&other) else {
+                continue;
+            };
+            if ended {
+                slot.barriers.retain(|&b| b != id);
+            }
+            if other == character {
+                continue;
+            }
+            slot.in_flight = false;
+            // Its own work (a waiting snapshot, its next barrier) goes on in a task of its own; a parked barrier waits
+            // for a new snapshot.
+            let has_work = slot.waiting.is_some() || (ended && !slot.barriers.is_empty());
+            if has_work {
+                slot.in_flight = true;
+                start.push(other);
+            } else {
+                state.settle(other, shared.policy.remember);
+            }
+        }
+        state.active += start.len();
+    }
+    for (index, part) in barrier.parts.iter().enumerate() {
+        let (outcome, stored_as) = match &result {
+            Ok(versions) => (
+                SaveOutcome::Durable,
+                versions.get(index).copied().unwrap_or(part.version),
+            ),
+            Err(_) => (SaveOutcome::Failed, part.version),
+        };
+        shared.answer_stored(part, outcome, stored_as);
+    }
+    if let Some((op, _)) = &barrier.realm {
+        shared.tell_realm(
+            *op,
+            match result {
+                Ok(_) => WriteResult::Stored,
+                Err(BarrierFailed::Parked) => WriteResult::Failed,
+                Err(BarrierFailed::Gone) => WriteResult::Abandoned,
+            },
+        );
+    }
+    for other in start {
+        spawn_writer(Arc::clone(shared), other);
+    }
+}
+
+/// Starts the writing task of `character` on the current runtime (a plain function: a task that starts another one
+/// does not name its own future's type).
+fn spawn_writer(shared: Arc<Shared>, character: CharacterId) {
+    tokio::spawn(write(shared, character));
+}
+
+/// Why a barrier was not stored.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum BarrierFailed {
+    /// It may be stored later: it stays, parked, until a newer snapshot (or barrier) of its characters comes.
+    Parked,
+    /// A character of it is no longer stored (deleted): it can never be written, and is dropped.
+    Gone,
+}
+
+/// Writes a barrier in one transaction, with retries: the versions its parts are stored under, or why it failed. A part
+/// the store refuses as stale is written above the stored version (an older session's save landed after the row was
+/// read, as for a single save).
+async fn write_barrier(shared: &Shared, barrier: &Barrier) -> Result<Vec<u64>, BarrierFailed> {
+    let failing = shared
+        .failing
+        .try_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
+    if failing.is_ok() {
+        tracing::warn!(
+            parts = barrier.parts.len(),
+            "a barrier save answered failed on request (saves.fail)"
+        );
+        return Err(BarrierFailed::Parked);
+    }
+    let mut versions: Vec<u64> = barrier.parts.iter().map(|part| part.version).collect();
+    let mut failed = 0;
+    let mut refreshed = 0;
+    loop {
+        let attempt: Result<(), (Option<usize>, Option<RepoError>)> = match (barrier.parts.as_slice(), &barrier.realm) {
+            ([a, b], _) => shared
+                .repository
+                .save_characters([
+                    (a.snapshot.clone(), versions.first().copied().unwrap_or(a.version)),
+                    (b.snapshot.clone(), versions.get(1).copied().unwrap_or(b.version)),
+                ])
+                .await
+                .map_err(|error| match error {
+                    SaveJointError::Stale(part) => (Some(part), None),
+                    SaveJointError::UnknownCharacter(part) => {
+                        tracing::error!(part, "a joint save of a character that is not stored: dropped");
+                        (None, None)
+                    }
+                    SaveJointError::Repo(error) => (None, Some(error)),
+                }),
+            ([job], realm) => {
+                let write = realm.as_ref().map(|(_, write)| write.clone()).unwrap_or_default();
+                let version = versions.first().copied().unwrap_or(job.version);
+                shared
+                    .repository
+                    .save_character_with(job.snapshot.clone(), version, write)
+                    .await
+                    .map_err(|error| match error {
+                        SaveCharacterError::Stale => (Some(0), None),
+                        SaveCharacterError::UnknownCharacter => {
+                            tracing::error!("a save with realm rows of a character that is not stored: dropped");
+                            (None, None)
+                        }
+                        SaveCharacterError::Repo(error) => (None, Some(error)),
+                    })
+            }
+            _ => return Err(BarrierFailed::Parked),
+        };
+        let error = match attempt {
+            Ok(()) => return Ok(versions),
+            Err((Some(part), _)) => {
+                let Some(job) = barrier.parts.get(part) else {
+                    return Err(BarrierFailed::Parked);
+                };
+                match refresh(shared, job).await {
+                    Ok(Some(stored)) => {
+                        refreshed += 1;
+                        if refreshed > shared.policy.attempts.max(1) {
+                            tracing::error!(character = %job.character(), "the stored version keeps moving: barrier save failed");
+                            return Err(BarrierFailed::Parked);
+                        }
+                        if let Some(version) = versions.get_mut(part) {
+                            *version = stored.max(*version) + 1;
+                            shared.took(job.character(), *version);
+                        }
+                        continue;
+                    }
+                    Ok(None) => {
+                        tracing::error!(character = %job.character(), "a barrier save of a character that is no longer stored: dropped");
+                        return Err(BarrierFailed::Gone);
+                    }
+                    Err(error) => error,
+                }
+            }
+            Err((None, Some(error))) => error,
+            // A character of it is not stored (deleted): it never will be.
+            Err((None, None)) => return Err(BarrierFailed::Gone),
+        };
+        if matches!(error, RepoError::Unstorable { .. } | RepoError::Corrupt { .. }) {
+            tracing::error!(%error, "barrier save refused");
+            return Err(BarrierFailed::Parked);
+        }
+        failed += 1;
+        if failed >= shared.policy.attempts.max(1) {
+            tracing::error!(attempts = failed, %error, "barrier save failed: parked until the next snapshot");
+            return Err(BarrierFailed::Parked);
+        }
+        let wait = shared.policy.backoff(failed);
+        tracing::warn!(attempt = failed, %error, ?wait, "barrier save failed; retrying");
+        tokio::time::sleep(wait).await;
     }
 }
 

@@ -1,0 +1,27 @@
+# Synthetic placements of the plaza (map 7, format 6): the social NPCs of Phase 8, all of NPC 2's look. Placement 10
+# talks as Mimi Mentor (dialog 3: found and disband a family), 11 as Salim (dialog 462: the family warehouse, its
+# history, the four upgrade buttons and the family shop), 12 as the NosBazaar NPC (dialog 200: n_run 60).
+
+[[npc]]
+id = 10
+vnum = 2
+x = 3
+y = 2
+dir = 4
+dialog = 3
+
+[[npc]]
+id = 11
+vnum = 2
+x = 6
+y = 2
+dir = 4
+dialog = 462
+
+[[npc]]
+id = 12
+vnum = 2
+x = 9
+y = 2
+dir = 4
+dialog = 200

@@ -51,6 +51,8 @@ pub struct RecordingWorld {
     hold_exits: AtomicBool,
     next_link: AtomicU64,
     changed: Arc<Notify>,
+    /// Characters whose saves the world says are not settled ([`WorldGate::is_unsettled`]).
+    unsettled: Mutex<std::collections::BTreeSet<ids::CharacterId>>,
 }
 
 /// Wakes the waiters of a [`RecordingWorld`] when lines arrive.
@@ -75,6 +77,16 @@ impl RecordingWorld {
     #[must_use]
     pub fn events(&self) -> Vec<WorldEvent> {
         lock(&self.events).clone()
+    }
+
+    /// Makes the world say `character`'s saves are not settled (`true`) or are (`false`): its deletion waits meanwhile.
+    pub fn set_unsettled(&self, character: ids::CharacterId, unsettled: bool) {
+        let mut set = lock(&self.unsettled);
+        if unsettled {
+            set.insert(character);
+        } else {
+            set.remove(&character);
+        }
     }
 
     /// Makes the world refuse (or take again) every entry.
@@ -171,6 +183,10 @@ impl RecordingWorld {
 }
 
 impl WorldGate for RecordingWorld {
+    fn is_unsettled(&self, character: ids::CharacterId) -> bool {
+        lock(&self.unsettled).contains(&character)
+    }
+
     fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
         if self.refuse.load(Ordering::Relaxed) {
             return Err(WorldRefused);

@@ -15,7 +15,7 @@ use game_api::{
 use ids::{EquipSlot, PartnerPart, TextKey, TextTable};
 use packets::companions::{
     ClearMates, MateGauges, MateSlots, MateWindowRequest, Nullable, PartnerCardMark, PartnerGear, PartnerSkillMark,
-    PartnerSkillMarks, PartnerWindow, PartyList, PartyMate, PartyMates, PetWindow, PstBuff, PstBuffs, Zeros, mate_in,
+    PartnerSkillMarks, PartnerWindow, PetWindow, PstBuff, PstBuffs, Zeros, mate_in,
 };
 use packets::monsters::NpcTag;
 
@@ -288,50 +288,18 @@ pub fn send_gauges(ctx: &mut Ctx<'_>, player: PlayerKey, mate: MateKey) {
 /// The team members of `player` standing on its map, partner first.
 #[must_use]
 pub fn team_on_map(world: &World, player: PlayerKey) -> [Option<MateKey>; 2] {
-    let mut team = [None; 2];
-    if let Some(companions) = world.player(player).and_then(Player::companions) {
-        for (slot, record) in team.iter_mut().zip(companions.team_members()) {
-            *slot = record.mate().filter(|&mate| world.mate(mate).is_some());
-        }
-    }
-    team
+    game_api::party::team_on_map(world, player)
 }
 
-/// `pinit` of `player`'s team members on the map (partner first), then `pst` of each.
+/// `pinit` of `player`'s team members on the map (partner first) and, in a group, of its group's members (the shared
+/// builder: `game_api::party`, D161), then `pst` of each team member.
 ///
-/// Source: reference server, the party list (`pinit`: the team members by type; groups: Phase 8) and the mates'
-/// `pst` after it.
+/// Source: reference server, the party list (`pinit`: the team members by type, then the group's members) and the
+/// mates' `pst` after it.
 pub fn send_party(ctx: &mut Ctx<'_>, player: PlayerKey) {
-    let team = team_on_map(ctx.world(), player);
     let view = ctx.view::<Reads>();
-    let names: [String; 2] = team.map(|mate| {
-        mate.and_then(|mate| ctx.world().mate_record(mate))
-            .map_or_else(String::new, |(_, record)| name(view, record))
-    });
-    ctx.send_with(player, |world, out| {
-        let mut entries = [PartyMate::new(0, 0, 0, "", 0); 2];
-        let mut count = 0;
-        for (mate, name) in team.iter().zip(&names) {
-            let Some((m, record)) = mate.and_then(|mate| world.mate_record(mate)) else {
-                continue;
-            };
-            if let Some(entry) = entries.get_mut(count) {
-                *entry = PartyMate::new(
-                    m.client_id().get(),
-                    record.at().kind.code(),
-                    record.level,
-                    name,
-                    record.vnum.get(),
-                );
-                count += 1;
-            }
-        }
-        out.packet(&PartyList {
-            count: u8::try_from(count).unwrap_or(0),
-            entries: (count > 0).then(|| PartyMates(entries.get(..count).unwrap_or_default())),
-        });
-    });
-    for mate in team.into_iter().flatten() {
+    game_api::party::send_list(ctx, player, &|record| name(view, record));
+    for mate in team_on_map(ctx.world(), player).into_iter().flatten() {
         send_gauges(ctx, player, mate);
     }
 }

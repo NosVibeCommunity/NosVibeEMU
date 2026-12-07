@@ -355,6 +355,22 @@ impl<'s> Ctx<'s> {
         }
     }
 
+    /// The wall-clock time now (microseconds since the Unix epoch), from the shard's configured start and its game time
+    /// ([`World::wall_time`]): what a stored wall-clock time (a mute's end) is compared with.
+    #[must_use]
+    pub const fn wall_now(&self) -> world::items::WallTime {
+        self.world.wall_time(self.now)
+    }
+
+    /// Whether `player` is muted now ([`world::Social::is_muted`]): every player-authored chat channel checks it (D160).
+    #[must_use]
+    pub fn is_muted(&self, player: PlayerKey) -> bool {
+        let now = self.wall_now();
+        self.world
+            .player(player)
+            .is_some_and(|p| p.progress().social().is_muted(now))
+    }
+
     /// The shard's world, to read. It changes through the other methods: see the type's documentation.
     #[must_use]
     pub fn world(&self) -> &World {
@@ -466,6 +482,16 @@ impl<'s> Ctx<'s> {
     pub fn dispatch_guri(&mut self, kind: u16, player: PlayerKey, line: &str) -> Option<Result<(), PacketError>> {
         let guri = self.registry.guri(kind)?;
         Some(self.as_system(guri.system, |ctx| (guri.function)(ctx, player, line)))
+    }
+
+    /// Runs the handler registered for a realm answer's kind ([`crate::Registrar::realm_answer`]) as its own system;
+    /// whether one is registered. For the engine.
+    pub fn dispatch_realm_answer(&mut self, answer: &realm::RealmAnswer) -> bool {
+        let Some(handler) = self.registry.realm_answer(answer.kind()) else {
+            return false;
+        };
+        self.as_system(handler.system, |ctx| (handler.function)(ctx, answer));
+        true
     }
 
     /// Runs the handler registered for the use of an item of `key` ([`crate::Registrar::item_use`]), as its own
@@ -1063,6 +1089,46 @@ impl<'s> Ctx<'s> {
     /// the current handler returns, in the order requested.
     pub fn request(&mut self, request: Request) {
         self.queue.requests.push_back(request);
+    }
+
+    /// Sends a request to the realm (D154): carried to the realm's inbox in the order made, after the handler returns;
+    /// dropped with everything else the handler did if it panics. The realm's answer comes back as a message of its
+    /// own, to the handler registered for its kind ([`crate::Registrar::realm_answer`]).
+    pub fn realm(&mut self, request: realm::RealmRequest) {
+        self.queue.requests.push_back(Request::Realm(request));
+    }
+
+    /// Shows a packet to `audience` on every channel (D154): written once here, as text, and by each shard in its
+    /// receivers' codepages. A shout's own copy for the player who acted is held ([`Ctx::hold`]) while everyone else's
+    /// goes through the realm ([`realm::RealmAudience::AllExcept`]).
+    pub fn realm_broadcast<'p, P: Packet<'p>>(&mut self, audience: realm::RealmAudience, packet: &P) {
+        self.text.clear();
+        proto::encode_into(packet, self.text);
+        let text: Box<str> = self.text.as_str().into();
+        self.realm(realm::RealmRequest::Broadcast { audience, text });
+    }
+
+    /// Saves two players of the shard in one transaction (D156, a trade's both sides): their answers held now
+    /// ([`Ctx::hold`]) are released when it is stored. Until then the host writes every later save of either as a
+    /// joint of both, so neither side is ever stored without the other.
+    pub fn save_joint(&mut self, a: PlayerKey, b: PlayerKey) {
+        self.queue.requests.push_back(Request::SaveJoint { players: [a, b] });
+    }
+
+    /// Saves `player` with the realm rows of the operation `op` the realm reserved, in one transaction (D156): its
+    /// answer held now ([`Ctx::hold`]) is released when it is stored; the realm makes the operation final then.
+    pub fn save_with(&mut self, player: PlayerKey, op: realm::RealmOpId, write: realm::RealmWrite) {
+        self.queue.requests.push_back(Request::SaveWith { player, op, write });
+    }
+
+    /// Tells the realm's directory that what it keeps of `player` changed (options, mute, family).
+    pub fn presence_changed(&mut self, player: PlayerKey) {
+        self.queue.requests.push_back(Request::SyncPresence { player });
+    }
+
+    /// The shard's social side tables, to change (D157): invitations, groups, the players' social caches.
+    pub fn social_mut(&mut self) -> &mut world::social::SocialTables {
+        self.world.social_mut()
     }
 
     /// Runs `timer` `delay_ms` milliseconds from now, under the name of the system whose handler schedules it. If the

@@ -2,6 +2,7 @@
 //! up to levels ([`add`]), and what the player is shown ([`give`], [`send_levels`]).
 
 use crate::Reads;
+pub use crate::shared::ExperienceSplit;
 use content::{Progression, Specialists, View, XpTable};
 use game_api::items::{ItemPlace, SpecialistProgress};
 use game_api::{Audience, Ctx, Earned, Entity, Event, Levels, Player, PlayerKey};
@@ -105,6 +106,46 @@ pub fn kill_experience(
     job_xp: i32,
     not_owner: bool,
 ) -> Experience {
+    kill_experience_split(
+        progression,
+        specialists,
+        level,
+        hero_level,
+        card_level,
+        monster_level,
+        xp,
+        job_xp,
+        not_owner,
+        false,
+        None,
+    )
+}
+
+/// [`kill_experience`] for a member of a group sharing the kill (`split`, D161; `experience.md` §6): each kind's
+/// value × rate × penalty is also × the member's share (level experience, hero experience: the level share; job
+/// experience and the card's: the job share) in one product, floored once, before the low-level multiplier; a
+/// member of a group (`grouped`) whose kill's owner is outside it (`not_owner`) is divided by
+/// `[groups] outside_owner_divisor`, even when the group size has no share row (`split` is `None`).
+/// Without `grouped` and `split` it is [`kill_experience`].
+///
+/// Source: reference server, the experience generation's group penalty (the one reference that keeps it: research
+/// 1 §2.6): `⌊⌊xp × rate⌋ × levelPenalty × (memberLevel × N / ΣLevels) × monsterPenalty⌋ × lowLevel`, the job
+/// experience with the job penalty, all ÷ 3 when the monster's owner is outside the group.
+#[must_use]
+#[expect(clippy::too_many_arguments, reason = "the kill's numbers, each its own")]
+pub fn kill_experience_split(
+    progression: &Progression,
+    specialists: &Specialists,
+    level: u8,
+    hero_level: u8,
+    card_level: Option<u8>,
+    monster_level: u8,
+    xp: i32,
+    job_xp: i32,
+    not_owner: bool,
+    grouped: bool,
+    split: Option<ExperienceSplit>,
+) -> Experience {
     let table = progression.experience();
     let rates = progression.rates();
     let above = i32::from(level.min(table.max_level)) - i32::from(monster_level);
@@ -118,15 +159,18 @@ pub fn kill_experience(
     let job_xp = u64::try_from(job_xp).unwrap_or(0);
     let low = u64::from(progression.low_level_times(level));
     let low_job = u64::from(progression.low_job_times(level));
-    let scaled = |value: u64, rate: u16, percent: u64, times: u64| value * u64::from(rate) * percent / 100 * times;
-    let job = scaled(job_xp, rates.job_xp, job_penalty, low_job);
+    let scaled = |value: u64, rate: u16, percent: u64, times: u64, job: bool| {
+        let product = value * u64::from(rate) * percent;
+        split.map_or(product / 100, |split| split.apply(product, job) / 100) * times
+    };
+    let job = scaled(job_xp, rates.job_xp, job_penalty, low_job, true);
     let mut gained = Experience {
-        level: scaled(xp, rates.xp, penalty, low),
+        level: scaled(xp, rates.xp, penalty, low, false),
         job: card_level.map_or(job, |card| {
             job * u64::from(specialists.character_job_percent(card)) / 100
         }),
         hero: if hero_level > 0 {
-            scaled(xp, rates.hero_xp, penalty, low)
+            scaled(xp, rates.hero_xp, penalty, low, false)
         } else {
             0
         },
@@ -136,11 +180,16 @@ pub fn kill_experience(
                 rates.job_xp,
                 job_penalty,
                 u64::from(specialists.low_level_times(card)),
+                true,
             )
         }),
     };
     if not_owner {
-        let divisor = u64::from(table.penalty.not_owner_divisor.max(1));
+        let divisor = if grouped || split.is_some() {
+            u64::from(progression.groups().outside_owner_divisor.max(1))
+        } else {
+            u64::from(table.penalty.not_owner_divisor.max(1))
+        };
         gained.level /= divisor;
         gained.job /= divisor;
         gained.hero /= divisor;
@@ -427,7 +476,7 @@ pub fn tell_not_first(ctx: &mut Ctx<'_>, player: PlayerKey) {
     ctx.send(
         player,
         &Speech {
-            speaker: EntityRef::player(character),
+            speaker: EntityRef::player(character).into(),
             color: ChatColor::YELLOW,
             message: ChatText::new(NOT_FIRST_HIT),
         },

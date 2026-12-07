@@ -665,6 +665,19 @@ impl CharacterRepository for HeldSaves {
         })
     }
 
+    fn save_characters(&self, parts: [(CharacterSnapshot, u64); 2]) -> RepoFuture<'_, (), persistence::SaveJointError> {
+        self.inner.save_characters(parts)
+    }
+
+    fn save_character_with(
+        &self,
+        snapshot: CharacterSnapshot,
+        version: u64,
+        write: persistence::RealmWrite,
+    ) -> RepoFuture<'_, (), SaveCharacterError> {
+        self.inner.save_character_with(snapshot, version, write)
+    }
+
     fn replace_characters(
         &self,
         account: ReplaceAccount,
@@ -693,6 +706,7 @@ async fn a_new_login_takes_over_a_character_still_saving(repos: Repositories) {
         accounts: Arc::clone(&repos.accounts),
         characters: Arc::clone(&held) as Arc<dyn CharacterRepository>,
         items: Arc::clone(&repos.items),
+        realm: Arc::clone(&repos.realm),
     };
     let mut config = lobby_config();
     config.timeouts.leave = Duration::from_secs(1);
@@ -750,6 +764,7 @@ async fn a_save_landing_between_select_and_game_start_is_where_the_character_ent
         accounts: Arc::clone(&repos.accounts),
         characters: Arc::clone(&held) as Arc<dyn CharacterRepository>,
         items: Arc::clone(&repos.items),
+        realm: Arc::clone(&repos.realm),
     };
     let mut config = lobby_config();
     config.timeouts.leave = Duration::from_secs(1);
@@ -840,6 +855,7 @@ async fn leaving_waits_for_a_save_still_in_flight(repos: Repositories) {
         accounts: Arc::clone(&repos.accounts),
         characters: Arc::clone(&held) as Arc<dyn CharacterRepository>,
         items: Arc::clone(&repos.items),
+        realm: Arc::clone(&repos.realm),
     };
     let mut config = lobby_config();
     config.timeouts.leave = Duration::from_secs(20);
@@ -1258,6 +1274,7 @@ async fn a_leaving_session_is_listed_with_its_name_and_save_until_its_final_save
         accounts: Arc::clone(&repos.accounts),
         characters: Arc::clone(&held) as Arc<dyn CharacterRepository>,
         items: Arc::clone(&repos.items),
+        realm: Arc::clone(&repos.realm),
     };
     let mut config = lobby_config();
     config.timeouts.leave = Duration::from_secs(20);
@@ -1532,6 +1549,7 @@ async fn a_takeover_refused_by_a_shard_that_poisons_leaves_the_older_save_alone(
         accounts: Arc::clone(&repos.accounts),
         characters: Arc::clone(&held) as Arc<dyn CharacterRepository>,
         items: Arc::clone(&repos.items),
+        realm: Arc::clone(&repos.realm),
     };
     let mut config = lobby_config();
     config.timeouts.leave = Duration::from_secs(1);
@@ -1723,6 +1741,7 @@ async fn a_held_answer_shows_once_its_save_is_stored(repos: Repositories) {
         accounts: Arc::clone(&repos.accounts),
         characters: Arc::clone(&held) as Arc<dyn CharacterRepository>,
         items: Arc::clone(&repos.items),
+        realm: Arc::clone(&repos.realm),
     };
     let server = start(repos.clone()).await;
     let account = server.server.account("alice", "secret").await;
@@ -1764,6 +1783,7 @@ async fn a_takeover_drops_a_held_answer_and_enters_with_its_outcome(repos: Repos
         accounts: Arc::clone(&repos.accounts),
         characters: Arc::clone(&held) as Arc<dyn CharacterRepository>,
         items: Arc::clone(&repos.items),
+        realm: Arc::clone(&repos.realm),
     };
     let mut config = lobby_config();
     config.timeouts.leave = Duration::from_secs(1);

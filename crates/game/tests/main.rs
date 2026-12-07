@@ -103,6 +103,9 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_rewards::NAME, "ItemStats", "ReadAtUse"),
         (system_rewards::NAME, "CompanionRules", "ReadAtUse"),
         (system_rewards::NAME, "Skills", "ReadAtUse"), // the class points in `lev` (council P7A N7)
+        (system_chat::NAME, "SocialRules", "ReadAtUse"),
+        (system_chat::NAME, "WorldSettings", "ReadAtUse"),
+        (system_friends::NAME, "SocialRules", "ReadAtUse"),
         (system_buffs::NAME, "Cards", "ReadAtUse"),
         (system_buffs::NAME, "Monsters", "ReadAtUse"),
         (system_buffs::NAME, "SpecialistRules", "ReadAtUse"),
@@ -124,6 +127,12 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_companions::NAME, "ItemAttributes", "ReadAtUse"), // a partner card's look (task 6.5)
         (system_companions::NAME, "Skills", "ReadAtUse"),         // card and pet skills (task 6.5)
         (system_stats::NAME, "SpecialistRules", "Reconcile"),
+        (system_rewards::NAME, "ItemAttributes", "ReadAtUse"), // a group's drop line names the item (task 8.4)
+        (system_rewards::NAME, "Texts", "ReadAtUse"),          // the item's name text (task 8.4)
+        (system_inventory::NAME, "SocialRules", "ReadAtUse"),  // a grouped owner's time on the ground (task 8.4)
+        (system_groups::NAME, "SocialRules", "ReadAtUse"),
+        (system_groups::NAME, "Monsters", "ReadAtUse"), // a team member's name in the party list
+        (system_groups::NAME, "Texts", "ReadAtUse"),
     ]
     .into_iter()
     .map(|(reader, part, policy)| (reader, part.to_owned(), policy.to_owned()))

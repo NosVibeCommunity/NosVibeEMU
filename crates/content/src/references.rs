@@ -103,6 +103,7 @@ pub(crate) fn check(data: &Data, base: Option<&Gaps>, problems: &mut Vec<Problem
     }
     let cardless_skills = specialist_skills(&mut refs, base);
     economy(&mut refs);
+    social(&mut refs);
     let missing_dialogs = missing_dialogs(data);
     for option in data.shells.options() {
         refs.text(
@@ -315,6 +316,51 @@ fn economy(refs: &mut Refs<'_>) {
     for (field, card) in data.specialists.card_buffs() {
         refs.exists(Reference::Card(ids::CardId::new(card)), at.field(field));
     }
+}
+
+/// The whole-content checks of the social and economy rules (format 6, `docs/spec/content/format.md` §3): every item
+/// `social.toml`, `families.toml` and `bazaar.toml` name exists (when the file does); a family upgrade item's
+/// prerequisite is an upgrade item of its kind one level below, and `families.toml` gives every upgrade item's kind and
+/// level a value.
+fn social(refs: &mut Refs<'_>) {
+    use crate::kinds::family::FamilyUpgradeItem;
+    use crate::source::{BAZAAR_FILE, FAMILIES_FILE, SOCIAL_FILE};
+    use ids::ItemVnum;
+    let data = refs.data;
+    let social = data.social_rules.is_present().then(|| data.social_rules.items());
+    let families = data.family_rules.is_present().then(|| data.family_rules.items());
+    let bazaar = data.bazaar_rules.is_present().then(|| data.bazaar_rules.items());
+    let named = (social.into_iter().flatten().map(|named| (SOCIAL_FILE, named)))
+        .chain(families.into_iter().flatten().map(|named| (FAMILIES_FILE, named)))
+        .chain(bazaar.into_iter().flatten().map(|named| (BAZAAR_FILE, named)));
+    for (file, (field, item)) in named {
+        refs.exists(Reference::Item(ItemVnum::new(item)), Location::file(file).field(field));
+    }
+    let upgrade = |vnum: ItemVnum| -> Option<FamilyUpgradeItem> {
+        data.items.get(vnum).and_then(|item| item.attributes().family_upgrade)
+    };
+    let mut problems = Vec::new();
+    each(&data.items, |item, at| {
+        let Some(this) = item.attributes().family_upgrade else {
+            return;
+        };
+        if let Some(before) = this.requires() {
+            let chained = upgrade(before)
+                .is_some_and(|before| before.kind == this.kind && before.level.checked_add(1) == Some(this.level));
+            if !chained {
+                let reason = Reason::Unknown {
+                    kind: ContentKind::Item,
+                    id: before.get(),
+                };
+                problems.push(Problem::new(at("family_upgrade.requires"), reason));
+            }
+        }
+        if data.family_rules.is_present() && data.family_rules.upgrade_value(this.kind, this.level).is_none() {
+            let name = format!("{} level {}", this.kind.name(), this.level);
+            problems.push(Problem::new(at("family_upgrade"), Reason::UnknownName(name)));
+        }
+    });
+    refs.problems.append(&mut problems);
 }
 
 /// The dialogs NPC placements name that `dialogs.toml` lacks (none when it has no dialog): reported, not refused.

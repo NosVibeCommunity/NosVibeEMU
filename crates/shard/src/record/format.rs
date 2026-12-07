@@ -4,7 +4,7 @@
 //! ```text
 //! nosvibe-recording 13
 //! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
-//! shard index=0 seed=1 tick_ms=100 channels=1,2
+//! shard index=0 seed=1 tick_ms=100 channels=1,2 wall=0
 //! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:- day=20430
 //! instance key=0#0 map=1 channel=1 base=1 warm_since=- players=0 next_id=3 free_monsters=- free_npcs=- free_ground=- free_mates=-
 //! monster key=0#0 vnum=1 spawn=monster:1 id=1 cell=15,8 spawn_cell=15,8 dir=2 moves=1 hp=290 mp=60 ai=idle next_think=0 next_attack=0 route=- attackers=- maxima=1 skills_ready=0 cast=- mp_regen=0 effects=-
@@ -59,10 +59,10 @@ use world::items::{
 use world::{
     Ai, AiState, Aim, Appearance, Attackers, AutoRevive, BuffRecord, Cast, ClientId, Companion, CompanionBar,
     CompanionKind, CompanionLive, CompanionRef, Cooldown, Earned, Entity, Fight, ForcedOutcome, GameTime, GoldEvent,
-    GroundItem, GroundKey, HeldAnswer, Levels, MapInstanceId, Mate, MateFight, MateKey, MateLimits, MateRevival,
+    GroundItem, GroundKey, HeldAnswer, Levels, MapInstanceId, Mate, MateFight, MateKey, MateLimits, MateRevival, Medal,
     Monster, MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, PendingGoldEvent,
     PlayerFlags, PlayerKey, PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff,
-    SessionId, SlabKey, Standing, TeamDelay, Transformation, Walk, path::Route,
+    SessionId, SlabKey, Social, Standing, TeamDelay, TradeItem, TradeSide, Transformation, Walk, path::Route,
 };
 
 /// The first word of a recording file.
@@ -110,7 +110,13 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// lines version 3 values (D145, task 7.5): a shell line's weight (`:<weight>` after its value, absent when 0),
 /// `fixed`, `charges`, `res`, `shell_marks`, `rune_marks`, `sp_v3`; absent from a recording of the format's first
 /// writer (batch A of phase 7), they read as none.
-pub const FORMAT_VERSION: u32 = 13;
+/// 14 (Phase 8, D154, D157): each player's and each entering character's social state (`social`: options, mute, bazaar
+/// medal, family leave) and each player's side of a trade (`trade`); the realm's answers a shard takes (`realm`, its
+/// text as `realm::text` writes it); the joint saves and the saves with realm rows among the shard's messages (as their
+/// debug text, as every outbound message); each player's social cache (`social_cache`: blacklist, last speaker,
+/// family) and the snapshot's last joint save number (`next_joint`), absent from a recording of the format's first
+/// writers and read as none and 0 (review R1-15). The realm's own inbox is a recording of its own (`realm::record`).
+pub const FORMAT_VERSION: u32 = 14;
 
 /// Why a recording file does not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -194,24 +200,28 @@ impl Recording {
         )?;
         writeln!(
             out,
-            "shard index={} seed={} tick_ms={} channels={}",
+            "shard index={} seed={} tick_ms={} channels={} wall={}",
             header.shard,
             header.seed,
             header.tick_ms,
-            list(header.channels.iter().map(|c| c.get()))
+            list(header.channels.iter().map(|c| c.get())),
+            header.wall_start_us
         )?;
         let [a, b, c, d] = snapshot.rng;
         writeln!(
             out,
             "snapshot now={} rng={a:x},{b:x},{c:x},{d:x} next_tick={} next_pin={} item_ids={} asked={} item_block={} \
-             day={}",
+             day={} next_joint={} next_group={} invitations={}",
             snapshot.now.as_millis(),
             optional(snapshot.next_tick.map(GameTime::as_millis)),
             snapshot.next_pin.get(),
             runs_text(snapshot.item_ids.runs()),
             u8::from(snapshot.item_ids.is_requested()),
             item_block_text(&snapshot.item_block),
-            snapshot.day
+            snapshot.day,
+            snapshot.next_joint,
+            snapshot.next_group,
+            invitations_text(&snapshot.invitations)
         )?;
         for instance in &snapshot.instances {
             let p = &instance.population;
@@ -381,10 +391,11 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     )?;
     write!(
         out,
-        " effects={} mate_limits={} auto_revive={} team_delay={} companions={} gold_events={} held=",
+        " effects={} mate_limits={} auto_revive={} social={} team_delay={} companions={} gold_events={} held=",
         effects_text(&p.effects),
         mate_limits_text(p.progress.mate_limits),
         auto_revive_text(p.progress.auto_revive),
+        social_text(p.progress.social()),
         p.team_delay.map_or_else(|| "-".to_owned(), team_delay_text),
         p.companions.len(),
         p.progress.gold_events().len(),
@@ -407,9 +418,13 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     )?;
     write!(
         out,
-        " window={} potion={}",
+        " window={} potion={} trade={} social_cache={}",
         p.window.map_or_else(|| "-".to_owned(), window_text),
-        optional(p.potion.map(GameTime::as_millis))
+        optional(p.potion.map(GameTime::as_millis)),
+        p.trade.as_ref().map_or_else(|| "-".to_owned(), trade_text),
+        p.social_cache
+            .as_ref()
+            .map_or_else(|| "-".to_owned(), social_cache_text),
     )?;
     let items = &p.items;
     write!(
@@ -1449,7 +1464,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 out,
                 " class={} gender={} hair_style={} hair_color={} level={} job={} hero={} hp={} mp={} map={} x={} y={} \
                  save_version={} earned={} points={} skills={} quick={} buffs={} mate_limits={} auto_revive={} \
-                 companions={} gold_events={} tattoos={} items={} events={}",
+                 social={} companions={} gold_events={} tattoos={} items={} events={}",
                 character.class.code(),
                 character.gender.code(),
                 character.hair_style.code(),
@@ -1479,6 +1494,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 ))),
                 mate_limits_text(character.progress.mate_limits),
                 auto_revive_text(character.progress.auto_revive),
+                social_text(character.progress.social),
                 character.progress.companions.len(),
                 character.progress.gold_events.len(),
                 tattoos_text(&character.items.tattoos),
@@ -1541,6 +1557,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
             )
         }
         Inbound::Shutdown => writeln!(out, "shutdown"),
+        Inbound::Realm(answer) => writeln!(out, "realm {}", realm::text::answer_text(answer)),
         // Never recorded as a message: a commit is an `Event::Content` (its change set, not the version itself).
         Inbound::Commit(_) => Ok(()),
     }
@@ -2386,6 +2403,7 @@ impl Recording {
             channels: f.numbers::<u8>("channels")?.into_iter().map(ChannelId::new).collect(),
             seed: f.num("seed")?,
             tick_ms: f.num("tick_ms")?,
+            wall_start_us: if f.has("wall") { f.num("wall")? } else { 0 },
         };
         let snapshot = read_snapshot(&mut lines)?;
         lines.expect("events")?;
@@ -2438,6 +2456,14 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
         item_ids: ItemIds::restore(f.mapped("item_ids", runs_of)?, f.flag("asked")?),
         item_block: f.mapped("item_block", item_block_of)?,
         day: f.num("day")?,
+        // Absent from a recording of format 14's first writer (task 8.2): read as none sent.
+        next_joint: if f.has("next_joint") { f.num("next_joint")? } else { 0 },
+        next_group: if f.has("next_group") { f.num("next_group")? } else { 0 },
+        invitations: if f.has("invitations") {
+            f.mapped("invitations", invitations_of)?
+        } else {
+            Vec::new()
+        },
     };
     while lines.peek_starts_with("instance") {
         let (n, rest) = lines.expect("instance")?;
@@ -2866,6 +2892,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
                     buffs: Vec::new(),
                     mate_limits: mate_limits(f)?,
                     auto_revive: auto_revive(f)?,
+                    social: f.mapped("social", social_of)?,
                     ..ProgressRecord::default()
                 },
                 GameTime::ZERO,
@@ -2919,7 +2946,236 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         forced: f.mapped("forced", forced_of)?,
         window: f.mapped("window", window_of)?,
         potion: f.optional("potion")?.map(GameTime::from_millis),
+        trade: f.mapped("trade", trade_of)?,
+        // Absent from a recording of format 14's first writer (task 8.3): read as none.
+        social_cache: if f.has("social_cache") {
+            f.mapped_optional("social_cache", social_cache_of)?
+        } else {
+            None
+        },
     })
+}
+
+/// A player's social cache (format 14, review R1-15): `<blacklist>/<last speaker>/<ready 0|1>/<family>`, the
+/// blacklist's characters comma-separated or `-`, the last speaker's game time in milliseconds or `-`, whether the
+/// realm has delivered the blacklist (`0|1`), and the family `<id>:<level>:<rank>:<name escaped>` or `-` (last so
+/// `/` in a family name cannot split earlier fields).
+fn social_cache_text(cache: &world::social::SocialCache) -> String {
+    let blacklist = dashed(cache.blacklist.iter().map(|c| c.get().to_string()));
+    let mut family = String::new();
+    match &cache.family {
+        Some(summary) => {
+            let _ = write!(family, "{}:{}:{}:", summary.id.get(), summary.level, summary.rank);
+            escape_into(&mut family, &summary.name, true);
+        }
+        None => family.push('-'),
+    }
+    format!(
+        "{blacklist}/{}/{}/{family}",
+        optional(cache.last_speaker.map(GameTime::as_millis)),
+        u8::from(cache.blacklist_ready)
+    )
+}
+
+/// A social cache as [`social_cache_text`] writes it.
+fn social_cache_of(text: &str) -> Option<world::social::SocialCache> {
+    let mut parts = text.splitn(4, '/');
+    let blacklist = parts.next()?;
+    let last = parts.next()?;
+    let third = parts.next()?;
+    let (blacklist_ready, family) = match parts.next() {
+        Some(family) => (
+            match third {
+                "0" => false,
+                "1" => true,
+                _ => return None,
+            },
+            family,
+        ),
+        None => (true, third),
+    };
+    let blacklist = match blacklist {
+        "-" => Default::default(),
+        list => list
+            .split(',')
+            .map(|word| word.parse().ok().map(CharacterId::new))
+            .collect::<Option<_>>()?,
+    };
+    let last_speaker = match last {
+        "-" => None,
+        ms => Some(GameTime::from_millis(ms.parse().ok()?)),
+    };
+    let family = match family {
+        "-" => None,
+        summary => {
+            let mut words = summary.splitn(4, ':');
+            Some(world::social::FamilySummary {
+                id: ids::FamilyId::new(words.next()?.parse().ok()?),
+                level: words.next()?.parse().ok()?,
+                rank: words.next()?.parse().ok()?,
+                name: unescape(words.next()?)?.into_boxed_str(),
+            })
+        }
+    };
+    Some(world::social::SocialCache {
+        blacklist,
+        blacklist_ready,
+        family,
+        last_speaker,
+    })
+}
+
+fn invite_kind_name(kind: world::social::InviteKind) -> &'static str {
+    match kind {
+        world::social::InviteKind::Group => "group",
+        world::social::InviteKind::Friend => "friend",
+        world::social::InviteKind::Family => "family",
+        world::social::InviteKind::Trade => "trade",
+    }
+}
+
+fn invite_kind_of(word: &str) -> Option<world::social::InviteKind> {
+    match word {
+        "group" => Some(world::social::InviteKind::Group),
+        "friend" => Some(world::social::InviteKind::Friend),
+        "family" => Some(world::social::InviteKind::Family),
+        "trade" => Some(world::social::InviteKind::Trade),
+        _ => None,
+    }
+}
+
+fn invitations_text(invitations: &[(CharacterId, CharacterId, world::social::InviteKind, GameTime)]) -> String {
+    dashed(invitations.iter().map(|&(from, to, kind, expires)| {
+        format!(
+            "{}:{}:{}:{}",
+            from.get(),
+            to.get(),
+            invite_kind_name(kind),
+            expires.as_millis()
+        )
+    }))
+}
+
+fn invitations_of(text: &str) -> Option<Vec<(CharacterId, CharacterId, world::social::InviteKind, GameTime)>> {
+    if text == "-" {
+        return Some(Vec::new());
+    }
+    text.split(',')
+        .map(|entry| {
+            let mut parts = entry.split(':');
+            let from = CharacterId::new(parts.next()?.parse().ok()?);
+            let to = CharacterId::new(parts.next()?.parse().ok()?);
+            let kind = invite_kind_of(parts.next()?)?;
+            let expires = GameTime::from_millis(parts.next()?.parse().ok()?);
+            if parts.next().is_some() {
+                return None;
+            }
+            Some((from, to, kind, expires))
+        })
+        .collect()
+}
+
+/// A character's social state (format 14): `<options>.<muted until>.<medal tier>:<until>.<family left at>`, each time
+/// in microseconds since the Unix epoch, `-` for none.
+fn social_text(social: Social) -> String {
+    let time = |at: Option<WallTime>| at.map_or_else(|| "-".to_owned(), |at| at.0.to_string());
+    format!(
+        "{}.{}.{}.{}",
+        social.options,
+        time(social.muted_until),
+        social
+            .medal
+            .map_or_else(|| "-".to_owned(), |medal| format!("{}:{}", medal.tier, medal.until.0)),
+        time(social.family_left_at),
+    )
+}
+
+fn social_of(text: &str) -> Option<Social> {
+    let time = |word: &str| -> Option<Option<WallTime>> {
+        match word {
+            "-" => Some(None),
+            word => word.parse().ok().map(|at| Some(WallTime(at))),
+        }
+    };
+    let mut parts = text.split('.');
+    let options = parts.next()?.parse().ok()?;
+    let muted_until = time(parts.next()?)?;
+    let medal = match parts.next()? {
+        "-" => None,
+        word => {
+            let (tier, until) = word.split_once(':')?;
+            Some(Medal {
+                tier: tier.parse().ok()?,
+                until: WallTime(until.parse().ok()?),
+            })
+        }
+    };
+    let family_left_at = time(parts.next()?)?;
+    parts.next().is_none().then_some(Social {
+        options,
+        muted_until,
+        medal,
+        family_left_at,
+    })
+}
+
+/// A player's side of a trade (format 14): `<partner>/<gold>/<registered>/<confirmed>/<items>`, the items as
+/// `<pocket>:<slot>:<amount>` joined by `+` (`~` for none), the partner `-` for none.
+fn trade_text(trade: &TradeSide) -> String {
+    let items = if trade.items.is_empty() {
+        "~".to_owned()
+    } else {
+        trade
+            .items
+            .iter()
+            .map(|item| format!("{}:{}:{}", item.pocket.code(), item.slot, item.amount))
+            .collect::<Vec<_>>()
+            .join("+")
+    };
+    format!(
+        "{}/{}/{}/{}/{items}",
+        trade.partner.map_or_else(|| "-".to_owned(), |c| c.get().to_string()),
+        trade.gold,
+        u8::from(trade.registered),
+        u8::from(trade.confirmed),
+    )
+}
+
+fn trade_of(text: &str) -> Option<Option<TradeSide>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let mut parts = text.split('/');
+    let partner = match parts.next()? {
+        "-" => None,
+        word => Some(CharacterId::new(word.parse().ok()?)),
+    };
+    let gold = parts.next()?.parse().ok()?;
+    let registered = flag_of(parts.next()?)?;
+    let confirmed = flag_of(parts.next()?)?;
+    let items = match parts.next()? {
+        "~" => Vec::new(),
+        words => words
+            .split('+')
+            .map(|word| {
+                let mut f = word.split(':');
+                let pocket = Pocket::from_code(f.next()?.parse().ok()?)?;
+                let item = TradeItem {
+                    pocket,
+                    slot: f.next()?.parse().ok()?,
+                    amount: f.next()?.parse().ok()?,
+                };
+                f.next().is_none().then_some(item)
+            })
+            .collect::<Option<Vec<_>>>()?,
+    };
+    parts.next().is_none().then_some(Some(TradeSide {
+        partner,
+        items,
+        gold,
+        registered,
+        confirmed,
+    }))
 }
 
 /// A `content` event's header (`f`) and its change set, one `file` or `removed` line per file.
@@ -3014,6 +3270,7 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
                         gold_events: read_gold_events(lines, &f)?,
                         mate_limits: mate_limits(&f)?,
                         auto_revive: auto_revive(&f)?,
+                        social: f.mapped("social", social_of)?,
                         earned: f.mapped("earned", earned_of)?.0,
                         gold: f.mapped("earned", earned_of)?.1,
                         standing: f.mapped("earned", earned_of)?.2,
@@ -3091,6 +3348,10 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
             generation: f.num("generation")?,
         },
         "day_changed" => Inbound::DayChanged { day: f.num("day")? },
+        "realm" => {
+            let answer = realm::text::answer_of(rest).ok_or_else(|| f.error(FormatErrorKind::BadValue("realm")))?;
+            Inbound::Realm(answer)
+        }
         _ => return Err(bad(FormatErrorKind::UnexpectedLine)),
     };
     Ok(Event::Message {

@@ -1,7 +1,7 @@
 //! Reading a content folder (`docs/spec/content/format.md` §1).
 //!
 //! ```text
-//! <root>/content.toml      the format: `format = 5`
+//! <root>/content.toml      the format: `format = 6`
 //! <root>/world.toml        the world settings
 //! <root>/maps/*.toml       map documents, any number of [[map]] per file
 //! <root>/portals/*.toml    portal documents, any number of [[portal]] per file
@@ -21,6 +21,9 @@
 //! <root>/shops/<map>.toml  the shops of map <map>'s NPCs
 //! <root>/recipes.toml      the crafting recipes
 //! <root>/upgrades/equipment.toml   the equipment upgrade rules
+//! <root>/social.toml       chat, groups, friends and notes
+//! <root>/families.toml     families
+//! <root>/bazaar.toml       NosBazaar
 //! ```
 //!
 //! Other entries of the root are not read; names starting with `.` are skipped; a grid no map uses is not read.
@@ -31,10 +34,10 @@ use crate::prepare::load_content;
 use crate::problem::Located;
 use crate::problem::{Location, Problem, Reason, Refused};
 use crate::source::{
-    CARDS_FOLDER, CLASSES_FILE, COMPANIONS_FILE, ChangeSet, DIALOGS_FILE, DROPS_FOLDER, FORMAT_FILE, FORMULA_FILE,
-    FileKind, GRIDS_FOLDER, ITEMS_FOLDER, MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER,
-    PROGRESSION_FILE, Parsed, RECIPES_FILE, SHOPS_FOLDER, SKILLS_FOLDER, SPAWNS_FOLDER, SPECIALISTS_FILE, Source,
-    SourceFile, TEMPLATES_FILE, TEXTS_FOLDER, UPGRADES_FOLDER, WORLD_FILE,
+    BAZAAR_FILE, CARDS_FOLDER, CLASSES_FILE, COMPANIONS_FILE, ChangeSet, DIALOGS_FILE, DROPS_FOLDER, FAMILIES_FILE,
+    FORMAT_FILE, FORMULA_FILE, FileKind, GRIDS_FOLDER, ITEMS_FOLDER, MAPS_FOLDER, MONSTER_DROPS_FOLDER,
+    MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, Parsed, RECIPES_FILE, SHOPS_FOLDER, SKILLS_FOLDER, SOCIAL_FILE,
+    SPAWNS_FOLDER, SPECIALISTS_FILE, Source, SourceFile, TEMPLATES_FILE, TEXTS_FOLDER, UPGRADES_FOLDER, WORLD_FILE,
 };
 use crate::version::{Content, ContentVersion};
 use ids::MapId;
@@ -128,6 +131,9 @@ pub fn read_folder_with(
         COMPANIONS_FILE,
         DIALOGS_FILE,
         RECIPES_FILE,
+        SOCIAL_FILE,
+        FAMILIES_FILE,
+        BAZAAR_FILE,
     ] {
         match read(&root.join(file)) {
             Ok(bytes) => {

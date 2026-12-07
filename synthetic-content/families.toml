@@ -1,0 +1,58 @@
+# Synthetic family rules (`families.toml`, format 6; docs/spec/content/format.md §2, "families"): invented small numbers
+# so a test reaches every level and upgrade quickly: a fee of 1,000, five levels 100 FXP apart, the synthetic eggs
+# (1273, 1274) and the upgrades the synthetic items 1280-1284 name.
+
+faction_eggs = [1273, 1274]
+
+[create]
+fee = 1000
+party_size = 3
+name_min_chars = 3
+name_max_chars = 20
+
+[members]
+base_capacity = 5
+max_deputies = 2
+rejoin_cooldown_hours = 24
+
+[texts]
+notice_max_chars = 50
+today_max_chars = 50
+shout_max_chars = 50
+today_min_level = 5
+
+[history]
+max_entries = 20
+max_warehouse_entries = 20
+
+[experience]
+levels = [0, 100, 200, 300, 400]
+level_up_above_level = 2
+level_up_step = 2
+level_up_factor = 20
+hero_level_up_factor = 20
+
+[[upgrade]]
+kind = "attack_defence"
+level = 1
+value = 1
+
+[[upgrade]]
+kind = "attack_defence"
+level = 2
+value = 2
+
+[[upgrade]]
+kind = "warehouse"
+level = 1
+value = 3
+
+[[upgrade]]
+kind = "warehouse"
+level = 2
+value = 6
+
+[[upgrade]]
+kind = "members"
+level = 1
+value = 7

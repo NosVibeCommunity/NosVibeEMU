@@ -1,14 +1,19 @@
-//! Talking: the map chat (`say`), messages on the screen (`msg`), and the game master's `$` command line.
+//! Talking: the map chat (`say`), the speak line of whispers and group or family chat (`spk`), the item speaker
+//! (`sayitemt`), hero chat (`hero`), messages on the screen (`msg`), and the game master's `$` command line.
 //!
-//! Sources: reference server, say packet and handler, normal chat event, admin shout event, message packet and its
-//! type enum, chat colour enum, and the channel session's command routing.
+//! Sources: reference servers (the two whose chat is official behaviour, D160), say packet and handler, normal chat
+//! event, admin shout event, speak packet and speak type enum, item speaker generator, hero packet, message packet and
+//! its type enum, chat colour enum, and the channel session's command routing.
 
 use core::hash::{Hash, Hasher};
 
-use proto::{DecodeError, DecodeErrorKind, Field, Fields, Reader, Rest, Writer};
+use proto::{DecodeError, DecodeErrorKind, Field, Fields, Reader, Writer};
 use proto_derive::Packet;
 
 use crate::entity::EntityRef;
+
+/// The rest of a line (the `guri`'s value, the item speaker's information), for the systems that name it.
+pub use proto::Rest;
 
 /// Text typed by a player: the rest of the line, spaces included.
 ///
@@ -95,12 +100,12 @@ pub struct Say<'a> {
 /// `say`, server to client: a chat line in the speaker's bubble and the chat window.
 ///
 /// A game master's shout reaches every player as this line with the receiver itself as the speaker (reference
-/// server: admin shout event).
+/// server: admin shout event); a family line has no speaker at all (`say 1 -1 6 ...`, [`SpeechSpeaker::Nobody`]).
 #[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
 #[packet(header = "say")]
 pub struct Speech<'a> {
-    /// Who speaks.
-    pub speaker: EntityRef,
+    /// Who speaks (an [`EntityRef`] converts with `.into()`).
+    pub speaker: SpeechSpeaker,
     /// The colour of the line in the chat window.
     #[packet(as = u8)]
     pub color: ChatColor,
@@ -108,22 +113,110 @@ pub struct Speech<'a> {
     pub message: ChatText<'a>,
 }
 
+/// Who speaks a [`Speech`] line: an entity of the map, or nobody (`1 -1`: a line in the chat window with no bubble,
+/// as the family chat's; `docs/spec/world/packets.md` question 9, settled).
+///
+/// Source: reference servers, the say generator without a speaker (`say 1 -1 <colour> <text>`: the family chat line).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SpeechSpeaker {
+    /// An entity: its bubble shows the line.
+    Entity(EntityRef),
+    /// Nobody: written `1 -1`.
+    Nobody,
+}
+
+impl SpeechSpeaker {
+    /// The entity, if one speaks.
+    #[must_use]
+    pub const fn entity(self) -> Option<EntityRef> {
+        match self {
+            Self::Entity(entity) => Some(entity),
+            Self::Nobody => None,
+        }
+    }
+}
+
+impl From<EntityRef> for SpeechSpeaker {
+    fn from(entity: EntityRef) -> Self {
+        Self::Entity(entity)
+    }
+}
+
+/// `<kind> <id>`, or `1 -1` for nobody (read: any kind with the ID `-1`).
+impl Field<'_> for SpeechSpeaker {
+    fn encode(&self, w: &mut Writer<'_>) {
+        match self {
+            Self::Entity(entity) => entity.encode(w),
+            Self::Nobody => w.push_str("1 -1"),
+        }
+    }
+
+    fn decode(r: &mut Reader<'_>) -> Result<Self, DecodeError> {
+        let mut ahead = r.clone();
+        let _ = ahead.next_token();
+        if ahead.next_token() == Some("-1") {
+            let kind = r.token()?;
+            if kind != "1" {
+                return Err(DecodeError::new(DecodeErrorKind::InvalidValue));
+            }
+            r.token()?;
+            return Ok(Self::Nobody);
+        }
+        EntityRef::decode(r).map(Self::Entity)
+    }
+}
+
 /// The colour of a [`Speech`] line, by the client's code.
 ///
-/// Any code is kept; the named ones are those this phase sends, from the reference server's chat colour enum, which
-/// lists more.
+/// Any code is kept; the named ones are the reference servers' chat colour enum's that the game sends.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ChatColor(u8);
 
 impl ChatColor {
     /// `0`: a player's line on the map.
     pub const WHITE: Self = Self(0);
-    /// `10`: a game master's shout.
+    /// `1`: a player's line as said (the mute line; Act 4's enemy gibberish).
+    pub const PLAYER_SAY: Self = Self(1);
+    /// `2`: a mate's line.
+    pub const MATE: Self = Self(2);
+    /// `3`: light green.
+    pub const LIGHT_GREEN: Self = Self(3);
+    /// `4`: dark grey.
+    pub const DARK_GREY: Self = Self(4);
+    /// `5`: an orange whisper.
+    pub const ORANGE_WHISPER: Self = Self(5);
+    /// `6`: blue: the family chat line (`say 1 -1 6`).
+    pub const BLUE: Self = Self(6);
+    /// `7`: light yellow: a time-space party's own line.
+    pub const LIGHT_YELLOW: Self = Self(7);
+    /// `8`: red-white.
+    pub const RED_WHITE: Self = Self(8);
+    /// `10`: a game master's shout, an information line.
     pub const YELLOW: Self = Self(10);
-    /// `11`: a command that failed.
+    /// `11`: an error; a command that failed.
     pub const RED: Self = Self(11);
-    /// `12`: a command that succeeded.
+    /// `12`: a success; a command that succeeded.
     pub const GREEN: Self = Self(12);
+    /// `13`: light purple: a speaker's line.
+    pub const LIGHT_PURPLE: Self = Self(13);
+    /// `17`: black purple: an item speaker's line (`sayitemt`).
+    pub const BLACK_PURPLE: Self = Self(17);
+    /// `20`: a buff's line.
+    pub const BUFF: Self = Self(20);
+    /// `30`: map chat from NosVille heard in Cylloan (a linked map, `world.toml` `[[chat_links]]`).
+    pub const NOSVILLE_TO_CYLLOAN: Self = Self(30);
+    /// `31`: map chat from Cylloan heard in NosVille.
+    pub const CYLLOAN_TO_NOSVILLE: Self = Self(31);
+    /// `54`: intense green.
+    pub const INTENSE_GREEN: Self = Self(54);
+    /// `55`: intense blue.
+    pub const INTENSE_BLUE: Self = Self(55);
+    /// `56`: intense red.
+    pub const INTENSE_RED: Self = Self(56);
+    /// `57`: intense yellow.
+    pub const INTENSE_YELLOW: Self = Self(57);
+    /// `59`: intense cyan.
+    pub const INTENSE_CYAN: Self = Self(59);
 
     /// The colour of a client code.
     #[must_use]
@@ -148,6 +241,78 @@ impl From<ChatColor> for u8 {
     fn from(color: ChatColor) -> Self {
         color.0
     }
+}
+
+/// `hero <text>`, client to server: a line of hero chat (a game master or a hero reputation's).
+///
+/// Source: reference servers, hero packet (the rest of the line).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "hero")]
+pub struct HeroChat<'a> {
+    /// What the player typed.
+    pub message: ChatText<'a>,
+}
+
+/// What a [`Speak`] line is: the window tab and colour the client shows it in.
+///
+/// Source: reference servers, speak type enum.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[repr(u8)]
+pub enum SpeakType {
+    /// `0`: map chat heard from another part of a time-space.
+    Normal = 0,
+    /// `1`: family chat.
+    Family = 1,
+    /// `3`: group chat.
+    Group = 3,
+    /// `5`: a whisper, and its echo to the sender.
+    Player = 5,
+    /// `7`: a time-space party's chat.
+    TimeSpace = 7,
+    /// `15`: a whisper from a game master.
+    GameMaster = 15,
+}
+
+/// `spk 1 <sender id> <type> <sender name> <text>`, server to client: a whisper, a group or family line, shown in the
+/// chat window under its sender's name.
+///
+/// Source: reference servers, the speak generator.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "spk")]
+pub struct Speak<'a> {
+    /// The sender (a player).
+    pub sender: EntityRef,
+    /// What the line is.
+    pub speak_type: SpeakType,
+    /// The sender's name.
+    pub name: &'a str,
+    /// The line.
+    pub message: ChatText<'a>,
+}
+
+/// `sayitemt 1 <sender id> 17 1 <vnum> <sender name> <text> <item info>`, server to client: an item speaker's line, the
+/// item shown with it (its name in place of the text's `%s`).
+///
+/// Source: reference servers, the item speaker generator (`sayitemt 1 <id> 17 1 <vnum> <name> <message> <item info>`;
+/// the message's spaces written `|`; the item info is the item's `e_info`, `slinfo`, or `IconInfo <vnum>`).
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "sayitemt")]
+pub struct SayItem<'a> {
+    /// The sender (a player).
+    pub sender: EntityRef,
+    /// The line's colour: [`ChatColor::BLACK_PURPLE`].
+    #[packet(as = u8)]
+    pub color: ChatColor,
+    /// Always `1`; meaning unknown.
+    pub unknown_4: u8,
+    /// The item shown.
+    pub vnum: u32,
+    /// The sender's name.
+    pub name: &'a str,
+    /// The text, one word: its spaces written `|`, `%s` where the item's name goes.
+    pub message: &'a str,
+    /// The item's information packet, the rest of the line (`e_info ...`, `slinfo ...`, `IconInfo <vnum>`).
+    pub info: Rest<'a>,
 }
 
 /// `msg`, server to client: a message shown on the screen, outside the chat window.

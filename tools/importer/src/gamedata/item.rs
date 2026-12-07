@@ -6,8 +6,8 @@ use super::slots::{self, Slot, Stored};
 use crate::dat::{DataError, Notes, Take};
 use content::AttackKind;
 use content::{
-    CellonSlots, Crit, Defence, EffectDoc, Element, ElementDoc, Elements, Heal, ItemDoc, ItemFlag, Miniland, Name,
-    Resistances, Sex, ShellItem, ShellKind, Specialist, Usage, XpTable,
+    CellonSlots, Crit, Defence, EffectDoc, Element, ElementDoc, Elements, FamilyUpgradeItem, FamilyUpgradeKind, Heal,
+    ItemDoc, ItemFlag, Miniland, Name, Resistances, Sex, ShellItem, ShellKind, Specialist, Usage, XpTable,
 };
 use ids::{Class, EquipSlot, ItemKind, Pocket};
 
@@ -242,6 +242,7 @@ fn fill_data(doc: &mut ItemDoc, data: &mut Take) {
                 doc.usage = usage(effect, data.int(2));
             }
         }
+        ItemKind::Special if FAMILY_UPGRADES.contains(&doc.id) => doc.family_upgrade = family_upgrade(data),
         ItemKind::Special => {
             let effect: i32 = data.int(0);
             if effect == 305 {
@@ -283,6 +284,31 @@ fn fill_data(doc: &mut ItemDoc, data: &mut Take) {
         };
         doc.resistances = (resistances != Resistances::default()).then_some(resistances);
     }
+}
+
+/// The family upgrades Salim sells (research: the client's items 9679–9697 with `INDEX 1 4` and the reference servers'
+/// family upgrade buy handler, which reads their `DATA`; their icons 2501–2506 are the six kinds'). Nothing else in
+/// `Item.dat` marks them: the range is the client's.
+pub const FAMILY_UPGRADES: core::ops::RangeInclusive<u32> = 9679..=9697;
+
+/// A family upgrade's `DATA`: `[minFamilyLevel, previousVnum, type, level]` (reference servers: the family upgrade
+/// buy handler reads `Data[0]` as the family level, `Data[1]` as the upgrade bought before, `Data[2]` as the
+/// `FamilyUpgradeType`, `Data[3]` as the level from 0). A kind no code names keeps the row (`unknown.data`).
+fn family_upgrade(data: &mut Take) -> Option<FamilyUpgradeItem> {
+    let min_family_level: u8 = data.int(0);
+    let requires: u32 = data.int(1);
+    let kind = FamilyUpgradeKind::from_code(data.get(2));
+    let level: u8 = data.int(3);
+    let Some(kind) = kind else {
+        data.keep();
+        return None;
+    };
+    Some(FamilyUpgradeItem {
+        min_family_level,
+        requires: (requires != 0).then_some(requires),
+        kind,
+        level: level.saturating_add(1),
+    })
 }
 
 fn defence(data: &mut Take) -> Defence {

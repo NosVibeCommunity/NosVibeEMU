@@ -364,12 +364,18 @@ fn a_fallen_pet_waiting_for_its_saver_is_not_brought_back() {
 fn gop_turns_the_pets_automatic_revival_off() {
     let mut sim = server();
     let (one, _) = enter(&mut sim, hero_at(1, 4, vec![pet(100)], vec![stack(900, 1082, 1, 0)]));
+    // The options are presence's (D158): the message, then `stat` with every option.
     let lines = send(&mut sim, one, &["gop 6 0"]);
-    assert_eq!(lines, ["msg 0 After death your NosMate will return to Miniland."]);
+    assert_eq!(lines[0], "msg 0 After death your NosMate will return to Miniland.");
+    assert!(
+        lines[1].starts_with("stat ") && option_bits(&lines[1]) & 64 != 0,
+        "{lines:?}"
+    );
+    assert_eq!(lines.len(), 2);
     let auto = crate::support::player(&sim, 1).progress().auto_revive;
     assert!(!auto.pets && auto.partners);
     let lines = send(&mut sim, one, &["gop 7 0", "gop 7 1"]);
-    assert_eq!(lines.len(), 2);
+    assert_eq!(lines.len(), 4);
 
     let monster = spawn(&mut sim, 31);
     sim.received(one).unwrap();
@@ -399,8 +405,13 @@ fn gop_turns_the_pets_automatic_revival_off() {
     let again = sim.enter(crate::support::login(1, CH1)).unwrap();
     let lines = sim.received(again).unwrap();
     let stat = with(&lines, "stat ");
-    assert!(stat.iter().all(|line| line.ends_with(" 64")), "{stat:?}");
+    assert!(stat.iter().all(|line| option_bits(line) & (64 | 128) == 64), "{stat:?}");
     assert!(!stat.is_empty());
+}
+
+/// The options of a `stat` line: its last field.
+fn option_bits(line: &str) -> u32 {
+    line.rsplit(' ').next().and_then(|bits| bits.parse().ok()).unwrap_or(0)
 }
 
 /// A pet that fell before its owner logged out comes back in when its owner enters (it had no mate then, so the entry
@@ -531,4 +542,23 @@ fn a_reload_that_lowers_a_pets_maxima_cuts_its_hp() {
     assert_eq!(record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().hp, lower);
     sim.advance(4_100).unwrap();
     assert_eq!(record(&sim, 0, 1, CompanionRef::pet(0)).unwrap().hp, lower);
+}
+
+/// PR #20 review: a muted player cannot bypass the mute by speaking through their companion (`say_p`).
+#[test]
+fn muted_player_cannot_speak_through_companion() {
+    let mut sim = game();
+    let mut hero = hero_at(1, 4, vec![pet(500)], Vec::new());
+    hero.progress.social.muted_until = Some(game_api::items::WallTime(4_102_444_800_000_000));
+    let (one, _) = enter(&mut sim, hero);
+    let (two, _) = enter(&mut sim, hero_at(2, 4, Vec::new(), Vec::new()));
+    let mate_id = mate_of(&sim, 0, 1, CompanionRef::pet(0)).unwrap().0;
+    sim.received(one).unwrap();
+    sim.received(two).unwrap();
+    let got = send(&mut sim, one, &[&format!("say_p {mate_id} hello")]);
+    assert!(with(&sim.received(two).unwrap(), "say").is_empty());
+    assert!(
+        with(&got, "msg").iter().any(|line| line.contains("muted")),
+        "owner is told they are muted: {got:?}"
+    );
 }

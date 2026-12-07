@@ -142,9 +142,8 @@ fn send_vitals_packet(ctx: &mut Ctx<'_>, player: PlayerKey) {
         mp: p.mp,
         mp_max: u32::try_from(vitals.mp_max).unwrap_or(0),
         transformed: false,
-        // Source: reference server, the `stat` generator (the automatic revivals turned off; the other options are not
-        // kept yet).
-        options: Vitals::auto_revive_bits(auto.pets, auto.partners),
+        // Source: reference servers, the `stat` generator (the character's options, D158).
+        options: p.progress().social().stat_bits(auto),
     };
     ctx.send(player, &packet);
 }

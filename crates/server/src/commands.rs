@@ -376,7 +376,7 @@ async fn stop(config: &Config, lobby: lobby::RunningLobby, world: runtime::Runti
         Stopped::Stuck(n) => tracing::error!(connections = n, "connections did not end even when cancelled"),
     }
     let stopped = world.shutdown(start + fifth.saturating_mul(4)).await;
-    if !stopped.saves_drained || stopped.shards_late > 0 {
+    if !stopped.saves_drained || stopped.shards_late > 0 || stopped.realm_writes_unfinished > 0 {
         tracing::error!(?stopped, "the world did not save everyone in time");
     }
     if stopped.recordings_unfinished > 0 {

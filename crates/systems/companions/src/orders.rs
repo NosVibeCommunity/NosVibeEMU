@@ -98,12 +98,16 @@ pub fn say(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Packe
     if raw.is_empty() {
         return Ok(());
     }
+    if ctx.is_muted(player) {
+        crate::messages::middle(ctx, player, crate::messages::MUTED);
+        return Ok(());
+    }
     if crate::look::own_mate(ctx.world(), player, request.id).is_none() {
         return Ok(());
     }
     let end = raw.char_indices().nth(SAY_MAX).map_or(raw.len(), |(at, _)| at);
     let speech = Speech {
-        speaker: EntityRef::npc(request.id),
+        speaker: EntityRef::npc(request.id).into(),
         color: MATE_COLOR,
         message: ChatText::new(raw.get(..end).unwrap_or(raw)),
     };

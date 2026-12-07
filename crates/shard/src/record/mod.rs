@@ -85,6 +85,9 @@ pub struct RecordingHeader {
     pub seed: u64,
     /// The tick of active maps, in milliseconds.
     pub tick_ms: u32,
+    /// The wall-clock time of game time zero ([`crate::ShardConfig::wall_start_us`]; `0` in a recording made before
+    /// Phase 8's task 8.3, which wrote none).
+    pub wall_start_us: i64,
 }
 
 /// One entry of a recording, in the order it happened.

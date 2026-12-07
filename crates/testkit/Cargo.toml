@@ -27,6 +27,7 @@ net.workspace = true
 packets.workspace = true
 persistence.workspace = true
 proto.workspace = true
+realm.workspace = true
 # The probe checks each client's character window against its sheet's (`rules::stats::window`); the stat budgets.
 rules.workspace = true
 runtime.workspace = true

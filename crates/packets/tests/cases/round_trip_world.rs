@@ -465,7 +465,7 @@ fn chat_and_channel_packets() {
         );
         round_trip!(
             Speech {
-                speaker: g.entity(),
+                speaker: g.entity().into(),
                 color: ChatColor::new(g.u8()),
                 message: ChatText::new(g.sentence()),
             },

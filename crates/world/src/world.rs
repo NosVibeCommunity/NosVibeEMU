@@ -8,7 +8,7 @@ use crate::entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, Local,
 use crate::ground::{GroundItem, NewGroundItem};
 use crate::instance::{MapInstance, MapInstanceId};
 use crate::interaction::HeldAnswer;
-use crate::items::{ItemBlock, ItemIds, ItemsSnapshot, NoItemId};
+use crate::items::{ItemBlock, ItemIds, ItemsSnapshot, NoItemId, WallTime};
 use crate::mates::{Mate, NewMate};
 use crate::monsters::{Monster, NewMonster};
 use crate::npcs::{NewNpc, Npc};
@@ -19,6 +19,7 @@ use crate::population::{PopulationLayout, Respawn};
 use crate::progress::ProgressRecord;
 use crate::sheets::MonsterSheets;
 use crate::slab::{Slab, SlabKey, SlabLayoutError};
+use crate::social::SocialTables;
 use crate::time::GameTime;
 use content::{CellPos, Content, Grid};
 use core::fmt;
@@ -173,6 +174,8 @@ pub struct World {
     /// The day number the host last sent (`DayChanged`): the day the specialist points refill on (D109); 0 until the
     /// host sent one.
     day: u32,
+    /// The wall-clock time of game time zero, in microseconds since the Unix epoch (the shard's configuration).
+    wall_start: i64,
     /// The monster sheets of the content version, one per kind in use (D88).
     monster_sheets: MonsterSheets,
     /// Respawns listed again because they could not come back ([`World::retry_respawn`]).
@@ -185,6 +188,8 @@ pub struct World {
     exhausted: Vec<MapInstanceId>,
     /// The shard's path searches and their scratch (D86).
     paths: PathFinder,
+    /// The social side tables: invitations, groups, each player's social cache (D157).
+    social: SocialTables,
 }
 
 impl World {
@@ -236,6 +241,7 @@ impl World {
         let entry = self.players.remove(key.0).ok_or(WorldError::NoPlayer(key))?;
         self.by_session.remove(&entry.player.session);
         self.by_character.remove(&entry.player.character);
+        self.social.drop_player(key, entry.player.character);
         Ok((entry.player, left))
     }
 
@@ -257,10 +263,47 @@ impl World {
         self.players.get_mut(key.0).map(|entry| &mut entry.player.save)
     }
 
+    /// The social side tables (D157): pending invitations, groups and the players' social caches.
+    #[must_use]
+    pub const fn social(&self) -> &SocialTables {
+        &self.social
+    }
+
+    /// The social side tables, to change (the social systems'; a player's entries go when it leaves the world).
+    pub const fn social_mut(&mut self) -> &mut SocialTables {
+        &mut self.social
+    }
+
+    /// What one player's social state costs, in bytes (`social_bytes_per_player`, D157): its part of the ledger
+    /// ([`crate::progress::Social`], in the box the player row points to) and what the social side tables hold of it.
+    #[must_use]
+    pub fn social_bytes(&self, key: PlayerKey) -> Option<usize> {
+        self.player(key)
+            .map(|player| size_of::<crate::progress::Social>() + self.social.player_bytes(key, player.character))
+    }
+
     /// The current day number (`docs/spec/specialists/points.md` §3); 0 until the host sent one.
     #[must_use]
     pub const fn day(&self) -> u32 {
         self.day
+    }
+
+    /// The wall-clock time of game time `at` (microseconds since the Unix epoch): the shard's start as the host gave
+    /// it plus `at`. The only way the world compares a stored wall-clock time (a mute's end), and as deterministic as
+    /// its game time (`AGENTS.md` §1.6: the anchor is configuration, recorded with the shard).
+    #[must_use]
+    pub const fn wall_time(&self, at: GameTime) -> WallTime {
+        let millis = if at.as_millis() > i64::MAX as u64 {
+            i64::MAX
+        } else {
+            at.as_millis() as i64
+        };
+        WallTime(self.wall_start.saturating_add(millis.saturating_mul(1000)))
+    }
+
+    /// Sets the wall-clock time of game time zero: the engine's, from its configuration.
+    pub const fn set_wall_start(&mut self, micros: i64) {
+        self.wall_start = micros;
     }
 
     /// Sets the current day: the engine's, on the host's `DayChanged`.
@@ -1772,6 +1815,7 @@ impl World {
             + self.packed.capacity()
             + self.packed_by_codepage.iter().map(Vec::capacity).sum::<usize>();
         self.players.heap_bytes()
+            + self.social.heap_bytes()
             + players
             + self.instances.heap_bytes()
             + instances

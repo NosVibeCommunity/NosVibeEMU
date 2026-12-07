@@ -10,6 +10,7 @@ local function maps_file(music)
         { id = 3, name_id = 1003, music = 3 },
         { id = 4, name_id = 1004, music = 4 },
         { id = 5, client_map = 1, name_id = 1005, music = 5, linked = 1 },
+        { id = 7, name_id = 1007, music = 7 },
     }
     local lines = {}
     for _, map in maps do

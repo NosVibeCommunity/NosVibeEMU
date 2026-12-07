@@ -4,7 +4,7 @@ use crate::companions::Companions;
 use crate::effects::Effects;
 use crate::fight::Fight;
 use crate::instance::MapInstanceId;
-use crate::interaction::{ForcedOutcome, Interaction, MAX_FORCED, OpenWindow};
+use crate::interaction::{ForcedOutcome, Interaction, MAX_FORCED, OpenWindow, TradeSide};
 use crate::items::Inventory;
 use crate::progress::{GoldRefused, Progress};
 use crate::slab::SlabKey;
@@ -582,6 +582,27 @@ impl Player {
     /// Notes a recovery potion used at `at`.
     pub fn note_potion(&mut self, at: GameTime) {
         self.interaction.get_or_insert_with(Box::default).potion = Some(at);
+    }
+
+    /// The trade it is in, if any (D157, task 8.7).
+    #[must_use]
+    pub fn trade(&self) -> Option<&TradeSide> {
+        self.interaction.as_deref().and_then(Interaction::trade)
+    }
+
+    /// Its side of a trade, to change: made empty when it is in none (the trade system's).
+    pub fn trade_mut(&mut self) -> &mut TradeSide {
+        self.interaction
+            .get_or_insert_with(Box::default)
+            .trade
+            .get_or_insert_with(TradeSide::default)
+    }
+
+    /// Ends its trade, if any; what it was.
+    pub fn end_trade(&mut self) -> Option<TradeSide> {
+        let trade = self.interaction.as_deref_mut()?.trade.take();
+        self.drop_empty_interaction();
+        trade
     }
 
     /// Puts back an interaction as a recording holds it (the replay's snapshot).

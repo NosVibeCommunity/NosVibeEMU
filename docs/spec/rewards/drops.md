@@ -35,7 +35,22 @@ GenericDropChance`); here a rate of 1 is the content's chance (question 1).
 | At most `[ground] per_instance` (200) items: one more and the oldest goes (`out 9 <id>` to the instance) | reference server: the map's drop system (`MAX_DROPS`, the oldest by its creation) |
 | An item goes `lifetime_ms` (180 s) after it was dropped (`out 9`): checked on every map tick of an active instance. A warm instance's items wait for its next tick and go with it when it winds down. A `get` of an item past its lifetime is refused, even before the tick took it off (council P5B) | reference server: the map's drop system (180 s); plan D82's rule for warm maps |
 | Only the owner may pick it up for `owner_ms` (30 s) after it was dropped; then anyone | reference server: the pickup handler (30 s) |
+| When the item's owner is in a group: its time is `[group] drop_owner_lock_ms` (`social.toml`, 30 s); while the group shares with everyone, any member of it may pick the item up at once (§4a) | reference server: the pickup handler (group branch); D161 |
 | The deadlines are data (`dropped_at`) read by the map tick and the pickup, not timers: a recording replays them ([`../toolkit/recorder.md`](../toolkit/recorder.md), format 10) | brief (deadlines as data, like task 5.6's) |
+
+## 4a. Groups (task 8.4, D161)
+
+Each item and each gold drop of a kill whose owner (§1) is in a group gets its own owner by the group's share mode
+(`rewards::shared::drop_owner`, after the roll that let it fall):
+
+| Mode | Owner of the drop | Line to every member (yellow, `say 1 <member> 10`) | Source |
+|---|---|---|---|
+| `ByOrder` | the next member in turn among those standing on the kill's instance (the turn passes to the one after it; members elsewhere are skipped; nobody there: the kill's owner, the turn kept) | `(Group) [<n>x <item>] for: <owner>` | ref: `GetNextOrderedCharacterId`, `GROUP_CHATMESSAGE_DROP_ORDERED`; the instance filter is ours (the reference's turn reaches members on other maps: research §6 item 10) |
+| `Everyone` | the kill's owner (a member: the first damager, or the killer when it is the owner) | `(Group) [<n>x <item>] for everyone` | ref: `GROUP_CHATMESSAGE_DROP_SHARED`; ours: the owner, not the killer (the reference's killer may be an outsider who landed the last blow on the group's monster: the group would be told "for everyone" and refused the pickup; review R1-5) |
+
+The rolls (the penalty by the killer's level, gold's by the owner's) are unchanged; a kill without a group is
+exactly §1–§3. The item's name is its client text (`^` for spaces), empty when unknown. The pickup's group rule is
+the inventory's (§3). Scenario `scenarios/groups/sharing`.
 
 ## 4. Allocation
 
@@ -70,3 +85,5 @@ monsters until an item drops and picks it up (the readers of `Drops`, `Monsters`
 4. **Quest drops, double and no-loot effects, the "pick me up" chatter** of an item about to go: later phases (quests,
    the buff effects that change drops).
 5. **Gold on maps that are not base maps.** The reference server gives gold in time-spaces too; Phase 10.
+6. **The share turn across membership changes** ([`../social/groups.md`](../social/groups.md) Q6), and whether gold
+   goes by order too (here it does, as the reference's kill bonus gives each gold drop its owner).

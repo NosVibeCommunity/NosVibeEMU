@@ -6,6 +6,7 @@ use crate::content::ContentHost;
 use crate::host::{ChangeRun, Envelope, ShardHost, ShardView};
 use crate::hub::{Admission, Gate, Hub, ShardLink, ShardState};
 use crate::item_ids::ItemIdBlocks;
+use crate::realm_host::RealmLink;
 use crate::saves::{AnswerSink, SaveWorker};
 use content::Content;
 use game_api::{CommandError, Registry};
@@ -31,6 +32,10 @@ const MOVE_PORT_MAX: u16 = 32767;
 pub struct Runtime {
     pub(crate) shared: Arc<Shared>,
     threads: Vec<JoinHandle<()>>,
+    /// The realm's thread (`realm-0`, D153).
+    realm: Option<JoinHandle<()>>,
+    /// The realm's write-behind task: the stop waits for its queued rows (review R1-7).
+    realm_writes: Option<crate::realm_host::WriteBehind>,
 }
 
 /// What the runtime shares with its commands (`crate::commands`), which outlive no runtime but run on the network
@@ -51,6 +56,8 @@ pub(crate) struct Shared {
     pub(crate) characters: Characters,
     /// The items: the dry run counts those saved of the item definitions a version removes (D67).
     pub(crate) items: Items,
+    /// Where `realm.record.stop` writes the realm's recordings.
+    pub(crate) recordings: std::path::PathBuf,
 }
 
 /// The characters' store, as the content service reads it.
@@ -308,6 +315,9 @@ pub struct Stopped {
     /// Recordings not written when the stop ended: one still running or being written after the recordings' wait
     /// ([`RECORDING_BUDGET`]), or one whose last write failed. Each is lost.
     pub recordings_unfinished: usize,
+    /// Realm rows (relations) still queued in the realm's write-behind when the deadline came: lost (0 when it
+    /// drained).
+    pub realm_writes_unfinished: usize,
 }
 
 /// How long the stop waits, after the world's deadline, for shards with recording work left (a recording running, or
@@ -360,12 +370,16 @@ impl Runtime {
                 let _ = inbox.send(Envelope::Saved(answer));
             }
         });
-        let saves = SaveWorker::new(Arc::clone(&repos.characters), config.saves, tokio.clone(), sink);
+        let (realm_sender, realm_inbox) = mpsc::channel();
+        let realm_link = Arc::new(RealmLink::new(realm_sender, config.inbox_limit.max(1)));
+        let to_realm = Arc::clone(&realm_link);
+        let saves = SaveWorker::new(Arc::clone(&repos.characters), config.saves, tokio.clone(), sink)
+            .with_realm(Arc::new(move |op, result| to_realm.write_done(op, result)));
         let links = senders
             .into_iter()
             .map(|sender| ShardLink::new(sender, config.inbox_limit.max(1)))
             .collect();
-        let hub = Arc::new(Hub::new(links, shard_of, saves));
+        let hub = Arc::new(Hub::new(links, shard_of, saves, realm_link));
         let item_ids = ItemIdBlocks::new(Arc::clone(&repos.items), tokio.clone(), Arc::clone(&hub));
         let clock = Arc::new(Clock::new(config.clock));
         let shared = Arc::new(Shared {
@@ -376,8 +390,17 @@ impl Runtime {
             registry: Arc::clone(&registry),
             characters: Characters(Arc::clone(&repos.characters)),
             items: Items(Arc::clone(&repos.items)),
+            recordings: config.recordings.clone(),
         });
 
+        let (realm, realm_writes) = crate::realm_host::start(
+            realm_inbox,
+            Arc::clone(&hub),
+            Arc::clone(&clock),
+            Arc::clone(&repos.realm),
+            &tokio,
+        )
+        .map_err(RuntimeError::Spawn)?;
         let mut threads = Vec::with_capacity(assigned.len());
         for ((index, channels), inbox) in assigned.into_iter().enumerate().zip(inboxes) {
             let shard_config = ShardConfig {
@@ -385,6 +408,7 @@ impl Runtime {
                 channels,
                 seed: config.seed,
                 tick_ms: config.tick_ms,
+                wall_start_us: clock.wall_start(),
             };
             let shard = Shard::new(shard_config, Arc::clone(&content), Arc::clone(&registry));
             let host = ShardHost::new(index, shard, inbox, Arc::clone(&clock), Arc::clone(&hub))
@@ -403,6 +427,7 @@ impl Runtime {
                     for shard in 0..hub.shards.len() {
                         let _ = hub.send(shard, Envelope::Halt);
                     }
+                    hub.realm.halt();
                     return Err(RuntimeError::Spawn(error));
                 }
             }
@@ -413,7 +438,12 @@ impl Runtime {
         }
         tracing::info!(shards = threads.len(), seed = config.seed, clock = ?config.clock, "world started");
         crate::content::start_watcher(&shared, &tokio);
-        Ok(Self { shared, threads })
+        Ok(Self {
+            shared,
+            threads,
+            realm: Some(realm),
+            realm_writes: Some(realm_writes),
+        })
     }
 
     /// Tells the world where each channel takes clients (the lobby's public address and bound port of each), for the
@@ -595,6 +625,29 @@ impl Runtime {
         for shard in 0..self.shared.hub.shards.len() {
             let _ = self.shared.hub.send(shard, Envelope::Halt);
         }
+        // The realm last: the shards' leaves and the saves' answers are in its inbox before its stop.
+        self.shared.hub.realm.halt();
+        if let Some(realm) = self.realm.take() {
+            let until = Instant::now() + std::time::Duration::from_secs(1);
+            while !realm.is_finished() && Instant::now() < until {
+                tokio::time::sleep(RECORDING_POLL).await;
+            }
+            if realm.is_finished() {
+                let _ = realm.join();
+            }
+        }
+        // Its thread ended and dropped its end of the write-behind queue: the rows queued before are written now, by
+        // the deadline, before the store closes.
+        let realm_writes_unfinished = match self.realm_writes.take() {
+            Some(writes) => writes.drained(deadline).await,
+            None => 0,
+        };
+        if realm_writes_unfinished > 0 {
+            tracing::error!(
+                rows = realm_writes_unfinished,
+                "realm rows were still queued at the deadline: lost"
+            );
+        }
         let mut threads_stuck = self.wait_for_shards(ShardState::Ended, deadline).await;
         // Whether a shard has recording work left is read from its slot, not from where its thread is: a shard that
         // has not reached its end yet (the deadline came first) still has its running recording to write.
@@ -640,6 +693,7 @@ impl Runtime {
             saves_drained,
             threads_stuck,
             recordings_unfinished,
+            realm_writes_unfinished,
         };
         if recordings_unfinished > 0 {
             tracing::error!(?stopped, "world stopped; recordings were lost");
@@ -724,5 +778,6 @@ impl Drop for Runtime {
         for shard in 0..self.shared.hub.shards.len() {
             let _ = self.shared.hub.send(shard, Envelope::Halt);
         }
+        self.shared.hub.realm.halt();
     }
 }

@@ -113,7 +113,8 @@ overwrites the form with `200` whatever it computed (open question 1); ours send
 *Source: reference server, `stat` generator. Golden lines: `stat 221 221 60 60 0 1024`, `stat 1 5000 0 3000 1 401600`.*
 
 `hp`, `hp_max`, `mp`, `mp_max: u32`, `transformed: bool` (the client does not read it; client notes), `options: u32`
-(the character's options as bits; *reference server: character option enum*).
+(the character's options as bits, `world::Social::stat_bits`: [`../social/options.md`](../social/options.md) §3;
+*reference server: character option enum and the `stat` generator*).
 
 ### `sc`: the statistics window, S→C (`Statistics`)
 
@@ -312,8 +313,10 @@ limits is `char_count()` (characters, not bytes).
 
 ### `say`, S→C (`Speech`)
 
-`speaker: EntityRef`, `color: ChatColor` (`u8`), `message: ChatText`. *Golden lines: `say 1 42 0 hello world`,
-`say 1 7 10 (Administrator): Server restarts soon`. Reference server: say generator, chat colour enum.*
+`speaker: SpeechSpeaker` (an `EntityRef`, or `Nobody` written `1 -1`: a line without a bubble, the family chat's;
+task 8.3, question 9), `color: ChatColor` (`u8`), `message: ChatText`. *Golden lines: `say 1 42 0 hello world`,
+`say 1 7 10 (Administrator): Server restarts soon`, `say 1 -1 6 [Ada]:hello`. Reference server: say generator, chat
+colour enum.*
 
 | Colour | Code | Used for |
 |---|---|---|
@@ -321,8 +324,17 @@ limits is `char_count()` (characters, not bytes).
 | `YELLOW` | `10` | a game master's shout; an information line (a portal taken too soon, [`portals.md`](portals.md) §2.1; *reference server: information chat message*) |
 | `RED` | `11` | a command that failed |
 | `GREEN` | `12` | a command that succeeded |
+| `PLAYER_SAY` | `1` | the mute's line (`docs/spec/chat/chat.md` §1) |
+| `BLUE` | `6` | family chat (`say 1 -1 6`) |
+| `LIGHT_YELLOW` | `7` | a time-space party's own line |
+| `LIGHT_PURPLE` | `13` | a speaker |
+| `BLACK_PURPLE` | `17` | an item speaker (`sayitemt`) |
+| `NOSVILLE_TO_CYLLOAN`, `CYLLOAN_TO_NOSVILLE` | `30`, `31` | map chat across a chat link (`world.toml` `[[chat_links]]`) |
 
-Any other code is kept (`ChatColor::new`); open question 14.
+The enum's other codes are named too (`MATE` 2, `LIGHT_GREEN` 3, `DARK_GREY` 4, `ORANGE_WHISPER` 5, `RED_WHITE` 8,
+`BUFF` 20, `INTENSE_*` 54–59). Any other code is kept (`ChatColor::new`). The speak line (`spk`), the item speaker
+(`sayitemt`) and hero chat (`hero`) are in [`../chat/chat.md`](../chat/chat.md); the friends' packets in
+[`../social/friends.md`](../social/friends.md).
 
 ### `msg`: a message on the screen, S→C (`ScreenMessage`)
 
@@ -433,8 +445,8 @@ Hostile lines for every decoder are in `crates/packets/tests/cases/hostile.rs`; 
    copy of a map keeps its `MapId` ([`portals.md`](portals.md) open question 3).
 8. **`it` for a plain channel move.** The reference server sends `3` (to Port Alveus) for every channel change; the
    client's default is `2`. What the client does with each in a plain move is for the live rung.
-9. **A speaker-less `say`.** The reference server sends `say 1 -1 ...` for some system lines; `EntityRef` cannot hold
-   `-1`. Not needed in Phase 2.
+9. *Settled (task 8.3, D159):* **A speaker-less `say`.** `Speech`'s speaker is a `SpeechSpeaker`: an entity, or
+   `Nobody`, written `1 -1` (read: `1 -1` only; another kind with `-1` is `InvalidValue`).
 10. **Booleans.** The reference server reads any non-zero number as true (`preq 2` is confirmed); ours refuses it.
 11. **Rarity range.** `UpgradeRarity` keeps rarities `-9..=9`, one digit, as the token cannot tell more apart.
     Whether the game has any rarity outside that range is for the item phase; out-of-range values are refused when
@@ -444,8 +456,7 @@ Hostile lines for every decoder are in `crates/packets/tests/cases/hostile.rs`; 
     meanings unknown.
 13. **Ports.** `mz` carries a `u16`, but the client widens it as signed: a channel port above 32767 would be refused
     or wrapped. The listener configuration should keep channel ports at or below 32767.
-14. **Chat colours.** The reference server's colour enum lists more codes (linked maps, family, group); only the four
-    above are named until a system needs another.
+14. *Settled (task 8.3):* **Chat colours.** Every code of the reference servers' colour enum is named.
 15. **Negative coordinates.** Refused on decode; the reference server would read them and then fail its walk check.
 16. **The `walk` check.** The reference server ignores it; whether ours refuses a walk with a wrong check (an
     altered client) is for task 2.4's walk handler.

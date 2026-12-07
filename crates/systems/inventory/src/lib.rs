@@ -49,6 +49,7 @@ content::declare_reads!(
         Tattoos: ReadAtUse,         // which skills `player.tattoo` gives
         Progression: ReadAtUse,     // the ground's owner-only time and the gold item (`get`)
         Texts: ReadAtUse,           // an item's name in the "acquired" line of `get`
+        SocialRules: ReadAtUse,     // a grouped owner's time on the ground (`get`, D161)
         Skills: ReadAtUse,          // a specialist card's skills in `slinfo`
         SpecialistRules: ReadAtUse, // a card's free points, levels and experience need in `slinfo`
         Monsters: ReadAtUse,        // a partner's attack kind (its equipment rules)

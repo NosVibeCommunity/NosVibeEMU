@@ -52,6 +52,12 @@ pub enum ContentKind {
     Recipe,
     /// The equipment upgrade rules ([`crate::UpgradeRules`]): one document.
     UpgradeRules,
+    /// Chat, groups, friends and notes ([`crate::SocialRules`]): one document.
+    SocialRules,
+    /// Families ([`crate::FamilyRules`]): one document.
+    FamilyRules,
+    /// NosBazaar ([`crate::BazaarRules`]): one document.
+    BazaarRules,
 }
 
 impl ContentKind {
@@ -82,6 +88,9 @@ impl ContentKind {
             Self::Shop => "shop",
             Self::Recipe => "recipe",
             Self::UpgradeRules => "upgrade rules",
+            Self::SocialRules => "social rules",
+            Self::FamilyRules => "family rules",
+            Self::BazaarRules => "bazaar rules",
         }
     }
 }
@@ -158,11 +167,17 @@ pub enum ContentPart {
     Recipes,
     /// The equipment upgrade rules (`upgrades/equipment.toml`).
     UpgradeRules,
+    /// Chat, groups, friends and notes (`social.toml`).
+    SocialRules,
+    /// Families (`families.toml`).
+    FamilyRules,
+    /// NosBazaar (`bazaar.toml`).
+    BazaarRules,
 }
 
 impl ContentPart {
     /// Every part.
-    pub const ALL: [Self; 26] = [
+    pub const ALL: [Self; 29] = [
         Self::MapGrid,
         Self::MapAttributes,
         Self::Portals,
@@ -189,6 +204,9 @@ impl ContentPart {
         Self::Shops,
         Self::Recipes,
         Self::UpgradeRules,
+        Self::SocialRules,
+        Self::FamilyRules,
+        Self::BazaarRules,
     ];
 
     /// The kind it belongs to.
@@ -218,13 +236,16 @@ impl ContentPart {
             Self::Shops => ContentKind::Shop,
             Self::Recipes => ContentKind::Recipe,
             Self::UpgradeRules => ContentKind::UpgradeRules,
+            Self::SocialRules => ContentKind::SocialRules,
+            Self::FamilyRules => ContentKind::FamilyRules,
+            Self::BazaarRules => ContentKind::BazaarRules,
         }
     }
 
     /// Its name in reports: `map grid`, `map attributes`, `portals`, `world settings`, `base speed`, `item stats`,
     /// `item attributes`, `cards`, `skills`, `monsters`, `shells`, `runes`, `cellons`, `tattoos`, `base stats`,
     /// `formula`, `texts`, `spawns`, `drops`, `progression`, `specialist rules`, `companion rules`, `dialogs`, `shops`,
-    /// `recipes`, `upgrade rules`.
+    /// `recipes`, `upgrade rules`, `social rules`, `family rules`, `bazaar rules`.
     #[must_use]
     pub const fn name(self) -> &'static str {
         match self {
@@ -254,6 +275,9 @@ impl ContentPart {
             Self::Shops => "shops",
             Self::Recipes => "recipes",
             Self::UpgradeRules => "upgrade rules",
+            Self::SocialRules => "social rules",
+            Self::FamilyRules => "family rules",
+            Self::BazaarRules => "bazaar rules",
         }
     }
 }

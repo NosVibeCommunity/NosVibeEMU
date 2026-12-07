@@ -232,3 +232,82 @@ fn an_adventurer_at_its_highest_job_level_needs_nothing_more() {
     assert_eq!(lev[0].split(' ').nth(3), Some("5"), "{lev:?}");
     assert_eq!(lev[0].split(' ').nth(6), Some("0"), "{lev:?}");
 }
+
+/// Groups `Hero<inviter>` and `Hero<invited>`.
+fn group(sim: &mut Simulator, inviter: (SessionId, u64), invited: (SessionId, u64)) {
+    sim.send(inviter.0, &[&format!("pjoin 1 {}", invited.1)]).unwrap();
+    sim.send(invited.0, &[&format!("pjoin 3 {}", inviter.1)]).unwrap();
+    sim.received(inviter.0).unwrap();
+    sim.received(invited.0).unwrap();
+}
+
+/// Review R1-5: a group sharing with everyone owns the drops of a monster it hit first even when an outsider lands
+/// the killing blow: the drop is the first damager's (a member: every member may pick it up at once), not the
+/// outsider's.
+#[test]
+fn an_everyone_groups_first_hit_keeps_the_drop_from_an_outside_killer() {
+    let mut sim = game();
+    let one = fighter(&mut sim, 1, 1);
+    let two = fighter(&mut sim, 2, 1);
+    let outsider = fighter(&mut sim, 3, 1);
+    group(&mut sim, (one, 1), (two, 2));
+    command(&mut sim, "group.sharing", "mode=everyone player=Hero1");
+    command(&mut sim, "skill.learn", "skill=200 player=Hero1");
+    sim.received(one).unwrap();
+    let mut owner = None;
+    for _ in 0..60 {
+        let spawned = command(&mut sim, "monster.spawn", "vnum=1 moves=no player=Hero1");
+        let id: String = spawned
+            .split("\"id\":")
+            .nth(1)
+            .map(|rest| rest.chars().take_while(char::is_ascii_digit).collect())
+            .expect("the spawned monster's number");
+        sim.send(one, &[&format!("u_s 0 3 {id}")]).unwrap();
+        sim.advance(2_000).unwrap();
+        command(&mut sim, "monster.kill", "radius=5 player=Hero3");
+        command(&mut sim, "player.heal", "player=Hero1");
+        let lines = sim.received(outsider).unwrap();
+        if let Some(line) = lines
+            .iter()
+            .find(|line| line.starts_with("drop ") && line.split(' ').nth(1) == Some("30"))
+        {
+            owner = line.split(' ').nth(7).map(str::to_owned);
+            break;
+        }
+    }
+    assert_eq!(owner.as_deref(), Some("1"), "the group's first damager owns it");
+}
+
+/// Review R1-9: a group with no `[groups]` row for its size (here three: the table is cut to the row of two) gets the
+/// kill unscaled, each living member as alone: a dead member gets nothing, and the owner's teammates are not divided
+/// as outsiders.
+#[test]
+fn a_group_without_a_share_row_gives_the_living_members_their_own_experience() {
+    let base = crate::support::content();
+    let text = std::str::from_utf8(base.source().file("progression.toml").expect("the progression file"))
+        .expect("text")
+        .to_owned();
+    let cut = text.replace(", { members = 3, level = 52, job = 60 }]", "]");
+    assert_ne!(cut, text, "the row of three is in the synthetic content");
+    let mut changes = content::ChangeSet::new();
+    changes.write("progression.toml", cut.into_bytes());
+    let content = std::sync::Arc::new(
+        content::prepare(&base, changes)
+            .expect("the content without the row of three loads")
+            .into_content(),
+    );
+    assert!(content.progression().group_share(3).is_none());
+    let mut sim = testkit::sim::Simulator::with_game(content, testkit::sim::SimConfig::default()).unwrap();
+    let one = fighter(&mut sim, 1, 5);
+    let two = fighter(&mut sim, 2, 5);
+    let three = fighter(&mut sim, 3, 5);
+    group(&mut sim, (one, 1), (two, 2));
+    group(&mut sim, (one, 1), (three, 3));
+    command(&mut sim, "player.kill", "player=Hero3");
+    let xp = |sim: &Simulator, n| player(sim, n).progress().earned.level_xp;
+    let before: Vec<u64> = (1..=3).map(|n| xp(&sim, n)).collect();
+    command(&mut sim, "monster.kill", "radius=1 player=Hero1");
+    let gained: Vec<u64> = (1..=3).zip(&before).map(|(n, was)| xp(&sim, n) - was).collect();
+    // Level 5 on a level-3 monster of 12 experience, alone and undivided: 12.
+    assert_eq!(gained, [12, 12, 0], "each living member as alone, the dead one nothing");
+}
