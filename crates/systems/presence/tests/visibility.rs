@@ -366,3 +366,22 @@ fn the_hp_and_mp_percentages_are_of_the_sheets_maxima() {
     assert_eq!(percent(0, 0), 0);
     assert_eq!(percent(u32::MAX, 1), 100);
 }
+
+/// Review R1-13: `in` shows a family's faction (3 angel, 4 demon) on a map of the factions only, never a game
+/// master's.
+///
+/// Source: reference server, the player `in` (its faction on Act 4's faction maps, a game master's 0).
+#[test]
+fn the_faction_shows_on_the_factions_maps_only() {
+    use game_api::social::FamilySummary;
+    use system_presence::visibility::faction_shown;
+    let mut angel = FamilySummary::new(ids::FamilyId::new(1), "Hearth", 1, 0);
+    angel.faction = 1;
+    let mut demon = angel.clone();
+    demon.faction = 2;
+    assert_eq!(faction_shown(Some(&angel), false, true), 3);
+    assert_eq!(faction_shown(Some(&demon), false, true), 4);
+    assert_eq!(faction_shown(Some(&angel), false, false), 0);
+    assert_eq!(faction_shown(Some(&angel), true, true), 0);
+    assert_eq!(faction_shown(None, false, true), 0);
+}

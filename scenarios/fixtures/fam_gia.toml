@@ -1,0 +1,12 @@
+# The head of the members scenario's family, on the plaza (scenarios/families/members). Fixtures take the form of `fixture.apply` (docs/spec/toolkit/commands.md §10).
+account = "scn_fam_gia"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Gia"
+class = "swordsman"
+level = 10
+map = 7
+x = 4
+y = 3

@@ -1,6 +1,6 @@
 //! The realm's host (D153, `docs/spec/realm/coordinator.md` §7): the realm coordinator on a thread of its own
 //! (`realm-0`) with a bounded inbox, the routing of its answers into the shards' inboxes, and its write-behind worker
-//! for the realm's own rows (relations, later notes and family logs).
+//! for the realm's own rows (relations, notes; later family logs) and its reads (relations, notes and parcels).
 //!
 //! - A shard's request takes a place in the inbox; when the inbox is full it is refused and its requester answered
 //!   "busy" (`realm::RealmRequest::refused`): a broadcast is dropped and logged. A presence report is never refused
@@ -15,6 +15,7 @@ use crate::clock::Clock;
 use crate::convert;
 use crate::host::Envelope;
 use crate::hub::Hub;
+use crate::runtime::RuntimeError;
 use persistence::RealmRepository;
 use realm::{
     Realm, RealmInbound, RealmOpId, RealmOutbound, RealmRecording, RealmRequest, RealmStats, RealmWrite, Refusal,
@@ -42,6 +43,13 @@ pub(crate) enum RealmEnvelope {
     },
     /// A view of the realm, for `realm.status`.
     Inspect(oneshot::Sender<RealmView>),
+    /// Whether a character is the head of a family (the character screen refuses to delete it: R1-2).
+    FamilyHead {
+        /// The character.
+        character: ids::CharacterId,
+        /// The answer.
+        reply: oneshot::Sender<bool>,
+    },
     /// The runtime stops: end the thread.
     Halt,
 }
@@ -137,12 +145,8 @@ impl RealmLink {
         }
     }
 
-    /// The write-behind's read of a character's relations: never refused.
-    pub(crate) fn loaded(&self, character: ids::CharacterId, relations: Option<Box<[realm::LoadedRelation]>>) {
-        let message = match relations {
-            Some(relations) => RealmInbound::Loaded { character, relations },
-            None => RealmInbound::LoadFailed { character },
-        };
+    /// The write-behind's answer (a character's relations, a mail job's outcome): never refused.
+    pub(crate) fn behind(&self, message: RealmInbound) {
         if self
             .send(RealmEnvelope::Message {
                 message,
@@ -150,13 +154,13 @@ impl RealmLink {
             })
             .is_err()
         {
-            tracing::debug!(%character, "the realm is gone: a character's relations were dropped");
+            tracing::debug!("the realm is gone: a write-behind answer was dropped");
         }
     }
 
-    /// A character was deleted on the character screen: never refused.
-    pub(crate) fn character_deleted(&self, character: ids::CharacterId) {
-        let message = RealmInbound::CharacterDeleted { character };
+    /// A character was deleted on the character screen at `at` (microseconds since the Unix epoch): never refused.
+    pub(crate) fn character_deleted(&self, character: ids::CharacterId, at: i64) {
+        let message = RealmInbound::CharacterDeleted { character, at };
         if self
             .send(RealmEnvelope::Message {
                 message,
@@ -179,6 +183,13 @@ impl RealmLink {
         let (reply, answer) = oneshot::channel();
         self.send(RealmEnvelope::Record { start, reply }).ok()?;
         answer.await.ok().flatten()
+    }
+
+    /// Whether `character` heads a family; `None` when the realm is gone.
+    pub(crate) async fn is_family_head(&self, character: ids::CharacterId) -> Option<bool> {
+        let (reply, answer) = oneshot::channel();
+        self.send(RealmEnvelope::FamilyHead { character, reply }).ok()?;
+        answer.await.ok()
     }
 
     /// A view of the realm; `None` when it is gone.
@@ -223,25 +234,31 @@ impl WriteBehind {
     }
 }
 
-/// Starts the realm's thread (`realm-0`) and its write-behind worker on `tokio`.
+/// Starts the realm's thread (`realm-0`) with `families` as stored ([`load_families`], read before: D163) and its
+/// write-behind worker on `tokio`.
+///
+/// # Errors
+/// [`RuntimeError::Spawn`] when the thread cannot be started.
 pub(crate) fn start(
     inbox: Receiver<RealmEnvelope>,
     hub: Arc<Hub>,
     clock: Arc<Clock>,
     repository: Arc<dyn RealmRepository>,
+    families: realm::family_msg::LoadedFamilies,
     tokio: &tokio::runtime::Handle,
-) -> std::io::Result<(JoinHandle<()>, WriteBehind)> {
+) -> Result<(JoinHandle<()>, WriteBehind), RuntimeError> {
     let to_realm = Arc::clone(&hub);
-    let loaded: Loaded = Arc::new(move |character, relations| to_realm.realm.loaded(character, relations));
+    let loaded: Loaded = Arc::new(move |message| to_realm.realm.behind(message));
     let (queue, writes) = spawn_write_behind(repository, loaded, tokio);
     let thread = std::thread::Builder::new()
         .name("realm-0".to_owned())
-        .spawn(move || run(&inbox, &hub, &clock, &queue))?;
+        .spawn(move || run(&inbox, &hub, &clock, &queue, families))
+        .map_err(RuntimeError::Spawn)?;
     Ok((thread, writes))
 }
 
-/// Where the write-behind's reads of a character's relations go: the realm's inbox (`None` when all reads failed).
-pub(crate) type Loaded = Arc<dyn Fn(ids::CharacterId, Option<Box<[realm::LoadedRelation]>>) + Send + Sync>;
+/// Where the write-behind's answers go (a character's relations, a mail job's outcome): the realm's inbox.
+pub(crate) type Loaded = Arc<dyn Fn(RealmInbound) + Send + Sync>;
 
 /// Starts the write-behind task on `tokio`: the realm thread's end of its queue, and the task as the stop waits for it.
 pub(crate) fn spawn_write_behind(
@@ -279,8 +296,43 @@ impl Queue {
     }
 }
 
-fn run(inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clock, persist: &Queue) {
+/// The families as stored, read again a few times when the store fails.
+///
+/// # Errors
+/// [`RuntimeError::Families`] when the last attempt fails: the world does not start (R1-19).
+pub(crate) async fn load_families(
+    repository: &dyn RealmRepository,
+) -> Result<realm::family_msg::LoadedFamilies, RuntimeError> {
+    const ATTEMPTS: u32 = 5;
+    let mut attempt = 1;
+    loop {
+        match repository.families().await {
+            Ok(rows) => {
+                tracing::info!(families = rows.families.len(), "families loaded");
+                return Ok(crate::family_convert::loaded_families(&rows));
+            }
+            Err(error) if attempt == ATTEMPTS => {
+                tracing::error!(%error, "reading the families failed: the world does not start");
+                return Err(RuntimeError::Families(error.to_string()));
+            }
+            Err(error) => {
+                tracing::warn!(%error, attempt, "reading the families failed; retrying");
+                tokio::time::sleep(Duration::from_millis(100 << attempt)).await;
+                attempt += 1;
+            }
+        }
+    }
+}
+
+fn run(
+    inbox: &Receiver<RealmEnvelope>,
+    hub: &Hub,
+    clock: &Clock,
+    persist: &Queue,
+    families: realm::family_msg::LoadedFamilies,
+) {
     let mut realm = Realm::new();
+    realm.load_families(families);
     while let Ok(envelope) = inbox.recv() {
         match envelope {
             RealmEnvelope::Message { message, admitted } => {
@@ -308,6 +360,7 @@ fn run(inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clock, persist: &Queu
                         }
                         RealmOutbound::Persist(write) => persist.send(Behind::Write(write)),
                         RealmOutbound::Load(character) => persist.send(Behind::Load(character)),
+                        RealmOutbound::Mail(job) => persist.send(Behind::Mail(job)),
                         RealmOutbound::Fault(fault) => {
                             tracing::error!(during = fault.during, message = %fault.message,
                                 released = ?fault.released, "the realm contained a fault");
@@ -323,6 +376,9 @@ fn run(inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clock, persist: &Queu
                     realm.stop_recording()
                 };
                 let _ = reply.send(stopped);
+            }
+            RealmEnvelope::FamilyHead { character, reply } => {
+                let _ = reply.send(realm.families().is_head(character));
             }
             RealmEnvelope::Inspect(reply) => {
                 let _ = reply.send(RealmView {
@@ -346,6 +402,8 @@ pub(crate) enum Behind {
     Write(RealmWrite),
     /// Read a character's relations (after the writes before it) and give them to the realm.
     Load(ids::CharacterId),
+    /// Run a mail job (after the writes before it) and give its outcome to the realm.
+    Mail(realm::MailJob),
 }
 
 /// The realm's write-behind (non-economic rows): each write in order, retried a few times; each load in the same
@@ -358,23 +416,34 @@ async fn write_behind(
 ) {
     while let Some(next) = rows.recv().await {
         match next {
-            Behind::Write(write) => store(&*repository, &write).await,
-            Behind::Load(character) => {
-                let relations = load(&*repository, character).await;
-                loaded(character, relations);
+            Behind::Write(write) => {
+                // A disbanding stored frees its name for a founding (a dropped one keeps it held).
+                if store(&*repository, &write).await
+                    && let Some(family) = write.disbands()
+                {
+                    loaded(RealmInbound::FamilyDisbanded { family });
+                }
             }
+            Behind::Load(character) => {
+                let message = match load(&*repository, character).await {
+                    Some(relations) => RealmInbound::Loaded { character, relations },
+                    None => RealmInbound::LoadFailed { character },
+                };
+                loaded(message);
+            }
+            Behind::Mail(job) => loaded(RealmInbound::Mail(crate::mail::run(&*repository, job).await)),
         }
         pending.fetch_sub(1, Ordering::AcqRel);
     }
 }
 
-/// Writes one realm write, retried a few times, then logged and dropped.
-async fn store(repository: &dyn RealmRepository, write: &RealmWrite) {
+/// Writes one realm write, retried a few times, then logged and dropped. Whether it was stored.
+async fn store(repository: &dyn RealmRepository, write: &RealmWrite) -> bool {
     const ATTEMPTS: u32 = 5;
     let stored = convert::realm_write(write);
     for attempt in 1..=ATTEMPTS {
         match repository.apply_realm(stored.clone()).await {
-            Ok(()) => break,
+            Ok(()) => return true,
             Err(error) if attempt == ATTEMPTS => {
                 tracing::error!(%error, write = write.name(), "a realm write failed: dropped");
             }
@@ -384,6 +453,7 @@ async fn store(repository: &dyn RealmRepository, write: &RealmWrite) {
             }
         }
     }
+    false
 }
 
 /// A character's relations as stored, for the realm; read again a few times when the store fails, then `None`
@@ -420,4 +490,71 @@ async fn load(repository: &dyn RealmRepository, character: ids::CharacterId) -> 
 /// The answer a shard gets for a request the realm's inbox refused.
 pub(crate) fn busy(request: &RealmRequest) -> Option<realm::RealmAnswer> {
     request.refused(Refusal::Busy)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::load_families;
+    use crate::runtime::RuntimeError;
+    use ids::CharacterId;
+    use persistence::{
+        LoadedFamilyRows, NamedRelation, NewNote, NoteBox, NoteLimits, RealmRepository, RealmWrite, RelationRow,
+        RepoError, RepoFuture, SendNoteError, StoredNote, StoredParcel,
+    };
+
+    /// A store whose families cannot be read; nothing else is asked of it.
+    struct Unreadable;
+
+    fn never<T>() -> T {
+        unreachable!("only the families are read")
+    }
+
+    impl RealmRepository for Unreadable {
+        fn apply_realm(&self, _: RealmWrite) -> RepoFuture<'_, ()> {
+            never()
+        }
+        fn relations(&self, _: CharacterId) -> RepoFuture<'_, Vec<RelationRow>> {
+            never()
+        }
+        fn named_relations(&self, _: CharacterId) -> RepoFuture<'_, Vec<NamedRelation>> {
+            never()
+        }
+        fn send_note(&self, _: NewNote, _: NoteLimits) -> RepoFuture<'_, StoredNote, SendNoteError> {
+            never()
+        }
+        fn notes(&self, _: CharacterId) -> RepoFuture<'_, Vec<StoredNote>> {
+            never()
+        }
+        fn open_note(&self, _: CharacterId, _: NoteBox, _: u64) -> RepoFuture<'_, Option<StoredNote>> {
+            never()
+        }
+        fn delete_note(&self, _: CharacterId, _: NoteBox, _: u64) -> RepoFuture<'_, bool> {
+            never()
+        }
+        fn character_by_name<'a>(&'a self, _: &'a str) -> RepoFuture<'a, Option<(CharacterId, String)>> {
+            never()
+        }
+        fn parcels(&self, _: CharacterId) -> RepoFuture<'_, Vec<StoredParcel>> {
+            never()
+        }
+        fn families(&self) -> RepoFuture<'_, LoadedFamilyRows> {
+            Box::pin(async {
+                Err(RepoError::Corrupt {
+                    column: "families.faction",
+                })
+            })
+        }
+    }
+
+    /// Review R1-19: families that cannot be read stop the start (a realm without them would number new families over
+    /// the stored ones), after the retries.
+    #[test]
+    fn families_that_cannot_be_read_stop_the_start() {
+        let tokio = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        let loaded = tokio.block_on(load_families(&Unreadable));
+        assert!(matches!(loaded, Err(RuntimeError::Families(_))), "{loaded:?}");
+    }
 }

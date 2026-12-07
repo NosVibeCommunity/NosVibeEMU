@@ -1012,6 +1012,19 @@ impl<'s> Ctx<'s> {
         self.world.send(to, self.text);
     }
 
+    /// Sends one packet to each of `to`, written once (plan §11: a broadcast encoded once), each copy behind its
+    /// player's held answer as [`Ctx::send`] would put it.
+    pub fn send_each<'p, P: Packet<'p>>(&mut self, to: &[PlayerKey], packet: &P) {
+        if to.is_empty() {
+            return;
+        }
+        self.text.clear();
+        proto::encode_into(packet, self.text);
+        for &player in to {
+            self.world.send(player, self.text);
+        }
+    }
+
     /// Sends a packet to one player at once, never behind its held answer: a refusal, which changes nothing the
     /// answer shows (above all the refusal of a busy player, which is about the wait itself).
     pub fn send_now<'p, P: Packet<'p>>(&mut self, to: PlayerKey, packet: &P) {

@@ -6,6 +6,13 @@
 //! Every type here is plain data: the shard, the host and the simulator carry it, and the recorder writes it as text
 //! ([`crate::text`]). Later tasks extend it where marked (*extension point*), each variant in its own contract commit.
 
+/// The families' part of the contract, for the systems (`game_api::realm::families`).
+pub use crate::family_msg as families;
+use crate::family_msg::{FamiliesAnswer, FamiliesRequest, FamilyOp, FamilyWrite};
+pub use crate::mail::{
+    GIFT_NORMAL, LoadedParcel, MailAnswer, MailDone, MailJob, MailNotice, MailRequest, NoteContent, NoteLimits,
+    NoteLine, NoteList, NoteLook, ParcelAction, ParcelLine, ParcelOp, ParcelRow, SendNote, SentNote,
+};
 use core::fmt;
 use ids::{ChannelId, CharacterId, Class, FamilyId, Gender, MapId};
 
@@ -180,8 +187,7 @@ pub struct RelationChange {
 /// The realm rows a write changes (D156): with a character's save in one transaction (`SaveWith`, the realm decided and
 /// reserved it first), or alone through the realm's write-behind ([`RealmOutbound::Persist`], non-economic state).
 ///
-/// *Extension point:* families (`FamilyCreate`, `FamilyUpgrade`, `FamilyWarehouse`, task 8.5), mail parcels
-/// (`MailParcelClaim`, task 8.6) and the bazaar (`BazaarList`, `BazaarBuy`, `BazaarClaim`, `BazaarMod`, task 8.8) add
+/// *Extension point:* families (`FamilyCreate`, `FamilyUpgrade`, `FamilyWarehouse`, task 8.5) and the bazaar (`BazaarList`, `BazaarBuy`, `BazaarClaim`, `BazaarMod`, task 8.8) add
 /// their variants here, each carrying the rows' values and the version its optimistic check expects.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
 pub enum RealmWrite {
@@ -190,15 +196,60 @@ pub enum RealmWrite {
     None,
     /// Relations set or cleared, all in one transaction.
     Relations(Box<[RelationChange]>),
+    /// A parcel made (`mail_parcels`, task 8.6), with the save of the game master whose save logs its item's `created`
+    /// and `sent`.
+    MailParcelCreate(Box<ParcelRow>),
+    /// A parcel claimed, with the save of its receiver that stores the item: only while it is neither claimed nor
+    /// deleted (else the save is refused whole).
+    MailParcelClaim {
+        /// The parcel.
+        parcel: u64,
+        /// Its receiver.
+        receiver: CharacterId,
+        /// Its item's number.
+        item: u64,
+        /// When, in microseconds since the Unix epoch.
+        at: i64,
+    },
+    /// A parcel deleted, with the save of its receiver that logs its item's end: as a claim.
+    MailParcelDelete {
+        /// The parcel.
+        parcel: u64,
+        /// Its receiver.
+        receiver: CharacterId,
+        /// Its item's number.
+        item: u64,
+        /// When, in microseconds since the Unix epoch.
+        at: i64,
+    },
+    /// Family rows (task 8.5): with a save (founding, an upgrade, the warehouse) or written behind (the rest).
+    Family(Box<FamilyWrite>),
 }
 
 impl RealmWrite {
+    /// The family this write disbands, if it does: once it is stored, the write-behind tells the realm
+    /// ([`RealmInbound::FamilyDisbanded`]).
+    #[must_use]
+    pub fn disbands(&self) -> Option<FamilyId> {
+        match self {
+            Self::Family(write) => match **write {
+                crate::family_msg::FamilyWrite::Disband { family, .. } => Some(family),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
     /// Its name in logs and recordings.
     #[must_use]
     pub const fn name(&self) -> &'static str {
         match self {
             Self::None => "none",
             Self::Relations(_) => "relations",
+            Self::MailParcelCreate(_) => "mail_parcel_create",
+            Self::MailParcelClaim { .. } => "mail_parcel_claim",
+            Self::MailParcelDelete { .. } => "mail_parcel_delete",
+            Self::Family(write) => write.name(),
         }
     }
 }
@@ -228,6 +279,10 @@ pub enum RealmOp {
         /// What the save writes with it.
         write: RealmWrite,
     },
+    /// A parcel made, claimed or deleted (task 8.6): the shard of the character it is for writes the rows.
+    MailParcel(Box<ParcelOp>),
+    /// A family's durable operation (task 8.5): founding, an upgrade bought, a warehouse action.
+    Family(Box<FamilyOp>),
 }
 
 /// The probe key whose reservation panics inside the realm: the fault containment's test ([`RealmOp::Probe`]).
@@ -239,6 +294,8 @@ impl RealmOp {
     pub const fn answer_kind(&self) -> RealmAnswerKind {
         match self {
             Self::Probe { .. } => RealmAnswerKind::Probe,
+            Self::MailParcel(_) => RealmAnswerKind::Mail,
+            Self::Family(_) => RealmAnswerKind::Families,
         }
     }
 
@@ -250,14 +307,28 @@ impl RealmOp {
                 domain: "probe",
                 id: *key,
             },
+            Self::MailParcel(op) => ReservationKey {
+                domain: match op.action {
+                    ParcelAction::Create => "parcel_new",
+                    ParcelAction::Claim | ParcelAction::Delete => "parcel",
+                },
+                id: op.id,
+            },
+            Self::Family(op) => ReservationKey {
+                domain: "family",
+                id: op.key(),
+            },
         }
     }
 
-    /// The realm rows the character's save writes with it.
+    /// The realm rows the character's save writes with it, when the realm knows them (a parcel's are the shard's to
+    /// make: [`RealmWrite::None`] here).
     #[must_use]
-    pub const fn write(&self) -> &RealmWrite {
+    pub fn write(&self) -> RealmWrite {
         match self {
-            Self::Probe { write, .. } => write,
+            Self::Probe { write, .. } => write.clone(),
+            Self::MailParcel(_) => RealmWrite::None,
+            Self::Family(op) => RealmWrite::Family(Box::new(op.write())),
         }
     }
 }
@@ -295,6 +366,10 @@ pub enum RealmRequest {
     Chat(ChatRequest),
     /// A friend or blacklist request (task 8.3, D162).
     Friends(FriendsRequest),
+    /// A note or parcel request (task 8.6, D165).
+    Mail(MailRequest),
+    /// A family request (task 8.5, D163, D164).
+    Families(Box<FamiliesRequest>),
 }
 
 /// What the chat system asks the realm (D160, `docs/spec/chat/chat.md`): the lines that cross channels. The shard
@@ -431,14 +506,32 @@ impl RealmRequest {
                 kind: op.answer_kind(),
                 why,
             }),
-            Self::Presence(_) | Self::Broadcast { .. } | Self::Chat(_) | Self::Friends(_) => None,
+            Self::Mail(
+                request @ (MailRequest::Claim { .. } | MailRequest::Delete { .. } | MailRequest::Parcel { .. }),
+            ) => Some(RealmAnswer::Refused {
+                character: request.character(),
+                kind: RealmAnswerKind::Mail,
+                why,
+            }),
+            Self::Families(request) => Some(RealmAnswer::Families(Box::new(
+                crate::family_msg::FamiliesAnswer::Refused {
+                    to: request.character(),
+                    why: crate::family_msg::FamilyRefusal::Busy,
+                },
+            ))),
+            Self::Presence(_) | Self::Broadcast { .. } | Self::Chat(_) | Self::Friends(_) | Self::Mail(_) => None,
         }
     }
 
-    /// Whether the host must never refuse it (a full inbox takes it all the same).
+    /// Whether the host must never refuse it (a full inbox takes it all the same): a presence report, and a family
+    /// member's entry or exit (its shard's family cache and the members' `gcon` would go stale; R1-14).
     #[must_use]
-    pub const fn is_never_refused(&self) -> bool {
-        matches!(self, Self::Presence(_))
+    pub fn is_never_refused(&self) -> bool {
+        match self {
+            Self::Presence(_) => true,
+            Self::Families(request) => matches!(**request, crate::family_msg::FamiliesRequest::Online { .. }),
+            _ => false,
+        }
     }
 }
 
@@ -482,6 +575,10 @@ pub enum RealmAnswerKind {
     Chat,
     /// Friends' answers ([`FriendsAnswer`]).
     Friends,
+    /// Mail's answers ([`MailAnswer`], the parcels' reservations).
+    Mail,
+    /// Families' answers ([`FamiliesAnswer`]) and their operations.
+    Families,
 }
 
 impl RealmAnswerKind {
@@ -493,6 +590,8 @@ impl RealmAnswerKind {
             Self::Probe => "probe",
             Self::Chat => "chat",
             Self::Friends => "friends",
+            Self::Mail => "mail",
+            Self::Families => "families",
         }
     }
 
@@ -504,6 +603,8 @@ impl RealmAnswerKind {
             "probe" => Self::Probe,
             "chat" => Self::Chat,
             "friends" => Self::Friends,
+            "mail" => Self::Mail,
+            "families" => Self::Families,
             _ => return None,
         })
     }
@@ -542,6 +643,10 @@ pub enum RealmAnswer {
     Chat(ChatAnswer),
     /// Friends and blacklist for players of the shard.
     Friends(FriendsAnswer),
+    /// Notes and parcels for a player of the shard.
+    Mail(MailAnswer),
+    /// Families for players of the shard.
+    Families(Box<FamiliesAnswer>),
 }
 
 /// Why a whisper did not go (the sender is told; nothing is echoed: D160).
@@ -737,6 +842,8 @@ impl RealmAnswer {
             Self::Refused { kind, .. } => *kind,
             Self::Chat(_) => RealmAnswerKind::Chat,
             Self::Friends(_) => RealmAnswerKind::Friends,
+            Self::Mail(_) => RealmAnswerKind::Mail,
+            Self::Families(_) => RealmAnswerKind::Families,
         }
     }
 
@@ -748,6 +855,8 @@ impl RealmAnswer {
             Self::Reserved { character, .. } | Self::Refused { character, .. } => Some(*character),
             Self::Chat(answer) => answer.character(),
             Self::Friends(answer) => answer.character(),
+            Self::Mail(answer) => Some(answer.character()),
+            Self::Families(answer) => answer.character(),
         }
     }
 }
@@ -806,10 +915,22 @@ pub enum RealmInbound {
         /// The character.
         character: CharacterId,
     },
-    /// A character was deleted from the character screen: purge cached relations referencing it and refresh online lists.
+    /// A character was deleted from the character screen: purge cached relations referencing it and refresh online
+    /// lists; it leaves its family (R1-2).
     CharacterDeleted {
         /// The deleted character.
         character: CharacterId,
+        /// When, in microseconds since the Unix epoch (its family's history line).
+        at: crate::family_msg::Wall,
+    },
+    /// The write-behind's answer to a [`RealmOutbound::Mail`] job (task 8.6). Never refused.
+    Mail(MailDone),
+    /// The write-behind stored a family's disbanding ([`crate::family_msg::FamilyWrite::Disband`]): its name, held
+    /// since, may be founded again (the store's `families_name_lower_uniq` no longer holds it). Never refused; not
+    /// sent when the write was dropped (the name stays held until the realm restarts and loads the families again).
+    FamilyDisbanded {
+        /// The family disbanded.
+        family: ids::FamilyId,
     },
 }
 
@@ -839,6 +960,8 @@ pub enum RealmOutbound {
     /// Read a character's relations through the same worker, after the writes before it, and answer
     /// [`RealmInbound::Loaded`] (D162: loaded at the character's first entry, kept while the realm runs).
     Load(CharacterId),
+    /// Hand a mail job to the write-behind worker, after the writes before it; it answers [`RealmInbound::Mail`].
+    Mail(MailJob),
     /// A fault was contained; the host logs it.
     Fault(RealmFault),
 }

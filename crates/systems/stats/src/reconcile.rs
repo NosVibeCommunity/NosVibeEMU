@@ -150,11 +150,16 @@ fn touches<I: Ord + Copy>(changes: &Changes<I>, id: I) -> bool {
 pub fn check(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
     let view = ctx.view::<Reads>();
     let mut fresh = StatSheet::new();
-    for (_, player) in ctx.world().players() {
+    for (key, player) in ctx.world().players() {
         if player.location().is_none() {
             continue;
         }
-        player.rebuild_into(&mut fresh, &view);
+        let family = ctx
+            .world()
+            .social()
+            .cache(key)
+            .map_or(0, game_api::social::SocialCache::family_percent);
+        player.rebuild_into(&mut fresh, &view, family);
         let expected = window(&fresh);
         let character = player.character();
         if player.stats.sheet != fresh {

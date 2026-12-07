@@ -1,0 +1,12 @@
+# The head of the warehouse scenario's family, on the plaza by Salim (scenarios/families/warehouse). Fixtures take the form of `fixture.apply` (docs/spec/toolkit/commands.md §10).
+account = "scn_fam_hia"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Hia"
+class = "swordsman"
+level = 10
+map = 7
+x = 5
+y = 3

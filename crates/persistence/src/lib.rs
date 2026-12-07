@@ -26,9 +26,11 @@ mod account;
 mod character;
 mod credential;
 mod error;
+mod family;
 mod gold;
 mod item;
 mod launcher;
+mod mail;
 mod mate;
 mod memory;
 mod postgres;
@@ -49,6 +51,10 @@ pub use error::{
     CreateAccountError, CreateCharacterError, CredentialError, DatabaseError, ReplaceCharactersError, RepoError,
     SaveCharacterError, SaveJointError,
 };
+pub use family::{
+    FamilyWriteRow, LOADED_LOGS, LoadedFamilyRow, LoadedFamilyRows, StoredFamily, StoredFamilyLog, StoredFamilyMember,
+    StoredFamilyRights, StoredStashItem, StoredStashLog, snapshot_json, snapshot_of,
+};
 pub use gold::{AuditData, AuditReport, Mismatch, NewGoldEvent, audit};
 pub use item::{
     IdRun, ItemEventKind, ItemLines, ItemPlace, ItemValues, NewItem, NewItemEvent, POCKET_SLOTS, StoredBonus,
@@ -56,6 +62,9 @@ pub use item::{
     StoredShell, StoredShellGrade, StoredShellLine, StoredSpecialist,
 };
 pub use launcher::{LauncherCodeDigest, NewLauncherToken};
+pub use mail::{
+    GIFT_NORMAL, NewNote, NoteBox, NoteLimits, NoteLook, ParcelItem, SendNoteError, StoredNote, StoredParcel,
+};
 pub use mate::{MATE_NAME_MAX, MateKind, StoredMate};
 pub use memory::MemoryStore;
 pub use postgres::{Database, DatabaseConfig};

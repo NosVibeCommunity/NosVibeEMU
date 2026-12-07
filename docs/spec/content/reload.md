@@ -238,7 +238,8 @@ The dry run lists the removed items (`removed_items`: `{item, saved, live}`: the
 ones the shards' players hold, each `null` when it cannot be counted) with a warning for each; in production
 (`[server] mode = "production"`) an apply that removes an item with instances, saved or live, or whose instances cannot
 be counted, is refused unless the change names a data migration, and there is none in Phase 4 (the first is Phase 6).
-The saved count is `ItemRepository::count_by_vnum` (live characters only), within the saved references' wait (3 s); a
+The saved count is `ItemRepository::count_by_vnum` (live characters' items, and those in escrow: a live family's
+warehouse, a parcel neither claimed nor deleted of a live receiver; Phase 8 review R1-20), within the saved references' wait (3 s); a
 store that does not answer in time or fails gives `saved: null` with a warning, which production refuses
 (`docs/spec/items/instances.md` §8, task 4.4). The live count is each shard's dry-run answer (`Impact::removed_items`,
 `Shard::live_items`: instances, a stack counting one); a shard that runs and did not answer gives `live: null`.

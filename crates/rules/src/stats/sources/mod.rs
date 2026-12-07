@@ -9,6 +9,7 @@ mod buff;
 mod cellon;
 pub(super) mod companion;
 mod fairy;
+mod family;
 mod item;
 mod passive;
 mod rune;
@@ -41,6 +42,7 @@ impl StatSheet {
         }
         passive::add(self, gear, content);
         buff::add(self, gear);
+        family::add(self, gear);
         if let Some(card) = gear.transformed() {
             specialist::add(self, card, content);
         }
@@ -72,6 +74,7 @@ impl StatSheet {
             });
         }
         buff::add(self, gear);
+        family::add_percent(self, companion.family);
         self.finish();
     }
 

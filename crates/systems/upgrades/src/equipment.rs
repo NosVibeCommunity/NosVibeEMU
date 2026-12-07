@@ -199,6 +199,15 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
         }
         Answer::new(ctx, player).slot(at);
     }
+    if outcome == Outcome::Success {
+        // The family history's (task 8.5): the families system logs equipment above +4.
+        ctx.emit(Event::Upgraded {
+            player,
+            vnum,
+            upgrade: after,
+            specialist: false,
+        });
+    }
     let name = attempt::item_name(ctx.view::<Reads>(), vnum);
     let shout = (outcome == Outcome::Success && after >= SHOUT_FROM).then(|| {
         let who = ctx.player(player).map_or("", |p| &*p.name);

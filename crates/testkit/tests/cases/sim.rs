@@ -95,7 +95,7 @@ fn probe(r: &mut Registrar<'_>) {
         if let game_api::realm::RealmAnswer::Reserved { character, op_id, op } = answer
             && let Some(player) = ctx.world().player_by_character(*character)
         {
-            ctx.save_with(player, *op_id, op.write().clone());
+            ctx.save_with(player, *op_id, op.write());
         }
     });
     r.packet("say", |ctx, player, line| {

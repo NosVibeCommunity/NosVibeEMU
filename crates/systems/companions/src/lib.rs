@@ -101,6 +101,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.on(EventKind::PartnerGearChanged, sheet::on_gear_changed);
     r.on(EventKind::BuffsChanged, sheet::on_buffs_changed);
     r.on(EventKind::ItemChanged, sheet::on_card_changed);
+    r.on(EventKind::FamilyChanged, sheet::on_family_changed);
 
     r.tick(team::tick);
     r.tick(fight::tick);

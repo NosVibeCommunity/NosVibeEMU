@@ -35,6 +35,71 @@ pub(crate) fn realm_write(write: &realm::RealmWrite) -> persistence::RealmWrite 
                 })
                 .collect(),
         ),
+        realm::RealmWrite::Family(write) => persistence::RealmWrite::Family(crate::family_convert::family_write(write)),
+        realm::RealmWrite::MailParcelCreate(row) => {
+            // An item that does not read (a bug) makes a row the store refuses as unstorable (an empty sender), never
+            // a parcel without its item.
+            let (item, sender_name) = match world::items::item_of_text(&row.item) {
+                Some(item) => (item, row.sender_name.to_string()),
+                None => (
+                    ItemInstance::new(ids::ItemInstanceId::new(1), ItemVnum::new(0), 1),
+                    String::new(),
+                ),
+            };
+            let stored = row_of_item(ItemPlace::Pocket(ids::Pocket::Main, 0), &item);
+            persistence::RealmWrite::MailParcelCreate(Box::new(persistence::StoredParcel {
+                id: row.id,
+                receiver: row.receiver,
+                sender_name,
+                gift_type: row.gift_type,
+                item: persistence::ParcelItem {
+                    id: stored.id,
+                    values: stored.values,
+                },
+                created_at: Timestamp::from_unix_micros(row.created_at),
+            }))
+        }
+        realm::RealmWrite::MailParcelClaim {
+            parcel,
+            receiver,
+            item,
+            at,
+        } => persistence::RealmWrite::MailParcelClaim {
+            parcel: *parcel,
+            receiver: *receiver,
+            item: ids::ItemInstanceId::new(*item),
+            at: Timestamp::from_unix_micros(*at),
+        },
+        realm::RealmWrite::MailParcelDelete {
+            parcel,
+            receiver,
+            item,
+            at,
+        } => persistence::RealmWrite::MailParcelDelete {
+            parcel: *parcel,
+            receiver: *receiver,
+            item: ids::ItemInstanceId::new(*item),
+            at: Timestamp::from_unix_micros(*at),
+        },
+    }
+}
+
+/// A stored parcel as the realm keeps it: its item whole, as text (`world::items::item_text`).
+pub(crate) fn loaded_parcel(parcel: &persistence::StoredParcel) -> realm::LoadedParcel {
+    let row = StoredItem {
+        id: parcel.item.id,
+        place: StoredPlace::Pocket(ids::Pocket::Main, 0),
+        values: parcel.item.values.clone(),
+    };
+    let (_, item) = item_of_row(&row);
+    realm::LoadedParcel {
+        id: parcel.id,
+        sender_name: parcel.sender_name.as_str().into(),
+        gift_type: parcel.gift_type,
+        created_at: parcel.created_at.unix_micros(),
+        vnum: item.vnum.get(),
+        amount: item.amount,
+        item: world::items::item_text(&item).into_boxed_str(),
     }
 }
 

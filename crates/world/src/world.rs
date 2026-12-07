@@ -19,7 +19,7 @@ use crate::population::{PopulationLayout, Respawn};
 use crate::progress::ProgressRecord;
 use crate::sheets::MonsterSheets;
 use crate::slab::{Slab, SlabKey, SlabLayoutError};
-use crate::social::SocialTables;
+use crate::social::{SocialCache, SocialTables};
 use crate::time::GameTime;
 use content::{CellPos, Content, Grid};
 use core::fmt;
@@ -1289,6 +1289,7 @@ impl World {
             partner,
             level: record.level,
             transformed: record.live.transformed,
+            family: self.social.cache(mate.owner()).map_or(0, SocialCache::family_percent),
         };
         let gear = crate::items::MateGear {
             partner: partner.then(|| (owner.items(), record.at().slot)),

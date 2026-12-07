@@ -417,3 +417,105 @@ fn a_converted_items_sheet_reads_its_original() {
         Some(BOW)
     );
 }
+
+/// An item crosses the realm as text whole (`world::items::item_text`, a mail parcel's item): every value and line
+/// reads back, and a line that does not read is refused.
+#[test]
+fn an_item_reads_back_from_its_text() {
+    use content::{Element, ShellGrade};
+    use ids::{CellonOptionId, CharacterId, RuneId, ShellOptionId};
+    use world::items::{
+        CellonLine, Lines, PartnerProgress, PartnerSkill, Perfection, RarityBonus, RuneLine, RuneLines, ShellLine,
+        ShellLines, SpecialistProgress, WallTime, item_of_text, item_text,
+    };
+    let plain = ItemInstance::new(ItemInstanceId::new(7), ItemVnum::new(900), 5);
+    assert_eq!(item_of_text(&item_text(&plain)), Some(plain));
+    let mut shell = ShellLines::new(
+        80,
+        Box::new([ShellLine {
+            grade: ShellGrade::Pvp,
+            option: ShellOptionId::new(3),
+            value: -9,
+            weight: 2,
+        }]),
+    );
+    shell.last = Some(1);
+    shell.solvent_used = true;
+    let mut runes = RuneLines::new(
+        4,
+        Box::new([RuneLine {
+            rune: RuneId::new(2),
+            tier: 3,
+        }]),
+    );
+    runes.ruined = true;
+    let full = ItemInstance {
+        id: ItemInstanceId::new(u64::from(u32::MAX) + 9),
+        vnum: ItemVnum::new(1),
+        amount: 1,
+        rarity: Rarity::new(-2).unwrap(),
+        upgrade: 13,
+        bonus: RarityBonus {
+            min_damage: 1,
+            max_damage: -2,
+            hit_rate: 3,
+            melee_defence: 4,
+            ranged_defence: 5,
+            magic_defence: 6,
+            dodge: 7,
+        },
+        bound: Some(CharacterId::new(3)),
+        lines: Some(Box::new(Lines {
+            shell: Some(shell),
+            runes: Some(runes),
+            cellons: Box::new([CellonLine {
+                option: CellonOptionId::new(1),
+                value: 50,
+            }]),
+            fairy_rate: Some(12),
+            specialist: Some(SpecialistProgress {
+                level: 99,
+                xp: 123_456,
+                points: [1, 2, 3, 4],
+                wings: 5,
+                destroyed: true,
+                perfection: Perfection {
+                    count: 2,
+                    values: [1, 2, 3, 4, 5, 6, 7, 8],
+                },
+                gem_element: Some(Element::Shadow),
+                wings_look: 9,
+            }),
+            partner: Some(PartnerProgress {
+                agility: 100,
+                skills: [
+                    None,
+                    Some(PartnerSkill {
+                        skill: SkillVnum::new(44),
+                        rank: 2,
+                    }),
+                    None,
+                ],
+            }),
+            fixed: true,
+            charges: Some(3),
+            resistances: [1, -2, 3, -4],
+            original: Some(ItemVnum::new(77)),
+        })),
+        expires_at: Some(WallTime(-5)),
+    };
+    assert_eq!(
+        item_of_text(&item_text(&full)).as_ref(),
+        Some(&full),
+        "{}",
+        item_text(&full)
+    );
+    for bad in [
+        "",
+        "id=0 vnum=1 amount=1",
+        "id=1 vnum=1 amount=0",
+        "id=1 vnum=1 amount=1 rarity=9",
+    ] {
+        assert_eq!(item_of_text(bad), None, "{bad}");
+    }
+}

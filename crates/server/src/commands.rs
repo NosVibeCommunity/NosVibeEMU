@@ -268,6 +268,7 @@ pub async fn run(config: &Config, config_dir: &Path, logs: Arc<LogRing>) -> Resu
         &repos,
         tokio::runtime::Handle::current(),
     )
+    .await
     .map_err(|e| failed("starting the world")(&e))?;
     if world.clock_mode() == runtime::ClockMode::Manual {
         tracing::warn!("the world's clock is manual: time moves only when told to (development only)");

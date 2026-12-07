@@ -13,7 +13,7 @@ use game_api::items::{
 use game_api::{Ctx, PacketError, PinKey, PlayerKey, Register, Registrar, Registry, RegistryErrors};
 use ids::{
     AccountId, ChannelId, CharacterId, CharacterSlot, Class, EquipSlot, Gender, HairColor, HairStyle, ItemInstanceId,
-    ItemKind, ItemVnum, MapId,
+    ItemKind, ItemVnum, MapId, Pocket,
 };
 use std::sync::Arc;
 
@@ -476,6 +476,8 @@ impl ProbeWorld {
             // A line of map chat (task 8.3: the chat's lengths and the chat links of the maps) and a line of friend
             // chat to nobody's friend (the friends' lengths; the realm answers it is no friend).
             self.send(index, &["say probe", "btk 999999 probe"])?;
+            // A note to nobody (task 8.6: the notes' rules; the store answers that nobody has the name).
+            self.send(index, &["pst 1 1 0 0 0 Nobody probe"])?;
         }
         // The bar over, every client transforms (task 6.3): the sheet reads the card's tables, combat its skills, the
         // rewards its level (`lev`); the rest of the activity runs transformed, and the channel change ends it.
@@ -500,6 +502,12 @@ impl ProbeWorld {
         // read (texts, card names, monsters).
         if let Some(&index) = open.first() {
             self.commands_on(index)?;
+        }
+        // The game master sends itself a parcel and claims it (task 8.6).
+        if let Ok(master) = self.client("master")
+            && open.contains(&master)
+        {
+            self.parcel_on(master, &content)?;
         }
 
         // The walker invites the first client into a group, which accepts (task 8.4: the groups' reads of the social
@@ -535,6 +543,10 @@ impl ProbeWorld {
         if let Some(&index) = open.first() {
             self.talk(index)?;
         }
+
+        // A family (task 8.5): three founders found one at the family NPC, buy the warehouse from its manager and put
+        // an item in and take it out (the families system's reads of every part it declares).
+        self.families()?;
 
         // Onto an open portal of the focus map, then through it once the cooldown is over.
         let portal = view
@@ -607,6 +619,24 @@ impl ProbeWorld {
     ///
     /// # Errors
     /// [`ProbeFailure`] when a command is refused.
+    /// A parcel to oneself, then claimed (task 8.6): what `mail.parcel` reads of the item (its definition and stack)
+    /// and what its listing and claim read (its pocket). Run as the game master's own `$` line: the item's events are
+    /// its own.
+    fn parcel_on(&mut self, index: usize, content: &Content) -> Result<(), ProbeFailure> {
+        let (Some(client), Some(vnum)) = (self.clients.get(index), content::probe::probe_item(content)) else {
+            return Ok(());
+        };
+        let (channel, session, name) = (client.channel, client.session, client.name.clone());
+        let args = format!("player={name} vnum={}", vnum.get());
+        // Refused (a full pocket, an item without a definition) is part of what is probed, not a failure.
+        let _ = self
+            .sim
+            .command(channel, "mail.parcel", &args, CommandCaller::Session(session));
+        self.pump()?;
+        self.send(index, &["pcl 2 1"])?;
+        Ok(())
+    }
+
     fn commands_on(&mut self, index: usize) -> Result<(), ProbeFailure> {
         let Some(player) = self.player(index) else {
             return Ok(());
@@ -730,6 +760,128 @@ impl ProbeWorld {
             self.talk_to(index, (map, spawn, cell, dialog))?;
         }
         Ok(())
+    }
+
+    /// The first NPC placement whose dialog offers `n_run <kind> 0`: its map, placement and cell.
+    fn offering(content: &Content, kind: i32) -> Option<(MapId, ids::SpawnId, CellPos)> {
+        content.spawns().iter().find_map(|file| {
+            file.npcs().iter().find_map(|npc| {
+                let dialog = content.dialogs().get(npc.npc.dialog?)?;
+                dialog
+                    .offers_run(kind, 0)
+                    .then(|| (file.map(), ids::SpawnId::npc(npc.id.get()), npc.cell))
+            })
+        })
+    }
+
+    /// Client `index` put on `cell` of `map` (`player.teleport`); the client ID of the NPC of placement `spawn` there.
+    fn beside(
+        &mut self,
+        index: usize,
+        (map, spawn, cell): (MapId, ids::SpawnId, CellPos),
+    ) -> Result<Option<i64>, ProbeFailure> {
+        let Some(client) = self.clients.get(index) else {
+            return Ok(None);
+        };
+        let (channel, name) = (client.channel, client.name.clone());
+        let args = format!("player={name} map={map} x={} y={}", cell.x, cell.y);
+        self.command(channel, "player.teleport", &args)
+            .map_err(|e| ProbeFailure::setup(format!("player.teleport {args}: {e}")))?;
+        self.pump()?;
+        Ok(self
+            .player(index)
+            .and_then(game_api::Player::instance)
+            .and_then(|instance| {
+                let world = self.shard_of(index)?.world();
+                world
+                    .npcs(instance)
+                    .find(|(_, npc)| npc.spawn() == Some(spawn))
+                    .map(|(_, npc)| i64::from(npc.client_id().get()))
+            }))
+    }
+
+    /// Task 8.5: three founders of a profession (entered once, beside the content's family NPC: the placement offering
+    /// `n_run 23 0`) form a party and found a family; the head is given family experience to the last level
+    /// (`family.xp`), buys the warehouse's first level from the family manager (the placement offering `n_run 1600 0`:
+    /// `n_run 1602`), opens the warehouse, puts in one of an item of the content that may go there and takes it out;
+    /// then a family line (`:`) and the quote of the day's request. Run again (the rollback's activity), the family
+    /// is there already: the founding is refused and the rest runs again. Nothing when the content has neither NPC.
+    fn families(&mut self) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let (Some(mentor), Some(manager)) = (Self::offering(&content, 23), Self::offering(&content, 1600)) else {
+            return Ok(());
+        };
+        if self.client("founder").is_err() {
+            for role in ["founder", "deputy", "second_deputy"] {
+                self.place(role, CHANNELS[0], Class::Swordsman, Role::Player, mentor.0, mentor.2)?;
+            }
+            let (head, a, b) = (
+                self.client("founder")?,
+                self.client("deputy")?,
+                self.client("second_deputy")?,
+            );
+            self.party(head, a)?;
+            self.party(head, b)?;
+        }
+        let head = self.client("founder")?;
+        let Some(client) = self.clients.get(head) else {
+            return Ok(());
+        };
+        let (channel, name) = (client.channel, client.name.clone());
+        let args = format!("amount=10000000 player={name}");
+        self.command(channel, "player.gold", &args)
+            .map_err(|e| ProbeFailure::setup(format!("player.gold {args}: {e}")))?;
+        if let Some(id) = self.beside(head, mentor)? {
+            self.send(head, &[&format!("n_run 23 0 2 {id}"), "glmk ProbeKin"])?;
+        }
+        self.pump()?;
+        // To the last level, so every upgrade's level is reached (a family only: refused otherwise).
+        let top = content
+            .family_rules()
+            .experience()
+            .levels
+            .last()
+            .copied()
+            .unwrap_or(0)
+            .clamp(1, 200_000_000);
+        let _ = self.command(channel, "family.xp", &format!("player={name} amount={top}"));
+        self.pump()?;
+        let Some(id) = self.beside(head, manager)? else {
+            return Ok(());
+        };
+        self.send(head, &[&format!("n_run 1602 0 2 {id}")])?;
+        self.pump()?;
+        self.send(head, &[&format!("n_run 1600 0 2 {id}")])?;
+        let storable = content.items().iter().find(|item| {
+            let attributes = item.attributes();
+            matches!(attributes.pocket, Pocket::Main | Pocket::Etc)
+                && !attributes.flags.contains(&content::ItemFlag::CannotTrade)
+                && !attributes.flags.contains(&content::ItemFlag::CannotSell)
+                && !matches!(
+                    item.stats().kind,
+                    ids::ItemKind::Specialist | ids::ItemKind::Quest1 | ids::ItemKind::Quest2
+                )
+        });
+        if let Some(item) = storable {
+            let vnum = item.id();
+            let args = format!("vnum={} player={name}", vnum.get());
+            self.command(channel, "item.create", &args)
+                .map_err(|e| ProbeFailure::setup(format!("item.create {args}: {e}")))?;
+            self.pump()?;
+            let place = self.player(head).and_then(|p| {
+                p.items()
+                    .items()
+                    .find(|(_, held)| held.vnum == vnum)
+                    .map(|(place, _)| place)
+            });
+            if let Some(game_api::items::ItemPlace::Pocket(pocket, slot)) = place {
+                self.send(head, &[&format!("f_deposit {} {slot} 1 0", pocket.code())])?;
+                self.pump()?;
+                self.send(head, &["f_withdraw 0 1", "f_stash_end"])?;
+            }
+        }
+        self.send(head, &[":probe", "today_cts"])?;
+        self.pump().map(drop)
     }
 
     /// Client `index` is given the content's first potion (`item.create`) and drinks it: the inventory's reads of the

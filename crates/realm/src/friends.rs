@@ -203,8 +203,13 @@ impl Relations {
         self.loading.remove(&character);
         self.of.remove(&character);
         self.drop_invitations(character);
-        for pending in self.loading.values_mut() {
+        for (&owner, pending) in &mut self.loading {
             pending.retain(|change| change.character != character && change.related != character);
+            pending.push(RelationChange {
+                character: owner,
+                related: character,
+                relation: None,
+            });
         }
         let mut affected = Vec::new();
         let mut empty = Vec::new();

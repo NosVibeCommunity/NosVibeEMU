@@ -663,7 +663,11 @@ impl Shard {
             player.specialist = saved.specialist.clone().map(Box::new);
             // The sheet is derived: rebuilt from the recording's content, as its client was last shown it (a placed
             // player's window is its sheet's after every change; a player between maps gets it at its next join).
-            let shown = player.rebuild_stats(&*shard.env.content);
+            let family = saved
+                .social_cache
+                .as_ref()
+                .map_or(0, world::social::SocialCache::family_percent);
+            let shown = player.rebuild_stats(&*shard.env.content, family);
             player.stats.shown = saved.cell.is_some().then_some(shown);
             for &(outcome, count) in &saved.forced {
                 player.force(outcome, count);

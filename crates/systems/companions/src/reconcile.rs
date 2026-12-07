@@ -156,6 +156,11 @@ pub fn check_sheets(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
                 partner,
                 level: record.level,
                 transformed: record.live.transformed,
+                family: ctx
+                    .world()
+                    .social()
+                    .cache(key)
+                    .map_or(0, game_api::social::SocialCache::family_percent),
             };
             let gear = game_api::items::MateGear {
                 partner: partner.then(|| (player.items(), record.at().slot)),

@@ -285,6 +285,8 @@ pub enum RuntimeError {
     Unsettled,
     /// The operating system did not start a shard thread.
     Spawn(std::io::Error),
+    /// The families could not be read from the store at the start (R1-19): the world does not start without them.
+    Families(String),
 }
 
 impl fmt::Display for RuntimeError {
@@ -296,6 +298,7 @@ impl fmt::Display for RuntimeError {
             Self::RealClock => f.write_str("the clock is real and cannot be advanced"),
             Self::Unsettled => f.write_str("a shard did not settle after the clock change: work is still due"),
             Self::Spawn(error) => write!(f, "starting a shard thread: {error}"),
+            Self::Families(error) => write!(f, "reading the families: {error}"),
         }
     }
 }
@@ -328,23 +331,26 @@ pub const RECORDING_BUDGET: std::time::Duration = crate::host::LAST_WRITE_WAIT.s
 const RECORDING_POLL: std::time::Duration = std::time::Duration::from_millis(20);
 
 impl Runtime {
-    /// Starts one thread per shard, the save worker on `tokio`, and the clock, with the systems of `registry` on
-    /// `content`, saving to `repos`.
+    /// Reads the families from the store (D163: the realm decides on nothing older), then starts one thread per shard,
+    /// the realm's thread, the save worker on `tokio`, and the clock, with the systems of `registry` on `content`,
+    /// saving to `repos`. Awaited on any runtime: nothing blocks a thread `tokio` needs while the families are read.
     ///
     /// # Errors
-    /// [`RuntimeError::Spawn`] when a thread cannot be started.
-    pub fn start(
+    /// [`RuntimeError::Families`] when the families cannot be read (a world started without them would number new
+    /// families over stored ones and lose every member: review R1-19); [`RuntimeError::Spawn`] when a thread cannot
+    /// be started.
+    pub async fn start(
         config: &RuntimeConfig,
         content: Arc<Content>,
         registry: Arc<Registry>,
         repos: &Repositories,
         tokio: tokio::runtime::Handle,
     ) -> Result<Self, RuntimeError> {
-        Self::start_with_writer(config, content, registry, repos, tokio, crate::record::write)
+        Self::start_with_writer(config, content, registry, repos, tokio, crate::record::write).await
     }
 
     /// [`Runtime::start`] with another way to write recordings (tests of slow writes).
-    pub(crate) fn start_with_writer(
+    pub(crate) async fn start_with_writer(
         config: &RuntimeConfig,
         content: Arc<Content>,
         registry: Arc<Registry>,
@@ -352,6 +358,7 @@ impl Runtime {
         tokio: tokio::runtime::Handle,
         writer: crate::record::Writer,
     ) -> Result<Self, RuntimeError> {
+        let families = crate::realm_host::load_families(&*repos.realm).await?;
         let assigned = assign_channels(&config.channels, config.shards);
         let mut inboxes = Vec::with_capacity(assigned.len());
         let mut senders = Vec::with_capacity(assigned.len());
@@ -398,9 +405,9 @@ impl Runtime {
             Arc::clone(&hub),
             Arc::clone(&clock),
             Arc::clone(&repos.realm),
+            families,
             &tokio,
-        )
-        .map_err(RuntimeError::Spawn)?;
+        )?;
         let mut threads = Vec::with_capacity(assigned.len());
         for ((index, channels), inbox) in assigned.into_iter().enumerate().zip(inboxes) {
             let shard_config = ShardConfig {

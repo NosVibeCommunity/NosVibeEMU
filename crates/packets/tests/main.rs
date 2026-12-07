@@ -19,6 +19,8 @@ mod combat;
 mod companions;
 #[path = "cases/derive.rs"]
 mod derive;
+#[path = "cases/families.rs"]
+mod families;
 #[path = "cases/friends.rs"]
 mod friends;
 #[path = "cases/groups.rs"]
@@ -27,6 +29,8 @@ mod groups;
 mod hostile;
 #[path = "cases/items.rs"]
 mod items;
+#[path = "cases/mail.rs"]
+mod mail;
 #[path = "cases/monsters.rs"]
 mod monsters;
 #[path = "cases/movement.rs"]

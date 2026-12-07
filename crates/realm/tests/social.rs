@@ -54,7 +54,14 @@ fn enter_with(
             profile: profile(name, channel, options, None),
         }),
     );
-    assert_eq!(out, vec![RealmOutbound::Load(c(id))]);
+    // The relations' load, then mail's (task 8.6).
+    assert_eq!(
+        out,
+        vec![
+            RealmOutbound::Load(c(id)),
+            RealmOutbound::Mail(realm::MailJob::Load { character: c(id) })
+        ]
+    );
     realm.handle(
         RealmInbound::Loaded {
             character: c(id),
@@ -578,7 +585,14 @@ fn enters_loading(realm: &mut Realm, shard: u16, id: u64, name: &str, channel: u
             profile: profile(name, channel, options, None),
         }),
     );
-    assert_eq!(out, vec![RealmOutbound::Load(c(id))]);
+    // The relations' load, then mail's (task 8.6).
+    assert_eq!(
+        out,
+        vec![
+            RealmOutbound::Load(c(id)),
+            RealmOutbound::Mail(realm::MailJob::Load { character: c(id) })
+        ]
+    );
 }
 
 fn loaded(realm: &mut Realm, id: u64, relations: &[LoadedRelation]) -> Vec<RealmOutbound> {
@@ -599,7 +613,8 @@ fn a_change_made_while_a_load_is_in_flight_outlives_the_read() {
     enter_with(&mut realm, 1, 2, "Bo", 2, 0, &[friend(1, "Ada")]);
     enters_loading(&mut realm, 0, 1, "Ada", 1, 0);
     assert!(realm.relations().is_loading(c(1)));
-    // A takeover meanwhile asks nothing more: the same load answers it.
+    // A takeover meanwhile asks no more relations: the same load answers it (its mail is read again: a new session's
+    // parcel numbers start again, task 8.6).
     let again = ask(
         &mut realm,
         0,
@@ -608,7 +623,10 @@ fn a_change_made_while_a_load_is_in_flight_outlives_the_read() {
             profile: profile("Ada", 1, 0, None),
         }),
     );
-    assert!(again.is_empty(), "{again:?}");
+    assert_eq!(
+        again,
+        vec![RealmOutbound::Mail(realm::MailJob::Load { character: c(1) })]
+    );
     let out = friends(
         &mut realm,
         FriendsRequest::Delete {
@@ -831,7 +849,7 @@ fn character_deleted_purges_cached_relations_and_refreshes_online_lists() {
         0,
         RealmRequest::Presence(Presence::Left { character: c(2) }),
     );
-    let out = realm.handle(RealmInbound::CharacterDeleted { character: c(2) }, Tick(0));
+    let out = realm.handle(RealmInbound::CharacterDeleted { character: c(2), at: 0 }, Tick(0));
     assert!(realm.relations().get(c(1), c(2)).is_none());
     assert!(realm.relations().get(c(2), c(1)).is_none());
     assert!(realm.relations().name(c(2)).is_none());

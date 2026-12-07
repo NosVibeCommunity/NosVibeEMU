@@ -10,9 +10,14 @@ use crate::character::{Character, CharacterSnapshot, NewCharacter};
 use crate::error::{
     CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError, SaveJointError,
 };
+use crate::family::{
+    FamilyWriteRow, LOADED_LOGS, LoadedFamilyRow, LoadedFamilyRows, StoredFamily, StoredFamilyLog, StoredFamilyMember,
+    StoredStashItem, StoredStashLog, escrow_row,
+};
 use crate::gold::{AuditData, NewGoldEvent};
 use crate::item::{IdRun, ItemEventKind, NewItemEvent, StoredItem, StoredItemEvent};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken, StoredLauncherToken};
+use crate::mail::{NewNote, NoteBox, NoteLimits, SendNoteError, StoredNote, StoredParcel};
 use crate::mate::StoredMate;
 use crate::realm::{NamedRelation, RealmAuditData, RealmWrite, RelationRow, TransferEvent};
 use crate::repository::{
@@ -20,9 +25,11 @@ use crate::repository::{
     Repositories, check_binding, check_replacements,
 };
 use crate::time::Timestamp;
-use ids::{AccountId, CharacterId, CharacterSlot, ItemInstanceId, ItemVnum, MapId};
+use ids::{AccountId, CharacterId, CharacterSlot, FamilyId, ItemInstanceId, ItemVnum, MapId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Mutex, MutexGuard, PoisonError};
+
+mod mail;
 
 /// The in-memory backend. Nothing survives the process.
 #[derive(Debug, Default)]
@@ -53,6 +60,21 @@ struct State {
     gold_events: BTreeMap<(CharacterId, (u64, u32)), NewGoldEvent>,
     /// Every relation, by character and related character (`character_relations`), its code.
     relations: BTreeMap<(CharacterId, CharacterId), i16>,
+    /// The notes and parcels (migration 0009).
+    mail: mail::Mail,
+    /// Every family (`families` and the tables that hang from it), by number; a disbanded one keeps its entry.
+    families: BTreeMap<FamilyId, MemoryFamily>,
+}
+
+/// A family's rows in memory: its `families` row with its upgrades and members, its warehouse, its histories, when it
+/// was disbanded.
+#[derive(Debug)]
+struct MemoryFamily {
+    family: StoredFamily,
+    stash: BTreeMap<u16, StoredStashItem>,
+    logs: Vec<StoredFamilyLog>,
+    stash_logs: Vec<StoredStashLog>,
+    deleted: bool,
 }
 
 #[derive(Debug)]
@@ -270,8 +292,13 @@ impl State {
     /// Checks a realm write's rows against the store (its foreign keys).
     fn check_realm(&self, write: &RealmWrite) -> Result<(), RepoError> {
         write.check_storable()?;
+        self.check_mail(write)?;
         match write {
-            RealmWrite::None => Ok(()),
+            RealmWrite::None
+            | RealmWrite::MailParcelCreate(_)
+            | RealmWrite::MailParcelClaim { .. }
+            | RealmWrite::MailParcelDelete { .. } => Ok(()),
+            RealmWrite::Family(write) => self.check_family(write),
             RealmWrite::Relations(rows) => {
                 if rows
                     .iter()
@@ -286,10 +313,258 @@ impl State {
         }
     }
 
+    /// The family rows of a write fit the store: the families' keys and versions, the members' characters, one
+    /// family per character, one live family per name (without case), one slot per warehouse item number.
+    fn check_family(&self, write: &FamilyWriteRow) -> Result<(), RepoError> {
+        let live = |id: FamilyId| self.families.get(&id).filter(|f| !f.deleted);
+        let version = |id: FamilyId, version: u64| {
+            live(id)
+                .filter(|f| f.family.version == version)
+                .map(|_| ())
+                .ok_or(RepoError::Unstorable {
+                    column: "families.version",
+                })
+        };
+        let member_ok = |family: FamilyId, character: CharacterId| {
+            if !self.has_character(character) {
+                return Err(RepoError::Unstorable {
+                    column: "family_members.character_id",
+                });
+            }
+            let elsewhere = self
+                .families
+                .values()
+                .any(|f| f.family.id != family && f.family.members.iter().any(|m| m.character == character));
+            if elsewhere {
+                return Err(RepoError::Unstorable {
+                    column: "family_members.character_id",
+                });
+            }
+            Ok(())
+        };
+        // At most one head per family after each row, in order (`family_members_head_uniq`).
+        let heads_ok = |family: FamilyId, rows: &[StoredFamilyMember]| {
+            let mut members: Vec<(CharacterId, i16)> = live(family)
+                .map(|f| f.family.members.iter().map(|m| (m.character, m.authority)).collect())
+                .unwrap_or_default();
+            for row in rows {
+                members.retain(|(c, _)| *c != row.character);
+                members.push((row.character, row.authority));
+                if members.iter().filter(|(_, authority)| *authority == 0).count() > 1 {
+                    return Err(RepoError::Unstorable {
+                        column: "family_members.authority",
+                    });
+                }
+            }
+            Ok(())
+        };
+        match write {
+            FamilyWriteRow::Create(family) => {
+                if family.members.iter().filter(|m| m.authority == 0).count() > 1 {
+                    return Err(RepoError::Unstorable {
+                        column: "family_members.authority",
+                    });
+                }
+                if self.families.contains_key(&family.id) {
+                    return Err(RepoError::Unstorable { column: "families.id" });
+                }
+                let taken = self
+                    .families
+                    .values()
+                    .any(|f| !f.deleted && f.family.name.eq_ignore_ascii_case(&family.name));
+                if taken {
+                    return Err(RepoError::Unstorable {
+                        column: "families.name",
+                    });
+                }
+                for member in &family.members {
+                    member_ok(family.id, member.character)?;
+                }
+                Ok(())
+            }
+            FamilyWriteRow::Upgrade {
+                family,
+                version: expected,
+                vnum,
+            } => {
+                version(*family, *expected)?;
+                if live(*family).is_some_and(|f| f.family.upgrades.contains(vnum)) {
+                    return Err(RepoError::Unstorable {
+                        column: "family_upgrades.vnum",
+                    });
+                }
+                Ok(())
+            }
+            FamilyWriteRow::Stash {
+                family,
+                version: expected,
+                slots,
+                ..
+            } => {
+                version(*family, *expected)?;
+                let touched: BTreeSet<(FamilyId, u16)> = slots.iter().map(|(slot, _)| (*family, *slot)).collect();
+                for item in slots.iter().filter_map(|(_, item)| item.as_ref()) {
+                    let elsewhere = self.families.iter().any(|(&id, f)| {
+                        f.stash
+                            .iter()
+                            .any(|(&slot, other)| other.item.id == item.item.id && !touched.contains(&(id, slot)))
+                    });
+                    let twice = slots
+                        .iter()
+                        .filter(|(_, other)| other.as_ref().is_some_and(|o| o.item.id == item.item.id))
+                        .count()
+                        > 1;
+                    if elsewhere || twice {
+                        return Err(RepoError::Unstorable {
+                            column: "family_warehouse_items.item_id",
+                        });
+                    }
+                }
+                Ok(())
+            }
+            FamilyWriteRow::Member {
+                family,
+                character,
+                member: Some(member),
+            } => {
+                if live(*family).is_none() {
+                    return Err(RepoError::Unstorable {
+                        column: "family_members.family_id",
+                    });
+                }
+                member_ok(*family, *character)?;
+                heads_ok(*family, core::slice::from_ref(member))
+            }
+            FamilyWriteRow::Members { family, members } => {
+                if live(*family).is_none() {
+                    return Err(RepoError::Unstorable {
+                        column: "family_members.family_id",
+                    });
+                }
+                for member in members {
+                    member_ok(*family, member.character)?;
+                }
+                heads_ok(*family, members)
+            }
+            FamilyWriteRow::Family { .. }
+            | FamilyWriteRow::Member { member: None, .. }
+            | FamilyWriteRow::Log { .. }
+            | FamilyWriteRow::Disband { .. } => Ok(()),
+        }
+    }
+
+    /// Writes a checked family write.
+    fn apply_family(&mut self, write: FamilyWriteRow) {
+        match write {
+            FamilyWriteRow::Create(family) => {
+                self.families.insert(
+                    family.id,
+                    MemoryFamily {
+                        family,
+                        stash: BTreeMap::new(),
+                        logs: Vec::new(),
+                        stash_logs: Vec::new(),
+                        deleted: false,
+                    },
+                );
+            }
+            FamilyWriteRow::Upgrade { family, vnum, .. } => {
+                if let Some(f) = self.families.get_mut(&family) {
+                    f.family.version += 1;
+                    f.family.upgrades.push(vnum);
+                    f.family.upgrades.sort_unstable();
+                }
+            }
+            FamilyWriteRow::Stash {
+                family,
+                slots,
+                log,
+                max_logs,
+                ..
+            } => {
+                if let Some(f) = self.families.get_mut(&family) {
+                    f.family.version += 1;
+                    for (slot, _) in &slots {
+                        f.stash.remove(slot);
+                    }
+                    for (slot, item) in slots {
+                        if let Some(item) = item {
+                            f.stash.insert(slot, item);
+                        }
+                    }
+                    if let Some(log) = log {
+                        f.stash_logs.push(log);
+                        let keep = usize::from(max_logs.max(1));
+                        let over = f.stash_logs.len().saturating_sub(keep);
+                        f.stash_logs.drain(..over);
+                    }
+                }
+            }
+            FamilyWriteRow::Family {
+                family,
+                level,
+                experience,
+                faction,
+                head_gender,
+                notice,
+                rights,
+            } => {
+                if let Some(f) = self.families.get_mut(&family).filter(|f| !f.deleted) {
+                    f.family.level = level;
+                    f.family.experience = experience;
+                    f.family.faction = faction;
+                    f.family.head_gender = head_gender;
+                    f.family.notice = notice;
+                    f.family.rights = rights;
+                }
+            }
+            FamilyWriteRow::Member {
+                family,
+                character,
+                member,
+            } => {
+                if let Some(f) = self.families.get_mut(&family) {
+                    f.family.members.retain(|m| m.character != character);
+                    if let Some(member) = member {
+                        f.family.members.push(member);
+                        f.family.members.sort_by_key(|m| m.character);
+                    }
+                }
+            }
+            FamilyWriteRow::Members { family, members } => {
+                if let Some(f) = self.families.get_mut(&family) {
+                    for member in members {
+                        f.family.members.retain(|m| m.character != member.character);
+                        f.family.members.push(member);
+                    }
+                    f.family.members.sort_by_key(|m| m.character);
+                }
+            }
+            FamilyWriteRow::Log { family, log, max_logs } => {
+                if let Some(f) = self.families.get_mut(&family) {
+                    f.logs.push(log);
+                    let keep = usize::from(max_logs.max(1));
+                    let over = f.logs.len().saturating_sub(keep);
+                    f.logs.drain(..over);
+                }
+            }
+            FamilyWriteRow::Disband { family, .. } => {
+                if let Some(f) = self.families.get_mut(&family) {
+                    f.deleted = true;
+                    f.family.members.clear();
+                }
+            }
+        }
+    }
+
     /// Writes a checked realm write ([`State::check_realm`]).
     fn apply_realm(&mut self, write: RealmWrite) {
         match write {
             RealmWrite::None => {}
+            write @ (RealmWrite::MailParcelCreate(_)
+            | RealmWrite::MailParcelClaim { .. }
+            | RealmWrite::MailParcelDelete { .. }) => self.apply_mail(write),
+            RealmWrite::Family(write) => self.apply_family(write),
             RealmWrite::Relations(rows) => {
                 for row in rows {
                     match row.relation {
@@ -483,11 +758,16 @@ impl CharacterRepository for MemoryStore {
             .characters
             .iter_mut()
             .find(|c| c.deleted_at.is_none() && c.character.account == account && c.character.slot == slot);
+        // The deletion takes a save version of its own (a later save is refused anyway): its parcels' events.
         let deleted = found.map(|c| {
             c.deleted_at = Some(now);
-            c.character.id
+            c.character.save_version += 1;
+            (c.character.id, c.character.save_version)
         });
-        ready(Ok(deleted))
+        if let Some((id, version)) = deleted {
+            state.delete_parcels_of(id, version, now);
+        }
+        ready(Ok(deleted.map(|(id, _)| id)))
     }
 
     fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError> {
@@ -666,6 +946,25 @@ impl ItemRepository for MemoryStore {
                     *counts.entry(item.values.vnum).or_default() += 1;
                 }
             }
+            // Items in escrow count too (R1-20): a live family's warehouse, a parcel not yet claimed nor deleted of a
+            // live receiver.
+            let escrowed = state
+                .families
+                .values()
+                .filter(|f| !f.deleted)
+                .flat_map(|f| f.stash.values().map(|item| item.item.values.vnum))
+                .chain(
+                    state
+                        .mail
+                        .active_parcels()
+                        .filter(|parcel| live.contains(&parcel.receiver))
+                        .map(|parcel| parcel.item.values.vnum),
+                );
+            for vnum in escrowed {
+                if vnums.contains(&vnum) {
+                    *counts.entry(vnum).or_default() += 1;
+                }
+            }
         }
         ready(Ok(counts.into_iter().collect()))
     }
@@ -743,11 +1042,27 @@ impl ItemRepository for MemoryStore {
             .iter()
             .filter_map(|event| state.items.get(&event.item).map(|(owner, _)| (event.item, *owner)))
             .collect();
+        let mut escrow = state.mail_escrow();
+        // The family warehouse's items are in escrow too (task 8.5).
+        escrow.extend(
+            state
+                .families
+                .values()
+                .flat_map(|f| f.stash.values())
+                .map(|item| escrow_row(item.item.id, item.reference)),
+        );
+        // The items held in escrow too, wherever stored: an item both stored and in escrow is a duplicate.
+        stored.extend(
+            escrow
+                .iter()
+                .filter_map(|row| state.items.get(&row.item).map(|(owner, _)| (row.item, *owner))),
+        );
+        stored.sort_unstable();
         stored.dedup();
         ready(Ok(RealmAuditData {
             transfers,
             stored,
-            escrow: Vec::new(),
+            escrow,
         }))
     }
 
@@ -805,5 +1120,68 @@ impl RealmRepository for MemoryStore {
             })
             .collect();
         ready(Ok(rows))
+    }
+    fn send_note(&self, note: NewNote, limits: NoteLimits) -> RepoFuture<'_, StoredNote, SendNoteError> {
+        ready(self.state().send_note(note, limits))
+    }
+
+    fn notes(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredNote>> {
+        ready(Ok(self.state().notes(character)))
+    }
+
+    fn open_note(&self, character: CharacterId, list: NoteBox, id: u64) -> RepoFuture<'_, Option<StoredNote>> {
+        ready(Ok(self.state().open_note(character, list, id)))
+    }
+
+    fn delete_note(&self, character: CharacterId, list: NoteBox, id: u64) -> RepoFuture<'_, bool> {
+        ready(Ok(self.state().delete_note(character, list, id)))
+    }
+
+    fn character_by_name<'a>(&'a self, name: &'a str) -> RepoFuture<'a, Option<(CharacterId, String)>> {
+        let state = self.state();
+        let found = state
+            .live_characters()
+            .find(|c| c.name.as_str().eq_ignore_ascii_case(name))
+            .map(|c| (c.id, c.name.as_str().to_owned()));
+        ready(Ok(found))
+    }
+
+    fn parcels(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredParcel>> {
+        ready(Ok(self.state().parcels(character)))
+    }
+
+    fn families(&self) -> RepoFuture<'_, LoadedFamilyRows> {
+        let state = self.state();
+        let keep = usize::try_from(LOADED_LOGS).unwrap_or(usize::MAX);
+        let families = state
+            .families
+            .values()
+            .filter(|f| !f.deleted)
+            .map(|f| {
+                let mut family = f.family.clone();
+                // The characters' names and levels now, deleted characters left out (the database's join).
+                family.members = family
+                    .members
+                    .into_iter()
+                    .filter_map(|mut m| {
+                        let c = state.live_character(m.character)?;
+                        m.name = c.name.as_str().to_owned();
+                        m.level = c.stats.level;
+                        m.hero_level = c.stats.hero_level;
+                        m.class = c.class.code();
+                        m.gender = c.gender.code();
+                        Some(m)
+                    })
+                    .collect();
+                LoadedFamilyRow {
+                    family,
+                    stash: f.stash.values().cloned().collect(),
+                    logs: f.logs[f.logs.len().saturating_sub(keep)..].to_vec(),
+                    stash_logs: f.stash_logs[f.stash_logs.len().saturating_sub(keep)..].to_vec(),
+                }
+            })
+            .collect();
+        let next_id = state.families.keys().next_back().map_or(0, |id| id.get()) + 1;
+        ready(Ok(LoadedFamilyRows { families, next_id }))
     }
 }

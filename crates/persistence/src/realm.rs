@@ -3,6 +3,9 @@
 //! item transfers (D155, `docs/spec/economy/audit.md` §4).
 
 use crate::error::RepoError;
+use crate::family::FamilyWriteRow;
+use crate::mail::StoredParcel;
+use crate::time::Timestamp;
 use ids::{CharacterId, ItemInstanceId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -32,8 +35,8 @@ pub struct NamedRelation {
 
 /// The realm rows one write changes, in one transaction (the game's `realm::RealmWrite`, converted by the host).
 ///
-/// *Extension point:* the family, mail and bazaar tables (migrations 0008 and 0009) add their variants, each with the
-/// version its optimistic check expects.
+/// *Extension point:* the family and bazaar tables add their variants, each with the version its optimistic check
+/// expects.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum RealmWrite {
     /// No row (the operation's realm side is in the realm's memory only).
@@ -41,6 +44,35 @@ pub enum RealmWrite {
     None,
     /// Relations set or cleared.
     Relations(Vec<RelationRow>),
+    /// A parcel made (`mail_parcels`, migration 0009): its item in escrow. Refused as unstorable when a parcel of the
+    /// number or an active one of the item exists, or the receiver does not.
+    MailParcelCreate(Box<StoredParcel>),
+    /// A parcel claimed by its receiver: marked claimed at `at`, only while it is neither claimed nor deleted (else the
+    /// whole write is refused as unstorable: the item would be taken twice).
+    MailParcelClaim {
+        /// The parcel.
+        parcel: u64,
+        /// Its receiver.
+        receiver: CharacterId,
+        /// Its item.
+        item: ItemInstanceId,
+        /// When.
+        at: Timestamp,
+    },
+    /// A parcel deleted by its receiver: marked deleted at `at`, under the same rule as a claim.
+    MailParcelDelete {
+        /// The parcel.
+        parcel: u64,
+        /// Its receiver.
+        receiver: CharacterId,
+        /// Its item.
+        item: ItemInstanceId,
+        /// When.
+        at: Timestamp,
+    },
+    /// Family rows (migration 0008): with a save (founding, an upgrade, the warehouse, each checking the family's
+    /// version) or alone (the write-behind).
+    Family(FamilyWriteRow),
 }
 
 impl RealmWrite {
@@ -49,8 +81,38 @@ impl RealmWrite {
     /// # Errors
     /// [`RepoError::Unstorable`].
     pub fn check_storable(&self) -> Result<(), RepoError> {
+        let fits = |id: u64| id > 0 && i64::try_from(id).is_ok();
         match self {
             Self::None => Ok(()),
+            Self::MailParcelCreate(parcel) => {
+                if !fits(parcel.id) || !fits(parcel.receiver.get()) {
+                    return Err(RepoError::Unstorable {
+                        column: "mail_parcels.id",
+                    });
+                }
+                let name = parcel.sender_name.chars().count();
+                if name == 0 || name > 255 {
+                    return Err(RepoError::Unstorable {
+                        column: "mail_parcels.sender_name",
+                    });
+                }
+                parcel.item.to_json().map(|_| ())
+            }
+            Self::MailParcelClaim {
+                parcel, receiver, item, ..
+            }
+            | Self::MailParcelDelete {
+                parcel, receiver, item, ..
+            } => {
+                if fits(*parcel) && fits(receiver.get()) && fits(item.get()) {
+                    Ok(())
+                } else {
+                    Err(RepoError::Unstorable {
+                        column: "mail_parcels.id",
+                    })
+                }
+            }
+            Self::Family(write) => write.check_storable(),
             Self::Relations(rows) => {
                 if rows.iter().any(|row| row.character == row.related) {
                     return Err(RepoError::Unstorable {
@@ -107,7 +169,8 @@ pub struct RealmAuditData {
     pub transfers: Vec<TransferEvent>,
     /// The owner of each transferred item that is stored in `items`.
     pub stored: Vec<(ItemInstanceId, CharacterId)>,
-    /// Every escrow row (none before the escrow tables of tasks 8.5, 8.6 and 8.8).
+    /// Every escrow row: the active parcels (`mail_parcels`, task 8.6) and the family warehouse
+    /// (`family_warehouse_items`, task 8.5); the bazaar adds its own.
     pub escrow: Vec<EscrowRow>,
 }
 

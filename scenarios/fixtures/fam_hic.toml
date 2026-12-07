@@ -1,0 +1,12 @@
+# A founder of the warehouse scenario's family, on the plaza. Fixtures take the form of `fixture.apply` (docs/spec/toolkit/commands.md §10).
+account = "scn_fam_hic"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Hic"
+class = "mage"
+level = 10
+map = 7
+x = 5
+y = 4

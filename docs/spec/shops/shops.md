@@ -118,8 +118,9 @@ shops.rs` (every packet's layout), `crates/rules/tests/items.rs` (the reputation
    [`../world/entry.md`](../world/entry.md)); `lev` still shows reputation 0 (its class points are settled: council
    P7A N7).
 5. **Act 4's tax** (150 % to 200 % by dignity icon) waits for Act 4.
-6. **Family and miniland shops** (menu kinds 5 and 4 of the reference) list nothing and sell or buy nothing (only
-   menus 0 and 1 are shops here: `listing::MENUS`): no source system exists.
+6. **Miniland shops** (menu kind 4 of the reference) list nothing and sell or buy nothing (only menus 0, 1 and 5
+   are shops here: `listing::MENUS` and `family::FAMILY_MENU`): no source system exists. The **family shop** (menu
+   5) is §10.
 7. **The wire tab of each service.** The real shops' tabs (`shops/<map>.toml`, converted from the reference data:
    weapons 10, armour 11, other gear 12, everything else 0, a skill shop's class tab 1) are what the client sends;
    no source here maps a `shoptype.dat` service to its tab, so the check is the shop's own tabs, not the sign's
@@ -128,3 +129,16 @@ shops.rs` (every packet's layout), `crates/rules/tests/items.rs` (the reputation
    but an item instance has no design yet: the item bought is undyed whatever the row shows. The real content has no
    designs, so nothing shows wrong today; when designs come (the dye items' phase), the item made from a row takes
    the row's design. Council P7A N13.
+
+## 10. The family shop (menu 5, task 8.5, D163)
+
+Salim's shop (sign 48, `menu = 5`) sells the family upgrades: items with a `family_upgrade` (`[min family level,
+upgrade before, kind, level]`, the client's `Item.dat`). Code: `crates/systems/shops/src/family.rs`; the purchase
+itself is the families system's ([`../families/families.md`](../families/families.md) §8).
+
+| Rule | Source |
+|---|---|
+| `shopping <tab> 0 2 <npc>` at a family shop lists the tab's upgrades (its items with a `family_upgrade`; a tab without one lists nothing) as `n_inv 2 <npc> 0 <vnum>\|<state>\|<index>…`: the state `0` available, `1` owned, `2` requirements not met (no family, the family's level below the item's, the upgrade before it not bought); the index the row's slot. The shop window is recorded (tax 0) | reference servers, the family shop listing |
+| `buy 2 <npc> <slot> …` with that window open (a window whose tab holds no upgrade any more is closed, nothing bought): refused at once (`s_memo 3`) outside a family, for a member who is not the head, without the gold, while a durable answer is held; else the families request goes to the realm (`FamiliesRequest::Buy`), which refuses an upgrade owned, a family level too low, a missing upgrade before it, and reserves the rest; the gold (the row's price, else the item's; no dignity tax) is taken when the reservation comes and saved with the upgrade's row in one write | reference servers, the family upgrade purchase (head only; level; the upgrade before; the gold taken after the family server answered); D163 (one write) |
+| Salim's `n_run 1602..1605` buy the warehouse's two levels and the members' two the same way (the item of his shop with that kind and level) | the client's `npctalk.dat`; ours (no reference handles them) |
+
