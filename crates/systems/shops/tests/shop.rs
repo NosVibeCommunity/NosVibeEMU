@@ -341,6 +341,52 @@ fn a_recipe_changed_since_it_was_shown_is_shown_again_not_made() {
     assert_eq!(held(&sim, 1003), 1);
 }
 
+/// After a reload, showing one recipe's materials does not let another recipe the reload changed be made unshown:
+/// the window records which recipe was shown under which version (PR #18 F9). The NPC offers recipe 1 (item 8) and
+/// a recipe 3 (item 1201) added here; a reload changes recipe 3; recipe 1 is shown; crafting 1201 shows its new
+/// materials and makes nothing; the next request makes it.
+#[test]
+fn showing_one_recipe_after_a_reload_does_not_make_another_unshown() {
+    let hero = Hero::near(0).with(ItemPlace::Pocket(Pocket::Main, 0), 1003, 5).with(
+        ItemPlace::Pocket(Pocket::Etc, 0),
+        1200,
+        2,
+    );
+    let (mut sim, session) = hero.enter();
+    let two = commit(
+        &mut sim,
+        &content(),
+        "recipes.toml",
+        "[[recipe]]\nid = 2",
+        "[[recipe]]\nid = 3\nitem = 1201\nnpc = 1\nmaterials = [{ item = 1003, amount = 1 }]\n\n[[recipe]]\nid = 2",
+    );
+    sim.received(session).unwrap();
+    exchange(&mut sim, session, "n_run 14 0 2 1");
+    commit(
+        &mut sim,
+        &two,
+        "recipes.toml",
+        "materials = [{ item = 1003, amount = 1 }]",
+        "materials = [{ item = 1003, amount = 2 }]",
+    );
+    sim.received(session).unwrap();
+    assert_eq!(
+        exchange(&mut sim, session, "pdtse 1 8"),
+        ["m_list 3 1 1003 3 1200 2 -1"]
+    );
+    assert_eq!(exchange(&mut sim, session, "pdtse 0 1201"), ["m_list 3 1 1003 2 -1"]);
+    assert_eq!((held(&sim, 1003), held(&sim, 1201)), (5, 0));
+    let lines = exchange(&mut sim, session, "pdtse 0 1201");
+    assert_eq!(of(&lines, "pdti"), ["pdti 11 1201 1 1 0 0"], "{lines:?}");
+    assert_eq!((held(&sim, 1003), held(&sim, 1201)), (3, 1));
+    // Recipe 1, shown before 1201, is shown again before it is made.
+    assert_eq!(
+        exchange(&mut sim, session, "pdtse 0 8"),
+        ["m_list 3 1 1003 3 1200 2 -1"]
+    );
+    assert_eq!(held(&sim, 8), 0);
+}
+
 /// An NPC's crafting window is usable while the NPC offers crafting: by its dialog's button or by its shop sign's
 /// crafting service (13). A reload that takes both away closes it (PR #18 F7).
 #[test]

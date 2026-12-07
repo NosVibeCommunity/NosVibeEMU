@@ -193,10 +193,10 @@ fn open_producer(ctx: &Ctx<'_>, view: View<'_, Reads>, player: PlayerKey) -> Res
 /// `pdtse <kind> <item> …` in an open crafting window (its NPC within reach and still offering it, or its producer item
 /// still in its slot; an NPC's window whose offer a reload took away is closed): the producer's recipe that makes
 /// `item` (none: `m_list 3 0 -1`). Kind 1 answers its materials (`m_list 3 <amount> <material> <amount>… -1`) and
-/// records the content version they were shown under on the window; otherwise it is made ([`craft`]), unless the
-/// content changed since the window was opened or the materials last shown (a reload): then its materials are shown
-/// again, the version recorded, and nothing is made (PR #18 F6: the player spends only what it was shown). Refused
-/// while a durable answer is held (D141).
+/// records on the window that recipe and the content version they were shown under; otherwise it is made
+/// ([`craft`]), unless the content changed since the window was opened (a reload) and this recipe's materials were not
+/// shown since: then they are shown and recorded, and nothing is made (PR #18 F6, F9: the player spends only what it
+/// was shown, per recipe). Refused while a durable answer is held (D141).
 ///
 /// Source: reference server, the `pdtse` handler (the last producer item used, else the last NPC; the empty answer;
 /// type 1 the materials); the open window and the reach are ours (D133, D137: the reference remembers the last NPC or
@@ -239,13 +239,13 @@ pub fn pdtse(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pac
         );
         return Ok(());
     };
-    let shown = window.version == view.version();
+    let now = Some((recipe.item, view.version()));
+    let shown = window.version == view.version() || window.shown == now;
     if packet.kind == CraftRequest::MATERIALS || !shown {
-        if !shown && let Some(p) = ctx.player_mut(player) {
-            p.open_window(OpenWindow {
-                version: view.version(),
-                ..window
-            });
+        if window.shown != now
+            && let Some(p) = ctx.player_mut(player)
+        {
+            p.open_window(OpenWindow { shown: now, ..window });
         }
         let mut materials: Vec<i32> = recipe
             .materials
