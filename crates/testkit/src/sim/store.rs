@@ -70,7 +70,9 @@ impl SimStore {
                 vnum: item.vnum,
                 amount: item.amount,
                 source: "fixture".into(),
-                detail: None,
+                // Its values as created, as the host's store logs them (PR #19: the audit compares the stored rarity
+                // and upgrade with the last ones logged).
+                detail: Some(format!("{{\"rarity\":{},\"upgrade\":{}}}", item.rarity.get(), item.upgrade).into()),
             };
             self.events.insert((id, (0, seq)), event);
         }

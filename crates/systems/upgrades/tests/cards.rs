@@ -360,6 +360,10 @@ fn a_card_stored_at_rarity_minus_2_enters_destroyed_and_can_be_revived() {
     let card = at(&sim, CARD).expect("the card");
     assert!(card.specialist().destroyed, "destroyed in its progress");
     assert_eq!(card.rarity.get(), 0, "one flag: the rarity is normal");
+    // The fixture logged its creation at rarity −2; the settle is logged as a change, so the audit stays clean once
+    // the inventory is saved.
+    sim.advance(70_000).expect("the shard runs");
+    audit_clean(&sim);
     let lines = exchange(&mut sim, session, "u_i 1 1 6 0");
     assert!(
         has(&lines, "msg 0 You can't wear destroyed Specialist Card."),

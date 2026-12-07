@@ -55,7 +55,9 @@ destroyed Specialist Card." in the middle: the inventory's equip rules), transfo
 
 A player card stored at rarity −2 by the earlier code (before `specialist.destroyed`) is settled when its character
 enters the world: destroyed in its progress (made when it had none), its rarity 0, saved so; every check reads the one
-flag. Equipment of rarity −2 is not touched (the content's kind tells a card). *Ours: PR #19 B2.*
+flag. Equipment of rarity −2 is not touched (the content's kind tells a card). The settle is logged as an item
+`changed` event (`{"rarity":[-2,0],"destroyed":1}`, source `enter: destroyed card settled`) and saved with the
+inventory, so the item's history ends at the stored rarity (the audit). *Ours: PR #19 B2.*
 
 A **soul revival stone** (`revival`: 1365, 9039), `u_i` pointed at a destroyed player card (§1; an intact card:
 nothing, the stone kept): busy refused; the stone spent (`upgrade card revival`), the card intact again (`changed`

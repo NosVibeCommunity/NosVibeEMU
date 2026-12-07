@@ -11,11 +11,14 @@ use packets::chat::{ChatColor, ChatText, Speech};
 use packets::entity::EntityRef;
 use packets::world::MapClear;
 use proto::Codepage;
-use world::items::Inventory;
+use world::items::{Inventory, ItemEvent, ItemEventKind};
 use world::{
     Appearance, Audience, Companions, LANDING_RADIUS, Levels, MapInstanceId, NewPlayer, Player, PlayerKey, Progress,
     Rng, Role, SessionId, first_open_cell, landing_cell, nearest_walkable_cell, random_open_cell,
 };
+
+/// The source of the change that settles a destroyed card stored by the earlier code (PR #19 B2).
+const SETTLED_CARD: &str = "enter: destroyed card settled";
 
 /// How long after a failed save of a held answer the engine sends it again, in game milliseconds, when the content
 /// says nothing else: the content's is `world.toml` `[economy] durable_retry_ms` (D141), read at each failure.
@@ -73,12 +76,13 @@ impl Shard {
         // A specialist card stored at rarity −2 by the earlier code is a destroyed card (PR #19 B2); settled here,
         // where the content tells a card from equipment of rarity −2, and saved so.
         let view = self.env.view();
-        let mut settled = false;
+        let mut settled = Vec::new();
         for (_, item) in &mut stored.items {
             if view.item(item.vnum).is_some_and(|stats| {
                 stats.kind == ItemKind::Specialist && !stats.specialist.is_some_and(|card| card.partner)
-            }) {
-                settled |= item.settle_destroyed_card();
+            }) && item.settle_destroyed_card()
+            {
+                settled.push((item.id, item.vnum, item.amount));
             }
         }
         let Ok(mut items) = Inventory::restore(stored) else {
@@ -88,7 +92,19 @@ impl Shard {
             });
             return;
         };
-        if handed_over || settled {
+        // The settled rarity is logged as a change, so the item's history ends at the stored rarity (the audit).
+        for (id, vnum, amount) in settled {
+            items.log(ItemEvent {
+                at: self.state.now,
+                kind: ItemEventKind::Changed,
+                item: Some(id),
+                vnum,
+                amount,
+                source: SETTLED_CARD.into(),
+                detail: Some(r#"{"rarity":[-2,0],"destroyed":1}"#.into()),
+            });
+        }
+        if handed_over {
             items.mark_changed();
         }
         let new = NewPlayer {
