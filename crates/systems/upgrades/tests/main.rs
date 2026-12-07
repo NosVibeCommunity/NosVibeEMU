@@ -536,6 +536,42 @@ fn the_scroll_keeps_the_item_and_a_lower_rarity_does_not_apply() {
     audit_clean(&sim);
 }
 
+/// Council P7B U7: `up_gr 21` is the scroll's gamble whatever amulet is worn: the increase amulet does not raise the
+/// item for free, a heroic amulet does not refuse it, and no charge is spent.
+#[test]
+fn the_scroll_gamble_ignores_the_worn_amulet() {
+    let increase = (ItemPlace::Worn(EquipSlot::Amulet), item(50, 1207, 1));
+    let (mut sim, session) = entered(10_000, vec![(WEAPON, item(1, 1, 1)), increase]);
+    force(&mut sim, &["fail"]);
+    let lines = exchange(&mut sim, session, "up_gr 21 0 0");
+    assert!(
+        has(
+            &lines,
+            "msg 0 Gambling failed, but the item was saved from destruction."
+        ),
+        "a gamble, not the amulet's increase: {lines:?}"
+    );
+    assert!(me(&sim).progress().gold() < 10_000, "the gamble's gold spent");
+    assert!(
+        at(&sim, ItemPlace::Worn(EquipSlot::Amulet)).is_some(),
+        "the amulet kept"
+    );
+
+    let heroic = (ItemPlace::Worn(EquipSlot::Amulet), item(50, 1208, 1));
+    let (mut sim, session) = entered(10_000, vec![(WEAPON, item(1, 1, 1)), heroic]);
+    force(&mut sim, &["fail"]);
+    let lines = exchange(&mut sim, session, "up_gr 21 0 0");
+    assert!(
+        !has(&lines, "msg 0 You can't gamble non-heroic items with that."),
+        "{lines:?}"
+    );
+    let charges = at(&sim, ItemPlace::Worn(EquipSlot::Amulet))
+        .and_then(|item| item.lines.as_deref())
+        .and_then(|lines| lines.charges);
+    assert_eq!(charges, None, "no charge spent");
+    audit_clean(&sim);
+}
+
 #[test]
 fn amulets_protect_raise_and_refuse_the_other_kind() {
     let protection = (ItemPlace::Worn(EquipSlot::Amulet), item(50, 1206, 1));

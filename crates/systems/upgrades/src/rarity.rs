@@ -36,7 +36,8 @@ enum Protection {
 }
 
 /// `up_gr 7|21 <pocket> <slot> [<confirmation>]`: the item of the equipment pocket at that slot, a main weapon,
-/// secondary weapon or armour. The worn amulet decides the mode: an increase amulet raises the rarity by one, without
+/// secondary weapon or armour. `21` is the scroll's gamble, the worn amulet ignored. For `7`, the worn amulet decides
+/// the mode: an increase amulet raises the rarity by one, without
 /// a cost or a roll, never past the highest (7 normal, 8 heroic, D146: not the reference's lowering at the top), and is
 /// spent; otherwise a gamble: heroic amulets only on heroic items and the others only on normal ones (the scroll too,
 /// reference), the content's gold and materials (and the scroll), success by the rarity before (a rarity below 0
@@ -71,7 +72,14 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
         return refused(ctx, player, None);
     }
     let heroic = stats.heroic;
-    let worn = amulet::worn(ctx, player).and_then(|worn| rules.amulet(worn).copied());
+    // The scroll's mode first: its attempt ignores the worn amulet (no bonus, no increase, no heroic refusal by it,
+    // no charge); amulets count for `up_gr 7` only (council P7B U7).
+    let scroll_mode = packet.kind == upgrade_type::RARITY_SCROLL;
+    let worn = if scroll_mode {
+        None
+    } else {
+        amulet::worn(ctx, player).and_then(|worn| rules.amulet(worn).copied())
+    };
     if let Some(row) = worn
         && row.heroic != heroic
     {
@@ -90,10 +98,10 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
         increase(ctx, player, at, row, before);
         return Ok(());
     }
-    let protection = match (packet.kind, worn) {
-        (upgrade_type::RARITY_SCROLL, _) => Protection::Scroll,
-        (_, Some(_)) => Protection::Amulet,
-        _ => Protection::None,
+    let protection = match (scroll_mode, worn) {
+        (true, _) => Protection::Scroll,
+        (false, Some(_)) => Protection::Amulet,
+        (false, None) => Protection::None,
     };
     if protection == Protection::Scroll && heroic {
         return refused(ctx, player, Some(messages::GAMBLE_HEROIC));

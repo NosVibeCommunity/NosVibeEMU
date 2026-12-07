@@ -23,12 +23,13 @@ Content: `upgrades/equipment.toml` `[rarity]` (gold, materials, the scroll, the 
 |---|---|
 | Window 7 (or 21) open and in reach; busy refused ([`equipment.md`](equipment.md) §2) | plan D144 |
 | The item: in the equipment pocket, a main weapon, secondary weapon or armour; anything else, the guri | reference |
-| The **worn amulet** (`[[rarity.amulet]]` row of the item worn in the amulet slot) decides the mode. A heroic amulet on a normal item: "You can't gamble non-heroic items with that.", a normal one on a heroic item: "You can't gamble a heroic item." (middle, guri) | reference |
+| **The scroll's mode first:** `up_gr 21` is the scroll's gamble whatever amulet is worn: no amulet bonus, no increase, no amulet's heroic refusal, no charge spent | reference (the upgrade packet handler passes no amulet with the scroll); council P7B U7 |
+| For `up_gr 7`, the **worn amulet** (`[[rarity.amulet]]` row of the item worn in the amulet slot) decides the mode. A heroic amulet on a normal item: "You can't gamble non-heroic items with that.", a normal one on a heroic item: "You can't gamble a heroic item." (middle, guri) | reference |
 | **Increase amulet:** the rarity one higher, no cost and no roll, refused at the highest (7 normal, 8 heroic: "You already have the highest rarity!"); a charge spent (one: it is gone) | reference; plan D146 (not the reference's lowering at the top, nor its heroic 8 lowered to 7) |
-| **Protection:** `up_gr 21` the scroll (refused on a heroic item, "You can't gamble a heroic item."); else a worn protection amulet; else none | reference |
+| **Protection:** `up_gr 21` the scroll (refused on a heroic item, "You can't gamble a heroic item."); for `7` a worn protection amulet; else none | reference |
 | **No protection** and no confirmation: the question (`qna`), nothing spent, nothing else sent. The answer comes back as `up_gr 7 0 <slot> 1` | reference |
 | Cost: `[rarity] gold` and its materials; the scroll with `21`. Missing: as in [`equipment.md`](equipment.md) §3 | reference |
-| Success rate: `rarity_success` of the rarity before plus the amulet's `bonus`, capped at 10,000; a rarity below 0 always succeeds | reference |
+| Success rate: `rarity_success` of the rarity before plus the amulet's `bonus` (`7` only), capped at 10,000; a rarity below 0 always succeeds | reference |
 | Roll the outcome, then (on success) the new rarity by the weights of rarities up to the item's highest (7 normal, 8 heroic) | reference; plan D143, D146 (the reference draws 8 for normal items: not copied) |
 | With the scroll, a drawn rarity applies only when higher than the one before; otherwise the item is kept ("kept") | reference |
 | **Applied:** the rarity set and the rarity bonus rolled again (`rules::items::rarity::roll`, the shard's generator, after the draws), `ItemChanged`; `eff 3005`; "Gambling succeeded! New rarity level: <n>" green and in the middle | reference; task 7.4 |
