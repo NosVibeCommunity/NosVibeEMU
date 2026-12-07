@@ -160,8 +160,8 @@ pub trait ItemRepository: Send + Sync {
     fn reserve_item_ids(&self, count: u32) -> RepoFuture<'_, Vec<IdRun>>;
 
     /// How many items of live characters are stored for each of `vnums`, and how many are in escrow (a live family's
-    /// warehouse, a parcel neither claimed nor deleted of a live receiver: R1-20): the saved instances a content change
-    /// that removes those definitions leaves inert (D67). Ascending by item, only items with at least one; an item
+    /// warehouse, a parcel neither claimed nor deleted of a live receiver: R1-20; a bazaar listing not yet claimed):
+    /// the saved instances a content change that removes those definitions leaves inert (D67). Ascending by item, only items with at least one; an item
     /// listed twice is counted once; an empty list reads nothing.
     fn count_by_vnum<'a>(&'a self, vnums: &'a [ItemVnum]) -> RepoFuture<'a, Vec<(ItemVnum, u64)>>;
 

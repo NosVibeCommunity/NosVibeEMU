@@ -83,6 +83,7 @@ repriced; it stays until its seller claims it (`expired_storage_days` absent: ne
 | Rule | Source |
 |---|---|
 | The realm loads every row at start (`RealmRepository::load_bazaar_listings`, the seller's current name joined), before it answers anything; the runtime computes each listing's search keys from the content then (`BazaarRules::search_keys`). `Runtime::start` reads them with the families, before any thread starts: five tries, then the world does not start (`RuntimeError::Bazaar`), as it does not without its families (Batch B, R1-19) | D167; owner (Batch C, open question 9 settled) |
+| A listed item counts against a content change that removes its definition (`ItemRepository::count_by_vnum`: every `bazaar_listings` row, whoever its seller, as the realm loads them all), as items in the family warehouse and in parcels do | D67; Batch B R1-20 |
 | Index: by item (`(vnum, listing)`) and by seller (`(seller, listing)`), B-trees: fixed order | D167; rule 6 |
 | A search with item numbers reads only those items' listings; without, every listing. It keeps those for sale whose keys match: category (0 all) and subcategory (0 all, or one of the item's two), level band (0 all; 11 matches every champion band), rarity band, upgrade band | ref: the search filters |
 | Then **one global sort** over everything found: order 0 price ascending, 1 descending, 2 left ascending, 3 descending, ties by listing number; then the page (`page_size`, 30) is cut | D167 (the references sort and page per item: research 3 §B6.7) |

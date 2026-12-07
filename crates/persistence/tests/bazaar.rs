@@ -17,6 +17,7 @@ both_backends!(
     a_price_change_needs_nothing_sold,
     a_listing_is_written_only_by_its_seller,
     a_card_keeps_its_lines_in_the_bazaar,
+    a_listed_item_counts_against_removing_its_definition,
 );
 
 fn t0() -> Timestamp {
@@ -259,6 +260,23 @@ async fn a_listing_holds_its_item_until_claimed_and_audits_clean(repos: Reposito
     assert!(repos.realm.load_bazaar_listings().await.unwrap().is_empty());
     assert_eq!(stored(&repos, "Seller").await.items[0].values.amount, 6);
     clean(&repos, &["Seller", "Buyer"]).await;
+}
+
+/// Review R1-20 (Batch B's guard, extended to the bazaar): an item in a listing is out of every inventory but still
+/// saved, so it counts against a content change that removes its definition, until its claim brings it back.
+async fn a_listed_item_counts_against_removing_its_definition(repos: Repositories) {
+    let seller = created(&repos, "Seller").await;
+    let vnum = seller.items[0].values.vnum;
+    assert_eq!(repos.items.count_by_vnum(&[vnum]).await.unwrap(), vec![(vnum, 1)]);
+    let (snapshot, write) = listed(&seller, 7_002, 1);
+    repos.characters.save_character_with(snapshot, 1, write).await.unwrap();
+    assert!(stored(&repos, "Seller").await.items.is_empty());
+    assert_eq!(
+        repos.items.count_by_vnum(&[vnum]).await.unwrap(),
+        vec![(vnum, 1)],
+        "the listed item counts"
+    );
+    assert_eq!(repos.items.count_by_vnum(&[ItemVnum::new(1)]).await.unwrap(), vec![]);
 }
 
 /// The optimistic checks: a buy of another version, or of more than is left, writes neither the listing nor the

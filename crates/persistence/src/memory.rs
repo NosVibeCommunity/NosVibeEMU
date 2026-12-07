@@ -1017,7 +1017,7 @@ impl ItemRepository for MemoryStore {
                 }
             }
             // Items in escrow count too (R1-20): a live family's warehouse, a parcel not yet claimed nor deleted of a
-            // live receiver.
+            // live receiver, a bazaar listing (any seller's: the realm loads it, a buyer can still take its item).
             let escrowed = state
                 .families
                 .values()
@@ -1029,7 +1029,8 @@ impl ItemRepository for MemoryStore {
                         .active_parcels()
                         .filter(|parcel| live.contains(&parcel.receiver))
                         .map(|parcel| parcel.item.values.vnum),
-                );
+                )
+                .chain(state.listings.values().map(|row| row.item.vnum));
             for vnum in escrowed {
                 if vnums.contains(&vnum) {
                     *counts.entry(vnum).or_default() += 1;
