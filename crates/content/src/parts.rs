@@ -86,6 +86,12 @@ parts!(
     Recipes,
     /// [`ContentPart::UpgradeRules`].
     UpgradeRules,
+    /// [`ContentPart::SocialRules`].
+    SocialRules,
+    /// [`ContentPart::FamilyRules`].
+    FamilyRules,
+    /// [`ContentPart::BazaarRules`].
+    BazaarRules,
 );
 
 /// A reader's declaration of what it reads, as a type ([`crate::declare_reads!`]).

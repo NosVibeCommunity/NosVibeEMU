@@ -84,3 +84,10 @@ attention_ms = 10000
 chase_speed_percent = 125
 step_batch_percent = 50
 return_blocked_steps = 4
+
+# Format 6: how a group shares a kill's experience (docs/spec/content/format.md §2, "progression"): the official
+# shares (in 120ths) and divisor, as the full content.
+[groups]
+denominator = 120
+outside_owner_divisor = 3
+share = [{ members = 2, level = 69, job = 75 }, { members = 3, level = 52, job = 60 }]

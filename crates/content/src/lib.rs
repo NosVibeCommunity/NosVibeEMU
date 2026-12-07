@@ -56,6 +56,10 @@ pub use data::Gaps;
 pub use diff::{Changes, Diff, Touched};
 pub use grid::{CellFlags, CellPos, Grid, GridError, TextGridError};
 pub use index::PortalsOn;
+pub use kinds::bazaar::{
+    BazaarCategory, BazaarRules, BazaarRulesDoc, BazaarSubCategory, BazaarTier, ListingFee, MAX_DURATIONS, Medal,
+    MedalTier,
+};
 pub use kinds::card::{CARD_EFFECTS, CardDef, CardDoc, CardSlot, Category, Disposition, OnExpiry};
 pub use kinds::card_upgrade::{
     Blessing, BlessingCard, BlessingGem, CardGroup, CardStones, CardUpgradeStep, CardUpgrades, FreeScroll,
@@ -72,6 +76,10 @@ pub use kinds::cost::{Material, RATE_UNIT};
 pub use kinds::dialog::{DialogDef, DialogDoc, Dialogs, DialogsDoc, SERVICE_RUNS, SignDef, SignDoc};
 pub use kinds::drop::{Drop, DropDoc, MapDropDef, MapDropDoc, MapDrops, MapDropsDoc, MonsterDrops, MonsterDropsDoc};
 pub use kinds::effect::{CardEffectDoc, EffectDoc, MonsterEffectDoc, ScaleName, Slot, parse_bcard};
+pub use kinds::family::{
+    FamilyCreate, FamilyExperience, FamilyHistory, FamilyMembers, FamilyRules, FamilyRulesDoc, FamilyTexts,
+    FamilyUpgrade, FamilyUpgradeItem, FamilyUpgradeKind, MAX_FAMILY_LEVEL,
+};
 pub use kinds::format::{FORMAT, FormatDoc};
 pub use kinds::formula::{
     BaseConstants, Combine, CritConstants, CritMidpoint, CritReceivedChance, CritReceivedDamage, DEFAULT_LEVEL_BANDS,
@@ -92,8 +100,8 @@ pub use kinds::monster::{
 pub use kinds::names::{Name, class_name};
 pub use kinds::portal::{Destination, PortalDef, PortalDoc};
 pub use kinds::progression::{
-    Ai, ClassRegen, ClassRegenDoc, DropRulesDoc, ExperienceDoc, GOLD_ITEM, GoldDoc, Ground, LevelBand, LevelTimes,
-    Penalty, Progression, ProgressionDoc, Rates, RegenerationDoc, Revive,
+    Ai, ClassRegen, ClassRegenDoc, DropRulesDoc, ExperienceDoc, GOLD_ITEM, GoldDoc, Ground, GroupShare, GroupsDoc,
+    LevelBand, LevelTimes, Penalty, Progression, ProgressionDoc, Rates, RegenerationDoc, Revive,
 };
 pub use kinds::recipe::{Producer, RecipeDef, RecipeDoc, Recipes, RecipesDoc};
 pub use kinds::rules::{
@@ -107,6 +115,9 @@ pub use kinds::shop::{
 pub use kinds::skill::{
     Cell, ClassLevels, Combo, SKILL_EFFECTS, SkillAffects, SkillAttack, SkillDef, SkillDoc, SkillHit, SkillKind,
     SkillTarget,
+};
+pub use kinds::social::{
+    ChatRules, ChatScope, FriendRules, GroupRules, MAX_GROUP_MEMBERS, NoteRules, SocialRules, SocialRulesDoc,
 };
 pub use kinds::spawn::{
     MAX_DIR, MONSTER_DIR, MapSpawns, MonsterSpawnDoc, NpcExtras, NpcSpawnDoc, SpawnDef, SpawnFileDoc, Spawns,
@@ -127,20 +138,21 @@ pub use kinds::upgrade_costs::{
     TattooLearn, TattooStep,
 };
 pub use kinds::world::{
-    BaseSpeedDoc, Economy, EconomyDoc, FullPotion, MapsDoc, Place, PlaceDoc, PortalRulesDoc, Respawn as SavePoint,
-    RespawnDoc, SavesDoc, StartDoc, StartItem, StartItemDoc, StartPoint, StartSkillsDoc, TaxDoc, WalkDoc, WalkRules,
-    WorldDoc, WorldSettings, WorldSettingsRef,
+    BaseSpeedDoc, ChatLink, Economy, EconomyDoc, FullPotion, MapsDoc, Place, PlaceDoc, PortalRulesDoc,
+    Respawn as SavePoint, RespawnDoc, SavesDoc, StartDoc, StartItem, StartItemDoc, StartPoint, StartSkillsDoc, TaxDoc,
+    WalkDoc, WalkRules, WorldDoc, WorldSettings, WorldSettingsRef,
 };
 pub use load::{load, load_version, read_folder, read_folder_under, read_folder_with};
 pub use parts::{Declared, ReadsNow, ReadsPinned};
 pub use prepare::{Prepared, Timings, prepare, prepare_recorded};
 pub use problem::{Location, Problem, Reason, Refused};
 pub use source::{
-    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, COMPANIONS_FILE, ChangeSet, DIALOGS_FILE, DROPS_FOLDER, EQUIPMENT_FILE,
-    FORMAT_FILE, FORMULA_FILE, GRID_EXTENSION, GRIDS_FOLDER, ITEMS_FOLDER, MAP_DROPS_FILE, MAPS_FOLDER,
-    MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, RECIPES_FILE, RUNES_FILE, SHELLS_FILE,
-    SHOPS_FOLDER, SKILLS_FOLDER, SPAWNS_FOLDER, SPECIALISTS_FILE, Source, TATTOOS_FILE, TEMPLATES_FILE, TEXT_EXTENSION,
-    TEXTS_FOLDER, UPGRADES_FOLDER, WORLD_FILE, chunk_path, grid_path, shops_path, spawns_path, text_path,
+    BAZAAR_FILE, CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, COMPANIONS_FILE, ChangeSet, DIALOGS_FILE, DROPS_FOLDER,
+    EQUIPMENT_FILE, FAMILIES_FILE, FORMAT_FILE, FORMULA_FILE, GRID_EXTENSION, GRIDS_FOLDER, ITEMS_FOLDER,
+    MAP_DROPS_FILE, MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, RECIPES_FILE,
+    RUNES_FILE, SHELLS_FILE, SHOPS_FOLDER, SKILLS_FOLDER, SOCIAL_FILE, SPAWNS_FOLDER, SPECIALISTS_FILE, Source,
+    TATTOOS_FILE, TEMPLATES_FILE, TEXT_EXTENSION, TEXTS_FOLDER, UPGRADES_FOLDER, WORLD_FILE, chunk_path, grid_path,
+    shops_path, spawns_path, text_path,
 };
 pub use table::{Definition, Table};
 pub use version::{Content, ContentVersion};

@@ -6,11 +6,13 @@
 
 use crate::chunk::{Chunk, IDS_PER_FILE, NumberedId};
 use crate::grid::{Grid, GridError};
+use crate::kinds::bazaar::{BazaarRules, BazaarRulesDoc};
 use crate::kinds::card::{CardDef, CardFile};
 use crate::kinds::class::{Classes, ClassesDoc};
 use crate::kinds::companion::{Companions, CompanionsDoc};
 use crate::kinds::dialog::{Dialogs, DialogsDoc};
 use crate::kinds::drop::{MapDrops, MapDropsDoc, MonsterDrops, MonsterDropsFile};
+use crate::kinds::family::{FamilyRules, FamilyRulesDoc};
 use crate::kinds::format::{FORMAT, FormatDoc};
 use crate::kinds::formula::{Formula, FormulaDoc};
 use crate::kinds::item::{ItemDef, ItemFile};
@@ -22,6 +24,7 @@ use crate::kinds::recipe::{Recipes, RecipesDoc};
 use crate::kinds::rules::{UpgradeRules, UpgradeRulesDoc};
 use crate::kinds::shop::{MapShops, ShopFileDoc};
 use crate::kinds::skill::{SkillDef, SkillFile};
+use crate::kinds::social::{SocialRules, SocialRulesDoc};
 use crate::kinds::spawn::{MapSpawns, SpawnFile};
 use crate::kinds::specialist::{Specialists, SpecialistsDoc};
 use crate::kinds::text::{Lang, Templates, TemplatesDoc, TextChunk};
@@ -105,6 +108,12 @@ pub const SHOPS_FOLDER: &str = "shops";
 pub const RECIPES_FILE: &str = "recipes.toml";
 /// The equipment upgrade rules (format 5).
 pub const EQUIPMENT_FILE: &str = "upgrades/equipment.toml";
+/// Chat, groups, friends and notes (format 6).
+pub const SOCIAL_FILE: &str = "social.toml";
+/// Families (format 6).
+pub const FAMILIES_FILE: &str = "families.toml";
+/// NosBazaar (format 6).
+pub const BAZAAR_FILE: &str = "bazaar.toml";
 
 /// The path of the shops file of a map: `shops/<map>.toml`, the map's number without leading zeros.
 #[must_use]
@@ -175,6 +184,12 @@ pub(crate) enum FileKind {
     Recipes,
     /// `upgrades/equipment.toml`.
     UpgradeRules,
+    /// `social.toml`.
+    SocialRules,
+    /// `families.toml`.
+    FamilyRules,
+    /// `bazaar.toml`.
+    BazaarRules,
     /// `formula.toml`.
     Formula,
     /// `bcards.toml`.
@@ -218,6 +233,9 @@ impl FileKind {
             DIALOGS_FILE => return Self::Dialogs,
             RECIPES_FILE => return Self::Recipes,
             EQUIPMENT_FILE => return Self::UpgradeRules,
+            SOCIAL_FILE => return Self::SocialRules,
+            FAMILIES_FILE => return Self::FamilyRules,
+            BAZAAR_FILE => return Self::BazaarRules,
             _ => {}
         }
         let Some((folder, name)) = path.split_once('/') else {
@@ -282,7 +300,8 @@ pub(crate) fn rank(path: &str) -> u8 {
         DIALOGS_FILE => 18,
         SHOPS_FOLDER => 19,
         RECIPES_FILE => 20,
-        _ => 21,
+        SOCIAL_FILE | FAMILIES_FILE | BAZAAR_FILE => 21,
+        _ => 22,
     }
 }
 
@@ -408,6 +427,12 @@ pub(crate) enum Parsed {
     Recipes(Arc<Recipes>),
     /// `upgrades/equipment.toml`, checked alone.
     UpgradeRules(Arc<UpgradeRules>),
+    /// `social.toml`, checked alone.
+    SocialRules(Arc<SocialRules>),
+    /// `families.toml`, checked alone.
+    FamilyRules(Arc<FamilyRules>),
+    /// `bazaar.toml`, checked alone.
+    BazaarRules(Arc<BazaarRules>),
     /// `formula.toml`, checked alone.
     Formula(Arc<Formula>),
     /// `bcards.toml`, checked alone.
@@ -565,6 +590,15 @@ impl SourceFile {
             FileKind::UpgradeRules => {
                 Parsed::UpgradeRules(single::<UpgradeRulesDoc, _>(path, &bytes, UpgradeRules::check)?)
             }
+            FileKind::SocialRules => {
+                Parsed::SocialRules(single::<SocialRulesDoc, _>(path, &bytes, SocialRules::check)?)
+            }
+            FileKind::FamilyRules => {
+                Parsed::FamilyRules(single::<FamilyRulesDoc, _>(path, &bytes, FamilyRules::check)?)
+            }
+            FileKind::BazaarRules => {
+                Parsed::BazaarRules(single::<BazaarRulesDoc, _>(path, &bytes, BazaarRules::check)?)
+            }
             FileKind::Formula => Parsed::Formula(single::<FormulaDoc, _>(path, &bytes, Formula::check)?),
             FileKind::Unexpected | FileKind::Other => {
                 return Err(vec![Problem::new(Location::file(path), Reason::UnexpectedFile)]);
@@ -624,6 +658,9 @@ impl SourceFile {
             | Parsed::Shops(_)
             | Parsed::Recipes(_)
             | Parsed::UpgradeRules(_)
+            | Parsed::SocialRules(_)
+            | Parsed::FamilyRules(_)
+            | Parsed::BazaarRules(_)
             | Parsed::Formula(_) => 0,
         }
     }

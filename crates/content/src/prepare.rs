@@ -340,6 +340,9 @@ fn prepare_core(
                 Parsed::Shops(file) => data.shops.push(Arc::clone(file)),
                 Parsed::Recipes(table) => data.recipes = Some(Arc::clone(table)),
                 Parsed::UpgradeRules(table) => data.upgrade_rules = Some(Arc::clone(table)),
+                Parsed::SocialRules(table) => data.social_rules = Some(Arc::clone(table)),
+                Parsed::FamilyRules(table) => data.family_rules = Some(Arc::clone(table)),
+                Parsed::BazaarRules(table) => data.bazaar_rules = Some(Arc::clone(table)),
                 Parsed::Formula(table) => data.formula = Some(Arc::clone(table)),
                 Parsed::World(_) | Parsed::Format | Parsed::Grid(_) => {}
             }

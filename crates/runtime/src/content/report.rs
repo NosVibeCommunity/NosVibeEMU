@@ -200,9 +200,18 @@ pub fn diff(diff: &Diff) -> Value {
             }
             ContentPart::Shops => changes(diff.shops()),
             ContentPart::Recipes => changes(diff.recipes()),
-            ContentPart::UpgradeRules => {
+            ContentPart::UpgradeRules
+            | ContentPart::SocialRules
+            | ContentPart::FamilyRules
+            | ContentPart::BazaarRules => {
+                let changed = match part {
+                    ContentPart::SocialRules => diff.social_rules(),
+                    ContentPart::FamilyRules => diff.family_rules(),
+                    ContentPart::BazaarRules => diff.bazaar_rules(),
+                    _ => diff.upgrade_rules(),
+                };
                 let mut value = Map::new();
-                value.insert("changed".into(), json!(diff.upgrade_rules()));
+                value.insert("changed".into(), json!(changed));
                 value
             }
         };
@@ -452,7 +461,7 @@ mod tests {
     #[test]
     fn the_status_reports_the_game_data_the_coverage_and_the_texts() {
         let content = synthetic();
-        assert_eq!(data(&content)["items"], 95);
+        assert_eq!(data(&content)["items"], 105);
         assert_eq!(data(&content)["bcard_templates"], 12);
         let coverage = coverage(&content);
         let ids = coverage["ids"].as_array().unwrap();

@@ -279,7 +279,28 @@ fn world_settings(
     start_items(doc, location, data, problems);
     start_skills(doc, location, data, problems);
     respawns(doc, maps, location, problems);
+    chat_links(doc, maps, location, problems);
     (problems.len() == before).then(|| WorldSettings::new(doc))
+}
+
+/// `[[chat_links]]` (format 6): both maps known, not the same map, each pair once.
+fn chat_links(doc: &WorldDoc, maps: &Table<MapDef>, location: &Location, problems: &mut Vec<Problem>) {
+    let at = location.field("chat_links");
+    let mut seen = std::collections::BTreeSet::new();
+    for link in &doc.chat_links {
+        for map in [link.from, link.to].map(MapId::new) {
+            if !maps.contains(map) {
+                problems.push(Problem::new(at.clone(), Reason::UnknownMap(map)));
+            }
+        }
+        if link.from == link.to {
+            problems.push(Problem::new(at.clone(), Reason::LinkedToItself));
+        }
+        if !seen.insert((link.from, link.to)) {
+            let name = format!("chat link {} to {}", link.from, link.to);
+            problems.push(Problem::new(at.clone(), Reason::DuplicateName(name)));
+        }
+    }
 }
 
 /// The most `[economy] durable_retry_ms` takes: an hour (council P7A N12; the reference: 10,000).

@@ -4,11 +4,13 @@ use crate::chunk::ChunkedTable;
 use crate::data::{Data, DataDigests};
 use crate::digest::{self, TableDigests};
 use crate::index::{PortalsByMap, PortalsOn};
+use crate::kinds::bazaar::BazaarRules;
 use crate::kinds::card::CardDef;
 use crate::kinds::class::Classes;
 use crate::kinds::companion::Companions;
 use crate::kinds::dialog::Dialogs;
 use crate::kinds::drop::{MapDrops, MonsterDrops};
+use crate::kinds::family::FamilyRules;
 use crate::kinds::formula::Formula;
 use crate::kinds::item::ItemDef;
 use crate::kinds::map::MapDef;
@@ -19,6 +21,7 @@ use crate::kinds::recipe::Recipes;
 use crate::kinds::rules::UpgradeRules;
 use crate::kinds::shop::Shops;
 use crate::kinds::skill::SkillDef;
+use crate::kinds::social::SocialRules;
 use crate::kinds::spawn::Spawns;
 use crate::kinds::specialist::Specialists;
 use crate::kinds::text::Texts;
@@ -170,6 +173,9 @@ impl Content {
                 shops: Arc::clone(&self.data.shops),
                 recipes: Arc::clone(&self.data.recipes),
                 upgrade_rules: Arc::clone(&self.data.upgrade_rules),
+                social_rules: Arc::clone(&self.data.social_rules),
+                family_rules: Arc::clone(&self.data.family_rules),
+                bazaar_rules: Arc::clone(&self.data.bazaar_rules),
                 coverage: Arc::clone(&self.data.coverage),
                 tattoo_effects: Arc::clone(&self.data.tattoo_effects),
                 gaps: Arc::clone(&self.data.gaps),
@@ -392,6 +398,24 @@ impl Content {
         &self.data.upgrade_rules
     }
 
+    /// Chat, groups, friends and notes (the official values when the content has no `social.toml`).
+    #[must_use]
+    pub fn social_rules(&self) -> &SocialRules {
+        &self.data.social_rules
+    }
+
+    /// Families (the official values when the content has no `families.toml`).
+    #[must_use]
+    pub fn family_rules(&self) -> &FamilyRules {
+        &self.data.family_rules
+    }
+
+    /// NosBazaar (the official values when the content has no `bazaar.toml`).
+    #[must_use]
+    pub fn bazaar_rules(&self) -> &BazaarRules {
+        &self.data.bazaar_rules
+    }
+
     /// The damage pipeline's constants and switches (the defaults when the content has no `formula.toml`).
     #[must_use]
     pub fn formula(&self) -> &Formula {
@@ -453,6 +477,9 @@ impl Content {
             ContentKind::Shop => Arc::ptr_eq(&self.data.shops, &other.data.shops),
             ContentKind::Recipe => Arc::ptr_eq(&self.data.recipes, &other.data.recipes),
             ContentKind::UpgradeRules => Arc::ptr_eq(&self.data.upgrade_rules, &other.data.upgrade_rules),
+            ContentKind::SocialRules => Arc::ptr_eq(&self.data.social_rules, &other.data.social_rules),
+            ContentKind::FamilyRules => Arc::ptr_eq(&self.data.family_rules, &other.data.family_rules),
+            ContentKind::BazaarRules => Arc::ptr_eq(&self.data.bazaar_rules, &other.data.bazaar_rules),
             ContentKind::Formula => Arc::ptr_eq(&self.data.formula, &other.data.formula),
         }
     }
