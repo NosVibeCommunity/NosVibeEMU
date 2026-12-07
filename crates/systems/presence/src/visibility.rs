@@ -264,7 +264,11 @@ pub fn player_in<'p>(
         // never sent.
         invisible: false,
         morph_upgrade: form.upgrade,
-        faction: 0,
+        faction: faction_shown(
+            family,
+            player.role().is_game_master(),
+            view.map(at.map).is_some_and(|map| map.flags().is_faction()),
+        ),
         morph_upgrade_2: form.wings,
         level: player.levels.level,
         family_level: family.map_or(0, |f| f.level),
@@ -274,6 +278,22 @@ pub fn player_in<'p>(
         size: DEFAULT_SIZE,
         hero_level: player.levels.hero,
         title: ids::ItemVnum::new(0),
+    }
+}
+
+/// The faction a player's `in` shows (R1-13): on a map of the factions ([`content::MapFlag::Faction`]) its family's
+/// (its own: D163), 3 angel, 4 demon; a game master's and anyone's elsewhere 0.
+///
+/// Source: reference server, the player `in` (`3` angel, `4` demon on Act 4's faction maps, never a game master's).
+#[must_use]
+pub fn faction_shown(family: Option<&FamilySummary>, game_master: bool, faction_map: bool) -> u8 {
+    if game_master || !faction_map {
+        return 0;
+    }
+    match family.map(|f| f.faction) {
+        Some(1) => 3,
+        Some(2) => 4,
+        _ => 0,
     }
 }
 
