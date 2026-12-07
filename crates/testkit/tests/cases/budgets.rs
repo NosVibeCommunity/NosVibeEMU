@@ -1124,11 +1124,16 @@ fn a_players_social_state_fits_its_budget() {
         .collect();
     let cache = world.social_mut().cache_mut(keys[0]);
     cache.blacklist.extend((100..110).map(CharacterId::new));
+    // A family with three upgrades bought (task 8.5).
     cache.family = Some(FamilySummary {
-        id: ids::FamilyId::new(1),
-        name: "Twelve chars".into(),
-        level: 5,
-        rank: 2,
+        faction: 1,
+        warehouse: 2,
+        upgrades: Box::new([1280, 1282, 1284]),
+        attack_defence: 1,
+        potion: 0,
+        capacity: 7,
+        stash: 3,
+        ..FamilySummary::new(ids::FamilyId::new(1), "Twelve chars", 5, 2)
     });
     let group = world.social_mut().groups.form(&keys).unwrap();
     assert_eq!(world.social().groups.of(keys[0]), Some(group));

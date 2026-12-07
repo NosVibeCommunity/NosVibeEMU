@@ -2950,13 +2950,37 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
 
 /// A player's social cache (format 14, review R1-15): `<blacklist>/<last speaker>/<family>`, the blacklist's
 /// characters comma-separated or `-`, the last speaker's game time in milliseconds or `-`, the family
-/// `<id>:<level>:<rank>:<name escaped>` or `-`.
+/// `<id>:<level>:<rank>:<faction>:<warehouse>:<attack and defence>:<potion>:<capacity>:<stash>:<upgrades>:<name
+/// escaped>` (the upgrades `+`-separated or `-`; task 8.5) or `-`. The family of format 14's first writer,
+/// `<id>:<level>:<rank>:<name escaped>`, reads with no faction, rights, upgrades or bonuses.
 fn social_cache_text(cache: &world::social::SocialCache) -> String {
     let blacklist = dashed(cache.blacklist.iter().map(|c| c.get().to_string()));
     let mut family = String::new();
     match &cache.family {
         Some(summary) => {
-            let _ = write!(family, "{}:{}:{}:", summary.id.get(), summary.level, summary.rank);
+            let upgrades = if summary.upgrades.is_empty() {
+                "-".to_owned()
+            } else {
+                summary
+                    .upgrades
+                    .iter()
+                    .map(u32::to_string)
+                    .collect::<Vec<_>>()
+                    .join("+")
+            };
+            let _ = write!(
+                family,
+                "{}:{}:{}:{}:{}:{}:{}:{}:{}:{upgrades}:",
+                summary.id.get(),
+                summary.level,
+                summary.rank,
+                summary.faction,
+                summary.warehouse,
+                summary.attack_defence,
+                summary.potion,
+                summary.capacity,
+                summary.stash,
+            );
             escape_into(&mut family, &summary.name, true);
         }
         None => family.push('-'),
@@ -2985,13 +3009,49 @@ fn social_cache_of(text: &str) -> Option<world::social::SocialCache> {
     let family = match family {
         "-" => None,
         summary => {
-            let mut words = summary.splitn(4, ':');
-            Some(world::social::FamilySummary {
-                id: ids::FamilyId::new(words.next()?.parse().ok()?),
-                level: words.next()?.parse().ok()?,
-                rank: words.next()?.parse().ok()?,
-                name: unescape(words.next()?)?.into_boxed_str(),
-            })
+            let words: Vec<&str> = summary.splitn(11, ':').collect();
+            match words.as_slice() {
+                &[id, level, rank, name] => Some(world::social::FamilySummary::new(
+                    ids::FamilyId::new(id.parse().ok()?),
+                    &unescape(name)?,
+                    level.parse().ok()?,
+                    rank.parse().ok()?,
+                )),
+                &[
+                    id,
+                    level,
+                    rank,
+                    faction,
+                    warehouse,
+                    attack,
+                    potion,
+                    capacity,
+                    stash,
+                    upgrades,
+                    name,
+                ] => Some(world::social::FamilySummary {
+                    faction: faction.parse().ok()?,
+                    warehouse: warehouse.parse().ok()?,
+                    attack_defence: attack.parse().ok()?,
+                    potion: potion.parse().ok()?,
+                    capacity: capacity.parse().ok()?,
+                    stash: stash.parse().ok()?,
+                    upgrades: match upgrades {
+                        "-" => Box::new([]),
+                        list => list
+                            .split('+')
+                            .map(|v| v.parse().ok())
+                            .collect::<Option<Box<[u32]>>>()?,
+                    },
+                    ..world::social::FamilySummary::new(
+                        ids::FamilyId::new(id.parse().ok()?),
+                        &unescape(name)?,
+                        level.parse().ok()?,
+                        rank.parse().ok()?,
+                    )
+                }),
+                _ => return None,
+            }
         }
     };
     Some(world::social::SocialCache {

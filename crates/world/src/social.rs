@@ -277,8 +277,10 @@ impl Groups {
     }
 }
 
-/// What the shard knows of a player's family to draw it (`in`, `c_info`, `gidx`) and feed its stat sheet, as the
-/// realm gave it at entry (task 8.5 fills it).
+/// What the shard knows of a player's family to draw it (`in`, `c_info`, `gidx`) and feed its stat sheet, its
+/// potions and Salim's shop, as the realm gave it (at entry and at every change; task 8.5). The bonuses are what the
+/// upgrades give by the content (`families.toml`), worked out by the families system when the realm's card comes and
+/// again when the family rules are reloaded.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FamilySummary {
     /// The family.
@@ -289,6 +291,40 @@ pub struct FamilySummary {
     pub level: u8,
     /// The member's rank (the client's authority code).
     pub rank: u8,
+    /// Its faction (1 angel, 2 demon; 0 none): the member's own (D163).
+    pub faction: u8,
+    /// The member's warehouse right (0 none, 1 put, 2 put and withdraw).
+    pub warehouse: u8,
+    /// The upgrades bought, by item.
+    pub upgrades: Box<[u32]>,
+    /// The attack and defence upgrade's percent (members and their companions).
+    pub attack_defence: u8,
+    /// The potion upgrade's percent.
+    pub potion: u8,
+    /// The members the family takes.
+    pub capacity: u16,
+    /// The warehouse's slots (0: none).
+    pub stash: u16,
+}
+
+impl FamilySummary {
+    /// A summary with no upgrades and no bonuses.
+    #[must_use]
+    pub fn new(id: FamilyId, name: &str, level: u8, rank: u8) -> Self {
+        Self {
+            id,
+            name: name.into(),
+            level,
+            rank,
+            faction: 0,
+            warehouse: 0,
+            upgrades: Box::new([]),
+            attack_defence: 0,
+            potion: 0,
+            capacity: 0,
+            stash: 0,
+        }
+    }
 }
 
 /// A player's social cache: whom it blacklisted, and its family, from the realm at entry (D157).
@@ -307,7 +343,11 @@ impl SocialCache {
     /// name (the summary itself is inline).
     #[must_use]
     pub fn heap_bytes(&self) -> usize {
-        self.blacklist.len() * size_of::<CharacterId>() + self.family.as_ref().map_or(0, |family| family.name.len())
+        self.blacklist.len() * size_of::<CharacterId>()
+            + self
+                .family
+                .as_ref()
+                .map_or(0, |family| family.name.len() + size_of_val(&*family.upgrades))
     }
 }
 
