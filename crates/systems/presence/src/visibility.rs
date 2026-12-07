@@ -8,7 +8,10 @@ use content::View;
 use game_api::{Audience, Ctx, Event, Location, MapInstanceId, Player, PlayerKey};
 use ids::EquipSlot;
 use packets::entity::EntityRef;
-use packets::world::{ClientMap, EntityOut, Invisibility, MapLeft, PlayerIn, PlayerTag};
+use game_api::World;
+use game_api::social::FamilySummary;
+use packets::companions::Nullable;
+use packets::world::{ClientMap, EntityOut, FamilyRef, Invisibility, MapLeft, PlayerIn, PlayerTag};
 
 /// `in`'s entry effect field when the joiner is told of a player already there: `0`.
 ///
@@ -63,7 +66,7 @@ pub fn send_players_present(ctx: &mut Ctx<'_>, joiner: PlayerKey) {
             let effect = if across { ACROSS_THE_LINK } else { PRESENT_TO_JOINER };
             ctx.send_with(joiner, |world, out| {
                 if let Some((player, at)) = visible(world.player(other)) {
-                    out.packet(&player_in(view, player, at, effect));
+                    out.packet(&player_in(view, player, at, effect, family_of(world, other)));
                 }
             });
             if across && let Some(player) = ctx.player(other).filter(|p| is_seen(p)) {
@@ -90,13 +93,13 @@ pub fn announce_arrival(ctx: &mut Ctx<'_>, event: &Event) {
     };
     ctx.broadcast_with(Audience::InstanceExcept(instance, player), |world, out| {
         if let Some((joiner, at)) = visible(world.player(player)) {
-            out.packet(&player_in(view, joiner, at, JOINER_TO_PRESENT));
+            out.packet(&player_in(view, joiner, at, JOINER_TO_PRESENT, family_of(world, player)));
         }
     });
     if let Some(linked) = ctx.linked_instance::<crate::Reads>(instance) {
         ctx.broadcast_with(Audience::Instance(linked), |world, out| {
             if let Some((joiner, at)) = visible(world.player(player)) {
-                out.packet(&player_in(view, joiner, at, ACROSS_THE_LINK));
+                out.packet(&player_in(view, joiner, at, ACROSS_THE_LINK, family_of(world, player)));
             }
         });
     }
@@ -135,7 +138,7 @@ pub fn draw_across_a_new_link(ctx: &mut Ctx<'_>, event: &Event) {
             };
             ctx.broadcast_with(Audience::Instance(to), |world, out| {
                 if let Some((shown, at)) = visible(world.player(player)) {
-                    out.packet(&player_in(view, shown, at, ACROSS_THE_LINK));
+                    out.packet(&player_in(view, shown, at, ACROSS_THE_LINK, family_of(world, player)));
                 }
             });
             if let Some(mark) = ctx.player(player).filter(|p| is_seen(p)).map(across_the_link) {
@@ -191,12 +194,34 @@ fn visible(player: Option<&Player>) -> Option<(&Player, Location)> {
     Some((player, player.location()?))
 }
 
-/// A player's `in`: how it looks (what it wears, its fairy), where it stands and which way it faces.
+/// The family summary of `player` in the world's social cache (task 8.5): what `in` and `c_info` show of it.
+#[must_use]
+pub fn family_of(world: &World, player: PlayerKey) -> Option<&FamilySummary> {
+    world.social().cache(player)?.family.as_ref()
+}
+
+/// The family as `in` and `c_info` name it: `<family>.-1`, or `-1` without one.
+#[must_use]
+pub fn family_ref(family: Option<&FamilySummary>) -> Nullable<FamilyRef> {
+    Nullable(family.map(|f| FamilyRef {
+        family: f.id.get(),
+        unknown_1: -1,
+    }))
+}
+
+/// A player's `in`: how it looks (what it wears, its fairy), where it stands and which way it faces, and its family
+/// (`<family>.-1 <name> … <family level>`, task 8.5).
 ///
 /// Source: reference server, player `in` generation; the values the world does not hold yet are those of a
-/// character without family, group or form (plan D29).
+/// character without group or form (plan D29).
 #[must_use]
-pub fn player_in<'p>(view: View<'_, Reads>, player: &'p Player, at: Location, no_entry_effect: bool) -> PlayerIn<'p> {
+pub fn player_in<'p>(
+    view: View<'_, Reads>,
+    player: &'p Player,
+    at: Location,
+    no_entry_effect: bool,
+    family: Option<&'p FamilySummary>,
+) -> PlayerIn<'p> {
     let items = player.items();
     let fairy = fairy(view, items);
     let form = crate::look::form(player);
@@ -226,8 +251,8 @@ pub fn player_in<'p>(view: View<'_, Reads>, player: &'p Player, at: Location, no
         morph: u32::from(form.morph),
         main_weapon: marks(items, EquipSlot::MainWeapon),
         armor: marks(items, EquipSlot::Armor),
-        family: Default::default(),
-        family_name: "-",
+        family: family_ref(family),
+        family_name: family.map_or("-", |f| &f.name),
         reputation_icon: REPUTATION_ICON,
         // The reference server's `in` carries the non-game-master invisibility only (a skill's); a game master's is
         // never sent.
@@ -236,7 +261,7 @@ pub fn player_in<'p>(view: View<'_, Reads>, player: &'p Player, at: Location, no
         faction: 0,
         morph_upgrade_2: form.wings,
         level: player.levels.level,
-        family_level: 0,
+        family_level: family.map_or(0, |f| f.level),
         unknown_33: "0|0|0",
         arena_winner: 0,
         compliment: 0,

@@ -43,6 +43,11 @@ pub const REPLACE_UPGRADE: &str = "Do you want to replace the current skill upgr
 pub const LEARNED: &str = "You learned a new skill!";
 /// A basic or passive skill offered for sale (`SKILL_CHATMESSAGE_NOT_TO_REFUND`), in the chat in yellow.
 pub const NOT_REFUNDABLE: &str = "You can't refund this skill!";
+/// A family upgrade asked for outside a family (task 8.5). Ours, in the families' words.
+pub const FAMILY_NONE: &str = "You are not in a family.";
+/// A family upgrade asked for by a member who is not the head (task 8.5). Ours: only the head buys them (the client's
+/// Salim texts).
+pub const FAMILY_HEAD_ONLY: &str = "Only the head of the family can buy family upgrades.";
 /// A shop or crafting request while a durable answer is held (D141). Ours: the reference has no such state.
 pub const BUSY: &str = "Your last action is still being saved. Try again in a moment.";
 

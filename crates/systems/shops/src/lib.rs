@@ -19,6 +19,7 @@
 pub mod buy;
 pub mod commands;
 pub mod craft;
+pub mod family;
 pub mod items;
 pub mod listing;
 pub mod messages;

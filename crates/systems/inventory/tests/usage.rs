@@ -135,3 +135,15 @@ fn a_timed_costume_asks_to_bind_with_a_u_i_answer_then_is_worn_from_the_costume_
         [(ItemPlace::Worn(EquipSlot::CostumeSuit), vnum::SUIT, 1)]
     );
 }
+
+/// Source: reference servers, the potion handler (the family's potion value added to what a potion restores; research
+/// 2 §1.7): the percent of the amount, rounded down.
+#[test]
+fn the_family_potion_upgrade_adds_its_percent() {
+    use system_inventory::usage::with_family_bonus;
+    assert_eq!(with_family_bonus(100, 0), 100);
+    assert_eq!(with_family_bonus(100, 5), 105);
+    assert_eq!(with_family_bonus(30, 15), 34);
+    assert_eq!(with_family_bonus(0, 15), 0);
+    assert_eq!(with_family_bonus(u16::MAX, 100), 131_070);
+}
