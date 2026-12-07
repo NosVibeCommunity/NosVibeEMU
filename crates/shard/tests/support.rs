@@ -268,6 +268,58 @@ pub fn probe(r: &mut Registrar<'_>) {
         ctx.hold(player).send_text("msg 0 done");
         Ok(())
     });
+    // `joint <n>`: a durable action of two players (D156): both answers held until one joint save is stored.
+    r.packet("joint", |ctx, player, line| {
+        let other = line
+            .split(' ')
+            .nth(1)
+            .and_then(|w| w.parse().ok())
+            .and_then(|n| ctx.world().player_by_character(CharacterId::new(n)))
+            .ok_or(PacketError::NotNow)?;
+        if ctx.durable(player).is_err() || ctx.durable(other).is_err() {
+            ctx.send_text_now(player, "busy");
+            return Ok(());
+        }
+        ctx.hold(player).send_text("joint given");
+        ctx.hold(other).send_text("joint taken");
+        ctx.save_joint(player, other);
+        Ok(())
+    });
+    // `reserve <key>`: asks the realm for a probe operation; its answer comes back as `Inbound::Realm`.
+    r.packet("reserve", |ctx, player, line| {
+        let key = line
+            .split(' ')
+            .nth(1)
+            .and_then(|w| w.parse().ok())
+            .ok_or(PacketError::NotNow)?;
+        let character = ctx
+            .player(player)
+            .map(game_api::Player::character)
+            .ok_or(PacketError::NotNow)?;
+        ctx.realm(game_api::realm::RealmRequest::Reserve {
+            character,
+            op: game_api::realm::RealmOp::Probe {
+                key,
+                write: game_api::realm::RealmWrite::None,
+            },
+        });
+        Ok(())
+    });
+    r.realm_answer(game_api::realm::RealmAnswerKind::Probe, |ctx, answer| {
+        let Some(player) = answer.character().and_then(|c| ctx.world().player_by_character(c)) else {
+            return;
+        };
+        match answer {
+            game_api::realm::RealmAnswer::Reserved { op_id, op, .. } => {
+                ctx.hold(player).send_text(&format!("reserved {}", op_id.0));
+                ctx.save_with(player, *op_id, op.write().clone());
+            }
+            game_api::realm::RealmAnswer::Refused { why, .. } => {
+                ctx.send_text_now(player, &format!("refused {why:?}"));
+            }
+            game_api::realm::RealmAnswer::Deliver { .. } => {}
+        }
+    });
     // `attempt-caused`: a durable action whose answer is held, then a packet to the player and an event whose
     // subscriber sends to the player and to its map (council P7B U2: the player's copies wait with the answer).
     r.packet("attempt-caused", |ctx, player, _| {
@@ -646,8 +698,11 @@ pub struct Harness {
     pub now: GameTime,
     /// Every line each session received, in order.
     pub received: BTreeMap<u64, Vec<String>>,
-    /// Every outbound message, in order.
+    /// Every outbound message, in order, but the realm's.
     pub outbound: Vec<Outbound>,
+    /// The requests to the realm, in order (`Outbound::Realm`): kept apart, so that a test of saves or exits does not
+    /// see the presence reports.
+    pub realm: Vec<game_api::realm::RealmRequest>,
 }
 
 impl Harness {
@@ -664,6 +719,7 @@ impl Harness {
             now: GameTime::ZERO,
             received: BTreeMap::new(),
             outbound: Vec::new(),
+            realm: Vec::new(),
         }
     }
 
@@ -772,7 +828,17 @@ impl Harness {
                 lines.push(text);
             }
         });
-        self.outbound.extend(self.shard.drain_outbound());
+        for message in self.shard.drain_outbound() {
+            match message {
+                Outbound::Realm { request } => self.realm.push(request),
+                other => self.outbound.push(other),
+            }
+        }
+    }
+
+    /// The requests to the realm since the last call.
+    pub fn take_realm(&mut self) -> Vec<game_api::realm::RealmRequest> {
+        core::mem::take(&mut self.realm)
     }
 
     /// What session `n` received since the last call.

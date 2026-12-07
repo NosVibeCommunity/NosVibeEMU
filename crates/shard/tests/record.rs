@@ -572,3 +572,66 @@ fn a_held_answer_its_retry_and_the_gold_log_are_recorded_and_replay() {
     assert_eq!(read, recording);
     replay(&read, content(), registry()).unwrap();
 }
+
+/// Format 14: the realm's answers (delivered text with every audience, an operation reserved and refused) are recorded,
+/// read back as written and replay; a joint save's answers too.
+#[test]
+fn the_realms_answers_and_a_joint_save_are_recorded_and_replay() {
+    use game_api::realm::{Deliver, RealmAnswer, RealmAnswerKind, RealmOp, RealmOpId, RealmWrite, Refusal};
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(2, 3));
+    h.enter(2, TOWN, cell(2, 3));
+    answer_saves(&mut h);
+    h.shard.start_recording().unwrap();
+    for to in [
+        Deliver::All,
+        Deliver::AllExcept(CharacterId::new(1)),
+        Deliver::Channel(CHANNEL),
+        Deliver::Characters([CharacterId::new(2)].into()),
+    ] {
+        h.handle(Inbound::Realm(RealmAnswer::Deliver {
+            to,
+            text: "msg 5 a shout, with % and spaces".into(),
+        }));
+    }
+    h.send(1, &["joint 2"]);
+    let joint: Vec<(CharacterId, SessionId, u64)> = h
+        .take_outbound()
+        .into_iter()
+        .filter_map(|message| match message {
+            shard::Outbound::SaveJoint { saves, .. } => Some(saves),
+            _ => None,
+        })
+        .flat_map(|saves| saves.into_iter().map(|p| (p.character, p.session, p.version)))
+        .collect();
+    assert_eq!(joint.len(), 2);
+    for (character, session, version) in joint {
+        h.handle(Inbound::SaveDone {
+            character,
+            session,
+            version,
+            result: Ok(shard::Saved::Stored(version)),
+        });
+    }
+    h.handle(Inbound::Realm(RealmAnswer::Reserved {
+        character: CharacterId::new(1),
+        op_id: RealmOpId(7),
+        op: RealmOp::Probe {
+            key: 3,
+            write: RealmWrite::None,
+        },
+    }));
+    h.handle(Inbound::Realm(RealmAnswer::Refused {
+        character: CharacterId::new(2),
+        kind: RealmAnswerKind::Probe,
+        why: Refusal::Busy,
+    }));
+    assert_eq!(h.take(2).last().map(String::as_str), Some("refused Busy"));
+    let recording = stop(&mut h);
+    let text = recording.to_text();
+    assert_eq!(text.matches(" realm ").count(), 6, "{text}");
+    let read = Recording::from_text(&text).unwrap();
+    assert_eq!(read, recording);
+    assert_eq!(read.to_text(), text);
+    replay(&read, content(), registry()).unwrap();
+}

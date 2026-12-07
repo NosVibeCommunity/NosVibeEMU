@@ -102,6 +102,11 @@ pub(crate) struct State {
     pub(crate) stopped: bool,
     /// The recording that runs, if any (`docs/spec/toolkit/recorder.md`).
     pub(crate) recorder: Option<Box<Recorder>>,
+    /// The number of the last joint save sent (D156).
+    pub(crate) next_joint: u64,
+    /// The player whose entry runs: its first map join is not reported to the realm as a map change, its entry report
+    /// (which carries the map) follows the join.
+    pub(crate) entering: Option<PlayerKey>,
 }
 
 /// The most timers one call of [`Shard::run_due_timers`] fires: a handler that keeps scheduling at zero delay cannot
@@ -169,6 +174,8 @@ impl Shard {
                 recovering: 0,
                 stopped: false,
                 recorder: None,
+                next_joint: 0,
+                entering: None,
             },
         }
     }
@@ -273,6 +280,7 @@ impl Shard {
             Inbound::ItemLift { generation } => {
                 self.state.world.item_block_mut().lift(generation);
             }
+            Inbound::Realm(answer) => self.realm_answer(&answer),
         }
         self.settle();
         self.sync_tick();
@@ -673,6 +681,56 @@ impl Shard {
                 self.held_save_failed(player, version);
             }
         }
+    }
+
+    /// The realm's answer (D154): a delivery is written to the players it names, in their codepages; any other goes to
+    /// the system registered for its kind, in the scope of its character's map instance. An answer for a character no
+    /// longer here, or of a kind nobody handles, is dropped.
+    fn realm_answer(&mut self, answer: &realm::RealmAnswer) {
+        use realm::{Deliver, RealmAnswer};
+        use world::Audience;
+        if let RealmAnswer::Deliver { to, text } = answer {
+            let State { world, .. } = &mut self.state;
+            let content = &self.env.content;
+            match to {
+                Deliver::All => world.broadcast(content, Audience::Shard, text),
+                Deliver::AllExcept(except) => {
+                    let audience = world
+                        .player_by_character(*except)
+                        .map_or(Audience::Shard, Audience::ShardExcept);
+                    world.broadcast(content, audience, text);
+                }
+                Deliver::Channel(channel) => {
+                    let keys: Vec<PlayerKey> = world
+                        .players()
+                        .filter(|(_, player)| player.channel() == *channel)
+                        .map(|(key, _)| key)
+                        .collect();
+                    for key in keys {
+                        world.send(key, text);
+                    }
+                }
+                Deliver::Characters(characters) => {
+                    for &character in characters {
+                        if let Some(key) = world.player_by_character(character) {
+                            world.send(key, text);
+                        }
+                    }
+                }
+            }
+            return;
+        }
+        let Some(handler) = self.env.registry.realm_answer(answer.kind()) else {
+            return;
+        };
+        let player = answer.character().and_then(|c| self.state.world.player_by_character(c));
+        let instance = player.and_then(|key| self.state.world.player(key).and_then(world::Player::instance));
+        let scope = crate::dispatch::Scope {
+            system: handler.system,
+            during: "realm answer",
+            instance,
+        };
+        let _ = self.call(scope, |ctx| ctx.dispatch_realm_answer(answer));
     }
 
     fn shutdown(&mut self) {

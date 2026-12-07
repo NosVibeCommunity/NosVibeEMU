@@ -2,7 +2,7 @@
 //! and the requests systems make (`docs/spec/world/runtime.md`, "Sequences").
 
 use crate::dispatch::{Faulted, Scope};
-use crate::message::{CharacterRecord, Outbound, SaveSnapshot};
+use crate::message::{CharacterRecord, JointId, Outbound, SavePart, SaveSnapshot};
 use crate::shard::{EngineTimer, Shard, State};
 use content::{CellPos, Place, View};
 use game_api::{Arrival, DisconnectReason, EngineReads, Event, Request};
@@ -11,6 +11,7 @@ use packets::chat::{ChatColor, ChatText, Speech};
 use packets::entity::EntityRef;
 use packets::world::MapClear;
 use proto::Codepage;
+use realm::{Presence, Profile, RealmOpId, RealmRequest, RealmWrite};
 use world::items::{Inventory, ItemEvent, ItemEventKind};
 use world::{
     Appearance, Audience, Companions, LANDING_RADIUS, Levels, MapInstanceId, NewPlayer, Player, PlayerKey, Progress,
@@ -167,7 +168,9 @@ impl Shard {
             // A failed slot is reported and skipped: the player has no map yet, so there is nothing to drop.
             let _ = self.call(scope, |ctx| (contributor.function)(ctx, player));
         }
+        self.state.entering = Some(player);
         let joined = self.join(player, place.map, place.cell, Cooldown::Restart).is_ok();
+        self.state.entering = None;
         // Not dirty only when it stands where the database holds it: a saved character (a new one has nothing stored
         // by the world yet) on its stored cell, read with no later save of an older session in between (a takeover's
         // floor above the stored version means the row may be behind the database). Where it stands is read after
@@ -184,6 +187,7 @@ impl Shard {
         }
         // A join that failed may still have landed it in safety (fault recovery): it is in the world all the same.
         if self.state.world.player(player).is_some_and(|p| p.location().is_some()) {
+            self.report_presence(player, true);
             let _ = self.raise(Event::EnteredWorld { player });
         }
         if self.state.world.player(player).is_some() {
@@ -256,6 +260,20 @@ impl Shard {
         }
         if let Some(joined) = self.state.world.player_mut(player) {
             joined.last_walk = None;
+        }
+        // The realm's directory hears of the map; an entry's join is not reported (the entry report that follows it
+        // carries the map).
+        if self.state.entering != Some(player)
+            && let Some(p) = self.state.world.player(player)
+            && let Some(at) = p.location()
+        {
+            let presence = Presence::MapChanged {
+                character: p.character(),
+                map: at.map,
+            };
+            self.state.outbound.push(Outbound::Realm {
+                request: RealmRequest::Presence(presence),
+            });
         }
         for index in 0..self.env.registry.map_join().len() {
             let Some(&(_, contributor)) = self.env.registry.map_join().get(index) else {
@@ -473,6 +491,11 @@ impl Shard {
         self.leave(player);
         let _ = self.raise(Event::LeavingWorld { player });
         if let Ok((left, _)) = self.state.world.remove_player(player, self.state.now) {
+            self.state.outbound.push(Outbound::Realm {
+                request: RealmRequest::Presence(Presence::Left {
+                    character: left.character(),
+                }),
+            });
             self.state.outbound.push(Outbound::Left {
                 session: left.session(),
                 character: left.character(),
@@ -493,6 +516,15 @@ impl Shard {
     /// [`Shard::save`]; `force` sends a snapshot even when nothing changed since the last one (a held answer's save,
     /// D141: the answer waits for a version of its own).
     fn save_with(&mut self, player: PlayerKey, force: bool) -> Option<u64> {
+        let part = self.save_part(player, force)?;
+        let version = part.version;
+        self.send_part(part);
+        Some(version)
+    }
+
+    /// The snapshot [`Shard::save_with`] sends, numbered and noted as sent, without sending it: a single save's, or a
+    /// part of a joint save or of a save with realm rows.
+    fn save_part(&mut self, player: PlayerKey, force: bool) -> Option<SavePart> {
         let view = self.env.view();
         let saving = self.state.world.player(player)?;
         let character = saving.character();
@@ -562,7 +594,7 @@ impl Shard {
             .world
             .take_progress_snapshot(player, version, self.state.now)?;
         let session = self.state.world.player(player)?.session();
-        self.state.outbound.push(Outbound::Save {
+        Some(SavePart {
             character,
             session,
             snapshot: SaveSnapshot {
@@ -577,8 +609,60 @@ impl Shard {
                 hair_style: looks.1,
             },
             version,
+        })
+    }
+
+    /// Saves two players in one joint save (D156, [`Request::SaveJoint`]): a snapshot of each, forced, both held
+    /// answers noted as saved by it. When either left (a stale request) neither is saved here: the action that asked
+    /// is applied to both or to neither, and their own saves carry on.
+    pub(crate) fn save_joint(&mut self, players: [PlayerKey; 2]) {
+        let [a, b] = players;
+        if a == b || self.state.world.player(a).is_none() || self.state.world.player(b).is_none() {
+            self.state.stats.stale_requests += 1;
+            return;
+        }
+        let Some(first) = self.save_part(a, true) else {
+            self.state.stats.stale_requests += 1;
+            return;
+        };
+        let Some(second) = self.save_part(b, true) else {
+            // `a`'s snapshot is numbered already: sent alone, it is still the newest state of `a`.
+            self.state.stats.stale_requests += 1;
+            self.send_part(first);
+            return;
+        };
+        self.state.world.held_saved_as(a, first.version);
+        self.state.world.held_saved_as(b, second.version);
+        self.state.next_joint += 1;
+        self.state.outbound.push(Outbound::SaveJoint {
+            saves: Box::new([first, second]),
+            id: JointId(self.state.next_joint),
         });
-        Some(version)
+    }
+
+    /// Saves a player with the realm rows of an operation the realm reserved (D156, [`Request::SaveWith`]): a forced
+    /// snapshot, its held answer noted as saved by it.
+    pub(crate) fn save_with_realm(&mut self, player: PlayerKey, op: RealmOpId, write: RealmWrite) {
+        let Some(part) = self.save_part(player, true) else {
+            self.state.stats.stale_requests += 1;
+            return;
+        };
+        self.state.world.held_saved_as(player, part.version);
+        self.state.outbound.push(Outbound::SaveWith {
+            save: Box::new(part),
+            realm: write,
+            op_id: op,
+        });
+    }
+
+    /// Sends one part as a single save.
+    fn send_part(&mut self, part: SavePart) {
+        self.state.outbound.push(Outbound::Save {
+            character: part.character,
+            session: part.session,
+            snapshot: part.snapshot,
+            version: part.version,
+        });
     }
 
     /// Sends the save of every answer held since the last call and not saved yet (D141, from [`Shard::settle`]), in
@@ -695,7 +779,58 @@ impl Shard {
                     after_save,
                 });
             }
+            Request::Realm(request) => self.state.outbound.push(Outbound::Realm { request }),
+            Request::SaveJoint { players } => self.save_joint(players),
+            Request::SaveWith { player, op, write } => self.save_with_realm(player, op, write),
+            Request::SyncPresence { player } => self.report_presence(player, false),
         }
+    }
+
+    /// What the realm's directory keeps of a player now ([`Profile`]); `None` when it is not in the world.
+    fn profile(&self, player: PlayerKey) -> Option<Profile> {
+        let p = self.state.world.player(player)?;
+        let social = p.progress().social();
+        let map = p
+            .location()
+            .map(|at| at.map)
+            .or_else(|| p.save().saved_at.map(|(map, _)| map))?;
+        Some(Profile {
+            name: p.name.clone(),
+            channel: p.channel(),
+            map,
+            level: p.levels.level,
+            hero_level: p.levels.hero,
+            class: p.appearance.class,
+            gender: p.appearance.gender,
+            options: social.options,
+            muted_until: social.muted_until.map(|at| at.0),
+            family: self
+                .state
+                .world
+                .social()
+                .cache(player)
+                .and_then(|cache| cache.family.as_ref())
+                .map(|family| family.id),
+        })
+    }
+
+    /// Reports a player's presence to the realm (D154): its entry, or a change of what the directory keeps.
+    pub(crate) fn report_presence(&mut self, player: PlayerKey, entered: bool) {
+        let Some(profile) = self.profile(player) else {
+            return;
+        };
+        let Some(character) = self.state.world.player(player).map(Player::character) else {
+            return;
+        };
+        let profile = Box::new(profile);
+        let presence = if entered {
+            Presence::Entered { character, profile }
+        } else {
+            Presence::Updated { character, profile }
+        };
+        self.state.outbound.push(Outbound::Realm {
+            request: RealmRequest::Presence(presence),
+        });
     }
 }
 

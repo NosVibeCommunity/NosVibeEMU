@@ -110,8 +110,10 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// lines version 3 values (D145, task 7.5): a shell line's weight (`:<weight>` after its value, absent when 0),
 /// `fixed`, `charges`, `res`, `shell_marks`, `rune_marks`, `sp_v3`; absent from a recording of the format's first
 /// writer (batch A of phase 7), they read as none.
-/// 14 (Phase 8, D157): each player's and each entering character's social state (`social`: options, mute, bazaar medal,
-/// family leave) and each player's side of a trade (`trade`).
+/// 14 (Phase 8, D154, D157): each player's and each entering character's social state (`social`: options, mute, bazaar
+/// medal, family leave) and each player's side of a trade (`trade`); the realm's answers a shard takes (`realm`, its
+/// text as `realm::text` writes it); the joint saves and the saves with realm rows among the shard's messages (as their
+/// debug text, as every outbound message). The realm's own inbox is a recording of its own (`realm::record`).
 pub const FORMAT_VERSION: u32 = 14;
 
 /// Why a recording file does not read.
@@ -1546,6 +1548,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
             )
         }
         Inbound::Shutdown => writeln!(out, "shutdown"),
+        Inbound::Realm(answer) => writeln!(out, "realm {}", realm::text::answer_text(answer)),
         // Never recorded as a message: a commit is an `Event::Content` (its change set, not the version itself).
         Inbound::Commit(_) => Ok(()),
     }
@@ -3202,6 +3205,10 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
             generation: f.num("generation")?,
         },
         "day_changed" => Inbound::DayChanged { day: f.num("day")? },
+        "realm" => {
+            let answer = realm::text::answer_of(rest).ok_or_else(|| f.error(FormatErrorKind::BadValue("realm")))?;
+            Inbound::Realm(answer)
+        }
         _ => return Err(bad(FormatErrorKind::UnexpectedLine)),
     };
     Ok(Event::Message {
