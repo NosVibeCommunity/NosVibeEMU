@@ -475,10 +475,10 @@ pub fn change(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
                 return Err(PacketError::NotNow);
             };
             // A tattoo of that cast is held already (this one or the other): refused, as the reference.
-            let held_cast = held
-                .iter()
-                .flatten()
-                .any(|held| view.tattoo_of_skill(held.skill).is_some_and(|design| design.cast == cast));
+            let held_cast = held.iter().flatten().any(|held| {
+                view.tattoo_of_skill(held.skill)
+                    .is_some_and(|design| design.cast == cast)
+            });
             if held_cast || cast_skills(cast).next().is_none() {
                 return Err(PacketError::NotNow);
             }

@@ -406,14 +406,20 @@ mod tests {
         let from = "id = 2\nservices = [15, 16]";
         assert!(dialogs.contains(from));
         let mut edit = ChangeSet::new();
-        edit.write("dialogs.toml", dialogs.replacen(from, "id = 2\nservices = [15]", 1).into_bytes());
+        edit.write(
+            "dialogs.toml",
+            dialogs.replacen(from, "id = 2\nservices = [15]", 1).into_bytes(),
+        );
         let prepared = content::prepare(&current, edit).unwrap();
         let value = diff(prepared.diff());
         let dialogs = &value["parts"]["dialogs"];
         assert_eq!(dialogs["changed"], json!([]));
         assert_eq!(dialogs["signs"], json!({ "added": [], "removed": [], "changed": [2] }));
         assert!(
-            value["text"].as_str().unwrap().contains("signs: added none; removed none; changed 2"),
+            value["text"]
+                .as_str()
+                .unwrap()
+                .contains("signs: added none; removed none; changed 2"),
             "{value}"
         );
     }
