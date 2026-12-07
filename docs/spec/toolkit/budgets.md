@@ -121,7 +121,12 @@ and every prepare rebuilt the texts' report; both fixed (`content: load and relo
 load is 374 ms, under the 500 ms that would bring the binary cache, so D48 stays deferred. Its budget is the ceiling:
 × 1.5 would pass it. The full content's idle resident size, 98.4 MB (heap 48.3 MB: texts 18.2 MB, grids 11.5 MB, the
 game data's tables most of the rest), is gated at the plan's 120 MiB for the same reason; it sits at 78 % of it, so
-the memory of later kinds (drops, spawns, shops) needs a look before they land. The full content's start is 462–564 ms
+the memory of later kinds (drops, spawns, shops) needs a look before they land. *Phase 7 batch A (council P7A N16, measured
+2026-12-07, same machine):* the format-5 parts cost 0.3 MB of heap on the full content (dialogs and shop signs 202 KB,
+shops 27 KB, the upgrade tables 80 KB, recipes 1 KB); the idle heap is 49.38 MB at the batch's head and after its
+fixes alike. The idle resident size is not: three readings of the same build gave 91.6, 103.1 and 107.3 MB (the
+batch's head 103.0 MB), the allocator's retained pages varying by run; the reading of 106.8 MB against Phase 6's
+84.6 MB is that spread, not a kind's memory. Nothing was trimmed: packing the dialogs would save under 0.2 MB. The full content's start is 462–564 ms
 (budget the ceiling, unchanged). The one-item reload has no wearers yet: the 100 bots wearing the item of D71 come with
 the inventory and the sheet (tasks 4.5 and 4.6), which gain the measurement then; the budget stays until that number
 replaces it.
