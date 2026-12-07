@@ -14,7 +14,7 @@ use crate::route::place;
 use crate::shells::{busy, shell_json};
 use content::{RATE_UNIT, ShellGrade, ShellUpgradeMode};
 use core::fmt::Write as _;
-use game_api::items::{ItemInstance, ItemPlace, ShellLines};
+use game_api::items::{ItemInstance, ItemPlace, ShellLine, ShellLines};
 use game_api::{Ctx, Event, ForcedOutcome, ItemUseCall, ItemUsed, PacketError, PlayerKey};
 use ids::{EquipSlot, ItemKind, ItemVnum, Pocket};
 use packets::chat::ChatColor;
@@ -262,12 +262,14 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
                     shell.solvent_used = false;
                 }
                 Outcome::Downgrade if !protects => {
-                    if let Some(index) = shell.last.take()
-                        && let Some(line) = shell.lines.get_mut(usize::from(index))
-                        && line.weight > 0
+                    // The line last raised, else another weighted line (the last in order): a ruin always lowers a
+                    // weight while one is left; `last` then stays on a weighted line (council P7B U13).
+                    if let Some(index) = downgraded(&shell.lines, shell.last)
+                        && let Some(line) = shell.lines.get_mut(index)
                     {
                         line.weight -= 1;
-                        lowered = Some(index);
+                        lowered = u8::try_from(index).ok();
+                        shell.last = downgraded(&shell.lines, lowered).and_then(|index| u8::try_from(index).ok());
                     }
                 }
                 Outcome::Downgrade | Outcome::Fail => {}
@@ -316,10 +318,13 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
         }
         Outcome::Downgrade => {
             answer.effect(FAIL_EFFECT);
-            answer.both(
-                ChatColor::RED,
-                if protects { text::PROTECTED } else { text::DOWNGRADED },
-            );
+            // A ruin of a shell without any weight lowers nothing: told as a failure, not a ruin (council P7B U13).
+            let said = match (protects, lowered) {
+                (true, _) => text::PROTECTED,
+                (false, Some(_)) => text::DOWNGRADED,
+                (false, None) => text::FAILED,
+            };
+            answer.both(ChatColor::RED, said);
         }
     }
     if let Some((lines, count, side, weight)) = window {
@@ -555,6 +560,13 @@ fn lower(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>, all: bool)
     answer.middle(if all { text::PURIFIED } else { text::SOLVED });
     answer.hold().send(&LinesEffect::CHANGED);
     Ok(ItemUsed::Kept)
+}
+
+/// The line a ruin lowers: `last` while it is weighted, else the last weighted line in order; none without a weight.
+fn downgraded(lines: &[ShellLine], last: Option<u8>) -> Option<usize> {
+    last.map(usize::from)
+        .filter(|&index| lines.get(index).is_some_and(|line| line.weight > 0))
+        .or_else(|| lines.iter().rposition(|line| line.weight > 0))
 }
 
 fn told(ctx: &mut Ctx<'_>, player: PlayerKey, text: &str) -> Result<ItemUsed, PacketError> {

@@ -521,3 +521,28 @@ fn the_largest_shell_details_are_json_and_stored() {
     assert!(!me(&sim).is_holding(), "the applied shell's save is stored");
     audit_clean(&sim);
 }
+
+/// Council P7B U13: a ruin without a last raised line (`last` empty, as after a solvent or an older shell) lowers
+/// another weighted line instead of nothing; a ruin of a shell without any weight lowers nothing and is told as a
+/// failure, not a ruin.
+#[test]
+fn a_ruin_lowers_a_weighted_line_even_without_a_last_raised_one() {
+    let mut items = upgrade_materials();
+    items.push((WEAPON, shelled(item(1, 65, 1), [1, 0])));
+    let (mut sim, session) = entered(10_000, items);
+    force(&mut sim, &["downgrade"]);
+    let lines = exchange(&mut sim, session, "up_gr 104 0 0 0");
+    assert!(
+        has(&lines, "msg 0 Shell upgrade failed and the item was ruined."),
+        "{lines:?}"
+    );
+    assert_eq!(weights(&sim, WEAPON), [0, 0], "the weighted line lowered");
+    force(&mut sim, &["downgrade"]);
+    let lines = exchange(&mut sim, session, "up_gr 104 0 0 0");
+    assert!(has(&lines, "msg 0 Shell upgrade failed."), "{lines:?}");
+    assert!(
+        !has(&lines, "msg 0 Shell upgrade failed and the item was ruined."),
+        "{lines:?}"
+    );
+    audit_clean(&sim);
+}
