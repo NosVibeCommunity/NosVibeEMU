@@ -6,6 +6,7 @@
 //! test suite holds both backends to the same results.
 
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
+use crate::bazaar::{ListingAudit, ListingRow, LoadedListing};
 use crate::character::{Character, CharacterSnapshot, NewCharacter};
 use crate::error::{
     CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError, SaveJointError,
@@ -14,7 +15,7 @@ use crate::gold::{AuditData, NewGoldEvent};
 use crate::item::{IdRun, ItemEventKind, NewItemEvent, StoredItem, StoredItemEvent};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken, StoredLauncherToken};
 use crate::mate::StoredMate;
-use crate::realm::{NamedRelation, RealmAuditData, RealmWrite, RelationRow, TransferEvent};
+use crate::realm::{EscrowRow, NamedRelation, RealmAuditData, RealmWrite, RelationRow, TransferEvent};
 use crate::repository::{
     AccountRepository, CharacterRepository, ItemRepository, RealmRepository, ReplaceAccount, Replaced, RepoFuture,
     Repositories, check_binding, check_replacements,
@@ -53,6 +54,7 @@ struct State {
     gold_events: BTreeMap<(CharacterId, (u64, u32)), NewGoldEvent>,
     /// Every relation, by character and related character (`character_relations`), its code.
     relations: BTreeMap<(CharacterId, CharacterId), i16>,
+    listings: BTreeMap<u64, ListingRow>,
 }
 
 #[derive(Debug)]
@@ -270,8 +272,59 @@ impl State {
     /// Checks a realm write's rows against the store (its foreign keys).
     fn check_realm(&self, write: &RealmWrite) -> Result<(), RepoError> {
         write.check_storable()?;
+        let version = || RepoError::Unstorable {
+            column: "bazaar_listings.version",
+        };
         match write {
             RealmWrite::None => Ok(()),
+            RealmWrite::BazaarList(row) => {
+                if !self.has_character(row.seller) {
+                    return Err(RepoError::Unstorable {
+                        column: "bazaar_listings.seller_id",
+                    });
+                }
+                if self.listings.contains_key(&row.id) {
+                    return Err(RepoError::Unstorable {
+                        column: "bazaar_listings.id",
+                    });
+                }
+                if self.listings.values().any(|other| other.item_id == row.item_id) {
+                    return Err(RepoError::Unstorable {
+                        column: "bazaar_listings.item_id",
+                    });
+                }
+                Ok(())
+            }
+            RealmWrite::BazaarBuy {
+                listing,
+                version: at,
+                amount,
+                ..
+            } => match self.listings.get(listing) {
+                Some(row)
+                    if row.version == *at && u32::from(row.sold) + u32::from(*amount) <= u32::from(row.amount) =>
+                {
+                    Ok(())
+                }
+                _ => Err(version()),
+            },
+            RealmWrite::BazaarClaim {
+                listing,
+                seller,
+                version: at,
+            } => match self.listings.get(listing) {
+                Some(row) if row.seller == *seller && row.version == *at => Ok(()),
+                _ => Err(version()),
+            },
+            RealmWrite::BazaarMod {
+                listing,
+                seller,
+                version: at,
+                ..
+            } => match self.listings.get(listing) {
+                Some(row) if row.seller == *seller && row.version == *at && row.sold == 0 => Ok(()),
+                _ => Err(version()),
+            },
             RealmWrite::Relations(rows) => {
                 if rows
                     .iter()
@@ -290,6 +343,27 @@ impl State {
     fn apply_realm(&mut self, write: RealmWrite) {
         match write {
             RealmWrite::None => {}
+            RealmWrite::BazaarList(row) => {
+                self.listings.insert(row.id, *row);
+            }
+            RealmWrite::BazaarBuy {
+                listing, amount, gold, ..
+            } => {
+                if let Some(row) = self.listings.get_mut(&listing) {
+                    row.sold += amount;
+                    row.gold_held += gold;
+                    row.version += 1;
+                }
+            }
+            RealmWrite::BazaarClaim { listing, .. } => {
+                self.listings.remove(&listing);
+            }
+            RealmWrite::BazaarMod { listing, price, .. } => {
+                if let Some(row) = self.listings.get_mut(&listing) {
+                    row.price = price;
+                    row.version += 1;
+                }
+            }
             RealmWrite::Relations(rows) => {
                 for row in rows {
                     match row.relation {
@@ -555,7 +629,7 @@ impl CharacterRepository for MemoryStore {
         write: RealmWrite,
     ) -> RepoFuture<'_, (), SaveCharacterError> {
         let mut state = self.state();
-        if let Err(e) = write.check_storable() {
+        if let Err(e) = write.check_storable().and_then(|()| write.check_actor(snapshot.id)) {
             return ready(Err(e.into()));
         }
         if let Err(e) = state.check_save(&snapshot, version, &BTreeSet::new()) {
@@ -744,10 +818,31 @@ impl ItemRepository for MemoryStore {
             .filter_map(|event| state.items.get(&event.item).map(|(owner, _)| (event.item, *owner)))
             .collect();
         stored.dedup();
+        let escrow = state
+            .listings
+            .values()
+            .map(|row| EscrowRow {
+                table: "bazaar_listings",
+                item: row.item_id,
+                reference: Some(row.id.to_string()),
+            })
+            .collect();
+        let listings = state
+            .listings
+            .values()
+            .map(|row| ListingAudit {
+                id: row.id,
+                item: row.item_id,
+                price: row.price,
+                sold: row.sold,
+                gold_held: row.gold_held,
+            })
+            .collect();
         ready(Ok(RealmAuditData {
             transfers,
             stored,
-            escrow: Vec::new(),
+            escrow,
+            listings,
         }))
     }
 
@@ -801,6 +896,25 @@ impl RealmRepository for MemoryStore {
                     related,
                     relation,
                     name: stored.character.name.as_str().to_owned(),
+                })
+            })
+            .collect();
+        ready(Ok(rows))
+    }
+
+    fn load_bazaar_listings(&self) -> RepoFuture<'_, Vec<LoadedListing>> {
+        let state = self.state();
+        let rows = state
+            .listings
+            .values()
+            .filter_map(|row| {
+                let stored = state
+                    .characters
+                    .iter()
+                    .find(|stored| stored.character.id == row.seller)?;
+                Some(LoadedListing {
+                    row: row.clone(),
+                    seller_name: stored.character.name.as_str().to_owned(),
                 })
             })
             .collect();

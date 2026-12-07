@@ -3,6 +3,7 @@
 
 use super::Database;
 use super::rows::{self, database, db_id};
+use crate::bazaar::LoadedListing;
 use crate::error::RepoError;
 use crate::realm::{NamedRelation, RealmAuditData, RealmWrite, RelationRow, TransferEvent};
 use crate::repository::{RealmRepository, RepoFuture};
@@ -20,6 +21,24 @@ pub(super) async fn apply(connection: &mut PgConnection, write: &RealmWrite) -> 
     write.check_storable()?;
     match write {
         RealmWrite::None => Ok(()),
+        RealmWrite::BazaarList(row) => super::bazaar::insert(connection, row).await,
+        RealmWrite::BazaarBuy {
+            listing,
+            version,
+            amount,
+            gold,
+        } => super::bazaar::buy(connection, *listing, *version, *amount, *gold).await,
+        RealmWrite::BazaarClaim {
+            listing,
+            seller,
+            version,
+        } => super::bazaar::claim(connection, *listing, *seller, *version).await,
+        RealmWrite::BazaarMod {
+            listing,
+            seller,
+            version,
+            price,
+        } => super::bazaar::modify(connection, *listing, *seller, *version, *price).await,
         RealmWrite::Relations(changes) => {
             for change in changes {
                 let unknown = || RepoError::Unstorable {
@@ -85,6 +104,10 @@ impl RealmRepository for Database {
 
     fn named_relations(&self, character: CharacterId) -> RepoFuture<'_, Vec<NamedRelation>> {
         Box::pin(async move { named_relations(self.pool(), character).await })
+    }
+
+    fn load_bazaar_listings(&self) -> RepoFuture<'_, Vec<LoadedListing>> {
+        Box::pin(async move { super::bazaar::load(self.pool()).await })
     }
 }
 
@@ -167,9 +190,11 @@ pub(super) async fn audit_realm(connection: &mut PgConnection) -> Result<RealmAu
             ))
         })
         .collect::<Result<Vec<_>, RepoError>>()?;
+    let (escrow, listings) = super::bazaar::audit(connection).await?;
     Ok(RealmAuditData {
         transfers,
         stored,
-        escrow: Vec::new(),
+        escrow,
+        listings,
     })
 }

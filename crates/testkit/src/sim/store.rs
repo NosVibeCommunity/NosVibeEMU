@@ -317,6 +317,7 @@ impl SimStore {
             transfers,
             stored,
             escrow: Vec::new(),
+            listings: Vec::new(),
         })
     }
 

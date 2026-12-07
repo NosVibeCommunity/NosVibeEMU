@@ -5,6 +5,7 @@
 //! without its proc macro, offline data and database at build time.
 
 mod accounts;
+mod bazaar;
 mod characters;
 mod gold;
 mod items;
@@ -72,6 +73,7 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
         "social_transfers",
         include_str!("../../migrations/0007_social_transfers.sql"),
     ),
+    (10, "bazaar", include_str!("../../migrations/0010_bazaar.sql")),
 ];
 
 impl Database {
@@ -112,6 +114,13 @@ impl Database {
     #[must_use]
     pub fn latest_migration() -> i64 {
         MIGRATIONS.last().map_or(0, |(version, _, _)| *version)
+    }
+
+    /// The versions of the migrations the binary carries, ascending (a batch's migrations may leave gaps for the
+    /// migrations of a batch merged later: 0010 before 0008 and 0009).
+    #[must_use]
+    pub fn migration_versions() -> Vec<i64> {
+        MIGRATIONS.iter().map(|(version, _, _)| *version).collect()
     }
 
     fn migrator() -> Migrator {

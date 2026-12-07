@@ -6,6 +6,7 @@
 //! (login, the character screen, saves). The `async-trait` crate is not used (`AGENTS.md` §6).
 
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
+use crate::bazaar::LoadedListing;
 use crate::character::{Character, CharacterSnapshot, NewCharacter};
 use crate::error::{
     CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError, SaveJointError,
@@ -189,6 +190,10 @@ pub trait RealmRepository: Send + Sync {
     /// The relations of `character` with each related character's name as it is now (read from `characters` with the
     /// relation, never a copy: D162), by related character; deleted characters left out.
     fn named_relations(&self, character: CharacterId) -> RepoFuture<'_, Vec<NamedRelation>>;
+
+    /// Every bazaar listing (D167), by number, each with its seller's name as it is now (read with the row, never a
+    /// copy): what the realm loads at start.
+    fn load_bazaar_listings(&self) -> RepoFuture<'_, Vec<LoadedListing>>;
 }
 
 /// The account of [`CharacterRepository::replace_characters`].

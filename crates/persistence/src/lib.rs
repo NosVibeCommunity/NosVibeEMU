@@ -23,6 +23,7 @@
 //!   [`RealmRepository`] writes the realm's rows alone (its write-behind).
 
 mod account;
+mod bazaar;
 mod character;
 mod credential;
 mod error;
@@ -40,6 +41,7 @@ mod time;
 pub mod scratch;
 
 pub use account::{Account, AccountStatus, Ban, LoginName, LoginNameError, NewAccount, NewBan, Role};
+pub use bazaar::{ListingAudit, ListingRow, LoadedListing};
 pub use character::{
     CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterNameError, CharacterOptions, CharacterSnapshot,
     CharacterStats, NewCharacter, Position, SavedLooks, StoredBuff, StoredMedal, StoredQuickSlot, StoredTattoo,
