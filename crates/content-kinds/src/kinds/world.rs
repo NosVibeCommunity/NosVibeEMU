@@ -33,6 +33,25 @@ pub struct WorldDoc {
     /// none lists revive at the start point.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub respawn: Vec<RespawnDoc>,
+    /// `[[full_potion]]`: the potions that fill a pool instead of healing a number (council P7A N8; the client's item
+    /// data has no field for it).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub full_potion: Vec<FullPotion>,
+}
+
+/// `[[full_potion]]`: a potion that fills the HP, the MP or both to their maxima (`{ item = 1244, hp = true, mp = true
+/// }`), besides any `heal` of its own.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct FullPotion {
+    /// The item.
+    pub item: u32,
+    /// Whether it fills the HP.
+    #[serde(default)]
+    pub hp: bool,
+    /// Whether it fills the MP.
+    #[serde(default)]
+    pub mp: bool,
 }
 
 /// `[[respawn]]`: the save point of the maps it lists.
@@ -362,6 +381,7 @@ pub struct WorldSettings {
     start_skills: Box<[(Class, ids::SkillVnum)]>,
     respawns: Box<[(MapId, Respawn)]>,
     economy: Economy,
+    full_potions: Box<[FullPotion]>,
 }
 
 impl core::fmt::Debug for WorldSettings {
@@ -379,6 +399,7 @@ impl core::fmt::Debug for WorldSettings {
             .field("start_skills", &self.start_skills)
             .field("respawns", &self.respawns)
             .field("economy", &self.economy)
+            .field("full_potions", &self.full_potions)
             .finish_non_exhaustive()
     }
 }
@@ -463,6 +484,12 @@ impl<'c> WorldSettingsRef<'c> {
     pub const fn economy(self) -> &'c Economy {
         &self.0.economy
     }
+
+    /// The pools a potion fills ([`WorldSettings::full_potion`]).
+    #[must_use]
+    pub fn full_potion(self, item: ItemVnum) -> Option<FullPotion> {
+        self.0.full_potion(item)
+    }
 }
 
 impl PartialEq for WorldSettingsRef<'_> {
@@ -499,6 +526,7 @@ impl core::fmt::Debug for AllSettings<'_> {
             .field("start_skills", &world.start_skills)
             .field("respawns", &world.respawns)
             .field("economy", &world.economy)
+            .field("full_potions", &world.full_potions)
             .finish()
     }
 }
@@ -584,6 +612,11 @@ impl WorldSettings {
                 respawns.into()
             },
             economy: Economy::new(&doc.economy),
+            full_potions: {
+                let mut full: Vec<FullPotion> = doc.full_potion.clone();
+                full.sort_by_key(|potion| potion.item);
+                full.into()
+            },
         }
     }
 
@@ -662,6 +695,16 @@ impl WorldSettings {
             && self.start_skills == other.start_skills
             && self.respawns == other.respawns
             && self.economy == other.economy
+            && self.full_potions == other.full_potions
+    }
+
+    /// The pools a potion fills to their maxima (`[[full_potion]]`), if it is one.
+    #[must_use]
+    pub fn full_potion(&self, item: ItemVnum) -> Option<FullPotion> {
+        self.full_potions
+            .binary_search_by_key(&item.get(), |potion| potion.item)
+            .ok()
+            .and_then(|at| self.full_potions.get(at).copied())
     }
 
     /// The economy settings (`[economy]`).

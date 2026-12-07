@@ -127,9 +127,9 @@ pub use kinds::upgrade_costs::{
     TattooLearn, TattooStep,
 };
 pub use kinds::world::{
-    BaseSpeedDoc, Economy, EconomyDoc, MapsDoc, Place, PlaceDoc, PortalRulesDoc, Respawn as SavePoint, RespawnDoc,
-    SavesDoc, StartDoc, StartItem, StartItemDoc, StartPoint, StartSkillsDoc, TaxDoc, WalkDoc, WalkRules, WorldDoc,
-    WorldSettings, WorldSettingsRef,
+    BaseSpeedDoc, Economy, EconomyDoc, FullPotion, MapsDoc, Place, PlaceDoc, PortalRulesDoc, Respawn as SavePoint,
+    RespawnDoc, SavesDoc, StartDoc, StartItem, StartItemDoc, StartPoint, StartSkillsDoc, TaxDoc, WalkDoc, WalkRules,
+    WorldDoc, WorldSettings, WorldSettingsRef,
 };
 pub use load::{load, load_version, read_folder, read_folder_under, read_folder_with};
 pub use parts::{Declared, ReadsNow, ReadsPinned};

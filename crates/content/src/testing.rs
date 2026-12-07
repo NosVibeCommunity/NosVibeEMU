@@ -40,6 +40,7 @@ pub fn world_doc(map: u16, cell: (u16, u16)) -> WorldDoc {
         saves: SavesDoc { interval_seconds: 300 },
         respawn: Vec::new(),
         economy: economy_doc(),
+        full_potion: Vec::new(),
     }
 }
 
