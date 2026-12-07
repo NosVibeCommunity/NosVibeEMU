@@ -516,21 +516,54 @@ async fn a_deleted_characters_parcels_are_settled_and_none_is_made_for_it(repos:
             ]
         );
     }
-    // No parcel for a deleted character: the game master's save is refused whole.
+    // A parcel racing a concurrently soft-deleted receiver settles immediately inside the sender's transaction
+    // (never stalling the sender's saves and never leaving an unclaimed parcel in escrow), with clean audit trails.
     let third = parcel_item(900_012);
+    make(&repos, &gm, &b, 83, &third, 3).await;
+    assert!(repos.realm.parcels(b.id).await.unwrap().is_empty());
+    let realm = clean(&repos, &["Master"]).await;
+    assert_eq!((realm.escrowed, realm.sent, realm.received), (0, 3, 3));
+    let kinds: Vec<(ItemEventKind, &str)> = repos
+        .items
+        .item_events(third.id)
+        .await
+        .unwrap()
+        .iter()
+        .map(|e| {
+            (
+                e.event.kind,
+                if e.event.source == "character deleted" {
+                    "deleted"
+                } else {
+                    "made"
+                },
+            )
+        })
+        .collect();
+    assert_eq!(
+        kinds,
+        [
+            (ItemEventKind::Created, "made"),
+            (ItemEventKind::Sent, "made"),
+            (ItemEventKind::Received, "deleted"),
+            (ItemEventKind::Destroyed, "deleted"),
+        ]
+    );
+    // A parcel targeting a non-existent character ID is still refused as Unstorable.
+    let fourth = parcel_item(900_013);
     let row = StoredParcel {
-        id: 83,
-        receiver: b.id,
+        id: 84,
+        receiver: ids::CharacterId::new(999_999),
         sender_name: gm.name.as_str().to_owned(),
         gift_type: 4,
-        item: third.clone(),
+        item: fourth.clone(),
         created_at: t0(),
     };
     let error = repos
         .characters
         .save_character_with(
             CharacterSnapshot::of_stats(gm.id, gm.stats.clone()),
-            3,
+            4,
             RealmWrite::MailParcelCreate(Box::new(row)),
         )
         .await
@@ -539,6 +572,6 @@ async fn a_deleted_characters_parcels_are_settled_and_none_is_made_for_it(repos:
         matches!(error, SaveCharacterError::Repo(RepoError::Unstorable { .. })),
         "{error:?}"
     );
-    assert!(repos.items.item_events(third.id).await.unwrap().is_empty());
+    assert!(repos.items.item_events(fourth.id).await.unwrap().is_empty());
     assert_eq!(clean(&repos, &["Master"]).await.escrowed, 0);
 }

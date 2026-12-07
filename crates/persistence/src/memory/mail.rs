@@ -195,7 +195,7 @@ impl State {
         let unstorable = |column| Err(RepoError::Unstorable { column });
         match write {
             RealmWrite::MailParcelCreate(parcel) => {
-                if self.live_character(parcel.receiver).is_none() {
+                if !self.has_character(parcel.receiver) {
                     return unstorable("mail_parcels.receiver_id");
                 }
                 if self.mail.parcels.contains_key(&parcel.id) {
@@ -231,14 +231,32 @@ impl State {
     pub(super) fn apply_mail(&mut self, write: RealmWrite) {
         match write {
             RealmWrite::MailParcelCreate(parcel) => {
+                let receiver = parcel.receiver;
+                let deleted_version = usize::try_from(receiver.get())
+                    .ok()
+                    .and_then(|n| n.checked_sub(1))
+                    .and_then(|index| self.characters.get_mut(index))
+                    .and_then(|stored| {
+                        stored.deleted_at?;
+                        stored.character.save_version = stored.character.save_version.saturating_add(1);
+                        Some(stored.character.save_version)
+                    });
+                let parcel_id = parcel.id;
+                let at = parcel.created_at;
+                let item = parcel.item.clone();
                 self.mail.parcels.insert(
-                    parcel.id,
+                    parcel_id,
                     Parcel {
                         parcel: *parcel,
                         claimed_at: None,
-                        deleted_at: None,
+                        deleted_at: deleted_version.map(|_| at),
                     },
                 );
+                if let Some(version) = deleted_version {
+                    for event in crate::mail::deleted_parcel_events(&[(parcel_id, item)], version, at) {
+                        self.log(receiver, event);
+                    }
+                }
             }
             RealmWrite::MailParcelClaim { parcel, at, .. } => {
                 if let Some(p) = self.mail.parcels.get_mut(&parcel) {
