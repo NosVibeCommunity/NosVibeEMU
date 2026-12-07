@@ -20,6 +20,7 @@
     "upgrade_attempt_allocations": 42,
     "buy_allocations": 13,
     "player_entity_bytes": 640,
+    "social_bytes_per_player": 456,
     "stat_sheet_bytes": 7560,
     "stat_sheet_transformed_bytes": 15960,
     "map_instance_bytes": 5472,
