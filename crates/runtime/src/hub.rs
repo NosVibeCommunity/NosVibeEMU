@@ -459,6 +459,12 @@ impl WorldGate for Gate {
         Box::pin(async move { hub.realm.is_family_head(character).await.unwrap_or(true) })
     }
 
+    fn has_bazaar_listings(&self, character: ids::CharacterId) -> lobby::GateFuture<bool> {
+        let hub = Arc::clone(&self.0);
+        // A realm that is gone cannot tell: the deletion is refused (the world is stopping).
+        Box::pin(async move { hub.realm.has_bazaar_listings(character).await.unwrap_or(true) })
+    }
+
     fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
         let hub = &self.0;
         let character = entry.character.id;

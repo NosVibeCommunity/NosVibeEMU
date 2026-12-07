@@ -50,6 +50,14 @@ pub(crate) enum RealmEnvelope {
         /// The answer.
         reply: oneshot::Sender<bool>,
     },
+    /// Whether a character has bazaar listings, stored or being listed (the character screen refuses to delete it:
+    /// review R1-5).
+    HasBazaarListings {
+        /// The character.
+        character: ids::CharacterId,
+        /// The answer.
+        reply: oneshot::Sender<bool>,
+    },
     /// The runtime stops: end the thread.
     Halt,
 }
@@ -189,6 +197,13 @@ impl RealmLink {
     pub(crate) async fn is_family_head(&self, character: ids::CharacterId) -> Option<bool> {
         let (reply, answer) = oneshot::channel();
         self.send(RealmEnvelope::FamilyHead { character, reply }).ok()?;
+        answer.await.ok()
+    }
+
+    /// Whether `character` has bazaar listings, stored or being listed; `None` when the realm is gone.
+    pub(crate) async fn has_bazaar_listings(&self, character: ids::CharacterId) -> Option<bool> {
+        let (reply, answer) = oneshot::channel();
+        self.send(RealmEnvelope::HasBazaarListings { character, reply }).ok()?;
         answer.await.ok()
     }
 
@@ -360,6 +375,16 @@ pub(crate) async fn load_listings(
     }
 }
 
+/// Whether `character` has bazaar listings: stored ones (for sale, sold out or expired, until claimed) or one reserved
+/// and not stored yet (review R1-5).
+pub(crate) fn has_bazaar_listings(realm: &Realm, character: ids::CharacterId) -> bool {
+    realm.bazaar().count_of(character) > 0
+        || realm.reservations().iter().any(|(_, reservation)| {
+            matches!(&reservation.op, realm::RealmOp::Bazaar(op)
+                if op.kind == realm::BazaarOpKind::List && op.character == character)
+        })
+}
+
 fn run(mut realm: Realm, inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clock, persist: &Queue) {
     while let Ok(envelope) = inbox.recv() {
         match envelope {
@@ -407,6 +432,9 @@ fn run(mut realm: Realm, inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clo
             }
             RealmEnvelope::FamilyHead { character, reply } => {
                 let _ = reply.send(realm.families().is_head(character));
+            }
+            RealmEnvelope::HasBazaarListings { character, reply } => {
+                let _ = reply.send(has_bazaar_listings(&realm, character));
             }
             RealmEnvelope::Inspect(reply) => {
                 let _ = reply.send(RealmView {
@@ -522,7 +550,7 @@ pub(crate) fn busy(request: &RealmRequest) -> Option<realm::RealmAnswer> {
 
 #[cfg(test)]
 mod tests {
-    use super::{load_families, load_listings};
+    use super::{has_bazaar_listings, load_families, load_listings};
     use crate::runtime::RuntimeError;
     use ids::CharacterId;
     use persistence::{
@@ -605,5 +633,92 @@ mod tests {
             content::load(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content")).unwrap();
         let loaded = tokio.block_on(load_listings(&Unreadable, &content));
         assert!(matches!(loaded, Err(RuntimeError::Bazaar(_))), "{loaded:?}");
+    }
+
+    fn listing(id: u64, seller: u64) -> realm::Listing {
+        realm::Listing {
+            id,
+            seller: CharacterId::new(seller),
+            seller_name: "Seller".into(),
+            item_id: ids::ItemInstanceId::new(id),
+            vnum: 1,
+            item: format!("id={id} vnum=1 amount=1 rarity=0 upgrade=0 lines=0").into(),
+            amount: 1,
+            sold: 0,
+            price: 10,
+            package: false,
+            medal: false,
+            days: 1,
+            listed_at: 0,
+            expires_at: 1,
+            gold_held: 0,
+            sale_fee_percent: 5,
+            version: 1,
+            keys: realm::SearchKeys::default(),
+        }
+    }
+
+    /// Review R1-5: a seller with a stored listing (here an expired one, not claimed) or one being listed is not
+    /// deleted; a character without either is.
+    #[test]
+    fn a_seller_with_listings_stored_or_reserved_is_not_deleted() {
+        let mut realm = realm::Realm::with_listings([listing(100, 1)]);
+        assert!(has_bazaar_listings(&realm, CharacterId::new(1)));
+        assert!(!has_bazaar_listings(&realm, CharacterId::new(2)));
+        let op = realm::BazaarOp {
+            kind: realm::BazaarOpKind::List,
+            character: CharacterId::new(2),
+            listing: 200,
+            amount: 1,
+            price: 10,
+            now: 0,
+            max_listings: 30,
+            page_size: 30,
+            item: Some(Box::new(listing(200, 2))),
+            write: realm::RealmWrite::None,
+        };
+        realm.handle(
+            realm::RealmInbound::Request {
+                shard: 0,
+                request: realm::RealmRequest::Presence(realm::Presence::Entered {
+                    character: CharacterId::new(2),
+                    profile: Box::new(realm::Profile {
+                        name: "Seller".into(),
+                        channel: ids::ChannelId::new(1),
+                        map: ids::MapId::new(1),
+                        level: 10,
+                        hero_level: 0,
+                        class: ids::Class::Adventurer,
+                        gender: ids::Gender::Male,
+                        options: 0,
+                        muted_until: None,
+                        family: None,
+                    }),
+                }),
+            },
+            realm::Tick(0),
+        );
+        let out = realm.handle(
+            realm::RealmInbound::Request {
+                shard: 0,
+                request: realm::RealmRequest::Reserve {
+                    character: CharacterId::new(2),
+                    op: realm::RealmOp::Bazaar(Box::new(op)),
+                },
+            },
+            realm::Tick(0),
+        );
+        assert!(
+            matches!(
+                out.as_slice(),
+                [realm::RealmOutbound::ToShard {
+                    answer: realm::RealmAnswer::Reserved { .. },
+                    ..
+                }]
+            ),
+            "{out:?}"
+        );
+        assert!(has_bazaar_listings(&realm, CharacterId::new(2)), "a listing being listed counts");
+        assert!(!has_bazaar_listings(&realm, CharacterId::new(3)));
     }
 }

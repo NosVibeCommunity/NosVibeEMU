@@ -78,6 +78,12 @@ A listing's status at a time: **2 sold out** once nothing is left, else **3 expi
 repriced; it stays until its seller claims it (`expired_storage_days` absent: never destroyed). *D167 (owner question
 5).*
 
+A character with a listing (for sale, sold out or expired, until claimed), or with one being listed, is **not deleted**
+on the character screen (`WorldGate::has_bazaar_listings`, asked of the realm: its listings and its reserved
+`List` operations; `info` `A character with NosBazaar listings cannot be deleted: claim every listing first.`). A
+soft-deleted seller's listing would stay searchable and buyable, and its gold never claimed. *Review R1-5; the
+reference removes the listings at the deletion instead (`../characters/selection.md` §4).*
+
 ## 4. The search and one's own listings (realm)
 
 | Rule | Source |

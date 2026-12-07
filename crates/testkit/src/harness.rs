@@ -55,6 +55,8 @@ pub struct RecordingWorld {
     unsettled: Mutex<std::collections::BTreeSet<ids::CharacterId>>,
     /// Characters the world says head a family ([`WorldGate::is_family_head`]).
     heads: Mutex<std::collections::BTreeSet<ids::CharacterId>>,
+    /// Characters the world says have bazaar listings ([`WorldGate::has_bazaar_listings`]).
+    sellers: Mutex<std::collections::BTreeSet<ids::CharacterId>>,
 }
 
 /// Wakes the waiters of a [`RecordingWorld`] when lines arrive.
@@ -85,6 +87,17 @@ impl RecordingWorld {
     pub fn set_family_head(&self, character: ids::CharacterId, head: bool) {
         let mut set = lock(&self.heads);
         if head {
+            set.insert(character);
+        } else {
+            set.remove(&character);
+        }
+    }
+
+    /// Makes the world say `character` has bazaar listings (`true`) or none (`false`): its deletion is refused
+    /// meanwhile.
+    pub fn set_bazaar_seller(&self, character: ids::CharacterId, seller: bool) {
+        let mut set = lock(&self.sellers);
+        if seller {
             set.insert(character);
         } else {
             set.remove(&character);
@@ -202,6 +215,11 @@ impl WorldGate for RecordingWorld {
     fn is_family_head(&self, character: ids::CharacterId) -> lobby::GateFuture<bool> {
         let head = lock(&self.heads).contains(&character);
         Box::pin(core::future::ready(head))
+    }
+
+    fn has_bazaar_listings(&self, character: ids::CharacterId) -> lobby::GateFuture<bool> {
+        let seller = lock(&self.sellers).contains(&character);
+        Box::pin(core::future::ready(seller))
     }
 
     fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
