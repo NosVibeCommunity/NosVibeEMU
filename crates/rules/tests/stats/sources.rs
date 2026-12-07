@@ -371,3 +371,27 @@ fn a_rune_power_is_a_proc_naming_its_card() {
     assert_eq!(proc.effect.when, effects::Activation::Trigger(TriggerEvent::Defend));
     assert_eq!((proc.chance, proc.effect.args.card()), (10, Some(ids::CardId::new(2))));
 }
+
+/// The family's attack and defence upgrade: its percent to the dealt bucket and off the received one, as one source
+/// (`docs/spec/stats/sheet.md` §3.9). Source: reference servers, the damage extension (the attacker's multiplier
+/// plus the percent, the defender's received multiplier minus it).
+#[test]
+fn the_familys_percent_adds_to_damage_dealt_and_takes_from_damage_received() {
+    let bare = sheet(Class::Swordsman, 1, &TestGear::default());
+    assert_eq!((bare.bucket(Bucket::TotalFamily), bare.bucket(Bucket::TotalReceived)), (0, 0));
+    let gear = TestGear {
+        family: 4,
+        ..TestGear::default()
+    };
+    let member = sheet(Class::Swordsman, 1, &gear);
+    assert_eq!(member.bucket(Bucket::TotalFamily), 4);
+    assert_eq!(member.bucket(Bucket::TotalReceived), -4);
+    assert!(
+        member
+            .contributions()
+            .iter()
+            .any(|c| c.source == Source::Family { percent: 4 }),
+        "one family source"
+    );
+}
+
