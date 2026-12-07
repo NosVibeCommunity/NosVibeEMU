@@ -15,12 +15,14 @@
 //! - [`CharacterRepository::save_character`] writes what changes in play ([`CharacterSnapshot`]: core columns, `extra`,
 //!   item rows and item events, companions' rows) under a save version that must rise with every save, so a late save never overwrites
 //!   a newer one (plan §9).
-//! - [`ItemRepository`] hands out item numbers in blocks (D66) and counts the saved instances of item definitions.
+//! - [`ItemRepository`] hands out item numbers in blocks (D66), counts the saved instances of item definitions, and
+//!   reads what an audit of a character checks (its gold log and item events against its rows: [`audit`], D142).
 
 mod account;
 mod character;
 mod credential;
 mod error;
+mod gold;
 mod item;
 mod launcher;
 mod mate;
@@ -42,6 +44,7 @@ pub use error::{
     CreateAccountError, CreateCharacterError, CredentialError, DatabaseError, ReplaceCharactersError, RepoError,
     SaveCharacterError,
 };
+pub use gold::{AuditData, AuditReport, Mismatch, NewGoldEvent, audit};
 pub use item::{
     IdRun, ItemEventKind, ItemLines, ItemPlace, ItemValues, NewItem, NewItemEvent, POCKET_SLOTS, StoredBonus,
     StoredItem, StoredItemEvent, StoredOptionLine, StoredPartner, StoredPartnerSkill, StoredRuneLine, StoredRunes,

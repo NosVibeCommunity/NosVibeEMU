@@ -5,10 +5,9 @@
 //! Nothing here allocates: entries are `Copy` values written into arrays on the stack and lent to the packet.
 
 use crate::Reads;
-use content::ItemStats;
-use game_api::items::{Inventory, ItemInstance, ItemPlace, POCKET_SLOTS};
+use game_api::items::{Inventory, ItemPlace, POCKET_SLOTS};
 use game_api::{Ctx, PlayerKey};
-use ids::{EquipSlot, ItemKind, Pocket};
+use ids::{EquipSlot, Pocket};
 use packets::items::{PocketEntry, PocketList, PocketSizes, PocketSlot};
 use packets::world::{EquipmentList, EquippedItem, EquippedItems, UpgradeRarity};
 use std::borrow::Cow;
@@ -37,80 +36,7 @@ pub const SIZES: PocketSizes = PocketSizes {
     raid: 0,
 };
 
-/// The sub-type of the equipment items whose `ivn` line carries their binding (`1` when bound).
-///
-/// Source: reference server, inventory add packet of the equipment pocket (`ItemSubType == 7`).
-pub const BOUND_MARK_SUB_KIND: u8 = 7;
-
-/// Whether `stats` is a specialist card's.
-fn is_card(stats: Option<&ItemStats>) -> bool {
-    stats.is_some_and(|stats| stats.kind == ItemKind::Specialist)
-}
-
-/// The carved rune level of an item, `0` without runes.
-#[must_use]
-pub fn rune_level(item: &ItemInstance) -> u8 {
-    item.lines
-        .as_deref()
-        .and_then(|lines| lines.runes.as_ref())
-        .map_or(0, |runes| runes.level)
-}
-
-/// How a pocket slot holding `item` is written: `listed` for `inv` (a specialist card without its rune part), else
-/// for `ivn`. `stats` is the item's definition, `None` for an inert item (its definition was removed: it is still
-/// listed, the client draws it from its own files).
-///
-/// Source: reference server, the startup inventory (`inv`) and the inventory add packet (`ivn`): the equipment
-/// pocket's lines carry the carved rune level, a specialist card's its stone upgrade (which we do not keep yet: `0`)
-/// and `ivn` a sub-type 7 item's binding; the main and etc pockets' lines the amount.
-#[must_use]
-pub fn entry(pocket: Pocket, slot: u8, item: &ItemInstance, stats: Option<&ItemStats>, listed: bool) -> PocketEntry {
-    match pocket {
-        Pocket::Equipment => {
-            let card = is_card(stats);
-            let worn_with_runes = stats.and_then(|stats| stats.slot).is_none_or(|slot| {
-                matches!(
-                    slot,
-                    EquipSlot::MainWeapon | EquipSlot::SecondaryWeapon | EquipSlot::Armor
-                )
-            });
-            let marked = !listed
-                && !card
-                && item.bound.is_some()
-                && stats.is_some_and(|stats| stats.sub_kind == BOUND_MARK_SUB_KIND);
-            let runes = match (listed, card) {
-                (true, true) => None,
-                (true, false) => Some(rune_level(item)),
-                (false, _) => Some(if worn_with_runes && !card { rune_level(item) } else { 0 }),
-            };
-            PocketEntry::Gear {
-                slot,
-                item: item.vnum,
-                rarity: item.rarity.get(),
-                upgrade: u16::from(item.upgrade),
-                extra: u8::from(marked),
-                runes,
-            }
-        }
-        Pocket::Main | Pocket::Etc => PocketEntry::Stack {
-            slot,
-            item: item.vnum,
-            amount: item.amount,
-        },
-        Pocket::Miniland => PocketEntry::Miniland {
-            slot,
-            item: item.vnum,
-            amount: item.amount,
-        },
-        Pocket::Specialist | Pocket::Costume => PocketEntry::Card {
-            slot,
-            item: item.vnum,
-            rarity: item.rarity.get(),
-            upgrade: item.upgrade,
-            extra: 0,
-        },
-    }
-}
+pub use game_api::listing::{BOUND_MARK_SUB_KIND, entry, rune_level};
 
 /// World entry slot "inventory extensions": `exts`.
 pub fn send_sizes(ctx: &mut Ctx<'_>, player: PlayerKey) {
@@ -160,6 +86,13 @@ pub fn send_slot(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) {
         self::entry(pocket, slot, item, view.item(item.vnum), false)
     });
     ctx.send(player, &PocketSlot { pocket, entry });
+}
+
+/// On `PocketSlotChanged` (another system changed a slot: a shop, a craft): [`send_slot`].
+pub fn on_slot_changed(ctx: &mut Ctx<'_>, event: &game_api::Event) {
+    if let game_api::Event::PocketSlotChanged { player, pocket, slot } = *event {
+        send_slot(ctx, player, ItemPlace::Pocket(pocket, slot));
+    }
 }
 
 /// The `equip` line of an inventory: the main weapon's and the armour's upgrade and rarity, then each worn item by

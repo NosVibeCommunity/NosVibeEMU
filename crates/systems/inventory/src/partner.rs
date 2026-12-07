@@ -215,6 +215,9 @@ pub fn wear(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &Wear) -> Result<(), P
 /// [`PacketError::Malformed`] when the line is not a `wear_pc`; [`PacketError::NotNow`] as [`wear`].
 pub fn wear_card(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: WearCard = game_api::decode(line)?;
+    if crate::messages::busy(ctx, player) {
+        return Err(PacketError::NotNow);
+    }
     put_on(
         ctx,
         player,

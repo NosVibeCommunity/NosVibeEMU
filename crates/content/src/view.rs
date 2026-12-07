@@ -7,6 +7,7 @@ use crate::index::PortalsOn;
 use crate::kinds::card::CardDef;
 use crate::kinds::class::ClassStats;
 use crate::kinds::companion::Companions;
+use crate::kinds::dialog::Dialogs;
 use crate::kinds::drop::{MapDropDef, MonsterDrops};
 use crate::kinds::effect::Slot as EffectSlot;
 use crate::kinds::formula::Formula;
@@ -15,11 +16,14 @@ use crate::kinds::map::{MapAttributesRef, MapDef};
 use crate::kinds::monster::MonsterDef;
 use crate::kinds::portal::PortalDef;
 use crate::kinds::progression::Progression;
+use crate::kinds::recipe::Recipes;
+use crate::kinds::rules::UpgradeRules;
+use crate::kinds::shop::Shops;
 use crate::kinds::skill::SkillDef;
 use crate::kinds::spawn::{MapSpawns, SpawnDef};
 use crate::kinds::specialist::Specialists;
 use crate::kinds::text::Lang;
-use crate::kinds::upgrade::{CellonOptionDef, Cellons, Runes, ShellOptionDef, Shells, TattooDef};
+use crate::kinds::upgrade::{CellonOptionDef, Cellons, Runes, ShellOptionDef, Shells, TattooDef, Tattoos};
 use crate::kinds::world::WorldSettingsRef;
 use crate::parts::{self, Declared, ReadsNow, ReadsPinned};
 use crate::reload::{ContentPart, ReadDeclaration, ReloadPolicy, declares};
@@ -187,6 +191,17 @@ macro_rules! data_accessors {
             self.content.tattoos().design(design)
         }
 
+        /// Every tattoo design, and learning, upgrading and changing tattoos ([`ContentPart::Tattoos`]).
+        #[must_use]
+        pub fn tattoos(&self) -> &'c Tattoos
+        where
+            R: $reads<parts::Tattoos>,
+        {
+            listed!(Tattoos, $pinned);
+            self.note(ContentPart::Tattoos);
+            self.content.tattoos()
+        }
+
         /// The tattoo design a skill belongs to ([`ContentPart::Tattoos`]; the index "tattoo designs by skill").
         #[must_use]
         pub fn tattoo_of_skill(&self, skill: SkillVnum) -> Option<&'c TattooDef>
@@ -338,6 +353,50 @@ macro_rules! data_accessors {
             listed!(CompanionRules, $pinned);
             self.note(ContentPart::CompanionRules);
             self.content.companions()
+        }
+
+        /// What each NPC dialog's buttons send ([`ContentPart::Dialogs`]).
+        #[must_use]
+        pub fn dialogs(&self) -> &'c Dialogs
+        where
+            R: $reads<parts::Dialogs>,
+        {
+            listed!(Dialogs, $pinned);
+            self.note(ContentPart::Dialogs);
+            self.content.dialogs()
+        }
+
+        /// The NPC shops ([`ContentPart::Shops`]).
+        #[must_use]
+        pub fn shops(&self) -> &'c Shops
+        where
+            R: $reads<parts::Shops>,
+        {
+            listed!(Shops, $pinned);
+            self.note(ContentPart::Shops);
+            self.content.shops()
+        }
+
+        /// The crafting recipes ([`ContentPart::Recipes`]).
+        #[must_use]
+        pub fn recipes(&self) -> &'c Recipes
+        where
+            R: $reads<parts::Recipes>,
+        {
+            listed!(Recipes, $pinned);
+            self.note(ContentPart::Recipes);
+            self.content.recipes()
+        }
+
+        /// The equipment upgrade rules ([`ContentPart::UpgradeRules`]).
+        #[must_use]
+        pub fn upgrade_rules(&self) -> &'c UpgradeRules
+        where
+            R: $reads<parts::UpgradeRules>,
+        {
+            listed!(UpgradeRules, $pinned);
+            self.note(ContentPart::UpgradeRules);
+            self.content.upgrade_rules()
         }
     };
 }

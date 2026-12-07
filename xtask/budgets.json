@@ -16,6 +16,9 @@
     "transform_allocations": 0,
     "buff_cycle_allocations": 0,
     "mate_attack_allocations": 0,
+    "npc_request_allocations": 0,
+    "upgrade_attempt_allocations": 42,
+    "buy_allocations": 13,
     "player_entity_bytes": 640,
     "stat_sheet_bytes": 7560,
     "stat_sheet_transformed_bytes": 15960,
@@ -55,6 +58,7 @@
     "ai_tick_ns": 136377,
     "path_search_ns": 587453,
     "busy_map_tick_p99_ns": 442367,
+    "durable_answer_ms": 50,
     "ai_tick_allocations": 0
   }
 }

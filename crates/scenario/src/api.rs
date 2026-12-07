@@ -248,6 +248,25 @@ pub const FUNCTIONS: &[Function] = &[
         call: world_create_item,
     },
     Function {
+        name: "world.audit",
+        params: &[param("name", "string")],
+        returns: Some("Json"),
+        summary: "Audits a character against what is stored (`audit.check`, D142): the gold log's balances chain to \
+                  the stored gold, every stored item was created and not destroyed, every item created and not \
+                  destroyed is stored. `clean`, the counts and the first `mismatch` (nil when clean). Reads the \
+                  store: what the world has not saved yet is not in it.",
+        call: world_audit,
+    },
+    Function {
+        name: "world.fail_saves",
+        params: &[param("count", "number")],
+        returns: Some("Json"),
+        summary: "The next `count` saves fail without writing (0 stops it), as when the database is down: the \
+                  simulator's store refuses them, a live server's save worker answers them failed (`saves.fail`, \
+                  development only).",
+        call: world_fail_saves,
+    },
+    Function {
         name: "world.command",
         params: &[param("name", "string"), param("args", "{ [string]: any }?")],
         returns: Some("Json"),
@@ -1012,6 +1031,16 @@ fn world_create_item(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> 
         arguments["rarity"] = json!(rarity as i64);
     }
     command(lua, "item.create", arguments)
+}
+
+fn world_audit(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let name: String = args(lua, values)?;
+    command(lua, "audit.check", json!({ "player": name }))
+}
+
+fn world_fail_saves(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {
+    let count: f64 = args(lua, values)?;
+    command(lua, "saves.fail", json!({ "count": whole(count, "count")? }))
 }
 
 fn world_command(lua: &Lua, values: MultiValue) -> mlua::Result<MultiValue> {

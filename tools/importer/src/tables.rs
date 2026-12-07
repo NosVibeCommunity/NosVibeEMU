@@ -173,6 +173,7 @@ pub fn convert(files: &dyn crate::reference::Files, content: &Content) -> Result
         doc.points.max_additional = max_additional.unwrap_or(doc.points.max_additional);
         doc.experience.max_level = max_card_level.unwrap_or(doc.experience.max_level);
         doc.wings = wing_rows;
+        crate::economy::cards(files, content, &mut doc, &mut report, &mut errors);
         let _ = writeln!(
             report,
             "specialists: pools {} and {}, card level {}, {} wings designs",
@@ -276,7 +277,7 @@ converted once from its data by\n`importer reference-data`. Ours from then on.";
 
 /// The document as TOML with its header comment, written compactly: a section per table, a list of rows one inline
 /// row per line, `[[array]]` blocks for the top-level lists, nested values inline.
-fn write(header: &str, body: Result<String, toml::ser::Error>) -> Result<String, String> {
+pub(crate) fn write(header: &str, body: Result<String, toml::ser::Error>) -> Result<String, String> {
     let body = body.map_err(|error| error.to_string())?;
     let table: toml::Table = body.parse().map_err(|error: toml::de::Error| error.to_string())?;
     let mut out = String::new();

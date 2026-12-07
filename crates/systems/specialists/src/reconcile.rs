@@ -17,6 +17,34 @@ use game_api::{Ctx, MapInstanceId, Player, Reconciler};
 use ids::{EquipSlot, ItemKind};
 use packets::world::CharacterMode;
 
+/// A commit that changes `specialists.toml` (the wings' buffs, the upgrade buffs, the blessing: D139): every
+/// transformed player of the instance ends the buffs its card no longer gives and lands those it now gives
+/// ([`crate::transform::end_stale`], [`crate::transform::land_kept`]). No checker: a card the content lacks never lands,
+/// so its absence is not a violation.
+pub const KEPT_BUFFS: (ContentPart, Reconciler) = (ContentPart::SpecialistRules, |ctx, _, instance| {
+    for_each_transformed(ctx, instance, |ctx, player| {
+        crate::transform::end_stale(ctx, player);
+        crate::transform::land_kept(ctx, player);
+    });
+});
+
+/// Runs `each` for every transformed player of the instance (by index: `each` may change the world).
+fn for_each_transformed(ctx: &mut Ctx<'_>, instance: MapInstanceId, each: impl Fn(&mut Ctx<'_>, game_api::PlayerKey)) {
+    let count = ctx.world().instance(instance).map_or(0, |open| open.players().len());
+    for index in 0..count {
+        let Some(&player) = ctx
+            .world()
+            .instance(instance)
+            .and_then(|open| open.players().get(index))
+        else {
+            break;
+        };
+        if ctx.player(player).is_some_and(|p| p.specialist.is_some()) {
+            each(ctx, player);
+        }
+    }
+}
+
 /// The parts a transformation derives from, with the reconciler.
 pub const RECONCILERS: [(ContentPart, Reconciler); 2] = [
     (ContentPart::ItemStats, |ctx, _, instance| run(ctx, instance)),
@@ -84,7 +112,7 @@ fn mode(player: &Player, morph: u16) -> CharacterMode {
         entity: packets::entity::EntityRef::player(player.character()),
         morph: u32::from(morph),
         morph_upgrade: card.map_or(0, |card| card.upgrade),
-        morph_upgrade_2: card.map_or(0, |card| card.specialist().wings),
+        morph_upgrade_2: card.map_or(0, |card| card.specialist().shown_wings()),
         arena_winner: 0,
         size: SIZE,
         wings_morph: 0,

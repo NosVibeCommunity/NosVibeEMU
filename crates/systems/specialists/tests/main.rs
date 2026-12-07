@@ -5,3 +5,4 @@ mod dash;
 mod play;
 mod skills;
 mod support;
+mod upgraded;

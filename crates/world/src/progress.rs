@@ -2,13 +2,15 @@
 //! buffs that survive a logout — and [`ProgressRecord`], the same as a save writes it and an entry reads it
 //! (`docs/spec/combat/skills.md` §1, `docs/spec/characters/data.md`, D89, D97).
 //!
-//! It also holds what a character earns ([`Earned`]: its experience towards each level and its gold, task 5.8,
-//! `docs/spec/rewards/experience.md`).
+//! It also holds what a character earns ([`Earned`]: its experience towards each level, task 5.8,
+//! `docs/spec/rewards/experience.md`) and the gold it carries, which changes only through [`Progress::change_gold`]:
+//! each change is checked against the limit and logged as a [`GoldEvent`] that waits here until a save that carries
+//! it is stored, as item events do (D140, `docs/spec/economy/audit.md`).
 //!
-//! The combat system changes the skills and the quick bar, the buffs system the saved buffs, the rewards and inventory
-//! systems the experience and gold, through [`crate::Player::progress_mut`], which marks the progress for the engine's
-//! next save. A saved buff is kept with the
-//! time it ends; a save writes the time left, an entry starts it again from there.
+//! The combat system changes the skills and the quick bar, the buffs system the saved buffs, the rewards system the
+//! experience, through [`crate::Player::progress_mut`], which marks the progress for the engine's next save; the gold,
+//! through [`crate::Player::change_gold`] (systems: `game_api::Ctx::change_gold`). A saved buff is kept with the time
+//! it ends; a save writes the time left, an entry starts it again from there.
 
 use crate::companions::{AutoRevive, Companion, MateLimits};
 use crate::time::GameTime;
@@ -137,8 +139,8 @@ impl PointPool {
     }
 }
 
-/// What a character earned: its experience towards its next level, job level and hero level, and the gold it carries
-/// (the `characters` columns `level_xp`, `job_level_xp`, `hero_xp`, `gold`).
+/// What a character earned: its experience towards its next level, job level and hero level (the `characters`
+/// columns `level_xp`, `job_level_xp`, `hero_xp`). Its gold is apart ([`Progress::gold`]): it changes through one path.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Earned {
     /// Experience towards the next level.
@@ -147,16 +149,123 @@ pub struct Earned {
     pub job_xp: u64,
     /// Experience towards the next hero level.
     pub hero_xp: u64,
-    /// Gold carried.
-    pub gold: u64,
 }
 
+/// A character's reputation and dignity (the `characters` column `reputation` and `extra.dignity`): what the shops
+/// read (reputation prices, the dignity tax, D136) and `player.reputation` and `player.dignity` set. The dignity is kept
+/// whole (the game shows it whole; a stored fraction is cut toward zero when the character enters).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct Standing {
+    /// The reputation; may be negative.
+    pub reputation: i64,
+    /// The dignity: 0 at best, lower after misdeeds.
+    pub dignity: i32,
+}
+
+impl Standing {
+    /// The dignity icon (1 to 6): 2 at −100 and below, 3 at −200, 4 at −400, 5 at −600, 6 at −800.
+    ///
+    /// Source: reference server, the player's dignity icon.
+    #[must_use]
+    pub const fn dignity_icon(&self) -> u8 {
+        match self.dignity {
+            ..=-800 => 6,
+            -799..=-600 => 5,
+            -599..=-400 => 4,
+            -399..=-200 => 3,
+            -199..=-100 => 2,
+            _ => 1,
+        }
+    }
+}
+
+/// What [`Progress`] keeps boxed and only while there is something in it: the gold events waiting to be stored and
+/// the standing when it is not the default.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+struct Ledger {
+    gold_events: Vec<PendingGoldEvent>,
+    standing: Standing,
+}
+
+impl Ledger {
+    fn is_empty(&self) -> bool {
+        self.gold_events.is_empty() && self.standing == Standing::default()
+    }
+}
+
+/// The reference server's gold limit (1,000,000,000): the content's `world.toml` `[economy] max_gold` holds it, which
+/// the engine reads (`game_api::Ctx::gold_limit`); tests without content use this.
+///
+/// Source: reference server, its maximum gold configuration.
+pub const MAX_GOLD: u64 = 1_000_000_000;
+
+/// One change of a character's gold (D140): the append-only gold log (`gold_events`) as the world keeps it until a
+/// save that carries it is stored.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct GoldEvent {
+    /// When, in the shard's time (the host turns it into wall-clock time when it saves it).
+    pub at: GameTime,
+    /// The change: never 0.
+    pub delta: i64,
+    /// The gold after it.
+    pub balance: u64,
+    /// What did it: `pickup`, `command player.gold by <character>`, `npc shop 3 buy`, ...
+    pub source: Box<str>,
+    /// What else there is to say, as a JSON object's text, if anything.
+    pub detail: Option<Box<str>>,
+}
+
+impl GoldEvent {
+    /// The bytes it holds on the heap.
+    #[must_use]
+    pub fn heap_bytes(&self) -> usize {
+        self.source.len() + self.detail.as_deref().map_or(0, str::len)
+    }
+}
+
+/// A gold event waiting to be stored, with its key once a snapshot carried it: the version of that snapshot and its
+/// order among the gold events that snapshot carried first (the item events' rule, `docs/spec/world/saves.md` §4).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PendingGoldEvent {
+    /// The event.
+    pub event: GoldEvent,
+    /// Its key, once a snapshot carried it: (save version, order).
+    pub key: Option<(u64, u32)>,
+}
+
+/// Why [`Progress::change_gold`] changed nothing.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GoldRefused {
+    /// The gold would pass the limit.
+    AboveLimit,
+    /// The gold would fall below 0 (not enough gold).
+    BelowZero,
+}
+
+impl core::fmt::Display for GoldRefused {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.write_str(match self {
+            Self::AboveLimit => "the gold would pass the limit",
+            Self::BelowZero => "not enough gold",
+        })
+    }
+}
+
+impl std::error::Error for GoldRefused {}
+
 /// A character's progress as a save writes it and an entry reads it (`characters.extra` version 4, and the experience
-/// and gold columns).
+/// and gold columns), with the gold events not known to be stored.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct ProgressRecord {
-    /// Its experience and gold.
+    /// Its experience.
     pub earned: Earned,
+    /// Its gold.
+    pub gold: u64,
+    /// The gold events not known to be stored, in the order logged, each with its key once a snapshot carried it (an
+    /// entry gets those of an older session a takeover hands over).
+    pub gold_events: Vec<PendingGoldEvent>,
+    /// Its reputation and dignity.
+    pub standing: Standing,
     /// Its specialist point pool.
     pub points: PointPool,
     /// The learned skills, by number.
@@ -177,8 +286,13 @@ pub struct ProgressRecord {
 /// sorted, so a walk over it is in a fixed order.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Progress {
-    /// Its experience and gold.
+    /// Its experience.
     pub earned: Earned,
+    /// Its gold: changed only by [`Progress::change_gold`].
+    gold: u64,
+    /// The gold events not known to be stored yet and the reputation and dignity; `None` while no event waits and the
+    /// standing is the default (boxed: 8 bytes in the box the player row points to, `player_entity_bytes`).
+    ledger: Option<Box<Ledger>>,
     /// Its specialist point pool (the specialists system's).
     pub points: PointPool,
     skills: Vec<SkillVnum>,
@@ -198,11 +312,18 @@ impl Progress {
     pub fn restore(record: &ProgressRecord, now: GameTime) -> Self {
         let mut progress = Self {
             earned: record.earned,
+            gold: record.gold,
+            ledger: None,
             points: record.points,
             mate_limits: record.mate_limits,
             auto_revive: record.auto_revive,
             ..Self::default()
         };
+        progress.ledger = Some(Box::new(Ledger {
+            gold_events: record.gold_events.clone(),
+            standing: record.standing,
+        }))
+        .filter(|ledger| !ledger.is_empty());
         for &skill in &record.skills {
             progress.learn(skill);
         }
@@ -221,12 +342,16 @@ impl Progress {
         progress
     }
 
-    /// The record a save writes at `now`: each buff with the time it has left (none for one that ended). The
-    /// companions are the player's ([`crate::World::take_progress_snapshot`] adds them).
+    /// The record a save writes at `now`: each buff with the time it has left (none for one that ended), the gold
+    /// events waiting with their keys. The companions are the player's ([`crate::World::take_progress_snapshot`] adds
+    /// them).
     #[must_use]
     pub fn record(&self, now: GameTime) -> ProgressRecord {
         ProgressRecord {
             earned: self.earned,
+            gold: self.gold,
+            gold_events: self.gold_events().to_vec(),
+            standing: self.standing(),
             points: self.points,
             mate_limits: self.mate_limits,
             auto_revive: self.auto_revive,
@@ -243,6 +368,105 @@ impl Progress {
                     remaining_ms: buff.ends.millis_since(now),
                 })
                 .collect(),
+        }
+    }
+
+    /// The gold it carries.
+    #[must_use]
+    pub const fn gold(&self) -> u64 {
+        self.gold
+    }
+
+    /// Changes the gold by `delta`, the one way gold changes (D140): refused, changing nothing, when the gold would
+    /// pass `limit` or fall below 0, so the caller decides what a refusal means. A change is logged as a gold event
+    /// (`source`, `detail`: a JSON object's text) at `at`. A `delta` of 0 changes and logs nothing. Returns the gold
+    /// after it.
+    ///
+    /// The caller marks the progress changed for the next save ([`crate::Player::change_gold`] does).
+    ///
+    /// # Errors
+    /// [`GoldRefused`].
+    pub fn change_gold(
+        &mut self,
+        delta: i64,
+        limit: u64,
+        at: GameTime,
+        source: &str,
+        detail: Option<&str>,
+    ) -> Result<u64, GoldRefused> {
+        let balance = if delta >= 0 {
+            self.gold
+                .checked_add(delta.unsigned_abs())
+                .filter(|&gold| gold <= limit)
+                .ok_or(GoldRefused::AboveLimit)?
+        } else {
+            self.gold
+                .checked_sub(delta.unsigned_abs())
+                .ok_or(GoldRefused::BelowZero)?
+        };
+        if delta == 0 {
+            return Ok(balance);
+        }
+        self.gold = balance;
+        self.ledger
+            .get_or_insert_with(Box::default)
+            .gold_events
+            .push(PendingGoldEvent {
+                event: GoldEvent {
+                    at,
+                    delta,
+                    balance,
+                    source: source.into(),
+                    detail: detail.map(Into::into),
+                },
+                key: None,
+            });
+        Ok(balance)
+    }
+
+    /// The gold events not known to be stored yet, in the order logged.
+    #[must_use]
+    pub fn gold_events(&self) -> &[PendingGoldEvent] {
+        self.ledger
+            .as_deref()
+            .map_or(&[], |ledger| ledger.gold_events.as_slice())
+    }
+
+    /// Its reputation and dignity.
+    #[must_use]
+    pub fn standing(&self) -> Standing {
+        self.ledger
+            .as_deref()
+            .map_or_else(Standing::default, |ledger| ledger.standing)
+    }
+
+    /// Sets its reputation and dignity (the caller marks the progress changed: `Player::progress_mut`).
+    pub fn set_standing(&mut self, standing: Standing) {
+        self.ledger.get_or_insert_with(Box::default).standing = standing;
+        if self.ledger.as_deref().is_some_and(Ledger::is_empty) {
+            self.ledger = None;
+        }
+    }
+
+    /// For the engine's save: gives each gold event not yet carried by a snapshot its key in the snapshot of
+    /// `version` (its number, then the order among those), as [`crate::items::Inventory`] does its item events.
+    pub(crate) fn key_gold_events(&mut self, version: u64) {
+        let mut seq = 0u32;
+        for pending in self.ledger.iter_mut().flat_map(|ledger| ledger.gold_events.iter_mut()) {
+            if pending.key.is_none() {
+                pending.key = Some((version, seq));
+                seq += 1;
+            }
+        }
+    }
+
+    /// For the engine's save: the newest snapshot sent is stored, so is every gold event a snapshot carried.
+    pub(crate) fn gold_events_stored(&mut self) {
+        if let Some(ledger) = &mut self.ledger {
+            ledger.gold_events.retain(|pending| pending.key.is_none());
+            if ledger.is_empty() {
+                self.ledger = None;
+            }
         }
     }
 
@@ -335,5 +559,13 @@ impl Progress {
         self.skills.capacity() * size_of::<SkillVnum>()
             + self.quick.capacity() * size_of::<QuickEntry>()
             + self.buffs.capacity() * size_of::<SavedBuff>()
+            + self.ledger.as_ref().map_or(0, |ledger| {
+                size_of::<Ledger>() + ledger.gold_events.capacity() * size_of::<PendingGoldEvent>()
+            })
+            + self
+                .gold_events()
+                .iter()
+                .map(|pending| pending.event.heap_bytes())
+                .sum::<usize>()
     }
 }

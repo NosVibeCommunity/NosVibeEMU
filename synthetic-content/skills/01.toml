@@ -1,0 +1,59 @@
+# Synthetic skills of the skill shop (task 7.4; apart, so a scenario that rewrites `00.toml` keeps them): an
+# adventurer skill bought with gold and class points, a passive skill by level, and two upgrades of the first of one
+# kind (the second replaces the first after a question).
+
+[[skill]]
+id = 1800
+name = 1
+kind = "player"
+cast_id = 20
+class = 0
+price = 100
+cp_cost = 4
+level = 2
+
+[[skill]]
+id = 1801
+name = 1
+kind = "passive"
+cast_id = 21
+class = 0
+price = 50
+class_levels = { adventurer = 2 }
+
+[[skill]]
+id = 1802
+name = 1
+kind = "upgrade"
+class = 0
+upgrade_of = 1800
+upgrade_type = 1
+price = 10
+cp_cost = 2
+
+[[skill]]
+id = 1803
+name = 1
+kind = "upgrade"
+class = 0
+upgrade_of = 1800
+upgrade_type = 1
+price = 10
+cp_cost = 2
+
+# An upgrade of the adventurer's basic attack (200, always known, never stored; council P7A N5, N6): bought at the
+# skill shop, it adds its MP cost, cooldown, range and its effect to every cast of 200.
+[[skill]]
+id = 1804
+name = 1
+kind = "upgrade"
+cast_id = 0
+class = 0
+upgrade_of = 200
+upgrade_type = 0
+price = 10
+cp_cost = 2
+mp_cost = 3
+cooldown = 5
+range = 2
+effects = [{ bcard = "3.1", first = 5, cast = 0 }]

@@ -336,6 +336,10 @@ fn prepare_core(
                 Parsed::Progression(table) => data.progression = Some(Arc::clone(table)),
                 Parsed::Specialists(table) => data.specialists = Some(Arc::clone(table)),
                 Parsed::Companions(table) => data.companions = Some(Arc::clone(table)),
+                Parsed::Dialogs(table) => data.dialogs = Some(Arc::clone(table)),
+                Parsed::Shops(file) => data.shops.push(Arc::clone(file)),
+                Parsed::Recipes(table) => data.recipes = Some(Arc::clone(table)),
+                Parsed::UpgradeRules(table) => data.upgrade_rules = Some(Arc::clone(table)),
                 Parsed::Formula(table) => data.formula = Some(Arc::clone(table)),
                 Parsed::World(_) | Parsed::Format | Parsed::Grid(_) => {}
             }

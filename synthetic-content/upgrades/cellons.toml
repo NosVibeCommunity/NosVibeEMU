@@ -1,5 +1,9 @@
 # Synthetic cellon options (`upgrades/cellons.toml`): the range of each option per cellon level, from its first level.
 
+# Format 5: the rate of success by the lines a jewel holds (parts of 10,000) and the cellon eraser.
+chances = [8500, 7500, 6500]
+eraser = 1228
+
 [[option]]
 id = 0
 text = 4
@@ -15,3 +19,14 @@ id = 4
 text = 4
 from_level = 2
 ranges = [[2, 6], [7, 11]]
+
+# Format 5: the cellon item and gold of each level.
+[[cost]]
+level = 1
+item = 1226
+gold = 700
+
+[[cost]]
+level = 2
+item = 1227
+gold = 1400

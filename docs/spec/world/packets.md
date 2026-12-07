@@ -352,6 +352,14 @@ field with `^` as a separator. *Reference server: channel session (a line whose 
 command handler with the original text, `^` kept).* The reference server also accepts `%`; ours does not (open
 question 3).
 
+## 4b. NPCs and items (task 7.3)
+
+The packets of talking to NPCs, their windows and the item use are specified with their systems:
+[`../npcs/dialogs.md`](../npcs/dialogs.md) §1 (`npc_req` both ways, `n_run`, the NPC shop sign `shop 2`),
+[`../npcs/windows.md`](../npcs/windows.md) §1 (`wopen`), [`../items/use.md`](../items/use.md) §1 (`u_i`); code in
+`packets::npcs` and `packets::items::requests::UseItem`. `n_run` moved from `packets::companions` to `packets::npcs`
+(re-exported there) when the npcs system took the header.
+
 ## 5. Moving to another channel
 
 ### `mz`: connect to that channel, S→C (`ChannelMove`)

@@ -666,6 +666,47 @@ fn step() {
     assert!(failures.is_empty(), "{failures:#?}");
 }
 
+/// How many durable attempts `durable` times.
+const ATTEMPTS: usize = 200;
+
+/// `durable_answer_ms` (D141): a durable action to its released answer, against PostgreSQL. One bot in the world; each
+/// attempt (`economy.attempt`, the development-only durable action) is timed from the MCP call to the bot reading the
+/// held `gold`, which comes once the attempt's own save is stored: the immediate save, its write and the release.
+/// Attempts follow each other (each waits for the last one's answer: a held answer makes the player busy). The p99,
+/// in milliseconds. The swarm with every bot buying, selling and upgrading (`--economy`) comes with the upgrades.
+#[test]
+#[ignore = "starts the server binary; run optimised with `xtask bench`"]
+fn durable() {
+    let runtime = tokio();
+    let scratch = runtime.block_on(ScratchDatabase::create()).unwrap();
+    let url = scratch.url().to_owned();
+    let live = Live::start(&runtime, &url, &synthetic_content(), 1, "durable");
+    let accounts = live.bots(1);
+    let config = live.swarm(accounts.clone());
+    let mut client = runtime
+        .block_on(testkit::swarm::enter_bot(&config, &accounts[0]))
+        .unwrap();
+    let mut times = Vec::with_capacity(ATTEMPTS);
+    for _ in 0..ATTEMPTS {
+        let started = Instant::now();
+        live.call("economy.attempt", json!({ "delta": 1, "player": "Bot000" }));
+        runtime
+            .block_on(client.wait_for("gold", Duration::from_secs(5)))
+            .expect("the held answer is released");
+        times.push(started.elapsed().as_secs_f64() * 1000.0);
+    }
+    let audit = live.call("audit.check", json!({ "player": "Bot000" }));
+    assert_eq!(audit["clean"], Value::Bool(true), "{audit}");
+    assert_eq!(number(&audit["gold"]), ATTEMPTS as f64, "{audit}");
+    runtime.block_on(client.close());
+    drop(live);
+    runtime.block_on(scratch.drop_database()).unwrap();
+    times.sort_by(f64::total_cmp);
+    report("durable_answer_p50_ms", times[ATTEMPTS / 2]);
+    let p99 = times[(ATTEMPTS * 99).div_ceil(100) - 1];
+    check_optimised("durable_answer_ms", p99).unwrap();
+}
+
 /// What the swarm's second phase measured.
 struct UnderReloads {
     /// The shard step's p99 while the content was reloaded.

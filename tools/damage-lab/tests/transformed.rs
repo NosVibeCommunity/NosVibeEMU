@@ -28,10 +28,11 @@ impl Gear for Card {
             upgrade: 0,
             bonus: Bonus::default(),
             fairy_rate: None,
+            resistances: [0; 4],
         })
     }
 
-    fn shell_line(&self, _: EquipSlot, _: usize) -> Option<(ShellOptionId, i32)> {
+    fn shell_line(&self, _: EquipSlot, _: usize) -> Option<(ShellOptionId, i32, u8)> {
         None
     }
 
@@ -54,6 +55,7 @@ impl Gear for Card {
             upgrade: 0,
             level: 20,
             points: [self.attack, 0, 0, 0],
+            perfection: [0; 8],
         })
     }
 }

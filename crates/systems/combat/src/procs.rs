@@ -6,11 +6,12 @@
 
 use crate::Reads;
 use crate::hit::{self, Ranked};
+use crate::skills::Upgrades;
 use effects::{Action, Activation, CastTarget, EffectKind, Party, Pool};
 use game_api::{Ctx, Entity, Event};
 use ids::SkillVnum;
 use rules::combat::{HitOutcome, Side};
-use rules::procs::{Order, Pools, Whom, order, points, tattoo_card};
+use rules::procs::{Order, Pools, Whom, dragon_damage, is_dragon, order, points, tattoo_card};
 use rules::stats::Source;
 
 /// Carries out the actions of a hit of `attacker` on `target`: each fired effect's holder is the attacker (its own
@@ -24,6 +25,7 @@ pub fn after_hit(
     skill: Option<SkillVnum>,
     ranked: Option<Ranked>,
 ) {
+    dragon_hit(ctx, attacker, target, outcome, skill);
     for fired in outcome.actions.iter() {
         let (holder, opponent) = match fired.source.side {
             Side::Attacker | Side::Skill => (attacker, target),
@@ -47,6 +49,75 @@ pub fn after_hit(
             };
             carry(ctx, holder, Some(opponent), order);
         }
+    }
+}
+
+/// The dragon blessing's extra hit (council P7B U9): after a skill's hit (not a basic attack: a skill of cast ID 0)
+/// that did damage to a target still alive, the attacker's dragon procs that fired (`ExtraHit` of a dragon, each
+/// rolled its own chance) give one extra hit for the largest percent among them ([`dragon_damage`], through the damage
+/// path: `DamageRequested`), and the breath buff of the blessing that gave it (`[blessing] card` `breath`, on the
+/// attacker; the neutral dragon has none).
+///
+/// Source: reference server, the dragon blessing's hit after a processed hit (`CastId == 0`, no damage or a dead
+/// target: nothing; the largest second value; the extra damage dealt, then the breath buff on the caster).
+fn dragon_hit(ctx: &mut Ctx<'_>, attacker: Entity, target: Entity, outcome: &HitOutcome, skill: Option<SkillVnum>) {
+    // The blessing table, read at every hit (`SpecialistRules`: ReadAtUse), whether a dragon fired or not: one version
+    // for the whole hit, and the read the reload probe sees after a commit of the table.
+    let cards = ctx.view::<Reads>().specialists().cards();
+    let cast = skill
+        .and_then(|skill| ctx.view::<Reads>().skill(skill))
+        .is_some_and(|def| def.cast_id != 0);
+    if !cast || outcome.damage <= 0 || !crate::cast::alive(ctx, target) {
+        return;
+    }
+    let mut best: Option<(i32, Option<ids::CardId>)> = None;
+    for fired in outcome.actions.iter() {
+        let Action::ExtraHit(hit) = fired.action else {
+            continue;
+        };
+        if fired.source.side == Side::Target || !is_dragon(hit) {
+            continue;
+        }
+        if best.is_some_and(|(percent, _)| fired.amount < percent) {
+            continue;
+        }
+        let breath = buff_card(ctx, attacker, fired.source).and_then(|card| cards.blessing_breath(card));
+        let kept = best.and_then(|(_, kept)| kept);
+        best = Some((fired.amount, breath.or(kept)));
+    }
+    let Some((percent, breath)) = best else { return };
+    let amount = dragon_damage(outcome.damage, percent);
+    if amount == 0 {
+        return;
+    }
+    ctx.emit(Event::DamageRequested {
+        target,
+        attacker: Some(attacker),
+        amount,
+    });
+    if let Some(card) = breath {
+        carry(ctx, attacker, Some(target), Order::Apply { to: Whom::Holder, card });
+    }
+}
+
+/// The buff card a fired effect of a player's sheet comes from, if it does.
+fn buff_card(ctx: &Ctx<'_>, holder: Entity, source: rules::combat::SourceRef) -> Option<ids::CardId> {
+    let Entity::Player(key) = holder else {
+        return None;
+    };
+    if source.side == Side::Skill || source.layer != 0 {
+        return None;
+    }
+    match ctx
+        .player(key)?
+        .stats
+        .sheet
+        .contributions()
+        .get(usize::from(source.index))?
+        .source
+    {
+        Source::Buff { card, .. } => Some(card),
+        _ => None,
     }
 }
 
@@ -119,7 +190,8 @@ fn tattoo_level(ctx: &Ctx<'_>, holder: Entity, source: rules::combat::SourceRef)
 /// Source: reference server, a skill's BCards on its caster run once when it is cast (self buffs: "causes a card").
 pub fn on_cast(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, ally: bool, ranked: Option<Ranked>) {
     let level = level_of(ctx, caster);
-    for effect in def.effects.iter().flat_map(|slot| slot.decoded.effects()) {
+    let upgrades = Upgrades::of_caster(ctx, caster, def.id);
+    for effect in upgrades.slots(def).flat_map(|slot| slot.decoded.effects()) {
         let effect = &effect_at(effect, ranked);
         let Activation::Cast(on) = effect.when else {
             continue;
@@ -155,7 +227,8 @@ pub fn on_cast(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, ally:
 /// skill's BCards by its rank.
 pub fn on_target(ctx: &mut Ctx<'_>, caster: Entity, def: &content::SkillDef, target: Entity, ranked: Option<Ranked>) {
     let level = level_of(ctx, caster);
-    for effect in def.effects.iter().flat_map(|slot| slot.decoded.effects()) {
+    let upgrades = Upgrades::of_caster(ctx, caster, def.id);
+    for effect in upgrades.slots(def).flat_map(|slot| slot.decoded.effects()) {
         let effect = &effect_at(effect, ranked);
         let Activation::Cast(CastTarget::Target | CastTarget::AllAround | CastTarget::TargetAndCaster) = effect.when
         else {

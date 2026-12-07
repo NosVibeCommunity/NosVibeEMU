@@ -84,6 +84,40 @@ fn a_simulator_recording_replays() {
     replay(&read, content).unwrap();
 }
 
+/// A recording started while a player has an NPC's window open and a potion just used (format 13, task 7.3): the
+/// snapshot holds both, the text round-trips, and the replay's next potion still waits and its next button still
+/// finds its window's NPC.
+#[test]
+fn a_recording_keeps_the_open_window_and_the_potion_wait() {
+    use game_api::items::{ItemInstance, ItemPlace, ItemsSnapshot};
+    let content: Arc<Content> = synthetic_content();
+    let mut sim = Simulator::with_game(Arc::clone(&content), SimConfig::default()).unwrap();
+    let mut record = character(1, 1, 18, 3);
+    record.hp = 100;
+    let potion = ItemInstance::new(ids::ItemInstanceId::new(100_001), ids::ItemVnum::new(1001), 5);
+    record.items = Box::new(ItemsSnapshot {
+        items: vec![(ItemPlace::Pocket(ids::Pocket::Main, 0), potion)],
+        ..ItemsSnapshot::default()
+    });
+    sim.store_mut().insert(record);
+    let one = sim.enter(login(1)).unwrap();
+    sim.send(one, &["n_run 2 0 2 1", "u_i 1 1 1 0"]).unwrap();
+    sim.start_recording(CH1).unwrap().unwrap();
+    sim.send(one, &["u_i 1 1 1 0", "n_run 10 0 2 1"]).unwrap();
+    sim.advance(1_000).unwrap();
+    sim.send(one, &["u_i 1 1 1 0"]).unwrap();
+    let recording = sim.stop_recording(CH1).unwrap().unwrap();
+    let player = recording.snapshot.players.first().unwrap();
+    assert!(player.window.is_some_and(|w| w.npc.is_some()), "{:?}", player.window);
+    assert!(player.potion.is_some());
+    let read = Recording::from_text(&recording.to_text()).unwrap();
+    assert_eq!(
+        read.snapshot.players.first().map(|p| (p.window, p.potion)),
+        Some((player.window, player.potion))
+    );
+    replay(&read, content).unwrap();
+}
+
 /// A recording started on a shard whose tables have holes (a player left, an instance wound down) replays the same
 /// keys: a new player takes the freed slot, a new instance the freed slot at its next generation, and the replies
 /// that name them, the table walks (`players.list`, the shutdown's saves) and the broadcasts match.

@@ -36,7 +36,7 @@ fn a_kill_gives_experience_and_lev() {
     // 12 × 2 (level 1) of 100; job 4 × 2 of an adventurer's 40.
     assert_eq!(
         with(&lines, "lev "),
-        ["lev 1 24 1 8 100 40 0 0 0 0 10000 0"],
+        ["lev 1 24 1 8 100 40 0 2 0 0 10000 0"],
         "{lines:?}"
     );
     let p = player(&sim, 1);
@@ -82,7 +82,7 @@ fn enough_experience_levels_up() {
     assert_eq!(with(&lines, "eff 1 1 "), ["eff 1 1 6", "eff 1 1 198"], "{lines:?}");
     assert_eq!(
         with(&lines, "lev "),
-        ["lev 2 30 1 0 250 40 0 0 0 0 10000 0"],
+        ["lev 2 30 1 0 250 40 0 2 0 0 10000 0"],
         "{lines:?}"
     );
     let p = player(&sim, 1);
@@ -99,7 +99,7 @@ fn enough_experience_levels_up() {
     let lines = sim.received(session).unwrap();
     assert_eq!(
         with(&lines, "lev "),
-        ["lev 5 0 3 0 1500 160 0 0 0 0 10000 0"],
+        ["lev 5 0 3 0 1500 160 0 6 0 0 10000 0"],
         "{lines:?}"
     );
 }
@@ -160,7 +160,7 @@ fn gold_from_the_ground_goes_to_the_character() {
     sim.send(hero, &[&format!("get 1 1 {id}")]).unwrap();
     let lines = sim.received(hero).unwrap();
     assert_eq!(with(&lines, "gold "), [format!("gold {amount} 0")], "{lines:?}");
-    assert_eq!(player(&sim, 1).progress().earned.gold, amount);
+    assert_eq!(player(&sim, 1).progress().gold(), amount);
 }
 
 /// An item on the ground goes after its lifetime (synthetic: 60 s), `out 9` to the instance; a joiner is listed what

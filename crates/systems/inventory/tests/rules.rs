@@ -154,7 +154,7 @@ fn the_job_level_must_reach_the_item() {
 }
 
 #[test]
-fn a_specialist_card_of_rarity_minus_2_is_destroyed() {
+fn a_destroyed_specialist_card_is_refused() {
     let swordsman = Wearer {
         class: Class::Swordsman,
         level: 20,
@@ -166,7 +166,12 @@ fn a_specialist_card_of_rarity_minus_2_is_destroyed() {
         check(&swordsman, &card, Some(stats(vnum::CARD)), false),
         allowed(EquipSlot::Specialist, false)
     );
+    // Rarity −2 is the reference's mark, not ours (D138).
     card.rarity = Rarity::MIN;
+    assert!(check(&swordsman, &card, Some(stats(vnum::CARD)), false).is_ok());
+    let mut progress = card.specialist();
+    progress.destroyed = true;
+    card.set_specialist(progress);
     assert_eq!(
         check(&swordsman, &card, Some(stats(vnum::CARD)), false),
         Err(Refusal::CardDestroyed)
@@ -304,4 +309,37 @@ fn an_answer_to_the_bind_question_for_a_bound_item_is_ignored() {
         check(&ADVENTURER, &suit, Some(stats(vnum::SUIT)), false),
         allowed(EquipSlot::CostumeSuit, false)
     );
+}
+
+/// Council P7B U12: a specialist card's line in `inv` and `ivn` carries its perfections (the stone upgrade) and, when
+/// destroyed, rarity −2.
+///
+/// Source: reference server, the inventory add packet (a card's `SpStoneUpgrade`; a destroyed card's rarity −2).
+#[test]
+fn a_cards_line_carries_its_perfections_and_a_destroyed_cards_rarity() {
+    use game_api::items::{ItemInstance, Perfection, SpecialistProgress};
+    use packets::items::PocketEntry;
+    let mut card = ItemInstance::new(ids::ItemInstanceId::new(1), ids::ItemVnum::new(50), 1);
+    card.upgrade = 3;
+    card.set_specialist(SpecialistProgress {
+        destroyed: true,
+        perfection: Perfection {
+            count: 7,
+            ..Perfection::NONE
+        },
+        ..SpecialistProgress::NEW
+    });
+    for listed in [true, false] {
+        let entry = system_inventory::listing::entry(ids::Pocket::Specialist, 0, &card, None, listed);
+        assert_eq!(
+            entry,
+            PocketEntry::Card {
+                slot: 0,
+                item: ids::ItemVnum::new(50),
+                rarity: -2,
+                upgrade: 3,
+                extra: 7,
+            }
+        );
+    }
 }

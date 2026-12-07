@@ -1,7 +1,8 @@
 //! The worn specialist card of a transformed player (task 6.3, D110; `docs/spec/stats/sheet.md` §3.7,
 //! `docs/spec/specialists/points.md`): its definition's resistances and speed, its effects, the free points its level
-//! and upgrade give, and what each kind's effective level gives (the effect tables and the fixed bonuses of
-//! `specialists.toml`). Untransformed, a worn card adds nothing (D76).
+//! and upgrade give, what each kind's effective level gives (the effect tables and the fixed bonuses of
+//! `specialists.toml`), and its perfection values (D139, `[perfection_effects]`). Untransformed, a worn card adds
+//! nothing (D76).
 //!
 //! It runs after every other source: a kind's effective level reads the sheet's `sp_points.<kind>` and
 //! `sp_points.all` totals (BCards and buffs added, the weapon shells' higher value per option).
@@ -126,6 +127,43 @@ pub(super) fn add(sheet: &mut StatSheet, card: Transformed, content: &dyn StatsC
                 }),
                 bonus,
             );
+        }
+    }
+    add_perfection(sheet, rules, card.perfection, |value| {
+        source(SpecialistPart::Perfection { value })
+    });
+}
+
+/// The most a perfection value counts for (D139: none passes 50; a value stored above it, which no attempt makes,
+/// counts as 50).
+pub const PERFECTION_CAP: u8 = 50;
+
+/// The card's perfection values, each times its `[perfection_effects]` multiplier: attack the damage, defence the
+/// three defences, element the element rate, HP/MP the maximum HP and MP, each resistance its own. A value of 0 adds
+/// nothing.
+///
+/// Source: reference server, the player's statistics while transformed (`SpDamage × 10` damage, `SpDefence × 10`
+/// defence, `SpElement` element rate, `SpHP × 100` HP and MP, each `Sp<resistance>` its resistance).
+fn add_perfection(sheet: &mut StatSheet, rules: &Specialists, values: [u8; 8], source: impl Fn(u8) -> Source) {
+    let effects = rules.cards().perfection_effects.in_order();
+    let stat = |stat| Target::Stat(stat);
+    let targets: [&[Target]; 8] = [
+        &[stat(StatId::AttackFlatAll)],
+        &[stat(StatId::DefenceFlatAll)],
+        &[stat(StatId::ElementFairy)],
+        &[Target::Profile(P::HpSpecialist), Target::Profile(P::MpSpecialist)],
+        &[stat(StatId::ResistanceFire)],
+        &[stat(StatId::ResistanceWater)],
+        &[stat(StatId::ResistanceLight)],
+        &[stat(StatId::ResistanceShadow)],
+    ];
+    for (index, ((value, effect), targets)) in (0u8..).zip(values.into_iter().zip(effects).zip(targets)) {
+        let total = i32::from(value.min(PERFECTION_CAP)) * i32::from(effect);
+        if total == 0 {
+            continue;
+        }
+        for &target in targets {
+            sheet.number(source(index), target, total);
         }
     }
 }

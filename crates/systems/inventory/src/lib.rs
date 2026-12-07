@@ -11,7 +11,7 @@
 //! - [`pickup`]: `get`: an item or gold from the ground into the pocket (task 5.8, `docs/spec/items/inventory.md` §6).
 //! - [`info`]: `eqinfo` answered with the item's `e_info` form, or `slinfo` for a specialist card.
 //! - [`commands`]: the game masters' item commands (`$item`, `$shell`, `$runes`, `$cellon`, `$tattoo`), with
-//!   [`rarity`]'s bonus roll (`docs/spec/items/commands.md`).
+//!   `rules::items::rarity`'s bonus roll (`docs/spec/items/commands.md`).
 //!
 //! Live state is the player's `game_api::items::Inventory` (instances hold definition numbers only); every rule reads
 //! the item's definition at use (`ItemStats`, `ItemAttributes`, and the rune table for `e_info`). An item whose
@@ -29,7 +29,7 @@ pub mod messages;
 pub mod moves;
 pub mod partner;
 pub mod pickup;
-pub mod rarity;
+pub mod usage;
 
 use game_api::{MapJoinSlot, Registrar, WorldEntrySlot};
 
@@ -53,6 +53,7 @@ content::declare_reads!(
         SpecialistRules: ReadAtUse, // a card's free points, levels and experience need in `slinfo`
         Monsters: ReadAtUse,        // a partner's attack kind (its equipment rules)
         CompanionRules: ReadAtUse,  // the partner weapons and armours, the heroic level
+        WorldSettings: ReadAtUse,   // the full potions (`[[full_potion]]`)
     }
 );
 
@@ -72,8 +73,11 @@ pub fn register(r: &mut Registrar<'_>) {
     r.packet("b_i", destroy::destroy);
     r.packet("eqinfo", info::item_info);
     r.packet("get", pickup::pick_up);
+    r.packet("u_i", usage::use_item);
+    r.item_use(ids::ItemKind::Potion, 0, usage::potion);
 
     r.on(game_api::EventKind::ItemChanged, info::on_card_changed);
+    r.on(game_api::EventKind::PocketSlotChanged, listing::on_slot_changed);
 
     commands::register(r);
 }

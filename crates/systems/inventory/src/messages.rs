@@ -41,6 +41,30 @@ pub const ASK_BIND: &str =
 /// A take-off into a full pocket (`INTERACTION_MESSAGE_NOT_ENOUGH_PLACE`), in the middle of the screen and in the chat.
 pub const NO_ROOM: &str = "Not enough space in inventory!";
 
+/// Gold picked up, or an item moved, worn, taken off, destroyed or picked up, while a durable answer is held (D141;
+/// ours: the reference has no such state), in the chat: the held `gold` and `ivn` packets would overwrite what is shown
+/// (council P7A N4, P7B U3).
+pub const BUSY: &str = "Your last action is still being saved. Try again in a moment.";
+
+/// Whether `player` waits for a durable answer, told so in the chat when it does: an action that changes its gold or
+/// its items' places refuses then, since the held answer's `gold` and `ivn` lines, released later, would overwrite
+/// what the action showed (council P7B U3).
+pub fn busy(ctx: &mut Ctx<'_>, player: PlayerKey) -> bool {
+    if !ctx.busy(player) {
+        return false;
+    }
+    // At once, not behind the held answer it is about (PR #19 B4).
+    if let Some(character) = ctx.player(player).map(game_api::Player::character) {
+        let line = Speech {
+            speaker: EntityRef::player(character),
+            color: ChatColor::YELLOW,
+            message: ChatText::new(BUSY),
+        };
+        ctx.send_now(player, &line);
+    }
+    true
+}
+
 /// The first question of `b_i` (`INVENTORY_DIALOG_ASK_TO_DELETE`).
 pub const ASK_DESTROY: &str = "Do you want to delete this item?";
 

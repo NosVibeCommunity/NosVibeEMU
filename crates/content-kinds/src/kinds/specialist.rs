@@ -5,6 +5,10 @@
 //! code and data (D69's rule: then ours). The rules that read them live in the systems (specialists, stats, rewards);
 //! each value's meaning is in `docs/spec/content/format.md` §2.
 
+use crate::kinds::card_upgrade::{
+    Blessing, CardGroup, CardStones, CardUpgradeStep, CardUpgrades, FreeScroll, PerfectionEffects, PerfectionStep,
+    PerfectionWeights, Sigil, UpgradeBuff, WingsItem, WingsLook,
+};
 use crate::kinds::item::XpTable;
 use crate::kinds::progression::LevelTimes;
 use crate::problem::{Location, Problem, Reason};
@@ -42,6 +46,45 @@ pub struct SpecialistsDoc {
     /// The buffs of each wings design.
     #[serde(default)]
     pub wings: Vec<Wings>,
+    /// `[[card_group]]`: named sets of cards the souls and stones apply to. Format 5.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub card_group: Vec<CardGroup>,
+    /// `[[upgrade]]`: an attempt on a card at an upgrade, +1 to +20. Format 5.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub upgrade: Vec<CardUpgradeStep>,
+    /// `[[free_scroll]]`: the scrolls that upgrade their own cards for free. Format 5.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub free_scroll: Vec<FreeScroll>,
+    /// `[[perfection]]`: an attempt on a card by its perfection count. Format 5.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub perfection: Vec<PerfectionStep>,
+    /// `[[stones]]`: the stone a group's cards spend on perfection. Format 5.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stones: Vec<CardStones>,
+    /// `[[upgrade_buff]]`: the buff of a card at +18 to +20 while transformed. Format 5.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub upgrade_buff: Vec<UpgradeBuff>,
+    /// `[[wings_item]]`: items that give a card a random wings look. Format 5.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub wings_item: Vec<WingsItem>,
+    /// `[[wings_look]]`: the look of each wings design. Format 5.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub wings_look: Vec<WingsLook>,
+    /// `[sigil]`: the item that upgrades a card below an upgrade for free. Format 5.
+    #[serde(default)]
+    pub sigil: Sigil,
+    /// `revival`: the items that bring a destroyed card back. Format 5.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub revival: Vec<u32>,
+    /// `[perfection_weights]`: how often each perfection value is drawn. Format 5.
+    #[serde(default)]
+    pub perfection_weights: PerfectionWeights,
+    /// `[perfection_effects]`: what a perfection point gives while transformed. Format 5.
+    #[serde(default)]
+    pub perfection_effects: PerfectionEffects,
+    /// `[blessing]`: the +20 dragon blessing. Format 5.
+    #[serde(default)]
+    pub blessing: Blessing,
 }
 
 /// `[transform]`: the timings of transforming and turning back (milliseconds).
@@ -289,6 +332,8 @@ pub struct Wings {
 pub struct Specialists {
     present: bool,
     doc: SpecialistsDoc,
+    /// The format 5 card tables, checked and sorted.
+    cards: CardUpgrades,
 }
 
 impl Specialists {
@@ -432,6 +477,34 @@ impl Specialists {
         &self.doc.wings
     }
 
+    /// The buff cards a transformed player's card gives while it stays transformed: its wings design's (D114), its
+    /// upgrade's buff (+18 to +20) and, at the blessing's upgrade, the blessing of its gem's element (`gem`: 0 for
+    /// none). D139.
+    pub fn transformed_cards(&self, design: u8, upgrade: u8, gem: u8) -> impl Iterator<Item = CardId> + '_ {
+        self.wings(design)
+            .chain(self.cards.upgrade_buff(upgrade))
+            .chain(self.cards.blessing_card(upgrade, gem))
+    }
+
+    /// The card upgrade, perfection, upgrade buffs, blessing and wings looks (format 5).
+    #[must_use]
+    pub const fn cards(&self) -> &CardUpgrades {
+        &self.cards
+    }
+
+    /// Every item the card tables name, with its field (for the whole-content check).
+    #[must_use]
+    pub fn card_items(&self) -> Vec<(&'static str, u32)> {
+        let mut out = Vec::new();
+        self.cards.items(&mut out);
+        out
+    }
+
+    /// Every buff card the card tables name, with its field (for the whole-content check).
+    pub fn card_buffs(&self) -> impl Iterator<Item = (&'static str, u16)> + '_ {
+        self.cards.cards()
+    }
+
     /// The document, as checked (for writing it back).
     #[must_use]
     pub const fn doc(&self) -> &SpecialistsDoc {
@@ -468,6 +541,8 @@ impl Specialists {
                 .iter()
                 .map(|wings| wings.cards.capacity() * size_of::<u16>())
                 .sum::<usize>()
+            // The card tables are held twice: as written in the document (for writing it back) and checked.
+            + 2 * self.cards.heap_bytes()
     }
 
     /// The document checked: every timing and pool above 0 (the timings within [`MAX_TIMING_MS`]); the free points
@@ -622,12 +697,32 @@ impl Specialists {
                 problems.push(Problem::new(location.field("wings.cards"), Reason::Missing));
             }
         }
+        let mut cards = CardUpgrades {
+            card_group: doc.card_group.clone(),
+            upgrade: doc.upgrade.clone(),
+            free_scroll: doc.free_scroll.clone(),
+            sigil: doc.sigil,
+            revival: doc.revival.clone(),
+            perfection: doc.perfection.clone(),
+            perfection_weights: doc.perfection_weights,
+            perfection_effects: doc.perfection_effects,
+            stones: doc.stones.clone(),
+            upgrade_buff: doc.upgrade_buff.clone(),
+            blessing: doc.blessing.clone(),
+            wings_item: doc.wings_item.clone(),
+            wings_look: doc.wings_look.clone(),
+        };
+        cards.check(location, problems);
         if problems.len() != before {
             return None;
         }
         let mut doc = doc.clone();
         doc.wings = wings;
-        Some(Self { present: true, doc })
+        Some(Self {
+            present: true,
+            doc,
+            cards,
+        })
     }
 }
 

@@ -161,3 +161,22 @@ group = 27
 duration = 50
 element = "water"
 effects = [{ bcard = "3.1", first = 1 }]
+
+# Council P7B U9: a dragon blessing (the fire dragon: a 100 % chance of an extra hit for 50 % of a skill's damage) and
+# its breath (attack +3, 5 s), the blessing of element 2 in `specialists.toml`.
+
+[[card]]
+id = 28
+name = 1
+level = 1
+group = 28
+duration = 50
+effects = [{ bcard = "54.3", first = 100, second = 50 }]
+
+[[card]]
+id = 29
+name = 1
+level = 1
+group = 29
+duration = 50
+effects = [{ bcard = "3.1", first = 3 }]

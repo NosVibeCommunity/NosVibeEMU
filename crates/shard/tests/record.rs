@@ -13,19 +13,25 @@ use world::{GameTime, Role, SessionId};
 
 /// Answers every save the shard asked for, as a host's worker would, at the harness's time.
 fn answer_saves(h: &mut Harness) {
-    let saves: Vec<(CharacterId, u64)> = h
+    let saves: Vec<(CharacterId, world::SessionId, u64)> = h
         .take_outbound()
         .into_iter()
         .filter_map(|message| match message {
-            shard::Outbound::Save { character, version, .. } => Some((character, version)),
+            shard::Outbound::Save {
+                character,
+                session,
+                version,
+                ..
+            } => Some((character, session, version)),
             _ => None,
         })
         .collect();
-    for (character, version) in saves {
+    for (character, session, version) in saves {
         h.handle(Inbound::SaveDone {
             character,
+            session,
             version,
-            result: Ok(version),
+            result: Ok(shard::Saved::Stored(version)),
         });
     }
 }
@@ -496,6 +502,73 @@ fn a_recording_of_format_12s_first_writer_reads() {
     assert_ne!(first, text);
     assert!(first.contains("\ninstance ") && first.contains("\nplayer ") && first.contains(" enter "));
     let read = Recording::from_text(&first).unwrap();
+    assert_eq!(read, recording);
+    replay(&read, content(), registry()).unwrap();
+}
+
+/// Format 13: a held answer (sent, its save failed: delayed), its retry timer, the gold events waiting, and every
+/// `save_done` result read back as written; the replay releases the answer as the recorded shard did.
+#[test]
+fn a_held_answer_its_retry_and_the_gold_log_are_recorded_and_replay() {
+    let mut h = Harness::standard();
+    h.enter(1, TOWN, cell(2, 3));
+    h.send(1, &["attempt 5"]);
+    let version = |h: &mut Harness| {
+        h.take_outbound()
+            .iter()
+            .find_map(|m| match m {
+                shard::Outbound::Save { version, .. } => Some(*version),
+                _ => None,
+            })
+            .unwrap()
+    };
+    let first = version(&mut h);
+    h.handle(Inbound::SaveDone {
+        character: CharacterId::new(1),
+        session: SessionId::new(1),
+        version: first,
+        result: Err(shard::SaveFailed),
+    });
+    h.shard.start_recording().unwrap();
+    h.send(1, &["walk 3 3", "go 2"]);
+    let second = version(&mut h);
+    h.handle(Inbound::SaveDone {
+        character: CharacterId::new(1),
+        session: SessionId::new(1),
+        version: second,
+        result: Ok(shard::Saved::Superseded),
+    });
+    h.advance_to(shard::DURABLE_RETRY_MS);
+    let third = version(&mut h);
+    h.handle(Inbound::SaveDone {
+        character: CharacterId::new(1),
+        session: SessionId::new(1),
+        version: third,
+        result: Ok(shard::Saved::Stored(third)),
+    });
+    assert!(h.take(1).iter().any(|line| line == "msg 0 done"));
+    let recording = stop(&mut h);
+    let player = &recording.snapshot.players[0];
+    assert_eq!(player.held.as_ref().and_then(world::HeldAnswer::version), Some(first));
+    assert!(player.held.as_ref().is_some_and(world::HeldAnswer::is_delayed));
+    assert_eq!(player.progress.gold_events().len(), 1);
+    assert!(
+        recording
+            .snapshot
+            .timers
+            .iter()
+            .any(|t| matches!(t, TimerState::DurableRetry { .. }))
+    );
+    let text = recording.to_text();
+    for word in [
+        "gold_event key=",
+        "timer durable_retry",
+        "result=superseded",
+        "result=stored:",
+    ] {
+        assert!(text.contains(word), "{word}: {text}");
+    }
+    let read = Recording::from_text(&text).unwrap();
     assert_eq!(read, recording);
     replay(&read, content(), registry()).unwrap();
 }

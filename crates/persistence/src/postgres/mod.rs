@@ -6,6 +6,7 @@
 
 mod accounts;
 mod characters;
+mod gold;
 mod items;
 mod mates;
 mod rows;
@@ -64,6 +65,7 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
     ),
     (4, "items", include_str!("../../migrations/0004_items.sql")),
     (5, "mates", include_str!("../../migrations/0005_mates.sql")),
+    (6, "gold_events", include_str!("../../migrations/0006_gold_events.sql")),
 ];
 
 impl Database {

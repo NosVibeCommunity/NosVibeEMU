@@ -4,12 +4,12 @@
 use crate::support::{Harness, SAFE, TOWN, TOWN_GRID, cell, content_with, record};
 use ids::{CharacterId, EquipSlot, ItemInstanceId, ItemVnum, Pocket, Rarity, ShellOptionId, SkillVnum};
 use shard::record::{Recording, replay};
-use shard::{Inbound, Outbound, SaveFailed};
+use shard::{Inbound, Outbound, SaveFailed, Saved};
 use world::items::{
     IdRun, ItemEvent, ItemEventKind, ItemInstance, ItemPlace, ItemsSnapshot, Lines, PendingEvent, RarityBonus,
     ShellLine, ShellLines, Tattoo, WallTime,
 };
-use world::{GameTime, Role};
+use world::{GameTime, Role, SessionId};
 
 fn grant(h: &mut Harness, first: u64, count: u32) {
     h.handle(Inbound::ItemIds {
@@ -111,13 +111,15 @@ fn every_save_carries_every_item_and_the_events_until_the_newest_save_is_stored(
     // Version 4 stored (or replaced by 5): 5 carries its events again, so they wait for 5.
     h.handle(Inbound::SaveDone {
         character: CharacterId::new(1),
+        session: SessionId::new(1),
         version: 4,
-        result: Ok(4),
+        result: Ok(Saved::Stored(4)),
     });
     assert_eq!(events(&h), [Some((4, 0)), Some((5, 0))]);
     // Version 5 failed: the events wait, the next save carries them again.
     h.handle(Inbound::SaveDone {
         character: CharacterId::new(1),
+        session: SessionId::new(1),
         version: 5,
         result: Err(SaveFailed),
     });
@@ -128,8 +130,9 @@ fn every_save_carries_every_item_and_the_events_until_the_newest_save_is_stored(
     );
     h.handle(Inbound::SaveDone {
         character: CharacterId::new(1),
+        session: SessionId::new(1),
         version: 6,
-        result: Ok(6),
+        result: Ok(Saved::Stored(6)),
     });
     assert_eq!(events(&h), []);
     // Nothing changed since: no save.
@@ -204,10 +207,32 @@ fn a_recording_with_items_reads_back_and_replays() {
                 grade: content::ShellGrade::Pvp,
                 option: ShellOptionId::new(1),
                 value: 180,
+                weight: 2,
             }]
             .into_boxed_slice(),
+            last: Some(0),
+            solvent_used: true,
+        }),
+        runes: Some(world::items::RuneLines {
+            ruined: true,
+            ..world::items::RuneLines::new(3, Box::default())
         }),
         fairy_rate: Some(3),
+        // Lines version 3 (D145): every value, so the recording carries them.
+        specialist: Some(world::items::SpecialistProgress {
+            destroyed: true,
+            perfection: world::items::Perfection {
+                count: 9,
+                values: [1, 2, 3, 4, 5, 6, 7, 50],
+            },
+            gem_element: Some(content::Element::Light),
+            wings_look: 4,
+            ..world::items::SpecialistProgress::NEW
+        }),
+        fixed: true,
+        charges: Some(2),
+        resistances: [2, 0, -1, 5],
+        original: Some(ids::ItemVnum::new(4)),
         ..Lines::default()
     }));
     character.items.items = vec![(ItemPlace::Worn(EquipSlot::MainWeapon), shelled)];

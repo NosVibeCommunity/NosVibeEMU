@@ -146,9 +146,10 @@ const STEP: Run = Run {
         "--test-threads",
         "1",
         "-E",
-        "test(=cases::budgets::step)",
+        "test(=cases::budgets::step) | test(=cases::budgets::durable)",
     ],
     budgeted: &[
+        "durable_answer_ms",
         "step_p99_ns",
         "reload_step_p99_ns",
         "content_commit_step_ns",

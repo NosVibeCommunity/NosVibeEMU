@@ -35,7 +35,8 @@ impl fmt::Display for Counts<'_> {
         write!(
             f,
             "\nspawns: {monsters} monsters and {} npcs on {} maps; drops: {drops} in {} monster lists, {} map drops; \
-             progression: {}\nspecialists: {}; companions: {}",
+             progression: {}\nspecialists: {}; companions: {}\neconomy: {} dialogs; {} shops ({} item rows, {} \
+             skill rows); {} recipes; upgrade rules: {}",
             spawns.len() - monsters,
             spawns.iter().count(),
             content.drops().len(),
@@ -43,6 +44,12 @@ impl fmt::Display for Counts<'_> {
             present(content.progression().is_present()),
             specialists(content),
             companions(content),
+            content.dialogs().all().len(),
+            content.shops().len(),
+            content.shops().iter().map(|(_, shop)| shop.items.len()).sum::<usize>(),
+            content.shops().iter().map(|(_, shop)| shop.skills.len()).sum::<usize>(),
+            content.recipes().all().len(),
+            present(content.upgrade_rules().is_present()),
         )
     }
 }
@@ -201,6 +208,16 @@ impl fmt::Display for GapsText<'_> {
             write!(f, "\n  specialist skills of no card: {}", gaps.cardless_skills.len())?;
             for skill in gaps.cardless_skills.iter().take(GAPS_SHOWN) {
                 write!(f, " {skill}")?;
+            }
+        }
+        if !gaps.missing_dialogs.is_empty() {
+            write!(
+                f,
+                "\n  dialogs placements name that dialogs.toml lacks: {}",
+                gaps.missing_dialogs.len()
+            )?;
+            for dialog in gaps.missing_dialogs.iter().take(GAPS_SHOWN) {
+                write!(f, " {dialog}")?;
             }
         }
         Ok(())

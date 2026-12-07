@@ -88,7 +88,8 @@ What decides the shard's next outputs, captured between two steps:
   `cell/<x>,<y>`) and its cooldowns (`cooldowns=<skill>.<cast id>.<ready>,…`). Combat keeps these as deadlines its
   map tick reads, not as timers, so a fight in progress is recorded (`docs/spec/combat/skills.md` §5); a game
   master's hit trace is not (it starts off on replay); and (format 10, task 5.8) its experience towards each level
-  and its gold (`earned=<level xp>,<job xp>,<hero xp>,<gold>`), and for a ground item the monster that dropped it
+  and its gold (`earned=<level xp>,<job xp>,<hero xp>,<gold>`; format 13, task 7.4: then its reputation and dignity,
+  `…,<gold>,<reputation>,<dignity>`), and for a ground item the monster that dropped it
   (`by`, `-` for none). A ground item's lifetime and owner-only time are deadlines the rewards system's map tick and
   the pickup read from `dropped_at`, so they replay too (`docs/spec/rewards/drops.md`). And (format 10, task 5.7) its
   **running buffs** (`effects=<card>/<caster level>/<caster>/<started>/<ends>/<side effects' start>/<version>/<next
@@ -115,13 +116,22 @@ What decides the shard's next outputs, captured between two steps:
   too; the snapshot's `day` and the `day_changed day=<n>` message (`docs/spec/specialists/points.md` §3); a running
   buff that lasts while its holder stays transformed ends with `/t` (the wings' buffs: no end, council P6A), one that
   lasts while a companion grants it with `/c` (a team pet's owner buffs, a transformed partner's card buff: council
-  P6B). Format 12
+  P6B). And (format 13, task 7.2, `docs/spec/economy/durability.md`) its gold events waiting to be stored
+  (`gold_event key=<version>:<seq>|- at=… delta=… balance=… source=… detail=…` lines after its companions, counted by
+  `gold_events=`), its held answer (`held=<version|->:<delayed 0|1>:<hex bytes>`, `-` without: the packed packets,
+  the save they wait for, `-` while it is not sent) and its forced outcomes (`forced=<outcome>x<count>,…`, `-`
+  without), and (task 7.3) its open window (`window=<shop.<tab>.<tax>|npc.<code>|item.<code>.<pocket>.<slot>>:<npc>:<content
+  version>:<shown>`, the NPC as `<instance index>.<slot>` or `-`, the crafting recipe shown last as `<item>.<content
+  version>` or `-` (PR #18 F9); `-` without: `docs/spec/npcs/windows.md`) and its last
+  recovery potion's time (`potion=<ms>|-`, `docs/spec/items/use.md`); an entering character's gold events ride its `enter` line the same way; the engine's timer of a held
+  answer's next save (`timer durable_retry player=<i> at=<ms>`); and `save_done` names the session and its result as
+  `stored:<version>`, `superseded` or `failed` (D141). Format 12
   was released before tasks 6.4 to 6.6 (batch A of phase 6): their fields are additive, so a recording of that first
   writer still reads — without `free_mates`, `companions`, `mate_limits`, `auto_revive` or `team_delay` an instance
   has no free mate slots, a player or an entering character no companions, a new character's limits and options, no
   team order (council P6B). *Plan D72: sheets are derived and recomputed on replay, so they are not in the snapshot;*
 - the engine's timers in firing order (deadline, then scheduling order, so ties fire as they would have): each
-  player's periodic save, each warm instance's wind-down. Timers that would fire as no-ops (a player gone, an instance
+  player's periodic save, each held answer's next save after a failure (format 13), each warm instance's wind-down. Timers that would fire as no-ops (a player gone, an instance
   woken since) are left out;
 - the **pins** (D51), each with its key, its system and when it was made, all of the version the shard runs on (the
   header's), and the key the next pin gets: a system keeps pin keys in live state, so a restored shard must give the
@@ -184,12 +194,12 @@ every change after it. It exits 0 when the replay did what the recording says, 1
 differs, 2 when it could not run (no file, a malformed file, a folder that does not load, other content, a change
 set that does not prepare to the recorded version). *Plan D46: one folder replays any number of reloads.*
 
-## 4. File format (version 12)
+## 4. File format (version 13)
 
 UTF-8 text, one item per line, so a recording can be read, cut down by hand into a test, and diffed:
 
 ```text
-nosvibe-recording 12
+nosvibe-recording 13
 content version=1 maps=4 portals=4 grid_bytes=1512 digest=<16 hex digits>
 shard index=0 seed=1 tick_ms=100 channels=1
 snapshot now=1200 rng=<hex>,<hex>,<hex>,<hex> next_tick=- next_pin=1 item_ids=1025+1023 asked=0 item_block=0:-
@@ -206,7 +216,7 @@ ground key=0#0 vnum=1012 amount=3 id=5 cell=14,9 owner=1 by=1 dropped_at=1100
 respawn due=6200 spawn=monster:3
 player key=0#0 session=1 account=1 role=player channel=1 codepage=1252 character=1 name=Hero1 class=0 gender=0
   hair_style=0 hair_color=0 level=1 job=1 hero=0 hp=221 mp=60 speed=11 direction=2 sitting=0 invisible=0
-  last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 saved_at=1,11,6 vitals=221,60 earned=40,12,0,96
+  last_walk=- rested_at=- map_changed_at=0 save=1,1,1,1,0 saved_at=1,11,6 vitals=221,60 earned=40,12,0,96,0,0
   points=1000,0,20430 skills=200,201,220 quick=0.0.0.1.1.0,2.0.2.1.1.0 buffs=- progress_changed=0 dead=- asked=0
   hurt=1250 skilled=1200 regen=3250 cast=- cooldowns=220.0.1700 sp_bar=- sp_ready=-
   transform=11.990.2.1000.0.-.0.990:993:994:995 effects=3/1/player:0#1/1000/11000/-/1/3000,21/1/player:0#1/1000/-/-/1/-/t
@@ -227,7 +237,7 @@ take
 @1250 command id=3 caller=operator name=player.teleport args=player=Hero1\smap=1\sx=3\sy=1
 take
 < Reply { id: CommandId(3), result: Ok("…") }
-@1250 save_done character=1 version=2 result=ok:2
+@1250 save_done character=1 session=1 version=2 result=stored:2
 take
 @1260 item_ids runs=5000+1024
 take
@@ -265,7 +275,13 @@ end truncated=0
   files' names), `id`, `vnum`, `amount`, `rarity`, `upgrade`, `bonus` (the seven rarity numbers: minimum and maximum
   damage, hit rate, melee, ranged and magic defence, dodge), `bound` (a character or `-`), `expires` (microseconds
   since the Unix epoch or `-`), `lines` (0 or 1), and with lines `shell` (`<level>[,<grade>:<option>:<value>]…` or
-  `-`), `runes` (`<level>[,<rune>:<tier>]…` or `-`), `cellons` (`<option>:<value>,…` or `-`), `fairy` (or `-`). An
+  `-`), `runes` (`<level>[,<rune>:<tier>]…` or `-`), `cellons` (`<option>:<value>,…` or `-`), `fairy` (or `-`), and
+  (format 13, task 7.5: `items.lines` version 3, D145) a shell line's weight as a fourth part (`:<weight>`, absent
+  when 0), `fixed` (0 or 1), `charges` (or `-`), `res` (a sum's four resistances), `shell_marks`
+  (`<last line or ->,<solvent 0|1>`, `-` without a shell), `rune_marks` (`<ruined>,<solvent>`, `-` without runes),
+  `sp_v3` (`<destroyed>,<perfections>,<gem element or ->,<eight perfection values>,<wings look>`, `-` without card
+  progress), `orig` (a converted partner item's original item, or `-`: council P7B U10); each absent in a recording
+  of the format's first writer and read as none. An
   `event` line: `key` (`<version>:<seq>`, `-` before a snapshot carried it), `at` (game ms), `kind` (`created`,
   `destroyed`, `changed`, `tattoo`), `item` (`-` for a tattoo change, which names no item), `vnum`, `amount`,
   `source` and `detail` (escaped; `-` for no detail). Items that would not restore (a place or number twice) refuse
@@ -275,7 +291,7 @@ end truncated=0
   before a removing commit's last count; version 7), `item_lift` (`generation=<n>`: that reload's block lifted, it was
   refused or abandoned; version 7), `packets`
   (with `lines=<n>` lines after it), `exit`, `command` (`caller=operator` or `session:<n>`), `save_done`
-  (`result=ok:<version>` or `failed`), `shutdown`. A commit is `content` (`version`, `digest`, `files=<k>` lines
+  (`session=<n>`, `result=stored:<version>`, `superseded` or `failed`: format 13), `shutdown`. A commit is `content` (`version`, `digest`, `files=<k>` lines
   after it, in path order: `file path=<p> bytes=<lowercase hex, two digits a byte; - for an empty file>` or `removed
   path=<p>`); a run of reconcile work is `reconciles`.
 - Entities (version 8): the `instance` line carries `next_id` (the client ID the next entity gets) and the free slots

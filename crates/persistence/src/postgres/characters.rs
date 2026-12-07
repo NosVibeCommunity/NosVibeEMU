@@ -347,6 +347,7 @@ impl CharacterRepository for Database {
                 mates::replace(&mut tx, id, mates).await?;
             }
             items::log(&mut tx, id, &snapshot.events).await?;
+            super::gold::log(&mut tx, id, &snapshot.gold_events).await?;
             tx.commit().await.map_err(|e| match rows::violation(&e) {
                 // The deferred one-item-per-place check: the snapshot's places were checked to differ.
                 Some(Violation::Unique(_)) => RepoError::Unstorable { column: "items.place" },

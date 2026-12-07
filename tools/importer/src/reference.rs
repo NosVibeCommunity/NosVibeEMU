@@ -12,7 +12,7 @@
 
 use crate::gamedata::write;
 use crate::upgrades::yaml::{self, Node};
-use content::{CellPos, Content, MapDropDoc, MapDropsDoc, MonsterSpawnDoc, NpcSpawnDoc};
+use content::{CellPos, Content, MapDropDoc, MapDropsDoc, MonsterSpawnDoc, NpcSpawnDoc, ShopDoc};
 use ids::{ItemVnum, MapId, MonsterVnum};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -30,8 +30,8 @@ pub const GLOBAL_DROPS: &str = "systems/global_drops";
 pub const MAP_CHANCE_IN: u32 = 10_000;
 /// The folders a conversion needs, each with at least one YAML file (`.yaml` or `.yml`, as every reader takes).
 pub const REQUIRED: [&str; 4] = [MONSTER_PLACEMENTS, NPC_PLACEMENTS, MONSTER_DEFINITIONS, GLOBAL_DROPS];
-/// What this command replaces whole in the content: the placements and the map drops.
-pub const OWNED: [&str; 2] = [content::SPAWNS_FOLDER, content::MAP_DROPS_FILE];
+/// What this command replaces whole in the content: the placements, their shops and the map drops.
+pub const OWNED: [&str; 3] = [content::SPAWNS_FOLDER, content::SHOPS_FOLDER, content::MAP_DROPS_FILE];
 
 content::declare_reads!(
     /// What the conversion reads of the destination: the grids its placements stand on.
@@ -68,7 +68,7 @@ pub struct Converted {
 
 /// Why a row is left out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
-enum LeftOut {
+pub(crate) enum LeftOut {
     MissingField,
     NoMap,
     NotMonster,
@@ -80,6 +80,14 @@ enum LeftOut {
     Chance,
     Amount,
     NoMaps,
+    BothShops,
+    NoSkill,
+    Price,
+    EmptyTab,
+    NoRows,
+    NoMaterial,
+    AmbiguousNpc,
+    NpcNotPlaced,
 }
 
 impl LeftOut {
@@ -96,13 +104,21 @@ impl LeftOut {
             Self::Chance => "the chance is outside 1 to its unit",
             Self::Amount => "the amount is 0",
             Self::NoMaps => "none of its maps is in the content",
+            Self::BothShops => "the placement has an item shop and a skill shop: the item shop is left out",
+            Self::NoSkill => "the skill is not in the content",
+            Self::Price => "the price is not above 0",
+            Self::EmptyTab => "the tab has no row left",
+            Self::NoRows => "the shop has no row left",
+            Self::NoMaterial => "a material is not in the content, or its amount is 0, or it has none",
+            Self::AmbiguousNpc => "its NPC's number is several placements' (renumbered)",
+            Self::NpcNotPlaced => "its NPC placement is not converted",
         }
     }
 }
 
 /// The report's lists: what was left out, by reason, and the fields not converted.
 #[derive(Default)]
-struct Notes {
+pub(crate) struct Notes {
     left_out: BTreeMap<&'static str, BTreeMap<LeftOut, Vec<String>>>,
     fields: BTreeMap<(&'static str, String), u32>,
     /// Placements given a new number: their number was another's (the reference data numbers placements per map).
@@ -110,11 +126,11 @@ struct Notes {
 }
 
 impl Notes {
-    fn leave(&mut self, what: &'static str, why: LeftOut, row: String) {
+    pub(crate) fn leave(&mut self, what: &'static str, why: LeftOut, row: String) {
         self.left_out.entry(what).or_default().entry(why).or_default().push(row);
     }
 
-    fn field(&mut self, what: &'static str, key: &str) {
+    pub(crate) fn field(&mut self, what: &'static str, key: &str) {
         *self.fields.entry((what, key.to_owned())).or_default() += 1;
     }
 }
@@ -125,6 +141,20 @@ impl Notes {
 ///
 /// Every file that cannot be read or parsed, one line each: nothing is written then.
 pub fn convert(files: &dyn Files, content: &Content) -> Result<Converted, Vec<String>> {
+    convert_with(files, content, crate::economy::Others::default())
+}
+
+/// [`convert`], with the upgrade tables of Phase 7 (`crate::economy`): the destination folder's upgrade files keep
+/// their hand-written tables, and the second reference folder gives the shell upgrade.
+///
+/// # Errors
+///
+/// As [`convert`].
+pub fn convert_with(
+    files: &dyn Files,
+    content: &Content,
+    others: crate::economy::Others<'_>,
+) -> Result<Converted, Vec<String>> {
     let mut errors = Vec::new();
     // Every input is required: a missing folder (a mistyped source) would otherwise read as no placements and no map
     // drops, and the import would empty `spawns/` and `drops/maps.toml`.
@@ -149,9 +179,17 @@ pub fn convert(files: &dyn Files, content: &Content) -> Result<Converted, Vec<St
             None
         }
     };
-    let spawns = placements(files, content, &mut notes, &mut errors);
+    let (spawns, shops, numbers) = placements(files, content, &mut notes, &mut errors);
+    let recipes = crate::shops::recipes(files, content, &numbers, &mut notes, &mut errors);
     let raw_drops = monster_drops(files, &mut errors);
     let map_drops = map_drops(files, content, &mut notes, &mut errors);
+    let economy = match crate::economy::convert(files, content, others) {
+        Ok(economy) => Some(economy),
+        Err(mut problems) => {
+            errors.append(&mut problems);
+            None
+        }
+    };
     if !errors.is_empty() {
         return Err(errors);
     }
@@ -194,6 +232,46 @@ pub fn convert(files: &dyn Files, content: &Content) -> Result<Converted, Vec<St
     }
     let _ = writeln!(report, "map drops: {} (chance in {MAP_CHANCE_IN})", doc.drop.len());
     compare(&raw_drops, content, &mut report);
+    let (mut item_shops, mut skill_shops, mut signs, mut rows) = (0, 0, 0, 0);
+    for (map, on_map) in &shops {
+        for shop in on_map {
+            let skills: usize = shop.tab.iter().map(|tab| tab.skills.len()).sum();
+            let items: usize = shop.tab.iter().map(|tab| tab.items.len()).sum();
+            if skills > 0 {
+                skill_shops += 1;
+            } else if items > 0 {
+                item_shops += 1;
+            } else {
+                signs += 1;
+            }
+            rows += skills + items;
+        }
+        converted.files.insert(
+            content::shops_path(*map),
+            crate::shops::shops_document(map.get(), on_map).into_bytes(),
+        );
+    }
+    let _ = writeln!(
+        report,
+        "shops: {item_shops} item shops, {skill_shops} skill shops and {signs} signs only on {} maps, {rows} rows",
+        shops.len()
+    );
+    match &recipes {
+        Some(doc) => {
+            converted.files.insert(
+                content::RECIPES_FILE.to_owned(),
+                crate::shops::recipes_document(doc).into_bytes(),
+            );
+            let _ = writeln!(report, "recipes: {}", doc.recipe.len());
+        }
+        None => {
+            let _ = writeln!(
+                report,
+                "recipes: {} has no list, recipes.toml kept",
+                crate::shops::RECIPES
+            );
+        }
+    }
     for (what, reasons) in &notes.left_out {
         for (why, rows) in reasons {
             let _ = writeln!(report, "left out, {what}: {} ({})", why.text(), rows.len());
@@ -218,6 +296,10 @@ pub fn convert(files: &dyn Files, content: &Content) -> Result<Converted, Vec<St
     if let Some(tables) = tables {
         report.push_str(&tables.report);
         converted.files.extend(tables.files);
+    }
+    if let Some(economy) = economy {
+        report.push_str(&economy.report);
+        converted.files.extend(economy.files);
     }
     converted.report = report;
     Ok(converted)
@@ -255,15 +337,33 @@ fn file_map(name: &str) -> Option<u16> {
     name.strip_prefix("map_")?.split('_').next()?.parse().ok()
 }
 
+/// The placements of the maps, by map.
+type Placements = BTreeMap<MapId, (Vec<MonsterSpawnDoc>, Vec<NpcSpawnDoc>)>;
+
+/// The shops of the maps, by map.
+type Shops = BTreeMap<MapId, Vec<ShopDoc>>;
+/// The numbers given to the placements that had each reference NPC number.
+type Numbers = BTreeMap<u32, Vec<u32>>;
+
+/// An NPC placement accepted, with its shop and the number the reference data gave it.
+struct Npc {
+    doc: NpcSpawnDoc,
+    shop: Option<ShopDoc>,
+    number: u32,
+}
+
 /// The placements per map, each checked against the content: the map exists, the vnum is a monster, the cell is
-/// inside the grid and walkable, the id is new for its kind, the direction is 0-7.
+/// inside the grid and walkable, the id is new for its kind, the direction is 0-7. With them, the NPCs' shops by map
+/// and, for the recipes, the numbers given to each reference NPC number.
 fn placements(
     files: &dyn Files,
     content: &Content,
     notes: &mut Notes,
     errors: &mut Vec<String>,
-) -> BTreeMap<MapId, (Vec<MonsterSpawnDoc>, Vec<NpcSpawnDoc>)> {
-    let mut maps: BTreeMap<MapId, (Vec<MonsterSpawnDoc>, Vec<NpcSpawnDoc>)> = BTreeMap::new();
+) -> (Placements, Shops, Numbers) {
+    let mut maps: Placements = BTreeMap::new();
+    let mut shops: BTreeMap<MapId, Vec<ShopDoc>> = BTreeMap::new();
+    let mut numbers: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
     for (folder, list_key, npc) in [(MONSTER_PLACEMENTS, "monsters", false), (NPC_PLACEMENTS, "npcs", true)] {
         let what = if npc { "npc placements" } else { "monster placements" };
         let names = match files.list(folder) {
@@ -275,7 +375,7 @@ fn placements(
         };
         // The kind's placements as accepted, in map order, renumbered below where a number repeats.
         let mut accepted_monsters: Vec<(MapId, MonsterSpawnDoc, String)> = Vec::new();
-        let mut accepted_npcs: Vec<(MapId, NpcSpawnDoc, String)> = Vec::new();
+        let mut accepted_npcs: Vec<(MapId, Npc, String)> = Vec::new();
         let mut names: Vec<&String> = names.iter().filter(|name| is_yaml(name)).collect();
         names.sort_by_key(|name| (file_map(name), name.as_str()));
         for name in names {
@@ -347,6 +447,8 @@ fn placements(
                         "effect_vnum",
                         "effect_delay",
                         "is_disabled",
+                        "item_shop",
+                        "skill_shop",
                     ]
                 } else {
                     &[
@@ -382,6 +484,9 @@ fn placements(
                     })
                 };
                 if let Some(reason) = reason {
+                    if npc && (entry.get("item_shop").is_some() || entry.get("skill_shop").is_some()) {
+                        notes.leave("shops", LeftOut::NpcNotPlaced, row.clone());
+                    }
                     notes.leave(what, reason, row);
                     continue;
                 }
@@ -403,7 +508,8 @@ fn placements(
                         effect: positive("effect_vnum"),
                         effect_delay: positive("effect_delay"),
                     };
-                    accepted_npcs.push((map, doc, row));
+                    let shop = crate::shops::shop(entry, content, &row, notes);
+                    accepted_npcs.push((map, Npc { doc, shop, number: id }, row));
                 } else {
                     let doc = MonsterSpawnDoc {
                         id,
@@ -420,22 +526,30 @@ fn placements(
         }
         let mut renumbered = Vec::new();
         renumber(&mut accepted_monsters, |doc| &mut doc.id, &mut renumbered);
-        renumber(&mut accepted_npcs, |doc| &mut doc.id, &mut renumbered);
+        renumber(&mut accepted_npcs, |npc| &mut npc.doc.id, &mut renumbered);
         if !renumbered.is_empty() {
             notes.renumbered.insert(what, renumbered);
         }
         for (map, doc, _) in accepted_monsters {
             maps.entry(map).or_default().0.push(doc);
         }
-        for (map, doc, _) in accepted_npcs {
-            maps.entry(map).or_default().1.push(doc);
+        for (map, npc, _) in accepted_npcs {
+            numbers.entry(npc.number).or_default().push(npc.doc.id);
+            if let Some(mut shop) = npc.shop {
+                shop.npc = npc.doc.id;
+                shops.entry(map).or_default().push(shop);
+            }
+            maps.entry(map).or_default().1.push(npc.doc);
         }
     }
     for (monsters, npcs) in maps.values_mut() {
         monsters.sort_by_key(|doc| doc.id);
         npcs.sort_by_key(|doc| doc.id);
     }
-    maps
+    for on_map in shops.values_mut() {
+        on_map.sort_by_key(|shop| shop.npc);
+    }
+    (maps, shops, numbers)
 }
 
 /// Gives each placement whose number an earlier one (in map order) has a new number: the next above the highest,

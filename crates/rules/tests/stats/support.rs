@@ -48,7 +48,7 @@ pub fn items(entries: &[(u32, &str, &str)]) -> String {
 pub struct Worn {
     pub slot: EquipSlot,
     pub item: WornItem,
-    pub shells: Vec<(ShellOptionId, i32)>,
+    pub shells: Vec<(ShellOptionId, i32, u8)>,
     pub runes: Vec<(RuneId, u8)>,
     pub cellons: Vec<(CellonOptionId, i32)>,
 }
@@ -63,6 +63,7 @@ impl Worn {
                 upgrade: 0,
                 bonus: Bonus::default(),
                 fairy_rate: None,
+                resistances: [0; 4],
             },
             shells: Vec::new(),
             runes: Vec::new(),
@@ -86,7 +87,13 @@ impl Worn {
     }
 
     pub fn shell(mut self, option: u8, value: i32) -> Self {
-        self.shells.push((ShellOptionId::new(option), value));
+        self.shells.push((ShellOptionId::new(option), value, 0));
+        self
+    }
+
+    /// A shell line raised by the shell upgrade to `weight`.
+    pub fn weighted_shell(mut self, option: u8, value: i32, weight: u8) -> Self {
+        self.shells.push((ShellOptionId::new(option), value, weight));
         self
     }
 
@@ -128,7 +135,14 @@ impl TestGear {
             upgrade: card.upgrade,
             level,
             points,
+            perfection: [0; 8],
         });
+        self
+    }
+
+    /// The transformation's card with perfection `values` (D139).
+    pub fn perfected(mut self, values: [u8; 8]) -> Self {
+        self.transformed.as_mut().expect("transformed").perfection = values;
         self
     }
 
@@ -147,7 +161,7 @@ impl Gear for TestGear {
         self.find(slot).map(|worn| worn.item)
     }
 
-    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32)> {
+    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32, u8)> {
         self.find(slot)?.shells.get(index).copied()
     }
 

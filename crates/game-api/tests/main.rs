@@ -459,3 +459,96 @@ fn keyed_arguments_read_by_name_with_the_rest_of_the_line_after_a_line_break() {
     // A name is matched whole: `x` is not `xx`.
     assert_eq!(Args::new("xx=1").get("x"), None);
 }
+
+fn run_handler(
+    _: &mut game_api::Ctx<'_>,
+    _: world::PlayerKey,
+    _: game_api::NpcRunCall,
+) -> Result<(), game_api::PacketError> {
+    Ok(())
+}
+
+fn use_handler(
+    _: &mut game_api::Ctx<'_>,
+    _: world::PlayerKey,
+    _: game_api::ItemUseCall<'_>,
+) -> Result<game_api::ItemUsed, game_api::PacketError> {
+    Ok(game_api::ItemUsed::Kept)
+}
+
+/// The second level of dispatch (D134): one handler per `n_run` kind, `guri` kind and item use, each found with its
+/// system; a second registration of any is refused naming both systems.
+#[test]
+fn shared_headers_take_one_handler_per_kind() {
+    use game_api::{ItemUseKey, NpcRun};
+    use ids::ItemKind;
+    const fn run(needs_npc: bool) -> NpcRun {
+        NpcRun {
+            needs_npc,
+            handler: run_handler,
+        }
+    }
+    let mut builder = RegistryBuilder::new();
+    builder.add("npcs", |r| {
+        r.npc_run(2, run(true));
+        r.npc_run(12, run(true));
+    });
+    builder.add("companions", |r| r.npc_run(4, run(false)));
+    builder.add("presence", |r| r.guri(10, handler));
+    builder.add("inventory", |r| r.item_use(ItemKind::Potion, 0, use_handler));
+    let registry = builder.build().unwrap();
+    assert_eq!(
+        registry.npc_run(4).map(|r| (r.system, r.function.needs_npc)),
+        Some(("companions", false))
+    );
+    assert_eq!(registry.npc_run(12).map(|r| r.system), Some("npcs"));
+    assert!(registry.npc_run(14).is_none());
+    assert_eq!(
+        registry.npc_runs().map(|(kind, _)| kind).collect::<Vec<_>>(),
+        [2, 4, 12]
+    );
+    assert_eq!(registry.guri(10).map(|g| g.system), Some("presence"));
+    assert!(registry.guri(204).is_none());
+    assert_eq!(
+        registry.item_use(ItemKind::Potion, 0).map(|u| u.system),
+        Some("inventory")
+    );
+    assert!(registry.item_use(ItemKind::Potion, 1).is_none());
+    assert!(registry.item_use(ItemKind::Special, 0).is_none());
+
+    let mut builder = RegistryBuilder::new();
+    builder.add("companions", |r| {
+        r.npc_run(4, run(false));
+        r.guri(10, handler);
+        r.item_use(ItemKind::Special, 150, use_handler);
+    });
+    builder.add("thief", |r| {
+        r.npc_run(4, run(true));
+        r.guri(10, handler);
+        r.item_use(ItemKind::Special, 150, use_handler);
+    });
+    let errors = builder.build().unwrap_err().0;
+    assert_eq!(
+        errors,
+        [
+            RegistryError::DuplicateNpcRun {
+                kind: 4,
+                first: "companions",
+                second: "thief"
+            },
+            RegistryError::DuplicateGuri {
+                kind: 10,
+                first: "companions",
+                second: "thief"
+            },
+            RegistryError::DuplicateItemUse {
+                key: ItemUseKey {
+                    kind: ItemKind::Special,
+                    effect: 150
+                },
+                first: "companions",
+                second: "thief"
+            },
+        ]
+    );
+}

@@ -11,7 +11,8 @@ fn worn_of(item: &ItemInstance) -> WornItem {
     let bonus = item.bonus;
     WornItem {
         instance: item.id,
-        vnum: item.vnum,
+        // A converted partner item's numbers are its original's (council P7B U10).
+        vnum: item.stats_vnum(),
         upgrade: item.upgrade,
         bonus: Bonus {
             min_damage: bonus.min_damage,
@@ -23,6 +24,7 @@ fn worn_of(item: &ItemInstance) -> WornItem {
             dodge: bonus.dodge,
         },
         fairy_rate: item.lines.as_deref().and_then(|lines| lines.fairy_rate),
+        resistances: item.lines.as_deref().map_or([0; 4], |lines| lines.resistances),
     }
 }
 
@@ -33,9 +35,9 @@ impl WornLines for DirectLines<'_> {
         self.0.is_some()
     }
 
-    fn shell_line(&self, index: usize) -> Option<(ShellOptionId, i32)> {
+    fn shell_line(&self, index: usize) -> Option<(ShellOptionId, i32, u8)> {
         let line = self.0?.shell.as_ref()?.lines.get(index)?;
-        Some((line.option, line.value))
+        Some((line.option, line.value, line.weight))
     }
 
     fn rune_line(&self, index: usize) -> Option<(RuneId, u8)> {
@@ -67,9 +69,9 @@ impl Gear for Inventory {
         }
     }
 
-    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32)> {
+    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32, u8)> {
         let line = self.lines_of(slot)?.shell.as_ref()?.lines.get(index)?;
-        Some((line.option, line.value))
+        Some((line.option, line.value, line.weight))
     }
 
     fn rune_line(&self, slot: EquipSlot, index: usize) -> Option<(RuneId, u8)> {
@@ -124,9 +126,9 @@ impl Gear for MateGear<'_> {
         }
     }
 
-    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32)> {
+    fn shell_line(&self, slot: EquipSlot, index: usize) -> Option<(ShellOptionId, i32, u8)> {
         let line = self.lines(slot)?.shell.as_ref()?.lines.get(index)?;
-        Some((line.option, line.value))
+        Some((line.option, line.value, line.weight))
     }
 
     fn rune_line(&self, slot: EquipSlot, index: usize) -> Option<(RuneId, u8)> {

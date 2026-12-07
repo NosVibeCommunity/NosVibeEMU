@@ -11,7 +11,7 @@ use ids::Class;
 /// points (the specialists system: a new character's pool, 10,000, above the synthetic table's 1,000 and kept) and quick bars
 /// (combat), the map join of presence with the equipment window (the inventory system) and the levels (rewards), then the town's portals (the portals system) and its
 /// NPC (the monsters system).
-const HERO1_IN_TOWN: [&str; 27] = [
+const HERO1_IN_TOWN: [&str; 28] = [
     "ski 0 220 221",
     "exts 0 48 48 48 0",
     "sc_p_stc 0 0",
@@ -28,8 +28,8 @@ const HERO1_IN_TOWN: [&str; 27] = [
     "c_info Hero1 - -1 -1 - 1 0 0 0 0 1 0 0 0 0 0 0 0 0",
     "c_mode 1 1 0 0 0 0 100 0",
     "equip 0 0",
-    // The rewards system's `lev` on the synthetic tables (invented).
-    "lev 1 0 1 0 100 60 0 0 0 0 10000 0",
+    // The rewards system's `lev` on the synthetic tables (invented); a swordsman at job level 1: 42 class points.
+    "lev 1 0 1 0 100 60 0 42 0 0 10000 0",
     "stat 221 221 60 60 0 0",
     "at 1 1 11 6 2 0 1 -1",
     "cond 1 1 0 0 14",
@@ -40,8 +40,10 @@ const HERO1_IN_TOWN: [&str; 27] = [
     "pairy 1 1 0 0 0 0",
     "gp 22 6 2 -1 1 0",
     "gp 1 6 3 -1 2 0",
-    // The synthetic town's NPC (placement 1, `spawns/1.toml`): client ID 1, full HP and MP, no dialog.
-    "in 2 2 1 20 2 6 100 100 0 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0",
+    // The synthetic town's NPC (placement 1, `spawns/1.toml`): client ID 1, full HP and MP, its dialog 100 (format 5).
+    "in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0",
+    // Its shop's sign (`shops/1.toml`, D135), after its `in`.
+    "shop 2 1 1 0 1 Synthetic Goods",
 ];
 
 /// The world entry's lines before the map join: `ski`, `exts`, `sc_p_stc`, the six pockets, `gold`, `sp` and the two
@@ -104,7 +106,7 @@ fn an_adventurer_needs_the_adventurer_job_experience_up_to_its_highest_job_level
         let lines = &lines[WORLD_ENTRY..];
         assert_eq!(
             lines[3],
-            format!("lev 1 0 {job_level} 0 100 {job_xp_max} 0 0 0 0 10000 0")
+            format!("lev 1 0 {job_level} 0 100 {job_xp_max} 0 {} 0 0 10000 0", 2 * job_level)
         );
         assert_eq!(lines[9], "sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0");
     }

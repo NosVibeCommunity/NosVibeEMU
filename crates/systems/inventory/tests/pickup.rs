@@ -136,3 +136,42 @@ fn a_drop_tops_up_its_stacks_before_filling_free_slots() {
     assert_eq!(on_the_ground(&sim), [(id, 13)]);
     assert!(lines.iter().any(|line| line.ends_with(" x12")), "{lines:?}");
 }
+
+/// Gold picked up while a durable answer is held is refused before the coins leave the ground: the held answer's
+/// `gold` (the balance before the pickup) would overwrite the balance shown (council P7A N4). Released, it is taken.
+#[test]
+fn gold_waits_on_the_ground_while_an_answer_is_held() {
+    let (mut sim, hero) = entered_holding(Vec::new());
+    let gold = content::GOLD_ITEM;
+    sim.send(hero, &[&format!("ground {gold} 100")]).unwrap();
+    let [(id, 100)] = on_the_ground(&sim)[..] else {
+        panic!("{:?}", on_the_ground(&sim));
+    };
+    sim.store_mut().fail_next(1);
+    sim.command(
+        ids::ChannelId::new(1),
+        "economy.attempt",
+        "delta=10 player=Hero1",
+        testkit::sim::CommandCaller::Operator,
+    )
+    .unwrap()
+    .unwrap();
+    sim.received(hero).unwrap();
+    sim.send(hero, &[&format!("get 1 1 {id}")]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert!(
+        lines
+            .iter()
+            .any(|line| line.ends_with("Your last action is still being saved. Try again in a moment.")),
+        "{lines:?}"
+    );
+    assert!(!lines.iter().any(|line| line.starts_with("gold ")), "{lines:?}");
+    assert_eq!(on_the_ground(&sim), [(id, 100)]);
+    // The retry stores it: the answer's `gold`, then the pickup's.
+    sim.advance(10_000).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert!(lines.contains(&"gold 10 0".to_owned()), "{lines:?}");
+    sim.send(hero, &[&format!("get 1 1 {id}")]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert!(lines.contains(&"gold 110 0".to_owned()), "{lines:?}");
+}

@@ -4,6 +4,7 @@
 use super::Database;
 use super::rows::{self, Violation, database, ts_column};
 use crate::error::RepoError;
+use crate::gold::AuditData;
 use crate::item::{
     self, IdRun, ItemEventKind, ItemPlace, ItemValues, NewItem, NewItemEvent, StoredItem, StoredItemEvent,
 };
@@ -390,6 +391,20 @@ impl ItemRepository for Database {
         })
     }
 
+    fn audit<'a>(&'a self, name: &'a str) -> RepoFuture<'a, Option<AuditData>> {
+        Box::pin(async move {
+            // One snapshot of the store: a save landing meanwhile is wholly in it or wholly not.
+            let mut tx = self.pool().begin().await.map_err(database("starting a transaction"))?;
+            sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+                .execute(&mut *tx)
+                .await
+                .map_err(database("starting an audit"))?;
+            let data = super::gold::audit(&mut tx, name).await?;
+            tx.commit().await.map_err(database("ending an audit"))?;
+            Ok(data)
+        })
+    }
+
     fn tattoo_events(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredItemEvent>> {
         Box::pin(async move {
             // `item_events_key` starts with the character: its index serves this.
@@ -413,7 +428,7 @@ impl ItemRepository for Database {
 }
 
 /// A stored item event of a row of `item_events`.
-fn event_from_row(row: &PgRow) -> Result<StoredItemEvent, RepoError> {
+pub(super) fn event_from_row(row: &PgRow) -> Result<StoredItemEvent, RepoError> {
     let item: Option<i64> = row.try_get("item_id").map_err(database("reading a row"))?;
     Ok(StoredItemEvent {
         character: CharacterId::new(rows::value::<i64, u64>(

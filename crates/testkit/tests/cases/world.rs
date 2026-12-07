@@ -49,6 +49,8 @@ both_backends!(
     a_poisoned_shard_ends_its_sessions_and_refuses_new_ones,
     a_takeover_refused_by_a_shard_that_poisons_leaves_the_older_save_alone,
     an_entry_whose_takeover_poisons_the_shard_is_refused,
+    a_held_answer_shows_once_its_save_is_stored,
+    a_takeover_drops_a_held_answer_and_enters_with_its_outcome,
 );
 
 /// Cases that do not depend on the storage backend.
@@ -293,6 +295,23 @@ fn probe(r: &mut Registrar<'_>) {
         Ok(())
     });
     r.packet("poison", |_, _, _| std::panic::panic_any(Bomb));
+    // A durable action (D141): `attempt <delta>` changes the gold and holds its answer until its save is stored.
+    r.packet("attempt", |ctx, player, line| {
+        let delta: i64 = line
+            .split(' ')
+            .nth(1)
+            .and_then(|w| w.parse().ok())
+            .ok_or(PacketError::NotNow)?;
+        if ctx.durable(player).is_err() {
+            ctx.send_text_now(player, "echo busy");
+            return Ok(());
+        }
+        let gold = ctx
+            .change_gold(player, delta, "test attempt", None)
+            .map_err(|_| PacketError::NotNow)?;
+        ctx.hold(player).send_text(&format!("echo held {gold}"));
+        Ok(())
+    });
     r.on(game_api::EventKind::LeavingWorld, |_, _| {
         if POISON_ON_LEAVE.load(Ordering::Acquire) {
             std::panic::panic_any(Bomb);
@@ -1690,5 +1709,97 @@ async fn an_entry_whose_takeover_poisons_the_shard_is_refused(repos: Repositorie
     for (exit, done) in gate.held.lock().unwrap().drain(..) {
         gate.inner.leave(exit, done);
     }
+    server.stop().await;
+}
+
+/// D141: a durable action's answer is held while its save hangs, and reaches the client once the save is stored.
+async fn a_held_answer_shows_once_its_save_is_stored(repos: Repositories) {
+    let held = Arc::new(HeldSaves {
+        inner: Arc::clone(&repos.characters),
+        holding: AtomicBool::new(false),
+        gate: Semaphore::new(0),
+    });
+    let repos = Repositories {
+        accounts: Arc::clone(&repos.accounts),
+        characters: Arc::clone(&held) as Arc<dyn CharacterRepository>,
+        items: Arc::clone(&repos.items),
+    };
+    let server = start(repos.clone()).await;
+    let account = server.server.account("alice", "secret").await;
+    let mut client = server.in_world("alice", "secret", 1).await.unwrap();
+    client.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    held.holding.store(true, Ordering::Release);
+    client.send("attempt 5").await.unwrap();
+    client.send("attempt 7").await.unwrap();
+    assert_eq!(
+        client.wait_for("echo", CLOSE_WAIT).await.unwrap(),
+        "echo busy",
+        "busy while it is held"
+    );
+    assert!(
+        client.wait_for("echo", Duration::from_millis(300)).await.is_err(),
+        "nothing shown while its save hangs"
+    );
+    held.holding.store(false, Ordering::Release);
+    held.gate.add_permits(1);
+    assert_eq!(client.wait_for("echo", CLOSE_WAIT).await.unwrap(), "echo held 5");
+    let stored = stored_until(&repos, account, 1).await;
+    assert_eq!(stored.stats.gold, 5);
+    let report = persistence::audit(&repos.items.audit(stored.name.as_str()).await.unwrap().unwrap());
+    assert!(report.is_clean(), "{}", report.to_json());
+    client.close().await;
+    server.stop().await;
+}
+
+/// D141 §5, §7: the account signs in again while the attempt's save and the final save hang. The new session takes
+/// the character over with the newest state (the attempt's outcome) and never gets the old session's held answer; its
+/// own save stores the outcome and its gold event once.
+async fn a_takeover_drops_a_held_answer_and_enters_with_its_outcome(repos: Repositories) {
+    let held = Arc::new(HeldSaves {
+        inner: Arc::clone(&repos.characters),
+        holding: AtomicBool::new(false),
+        gate: Semaphore::new(0),
+    });
+    let repos = Repositories {
+        accounts: Arc::clone(&repos.accounts),
+        characters: Arc::clone(&held) as Arc<dyn CharacterRepository>,
+        items: Arc::clone(&repos.items),
+    };
+    let mut config = lobby_config();
+    config.timeouts.leave = Duration::from_secs(1);
+    let server = start_with(repos.clone(), config).await;
+    let account = server.server.account("alice", "secret").await;
+    let mut old = server.in_world("alice", "secret", 1).await.unwrap();
+    old.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    held.holding.store(true, Ordering::Release);
+    old.send("attempt 5").await.unwrap();
+    // The attempt's save hangs; the old connection ends: its final save waits behind it.
+    players_until(&server, |p| p.first().is_some_and(|p| p.save.sent > 0)).await;
+    old.close().await;
+    players_until(&server, <[PlayerView]>::is_empty).await;
+
+    let mut new = server.in_world("alice", "secret", 1).await.unwrap();
+    new.wait_for("c_map", CLOSE_WAIT).await.unwrap();
+    assert!(
+        new.wait_for("echo", Duration::from_millis(300)).await.is_err(),
+        "the old session's held answer never reaches the new one"
+    );
+    let player = players_until(&server, |p| p.len() == 1).await.remove(0);
+    assert!(player.save.dirty, "it saves the state it was handed itself");
+
+    // The database comes back: whatever lands, the newest state stays, with the attempt's gold and its event once.
+    held.holding.store(false, Ordering::Release);
+    held.gate.add_permits(8);
+    server.runtime.advance_clock(FIVE_MINUTES).unwrap();
+    let saved = stored_until(&repos, account, player.save.version + 1).await;
+    assert_eq!(saved.stats.gold, 5, "the attempt's outcome is stored");
+    let data = repos.items.audit(saved.name.as_str()).await.unwrap().unwrap();
+    assert_eq!(data.gold_events.len(), 1, "its gold event is stored once");
+    assert!(persistence::audit(&data).is_clean());
+    assert!(
+        new.wait_for("echo", Duration::from_millis(200)).await.is_err(),
+        "still nothing for the new session"
+    );
+    new.close().await;
     server.stop().await;
 }

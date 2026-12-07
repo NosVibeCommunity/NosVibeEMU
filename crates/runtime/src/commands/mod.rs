@@ -3,11 +3,13 @@
 //! the host's own: sessions, captures, the clock ([`host`]); the measurements: step times and memory ([`metrics`]);
 //! and the recorder ([`record`]).
 
+mod economy;
 mod host;
 mod metrics;
 mod record;
 mod world;
 
+pub(crate) use economy::register_economy;
 pub use host::{CLOCK_BUSY, CLOCK_RUNS, MAX_ADVANCE_MS, UNSETTLED};
 pub(crate) use host::{register_host, spec};
 pub(crate) use metrics::register_metrics;

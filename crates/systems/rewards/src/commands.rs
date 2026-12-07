@@ -11,6 +11,7 @@ use game_api::{
 pub fn register(r: &mut Registrar<'_>) {
     r.command(LEVEL);
     r.command(XP);
+    crate::economy::register(r);
 }
 
 const GM: Access = Access {

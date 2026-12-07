@@ -63,7 +63,8 @@ if w.sc_differs(&last) { /* send sc */ }                  // also maxima_differ,
 let line = rules::stats::explain(&sheet.contributions()[i], &view, lang);  // API and $stats only
 ```
 
-- `Gear` is a lookup trait over worn items and tattoos (`worn(slot)`, `shell_line`, `rune_line`, `cellon_line`,
+- `Gear` is a lookup trait over worn items and tattoos (`worn(slot)`, `shell_line` (option, value and shell upgrade
+  weight), `rune_line`, `cellon_line`,
   `tattoo`), implemented by `world::items::Inventory` (`rules` cannot depend on `world`). *Plan, 4.6 "Delivers".*
 - `StatsContent` is implemented by `content::View<R>` for a reader declaring `ItemStats`, `Shells`, `Runes`, `Cellons`,
   `Skills`, `Tattoos`, `BaseStats` and `BaseSpeed` (the reload table's stats reader), and by `Content` (tests, tools).
@@ -140,7 +141,8 @@ card's points spent or level or upgrade changed (`ItemChanged`). Never per hit o
 | `item`, the armour | its defences and dodge (one dodge, to melee and ranged) and its rarity bonus's, to the stats `defence.flat.*`, `dodge.flat.*`; its upgrade to `armor.upgrade`; its own numbers (definition + rarity) kept for the upgrade lead | ref: player statistics (armour defence and dodge) |
 | `item`, any other slot | its defences and dodge, and its rarity bonus's, to the same stats | ref: player statistics (every other worn item's defence and dodge) |
 | `item`, every slot | its resistances to `resistance.<element>`; each effect slot, decoded for the slot (D60), as an effect (§3.3) | ref: player statistics (resistances of every worn item); catalogue §4.2 |
-| `shell` | each line: its option (`ShellOptionDef::option`) decoded with its value by `effects::decode::shell` | catalogue §5; owner decisions (S-% and race shells before defence) in the decode rules |
+| `sum` | a glove's or boot's fused resistances (`Lines::resistances`, D145 version 3), what the sum added from the items it absorbed, to `resistance.<element>` | ref: the sum (fused resistances join the item's); task 7.5 ([`../upgrades/equipment.md`](../upgrades/equipment.md) §5) |
+| `shell` | each line: its option (`ShellOptionDef::option`) decoded with `value + weight × upgrade_bonus` (the shell upgrade's weight 0 to 2, the option's bonus from `shells.toml`; D148, `docs/spec/upgrades/shells.md` §4) by `effects::decode::shell` | catalogue §5; owner decisions (S-% and race shells before defence) in the decode rules; the second reference server's shell upgrade bonus provider |
 | `rune` | each line: the rune's slot at the line's tier (`RuneDef::at_tier`), decoded by the content as a rune | catalogue §1 (runes are BCards) |
 | `cellon` | each line: its option decoded with its value by `effects::decode::cellon` | ref: cellon options |
 | `fairy` | the worn fairy's element; its definition's rate and its instance's extra rate to `element.fairy` (96.1 effects add to the same stat) | ref: element rate (fairy item rate + instance rate + fairy-element effects) |
@@ -222,16 +224,18 @@ Rules: [`../specialists/points.md`](../specialists/points.md) §4–§6.
 | `level`, `upgrade` | the free points of the card's level and upgrade to the profile number `specialist.free_points` | ref: a card's points (level, then upgrade) |
 | `points` (by kind) | the effective level's value by the kind's effect table: attack to `attack.flat.all`, defence to `defence.flat.all`, element to `element.fairy`, HP and MP to `hp.specialist_pct` and `mp.specialist_pct` | ref: the attack's tiered damage, the defence's tiered defence, the element's rate, the HP and MP percent |
 | `bonus` (by kind and level) | each fixed bonus at or below the kind's effective level: damage to `attack.flat.all`, hit rate to `hit.flat.melee` and `hit.flat.ranged` (not a mage's concentration), critical chance to `crit.chance`, critical damage to `dmg.physical.crit_damage`, dodge to `dodge.flat.all`, defence to `defence.flat.all`, magic defence to `defence.flat.magic`, resistances to `resistance.all`, element rate to `element.fairy`, HP and MP to `hp.specialist` and `mp.specialist`; the critical dodge is left out (points.md question 2) | ref: the specialist statistics' level bonuses |
+| `perfection` (by value) | the card's perfection values (task 7.7, D139) times `[perfection_effects]`: attack to `attack.flat.all`, defence to `defence.flat.all`, element to `element.fairy`, HP/MP to `hp.specialist` and `mp.specialist`, fire, water, light, shadow to their resistances; a value above 50 counts as 50 | ref: `SpDamage × 10`, `SpDefence × 10`, `SpElement`, `SpHP × 100`, `Sp<resistance>` while transformed |
 
 - **Effective level** of a kind: the points spent turned into a level by its cost table, plus `sp_points.<kind>` and
-  `sp_points.all` (shells, BCards, buffs), within 0 and the upgrade's cap (100 up to +15). Kept on the sheet
+  `sp_points.all` (shells, BCards, buffs), within 0 and the upgrade's cap (100 up to +15, 105 to 120 above: the
+  content's `level_cap` bands, task 7.7). Kept on the sheet
   (`StatSheet::specialist()`: element, spent, added, levels, cap) for the stats API.
 - **The attacker's element** (`StatSheet::attack_element`): a transformed player's card's element when it has one,
   else the fairy's; the rate is `element.fairy`'s total. *Ref: the fairy's element and rate, plus the card's element
   level and bonuses; the card's element without a fairy is the plan's (D110).*
 - Untransformed the source does not run; an inert card (its definition gone) adds nothing (D67).
 - Tests: `crates/rules/tests/stats/specialist.rs` (each table's boundaries, the cap, the sheet's points, HP and MP,
-  the element).
+  the element, the perfection values, the caps above +15).
 
 ### 3.7 A companion's base (`sources/companion.rs`, task 6.5, D119)
 

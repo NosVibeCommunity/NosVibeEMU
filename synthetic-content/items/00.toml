@@ -242,3 +242,27 @@ pocket = "main"
 kind = "special"
 stack = 10
 unknown = { data = [7, 0, 3] }
+
+# Shops (task 7.4): a weapon priced in reputation (its rarity is rolled and it is bound when bought).
+
+[[item]]
+id = 75
+name = 1
+pocket = "equipment"
+kind = "weapon"
+slot = "main_weapon"
+price = 50
+level = 1
+attack = "melee"
+damage = [10, 20]
+flags = ["price_in_reputation"]
+
+# A costume kept in the costume pocket (council P7A N15): `u_i` wears it from there (`docs/spec/items/use.md`).
+[[item]]
+id = 76
+name = 14
+price = 500
+pocket = "costume"
+kind = "fashion"
+slot = "costume_hat"
+classes = ["adventurer", "swordsman", "archer", "mage", "martial_artist"]

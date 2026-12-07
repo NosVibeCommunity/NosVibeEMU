@@ -580,6 +580,37 @@ impl Backend for SimBackend {
         if let Some(dotted) = content_command(name) {
             return self.content_command(dotted, &args);
         }
+        // The economy's host commands, on the simulator's store (`runtime`'s `audit.check` and `saves.fail`).
+        match name {
+            "audit.check" | "audit" | "audit_check" => {
+                let player = args
+                    .get("player")
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| Error::Command {
+                        name: "audit.check".to_owned(),
+                        message: "usage: audit.check <character>".to_owned(),
+                    })?;
+                let report = self.sim().store().audit(player).ok_or_else(|| Error::Command {
+                    name: "audit.check".to_owned(),
+                    message: game_api::CommandError::NotFound("character").to_string(),
+                })?;
+                return serde_json::from_str(&report.to_json()).map_err(|_| Error::NotJson("audit.check".to_owned()));
+            }
+            "saves.fail" | "saves_fail" => {
+                let count = args
+                    .get("count")
+                    .and_then(Value::as_u64)
+                    .and_then(|n| u32::try_from(n).ok())
+                    .filter(|&n| n <= 100)
+                    .ok_or_else(|| Error::Command {
+                        name: "saves.fail".to_owned(),
+                        message: "usage: saves.fail <count> (0 to 100)".to_owned(),
+                    })?;
+                self.sim().store_mut().fail_next(count);
+                return Ok(serde_json::json!({ "failing": count }));
+            }
+            _ => {}
+        }
         let commands = self.control.commands();
         let command = commands
             .get(name)

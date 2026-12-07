@@ -8,7 +8,7 @@
 use crate::{Reads, listing};
 use content::{CellPos, Lang, POCKET_SLOTS};
 use game_api::items::{Added, ItemEvent, ItemEventKind, ItemInstance, ItemPlace};
-use game_api::{Audience, Ctx, EntityKind, GroundItem, PacketError, Player, PlayerKey};
+use game_api::{Audience, Ctx, EntityKind, GoldRefused, GroundItem, PacketError, Player, PlayerKey};
 use ids::{CharacterId, ItemInstanceId, ItemKind, ItemVnum, Pocket, TextKey, TextTable};
 use packets::chat::{ChatColor, ChatText, Speech};
 use packets::entity::{EntityKind as PacketKind, EntityRef};
@@ -19,11 +19,6 @@ use std::fmt::Write as _;
 ///
 /// Source: reference server, the pickup handler (a player picks up within 5 cells).
 pub const REACH: u32 = 5;
-
-/// The most gold a character carries.
-///
-/// Source: reference server, its game limits (`MaxGold`, 1,000,000,000).
-pub const MAX_GOLD: u64 = 1_000_000_000;
 
 /// `INFORMATION_CHATMESSAGE_NOT_YOUR_ITEM` (reference server, English): another's item before its time is over.
 pub const NOT_YOURS: &str = "This item is not yours!";
@@ -100,6 +95,10 @@ pub fn pick_up(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
     }
     if !mine {
         crate::messages::say(ctx, player, NOT_YOURS);
+        return Ok(());
+    }
+    // The new stack's `ivn` would be overwritten by a held answer's line of the same slot (council P7B U3).
+    if crate::messages::busy(ctx, player) {
         return Ok(());
     }
     let source = source(item.dropped_by.map(ids::MonsterVnum::get));
@@ -261,8 +260,12 @@ fn top_up(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace, amount: u16, s
     true
 }
 
-/// Gold from the ground: refused to another before its time is over, or when it would pass [`MAX_GOLD`]; else taken
-/// off the ground, `get` to the instance, the gold added, a chat line and `gold`.
+/// The source of a pickup's gold event (D140).
+pub const PICKUP_SOURCE: &str = "pickup";
+
+/// Gold from the ground: refused to another before its time is over, while a durable answer is held (D141: its `gold`
+/// would overwrite the balance; the coins stay), or when it would pass the gold limit (D140); else the gold added,
+/// taken off the ground, `get` to the instance, a chat line and `gold`.
 ///
 /// Source: reference server, the pickup handler's gold (its checks, `get`, the "acquired" line in green, `gold`).
 fn pick_gold(
@@ -276,18 +279,23 @@ fn pick_gold(
         crate::messages::say(ctx, player, NOT_YOURS);
         return Ok(());
     }
-    let p = ctx.player(player).ok_or(PacketError::NotNow)?;
-    let (character, gold) = (p.character(), p.progress().earned.gold);
-    let amount = u64::from(item.amount);
-    if gold + amount > MAX_GOLD {
-        crate::messages::middle(ctx, player, MAX_GOLD_REACHED);
+    // A held durable answer carries a `gold` line of the balance before this pickup: shown after it, it would undo the
+    // balance shown here. Refused before the coins leave the ground, as every other economic action is (D141).
+    if crate::messages::busy(ctx, player) {
         return Ok(());
     }
+    let character = ctx.player(player).ok_or(PacketError::NotNow)?.character();
+    let amount = u64::from(item.amount);
+    // The one gold path (D140): past the limit the coins stay on the ground (the reference clamps instead).
+    let gold = match ctx.change_gold(player, i64::from(item.amount), PICKUP_SOURCE, None) {
+        Ok(gold) => gold,
+        Err(GoldRefused::AboveLimit) => {
+            crate::messages::middle(ctx, player, MAX_GOLD_REACHED);
+            return Ok(());
+        }
+        Err(GoldRefused::BelowZero) => return Err(PacketError::NotNow),
+    };
     taken(ctx, key, character, item.client_id().get());
-    let p = ctx.player_mut(player).ok_or(PacketError::NotNow)?;
-    let earned = &mut p.progress_mut().earned;
-    earned.gold += amount;
-    let gold = earned.gold;
     let mut line = String::new();
     let _ = write!(line, "Acquired: Gold x{amount}");
     acquired(ctx, player, character, &line);

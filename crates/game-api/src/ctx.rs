@@ -1,13 +1,14 @@
 //! [`Ctx`]: what a handler sees while it runs.
 
+use crate::PacketError;
 use crate::command::SettledAnswer;
 use crate::event::Event;
 use crate::pin::{PinKey, Pins};
 use crate::reconcile::EngineReads;
-use crate::registry::ENGINE;
+use crate::registry::{ENGINE, ItemUseCall, ItemUseKey, NpcRunCall, Registry};
 use crate::request::Request;
 use crate::timer::{Scheduled, SystemTimer, TimerEdits};
-use content::{CellPos, Content, Declared, MapAttributesRef, PinnedView, ReadLog, ReadsNow, View, parts};
+use content::{CellPos, Content, Declared, DialogDef, MapAttributesRef, PinnedView, ReadLog, ReadsNow, View, parts};
 use core::any::TypeId;
 use core::fmt;
 use ids::{MonsterVnum, SpawnId};
@@ -16,9 +17,9 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 use world::path::Search;
 use world::{
-    Attacker, Audience, Entity, EntityKinds, GameTime, GroundItem, GroundKey, MapInstanceId, Mate, MateKey, Monster,
-    MonsterKey, MonsterSheet, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, Player, PlayerKey, Respawn, Rng,
-    TimerKey, Timers, World, WorldError,
+    Attacker, Audience, Entity, EntityKinds, ForcedOutcome, GameTime, GoldRefused, GroundItem, GroundKey,
+    MapInstanceId, Mate, MateKey, Monster, MonsterKey, MonsterSheet, NewGroundItem, NewMate, NewMonster, NewNpc, Npc,
+    NpcKey, Player, PlayerKey, Respawn, Rng, TimerKey, Timers, World, WorldError,
 };
 
 /// What a handler sees while it runs: the time of the step, the content version through the parts its system declared
@@ -50,6 +51,7 @@ pub struct Ctx<'s> {
     text: &'s mut String,
     settled: &'s mut Option<SettledAnswer>,
     listing: Option<MapInstanceId>,
+    registry: &'s Registry,
 }
 
 impl fmt::Debug for Ctx<'_> {
@@ -97,6 +99,9 @@ pub struct CtxParts<'s> {
     pub settled: &'s mut Option<SettledAnswer>,
     /// The instance whose shared entity listing a redraw sends once ([`Ctx::send_listing`]); none otherwise.
     pub listing: Option<MapInstanceId>,
+    /// The registry, for the second level of dispatch ([`Ctx::dispatch_npc_run`], [`Ctx::dispatch_guri`],
+    /// [`Ctx::dispatch_item_use`]).
+    pub registry: &'s Registry,
 }
 
 /// Why [`Ctx::move_player`] did not move a player.
@@ -157,6 +162,68 @@ impl fmt::Display for EntityError {
 
 impl std::error::Error for EntityError {}
 
+/// Why an NPC is not at hand for a request ([`Ctx::npc_at_hand`], D132). Each is a request the client should not have
+/// sent (or sent from too far): nothing is answered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum NpcRefused {
+    /// The player is not on a map.
+    NotHere,
+    /// The player is dead.
+    Dead,
+    /// No such NPC on the player's map instance.
+    NoNpc,
+    /// The NPC is farther than the reach.
+    OutOfReach,
+}
+
+impl fmt::Display for NpcRefused {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(match self {
+            Self::NotHere => "the player is on no map",
+            Self::Dead => "the player is dead",
+            Self::NoNpc => "no such NPC on the player's map",
+            Self::OutOfReach => "the NPC is out of reach",
+        })
+    }
+}
+
+impl std::error::Error for NpcRefused {}
+
+/// Why [`Ctx::durable`] refused an action: the answer of an earlier durable action is still held (its save is not
+/// stored yet, or failed and is sent again). The caller answers with its "busy" message.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Busy;
+
+impl fmt::Display for Busy {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str("an earlier answer waits for its save")
+    }
+}
+
+impl std::error::Error for Busy {}
+
+/// Where a durable action writes its answer ([`Ctx::hold`]): the player's held answer, released to its client once
+/// the save that holds the outcome is stored (D141).
+#[derive(Debug)]
+pub struct Hold<'c, 's> {
+    ctx: &'c mut Ctx<'s>,
+    player: PlayerKey,
+}
+
+impl Hold<'_, '_> {
+    /// Holds a packet.
+    pub fn send<'p, P: Packet<'p>>(&mut self, packet: &P) {
+        self.ctx.text.clear();
+        proto::encode_into(packet, self.ctx.text);
+        self.ctx.world.hold(self.player, self.ctx.text);
+    }
+
+    /// Holds a packet given as text.
+    pub fn send_text(&mut self, text: &str) {
+        self.ctx.world.hold(self.player, text);
+    }
+}
+
 impl<'s> Ctx<'s> {
     /// The context of one dispatch. For the engine.
     #[must_use]
@@ -177,6 +244,7 @@ impl<'s> Ctx<'s> {
             text,
             settled,
             listing,
+            registry,
         } = parts;
         Self {
             system,
@@ -194,6 +262,7 @@ impl<'s> Ctx<'s> {
             text,
             settled,
             listing,
+            registry,
         }
     }
 
@@ -311,6 +380,202 @@ impl<'s> Ctx<'s> {
     /// [`NoItemId::Exhausted`]: world::items::NoItemId::Exhausted
     pub fn new_item_id(&mut self, vnum: ids::ItemVnum) -> Result<ids::ItemInstanceId, world::items::NoItemId> {
         self.world.new_item_id(vnum)
+    }
+
+    /// Checks that `player` may start a durable action (D141, `docs/spec/economy/durability.md`): refused while the
+    /// answer of an earlier one is held (its save not stored yet, or failed and sent again). A durable action calls it
+    /// with its other checks, before it spends anything, then writes its answer through [`Ctx::hold`]. A player that
+    /// is not in the world is not busy (the caller's own lookup refuses it).
+    ///
+    /// # Errors
+    /// [`Busy`].
+    pub fn durable(&self, player: PlayerKey) -> Result<(), Busy> {
+        if self.busy(player) { Err(Busy) } else { Ok(()) }
+    }
+
+    /// Whether `player` waits for the answer of a durable action (D141): the economy's write-behind actions (shops,
+    /// crafting) refuse while it does, as durable ones do.
+    #[must_use]
+    pub fn busy(&self, player: PlayerKey) -> bool {
+        self.world.player(player).is_some_and(Player::is_holding)
+    }
+
+    /// The answer of a durable action, held instead of sent (D141): what is written here reaches `player`'s client
+    /// only once the engine stored the save it sends at the end of this step, which holds every change the action
+    /// made. Never sent to another session; dropped if the player leaves first (its final save carries the outcome,
+    /// and the next entry shows it). Packets sent before the first held one (a refusal) go out at once; from it to the
+    /// end of the message, every packet to `player` (its events' packets from other systems included) is held too,
+    /// while others get their copies of a broadcast at once (council P7B U2).
+    pub fn hold(&mut self, player: PlayerKey) -> Hold<'_, 's> {
+        Hold { ctx: self, player }
+    }
+
+    /// Changes `player`'s gold by `delta` through the one gold path (D140, [`Player::change_gold`]): against the
+    /// content's limit (`world.toml` `[economy] max_gold`), logged as a gold event of `source` (`pickup`, `command
+    /// player.gold by 7`, `npc shop 3 buy`, ...) with `detail` (a JSON object's text) at the step's time, the progress
+    /// marked for the next save. Returns the gold after it.
+    ///
+    /// # Errors
+    /// [`GoldRefused`]: nothing changed; the caller decides what a refusal means (a sale refused, coins left on the
+    /// ground). `GoldRefused::BelowZero` also when the player is not in the world.
+    pub fn change_gold(
+        &mut self,
+        player: PlayerKey,
+        delta: i64,
+        source: &str,
+        detail: Option<&str>,
+    ) -> Result<u64, GoldRefused> {
+        let limit = self.gold_limit();
+        let now = self.now;
+        self.world
+            .player_mut(player)
+            .ok_or(GoldRefused::BelowZero)?
+            .change_gold(delta, limit, now, source, detail)
+    }
+
+    /// The most gold a character carries (`world.toml` `[economy] max_gold`), read through the engine's declaration
+    /// (`WorldSettings`, `ReadAtUse`): a reload changes it for the next change of gold.
+    #[must_use]
+    pub fn gold_limit(&self) -> u64 {
+        self.engine_view().world().economy().max_gold
+    }
+
+    /// The outcome forced for `player`'s attempt now (`upgrade.force`, D143), taken from its queue; `None` when the
+    /// attempt draws from the generator.
+    pub fn take_forced(&mut self, player: PlayerKey) -> Option<ForcedOutcome> {
+        self.world.player_mut(player)?.take_forced()
+    }
+
+    /// Whether an `n_run` kind is registered, and if so whether it comes from an NPC's dialog
+    /// ([`crate::NpcRun::needs_npc`]).
+    #[must_use]
+    pub fn npc_run_needs_npc(&self, kind: u16) -> Option<bool> {
+        self.registry.npc_run(kind).map(|run| run.function.needs_npc)
+    }
+
+    /// Runs the handler registered for `call.kind` ([`crate::Registrar::npc_run`]) as its own system: its views,
+    /// timers and pins are that system's. `None` when no system handles the kind. For the npcs system, after its
+    /// checks.
+    pub fn dispatch_npc_run(&mut self, player: PlayerKey, call: NpcRunCall) -> Option<Result<(), PacketError>> {
+        let run = self.registry.npc_run(call.kind)?;
+        Some(self.as_system(run.system, |ctx| (run.function.handler)(ctx, player, call)))
+    }
+
+    /// Runs the handler registered for `guri <kind>` ([`crate::Registrar::guri`]) with the line, as its own system.
+    /// `None` when no system handles the kind. For presence, which owns the header.
+    pub fn dispatch_guri(&mut self, kind: u16, player: PlayerKey, line: &str) -> Option<Result<(), PacketError>> {
+        let guri = self.registry.guri(kind)?;
+        Some(self.as_system(guri.system, |ctx| (guri.function)(ctx, player, line)))
+    }
+
+    /// Runs the handler registered for the use of an item of `key` ([`crate::Registrar::item_use`]), as its own
+    /// system. `None` when no system handles it. For the inventory system, which owns `u_i`.
+    pub fn dispatch_item_use(
+        &mut self,
+        key: ItemUseKey,
+        player: PlayerKey,
+        call: ItemUseCall<'_>,
+    ) -> Option<Result<crate::registry::ItemUsed, PacketError>> {
+        let handler = self.registry.item_use(key.kind, key.effect)?;
+        Some(self.as_system(handler.system, |ctx| (handler.function)(ctx, player, call)))
+    }
+
+    /// Runs `f` as `system`: [`Ctx::view`] accepts that system's declaration, and its timers and pins carry its name.
+    /// A panic in `f` is the dispatching call's fault (its scope), as any panic of the code it runs.
+    fn as_system<T>(&mut self, system: &'static str, f: impl FnOnce(&mut Self) -> T) -> T {
+        let saved = (self.system, self.reader);
+        self.system = system;
+        self.reader = self.registry.reader(system);
+        let out = f(self);
+        (self.system, self.reader) = saved;
+        out
+    }
+
+    /// The NPC `player` names by its client ID, at hand (D132, `docs/spec/npcs/dialogs.md`): the player in the world,
+    /// alive, on a map, and the NPC on the same instance within reach (`world.toml` `[economy] npc_reach`, the octile
+    /// distance truncated). Checked at every request that names an NPC: moving away closes nothing on the client.
+    ///
+    /// # Errors
+    /// [`NpcRefused`].
+    pub fn npc_at_hand(&self, player: PlayerKey, npc: i64) -> Result<NpcKey, NpcRefused> {
+        let p = self.world.player(player).ok_or(NpcRefused::NotHere)?;
+        let at = p.location().ok_or(NpcRefused::NotHere)?;
+        if p.hp == 0 {
+            return Err(NpcRefused::Dead);
+        }
+        let id = u32::try_from(npc).map_err(|_| NpcRefused::NoNpc)?;
+        let Some(Entity::Npc(key)) =
+            self.world
+                .entity_by_client_id(at.instance, world::EntityKind::Npc, world::ClientId::new(id))
+        else {
+            return Err(NpcRefused::NoNpc);
+        };
+        self.npc_in_reach(player, key).map(|()| key)
+    }
+
+    /// Whether the NPC `key` is within reach of `player` (as [`Ctx::npc_at_hand`]): for a window kept open, checked
+    /// again at each request it allows.
+    ///
+    /// # Errors
+    /// [`NpcRefused`].
+    pub fn npc_in_reach(&self, player: PlayerKey, key: NpcKey) -> Result<(), NpcRefused> {
+        let p = self.world.player(player).ok_or(NpcRefused::NotHere)?;
+        let at = p.location().ok_or(NpcRefused::NotHere)?;
+        if p.hp == 0 {
+            return Err(NpcRefused::Dead);
+        }
+        let npc = self
+            .world
+            .npc(key)
+            .filter(|_| key.instance() == at.instance)
+            .ok_or(NpcRefused::NoNpc)?;
+        let reach = u32::from(self.engine_view().world().economy().npc_reach);
+        if rules::position::octile_distance(at.cell, npc.cell()) > reach {
+            return Err(NpcRefused::OutOfReach);
+        }
+        Ok(())
+    }
+
+    /// The dialog `npc` shows `player` (D131): its placement's (`spawns/<map>.toml` `dialog`), as `dialogs.toml`
+    /// has it; `None` for an NPC without one (placed by hand, or its placement names none or one the content lacks).
+    /// The one place the choice is made: Phase 9's quests choose another dialog here.
+    #[must_use]
+    pub fn npc_dialog(&self, player: PlayerKey, npc: NpcKey) -> Option<&'s DialogDef> {
+        let _ = player;
+        let view = self.engine_view();
+        let spawn = self.world.npc(npc)?.spawn()?;
+        let id = view.spawn(spawn)?.1.npc.dialog?;
+        view.dialogs().get(id)
+    }
+
+    /// Whether `npc` offers `player` the button `n_run <kind> <arg>` (D131): its dialog ([`Ctx::npc_dialog`]) has it,
+    /// or its shop's sign (`shops/<map>.toml` `sign`, the client's `shoptype.dat` in `dialogs.toml`) has the service
+    /// whose tab sends it ([`content::SERVICE_RUNS`]: the upgrade, jewellery, rarity, sum, specialist and crafting
+    /// windows are tabs of the shop window, not dialog buttons; council P7A N1).
+    #[must_use]
+    pub fn npc_offers_run(&self, player: PlayerKey, npc: NpcKey, kind: i32, arg: i32) -> bool {
+        if self
+            .npc_dialog(player, npc)
+            .is_some_and(|dialog| dialog.offers_run(kind, arg))
+        {
+            return true;
+        }
+        let view = self.engine_view();
+        let Some(spawn) = self.world.npc(npc).and_then(Npc::spawn) else {
+            return false;
+        };
+        view.shops()
+            .get(spawn)
+            .and_then(|(_, shop)| view.dialogs().sign(shop.sign))
+            .is_some_and(|sign| sign.offers_run(kind, arg))
+    }
+
+    /// The dialog number `npc`'s placement names (what `npc_req` answers), whether or not `dialogs.toml` has it.
+    #[must_use]
+    pub fn npc_dialog_id(&self, player: PlayerKey, npc: NpcKey) -> Option<u32> {
+        let _ = player;
+        let spawn = self.world.npc(npc)?.spawn()?;
+        self.engine_view().spawn(spawn)?.1.npc.dialog
     }
 
     /// A player.
@@ -713,11 +978,20 @@ impl<'s> Ctx<'s> {
             .linked_instance_by(instance, |map| view.map(map).and_then(MapAttributesRef::linked))
     }
 
-    /// Sends a packet to one player.
+    /// Sends a packet to one player. While the player's answer is held ([`Ctx::hold`]), it waits behind it, in order
+    /// (PR #19 B4).
     pub fn send<'p, P: Packet<'p>>(&mut self, to: PlayerKey, packet: &P) {
         self.text.clear();
         proto::encode_into(packet, self.text);
         self.world.send(to, self.text);
+    }
+
+    /// Sends a packet to one player at once, never behind its held answer: a refusal, which changes nothing the
+    /// answer shows (above all the refusal of a busy player, which is about the wait itself).
+    pub fn send_now<'p, P: Packet<'p>>(&mut self, to: PlayerKey, packet: &P) {
+        self.text.clear();
+        proto::encode_into(packet, self.text);
+        self.world.send_now(to, self.text);
     }
 
     /// Sends a packet of a shared entity listing (a map join slot of [`crate::MapJoinSlot::is_shared`]) to `joiner`: at a
@@ -768,6 +1042,11 @@ impl<'s> Ctx<'s> {
     /// Sends a packet given as text to one player (for tests and replays; systems send typed packets).
     pub fn send_text(&mut self, to: PlayerKey, text: &str) {
         self.world.send(to, text);
+    }
+
+    /// Sends a packet given as text to one player at once ([`Ctx::send_now`]).
+    pub fn send_text_now(&mut self, to: PlayerKey, text: &str) {
+        self.world.send_now(to, text);
     }
 
     /// Sends a packet given as text to an audience.

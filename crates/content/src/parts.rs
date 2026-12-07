@@ -78,6 +78,14 @@ parts!(
     SpecialistRules,
     /// [`ContentPart::CompanionRules`].
     CompanionRules,
+    /// [`ContentPart::Dialogs`].
+    Dialogs,
+    /// [`ContentPart::Shops`].
+    Shops,
+    /// [`ContentPart::Recipes`].
+    Recipes,
+    /// [`ContentPart::UpgradeRules`].
+    UpgradeRules,
 );
 
 /// A reader's declaration of what it reads, as a type ([`crate::declare_reads!`]).

@@ -8,7 +8,7 @@ use crate::{Reads, listing, messages};
 use content::{ItemAttributes, ItemStats, Sex, Specialist, View};
 use game_api::items::{ItemEvent, ItemEventKind, ItemInstance, ItemPlace, MoveError};
 use game_api::{Ctx, Event, PacketError, Player, PlayerKey};
-use ids::{CharacterId, Class, EquipSlot, Gender, ItemKind, Pocket, Rarity};
+use ids::{CharacterId, Class, EquipSlot, Gender, ItemKind, Pocket};
 use packets::items::{TakeOff, Wear};
 
 /// What the rules need to know of the wearer.
@@ -60,7 +60,7 @@ pub enum Refusal {
     FairyElement,
     /// "You can't wear this item.": an inert item, the level, the sex, the class, or bound to another character.
     CantWear,
-    /// A destroyed specialist card (rarity −2).
+    /// A destroyed specialist card (`specialist.destroyed`, D138: not the reference's rarity −2).
     CardDestroyed,
     /// The job level is too low.
     LowJob,
@@ -93,7 +93,7 @@ const BINDING_FAIRY_RATES: [u16; 2] = [70, 80];
 ///
 /// 1. an inert item (its definition removed) is refused (ours: D67);
 /// 2. an item that is not worn is refused silently; so is a partner's specialist card, and a specialist card while
-///    transformed; a destroyed specialist card (rarity −2) is refused with its message;
+///    transformed; a destroyed specialist card (`specialist.destroyed`, D138) is refused with its message;
 /// 3. the level (the hero level for a heroic item) must reach the item's, and the sex must fit;
 /// 4. the class must be one of the item's, except for jewellery, gloves and boots;
 ///    while transformed, a fairy must fit the card's element (`content::Specialist::accepts_fairy`, D113);
@@ -120,7 +120,7 @@ pub fn check(
         if stats.specialist.is_some_and(|card| card.partner) || wearer.transformed.is_some() {
             return Err(Refusal::Silent);
         }
-        if item.rarity == Rarity::MIN {
+        if item.specialist().destroyed {
             return Err(Refusal::CardDestroyed);
         }
     }
@@ -197,18 +197,42 @@ const fn sex_fits(sex: Option<Sex>, gender: Gender) -> bool {
 pub fn wear(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: Wear = game_api::decode(line)?;
     if packet.pet != 0 {
+        if messages::busy(ctx, player) {
+            return Err(PacketError::NotNow);
+        }
         return crate::partner::wear(ctx, player, &packet);
     }
-    let place = ItemPlace::Pocket(Pocket::Equipment, packet.slot);
+    wear_from(ctx, player, Pocket::Equipment, packet.slot, packet.bind == Some(true))
+}
+
+/// Wears the item of `pocket`'s `slot` (`wear` from the equipment pocket; `u_i` of a specialist card or a costume
+/// from its own pocket, D134): [`check`] decides; an item worn there goes to the freed slot of `pocket`. `bind` is the
+/// answer to the bind question, which `wear <slot> 0 1` answers for the equipment pocket and `u_i 1 <character>
+/// <pocket> <slot> 1` for the others (the reference answers `wear` there too, which names the equipment pocket's
+/// slot: not copied).
+///
+/// # Errors
+/// [`PacketError::NotNow`] for a player on no map, an empty slot, and every refusal.
+pub fn wear_from(
+    ctx: &mut Ctx<'_>,
+    player: PlayerKey,
+    pocket: Pocket,
+    slot: u8,
+    bind: bool,
+) -> Result<(), PacketError> {
+    let place = ItemPlace::Pocket(pocket, slot);
+    if messages::busy(ctx, player) {
+        return Err(PacketError::NotNow);
+    }
     let view = ctx.view::<Reads>();
     let p = ctx.player(player).ok_or(PacketError::NotNow)?;
     p.location().ok_or(PacketError::NotNow)?;
     let item = p.items().get(place).ok_or(PacketError::NotNow)?;
     let definition = view.item(item.vnum).zip(view.item_attributes(item.vnum));
-    let allowed = match check(&Wearer::of(p, view), item, definition, packet.bind == Some(true)) {
+    let allowed = match check(&Wearer::of(p, view), item, definition, bind) {
         Ok(allowed) => allowed,
         Err(refusal) => {
-            refuse(ctx, player, packet.slot, refusal);
+            refuse(ctx, player, pocket, slot, refusal);
             return match refusal {
                 Refusal::AskBind => Ok(()),
                 _ => Err(PacketError::NotNow),
@@ -252,14 +276,23 @@ pub fn wear(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
 }
 
 /// Tells the player why its `wear` was refused.
-fn refuse(ctx: &mut Ctx<'_>, player: PlayerKey, slot: u8, refusal: Refusal) {
+fn refuse(ctx: &mut Ctx<'_>, player: PlayerKey, pocket: Pocket, slot: u8, refusal: Refusal) {
     match refusal {
         Refusal::Silent => {}
         Refusal::CantWear => messages::say(ctx, player, messages::CANT_WEAR),
         Refusal::CardDestroyed => messages::middle(ctx, player, messages::CARD_DESTROYED),
         Refusal::FairyElement => messages::middle(ctx, player, messages::FAIRY_ELEMENT),
         Refusal::LowJob => messages::say(ctx, player, messages::LOW_JOB),
-        Refusal::AskBind => messages::ask(ctx, player, "wear", &[i64::from(slot), 0, 1], messages::ASK_BIND),
+        Refusal::AskBind if pocket == Pocket::Equipment => {
+            messages::ask(ctx, player, "wear", &[i64::from(slot), 0, 1], messages::ASK_BIND);
+        }
+        Refusal::AskBind => {
+            let character = ctx
+                .player(player)
+                .map_or(0, |p| i64::try_from(p.character().get()).unwrap_or(0));
+            let answer = [1, character, i64::from(pocket.code()), i64::from(slot), 1];
+            messages::ask(ctx, player, "u_i", &answer, messages::ASK_BIND);
+        }
     }
 }
 
@@ -281,6 +314,9 @@ fn refuse(ctx: &mut Ctx<'_>, player: PlayerKey, slot: u8, refusal: Refusal) {
 /// ([`crate::partner::take_off`]).
 pub fn take_off(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: TakeOff = game_api::decode(line)?;
+    if messages::busy(ctx, player) {
+        return Err(PacketError::NotNow);
+    }
     if packet.pet != 0 {
         return crate::partner::take_off(ctx, player, &packet);
     }

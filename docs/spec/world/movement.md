@@ -210,7 +210,8 @@ The scenarios of `scenarios/world/` show the same end to end in both modes: `wal
 
 1. **The `walk` check value** is ignored, as the reference server does ([`packets.md`](packets.md) open question 16).
    Refusing a wrong one would catch an altered client; nothing says the real client always sends the right value.
-2. **Holds of other systems.** A frozen battle, an open shop, an exchange, an action that kills on movement,
+2. **Holds of other systems.** An open NPC window holds nothing (task 7.3, D133: each request it allows checks the
+   reach at use, [`../npcs/windows.md`](../npcs/windows.md)). A frozen battle, an open shop, an exchange, an action that kills on movement,
    meditation and sacrifice: refusals and side effects of the reference server's walk handler for the systems that
    set them. A held player (step 0) is refused without the `stat` the reference server sends after it.
 3. **Vehicles** add `vehicle_margin` (3 cells) to the tolerance; nothing puts a player on one yet.

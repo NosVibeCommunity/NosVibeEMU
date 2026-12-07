@@ -251,6 +251,72 @@ fn the_skill_list_follows_the_learned_skills() {
     assert_eq!(with(&lines, "ski "), ["ski 0 200 201 200 201 203 204"], "{lines:?}");
 }
 
+/// A learned upgrade (1804: `upgrade_of` 200, MP 3, cooldown 5, range 2) changes every cast of its skill: the basic
+/// attack 200 costs its MP, cools down longer and reaches farther. The upgrade itself, sharing cast ID 0, is never the
+/// skill cast (council P7A N5).
+///
+/// Source: reference server, the upgraded skill of a cast (the upgrades' costs, cooldowns, ranges and BCards added to
+/// the skill's).
+#[test]
+fn a_learned_upgrade_changes_its_skills_casts() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    let mp = player(&sim, 1).mp;
+    sim.send(hero, &["u_s 0 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert_eq!(with(&lines, "su 1 1 3 1 200 5 ").len(), 1, "{lines:?}");
+    assert_eq!(player(&sim, 1).mp, mp);
+    command(&mut sim, "skill.learn", "skill=1804 player=Hero1");
+    sim.advance(2_000).unwrap();
+    sim.received(hero).unwrap();
+    let mp = player(&sim, 1).mp;
+    sim.send(hero, &["u_s 0 3 1"]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    assert!(with(&lines, "cancel ").is_empty(), "{lines:?}");
+    assert_eq!(with(&lines, "su 1 1 3 1 200 10 ").len(), 1, "{lines:?}");
+    assert_eq!(player(&sim, 1).mp, mp - 3);
+}
+
+/// A skill's effects and its learned upgrades' together pass the old one-skill limit of 10: none is dropped. The
+/// basic attack 200 with three upgrades of it (a reload: 1804 and 1805 with five slots of BCard 3.1 each, 1806 last
+/// with skill 209's proc, card 1 at 100 %): the proc, the 11th effect or later, still rolls (PR #18 F1).
+///
+/// Source: reference server, the upgraded skill of a cast (every upgrade's BCards added to the skill's).
+#[test]
+fn every_effect_of_a_skill_and_its_upgrades_reaches_the_hit() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    let base = crate::support::content();
+    let path = "skills/01.toml";
+    let text = String::from_utf8(base.source().file(path).unwrap().to_vec()).unwrap();
+    let five = r#"effects = [{ bcard = "3.1", first = 1 }, { bcard = "3.1", first = 1 }, { bcard = "3.1", first = 1 }, { bcard = "3.1", first = 1 }, { bcard = "3.1", first = 1 }]"#;
+    let upgrade = |id: u16, kind: u8, effects: &str| {
+        format!(
+            "\n[[skill]]\nid = {id}\nname = 1\nkind = \"upgrade\"\ncast_id = 0\nclass = 0\nupgrade_of = 200\nupgrade_type = {kind}\n{effects}\n"
+        )
+    };
+    let from = r#"effects = [{ bcard = "3.1", first = 5, cast = 0 }]"#;
+    assert!(text.contains(from));
+    let mut edited = text.replacen(from, five, 1);
+    edited.push_str(&upgrade(1805, 1, five));
+    edited.push_str(&upgrade(
+        1806,
+        2,
+        r#"effects = [{ bcard = "25.1", first = 100, second = 1, cast = 3 }]"#,
+    ));
+    let mut changes = content::ChangeSet::new();
+    changes.write(path, edited.into_bytes());
+    let (content, diff, _) = content::prepare(&base, changes).expect("valid").into_parts();
+    sim.commit_content(std::sync::Arc::new(content), std::sync::Arc::new(diff))
+        .unwrap();
+    for skill in [1804, 1805, 1806] {
+        command(&mut sim, "skill.learn", &format!("skill={skill} player=Hero1"));
+    }
+    sim.received(hero).unwrap();
+    let answer = command(&mut sim, "combat.explain", "attacker=Hero1 target=1 skill=200");
+    assert!(answer.contains("{\"kind\":\"proc\""), "{answer}");
+}
+
 /// A row saved before skills were saved (`extra` version 2) knows no skill, but the class's base skills are always
 /// known (plan D89): its basic attack hits.
 #[test]
@@ -929,4 +995,50 @@ fn monster_of(sim: &testkit::sim::Simulator, id: u32) -> (game_api::MonsterKey, 
         .find(|(_, m)| m.client_id().get() == id)
         .map(|(key, m)| (key, *m))
         .expect("the monster")
+}
+
+/// Council P7B U9: the dragon blessing's extra hit. With card 28 (BCard 54.3: 100 %, 50 %), a skill's hit (cast ID 1)
+/// on monster 30 takes another half of its damage through the damage path and gives the attacker the blessing's
+/// breath (card 29, `[blessing] card` `breath`); a basic attack (cast ID 0) gives neither.
+///
+/// Source: reference server, the dragon blessing's hit after a processed hit.
+#[test]
+fn the_dragon_blessing_hits_again_and_gives_its_breath() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    command(&mut sim, "buff.apply", "card=28 player=Hero1");
+    let (id, _) = spawn_still(&mut sim, 30);
+    let full = monster_of(&sim, id).1.hp;
+    sim.received(hero).unwrap();
+    sim.send(hero, &[&format!("u_s 1 3 {id}")]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let hit = with(&lines, &format!("su 1 1 3 {id} 201 "));
+    assert_eq!(hit.len(), 1, "{lines:?}");
+    let damage: u32 = hit[0].split(' ').nth(13).unwrap().parse().unwrap();
+    assert!(damage > 0, "{hit:?}");
+    let (_, m) = monster_of(&sim, id);
+    assert_eq!(m.hp, full - damage - damage / 2, "the hit and the dragon's half of it");
+    let world = sim.shard(0).expect("one shard").world();
+    let key = world.player_by_character(ids::CharacterId::new(1)).expect("Hero1");
+    let cards: Vec<u16> = world
+        .effects(game_api::Entity::Player(key))
+        .expect("its buffs")
+        .buffs()
+        .iter()
+        .map(|buff| buff.card.get())
+        .collect();
+    assert!(cards.contains(&29), "the breath: {cards:?}");
+
+    // A basic attack on another monster: no extra hit.
+    let (other, _) = spawn_still(&mut sim, 30);
+    let full = monster_of(&sim, other).1.hp;
+    sim.received(hero).unwrap();
+    sim.advance(2_000).unwrap();
+    sim.received(hero).unwrap();
+    sim.send(hero, &[&format!("u_s 0 3 {other}")]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let hit = with(&lines, &format!("su 1 1 3 {other} 200 "));
+    assert_eq!(hit.len(), 1, "{lines:?}");
+    let damage: u32 = hit[0].split(' ').nth(13).unwrap().parse().unwrap();
+    assert_eq!(monster_of(&sim, other).1.hp, full - damage, "no extra hit");
 }

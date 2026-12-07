@@ -491,6 +491,7 @@ impl Runtime {
         crate::commands::register_host(&self.shared, commands);
         crate::commands::register_metrics(&self.shared, commands);
         crate::commands::register_record(&self.shared, commands);
+        crate::commands::register_economy(&self.shared, commands);
         crate::content::register_content(&self.shared, commands);
     }
 

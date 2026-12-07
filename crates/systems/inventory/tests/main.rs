@@ -14,3 +14,5 @@ mod rarity;
 mod rules;
 #[path = "support.rs"]
 mod support;
+#[path = "usage.rs"]
+mod usage;

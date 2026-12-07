@@ -2,6 +2,7 @@
 //! the MP paid, `ct`, a cast time, then the landing: the targets, one hit each (`su`), the cooldown.
 
 use crate::hit::{self, Draw, Weapon};
+use crate::skills::Upgrades;
 use crate::{Reads, entity_ref, procs, regen, trace};
 use content::{CellPos, MonsterDef, SkillAffects, SkillAttack, SkillDef, SkillHit, SkillTarget};
 use effects::{StatId, StateFlag};
@@ -184,7 +185,9 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
     if held(states, def) {
         return Err(Refusal::Held);
     }
-    let mp = mp_cost(def, &p.stats.sheet);
+    let upgrades = Upgrades::of(view, p, skill);
+    let range = u32::from(upgrades.range(def));
+    let mp = mp_cost(upgrades.mp_cost(def), &p.stats.sheet);
     if p.mp < mp {
         return Err(Refusal::NoMana);
     }
@@ -193,7 +196,7 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
     }
     let aim = match wanted {
         Wanted::Cell(cell) => {
-            if octile_distance(at.cell, cell) > u32::from(def.range) {
+            if octile_distance(at.cell, cell) > range {
                 return Err(Refusal::OutOfReach);
             }
             Aim::Cell(cell)
@@ -204,7 +207,7 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
         // Source: reference server, the skill handler (the cell checked after the target is set to the caster for a
         // skill on itself; cancelled for a cell on a skill other than a dash).
         Wanted::Entity(_, Some(cell)) if def.target == SkillTarget::User => {
-            dash_cell(ctx, at, def, cell)?;
+            dash_cell(ctx, at, def, range, cell)?;
             Aim::Entity {
                 target: Entity::Player(player),
                 dash: Some(cell),
@@ -216,7 +219,7 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
         },
         Wanted::Entity(target, dash) => {
             if let Some(cell) = dash {
-                dash_cell(ctx, at, def, cell)?;
+                dash_cell(ctx, at, def, range, cell)?;
             }
             let entity = resolve(ctx, at.instance, target).ok_or(Refusal::NoTarget)?;
             match entity {
@@ -228,7 +231,7 @@ fn check(ctx: &Ctx<'_>, player: PlayerKey, cast_id: u16, wanted: Wanted) -> Resu
                 Entity::Monster(key) => {
                     let monster = ctx.monster(key).filter(|m| m.hp > 0).ok_or(Refusal::NoTarget)?;
                     let kind = view.monster(monster.vnum).ok_or(Refusal::NoTarget)?;
-                    let reach = u32::from(def.range) + MONSTER_SLACK + cell_size(kind);
+                    let reach = range + MONSTER_SLACK + cell_size(kind);
                     // A dash with its cell is not checked for reach: the caster lands on that cell (checked above).
                     // One sent without a cell does not move the caster, so it gets the normal check (ours: the
                     // reference server skips it for every dash, which lets a dash hit from afar without moving).
@@ -259,7 +262,7 @@ pub const DASH_SLACK: u32 = 2;
 ///
 /// Source: reference server, the skill handler (cancelled for a cell on a skill other than a dash, a blocked cell, one
 /// out of `range + 2`).
-fn dash_cell(ctx: &Ctx<'_>, at: game_api::Location, def: &SkillDef, cell: CellPos) -> Result<(), Refusal> {
+fn dash_cell(ctx: &Ctx<'_>, at: game_api::Location, def: &SkillDef, range: u32, cell: CellPos) -> Result<(), Refusal> {
     if def.attack != SkillAttack::Dash {
         return Err(Refusal::Dash);
     }
@@ -267,7 +270,7 @@ fn dash_cell(ctx: &Ctx<'_>, at: game_api::Location, def: &SkillDef, cell: CellPo
         .view::<Reads>()
         .grid(at.map)
         .is_some_and(|grid| grid.is_walkable(cell));
-    if !walkable || octile_distance(at.cell, cell) > u32::from(def.range) + DASH_SLACK {
+    if !walkable || octile_distance(at.cell, cell) > range + DASH_SLACK {
         return Err(Refusal::Dash);
     }
     Ok(())
@@ -344,20 +347,24 @@ pub fn ai_row(def: &MonsterDef, name: &str) -> i64 {
         .map_or(0, |&(_, value)| value)
 }
 
-/// A skill's MP cost for the player: its own, changed by the sheet's `mp_cost.pct`.
+/// A skill's MP cost for the player: its own with its upgrades' (`Upgrades::mp_cost`), changed by the sheet's
+/// `mp_cost.pct`.
 ///
-/// Source: reference server, the mana check (the skill's cost with the cost reduction applied).
+/// Source: reference server, the mana check (the skill's cost with the cost reduction applied); the upgraded skill
+/// (its upgrades' costs added).
 #[must_use]
-pub fn mp_cost(def: &SkillDef, sheet: &StatSheet) -> u32 {
-    scaled(u64::from(def.mp_cost), sheet.total(StatId::MpCostPct))
+pub fn mp_cost(cost: u16, sheet: &StatSheet) -> u32 {
+    scaled(u64::from(cost), sheet.total(StatId::MpCostPct))
 }
 
-/// A skill's cooldown for the player, in tenths: its own, changed by the sheet's `cooldown.pct`.
+/// A skill's cooldown for the player, in tenths: its own with its upgrades' (`Upgrades::cooldown`), changed by the
+/// sheet's `cooldown.pct`.
 ///
-/// Source: reference server, the cooldown set when a skill lands (`cooldown × 100` ms, the reduction applied).
+/// Source: reference server, the cooldown set when a skill lands (`cooldown × 100` ms, the reduction applied); the
+/// upgraded skill (its upgrades' cooldowns added).
 #[must_use]
-pub fn cooldown_tenths(def: &SkillDef, sheet: &StatSheet) -> u32 {
-    scaled(u64::from(def.cooldown), sheet.total(StatId::CooldownPct))
+pub fn cooldown_tenths(cooldown: u16, sheet: &StatSheet) -> u32 {
+    scaled(u64::from(cooldown), sheet.total(StatId::CooldownPct))
 }
 
 /// `value × (100 + pct) / 100`, at least 0.
@@ -371,9 +378,13 @@ fn scaled(value: u64, pct: i32) -> u32 {
 /// Source: reference server, the skill's execution (the cast packet, then the hit after the cast time).
 fn begin(ctx: &mut Ctx<'_>, player: PlayerKey, ready: Ready) {
     let now = ctx.now();
-    let Some(def) = ctx.view::<Reads>().skill(ready.skill) else {
+    let view = ctx.view::<Reads>();
+    let Some(def) = view.skill(ready.skill) else {
         return;
     };
+    let cast_time = ctx
+        .player(player)
+        .map_or(def.cast_time, |p| Upgrades::of(view, p, ready.skill).cast_time(def));
     let Some(p) = ctx.player_mut(player) else {
         return;
     };
@@ -400,13 +411,13 @@ fn begin(ctx: &mut Ctx<'_>, player: PlayerKey, ready: Ready) {
         // Below its MP maximum now: it regenerates (after the wait that follows a skill).
         regen::arm(ctx, player);
     }
-    if def.cast_time == 0 {
+    if cast_time == 0 {
         land(ctx, player, ready.skill, ready.aim);
     } else if let Some(p) = ctx.player_mut(player) {
         p.fight.cast = Some(Cast {
             skill: ready.skill,
             aim: ready.aim,
-            ends: now.plus_millis(u64::from(def.cast_time) * TENTH_MS),
+            ends: now.plus_millis(u64::from(cast_time) * TENTH_MS),
         });
     }
 }
@@ -420,9 +431,14 @@ fn begin(ctx: &mut Ctx<'_>, player: PlayerKey, ready: Ready) {
 /// the enemies around it, 50 at most).
 pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
     let now = ctx.now();
-    let Some(def) = ctx.view::<Reads>().skill(skill) else {
+    let view = ctx.view::<Reads>();
+    let Some(def) = view.skill(skill) else {
         return;
     };
+    let Some(upgrades) = ctx.player(player).map(|p| Upgrades::of(view, p, skill)) else {
+        return;
+    };
+    let area = upgrades.area(def);
     let Some(p) = ctx.player_mut(player) else {
         return;
     };
@@ -432,7 +448,7 @@ pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
     if p.fight.is_dead() {
         return;
     }
-    let tenths = cooldown_tenths(def, &p.stats.sheet);
+    let tenths = cooldown_tenths(upgrades.cooldown(def), &p.stats.sheet);
     p.fight.cooldowns.retain(|cooldown| cooldown.skill != skill);
     if tenths > 0 {
         p.fight.cooldowns.push(Cooldown {
@@ -529,7 +545,7 @@ pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
                 spot = Spot::Around;
             }
             // 50 targets at most, the main one among them.
-            for target in enemies_around(ctx, at.instance, centre, def.area, main)
+            for target in enemies_around(ctx, at.instance, centre, area, main)
                 .into_iter()
                 .take(MAX_TARGETS - usize::from(main.is_some()))
                 .flatten()
@@ -563,10 +579,10 @@ pub fn land(ctx: &mut Ctx<'_>, player: PlayerKey, skill: SkillVnum, aim: Aim) {
                 None => true,
             };
             if go_on
-                && def.area > 0
+                && area > 0
                 && let Some(centre) = centre
             {
-                for target in enemies_around(ctx, at.instance, centre, def.area, first)
+                for target in enemies_around(ctx, at.instance, centre, area, first)
                     .into_iter()
                     .flatten()
                 {
@@ -629,7 +645,8 @@ fn debuff(ctx: &mut Ctx<'_>, player: PlayerKey, def: &SkillDef, aim: Aim, shown:
     let (true, Some(centre)) = (def.hit == SkillHit::EnemiesInArea, centre) else {
         return;
     };
-    for target in enemies_around(ctx, instance, centre, def.area, main)
+    let area = Upgrades::of_caster(ctx, me, def.id).area(def);
+    for target in enemies_around(ctx, instance, centre, area, main)
         .into_iter()
         .take(MAX_TARGETS - usize::from(main.is_some()))
         .flatten()
@@ -810,7 +827,7 @@ fn current(ctx: &mut Ctx<'_>, target: Entity) -> Option<hit::Taken> {
 }
 
 /// Whether an entity lives (a player not dead and on a map, a monster with HP).
-fn alive(ctx: &Ctx<'_>, entity: Entity) -> bool {
+pub(crate) fn alive(ctx: &Ctx<'_>, entity: Entity) -> bool {
     match entity {
         Entity::Player(key) => ctx
             .player(key)

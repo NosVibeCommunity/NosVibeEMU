@@ -1,0 +1,30 @@
+# An adventurer in the town with a full potion, a potion that restores nothing, specialist point items and a costume
+# in the costume pocket (scenarios/npcs/use_item; council P7A N8, N15).
+account = "scn_quaffer"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Quaffer"
+map = 1
+x = 12
+y = 6
+
+[[characters.items]]
+vnum = 1249
+amount = 2
+slot = 0
+
+[[characters.items]]
+vnum = 1250
+amount = 1
+slot = 1
+
+[[characters.items]]
+vnum = 1251
+amount = 3
+slot = 2
+
+[[characters.items]]
+vnum = 76
+slot = 0

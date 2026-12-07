@@ -1,0 +1,23 @@
+# Synthetic NPC dialogs and shop signs (`dialogs.toml`, format 5; `importer game-data` writes the real one from the
+# client's `npctalk.dat` and `shoptype.dat`). Dialog 100 (the town's NPC 1) has the button `shopping 1` (its sign: the
+# shop window), the partner conversion window (n_run 12 0: no shop service opens it) and the crafting list (n_run 14);
+# its sign 1 offers the item tabs and, as service tabs of the window, the upgrade (service 4: n_run 2), rarity (6:
+# n_run 12 7), jewellery (10: n_run 10), sum (12: n_run 12 8), specialist upgrade (20: n_run 12 9) and perfection (45:
+# n_run 12 41) windows. Dialog 7 (the field's NPC 2) opens its skill shop (sign 2: the two skill services).
+
+[[dialog]]
+id = 7
+shopping = [2]
+
+[[dialog]]
+id = 100
+run = [[12, 0], [14, 0]]
+shopping = [1]
+
+[[sign]]
+id = 1
+services = [1, 2, 4, 6, 10, 12, 20, 45]
+
+[[sign]]
+id = 2
+services = [15, 16]

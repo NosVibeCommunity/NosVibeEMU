@@ -2,7 +2,7 @@
 //! "File format"). Text, so a recording can be read, cut down by hand into a test, and diffed in review.
 //!
 //! ```text
-//! nosvibe-recording 12
+//! nosvibe-recording 13
 //! content version=1 maps=4 portals=4 grid_bytes=1512 digest=<hex>
 //! shard index=0 seed=1 tick_ms=100 channels=1,2
 //! snapshot now=1200 rng=<4 hex words> next_tick=- next_pin=1 item_ids=1025+1024 asked=0 item_block=0:- day=20430
@@ -11,9 +11,10 @@
 //! npc key=0#0 vnum=2 spawn=npc:2 id=2 cell=16,1 spawn_cell=16,1 dir=0 moves=0 hp=290 mp=60 next_think=0 route=- maxima=1
 //! mate key=0#0 owner=1#2 at=pet:0 id=3 cell=13,7 dir=2 sitting=0 effects=- fight=-,-,0,0,0
 //! respawn due=31200 spawn=monster:3
-//! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 … effects=- mate_limits=10,3 auto_revive=1,1 team_delay=- companions=1 tattoos=-,- items=1 events=0 changed=0 cell=12,6
+//! player key=1#2 session=1 account=1 role=player … vitals=221,221 earned=0,0,0,0,0,0 skills=200,201 quick=- buffs=- progress_changed=0 … effects=- mate_limits=10,3 auto_revive=1,1 team_delay=- companions=1 gold_events=1 held=- forced=- tattoos=-,- items=1 events=0 changed=0 cell=12,6
 //! item place=worn:main_weapon id=7 vnum=1 amount=1 rarity=0 upgrade=0 bonus=0,0,0,0,0,0,0 bound=- expires=- lines=0
 //! companion at=pet:0 vnum=1 level=6 xp=7 loyalty=1000 hp=100 mp=50 name= team=1 skin=0 live=- revival=-
+//! gold_event key=- at=1100 delta=20 balance=20 source=pickup detail=-
 //! free players=0#3 instances=-
 //! timer save player=0 at=301200
 //! events
@@ -35,11 +36,11 @@
 
 use super::{
     BuffState, ContentStamp, Event, InstanceState, PinState, PlayerState, PopulationState, Recording, RecordingHeader,
-    Snapshot, TimerState,
+    Snapshot, TimerState, WindowState,
 };
-use crate::message::{CharacterRecord, CommandCaller, CommandId, Inbound, SaveFailed};
-use content::ShellGrade;
+use crate::message::{CharacterRecord, CommandCaller, CommandId, Inbound, SaveFailed, Saved};
 use content::{CellPos, ChangeSet, ContentVersion};
+use content::{Element, ShellGrade};
 use core::fmt::{self, Write as _};
 use core::str::FromStr;
 use game_api::PinKey;
@@ -49,18 +50,19 @@ use ids::{
     SpawnId, SpawnKind,
 };
 use proto::{Codepage, Region};
+use world::WindowKind;
 use world::items::{
     CellonLine, IdRun, Inventory, ItemBlock, ItemEvent, ItemEventKind, ItemIds, ItemInstance, ItemPlace, ItemsSnapshot,
-    Lines as ItemLines, PartnerProgress, PartnerSkill, PendingEvent, RarityBonus, RuneLine, RuneLines, ShellLine,
-    ShellLines, SpecialistProgress, TATTOO_SLOTS, Tattoo, WallTime,
+    Lines as ItemLines, PartnerProgress, PartnerSkill, PendingEvent, Perfection, RarityBonus, RuneLine, RuneLines,
+    ShellLine, ShellLines, SpecialistProgress, TATTOO_SLOTS, Tattoo, WallTime,
 };
 use world::{
     Ai, AiState, Aim, Appearance, Attackers, AutoRevive, BuffRecord, Cast, ClientId, Companion, CompanionBar,
-    CompanionKind, CompanionLive, CompanionRef, Cooldown, Earned, Entity, Fight, GameTime, GroundItem, GroundKey,
-    Levels, MapInstanceId, Mate, MateFight, MateKey, MateLimits, MateRevival, Monster, MonsterCast, MonsterKey,
-    NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, PlayerFlags, PlayerKey, PointPool, Progress,
-    ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff, SessionId, SlabKey, TeamDelay, Transformation,
-    Walk, path::Route,
+    CompanionKind, CompanionLive, CompanionRef, Cooldown, Earned, Entity, Fight, ForcedOutcome, GameTime, GoldEvent,
+    GroundItem, GroundKey, HeldAnswer, Levels, MapInstanceId, Mate, MateFight, MateKey, MateLimits, MateRevival,
+    Monster, MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, PendingGoldEvent,
+    PlayerFlags, PlayerKey, PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff,
+    SessionId, SlabKey, Standing, TeamDelay, Transformation, Walk, path::Route,
 };
 
 /// The first word of a recording file.
@@ -99,7 +101,16 @@ pub const MAGIC: &str = "nosvibe-recording";
 /// player's team order waiting for its bar (`team_delay`); each map instance's mates (`mate` lines, the table's free
 /// slots `free_mates`). Those companion fields came after the format's first writer (batch A of phase 6, released):
 /// absent, they read as none and a new character's limits and options.
-pub const FORMAT_VERSION: u32 = 12;
+/// 13: each player's and each entering character's gold events waiting to be stored (`gold_event` lines after its
+/// companions, counted by `gold_events`); each player's held answer (`held`: `-`, or `<version>:<delayed>:<hex bytes>`,
+/// the version `-` while its save is not sent) and forced outcomes (`forced`: `<outcome>x<count>` words); the timer of
+/// a held answer's next save (`timer durable_retry`); `save_done`'s session and its result `stored:<version>`,
+/// `superseded` or `failed` (D140, D141, D143); each player's and each entering character's reputation and dignity
+/// after its gold (`earned`: `<level xp>,<job xp>,<hero xp>,<gold>,<reputation>,<dignity>`, task 7.4). Each item's
+/// lines version 3 values (D145, task 7.5): a shell line's weight (`:<weight>` after its value, absent when 0),
+/// `fixed`, `charges`, `res`, `shell_marks`, `rune_marks`, `sp_v3`; absent from a recording of the format's first
+/// writer (batch A of phase 7), they read as none.
+pub const FORMAT_VERSION: u32 = 13;
 
 /// Why a recording file does not read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -234,6 +245,9 @@ impl Recording {
         for timer in &snapshot.timers {
             match *timer {
                 TimerState::Save { player, at } => writeln!(out, "timer save player={player} at={}", at.as_millis())?,
+                TimerState::DurableRetry { player, at } => {
+                    writeln!(out, "timer durable_retry player={player} at={}", at.as_millis())?;
+                }
                 TimerState::WindDown { instance, at } => {
                     writeln!(out, "timer wind_down instance={instance} at={}", at.as_millis())?;
                 }
@@ -327,7 +341,7 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
         " vitals={},{} earned={} points={} skills={} quick={} buffs={} progress_changed={}",
         s.vitals.0,
         s.vitals.1,
-        earned_text(progress.earned),
+        earned_text(progress.earned, progress.gold(), progress.standing()),
         points_text(progress.points),
         skills_text(progress.skills()),
         quick_text(progress.quick()),
@@ -367,12 +381,35 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     )?;
     write!(
         out,
-        " effects={} mate_limits={} auto_revive={} team_delay={} companions={}",
+        " effects={} mate_limits={} auto_revive={} team_delay={} companions={} gold_events={} held=",
         effects_text(&p.effects),
         mate_limits_text(p.progress.mate_limits),
         auto_revive_text(p.progress.auto_revive),
         p.team_delay.map_or_else(|| "-".to_owned(), team_delay_text),
-        p.companions.len()
+        p.companions.len(),
+        p.progress.gold_events().len(),
+    )?;
+    match &p.held {
+        Some(held) => {
+            write!(out, "{}:{}:", optional(held.version()), u8::from(held.is_delayed()))?;
+            hex_into(out, held.bytes());
+        }
+        None => out.push('-'),
+    }
+    write!(
+        out,
+        " forced={}",
+        dashed(
+            p.forced
+                .iter()
+                .map(|(outcome, count)| format!("{}x{count}", outcome.name()))
+        ),
+    )?;
+    write!(
+        out,
+        " window={} potion={}",
+        p.window.map_or_else(|| "-".to_owned(), window_text),
+        optional(p.potion.map(GameTime::as_millis))
     )?;
     let items = &p.items;
     write!(
@@ -388,7 +425,156 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
         None => writeln!(out, "-")?,
     }
     write_items(out, items.items(), items.events())?;
-    write_companions(out, &p.companions)
+    write_companions(out, &p.companions)?;
+    write_gold_events(out, p.progress.gold_events())
+}
+
+/// The `gold_event` lines of a player or an entering character, after its companions (format 13).
+fn write_gold_events(out: &mut String, events: &[PendingGoldEvent]) -> fmt::Result {
+    for pending in events {
+        let event = &pending.event;
+        write!(
+            out,
+            "gold_event key={} at={} delta={} balance={} source=",
+            pending
+                .key
+                .map_or_else(|| "-".to_owned(), |(version, seq)| format!("{version}:{seq}")),
+            event.at.as_millis(),
+            event.delta,
+            event.balance,
+        )?;
+        escape_into(out, &event.source, true);
+        out.push_str(" detail=");
+        match &event.detail {
+            Some(detail) => escape_into(out, detail, true),
+            None => out.push('-'),
+        }
+        out.push('\n');
+    }
+    Ok(())
+}
+
+/// The `gold_event` lines counted by `f`'s `gold_events`.
+fn read_gold_events(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<Vec<PendingGoldEvent>, FormatError> {
+    let mut events = Vec::new();
+    for _ in 0..f.num::<usize>("gold_events")? {
+        let (n, rest) = lines.expect("gold_event")?;
+        let g = Fields::new(n, rest);
+        let key = g.mapped("key", |v| match v {
+            "-" => Some(None),
+            v => {
+                let (version, seq) = v.split_once(':')?;
+                Some(Some((version.parse().ok()?, seq.parse().ok()?)))
+            }
+        })?;
+        let detail = match g.raw("detail")? {
+            "-" => None,
+            _ => Some(g.text("detail")?.into_boxed_str()),
+        };
+        events.push(PendingGoldEvent {
+            event: GoldEvent {
+                at: g.time("at")?,
+                delta: g.num("delta")?,
+                balance: g.num("balance")?,
+                source: g.text("source")?.into_boxed_str(),
+                detail,
+            },
+            key,
+        });
+    }
+    Ok(events)
+}
+
+/// A held answer as [`write_player`] writes it (`-`, or `<version>:<delayed>:<hex bytes>`).
+fn held_of(text: &str) -> Option<Option<HeldAnswer>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let mut parts = text.splitn(3, ':');
+    let version = match parts.next()? {
+        "-" => None,
+        v => Some(v.parse().ok()?),
+    };
+    let delayed = match parts.next()? {
+        "0" => false,
+        "1" => true,
+        _ => return None,
+    };
+    let bytes = hex_bytes(parts.next()?)?;
+    Some(Some(HeldAnswer::restore(bytes, version, delayed)))
+}
+
+/// Forced outcomes as [`write_player`] writes them (`-`, or `<outcome>x<count>` words separated by `,`).
+fn forced_of(text: &str) -> Option<Vec<(ForcedOutcome, u16)>> {
+    if text == "-" {
+        return Some(Vec::new());
+    }
+    text.split(',')
+        .map(|word| {
+            let (outcome, count) = word.rsplit_once('x')?;
+            Some((ForcedOutcome::parse(outcome)?, count.parse().ok()?))
+        })
+        .collect()
+}
+
+/// An open window as `<kind>.<code>[.<pocket>.<slot>|.<tax>]:<npc>:<version>:<shown>`: kind `shop` (code: the tab,
+/// then the tax it was listed with), `npc` or `item`; the NPC `<instance index>.<slot>` or `-`; the recipe shown last
+/// as `<item>.<version>` or `-`.
+fn window_text(open: WindowState) -> String {
+    let window = match open.window {
+        WindowKind::Shop { tab, tax } => format!("shop.{tab}.{tax}"),
+        WindowKind::Npc { code } => format!("npc.{code}"),
+        WindowKind::Item { code, pocket, slot } => format!("item.{code}.{}.{slot}", pocket.code()),
+    };
+    let npc = open
+        .npc
+        .map_or_else(|| "-".to_owned(), |(instance, slot)| format!("{instance}.{slot}"));
+    let shown = open
+        .shown
+        .map_or_else(|| "-".to_owned(), |(item, at)| format!("{}.{}", item.get(), at.get()));
+    format!("{window}:{npc}:{}:{shown}", open.version.get())
+}
+
+fn window_of(text: &str) -> Option<Option<WindowState>> {
+    if text == "-" {
+        return Some(None);
+    }
+    let mut parts = text.split(':');
+    let mut window = parts.next()?.split('.');
+    let window = match (window.next()?, window.next()?.parse().ok()?) {
+        ("shop", tab) => WindowKind::Shop {
+            tab,
+            tax: window.next()?.parse().ok()?,
+        },
+        ("npc", code) => WindowKind::Npc { code },
+        ("item", code) => WindowKind::Item {
+            code,
+            pocket: Pocket::from_code(window.next()?.parse().ok()?)?,
+            slot: window.next()?.parse().ok()?,
+        },
+        _ => return None,
+    };
+    let npc = match parts.next()? {
+        "-" => None,
+        npc => {
+            let (instance, slot) = npc.split_once('.')?;
+            Some((instance.parse().ok()?, slab_key(slot)?))
+        }
+    };
+    let version = ContentVersion::new(parts.next()?.parse().ok()?);
+    let shown = match parts.next()? {
+        "-" => None,
+        shown => {
+            let (item, at) = shown.split_once('.')?;
+            Some((ItemVnum::new(item.parse().ok()?), ContentVersion::new(at.parse().ok()?)))
+        }
+    };
+    parts.next().is_none().then_some(Some(WindowState {
+        window,
+        npc,
+        version,
+        shown,
+    }))
 }
 
 /// The `companion` lines of a player or an entering character, after its items and events.
@@ -692,6 +878,9 @@ fn write_item(out: &mut String, place: ItemPlace, item: &ItemInstance) -> fmt::R
             write!(out, "{}", shell.level)?;
             for line in &shell.lines {
                 write!(out, ",{}:{}:{}", grade_name(line.grade), line.option.get(), line.value)?;
+                if line.weight > 0 {
+                    write!(out, ":{}", line.weight)?;
+                }
             }
         }
         None => out.push('-'),
@@ -737,6 +926,52 @@ fn write_item(out: &mut String, place: ItemPlace, item: &ItemInstance) -> fmt::R
         }
         None => out.push('-'),
     }
+    // Lines version 3 (D145): absent from a recording of format 13's first writer, read as none.
+    write!(
+        out,
+        " fixed={} charges={} res={},{},{},{} shell_marks={} rune_marks={} sp_v3=",
+        u8::from(lines.fixed),
+        optional(lines.charges.map(u64::from)),
+        lines.resistances[0],
+        lines.resistances[1],
+        lines.resistances[2],
+        lines.resistances[3],
+        lines.shell.as_ref().map_or_else(
+            || "-".to_owned(),
+            |shell| format!(
+                "{},{}",
+                shell.last.map_or_else(|| "-".to_owned(), |last| last.to_string()),
+                u8::from(shell.solvent_used)
+            )
+        ),
+        lines.runes.as_ref().map_or_else(
+            || "-".to_owned(),
+            |runes| format!("{},{}", u8::from(runes.ruined), u8::from(runes.solvent_used))
+        ),
+    )?;
+    match lines.specialist {
+        Some(card) => {
+            write!(
+                out,
+                "{},{},{}",
+                u8::from(card.destroyed),
+                card.perfection.count,
+                card.gem_element
+                    .map_or_else(|| "-".to_owned(), |e| (e as u8).to_string()),
+            )?;
+            for value in card.perfection.values {
+                write!(out, ",{value}")?;
+            }
+            write!(out, ",{}", card.wings_look)?;
+        }
+        None => out.push('-'),
+    }
+    // A converted partner item's original (council P7B U10): absent from earlier format 13 recordings, read as none.
+    write!(
+        out,
+        " orig={}",
+        optional(lines.original.map(|vnum| u64::from(vnum.get())))
+    )?;
     out.push('\n');
     Ok(())
 }
@@ -808,6 +1043,7 @@ fn specialist_of(text: &str) -> Option<Option<SpecialistProgress>> {
             n.next()?.parse().ok()?,
         ],
         wings: n.next()?.parse().ok()?,
+        ..SpecialistProgress::NEW
     };
     n.next().is_none().then_some(Some(card))
 }
@@ -951,20 +1187,27 @@ fn points_of(text: &str) -> Option<PointPool> {
     n.next().is_none().then_some(pool)
 }
 
-/// What a character earned as `<level xp>,<job xp>,<hero xp>,<gold>`.
-fn earned_text(e: Earned) -> String {
-    format!("{},{},{},{}", e.level_xp, e.job_xp, e.hero_xp, e.gold)
+/// What a character earned and its standing as `<level xp>,<job xp>,<hero xp>,<gold>,<reputation>,<dignity>`.
+fn earned_text(e: Earned, gold: u64, standing: Standing) -> String {
+    format!(
+        "{},{},{},{gold},{},{}",
+        e.level_xp, e.job_xp, e.hero_xp, standing.reputation, standing.dignity
+    )
 }
 
-fn earned_of(text: &str) -> Option<Earned> {
+fn earned_of(text: &str) -> Option<(Earned, u64, Standing)> {
     let mut n = text.split(',');
     let earned = Earned {
         level_xp: n.next()?.parse().ok()?,
         job_xp: n.next()?.parse().ok()?,
         hero_xp: n.next()?.parse().ok()?,
-        gold: n.next()?.parse().ok()?,
     };
-    n.next().is_none().then_some(earned)
+    let gold = n.next()?.parse().ok()?;
+    let standing = Standing {
+        reputation: n.next()?.parse().ok()?,
+        dignity: n.next()?.parse().ok()?,
+    };
+    n.next().is_none().then_some((earned, gold, standing))
 }
 
 fn quick_of(text: &str) -> Option<Vec<QuickEntry>> {
@@ -1206,7 +1449,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 out,
                 " class={} gender={} hair_style={} hair_color={} level={} job={} hero={} hp={} mp={} map={} x={} y={} \
                  save_version={} earned={} points={} skills={} quick={} buffs={} mate_limits={} auto_revive={} \
-                 companions={} tattoos={} items={} events={}",
+                 companions={} gold_events={} tattoos={} items={} events={}",
                 character.class.code(),
                 character.gender.code(),
                 character.hair_style.code(),
@@ -1220,7 +1463,11 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 character.cell.x,
                 character.cell.y,
                 character.save_version,
-                earned_text(character.progress.earned),
+                earned_text(
+                    character.progress.earned,
+                    character.progress.gold,
+                    character.progress.standing
+                ),
                 points_text(character.progress.points),
                 skills_text(&character.progress.skills),
                 quick_text(&character.progress.quick),
@@ -1233,6 +1480,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 mate_limits_text(character.progress.mate_limits),
                 auto_revive_text(character.progress.auto_revive),
                 character.progress.companions.len(),
+                character.progress.gold_events.len(),
                 tattoos_text(&character.items.tattoos),
                 character.items.items.len(),
                 character.items.events.len(),
@@ -1243,7 +1491,8 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
                 items.items.iter().map(|(place, item)| (*place, item)),
                 &items.events,
             )?;
-            write_companions(out, &character.progress.companions)
+            write_companions(out, &character.progress.companions)?;
+            write_gold_events(out, &character.progress.gold_events)
         }
         Inbound::ItemIds { runs } => writeln!(out, "item_ids runs={}", runs_text(runs.iter())),
         Inbound::ItemBlock { generation, vnums } => {
@@ -1275,17 +1524,20 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
         }
         Inbound::SaveDone {
             character,
+            session,
             version,
             result,
         } => {
             let result = match result {
-                Ok(stored) => format!("ok:{stored}"),
+                Ok(Saved::Stored(stored)) => format!("stored:{stored}"),
+                Ok(Saved::Superseded) => "superseded".to_owned(),
                 Err(SaveFailed) => "failed".to_owned(),
             };
             writeln!(
                 out,
-                "save_done character={} version={version} result={result}",
-                character.get()
+                "save_done character={} session={} version={version} result={result}",
+                character.get(),
+                session.get()
             )
         }
         Inbound::Shutdown => writeln!(out, "shutdown"),
@@ -2230,6 +2482,10 @@ fn read_snapshot(lines: &mut Lines<'_>) -> Result<Snapshot, FormatError> {
                 player: f.num("player")?,
                 at: f.time("at")?,
             },
+            "durable_retry" => TimerState::DurableRetry {
+                player: f.num("player")?,
+                at: f.time("at")?,
+            },
             "wind_down" => TimerState::WindDown {
                 instance: f.num("instance")?,
                 at: f.time("at")?,
@@ -2292,9 +2548,40 @@ fn read_item(f: &Fields<'_>) -> Result<(ItemPlace, ItemInstance), FormatError> {
                 .map_err(|_| f.error(FormatErrorKind::BadValue("fairy")))?,
             specialist: f.mapped("sp", specialist_of)?,
             partner: f.mapped("partner", partner_of)?,
+            fixed: f.has("fixed") && f.flag("fixed")?,
+            charges: if f.has("charges") {
+                f.optional("charges")?
+                    .map(u16::try_from)
+                    .transpose()
+                    .map_err(|_| f.error(FormatErrorKind::BadValue("charges")))?
+            } else {
+                None
+            },
+            resistances: if f.has("res") {
+                let values: Vec<i16> = f.numbers("res")?;
+                <[i16; 4]>::try_from(values).map_err(|_| f.error(FormatErrorKind::BadValue("res")))?
+            } else {
+                [0; 4]
+            },
+            original: if f.has("orig") {
+                f.optional("orig")?
+                    .map(u32::try_from)
+                    .transpose()
+                    .map_err(|_| f.error(FormatErrorKind::BadValue("orig")))?
+                    .map(ItemVnum::new)
+            } else {
+                None
+            },
         }))
     } else {
         None
+    };
+    let lines = match lines {
+        Some(mut lines) => {
+            read_marks(f, &mut lines)?;
+            Some(lines)
+        }
+        None => None,
     };
     let item = ItemInstance {
         id: ItemInstanceId::new(f.num("id")?),
@@ -2321,7 +2608,78 @@ fn read_item(f: &Fields<'_>) -> Result<(ItemPlace, ItemInstance), FormatError> {
     Ok((f.mapped("place", place_of)?, item))
 }
 
-/// A shell as [`write_item`] writes it: `<level>[,<grade>:<option>:<value>]…`, or `-`.
+/// The marks of lines version 3 as [`write_item`] writes them (`shell_marks=<last|->,<solvent>`,
+/// `rune_marks=<ruined>,<solvent>`, `sp_v3=<destroyed>,<perfections>,<gem|->,<eight values>,<wings look>`), each `-`
+/// for none; absent from a recording of format 13's first writer, read as none.
+fn read_marks(f: &Fields<'_>, lines: &mut ItemLines) -> Result<(), FormatError> {
+    if f.has("shell_marks")
+        && let Some((last, solvent)) = f.mapped_optional("shell_marks", |v| {
+            let (last, solvent) = v.split_once(',')?;
+            let last = match last {
+                "-" => None,
+                last => Some(last.parse().ok()?),
+            };
+            Some((last, flag_of(solvent)?))
+        })?
+    {
+        let shell = lines
+            .shell
+            .as_mut()
+            .ok_or_else(|| f.error(FormatErrorKind::BadValue("shell_marks")))?;
+        shell.last = last;
+        shell.solvent_used = solvent;
+    }
+    if f.has("rune_marks")
+        && let Some((ruined, solvent)) = f.mapped_optional("rune_marks", |v| {
+            let (ruined, solvent) = v.split_once(',')?;
+            Some((flag_of(ruined)?, flag_of(solvent)?))
+        })?
+    {
+        let runes = lines
+            .runes
+            .as_mut()
+            .ok_or_else(|| f.error(FormatErrorKind::BadValue("rune_marks")))?;
+        runes.ruined = ruined;
+        runes.solvent_used = solvent;
+    }
+    if f.has("sp_v3")
+        && let Some(marks) = f.mapped_optional("sp_v3", |v| {
+            let mut n = v.split(',');
+            let destroyed = flag_of(n.next()?)?;
+            let count = n.next()?.parse().ok()?;
+            let gem_element = match n.next()? {
+                "-" => None,
+                code => Some(*Element::ALL.get(code.parse::<usize>().ok()?)?),
+            };
+            let mut values = [0; 8];
+            for value in &mut values {
+                *value = n.next()?.parse().ok()?;
+            }
+            let wings_look = n.next()?.parse().ok()?;
+            n.next()
+                .is_none()
+                .then_some((destroyed, Perfection { count, values }, gem_element, wings_look))
+        })?
+    {
+        let card = lines
+            .specialist
+            .as_mut()
+            .ok_or_else(|| f.error(FormatErrorKind::BadValue("sp_v3")))?;
+        (card.destroyed, card.perfection, card.gem_element, card.wings_look) = marks;
+    }
+    Ok(())
+}
+
+fn flag_of(text: &str) -> Option<bool> {
+    match text {
+        "0" => Some(false),
+        "1" => Some(true),
+        _ => None,
+    }
+}
+
+/// A shell as [`write_item`] writes it: `<level>[,<grade>:<option>:<value>[:<weight>]]…`, or `-` (the weight absent
+/// when 0).
 fn shell_of(text: &str) -> Option<Option<ShellLines>> {
     if text == "-" {
         return Some(None);
@@ -2335,11 +2693,15 @@ fn shell_of(text: &str) -> Option<Option<ShellLines>> {
                 grade: grade_of(parts.next()?)?,
                 option: ShellOptionId::new(parts.next()?.parse().ok()?),
                 value: parts.next()?.parse().ok()?,
+                weight: match parts.next() {
+                    Some(weight) => weight.parse().ok()?,
+                    None => 0,
+                },
             };
             parts.next().is_none().then_some(line)
         })
         .collect::<Option<Box<[_]>>>()?;
-    Some(Some(ShellLines { level, lines }))
+    Some(Some(ShellLines::new(level, lines)))
 }
 
 /// Runes as `<level>[,<rune>:<tier>]…`, or `-`.
@@ -2358,7 +2720,7 @@ fn runes_of_text(text: &str) -> Option<Option<RuneLines>> {
             })
         })
         .collect::<Option<Box<[_]>>>()?;
-    Some(Some(RuneLines { level, lines }))
+    Some(Some(RuneLines::new(level, lines)))
 }
 
 /// Cellon lines as `<option>:<value>,…`, or `-` for none.
@@ -2465,6 +2827,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         items
     };
     let companions = read_companions(lines, f)?;
+    let gold_events = read_gold_events(lines, f)?;
     Ok(PlayerState {
         key: f.key("key")?,
         session: SessionId::new(f.num("session")?),
@@ -2490,9 +2853,13 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         save,
         items,
         progress: {
+            let (earned, gold, standing) = f.mapped("earned", earned_of)?;
             let mut progress = Progress::restore(
                 &ProgressRecord {
-                    earned: f.mapped("earned", earned_of)?,
+                    earned,
+                    gold,
+                    standing,
+                    gold_events,
                     points: f.mapped("points", points_of)?,
                     skills: f.mapped("skills", skills_of)?,
                     quick: f.mapped("quick", quick_of)?,
@@ -2548,6 +2915,10 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
                 }
             }
         },
+        held: f.mapped("held", held_of)?,
+        forced: f.mapped("forced", forced_of)?,
+        window: f.mapped("window", window_of)?,
+        potion: f.optional("potion")?.map(GameTime::from_millis),
     })
 }
 
@@ -2638,10 +3009,14 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
                     cell: CellPos::new(f.num("x")?, f.num("y")?),
                     items: Box::new(read_items(lines, &f)?),
                     progress: Box::new(ProgressRecord {
+                        // The lines in their order: companions, then gold events.
                         companions: read_companions(lines, &f)?,
+                        gold_events: read_gold_events(lines, &f)?,
                         mate_limits: mate_limits(&f)?,
                         auto_revive: auto_revive(&f)?,
-                        earned: f.mapped("earned", earned_of)?,
+                        earned: f.mapped("earned", earned_of)?.0,
+                        gold: f.mapped("earned", earned_of)?.1,
+                        standing: f.mapped("earned", earned_of)?.2,
                         points: f.mapped("points", points_of)?,
                         skills: f.mapped("skills", skills_of)?,
                         quick: f.mapped("quick", quick_of)?,
@@ -2696,10 +3071,12 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
         },
         "save_done" => Inbound::SaveDone {
             character: CharacterId::new(f.num("character")?),
+            session: SessionId::new(f.num("session")?),
             version: f.num("version")?,
             result: f.mapped("result", |v| match v {
                 "failed" => Some(Err(SaveFailed)),
-                other => Some(Ok(other.strip_prefix("ok:")?.parse().ok()?)),
+                "superseded" => Some(Ok(Saved::Superseded)),
+                other => Some(Ok(Saved::Stored(other.strip_prefix("stored:")?.parse().ok()?))),
             })?,
         },
         "shutdown" => Inbound::Shutdown,

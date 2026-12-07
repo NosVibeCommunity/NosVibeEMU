@@ -243,6 +243,11 @@ pub enum Reason {
     },
     /// A chance in percent outside 1–100.
     Chance(u32),
+    /// Rates that share one roll summing above 10,000 (the unit of the economy tables).
+    Rates {
+        /// Their sum.
+        sum: u32,
+    },
     /// A placement whose ID another placement of its kind already has (in this file or another map's).
     DuplicateSpawn(ids::SpawnId),
     /// A map drop that lists no map, or a map twice.
@@ -344,6 +349,7 @@ impl fmt::Display for Reason {
             Self::MissingClass(class) => write!(f, "the constants of class {} are missing", crate::class_name(*class)),
             Self::NoCard { morph } => write!(f, "no specialist card of its kind has morph {morph}"),
             Self::Chance(chance) => write!(f, "a chance of {chance} %; a chance is 1 to 100"),
+            Self::Rates { sum } => write!(f, "rates summing to {sum}, above 10000"),
             Self::DuplicateSpawn(id) => write!(f, "spawn {id} is defined twice"),
             Self::MapList(id) => write!(f, "map drop {id} must list at least one map, each once"),
             Self::OutOfRange { value, least, most } => write!(f, "{value} is outside {least} to {most}"),

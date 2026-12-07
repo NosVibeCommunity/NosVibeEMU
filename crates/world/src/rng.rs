@@ -108,3 +108,10 @@ impl SplitMix64 {
         z ^ (z >> 31)
     }
 }
+
+/// The rules' draws (`rules::items`) come from the shard's generator.
+impl rules::items::Draw for Rng {
+    fn below(&mut self, bound: u64) -> u64 {
+        Self::below(self, bound)
+    }
+}

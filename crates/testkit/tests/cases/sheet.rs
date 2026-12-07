@@ -55,13 +55,17 @@ pub(crate) fn synthetic_gear() -> Inventory {
                         grade: ShellGrade::C,
                         option: ShellOptionId::new(1),
                         value: 90,
+                        weight: 0,
                     },
                     ShellLine {
                         grade: ShellGrade::C,
                         option: ShellOptionId::new(9),
                         value: 9,
+                        weight: 0,
                     },
                 ]),
+                last: None,
+                solvent_used: false,
             }),
             runes: Some(RuneLines {
                 level: 3,
@@ -75,6 +79,8 @@ pub(crate) fn synthetic_gear() -> Inventory {
                         tier: 1,
                     },
                 ]),
+                ruined: false,
+                solvent_used: false,
             }),
             ..Lines::default()
         }));
@@ -89,7 +95,10 @@ pub(crate) fn synthetic_gear() -> Inventory {
                     grade: ShellGrade::C,
                     option: ShellOptionId::new(51),
                     value: 60,
+                    weight: 0,
                 }]),
+                last: None,
+                solvent_used: false,
             }),
             ..Lines::default()
         }));
@@ -208,7 +217,12 @@ fn geared(content: &Content, class: Class, level: u8) -> Inventory {
             .filter(|option| option.armor == armor)
             .filter_map(|option| Some((option.id, *option.ranges.first()?)))
             .take(count)
-            .map(|(option, (grade, [_, value]))| ShellLine { grade, option, value })
+            .map(|(option, (grade, [_, value]))| ShellLine {
+                grade,
+                option,
+                value,
+                weight: 0,
+            })
             .collect()
     };
     let runes = |armor: bool| -> Box<[RuneLine]> {
@@ -250,10 +264,14 @@ fn geared(content: &Content, class: Class, level: u8) -> Inventory {
                     shell: Some(ShellLines {
                         level: u16::from(level),
                         lines: shells(armor, if armor { 3 } else { 4 }),
+                        last: None,
+                        solvent_used: false,
                     }),
                     runes: Some(RuneLines {
                         level: 3,
                         lines: runes(armor),
+                        ruined: false,
+                        solvent_used: false,
                     }),
                     ..Lines::default()
                 }));

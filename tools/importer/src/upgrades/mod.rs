@@ -231,6 +231,7 @@ fn shells(files: &dyn Files, notes: &mut Vec<String>) -> Result<ShellsDoc, Strin
                 s: range("s")?,
                 pvp: None,
             },
+            upgrade_bonus: 0,
         });
     }
     doc.option.sort_by_key(|option| option.id);
@@ -492,6 +493,7 @@ fn cellons(files: &dyn Files) -> Result<CellonsDoc, String> {
                 ranges,
             })
             .collect(),
+        ..CellonsDoc::default()
     })
 }
 

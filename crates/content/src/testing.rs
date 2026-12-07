@@ -1,6 +1,8 @@
 //! Helpers for tests that build content in code ([`crate::ContentBuilder`]).
 
-use crate::kinds::world::{BaseSpeedDoc, MapsDoc, PlaceDoc, PortalRulesDoc, SavesDoc, StartDoc, WalkDoc, WorldDoc};
+use crate::kinds::world::{
+    BaseSpeedDoc, EconomyDoc, MapsDoc, PlaceDoc, PortalRulesDoc, SavesDoc, StartDoc, TaxDoc, WalkDoc, WorldDoc,
+};
 
 /// World settings with the reference server's values (`docs/spec/content/format.md`, "world"), and both the start
 /// point (radius 0) and the safe place on `cell` of `map`.
@@ -37,5 +39,22 @@ pub fn world_doc(map: u16, cell: (u16, u16)) -> WorldDoc {
         maps: MapsDoc { idle_seconds: 300 },
         saves: SavesDoc { interval_seconds: 300 },
         respawn: Vec::new(),
+        economy: economy_doc(),
+        full_potion: Vec::new(),
+    }
+}
+
+/// The economy settings with the reference server's values (`docs/spec/content/format.md`, "world").
+#[must_use]
+pub fn economy_doc() -> EconomyDoc {
+    EconomyDoc {
+        npc_reach: 5,
+        max_gold: 1_000_000_000,
+        sell_divisor: 20,
+        durable_retry_ms: 10_000,
+        tax: [(-200, 110), (-400, 120), (-600, 150), (-800, 150)]
+            .into_iter()
+            .map(|(dignity, percent)| TaxDoc { dignity, percent })
+            .collect(),
     }
 }

@@ -13,7 +13,8 @@
 //!   each side to the other. Invisible game masters are left out of all.
 //! - [`commands`]: `player.invisible`, a game master hiding from the players of its map and showing again.
 //! - [`class`]: `player.class`, a game master changing a character's class and drawing its new look.
-//! - [`emote`]: `guri`: an emote's effect (kind 10) to the map; the other kinds are ignored.
+//! - [`emote`]: `guri`, owned here: each kind goes to the handler registered for it ([`game_api::Registrar::guri`]);
+//!   presence's own is the emote (kind 10), its effect to the map.
 //!
 //! The equipment window (`equip`) and the world entry's inventory are the inventory system's; the other world entry
 //! slots (skills, gold, ...) stay empty: their systems come with later phases (`entry.md` §3).
@@ -66,7 +67,10 @@ pub fn register(r: &mut Registrar<'_>) {
     r.on(EventKind::TurnedBack, look::show_form);
     r.on(EventKind::ItemChanged, look::show_card_change);
 
-    r.packet("guri", emote::request);
+    // `guri` is presence's; each kind is a registration (D134): presence's own emotes, the upgrades system's 204
+    // and 205.
+    r.packet("guri", emote::dispatch);
+    r.guri(packets::chat::Guri::EMOTE, emote::request);
 
     commands::register(r);
     class::register(r);

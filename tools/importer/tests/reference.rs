@@ -96,6 +96,12 @@ fn tables(scratch: &Scratch) {
     );
 }
 
+/// The synthetic content in `content/`, without its shops: they stand on NPC placements the conversion replaces.
+fn synthetic_content(scratch: &Scratch) {
+    scratch.copy(synthetic(), "content");
+    std::fs::remove_dir_all(scratch.path("content/shops")).unwrap();
+}
+
 /// The reference folder of a scratch directory.
 struct Folder<'a>(&'a Scratch);
 
@@ -120,7 +126,7 @@ impl Files for Folder<'_> {
 fn placements_and_map_drops_become_content_the_server_loads() {
     let scratch = Scratch::new("reference-data");
     reference(&scratch);
-    scratch.copy(synthetic(), "content");
+    synthetic_content(&scratch);
     let before = snapshot(&scratch.path("content"));
     let args: Vec<OsString> = vec![
         "reference-data".into(),
@@ -129,13 +135,14 @@ fn placements_and_map_drops_become_content_the_server_loads() {
     ];
     assert_eq!(run(&args), ExitCode::SUCCESS);
     let content = content::load(&scratch.path("content")).unwrap_or_else(|refused| panic!("{refused}"));
-    // Only the placements, the map drops and the two tables are replaced: the monsters' own drop lists are the
-    // client's.
+    // Only the placements, their shops (the town's NPC has a sign only), the map drops and the two tables are
+    // replaced: the monsters' own drop lists are the client's.
     assert_eq!(
         changed(&before, &snapshot(&scratch.path("content"))),
         [
             "companions.toml",
             "drops/maps.toml",
+            "shops/1.toml",
             "spawns/1.toml",
             "spawns/2.toml",
             "specialists.toml"
@@ -204,7 +211,8 @@ fn the_report_lists_what_is_left_out_and_compares_the_drop_lists() {
         "renumbered, monster placements: the number was an earlier map's placement's (1)",
         "  map_2_monsters.yaml: id 10, vnum 1, at 15, 8: now 12",
         "not converted, npc placements: can_attack (1)",
-        "not converted, npc placements: item_shop (1)",
+        "shops: 0 item shops, 0 skill shops and 1 signs only on 1 maps, 0 rows",
+        "recipes: systems/recipes has no list, recipes.toml kept",
     ] {
         assert!(lines.contains(&expected), "{expected:?} in\n{report}");
     }
@@ -232,7 +240,7 @@ fn a_file_the_reader_refuses_writes_nothing() {
 #[test]
 fn a_missing_or_incomplete_source_replaces_nothing() {
     let scratch = Scratch::new("reference-missing");
-    scratch.copy(synthetic(), "content");
+    synthetic_content(&scratch);
     let before = snapshot(&scratch.path("content"));
     let run_on = |source: &str| {
         let args: Vec<OsString> = vec![
@@ -298,7 +306,7 @@ fn a_misspelled_key_or_a_wrong_shape_replaces_nothing() {
 
     let scratch = Scratch::new("reference-shape-cli");
     reference(&scratch);
-    scratch.copy(synthetic(), "content");
+    synthetic_content(&scratch);
     let before = snapshot(&scratch.path("content"));
     scratch.write(&format!("ref/{DROPS}"), "drops: {}\n");
     let args: Vec<OsString> = vec![
@@ -349,7 +357,7 @@ fn yml_files_are_read_as_yaml_files_are() {
 fn the_specialist_and_companion_lists_fill_their_sections() {
     let scratch = Scratch::new("reference-tables");
     reference(&scratch);
-    scratch.copy(synthetic(), "content");
+    synthetic_content(&scratch);
     let loaded = content::load(&scratch.path("content")).unwrap();
     let converted = reference::convert(&Folder(&scratch), &loaded).unwrap();
     let report = &converted.report;
@@ -393,4 +401,224 @@ fn the_specialist_and_companion_lists_fill_their_sections() {
     assert_eq!(companions.revival().delayed_delay_ms, 180_000);
     assert_eq!(companions.revival().pet_savers, [1082]);
     assert_eq!(companions.regeneration().sitting, 50);
+}
+
+/// The reference data's shops, recipes and upgrade tables (Phase 7, `importer::shops`, `importer::economy`): the NPC
+/// of the town sells on two tabs (an item the content lacks left out), the field's NPC, renumbered, teaches two
+/// skills; a recipe at an NPC number two placements had is left out, one with a producer item kept; every upgrade
+/// table converted into the destination's files, their hand-written tables kept; the shell upgrade from the second
+/// folder.
+fn economy(scratch: &Scratch) {
+    scratch.write(
+        "ref/systems/map_npc_placement/map_1_npc.yaml",
+        "map_id: 1\nnpcs:\n- map_npc_id: 1\n  vnum: 2\n  pos_x: 20\n  pos_y: 2\n  item_shop:\n    name: \"Goods\"\n    \
+         shop_type: 3\n    tabs:\n    - shop_tab_id: 1\n      items:\n      - item_vnum: 1\n      - item_vnum: 12\n        \
+         price: 50\n      - item_vnum: 9999\n    - items:\n      - item_vnum: 1200\n",
+    );
+    scratch.write(
+        "ref/systems/map_npc_placement/map_2_npc.yaml",
+        "map_id: 2\nnpcs:\n- map_npc_id: 1\n  vnum: 2\n  pos_x: 15\n  pos_y: 8\n  skill_shop:\n    name: \"Teacher\"\n    \
+         menu_type: 1\n    shop_type: 2\n    tabs:\n    - items:\n      - skill_vnum: 200\n      - skill_vnum: 999\n      \
+         - skill_vnum: 201\n",
+    );
+    scratch.write(
+        "ref/systems/recipes/npc_1_recipes.yaml",
+        "recipes:\n- item_vnum: 8\n  quantity: 1\n  producer_map_npc_id: 1\n  items:\n  - item_vnum: 1003\n    quantity: \
+         2\n- item_vnum: 1201\n  quantity: 2\n  producer_item_vnum: 1242\n  items:\n  - item_vnum: 1003\n    quantity: 4\n  \
+         - item_vnum: 1242\n    quantity: 1\n",
+    );
+    scratch.write(
+        "ref/systems/upgrade_normal_item_configuration.yaml",
+        "- upgrade: 0\n  up_fix: 0\n  up_fail: 0\n  gold: 500\n  cella: 20\n  gem: 1\n- upgrade: 5\n  up_fix: 2000\n  \
+         up_fail: 4000\n  gold: 80000\n  cella: 220\n  gem: 1\n",
+    );
+    scratch.write(
+        "ref/systems/upgrade_phenomenal_item_configuration.yaml",
+        "- upgrade: 0\n  up_fix: 0\n  up_fail: 0\n  gold: 5000\n  cella: 40\n  gem: 2\n- upgrade: 9\n  up_fix: 230\n  \
+         up_fail: 760\n  gold: 5000000\n  cella: 800\n  gem: 6\n",
+    );
+    scratch.write(
+        "ref/systems/gambling_configuration.yaml",
+        "gambling_success:\n- from_rarity: 0\n  success_chance: 8000\n- from_rarity: 7\n  success_chance: 2200\n\
+         gambling_rarities:\n- rarity: 1\n  chance: 2300\n- rarity: 8\n  chance: 30\ngold_price: 500\ncella_used: 5\n",
+    );
+    scratch.write(
+        "ref/systems/item_sum_configuration.yaml",
+        "- sum_upgrade: 0\n  gold: 1500\n  river_sand: 5\n  success_chance: 100\n- sum_upgrade: 1\n  gold: 3000\n  \
+         river_sand: 10\n  success_chance: 85\n",
+    );
+    scratch.write(
+        "ref/systems/perfume_configuration.yaml",
+        "- min_level: 1\n  max_level: 24\n  gold: 0\n  perfumes: []\n- min_level: 25\n  max_level: 39\n  gold: 5000\n  \
+         perfumes:\n  - rarity: 4\n    perfumes: 5\n",
+    );
+    scratch.write(
+        "ref/systems/carve_rune/carve_rune_weapon_upgrade_configuration.yaml",
+        "\u{feff}item_level_minimum: 80\nneeds_hero: false\npremium_scroll_chance: 3000  # 30%\nupgrades:\n- upgrade: 0\n  \
+         fail: 0\n  ruin: 0\n  gold: 3000\n  required_items:\n  - vnum: 1225\n    amount: 15\n- upgrade: 1\n  fail: 1000\n  \
+         ruin: 0\n  gold: 16000\n  required_items:\n  - vnum: 1225\n    amount: 15\n",
+    );
+    scratch.write(
+        "ref/systems/cellon_configuration.yaml",
+        "options:\n- cellon_level: 1\n  price: 700\n  options:\n  - type: Hp\n    range:\n      minimum: 30\n      \
+         maximum: 100\n- cellon_level: 2\n  price: 1400\n  options: []\n",
+    );
+    scratch.write(
+        "ref/systems/tattoo/tattoo_add_configuration.yaml",
+        "\u{feff}gold: 20000\nrequired_items:\n- vnum: 1232  # a dust\n  amount: 20\n",
+    );
+    scratch.write(
+        "ref/systems/tattoo/tattoo_upgrade_configuration.yaml",
+        "\u{feff}- upgrade: 0\n  fail: 2500\n  downgrade: 0\n  gold: 30000\n  required_items:\n  - vnum: 1232\n    amount: \
+         17\n",
+    );
+    scratch.write(
+        "ref/systems/sp_upgrade_configuration.yaml",
+        "- sp_upgrade_range:\n    minimum: 0\n    maximum: 1\n  sp_level_needed: 21\n  destroy_chance: 0\n  \
+         success_chance: 8000\n  gold_needed: 200_000\n  scroll_vnum: 1236\n  special_items_needed:\n  - item_vnum: 1235\n    \
+         amount: 2\n    sp_vnums: [50, 4444]\n  - item_vnum: 1233\n    amount: 1\n",
+    );
+    scratch.write(
+        "ref/systems/sp_perfection_configuration.yaml",
+        "perf_upgrade_configurations:\n- sp_perf_upgrade_range:\n    minimum: 0\n    maximum: 9\n  gold_needed: 5000\n  \
+         stones_needed: 1\n  success_chance: 70\n  stat_amount_range:\n    minimum: 1\n    maximum: 1\n\
+         stat_probability_configuration:\n  Attack: 4\n  Defense: 4\n  Element: 4\n  HpMp: 4\n  ResistanceFire: 1\n  \
+         ResistanceWater: 1\n  ResistanceLight: 1\n  ResistanceDark: 1\nsp_stones_links:\n- stone_vnum: 1237\n  \
+         sp_vnums:\n  - 50 # a card\n",
+    );
+    scratch.write("ref/systems/sp_upgrade_buff_configuration.yaml", "18:\n  7\n");
+    scratch.write(
+        "second/systems/shell_upgrade_configuration.yaml",
+        "premium_scroll_additional_chance: 300\npremium_scroll_required_gold_reduction: 5000\n\
+         premium_scroll_no_item_consume_chance: 5000\nupgrades:\n- upgrade: 0\n  fail: 0\n  ruin: 0\n  gold: 100000\n  \
+         required_items:\n  - vnum: 1218  # a powder\n    amount: 10\n\n- upgrade: 1\n  fail: 2000\n  ruin: 1000\n  gold: \
+         150000\n  required_items:\n  - vnum: 1218\n    amount: 10\n",
+    );
+    scratch.write(
+        "second/systems/shell_option_type_configuration.yaml",
+        "- id: DamageImproved # 1\n  c_range_values: [80, 100]\n  upgrade_bonus: 40\n- id: Other # 9\n  \
+         c_range_values: [1, 2]\n  upgrade_bonus: 3\n",
+    );
+    // The items the reference server's code names for these tables: the cella, the soul gems, two cellons and
+    // river sand.
+    let mut items = std::fs::read_to_string(scratch.path("content/items/01.toml")).unwrap();
+    for id in [1014, 1015, 1016, 1017, 1018, 1027] {
+        items = items.replacen(
+            "\n[[item]]\nid = 1200\n",
+            &format!(
+                "\n[[item]]\nid = {id}\nname = 12\npocket = \"etc\"\nkind = \"material\"\n\n[[item]]\nid = 1200\n"
+            ),
+            1,
+        );
+    }
+    std::fs::write(scratch.path("content/items/01.toml"), items).unwrap();
+}
+
+#[test]
+fn shops_recipes_and_the_upgrade_tables_become_content_the_server_loads() {
+    let scratch = Scratch::new("reference-economy");
+    reference(&scratch);
+    synthetic_content(&scratch);
+    economy(&scratch);
+    let args: Vec<OsString> = vec![
+        "reference-data".into(),
+        scratch.path("ref").into(),
+        scratch.path("content").into(),
+        scratch.path("second").into(),
+    ];
+    assert_eq!(run(&args), ExitCode::SUCCESS);
+    let content = content::load(&scratch.path("content")).unwrap_or_else(|refused| panic!("{refused}"));
+
+    // The town's shop: tab 1 with its own price kept, the missing item left out; the unnumbered tab is tab 0.
+    let (map, shop) = content.shops().get(SpawnId::npc(1)).unwrap();
+    assert_eq!((map, &*shop.name, shop.sign), (MapId::new(1), "Goods", 3));
+    let rows: Vec<(u8, u32, Option<u64>)> = shop
+        .items
+        .iter()
+        .map(|row| (row.tab, row.item.get(), row.price))
+        .collect();
+    assert_eq!(rows, [(1, 1, None), (1, 12, Some(50)), (0, 1200, None)]);
+    // The field's NPC was renumbered 2: its skill shop follows it.
+    let (map, teacher) = content.shops().get(SpawnId::npc(2)).unwrap();
+    assert_eq!((map, teacher.menu, teacher.is_skill_shop()), (MapId::new(2), 1, true));
+    let skills: Vec<u16> = teacher.skills.iter().map(|row| row.skill.get()).collect();
+    assert_eq!(skills, [200, 201]);
+
+    // Recipe 1's NPC number was two placements': left out. Recipe 2 kept.
+    let recipes = content.recipes().all();
+    assert_eq!(recipes.len(), 1);
+    assert_eq!(
+        (recipes[0].id, recipes[0].amount, recipes[0].producer),
+        (2, 2, content::Producer::Item(ids::ItemVnum::new(1242)))
+    );
+
+    let rules = content.upgrade_rules();
+    let plus5 = rules.upgrade(false, 5).unwrap();
+    // From +5 the complete soul gem.
+    assert_eq!(
+        (plus5.fixed, plus5.fail, &plus5.materials[..]),
+        (
+            2000,
+            4000,
+            &[
+                content::Material {
+                    item: 1014,
+                    amount: 220
+                },
+                content::Material { item: 1016, amount: 1 }
+            ][..]
+        )
+    );
+    assert_eq!(rules.upgrade(true, 0).unwrap().gold, 5000);
+    // The heroic rates are in parts of 1,000 in the reference data: +9 succeeds 1 %, not 90 % (council P7B U8).
+    let heroic9 = rules.upgrade(true, 9).unwrap();
+    assert_eq!((heroic9.fixed, heroic9.fail), (2300, 7600));
+    assert_eq!(rules.rarity_success(7), 2200);
+    // The sum's percent is a rate; the hand-written scroll and amulets are kept.
+    assert_eq!(rules.sum(1).unwrap().success, 8500);
+    assert_eq!(rules.protection().scroll, 1204);
+    assert_eq!(rules.doc().rarity.amulet.len(), 3);
+    assert_eq!(rules.perfume_band(30, false).unwrap().gold, 5000);
+    assert!(
+        rules.perfume_band(10, false).is_none(),
+        "a band without a row is not written"
+    );
+
+    let carving = content.runes().carving();
+    assert_eq!(carving.carving.weapon.min_level, 80);
+    assert_eq!(carving.step(false, 1).unwrap().gold, 16000);
+    // The armour side is not in the reference folder: kept.
+    assert_eq!(carving.step(true, 0).unwrap().gold, 3000);
+    assert_eq!(
+        content
+            .cellons()
+            .costs()
+            .of_item(ids::ItemVnum::new(1018))
+            .unwrap()
+            .gold,
+        1400
+    );
+    let tattoos = content.tattoos().costs();
+    assert_eq!((tattoos.learn.most, tattoos.learn.gold), (2, 20000));
+    assert_eq!(tattoos.step(0).unwrap().materials[0].amount, 17);
+
+    let shells = content.shells().rules();
+    assert_eq!(shells.upgrade_step(1).unwrap().downgrade, 1000);
+    assert_eq!(shells.upgrade_modes.powerful.success_bonus, 300);
+    assert!(
+        shells.upgrade_modes.divine.always_succeeds,
+        "the hand-written modes are kept"
+    );
+
+    let cards = content.specialists().cards();
+    let step = cards.upgrade_step(0).unwrap();
+    assert_eq!((step.level, step.gold, &step.scrolls[..]), (21, 200_000, &[1236][..]));
+    // Card 4444 is not in the content: its group holds card 50 only.
+    assert!(cards.in_group(step.souls[0].group.as_deref().unwrap(), ids::ItemVnum::new(50)));
+    assert_eq!(step.souls[1].group, None);
+    assert_eq!(cards.perfection_step(5).unwrap().success, 7000);
+    assert_eq!(cards.stone(ids::ItemVnum::new(50)), Some(ids::ItemVnum::new(1237)));
+    assert_eq!(cards.upgrade_buff(18), Some(ids::CardId::new(7)));
+    // The hand-written sigil is kept.
+    assert_eq!(cards.sigil.item, 1238);
 }

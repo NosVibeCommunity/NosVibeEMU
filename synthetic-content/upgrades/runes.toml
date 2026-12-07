@@ -37,3 +37,52 @@ level = 2
 [[level]]
 level = 3
 power = true
+
+# Format 5: which items may be carved, each attempt's rates and costs, and the scrolls and tools (invented values of
+# the reference data's shape; parts of 10,000).
+[carving]
+weapon = { min_level = 1, premium_bonus = 3000, super_premium_bonus = 5000 }
+armor = { min_level = 1, premium_bonus = 3000, super_premium_bonus = 5000 }
+
+[[step]]
+level = 0
+gold = 3000
+materials = [{ item = 1225, amount = 2 }]
+
+[[step]]
+level = 1
+fail = 1000
+gold = 6000
+materials = [{ item = 1225, amount = 3 }]
+
+[[step]]
+level = 2
+fail = 2000
+ruin = 400
+gold = 9000
+materials = [{ item = 1225, amount = 4 }]
+
+[[step]]
+armor = true
+level = 0
+gold = 3000
+materials = [{ item = 1225, amount = 2 }]
+
+[[step]]
+armor = true
+level = 1
+fail = 1500
+ruin = 500
+gold = 6000
+materials = [{ item = 1225, amount = 3 }]
+
+[scrolls]
+fortune = [1263, 1219]
+fortune_bonus = 500
+premium = [1220]
+premium_gold_percent = 50
+super_premium = [1221]
+protected_materials = 5000
+anvil = 1222
+hammer = 1223
+solvent = 1224
