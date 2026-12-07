@@ -1079,10 +1079,17 @@ fn items_in_realm_rows_not_written_yet_count_as_pending() {
     };
     b.worker.claim(HERO, OLD, 0);
     b.store.fail_next(&[Fail::Passing; 4]);
-    b.worker
-        .submit_with(job(OLD, 1, 10), realm::RealmOpId(5), RealmWrite::BazaarList(Box::new(row)));
+    b.worker.submit_with(
+        job(OLD, 1, 10),
+        realm::RealmOpId(5),
+        RealmWrite::BazaarList(Box::new(row)),
+    );
     b.wait_parked(&rt);
-    assert_eq!(b.worker.items_pending(&[listed]), 1, "the listed item counts while its save waits");
+    assert_eq!(
+        b.worker.items_pending(&[listed]),
+        1,
+        "the listed item counts while its save waits"
+    );
     assert_eq!(b.worker.items_pending(&[ItemVnum::new(1)]), 0);
     b.worker.submit(job(OLD, 2, 11));
     b.drain(&rt);

@@ -456,6 +456,15 @@ impl Simulator {
         for _ in 0..DRAIN_BATCHES {
             self.step()?;
             if self.shards.iter().all(|s| s.shard.reconciles_pending() == 0) {
+                // The shards run the version: the realm's listings take its search keys, as the host does once the
+                // commit settled (review R1-10).
+                if runtime::bazaar_keys_touched(&diff) {
+                    let keys = runtime::bazaar_reindex(&self.realm, &content);
+                    if !keys.is_empty() {
+                        self.realm_inbox.push(realm::RealmInbound::ReindexBazaar { keys });
+                        self.step()?;
+                    }
+                }
                 return Ok(());
             }
         }

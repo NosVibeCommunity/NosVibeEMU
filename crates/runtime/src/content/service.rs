@@ -605,6 +605,7 @@ pub(crate) async fn reload(
         asker: asker.clone(),
         commit: folder_commit,
         wait: waits.settle,
+        reindexed: false,
     }));
     settling.run().await
 }
@@ -629,6 +630,8 @@ struct SettlingState {
     asker: Asker,
     commit: Option<GitCommit>,
     wait: Duration,
+    /// Whether the realm was given the version to reindex the bazaar with.
+    reindexed: bool,
 }
 
 impl Settling {
@@ -678,6 +681,12 @@ impl SettlingState {
                     Ok(Err(_)) => Settled::Gone,
                 },
             });
+        }
+        // The shards run the version now: every listing a shard made with the one before is in the realm's inbox
+        // ahead of this, so the realm's listings (and those reserved) all take the new keys (review R1-10).
+        if !self.reindexed && crate::realm_host::bazaar_keys_touched(&self.sent.diff) {
+            self.reindexed = true;
+            self.shared.hub.realm.reindex_bazaar(Arc::clone(&self.sent.content));
         }
     }
 

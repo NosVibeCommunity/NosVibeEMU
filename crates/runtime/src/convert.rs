@@ -173,22 +173,6 @@ pub(crate) fn realm_listing(loaded: &persistence::LoadedListing, content: &conte
         place: persistence::ItemPlace::Pocket(ids::Pocket::Main, 0),
         values: row.item.clone(),
     });
-    let keys = content
-        .item(row.item.vnum)
-        .map(|definition| {
-            let card = item.specialist();
-            content.bazaar_rules().search_keys(
-                definition.stats(),
-                definition.attributes(),
-                content::ItemFacts {
-                    rarity: item.rarity.get(),
-                    upgrade: item.upgrade,
-                    card_level: card.level,
-                    perfection: card.perfection.count,
-                },
-            )
-        })
-        .unwrap_or_default();
     realm::Listing {
         id: row.id,
         seller: row.seller,
@@ -207,13 +191,35 @@ pub(crate) fn realm_listing(loaded: &persistence::LoadedListing, content: &conte
         gold_held: row.gold_held,
         sale_fee_percent: row.sale_fee_percent,
         version: row.version,
-        keys: realm::SearchKeys {
-            category: keys.category,
-            subs: keys.subs,
-            level: keys.level,
-            rarity: keys.rarity,
-            upgrade: keys.upgrade,
-        },
+        keys: listing_keys(&item, content),
+    }
+}
+
+/// The search keys of a listed item as `content` gives them (`BazaarRules::search_keys`); none for an item whose
+/// definition is gone.
+pub(crate) fn listing_keys(item: &world::items::ItemInstance, content: &content::Content) -> realm::SearchKeys {
+    let keys = content
+        .item(item.vnum)
+        .map(|definition| {
+            let card = item.specialist();
+            content.bazaar_rules().search_keys(
+                definition.stats(),
+                definition.attributes(),
+                content::ItemFacts {
+                    rarity: item.rarity.get(),
+                    upgrade: item.upgrade,
+                    card_level: card.level,
+                    perfection: card.perfection.count,
+                },
+            )
+        })
+        .unwrap_or_default();
+    realm::SearchKeys {
+        category: keys.category,
+        subs: keys.subs,
+        level: keys.level,
+        rarity: keys.rarity,
+        upgrade: keys.upgrade,
     }
 }
 

@@ -94,6 +94,7 @@ reference removes the listings at the deletion instead (`../characters/selection
 | A search with item numbers reads only those items' listings; without, every listing. It keeps those for sale whose keys match: category (0 all) and subcategory (0 all, or one of the item's two), level band (0 all; 11 matches every champion band), rarity band, upgrade band | ref: the search filters |
 | Then **one global sort** over everything found: order 0 price ascending, 1 descending, 2 left ascending, 3 descending, ties by listing number; then the page (`page_size`, 30) is cut | D167 (the references sort and page per item: research 3 §B6.7) |
 | Search keys come from the item's definition and values (`content::BazaarRules::search_keys`): the category by item kind and type (the references' mapping, `category_of`), the class bits, the specialist's morph, the level band (by tens, champion bands), rarity + 1, upgrade + 1 (a card's perfection band instead of rarity) | ref: the bazaar filter enums |
+| A committed content change that touches the item definitions (`ItemStats`, `ItemAttributes`) or `bazaar.toml` recomputes the keys: once every shard runs the version, the host computes every listing's keys from it (the stored ones and those reserved and not stored yet) and gives the realm those that changed (`RealmInbound::ReindexBazaar`); each moves in the index, and a reserved one is stored with its new keys. Until then a search uses the keys before | plan §7 (live state follows a reload); review R1-10 |
 | Own listings (`c_slist`): the seller's, newest first, filtered by status at the time, paged | ref |
 | Each entry's information body is the item's own `e_info`, written by the inventory system through the `item_info` hook (`Ctx::item_info_text`), header off, spaces as `^` | ref |
 
@@ -183,7 +184,7 @@ lines, a twelve-character seller name, the two index entries), budget 399 (first
   `modify` (the question and fee, a price out of the tier, the change and its refresh, no change once sold);
   `races` (two buyers on two channels, buy against claim, a failed save released and retried);
   `expiry_refusals` (an expired listing not found nor bought, status 3 and −1, claims refused for room and for the gold
-  limit, then done; the listing limit).
+  limit, then done; the listing limit); `reindex` (a content reload moves a live listing to its new category).
 
 ## 11. Open questions
 
@@ -202,9 +203,8 @@ lines, a twelve-character seller name, the two index entries), budget 399 (first
    9066–9068 carry no use effect (the client's data has none, and a re-import would drop a hand-written one); the
    inventory dispatches an item `[[medal]]` lists by its tier's effect, so the synthetic medal 1272 carries none
    either.
-7. **Search keys across a content reload.** A listing's keys are computed when it is listed (and at start for loaded
-   ones); a reload that moves an item to another category leaves live listings under the old keys until the next
-   start.
+7. **Search keys across a content reload.** *Settled (review R1-10):* a committed change to the item definitions or
+   `bazaar.toml` reindexes the live listings (§4); `scenarios/bazaar/reindex` moves a listing to its new category.
 8. **Boxes and perfection bands.** Where boxes are searched (misc or their own subcategory) and the exact bands of a
    card's perfection follow one reference; others differ.
 9. **A failed load at start.** *Settled (Batch C):* the listings are read in `Runtime::start` with the families; after

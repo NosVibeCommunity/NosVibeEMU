@@ -58,6 +58,9 @@ pub(crate) enum RealmEnvelope {
         /// The answer.
         reply: oneshot::Sender<bool>,
     },
+    /// A content version was committed that changes what the bazaar's search keys come from: the realm's thread
+    /// computes the listings' keys from it and gives the realm those that changed (review R1-10).
+    Reindex(Arc<content::Content>),
     /// The runtime stops: end the thread.
     Halt,
 }
@@ -198,6 +201,13 @@ impl RealmLink {
         let (reply, answer) = oneshot::channel();
         self.send(RealmEnvelope::FamilyHead { character, reply }).ok()?;
         answer.await.ok()
+    }
+
+    /// Recomputes the bazaar's search keys from `content` (a committed version), after what the realm was sent before.
+    pub(crate) fn reindex_bazaar(&self, content: Arc<content::Content>) {
+        if self.send(RealmEnvelope::Reindex(content)).is_err() {
+            tracing::debug!("the realm is gone: the bazaar is not reindexed");
+        }
     }
 
     /// Whether `character` has bazaar listings, stored or being listed; `None` when the realm is gone.
@@ -375,6 +385,44 @@ pub(crate) async fn load_listings(
     }
 }
 
+/// Whether a content change touches what the bazaar's search keys come from: the item definitions (kind, type,
+/// level, class) and attributes, or `bazaar.toml`'s tree (review R1-10).
+#[must_use]
+pub fn bazaar_keys_touched(diff: &content::Diff) -> bool {
+    use content::reload::ContentPart;
+    [
+        ContentPart::ItemStats,
+        ContentPart::ItemAttributes,
+        ContentPart::BazaarRules,
+    ]
+    .into_iter()
+    .any(|part| diff.changed(part))
+}
+
+/// The search keys `content` gives the realm's listings, those that differ from the keys they have: every stored
+/// listing, and every listing reserved and not stored yet, by number (review R1-10). An item text that does not read
+/// keeps its keys.
+#[must_use]
+pub fn bazaar_reindex(realm: &Realm, content: &content::Content) -> Box<[(u64, realm::SearchKeys)]> {
+    let reserved = realm
+        .reservations()
+        .iter()
+        .filter_map(|(_, reservation)| match &reservation.op {
+            realm::RealmOp::Bazaar(op) if op.kind == realm::BazaarOpKind::List => op.item.as_deref(),
+            _ => None,
+        });
+    realm
+        .bazaar()
+        .iter()
+        .chain(reserved)
+        .filter_map(|listing| {
+            let item = world::items::item_of_text(&listing.item)?;
+            let keys = convert::listing_keys(&item, content);
+            (keys != listing.keys).then_some((listing.id, keys))
+        })
+        .collect()
+}
+
 /// Whether `character` has bazaar listings: stored ones (for sale, sold out or expired, until claimed) or one reserved
 /// and not stored yet (review R1-5).
 pub(crate) fn has_bazaar_listings(realm: &Realm, character: ids::CharacterId) -> bool {
@@ -392,33 +440,13 @@ fn run(mut realm: Realm, inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clo
                 if admitted {
                     hub.realm.release_place();
                 }
-                let now = Tick(clock.now().as_millis());
-                for out in realm.handle(message, now) {
-                    match out {
-                        RealmOutbound::ToShard { shard, answer } => {
-                            let reserved = match &answer {
-                                realm::RealmAnswer::Reserved { op_id, .. } => Some(*op_id),
-                                _ => None,
-                            };
-                            if hub
-                                .send(usize::from(shard), Envelope::Message(Inbound::Realm(answer)))
-                                .is_err()
-                            {
-                                tracing::debug!(shard, "a realm answer for a shard that is gone was dropped");
-                                // Nobody saves the operation: its reservation is released (D156).
-                                if let Some(op_id) = reserved {
-                                    hub.realm.write_done(op_id, WriteResult::Abandoned);
-                                }
-                            }
-                        }
-                        RealmOutbound::Persist(write) => persist.send(Behind::Write(write)),
-                        RealmOutbound::Load(character) => persist.send(Behind::Load(character)),
-                        RealmOutbound::Mail(job) => persist.send(Behind::Mail(job)),
-                        RealmOutbound::Fault(fault) => {
-                            tracing::error!(during = fault.during, message = %fault.message,
-                                released = ?fault.released, "the realm contained a fault");
-                        }
-                    }
+                step(&mut realm, message, hub, clock, persist);
+            }
+            RealmEnvelope::Reindex(content) => {
+                let keys = bazaar_reindex(&realm, &content);
+                if !keys.is_empty() {
+                    tracing::info!(listings = keys.len(), version = %content.version(), "bazaar listings reindexed");
+                    step(&mut realm, RealmInbound::ReindexBazaar { keys }, hub, clock, persist);
                 }
             }
             RealmEnvelope::Record { start, reply } => {
@@ -449,6 +477,38 @@ fn run(mut realm: Realm, inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clo
         }
     }
     tracing::info!(stats = ?realm.stats(), "realm stopped");
+}
+
+/// Handles one message and does what the realm asks next, in order.
+fn step(realm: &mut Realm, message: RealmInbound, hub: &Hub, clock: &Clock, persist: &Queue) {
+    let now = Tick(clock.now().as_millis());
+    for out in realm.handle(message, now) {
+        match out {
+            RealmOutbound::ToShard { shard, answer } => {
+                let reserved = match &answer {
+                    realm::RealmAnswer::Reserved { op_id, .. } => Some(*op_id),
+                    _ => None,
+                };
+                if hub
+                    .send(usize::from(shard), Envelope::Message(Inbound::Realm(answer)))
+                    .is_err()
+                {
+                    tracing::debug!(shard, "a realm answer for a shard that is gone was dropped");
+                    // Nobody saves the operation: its reservation is released (D156).
+                    if let Some(op_id) = reserved {
+                        hub.realm.write_done(op_id, WriteResult::Abandoned);
+                    }
+                }
+            }
+            RealmOutbound::Persist(write) => persist.send(Behind::Write(write)),
+            RealmOutbound::Load(character) => persist.send(Behind::Load(character)),
+            RealmOutbound::Mail(job) => persist.send(Behind::Mail(job)),
+            RealmOutbound::Fault(fault) => {
+                tracing::error!(during = fault.during, message = %fault.message,
+                    released = ?fault.released, "the realm contained a fault");
+            }
+        }
+    }
 }
 
 /// What the realm's write-behind does, in the order the realm asked.
@@ -718,7 +778,10 @@ mod tests {
             ),
             "{out:?}"
         );
-        assert!(has_bazaar_listings(&realm, CharacterId::new(2)), "a listing being listed counts");
+        assert!(
+            has_bazaar_listings(&realm, CharacterId::new(2)),
+            "a listing being listed counts"
+        );
         assert!(!has_bazaar_listings(&realm, CharacterId::new(3)));
     }
 }

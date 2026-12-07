@@ -713,10 +713,7 @@ impl SaveWorker {
             .values()
             .map(|barrier| {
                 barrier.parts.iter().map(|part| count(&part.snapshot)).sum::<u64>()
-                    + barrier
-                        .realm
-                        .as_ref()
-                        .map_or(0, |(_, write)| realm_items(write, vnums))
+                    + barrier.realm.as_ref().map_or(0, |(_, write)| realm_items(write, vnums))
             })
             .sum();
         barriers
