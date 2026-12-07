@@ -4,6 +4,8 @@
 -- and defence upgrade reaches the members' summaries; the warehouse takes an item whole or a stack's part, `sent` to
 -- the family and `received` back by another member; a withdrawal needs room and never reaches the mail; a disband
 -- waits for the warehouse to be empty; every audit is clean.
+-- The realm audit's counts are the store's (a live server's holds earlier scenarios' transfers): read as changes.
+local base = world.audit_realm()
 local hia = quick_login("fam_hia")
 local hib = quick_login("fam_hib")
 local hic = quick_login("fam_hic")
@@ -92,7 +94,7 @@ hia:send("fslog_cts")
 assert_eq(hia:expect("fslog_stc").line, "fslog_stc -1 0|Hia|1002|6|0 0|Hia|1|1|0 0|Hia|1002|4|0")
 local realm = world.audit_realm()
 assert_eq(
-    { realm.clean, realm.sent, realm.received, realm.escrowed },
+    { realm.clean, realm.sent - base.sent, realm.received - base.received, realm.escrowed - base.escrowed },
     { true, 2, 0, 2 },
     "the part and the weapon sent, each held by the warehouse; the merged part destroyed into the stack"
 )
@@ -112,7 +114,11 @@ hib:send("f_repos 0 2 2")
 assert_eq(hib:expect("f_stash").line, "f_stash 0.1002.2.5.0.0.0", "split inside the warehouse")
 assert_eq(hib:expect("f_stash").line, "f_stash 2.1002.2.2.0.0.0")
 realm = world.audit_realm()
-assert_eq({ realm.clean, realm.sent, realm.received, realm.escrowed }, { true, 2, 1, 2 }, "the weapon received back")
+assert_eq(
+    { realm.clean, realm.sent - base.sent, realm.received - base.received, realm.escrowed - base.escrowed },
+    { true, 2, 1, 2 },
+    "the weapon received back"
+)
 
 -- The rest out; then the head disbands.
 hib:send("f_withdraw 0 5")
