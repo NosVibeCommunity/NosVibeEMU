@@ -381,23 +381,25 @@ impl InfoRequest {
 }
 
 /// `tchange <kind> <tattoo skill> [<target>]`, client to server: change a tattoo's pattern: `1` to a chosen skill of
-/// its design (the target), `2` to a random one; `0` (a pattern of another cast, the Land of Ancients' crystals) is
-/// not built.
+/// its design (the target), `2` to a random one, `0` to a random skill of another design (the target is that
+/// design's cast ID; the Land of Ancients' crystals).
 ///
 /// Source: reference server, the tattoo change packet (change type, tattoo, target) and its type enum (pattern 0,
 /// select 1, random 2).
 #[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
 #[packet(header = "tchange")]
 pub struct TattooChange {
-    /// [`TattooChange::SELECT`], [`TattooChange::RANDOM`] or the unbuilt pattern change.
+    /// [`TattooChange::PATTERN`], [`TattooChange::SELECT`] or [`TattooChange::RANDOM`].
     pub kind: u8,
     /// The tattoo's skill.
     pub skill: u16,
-    /// The chosen skill.
+    /// The chosen skill ([`TattooChange::SELECT`]) or cast ID ([`TattooChange::PATTERN`]).
     pub target: Option<u16>,
 }
 
 impl TattooChange {
+    /// Change to a random skill of the design of another cast.
+    pub const PATTERN: u8 = 0;
     /// Change to a chosen skill of the design.
     pub const SELECT: u8 = 1;
     /// Change to a random skill of the design.

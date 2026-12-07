@@ -123,4 +123,6 @@ fn the_carving_packets() {
     assert_eq!((change.kind, change.skill, change.target), (1, 700, Some(701)));
     let random: TattooChange = channel_packet("tchange 2 700").unwrap();
     assert_eq!(random.target, None);
+    let pattern: TattooChange = channel_packet("tchange 0 700 18").unwrap();
+    assert_eq!((pattern.kind, pattern.target), (TattooChange::PATTERN, Some(18)));
 }
