@@ -473,6 +473,9 @@ impl ProbeWorld {
                     "wear 0 1",
                 ],
             )?;
+            // A line of map chat (task 8.3: the chat's lengths and the chat links of the maps) and a line of friend
+            // chat to nobody's friend (the friends' lengths; the realm answers it is no friend).
+            self.send(index, &["say probe", "btk 999999 probe"])?;
         }
         // The bar over, every client transforms (task 6.3): the sheet reads the card's tables, combat its skills, the
         // rewards its level (`lev`); the rest of the activity runs transformed, and the channel change ends it.

@@ -93,7 +93,7 @@ pub fn answered(ctx: &mut Ctx<'_>, answer: &ChatAnswer) {
                 player,
                 &Speak {
                     sender: EntityRef::player(*sender),
-                    kind: SpeakType::Player,
+                    speak_type: SpeakType::Player,
                     name: &name,
                     message: ChatText::new(text),
                 },
@@ -121,7 +121,7 @@ pub fn answered(ctx: &mut Ctx<'_>, answer: &ChatAnswer) {
                 player,
                 &Speak {
                     sender: EntityRef::player(*from),
-                    kind: if *gm { SpeakType::GameMaster } else { SpeakType::Player },
+                    speak_type: if *gm { SpeakType::GameMaster } else { SpeakType::Player },
                     name,
                     message: ChatText::new(&text),
                 },

@@ -27,7 +27,14 @@ fn after_join(sim: &mut Simulator, session: testkit::sim::SessionId) -> Vec<Stri
     );
     lines[26..]
         .iter()
-        .filter(|line| !line.starts_with("in 2 ") && !line.starts_with("in 3 ") && !line.starts_with("shop 2 "))
+        .filter(|line| {
+            !line.starts_with("in 2 ")
+                && !line.starts_with("in 3 ")
+                && !line.starts_with("shop 2 ")
+                // The friend lists the realm sends after the entry (the friends system's).
+                && *line != "finit"
+                && *line != "blinit"
+        })
         .cloned()
         .collect()
 }
@@ -253,7 +260,16 @@ fn the_players_of_linked_maps_see_each_other_both_ways() {
         ],
         "no gp: the twin has no portals, and the town's are not sent across"
     );
-    assert_eq!(lines[24..], [hero_in(1, 11, 6, 0), "cl 1 1 0".to_owned()], "{lines:#?}");
+    assert_eq!(
+        lines[24..],
+        [
+            hero_in(1, 11, 6, 0),
+            "cl 1 1 0".to_owned(),
+            "finit".to_owned(),
+            "blinit".to_owned()
+        ],
+        "{lines:#?}"
+    );
     // Across the link the joiner's `in` shows the effect (field `0`), as the joiner gets theirs (council B R10).
     assert_eq!(
         sim.received(town).unwrap(),

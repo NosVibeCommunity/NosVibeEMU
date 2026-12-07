@@ -520,7 +520,8 @@ name = 12
 pocket = "main"
 kind = "upgrade"
 
-# Format 6 (Phase 8): two speakers (1270, the limited one spent first, and 1271: `social.toml`), a NosMerchant medal
+# Format 6 (Phase 8): two speakers (1270, the limited one spent first, and 1271: `social.toml`; use effect 15, the
+# speaker's, task 8.3), a NosMerchant medal
 # (1272: `bazaar.toml`), the two family faction eggs (1273, 1274: `families.toml`), and the family upgrades Salim
 # sells (`family_upgrade`, as the client's item data holds them): attack and defence level 1 (1280, family level 2)
 # and 2 (1281, family level 3, after 1280), the warehouse level 1 (1282, family level 1) and 2 (1283, family level
@@ -533,6 +534,7 @@ pocket = "etc"
 kind = "magical"
 price = 30
 flags = ["limited"]
+usage = { effect = 15 }
 
 [[item]]
 id = 1271
@@ -540,6 +542,7 @@ name = 12
 pocket = "etc"
 kind = "magical"
 price = 30
+usage = { effect = 15 }
 
 [[item]]
 id = 1272

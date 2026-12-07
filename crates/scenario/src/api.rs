@@ -493,6 +493,13 @@ pub const FIELDS: &[Field] = &[
         summary: "The map join it entered with, whole, from `c_info` on (`find(client.join, \"at\")`).",
         get: |lua, client| packets(lua, &client.join).map(Value::Table),
     },
+    Field {
+        name: "lists",
+        ty: "{ Packet }",
+        summary: "The friend list and the blacklist the realm sent after its entry (`finit`, `blinit`: always, empty \
+                  too; `find(client.lists, \"finit\")`).",
+        get: |lua, client| packets(lua, &client.lists).map(Value::Table),
+    },
 ];
 
 /// A client of the world, as a script holds it.
@@ -505,6 +512,8 @@ pub struct Client {
     channel: u8,
     /// Its map join on entry.
     join: Vec<String>,
+    /// Its friend lists on entry (`finit`, `blinit`).
+    lists: Vec<String>,
 }
 
 impl UserData for Client {
@@ -592,6 +601,7 @@ impl Session {
             unread: entered.received.into(),
         });
         let join = self.read_join(entered.client, JOIN_MS)?;
+        let lists = self.read_lists(entered.client, JOIN_MS)?;
         Ok(Client {
             id: entered.client,
             name: entered.name,
@@ -599,6 +609,7 @@ impl Session {
             account: entered.account,
             channel,
             join,
+            lists,
         })
     }
 
@@ -623,6 +634,25 @@ impl Session {
         // An earlier join's end that nobody waited for.
         join.retain(|line| line != JOIN_END);
         Ok(join)
+    }
+
+    /// The friend lists an entry ends with (task 8.3, D162: the realm sends `finit` then `blinit` after every entry,
+    /// empty too), waiting for them: both are read; what came between the join and them stays unread.
+    fn read_lists(&mut self, client: ClientId, within_ms: u64) -> Result<Vec<String>, Error> {
+        let mut lists = Vec::with_capacity(2);
+        for header in ["finit", "blinit"] {
+            // A backend without a realm (a test's) sends none: the entry is whole without them; out of time is out of
+            // time all the same.
+            let at = match self.wait_for(client, within_ms, |line| header_of(line) == header, header) {
+                Ok(at) => at,
+                Err(Error::OutOfTime) => return Err(Error::OutOfTime),
+                Err(_) => break,
+            };
+            if let Some(line) = self.inbox(client)?.unread.remove(at) {
+                lists.push(line);
+            }
+        }
+        Ok(lists)
     }
 
     /// The index of the first unread line that `wanted`, receiving until it comes (live: by `within_ms`).

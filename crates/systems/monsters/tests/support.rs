@@ -190,7 +190,9 @@ pub fn login_as(n: u64, role: Role) -> Login {
 pub fn enter(sim: &mut Simulator, n: u64, map: MapId, cell: (u16, u16)) -> (SessionId, Vec<String>) {
     sim.store_mut().insert(character(n, map, CellPos::new(cell.0, cell.1)));
     let session = sim.enter(login_as(n, Role::Player)).unwrap();
-    let lines = sim.received(session).unwrap();
+    let mut lines = sim.received(session).unwrap();
+    // The friend lists the realm sends after the entry (the friends system's, task 8.3).
+    lines.retain(|line| line != "finit" && line != "blinit");
     (session, lines)
 }
 
