@@ -119,6 +119,7 @@ declare world: {
     invisible: (name: string, on: boolean?) -> Json,
     create_item: (name: string, vnum: number, amount: number?, rarity: number?, upgrade: number?) -> Json,
     audit: (name: string) -> Json,
+    audit_realm: () -> Json,
     fail_saves: (count: number) -> Json,
     command: (name: string, args: { [string]: any }?) -> Json,
 }
