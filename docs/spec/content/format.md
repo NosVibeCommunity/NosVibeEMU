@@ -549,7 +549,7 @@ D147–D150: each table optional, rates in parts of 10,000 (`RATE_UNIT`), the it
 | | `chances`, `eraser` | | the rate of success by the lines the jewel holds (index 0: none); the cellon eraser | its code (85, 75, 65, 50, 40, 30 %; 9581) |
 | `tattoos.toml` | `[learn]` | `most`, `gold`, `materials` | at most this many tattoos; learning's cost | `tattoo/tattoo_add_configuration.yaml`; `most` 2 from its code |
 | | `[[step]]` | `upgrade`, `fail`, `downgrade`, `gold`, `materials` | an attempt on a tattoo at `upgrade` | `tattoo/tattoo_upgrade_configuration.yaml` |
-| | `[change]` | `scrolls`, `random_scrolls`, `protection`, `remover` | the design change scrolls (limited first), the protection scroll, the remover | its code |
+| | `[change]` | `scrolls`, `random_scrolls`, `protection`, `remover`, `crystals` | the design change scrolls (limited first), the protection scroll, the remover, the crystals of a change to another design (`tchange 0`, limited first) | its code |
 
 ### `upgrades/equipment.toml` (format 5)
 
