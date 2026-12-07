@@ -52,7 +52,7 @@ Sources are named per rule: **plan** (the decision), **reference** (the referenc
 
 A game master's view of an NPC placement, from the shard where one of its NPCs stands (`Reach::Find`): its map,
 instance, client ID, vnum, cell, dialog (and whether `dialogs.toml` has it), the dialog's runs and shop tabs, its
-shop (name, menu, sign, item and skill counts) and its recipes (at the placement, then by its vnum). JSON; `NotFound`
+shop (name, menu, sign, item and skill counts, the sign's services from `shoptype.dat`) and its recipes (at the placement, then by its vnum). JSON; `NotFound`
 when no NPC of the placement stands on the shard. *Plan (GM commands).*
 
 ## 6. Tests
