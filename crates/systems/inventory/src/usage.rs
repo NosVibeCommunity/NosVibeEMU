@@ -43,7 +43,7 @@ pub fn use_item(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), 
     let view = ctx.view::<Reads>();
     let p = ctx.player(player).ok_or(PacketError::NotNow)?;
     p.location().ok_or(PacketError::NotNow)?;
-    if p.hp == 0 || p.fight.is_dead() || p.flags.invisible {
+    if p.hp == 0 || p.fight.is_dead() || p.flags.invisible || p.trade().is_some() {
         return Err(PacketError::NotNow);
     }
     let item = p.items().get(place).ok_or(PacketError::NotNow)?;

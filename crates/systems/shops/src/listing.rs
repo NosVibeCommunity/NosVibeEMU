@@ -25,10 +25,11 @@ pub const NPC_ENTITY: u8 = 2;
 ///
 /// # Errors
 /// [`PacketError::Malformed`] when the line is not a `shopping`; [`PacketError::NotNow`] for an entity that is not an
-/// NPC at hand, an NPC without an item or skill shop, a tab its shop lacks.
+/// NPC at hand, an NPC without an item or skill shop, a tab its shop lacks, a player in a trade (D166: no shop
+/// window opens during a trade; reference server, the shop handlers refuse in an exchange).
 pub fn shopping(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: ShopRequest = game_api::decode(line)?;
-    if packet.entity_kind != NPC_ENTITY {
+    if packet.entity_kind != NPC_ENTITY || ctx.player(player).is_some_and(|p| p.trade().is_some()) {
         return Err(PacketError::NotNow);
     }
     let npc = ctx.npc_at_hand(player, packet.npc).map_err(|_| PacketError::NotNow)?;
