@@ -177,6 +177,9 @@ which choose the reconcile work:
 | `Shops` | a shop (by its NPC placement) is added, removed or changes (name, menu, sign, any row) | the maps of its file, before and after | plan (phase 7) |
 | `Recipes` | a recipe (by its number) is added, removed or changed | all | plan (phase 7) |
 | `UpgradeRules` | any value of `upgrades/equipment.toml` (`upgrade rules: changed`) | all | plan (phase 7) |
+| `SocialRules` | any value of `social.toml` (`social rules: changed`) | all | plan (phase 8, D168) |
+| `FamilyRules` | any value of `families.toml` (`family rules: changed`) | all | plan (phase 8, D168) |
+| `BazaarRules` | any value of `bazaar.toml` (`bazaar rules: changed`) | all | plan (phase 8, D168) |
 
 - *Ours:* the game-data parts touch every map: their readers (the sheet, the inventory) hold no map-shaped state, so
   "which maps" does not choose their work; their reconcilers (tasks 4.5, 4.6) find the players.
@@ -215,11 +218,18 @@ which choose the reconcile work:
   shops: added none; removed none; changed npc 1; on maps 1
   recipes: added 3; removed none; changed none
   upgrade rules: changed
+  social rules: changed
+  family rules: changed
+  bazaar rules: changed
   ```
 
 - *Ours* (format 5): a shop is keyed by its NPC placement, so, like `Spawns`, its maps are its file's, before and after
   (one shop edited reads and compares one file). Dialogs, recipes and the upgrade rules are read at use by systems that
   hold no map-shaped state: they touch all maps, as the game data does.
+- *Ours* (format 6): the social, family and bazaar rules touch all maps too (their readers hold no map-shaped
+  state). Format 6's tables in existing files change those files' parts: `[groups]` is `Progression`,
+  `[[chat_links]]` `WorldSettings`, an item's `family_upgrade` `ItemAttributes`. An absent file and a present one
+  with the official values differ (`is_present`): removing the file is a change of its part.
 
 ### Removed items (D67)
 
@@ -336,6 +346,13 @@ carries it). The probe's mutations: `Dialogs` removes the first dialog's first `
 `Shops` changes the first item row's price; `Recipes` raises the first material's amount; `UpgradeRules` changes the
 first upgrade row's failure rate. Removing a map removes its shops and the recipes of its NPCs; removing an item
 removes the shop rows and recipes that name it.
+
+The social and economy rules of format 6 (Phase 8, D168; the parts and their diff are task 8.1's, the readers tasks
+8.3–8.8'): `SocialRules` (chat, groups, friends, mail), `FamilyRules` (families: read at use; the stat sheet
+reconciles the attack and defence upgrades, task 8.5) and `BazaarRules` (bazaar) are read at use; until their readers
+land, no system declares them. The probe's mutations (`content::probe::social_data`): `SocialRules` changes `[chat]
+say_max_chars`, `FamilyRules` `[create] fee`, `BazaarRules` `[without_medal] max_listings` (each by one, within its
+bounds). Removing a map removes the `[[chat_links]]` from or to it (`probe::remove_map`).
 
 The engine reconciles the grid (it keeps the players' cells) and the links (the clients draw players across them,
 *council P3A*); the base speeds are the stat sheet's since task 4.7 (D70: a player's speed is its sheet's); `portals`
