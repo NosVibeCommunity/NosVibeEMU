@@ -8,6 +8,7 @@ mod accounts;
 mod characters;
 mod gold;
 mod items;
+mod mail;
 mod mates;
 mod realm;
 mod rows;
@@ -72,6 +73,7 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
         "social_transfers",
         include_str!("../../migrations/0007_social_transfers.sql"),
     ),
+    (9, "mail", include_str!("../../migrations/0009_mail.sql")),
 ];
 
 impl Database {
@@ -106,6 +108,12 @@ impl Database {
             .run(&self.pool)
             .await
             .map_err(|e| DatabaseError::new("applying the migrations", e))
+    }
+
+    /// The migration versions embedded in this binary, in order (a number may be missing while a parallel task's
+    /// migration is not merged yet: 0009 landed before 0008).
+    pub fn migration_versions() -> impl Iterator<Item = i64> {
+        MIGRATIONS.iter().map(|(version, _, _)| *version)
     }
 
     /// The highest migration version embedded in this binary.
