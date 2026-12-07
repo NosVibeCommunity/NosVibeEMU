@@ -381,6 +381,50 @@ fn rights_take_the_client_action_numbers_by_rank() {
     assert_eq!(refusals(&ask(&mut realm, rights(2, 1, 2))), [FamilyRefusal::NotAllowed]);
 }
 
+/// `gmbr` shows an online member's class as it is now, not as it was when it came online (PR #21 review).
+#[test]
+fn the_members_list_shows_a_class_changed_since_coming_online() {
+    let mut realm = founded();
+    realm.handle(
+        RealmInbound::Request {
+            shard: 0,
+            request: RealmRequest::Presence(Presence::Updated {
+                character: c(2),
+                profile: Box::new(Profile {
+                    name: "Two".into(),
+                    channel: ChannelId::new(1),
+                    map: MapId::new(7),
+                    level: 10,
+                    hero_level: 0,
+                    class: Class::Archer,
+                    gender: Gender::Female,
+                    options: 0,
+                    muted_until: None,
+                    family: Some(FamilyId::new(1)),
+                }),
+            }),
+        },
+        Tick(1),
+    );
+    let out = ask(
+        &mut realm,
+        FamiliesRequest::Window {
+            character: c(1),
+            window: FamilyWindow::Members,
+            wall: 5,
+        },
+    );
+    let classes: Vec<(u64, u8)> = answers(&out)
+        .iter()
+        .flat_map(|a| match a {
+            FamiliesAnswer::Members { members, .. } => members.iter().map(|(m, _)| (m.character.get(), m.class)).collect(),
+            _ => Vec::new(),
+        })
+        .collect();
+    assert!(classes.contains(&(2, Class::Archer.code())), "{classes:?}");
+    assert!(classes.contains(&(1, Class::Swordsman.code())), "{classes:?}");
+}
+
 fn item(id: u64, vnum: u32, amount: u16, reference: u64) -> StashItem {
     item_with(id, vnum, amount, reference, 0, 0)
 }

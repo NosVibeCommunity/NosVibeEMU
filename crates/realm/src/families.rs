@@ -1946,12 +1946,23 @@ pub const fn right_logged(rank: u8, action: u8) -> u8 {
     if rank == 3 { action + 4 } else { action + 1 }
 }
 
-/// The members' lines with whether each is online, by join time then character.
+/// The members' lines with whether each is online, by join time then character. An online member's class is the
+/// directory's (a class changed since it came online shows at once: PR #21 review); an offline one's is the last
+/// known.
 fn members_lines(directory: &Directory, family: &Family) -> Box<[(Member, bool)]> {
     let mut lines: Vec<(Member, bool)> = family
         .members
         .values()
-        .map(|m| (m.clone(), directory.get(m.character).is_some()))
+        .map(|m| match directory.get(m.character) {
+            Some(entry) => (
+                Member {
+                    class: entry.profile.class.code(),
+                    ..m.clone()
+                },
+                true,
+            ),
+            None => (m.clone(), false),
+        })
         .collect();
     lines.sort_by_key(|(m, _)| (m.joined_at, m.character));
     lines.into_boxed_slice()

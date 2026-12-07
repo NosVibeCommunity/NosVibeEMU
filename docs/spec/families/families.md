@@ -65,6 +65,7 @@ Ranks (`FamilyAuthority`): head 0, deputy 1, keeper 2, member 3. Titles 0..23. H
 | A new family's rights: keepers may invite, set the notice, shout, read the warehouse history and put; members read the warehouse history only | ours (open question 5) |
 | `%Title <name> <0..23>` (**the head only**: R1-15), `%Gender <0\|1>` (head: the gender `ginfo` shows): **to the family only** | reference (every `%Title` handler checks the head; `%Gender` reached the whole channel: a defect) |
 | `gmbr`'s hours offline count from the step's wall-clock time when the realm's answer carries none (a notice, a title, a gender, a founding or an upgrade stored: the realm has no clock; R1-18) | ours |
+| `gmbr`'s class of an online member is the directory's (a class changed since it came online shows at once); an offline member's is the one last known | ours (PR #21 review) |
 
 ## 6. Talk
 
