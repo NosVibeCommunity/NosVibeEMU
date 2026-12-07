@@ -461,6 +461,7 @@ version = "0.0.0"
 dependencies = [
  "content",
  "ids",
+ "packets",
  "proto",
  "rules",
  "workspace-hack",
