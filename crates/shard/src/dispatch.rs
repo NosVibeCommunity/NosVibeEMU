@@ -122,7 +122,10 @@ impl Shard {
     pub(crate) fn raise(&mut self, event: Event) -> Result<(), Faulted> {
         let kind = event.kind();
         // What the realm's directory keeps changed (D154: levels, class, options).
-        if let Event::LevelChanged { player } | Event::ClassChanged { player } | Event::OptionChanged { player } = event
+        if let Event::LevelChanged { player }
+        | Event::ClassChanged { player }
+        | Event::OptionChanged { player }
+        | Event::FamilyChanged { player } = event
         {
             self.report_presence(player, false);
         }
@@ -149,7 +152,9 @@ impl Shard {
             | Event::PocketSlotChanged { player, .. }
             | Event::SkillsTaught { player }
             | Event::OptionChanged { player }
-            | Event::GroupSharingRequested { player, .. } => self.state.world.player(player).and_then(Player::instance),
+            | Event::GroupSharingRequested { player, .. }
+            | Event::FamilyChanged { player }
+            | Event::Upgraded { player, .. } => self.state.world.player(player).and_then(Player::instance),
             Event::NpcTalked { npc, .. } => Some(npc.instance()),
             Event::Linked { instance, .. } | Event::InstanceOpened { instance } => Some(instance),
             Event::MonsterAttacks { monster, .. } | Event::DespawnMonster { monster, .. } => Some(monster.instance()),

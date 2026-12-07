@@ -3011,7 +3011,7 @@ fn social_cache_of(text: &str) -> Option<world::social::SocialCache> {
         summary => {
             let words: Vec<&str> = summary.splitn(11, ':').collect();
             match words.as_slice() {
-                &[id, level, rank, name] => Some(world::social::FamilySummary::new(
+                [id, level, rank, name] => Some(world::social::FamilySummary::new(
                     ids::FamilyId::new(id.parse().ok()?),
                     &unescape(name)?,
                     level.parse().ok()?,

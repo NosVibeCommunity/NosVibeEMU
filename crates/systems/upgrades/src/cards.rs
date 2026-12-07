@@ -351,6 +351,15 @@ fn attempt_card(
         player,
         instance: card.id,
     });
+    if outcome == Outcome::Success {
+        // The family history's (task 8.5): the families system logs a card above +7.
+        ctx.emit(Event::Upgraded {
+            player,
+            vnum: card.vnum,
+            upgrade: after,
+            specialist: true,
+        });
+    }
     let name = attempt::item_name(ctx.view::<Reads>(), card.vnum);
     let shout = (outcome == Outcome::Success && after >= SHOUT_FROM).then(|| {
         let who = ctx.player(player).map_or("", |p| &*p.name);
