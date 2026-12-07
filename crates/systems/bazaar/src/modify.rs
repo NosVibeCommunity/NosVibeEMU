@@ -110,8 +110,9 @@ pub fn quoted(ctx: &mut Ctx<'_>, character: CharacterId, price: u64, listing: Op
     );
 }
 
-/// The realm reserved a price change: the price within the listing's tier and the fee paid (`bazaar mod
-/// <listing>`), else abandoned; the gold held until the save writes the new price.
+/// The realm reserved a price change: the window still open and no trade (review R1-4), the price within the
+/// listing's tier and the fee paid (`bazaar mod <listing>`), else abandoned; the gold held until the save writes the
+/// new price.
 pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op: &BazaarOp) {
     let Some(player) = ctx.world().player_by_character(character) else {
         return;
@@ -119,6 +120,10 @@ pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op:
     let Some(listing) = op.item.as_deref() else {
         return;
     };
+    if !window::still_open(ctx, player) {
+        messages::info(ctx, player, messages::BUSY);
+        return;
+    }
     let Some(fee) = fee(ctx, listing, op.price) else {
         messages::info(ctx, player, messages::CHANGE_FAILED);
         return;

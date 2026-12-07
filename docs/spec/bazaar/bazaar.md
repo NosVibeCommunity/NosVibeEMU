@@ -112,7 +112,9 @@ Every operation is a realm reservation on `("bazaar", listing)`, decided by the 
 (`Bazaar::decide`), then done by the player's shard and **final only when its save is stored**
 (`WriteDone::Stored` → `Bazaar::finalize`). A held key refuses a second operation (`Refusal::Taken`); an answer the
 shard never saves is abandoned and the key released. So two buyers on two channels, or a buy and a claim, never both
-win: the realm's arrival order settles them. *D156; D167.*
+win: the realm's arrival order settles them. Once reserved, every operation's shard checks again that the window is
+still open (its NPC in reach or a medal) and that no trade opened meanwhile: else it is refused (`The NosBazaar is busy.
+Try again.`, with `rc_buy 0` / `rc_scalc 0`) and abandoned, so nothing moves mid-trade. *D156; D167; review R1-4.*
 
 | Operation | Shard first | Realm decides | Shard once reserved, in one save | Source |
 |---|---|---|---|---|
@@ -198,7 +200,7 @@ lines, a twelve-character seller name, the three index entries; 266 before the c
   `package` (a package found as one, refused in part, bought whole).
 - Simulator (`crates/testkit/tests/cases/bazaar.rs`, one batch of lines puts a change between a request and its
   reservation): a weapon listed then worn is not listed; a whole stack that grew keeps the rest under a new number; a
-  trade accepted meanwhile stops a listing.
+  trade accepted meanwhile stops a listing, a purchase, a claim and a price change.
 
 ## 11. Open questions
 

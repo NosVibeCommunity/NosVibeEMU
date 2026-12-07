@@ -74,7 +74,8 @@ pub fn buy(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Packe
     Ok(())
 }
 
-/// The realm reserved a purchase: gold and room checked again (else abandoned), the buyer gets a new item numbered
+/// The realm reserved a purchase: the window still open and no trade (review R1-4), gold and room checked again
+/// (else abandoned), the buyer gets a new item numbered
 /// from the shard's block with the listing's values (`created`, from the bazaar, `split_from` the listing's item: the
 /// listing keeps its item until its seller claims), pays (`bazaar buy <listing>`), and `rc_buy 1` is held until the
 /// save writes the sale with it.
@@ -92,6 +93,9 @@ pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op:
     let Some(mut item) = search::item_of(listing) else {
         return refuse(ctx, messages::BUSY);
     };
+    if !window::still_open(ctx, player) {
+        return refuse(ctx, messages::BUSY);
+    }
     let total = listing.price.saturating_mul(u64::from(op.amount));
     if ctx.durable(player).is_err() || ctx.player(player).is_none_or(|p| p.progress().gold() < total) {
         return refuse(ctx, messages::NOT_ENOUGH_GOLD);

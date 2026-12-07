@@ -154,3 +154,60 @@ fn a_trade_opened_meanwhile_stops_a_listing() {
     assert_eq!(p.progress().gold(), 10_000, "no fee paid");
     audits_clean(&mut sim, "Ada");
 }
+
+/// Review R1-4: a purchase, a claim and a price change reserved after a trade opened (accepted in the same batch) are
+/// abandoned: no gold and no item moves mid-trade, and the client's window hears its refusal.
+#[test]
+fn a_trade_opened_meanwhile_stops_a_purchase_a_claim_and_a_price_change() {
+    let mut sim = simulator();
+    let ada = enter(&mut sim, 1, "Ada");
+    let bo = enter(&mut sim, 2, "Bo");
+    command(&mut sim, "item.create", "vnum=1200 amount=5 player=Ada");
+    for session in [ada, bo] {
+        sim.send(session, &["n_run 60 0 2 3"]).unwrap();
+    }
+    sim.send(ada, &["c_reg 0 2 0 0 0 1 0 5 100 500 0"]).unwrap();
+    assert_eq!(lines(&mut sim, ada, "rc_reg"), ["rc_reg 1"]);
+    let listing = sim.realm().bazaar().iter().next().expect("listed").id;
+    let gold = |sim: &Simulator, id: u64| {
+        let world = sim.shard(0).unwrap().world();
+        world
+            .player(world.player_by_character(CharacterId::new(id)).unwrap())
+            .unwrap()
+            .progress()
+            .gold()
+    };
+    let (ada_gold, bo_gold) = (gold(&sim, 1), gold(&sim, 2));
+
+    // Bo buys as he accepts Ada's trade request.
+    sim.send(ada, &["req_exc 1 2"]).unwrap();
+    sim.send(bo, &[&format!("c_buy {listing} 1200 1 100"), "req_exc^2^1"])
+        .unwrap();
+    assert_eq!(lines(&mut sim, bo, "rc_buy"), ["rc_buy 0 0  0 0 0 0 0"]);
+    assert_eq!(gold(&sim, 2), bo_gold);
+    sim.send(bo, &["req_exc 4"]).unwrap();
+
+    // Ada claims, then changes the price, each as she accepts Bo's trade request.
+    for (line, header) in [
+        (format!("c_scalc {listing} 1200 5 5 100"), "rc_scalc"),
+        (format!("c_mod {listing} 1200 5 200 1"), "gold"),
+    ] {
+        sim.advance(1_000).unwrap();
+        sim.send(ada, &["n_run 60 0 2 3"]).unwrap();
+        sim.send(bo, &["req_exc 1 1"]).unwrap();
+        sim.received(ada).unwrap();
+        sim.send(ada, &[&line, "req_exc^2^2"]).unwrap();
+        let answered = lines(&mut sim, ada, header);
+        if header == "rc_scalc" {
+            assert_eq!(answered, ["rc_scalc 0 -1 -1 -1 -1 -1 "]);
+        } else {
+            assert!(answered.is_empty(), "no fee: {answered:?}");
+        }
+        sim.send(ada, &["req_exc 4"]).unwrap();
+    }
+    assert_eq!(gold(&sim, 1), ada_gold, "nothing paid, nothing claimed");
+    let left = sim.realm().bazaar().get(listing).expect("still listed");
+    assert_eq!((left.sold, left.price), (0, 100));
+    audits_clean(&mut sim, "Ada");
+    audits_clean(&mut sim, "Bo");
+}

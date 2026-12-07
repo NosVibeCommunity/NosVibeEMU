@@ -56,7 +56,7 @@ pub const fn profit(gold_held: u64, percent: u8) -> (u64, u64) {
     (fee, gold_held - fee)
 }
 
-/// The realm reserved a claim: room for the rest and room under the gold limit for the profit (else refused and
+/// The realm reserved a claim: the window still open and no trade (review R1-4), room for the rest and room under the gold limit for the profit (else refused and
 /// abandoned); the rest comes back with its number (`received` from the bazaar; a sold-out listing's item comes back
 /// empty and is gone: `received` of 0 then `destroyed`), the profit is paid (`bazaar claim <listing>`), and `rc_scalc`
 /// is held until the save deletes the listing with it.
@@ -74,7 +74,7 @@ pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op:
     let Some(mut item) = search::item_of(listing) else {
         return refuse(ctx, messages::BUSY);
     };
-    if ctx.durable(player).is_err() {
+    if ctx.durable(player).is_err() || !window::still_open(ctx, player) {
         return refuse(ctx, messages::BUSY);
     }
     let left = listing.left();
