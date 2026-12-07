@@ -27,6 +27,7 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (game_api::ENGINE, "Spawns", "ReadAtUse"),
         (game_api::ENGINE, "Dialogs", "ReadAtUse"),
         (game_api::ENGINE, "Shops", "ReadAtUse"), // an NPC sign's services (council P7A N1)
+        (game_api::ENGINE, "ItemStats", "ReadAtUse"), // a stored card's destroyed mark on entering (PR #19 B2)
         (system_presence::NAME, "MapGrid", "ReadAtUse"),
         (system_presence::NAME, "MapAttributes", "ReadAtUse"),
         (system_presence::NAME, "WorldSettings", "ReadAtUse"),
