@@ -92,6 +92,7 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_combat::NAME, "Texts", "ReadAtUse"),
         (system_combat::NAME, "Cards", "ReadAtUse"),
         (system_combat::NAME, "CompanionRules", "ReadAtUse"), // a ranked partner card skill (council P6B T6)
+        (system_combat::NAME, "SpecialistRules", "ReadAtUse"), // the dragon blessing's breath (council P7B U9)
         (system_rewards::NAME, "Progression", "ReadAtUse"),
         (system_rewards::NAME, "Monsters", "ReadAtUse"),
         (system_rewards::NAME, "Drops", "ReadAtUse"),

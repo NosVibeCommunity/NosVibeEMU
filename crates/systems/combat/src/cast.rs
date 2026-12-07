@@ -827,7 +827,7 @@ fn current(ctx: &mut Ctx<'_>, target: Entity) -> Option<hit::Taken> {
 }
 
 /// Whether an entity lives (a player not dead and on a map, a monster with HP).
-fn alive(ctx: &Ctx<'_>, entity: Entity) -> bool {
+pub(crate) fn alive(ctx: &Ctx<'_>, entity: Entity) -> bool {
     match entity {
         Entity::Player(key) => ctx
             .player(key)

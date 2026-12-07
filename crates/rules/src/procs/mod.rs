@@ -6,7 +6,7 @@
 //! holder)`, ... (`docs/spec/stats/api.md` question 4). The actions this phase carries out are those of
 //! [`order`]; every other one is inert and counted by its caller.
 
-use effects::{Action, Arg, Bar, Basis, Effect, Movement, Party, Pool, Value};
+use effects::{Action, Arg, Bar, Basis, Effect, ExtraHit, Movement, Party, Pool, Value};
 use ids::CardId;
 
 /// Who an order lands on, seen from the effect's holder.
@@ -160,6 +160,28 @@ pub fn points(pool: Pool, basis: Basis, amount: i32, pools: Pools) -> Option<i64
         Basis::PctCurrent => Some(pct(now)),
         Basis::PctOfDamage | Basis::PctOfMpSpent | Basis::PerDebuff | Basis::PerBuff => None,
     }
+}
+
+/// Whether an extra hit is a dragon's (the +20 blessing's, 54.2–54.5 and 55.5): it hits the target again for a percent
+/// of the hit's damage (its amount) and may give its holder a breath buff (council P7B U9).
+#[must_use]
+pub const fn is_dragon(hit: ExtraHit) -> bool {
+    matches!(
+        hit,
+        ExtraHit::Dragon | ExtraHit::FireDragon | ExtraHit::IceDragon | ExtraHit::MoonDragon | ExtraHit::LightDragon
+    )
+}
+
+/// A dragon's extra damage: `percent` of the hit's `damage`, rounded down; 0 for a hit without damage.
+///
+/// Source: reference server, the dragon blessing's hit (`second value × 0.01 × total damage`, truncated; the largest
+/// second value of the blessings that fired, never their sum).
+#[must_use]
+pub fn dragon_damage(damage: i32, percent: i32) -> u32 {
+    if damage <= 0 || percent <= 0 {
+        return 0;
+    }
+    u32::try_from(i64::from(damage) * i64::from(percent) / 100).unwrap_or(u32::MAX)
 }
 
 /// The card a tattoo's proc applies: the card its effect names plus the tattoo's level.

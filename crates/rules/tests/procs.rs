@@ -198,3 +198,18 @@ fn a_bar_action_orders_its_holders_bar() {
     );
     assert_eq!(order(Action::Resource(Bar::SpPoints), &rage, 5), [None, None]);
 }
+
+/// Council P7B U9: a dragon's extra damage is its percent of the hit's damage, rounded down, and only the dragons count
+/// as the blessing's hit.
+///
+/// Source: reference server, the dragon blessing's hit (`second value × 0.01 × total damage`, truncated).
+#[test]
+fn a_dragon_hits_for_its_percent_of_the_damage() {
+    use effects::ExtraHit;
+    use rules::procs::{dragon_damage, is_dragon};
+    assert_eq!(dragon_damage(101, 50), 50);
+    assert_eq!(dragon_damage(1000, 70), 700);
+    assert_eq!((dragon_damage(0, 70), dragon_damage(100, 0)), (0, 0));
+    assert!(is_dragon(ExtraHit::MoonDragon) && is_dragon(ExtraHit::LightDragon));
+    assert!(!is_dragon(ExtraHit::SecondBasic));
+}

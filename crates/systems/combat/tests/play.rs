@@ -996,3 +996,49 @@ fn monster_of(sim: &testkit::sim::Simulator, id: u32) -> (game_api::MonsterKey, 
         .map(|(key, m)| (key, *m))
         .expect("the monster")
 }
+
+/// Council P7B U9: the dragon blessing's extra hit. With card 28 (BCard 54.3: 100 %, 50 %), a skill's hit (cast ID 1)
+/// on monster 30 takes another half of its damage through the damage path and gives the attacker the blessing's
+/// breath (card 29, `[blessing] card` `breath`); a basic attack (cast ID 0) gives neither.
+///
+/// Source: reference server, the dragon blessing's hit after a processed hit.
+#[test]
+fn the_dragon_blessing_hits_again_and_gives_its_breath() {
+    let mut sim = game();
+    let hero = fighter(&mut sim);
+    command(&mut sim, "buff.apply", "card=28 player=Hero1");
+    let (id, _) = spawn_still(&mut sim, 30);
+    let full = monster_of(&sim, id).1.hp;
+    sim.received(hero).unwrap();
+    sim.send(hero, &[&format!("u_s 1 3 {id}")]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let hit = with(&lines, &format!("su 1 1 3 {id} 201 "));
+    assert_eq!(hit.len(), 1, "{lines:?}");
+    let damage: u32 = hit[0].split(' ').nth(13).unwrap().parse().unwrap();
+    assert!(damage > 0, "{hit:?}");
+    let (_, m) = monster_of(&sim, id);
+    assert_eq!(m.hp, full - damage - damage / 2, "the hit and the dragon's half of it");
+    let world = sim.shard(0).expect("one shard").world();
+    let key = world.player_by_character(ids::CharacterId::new(1)).expect("Hero1");
+    let cards: Vec<u16> = world
+        .effects(game_api::Entity::Player(key))
+        .expect("its buffs")
+        .buffs()
+        .iter()
+        .map(|buff| buff.card.get())
+        .collect();
+    assert!(cards.contains(&29), "the breath: {cards:?}");
+
+    // A basic attack on another monster: no extra hit.
+    let (other, _) = spawn_still(&mut sim, 30);
+    let full = monster_of(&sim, other).1.hp;
+    sim.received(hero).unwrap();
+    sim.advance(2_000).unwrap();
+    sim.received(hero).unwrap();
+    sim.send(hero, &[&format!("u_s 0 3 {other}")]).unwrap();
+    let lines = sim.received(hero).unwrap();
+    let hit = with(&lines, &format!("su 1 1 3 {other} 200 "));
+    assert_eq!(hit.len(), 1, "{lines:?}");
+    let damage: u32 = hit[0].split(' ').nth(13).unwrap().parse().unwrap();
+    assert_eq!(monster_of(&sim, other).1.hp, full - damage, "no extra hit");
+}

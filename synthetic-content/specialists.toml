@@ -180,7 +180,7 @@ card = 25
 [blessing]
 upgrade = 20
 gem = [{ item = 1239, element = 1 }]
-card = [{ element = 0, card = 2 }, { element = 1, card = 8 }]
+card = [{ element = 0, card = 2 }, { element = 1, card = 8 }, { element = 2, card = 28, breath = 29 }]
 
 [[wings_item]]
 item = 1240

@@ -109,7 +109,8 @@ contribution `specialist perfection <value>`; a stored value above 50 counts as 
 | While transformed, the card keeps running (`Specialists::transformed_cards`): its wings design's buffs (D114), its upgrade's buff (`[[upgrade_buff]]`: +18, +19, +20; the client has no 4516–4518, so the table is empty today), and from `[blessing] upgrade` the blessing of its gem's element (943–946), 942 without a gem. Each lasts while transformed (no end, kept on death, ended on turning back) | ref (the transform handler: the blessing's BCards, the upgrade's buff `NO_DURATION`, the wings' buffs; untransform removes them) |
 | They land after a transformation's buff changes (`CardApplied`); a change of the card (`ItemChanged`: wings, gem, `sp.set`) lands those missing and ends those it no longer gives; a commit of `SpecialistRules` does the same for every transformed player (the specialists system's reconciler: `CardEndRequested`, then `CardApplied`) | plan, reload table (`SpecialistRules`: Reconcile) |
 | The blessing is a buff here (its BCards on the sheet as the buff's, its icon in `bf`); the reference adds its BCards to the card's own (no icon): question 2 | ours; D139 |
-| The blessing's hit effect needs no special: its BCards (54.2–54.5, 55.5) decode as the dragon extra-hit procs (`ExtraHit::{Dragon, FireDragon, IceDragon, MoonDragon, LightDragon}`, Phase 5's catalogue) | plan §8.4; `crates/effects/src/decode/bcard/t051_060.rs` |
+| The blessing's BCards (54.2–54.5, 55.5) decode as the dragon extra-hit procs (`ExtraHit::{Dragon, FireDragon, IceDragon, MoonDragon, LightDragon}`); the combat system carries them out (`combat::procs::dragon_hit`, council P7B U9): after a **skill's** hit (cast ID other than 0) that did damage to a target still alive, the dragons that fired (each its chance) give **one** extra hit for the largest percent among them (`rules::procs::dragon_damage`: percent × damage / 100, rounded down; through the damage path, `DamageRequested`), and the blessing card's `breath` buff (`[blessing] card`: 947 fire, 948 ice, 949 moon, 950 light; the neutral 942 none) lands on the attacker | reference (the dragon blessing's hit: `CastId == 0`, no damage or a dead target, nothing; the largest second value, never summed; the breath on the caster) |
+| The dragon's own `su` (the reference broadcasts one with its dragon effect for the extra damage) is not sent: the extra damage reaches the client as the damage path's HP change; question 7 | ours |
 
 ## 8. `slinfo`
 
@@ -139,3 +140,6 @@ contribution `specialist perfection <value>`; a stored value above 50 counts as 
    no range); the play test confirms the client's window for each.
 6. **Retro and mecha colour changers** need the shown design in 21–27 and 30–36 (`needs`, from the reference's
    checks, whose second half compares the upgrade by mistake).
+7. **The dragon's `su`.** The reference shows the dragon's extra damage as its own `su` with a dragon effect; here it
+   is the damage path's HP change only. The effect's number is not in the content; the play test shows whether the
+   client needs it.
