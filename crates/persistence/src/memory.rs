@@ -11,8 +11,8 @@ use crate::error::{
     CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError, SaveJointError,
 };
 use crate::family::{
-    FamilyWriteRow, LOADED_LOGS, LoadedFamilyRow, LoadedFamilyRows, StoredFamily, StoredFamilyLog, StoredStashItem,
-    StoredStashLog, escrow_row,
+    FamilyWriteRow, LOADED_LOGS, LoadedFamilyRow, LoadedFamilyRows, StoredFamily, StoredFamilyLog, StoredFamilyMember,
+    StoredStashItem, StoredStashLog, escrow_row,
 };
 use crate::gold::{AuditData, NewGoldEvent};
 use crate::item::{IdRun, ItemEventKind, NewItemEvent, StoredItem, StoredItemEvent};
@@ -342,8 +342,29 @@ impl State {
             }
             Ok(())
         };
+        // At most one head per family after each row, in order (`family_members_head_uniq`).
+        let heads_ok = |family: FamilyId, rows: &[StoredFamilyMember]| {
+            let mut members: Vec<(CharacterId, i16)> = live(family)
+                .map(|f| f.family.members.iter().map(|m| (m.character, m.authority)).collect())
+                .unwrap_or_default();
+            for row in rows {
+                members.retain(|(c, _)| *c != row.character);
+                members.push((row.character, row.authority));
+                if members.iter().filter(|(_, authority)| *authority == 0).count() > 1 {
+                    return Err(RepoError::Unstorable {
+                        column: "family_members.authority",
+                    });
+                }
+            }
+            Ok(())
+        };
         match write {
             FamilyWriteRow::Create(family) => {
+                if family.members.iter().filter(|m| m.authority == 0).count() > 1 {
+                    return Err(RepoError::Unstorable {
+                        column: "family_members.authority",
+                    });
+                }
                 if self.families.contains_key(&family.id) {
                     return Err(RepoError::Unstorable { column: "families.id" });
                 }
@@ -404,14 +425,26 @@ impl State {
             FamilyWriteRow::Member {
                 family,
                 character,
-                member: Some(_),
+                member: Some(member),
             } => {
                 if live(*family).is_none() {
                     return Err(RepoError::Unstorable {
                         column: "family_members.family_id",
                     });
                 }
-                member_ok(*family, *character)
+                member_ok(*family, *character)?;
+                heads_ok(*family, core::slice::from_ref(member))
+            }
+            FamilyWriteRow::Members { family, members } => {
+                if live(*family).is_none() {
+                    return Err(RepoError::Unstorable {
+                        column: "family_members.family_id",
+                    });
+                }
+                for member in members {
+                    member_ok(*family, member.character)?;
+                }
+                heads_ok(*family, members)
             }
             FamilyWriteRow::Family { .. }
             | FamilyWriteRow::Member { member: None, .. }
@@ -496,6 +529,15 @@ impl State {
                         f.family.members.push(member);
                         f.family.members.sort_by_key(|m| m.character);
                     }
+                }
+            }
+            FamilyWriteRow::Members { family, members } => {
+                if let Some(f) = self.families.get_mut(&family) {
+                    for member in members {
+                        f.family.members.retain(|m| m.character != member.character);
+                        f.family.members.push(member);
+                    }
+                    f.family.members.sort_by_key(|m| m.character);
                 }
             }
             FamilyWriteRow::Log { family, log, max_logs } => {
@@ -897,6 +939,25 @@ impl ItemRepository for MemoryStore {
             for (owner, item) in state.items.values() {
                 if live.contains(owner) && vnums.contains(&item.values.vnum) {
                     *counts.entry(item.values.vnum).or_default() += 1;
+                }
+            }
+            // Items in escrow count too (R1-20): a live family's warehouse, a parcel not yet claimed nor deleted of a
+            // live receiver.
+            let escrowed = state
+                .families
+                .values()
+                .filter(|f| !f.deleted)
+                .flat_map(|f| f.stash.values().map(|item| item.item.values.vnum))
+                .chain(
+                    state
+                        .mail
+                        .active_parcels()
+                        .filter(|parcel| live.contains(&parcel.receiver))
+                        .map(|parcel| parcel.item.values.vnum),
+                );
+            for vnum in escrowed {
+                if vnums.contains(&vnum) {
+                    *counts.entry(vnum).or_default() += 1;
                 }
             }
         }

@@ -183,6 +183,14 @@ pub enum FamilyWriteRow {
         /// Its row; none deletes it.
         member: Option<StoredFamilyMember>,
     },
+    /// Several members' rows set in one transaction, in order (a head handing the family over, two ranks swapped:
+    /// the member who stops being the head first, so the store never holds two heads nor none; write-behind).
+    Members {
+        /// The family.
+        family: FamilyId,
+        /// Their rows, in order.
+        members: Vec<StoredFamilyMember>,
+    },
     /// A history entry (write-behind).
     Log {
         /// The family.
@@ -250,6 +258,9 @@ impl FamilyWriteRow {
             Self::Member { member, .. } => member
                 .as_ref()
                 .map_or(Ok(()), |m| fits_u64(m.experience, "family_members.experience")),
+            Self::Members { members, .. } => members
+                .iter()
+                .try_for_each(|m| fits_u64(m.experience, "family_members.experience")),
             Self::Log { .. } | Self::Disband { .. } => Ok(()),
         }
     }

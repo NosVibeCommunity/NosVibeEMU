@@ -52,6 +52,10 @@ CREATE TABLE family_members (
 
 CREATE INDEX family_members_family ON family_members (family_id);
 
+-- One head per family, whatever happens between two rows of a hand-over (the realm writes both in one transaction, the
+-- old head's first).
+CREATE UNIQUE INDEX family_members_head_uniq ON family_members (family_id) WHERE authority = 0;
+
 -- The upgrades a family bought from Salim, by item.
 CREATE TABLE family_upgrades (
     family_id           bigint      NOT NULL REFERENCES families (id) ON DELETE CASCADE,

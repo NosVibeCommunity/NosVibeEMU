@@ -45,6 +45,13 @@ pub(super) struct Mail {
     parcels: BTreeMap<u64, Parcel>,
 }
 
+impl Mail {
+    /// The parcels neither claimed nor deleted.
+    pub(super) fn active_parcels(&self) -> impl Iterator<Item = &StoredParcel> {
+        self.parcels.values().filter(|p| p.is_active()).map(|p| &p.parcel)
+    }
+}
+
 /// The relation code of a blacklisted character (`character_relations.relation_type`).
 const BLACKLISTED: i16 = -1;
 

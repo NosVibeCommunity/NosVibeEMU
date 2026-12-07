@@ -296,6 +296,12 @@ async fn a_parcel_is_claimed_once_with_its_item_whole(repos: Repositories) {
     let item = parcel_item(900_001);
     make(&repos, &gm, &b, 77, &item, 1).await;
     assert_eq!(clean(&repos, &["Master", "Taker"]).await.escrowed, 1);
+    // Review R1-20: an item in a parcel counts against removing its definition.
+    let vnums = [item.values.vnum];
+    assert_eq!(
+        repos.items.count_by_vnum(&vnums).await.unwrap(),
+        vec![(item.values.vnum, 1)]
+    );
     let parcels = repos.realm.parcels(b.id).await.unwrap();
     assert_eq!(parcels.len(), 1);
     assert_eq!((parcels[0].id, parcels[0].gift_type), (77, 4));

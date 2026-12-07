@@ -364,8 +364,20 @@ impl ItemRepository for Database {
 
     fn count_by_vnum<'a>(&'a self, vnums: &'a [ItemVnum]) -> RepoFuture<'a, Vec<(ItemVnum, u64)>> {
         Box::pin(async move {
-            const SQL: &str = "SELECT i.vnum, count(*) AS items FROM items i JOIN characters c ON c.id = i.character_id \
-                               WHERE c.deleted_at IS NULL AND i.vnum = ANY($1) GROUP BY i.vnum ORDER BY i.vnum";
+            // The items of live characters, and those in escrow (R1-20): a live family's warehouse, a parcel neither
+            // claimed nor deleted of a live receiver.
+            const SQL: &str = "SELECT vnum, sum(n)::bigint AS items FROM (\
+                               SELECT i.vnum::bigint AS vnum, count(*) AS n FROM items i \
+                               JOIN characters c ON c.id = i.character_id \
+                               WHERE c.deleted_at IS NULL AND i.vnum = ANY($1) GROUP BY 1 \
+                               UNION ALL SELECT (s.item_snapshot->>'vnum')::bigint, count(*) \
+                               FROM family_warehouse_items s JOIN families f ON f.id = s.family_id \
+                               WHERE f.deleted_at IS NULL AND (s.item_snapshot->>'vnum')::bigint = ANY($1) GROUP BY 1 \
+                               UNION ALL SELECT (p.item_snapshot->>'vnum')::bigint, count(*) \
+                               FROM mail_parcels p JOIN characters r ON r.id = p.receiver_id \
+                               WHERE p.claimed_at IS NULL AND p.deleted_at IS NULL AND r.deleted_at IS NULL \
+                               AND (p.item_snapshot->>'vnum')::bigint = ANY($1) GROUP BY 1\
+                               ) x GROUP BY vnum ORDER BY vnum";
             if vnums.is_empty() {
                 return Ok(Vec::new());
             }

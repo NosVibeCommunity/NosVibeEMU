@@ -76,6 +76,9 @@ async fn write_member(
         .await
         .map_err(|e| match rows::violation(&e) {
             Some(rows::Violation::ForeignKey) => unknown(),
+            Some(rows::Violation::Unique(_)) => RepoError::Unstorable {
+                column: "family_members.authority",
+            },
             _ => database("writing a family member")(e),
         })?;
     // A row of the character in another family (it never should: the realm keeps one family per character) is
@@ -228,6 +231,15 @@ pub(super) async fn apply(connection: &mut PgConnection, write: &FamilyWriteRow)
                 Ok(())
             }
         },
+        FamilyWriteRow::Members { family, members } => {
+            // In order, in the write's one transaction: the member who stops being the head first, so the unique head
+            // index (`family_members_head_uniq`) holds after each row.
+            let id = id_of(*family)?;
+            for member in members {
+                write_member(connection, id, member).await?;
+            }
+            Ok(())
+        }
         FamilyWriteRow::Log { family, log, max_logs } => write_log(connection, id_of(*family)?, log, *max_logs).await,
         FamilyWriteRow::Disband { family, at } => {
             const MEMBERS: &str = "DELETE FROM family_members WHERE family_id = $1";

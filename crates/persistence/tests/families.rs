@@ -19,7 +19,60 @@ both_backends!(
     the_warehouse_holds_an_item_in_escrow_and_gives_it_back,
     a_stack_changed_in_place_keeps_its_slot_and_number,
     the_write_behind_rows_and_the_load,
+    ranks_change_together_and_a_family_has_one_head,
 );
+
+/// Review R1-3: a hand-over's two rows are one write: both land, or neither does; the store never holds two heads.
+async fn ranks_change_together_and_a_family_has_one_head(repos: Repositories) {
+    let (a, b) = (created(&repos, "Head").await, created(&repos, "Deputy").await);
+    save_with(
+        &repos,
+        &a,
+        1,
+        0,
+        FamilyWriteRow::Create(family(1, "Hearth", vec![member(a.id, 0), member(b.id, 1)])),
+    )
+    .await
+    .unwrap();
+    let write = |w| async { repos.realm.apply_realm(RealmWrite::Family(w)).await };
+    let members = |rows: Vec<StoredFamilyMember>| FamilyWriteRow::Members {
+        family: FamilyId::new(1),
+        members: rows,
+    };
+    let heads = || async {
+        let loaded = loaded_family(&repos, 1).await.unwrap();
+        loaded
+            .family
+            .members
+            .iter()
+            .map(|m| (m.character, m.authority))
+            .collect::<Vec<_>>()
+    };
+    // The new head first: two heads after its row, refused whole.
+    assert!(write(members(vec![member(b.id, 0), member(a.id, 1)])).await.is_err());
+    assert_eq!(heads().await, vec![(a.id, 0), (b.id, 1)]);
+    // A second head alone, refused.
+    assert!(
+        write(FamilyWriteRow::Member {
+            family: FamilyId::new(1),
+            character: b.id,
+            member: Some(member(b.id, 0)),
+        })
+        .await
+        .is_err()
+    );
+    // A row that fails after the hand-over's (an unknown character): nothing of the write lands.
+    let unknown = member(CharacterId::new(999_999), 3);
+    assert!(
+        write(members(vec![member(a.id, 1), member(b.id, 0), unknown]))
+            .await
+            .is_err()
+    );
+    assert_eq!(heads().await, vec![(a.id, 0), (b.id, 1)]);
+    // The old head first: both land.
+    write(members(vec![member(a.id, 1), member(b.id, 0)])).await.unwrap();
+    assert_eq!(heads().await, vec![(a.id, 1), (b.id, 0)]);
+}
 
 fn t0() -> Timestamp {
     Timestamp::from_unix_micros(1_764_720_000_000_000)
@@ -336,6 +389,11 @@ async fn the_warehouse_holds_an_item_in_escrow_and_gives_it_back(repos: Reposito
     let loaded = loaded_family(&repos, 1).await.unwrap();
     assert_eq!(loaded.stash, vec![stash(item.id)]);
     assert_eq!(loaded.stash_logs.len(), 1);
+    // Review R1-20: an item in a warehouse counts against removing its definition.
+    assert_eq!(
+        repos.items.count_by_vnum(&[ItemVnum::new(2024)]).await.unwrap(),
+        vec![(ItemVnum::new(2024), 1)]
+    );
     let realm = audit_realm(&repos.items.audit_realm().await.unwrap());
     assert!(realm.is_clean() && realm.escrowed == 1, "{}", realm.to_json());
     // The item in both places at once is a duplicate the audit sees (the store does not refuse it: two tables).
