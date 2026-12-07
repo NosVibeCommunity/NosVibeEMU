@@ -99,6 +99,8 @@ impl core::fmt::Write for Detail {
 pub struct Cost {
     gold: u64,
     parts: [(ItemVnum, u32); MAX_PARTS],
+    /// The pocket slot each part is taken from first, when the request names one (the item the player chose).
+    places: [Option<ItemPlace>; MAX_PARTS],
     len: usize,
 }
 
@@ -118,6 +120,7 @@ impl Cost {
         Self {
             gold,
             parts: [(ItemVnum::new(0), 0); MAX_PARTS],
+            places: [None; MAX_PARTS],
             len: 0,
         }
     }
@@ -134,12 +137,28 @@ impl Cost {
     /// When more than [`MAX_PARTS`] kinds of items are added: the content's tables have fewer (the content checks the
     /// materials of a row), so this is a bug of the caller; the panic is contained as any fault of a handler.
     pub fn add(&mut self, item: ItemVnum, amount: u32) {
+        self.add_part(item, amount, None);
+    }
+
+    /// Adds `amount` of `item`, taken first from the pocket slot `place` (the stack the player chose: a cellon, a used
+    /// item), the rest from the other stacks in order. [`Cost::check`] then also requires `place` to hold `item`.
+    ///
+    /// # Panics
+    /// As [`Cost::add`].
+    pub fn add_at(&mut self, place: ItemPlace, item: ItemVnum, amount: u32) {
+        self.add_part(item, amount, Some(place));
+    }
+
+    fn add_part(&mut self, item: ItemVnum, amount: u32, place: Option<ItemPlace>) {
         if item.get() == 0 || amount == 0 {
             return;
         }
-        let parts = &mut self.parts[..self.len];
-        if let Some(part) = parts.iter_mut().find(|(vnum, _)| *vnum == item) {
-            part.1 += amount;
+        let len = self.len;
+        if let Some(index) = self.parts[..len].iter().position(|(vnum, _)| *vnum == item) {
+            self.parts[index].1 += amount;
+            if place.is_some() {
+                self.places[index] = place;
+            }
             return;
         }
         assert!(
@@ -147,6 +166,7 @@ impl Cost {
             "an attempt spends more than {MAX_PARTS} kinds of items"
         );
         self.parts[self.len] = (item, amount);
+        self.places[self.len] = place;
         self.len += 1;
     }
 
@@ -173,16 +193,19 @@ impl Cost {
         if p.progress().gold() < self.gold {
             return Err(Missing::Gold);
         }
-        for &(item, amount) in self.items() {
-            if carried(p.items(), item) < amount {
+        for (&(item, amount), place) in self.items().iter().zip(self.places) {
+            let chosen = place.is_none_or(|place| {
+                matches!(place, ItemPlace::Pocket(..)) && p.items().get(place).is_some_and(|held| held.vnum == item)
+            });
+            if !chosen || carried(p.items(), item) < amount {
                 return Err(Missing::Item(item, amount));
             }
         }
         Ok(())
     }
 
-    /// Spends it: the gold through the gold path (a gold event of `source`), each item taken from the player's pocket
-    /// stacks in pocket and slot order (a `changed` event when some is left, else `destroyed`, of `source`, with
+    /// Spends it: the gold through the gold path (a gold event of `source`), each item taken from its chosen slot first
+    /// ([`Cost::add_at`]), then from the player's pocket stacks in pocket and slot order (a `changed` event when some is left, else `destroyed`, of `source`, with
     /// `{"spent":n}`), each changed slot's `ivn` and the gold held for the answer. Call it after [`Cost::check`]
     /// and every other check of the attempt: a part it cannot take is a bug, and it takes what it can.
     pub fn spend(&self, ctx: &mut Ctx<'_>, player: PlayerKey, source: &str) {
@@ -192,8 +215,8 @@ impl Cost {
                 ctx.hold(player).send(&Gold { gold, bank: 0 });
             }
         }
-        for &(item, amount) in self.items() {
-            take(ctx, player, item, amount, source);
+        for (&(item, amount), place) in self.items().iter().zip(self.places) {
+            take(ctx, player, item, amount, place, source);
         }
     }
 }
@@ -208,17 +231,28 @@ pub fn carried(items: &Inventory, item: ItemVnum) -> u32 {
         .sum()
 }
 
-/// Takes `amount` of `item` from the pockets, stack after stack.
-fn take(ctx: &mut Ctx<'_>, player: PlayerKey, item: ItemVnum, mut amount: u32, source: &str) {
+/// Takes `amount` of `item` from the pockets: from `chosen` first (when it holds the item), then stack after stack.
+fn take(
+    ctx: &mut Ctx<'_>,
+    player: PlayerKey,
+    item: ItemVnum,
+    mut amount: u32,
+    mut chosen: Option<ItemPlace>,
+    source: &str,
+) {
     let now = ctx.now();
     while amount > 0 {
         let Some(p) = ctx.player_mut(player) else { return };
         let items = p.items_mut();
-        let Some(place) = items
-            .items()
-            .find(|(place, held)| matches!(place, ItemPlace::Pocket(..)) && held.vnum == item)
-            .map(|(place, _)| place)
-        else {
+        let first = chosen.take().filter(|&place| {
+            matches!(place, ItemPlace::Pocket(..)) && items.get(place).is_some_and(|held| held.vnum == item)
+        });
+        let Some(place) = first.or_else(|| {
+            items
+                .items()
+                .find(|(place, held)| matches!(place, ItemPlace::Pocket(..)) && held.vnum == item)
+                .map(|(place, _)| place)
+        }) else {
             return;
         };
         let Some(stack) = items.get(place) else { return };

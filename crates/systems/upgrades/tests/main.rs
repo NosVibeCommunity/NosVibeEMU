@@ -424,6 +424,28 @@ fn a_cellon_adds_a_drawn_line_and_is_spent_either_way() {
     audit_clean(&sim);
 }
 
+/// PR #19 B1: the cellon is spent from the slot the request names, not from the first stack of its number, and the
+/// slot answered is that one.
+#[test]
+fn a_cellon_is_spent_from_the_chosen_slot() {
+    let ring = ItemPlace::Pocket(Pocket::Equipment, 0);
+    let chosen = ItemPlace::Pocket(Pocket::Main, 5);
+    let (mut sim, session) = entered(10_000, vec![(ring, item(1, 30, 1)), (chosen, item(2, 1226, 1))]);
+    open(&mut sim, session, "n_run 10 0 2 1");
+    force(&mut sim, &["fail"]);
+    let lines = exchange(&mut sim, session, "up_gr 3 0 0 0 0 1 5");
+    assert!(has(&lines, "msg 0 The Cellon has disappeared"), "{lines:?}");
+    assert!(at(&sim, chosen).is_none(), "the chosen cellon is spent");
+    assert_eq!(
+        at(&sim, ItemPlace::Pocket(Pocket::Main, 3)).map(|stack| stack.amount),
+        Some(2),
+        "the first stack is untouched"
+    );
+    assert!(has(&lines, "ivn 1 5."), "the chosen slot is answered: {lines:?}");
+    assert!(!has(&lines, "ivn 1 3."), "the first stack's slot is not: {lines:?}");
+    audit_clean(&sim);
+}
+
 #[test]
 fn partner_conversion_replaces_the_item_with_its_partner_version() {
     let mut bow = item(1, 67, 1);

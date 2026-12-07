@@ -81,7 +81,7 @@ pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, packet: &UpgradeRequest) ->
         return refused(ctx, player, None);
     };
     let mut cost = Cost::gold(u64::from(cost_row.gold));
-    cost.add(cellon_vnum, 1);
+    cost.add_at(cellon_at, cellon_vnum, 1);
     if cost.check(ctx, player).is_err() {
         return refused(ctx, player, Some(messages::NOT_ENOUGH_GOLD));
     }
@@ -190,7 +190,7 @@ pub fn erase(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> Res
         return Err(PacketError::NotNow);
     }
     let mut cost = Cost::gold(0);
-    cost.add(call.vnum, 1);
+    cost.add_at(ItemPlace::Pocket(call.pocket, call.slot), call.vnum, 1);
     if cost.check(ctx, player).is_err() {
         return Err(PacketError::NotNow);
     }

@@ -456,7 +456,7 @@ pub fn use_anvil(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) ->
         return Err(PacketError::NotNow);
     }
     let mut cost = Cost::gold(0);
-    cost.add(call.vnum, 1);
+    cost.add_at(ItemPlace::Pocket(call.pocket, call.slot), call.vnum, 1);
     if cost.check(ctx, player).is_err() {
         return Err(PacketError::NotNow);
     }
@@ -526,7 +526,7 @@ pub fn use_solvent(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) 
     let mut lines: Vec<(ids::RuneId, u8)> = runes.lines.iter().map(|line| (line.rune, line.tier)).collect();
     rules::items::runes::undo(view.runes(), level, &mut lines);
     let mut cost = Cost::gold(0);
-    cost.add(call.vnum, 1);
+    cost.add_at(ItemPlace::Pocket(call.pocket, call.slot), call.vnum, 1);
     if cost.check(ctx, player).is_err() {
         return Err(PacketError::NotNow);
     }

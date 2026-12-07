@@ -527,7 +527,7 @@ fn lower(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>, all: bool)
         return told(ctx, player, text::NO_OPTIONS);
     }
     let mut cost = Cost::gold(0);
-    cost.add(call.vnum, 1);
+    cost.add_at(ItemPlace::Pocket(call.pocket, call.slot), call.vnum, 1);
     if cost.check(ctx, player).is_err() {
         return Err(PacketError::NotNow);
     }
