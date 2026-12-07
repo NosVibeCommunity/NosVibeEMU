@@ -423,6 +423,16 @@ pub fn bazaar_reindex(realm: &Realm, content: &content::Content) -> Box<[(u64, r
         .collect()
 }
 
+/// Monotonicity gate for bazaar reindexing: accepts a newer or repeated version (so a late shard finishing the same
+/// reload still reindexes its late listings), and ignores an older version queued behind a newer reload.
+pub(crate) fn accept_reindex(latest: &mut Option<content::ContentVersion>, version: content::ContentVersion) -> bool {
+    if latest.is_some_and(|seen| version < seen) {
+        return false;
+    }
+    *latest = Some(version);
+    true
+}
+
 /// Whether `character` has bazaar listings: stored ones (for sale, sold out or expired, until claimed) or one reserved
 /// and not stored yet (review R1-5).
 pub(crate) fn has_bazaar_listings(realm: &Realm, character: ids::CharacterId) -> bool {
@@ -434,6 +444,7 @@ pub(crate) fn has_bazaar_listings(realm: &Realm, character: ids::CharacterId) ->
 }
 
 fn run(mut realm: Realm, inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clock, persist: &Queue) {
+    let mut reindexed_version: Option<content::ContentVersion> = None;
     while let Ok(envelope) = inbox.recv() {
         match envelope {
             RealmEnvelope::Message { message, admitted } => {
@@ -443,6 +454,9 @@ fn run(mut realm: Realm, inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clo
                 step(&mut realm, message, hub, clock, persist);
             }
             RealmEnvelope::Reindex(content) => {
+                if !accept_reindex(&mut reindexed_version, content.version()) {
+                    continue;
+                }
                 let keys = bazaar_reindex(&realm, &content);
                 if !keys.is_empty() {
                     tracing::info!(listings = keys.len(), version = %content.version(), "bazaar listings reindexed");
@@ -784,5 +798,22 @@ mod tests {
             "a listing being listed counts"
         );
         assert!(!has_bazaar_listings(&realm, CharacterId::new(3)));
+    }
+
+    #[test]
+    fn reindex_ignores_older_versions_and_accepts_same_or_newer() {
+        let mut latest = None;
+        let v2 = content::ContentVersion::new(2);
+        let v3 = content::ContentVersion::new(3);
+        assert!(super::accept_reindex(&mut latest, v3));
+        assert!(
+            !super::accept_reindex(&mut latest, v2),
+            "older version must not roll back keys"
+        );
+        assert!(
+            super::accept_reindex(&mut latest, v3),
+            "repeated same version catches late shards"
+        );
+        assert!(super::accept_reindex(&mut latest, content::ContentVersion::new(4)));
     }
 }

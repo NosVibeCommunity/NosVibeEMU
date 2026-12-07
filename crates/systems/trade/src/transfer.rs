@@ -304,7 +304,7 @@ fn receive(
                     kind: ItemEventKind::Changed,
                     item: Some(into),
                     vnum,
-                    amount,
+                    amount: held,
                     source: source.clone(),
                     detail: Some(format!(r#"{{"merged":{},"added":{amount},"amount":{held}}}"#, id.get()).into()),
                 });

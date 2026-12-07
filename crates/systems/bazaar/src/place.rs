@@ -70,7 +70,7 @@ pub fn take_in(ctx: &mut Ctx<'_>, player: PlayerKey, item: ItemInstance, arrival
                 kind: ItemEventKind::Changed,
                 item: Some(into),
                 vnum,
-                amount,
+                amount: held,
                 source,
                 detail: Some(format!(r#"{{"merged":{},"added":{amount},"amount":{held}}}"#, id.get()).into()),
             });

@@ -318,7 +318,7 @@ fn stacked_trade_logs_destination_stack_growth() {
         .collect();
     let merged = events.iter().any(|e| {
         e.kind == world::items::ItemEventKind::Changed
-            && e.amount == 4
+            && e.amount == 9
             && e.detail
                 .as_deref()
                 .is_some_and(|d| d.contains("\"added\":4,\"amount\":9"))
