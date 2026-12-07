@@ -320,6 +320,49 @@ fn items_stay_in_place_while_an_answer_is_held() {
     audit_clean(&sim);
 }
 
+/// Council P7B U4: each protection scroll used from the inventory opens its own window (`guri 12 1 <character> <window>
+/// 0`, the reference's codes), and its `up_gr` needs no NPC window, only the scroll.
+#[test]
+fn a_protection_scroll_opens_its_window_and_its_attempt_needs_no_npc() {
+    let scrolls = vec![
+        (WEAPON, item(1, 1, 1)),
+        (ItemPlace::Pocket(Pocket::Main, 5), item(60, 1236, 1)),
+        (ItemPlace::Pocket(Pocket::Main, 6), item(61, 1248, 1)),
+        (ItemPlace::Pocket(Pocket::Main, 7), item(62, 1229, 1)),
+    ];
+    let (mut sim, session) = entered(10_000, scrolls);
+    for (slot, window) in [(0, 26), (1, 61), (5, 27), (6, 28), (7, 90)] {
+        assert_eq!(
+            exchange(&mut sim, session, &format!("u_i 1 1 1 {slot}")),
+            [format!("guri 12 1 1 {window} 0")],
+            "the scroll of main slot {slot}"
+        );
+    }
+    // No NPC window open: the protection scroll's attempt goes ahead (the scroll is carried) and spends it.
+    force(&mut sim, &["success"]);
+    let lines = exchange(&mut sim, session, "up_gr 20 0 0");
+    assert!(has(&lines, "msg 0 Upgrade successful!"), "{lines:?}");
+    assert_eq!(
+        at(&sim, ItemPlace::Pocket(Pocket::Main, 0)).map(|item| item.amount),
+        Some(1)
+    );
+    audit_clean(&sim);
+}
+
+#[test]
+fn a_scroll_attempt_without_the_scroll_is_refused_before_anything_is_spent() {
+    let (mut sim, session) = entered(10_000, vec![(WEAPON, item(1, 1, 1))]);
+    // The two protection scrolls spent by two attempts; the third has none.
+    force(&mut sim, &["success", "success"]);
+    exchange(&mut sim, session, "up_gr 20 0 0");
+    exchange(&mut sim, session, "up_gr 20 0 0");
+    let gold = me(&sim).progress().gold();
+    let lines = exchange(&mut sim, session, "up_gr 20 0 0");
+    assert!(has(&lines, "say 1 1 10 Not enough items"), "{lines:?}");
+    assert_eq!(me(&sim).progress().gold(), gold, "nothing spent");
+    assert_eq!(at(&sim, WEAPON).map(|item| item.upgrade), Some(2));
+}
+
 #[test]
 fn the_sum_fuses_two_gloves_and_a_failure_destroys_both() {
     let gloves = |id| item(id, 62, 1);

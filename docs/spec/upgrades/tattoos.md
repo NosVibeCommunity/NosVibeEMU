@@ -16,6 +16,7 @@ tattoo handlers, the tattoo change packet handler, the tattoo configurations), *
 | Learn: `up_gr 81 <pocket> <slot>`, the book at that place; refused before anything is spent: no design for the book, transformed, as many tattoos as `[learn] most` (two; our text: the reference answers with a text about specialist cards), a skill of the book held already, the materials and gold | reference |
 | Learning spends the gold, the materials and the book, then draws one of the book's skills; the tattoo at level 0 in the first free slot; the effect 3005, "Applied the {skill} tattoo." (chat green), `shop_end 1` | reference |
 | Upgrade: `up_gr 82 1 <skill>`; protected: `up_gr 85 <mode> <skill>` with the protection scroll; the tattoo found by its skill | reference |
+| The protection scroll's `u_i` opens its window: `guri 12 1 <character> 90 0` (the scroll kept) | reference (the scroll's effect value 90); council P7B U4 |
 | Refused before anything is spent: no tattoo of that skill, transformed, the protection scroll not held, at +9, no step, the materials and gold | reference |
 | Gold, materials and the scroll are always spent; the first `downgrade` numbers downgrade, the next `fail` fail, the rest succeed | reference (rates); ours (written order) |
 | Success: +1, "Upgraded the {skill} tattoo! +{level}" (chat green and middle), the effect 3005; at +9 the server-wide shout | reference |

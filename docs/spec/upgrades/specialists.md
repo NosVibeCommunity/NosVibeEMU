@@ -132,8 +132,10 @@ contribution `specialist perfection <value>`; a stored value above 50 counts as 
 3. **The free scrolls' level.** The reference's free path checks no card level; neither do we. The official game may.
 4. **The upgrade buffs 4516–4518** are not in the client's cards: the table is empty, the code applies a row when the
    content adds one.
-5. **The scroll variants' windows.** `up_gr 25`, `26`, `90` are accepted from window 9 and from their own window codes
-   (as the equipment's 20 and 43); whether the client opens window 25 or 26 itself from the scroll (no NPC) is for the
-   play test.
+5. **The scroll variants' windows.** A card scroll's `u_i` opens its window (`guri 12 1 <character> <window> 0`: 27
+   lower, 28 higher, 100 dragon, the reference's codes); `up_gr 25`, `26`, `90` are gated by the step's scroll (the
+   handler checks it), not by a window (council P7B U4). Which window a scroll opens follows the card rows: the first
+   set of scrolls in upgrade order is the lower, the second the higher, every later one the dragon (the content names
+   no range); the play test confirms the client's window for each.
 6. **Retro and mecha colour changers** need the shown design in 21–27 and 30–36 (`needs`, from the reference's
    checks, whose second half compares the upgrade by mistake).

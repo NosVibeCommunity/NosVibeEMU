@@ -7,6 +7,7 @@
 use crate::{Reads, cards, cellons, perfume, runes, shell_upgrade, shells, wings};
 use content::View;
 use game_api::{Ctx, ItemUseCall, ItemUseHandler, ItemUsed, PacketError, PlayerKey};
+use packets::upgrades::OpenScrollWindow;
 
 /// An upgrade item: its number in the content, and its use.
 #[derive(Clone, Copy, Debug)]
@@ -71,7 +72,74 @@ pub const ITEMS: &[UpgradeItem] = &[
         item: |view| view.specialists().cards().sigil.item,
         handler: cards::use_sigil,
     },
+    // The protection scrolls open their own windows (council P7B U4): the client then sends the `up_gr` of the
+    // window, gated by the scroll (`route::Gate::Item`).
+    UpgradeItem {
+        item: |view| view.upgrade_rules().protection().scroll,
+        handler: |ctx, player, _| open_window(ctx, player, OpenScrollWindow::EQUIPMENT),
+    },
+    UpgradeItem {
+        item: |view| view.upgrade_rules().protection().gold_scroll.item,
+        handler: |ctx, player, _| open_window(ctx, player, OpenScrollWindow::EQUIPMENT_GOLD),
+    },
+    UpgradeItem {
+        item: |view| view.tattoos().costs().change.protection,
+        handler: |ctx, player, _| open_window(ctx, player, OpenScrollWindow::TATTOO),
+    },
 ];
+
+/// Sends the window of a scroll used from the inventory (`guri 12 1 <character> <window> 0`); the scroll is kept (the
+/// attempt from the window spends it).
+///
+/// Source: reference server, the upgrade item handler (a scroll's effect value sent as `guri 12`).
+///
+/// # Errors
+/// Never: `Result` for the handler's type.
+pub fn open_window(ctx: &mut Ctx<'_>, player: PlayerKey, window: u16) -> Result<ItemUsed, PacketError> {
+    if let Some(character) = ctx.player(player).map(game_api::Player::character) {
+        ctx.send(
+            player,
+            &OpenScrollWindow {
+                kind: 12,
+                argument: 1,
+                character: character.get(),
+                window,
+                mode: 0,
+            },
+        );
+    }
+    Ok(ItemUsed::Kept)
+}
+
+/// The window of a specialist card's protection scroll: the card upgrade rows name their scrolls by range, and the
+/// client has a window for each of the three ranges (lower, higher, dragon): the first set of scrolls of the rows (in
+/// upgrade order) opens the lower window, the second the higher, every later one the dragon window. `None`: no row
+/// names the item.
+///
+/// Source: reference server, the scrolls' effect values (lower 1363 and its limited copy 27, higher 1364 and its copy
+/// 28, dragon 100) and its card upgrade rows (the lower scrolls to +10, the higher to +15, the dragon above, D138).
+#[must_use]
+pub fn card_scroll_window(view: View<'_, Reads>, item: ids::ItemVnum) -> Option<u16> {
+    let mut sets = 0;
+    let mut last: &[u32] = &[];
+    for step in &view.specialists().cards().upgrade {
+        if step.scrolls.is_empty() {
+            continue;
+        }
+        if step.scrolls.as_slice() != last {
+            sets += 1;
+            last = &step.scrolls;
+        }
+        if step.scrolls.contains(&item.get()) {
+            return Some(match sets {
+                1 => OpenScrollWindow::SPECIALIST_LOWER,
+                2 => OpenScrollWindow::SPECIALIST_HIGHER,
+                _ => OpenScrollWindow::SPECIALIST_DRAGON,
+            });
+        }
+    }
+    None
+}
 
 /// The card items the specialist tables list by row (task 7.7): the free scrolls, the dragon gems, the wings look
 /// items; the handler of `item`'s row, if any.
@@ -105,7 +173,10 @@ pub fn use_item(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> 
         None if runes::is_scroll(view, call.vnum.get()) => runes::use_scroll(ctx, player, call),
         None => match card_item(view, call.vnum) {
             Some(handler) => handler(ctx, player, call),
-            None => Err(PacketError::NotNow),
+            None => match card_scroll_window(view, call.vnum) {
+                Some(window) => open_window(ctx, player, window),
+                None => Err(PacketError::NotNow),
+            },
         },
     }
 }

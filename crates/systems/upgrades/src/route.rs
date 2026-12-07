@@ -40,20 +40,11 @@ pub struct UpgradeType {
     pub handler: Handler,
 }
 
-/// The windows the equipment upgrade comes from: the NPC's upgrade window (`n_run 2`), or the scroll variant's own
-/// (`wopen 20` or `43` through `n_run 12`, which the client sends from the same window when the player has the
-/// scroll).
-const EQUIPMENT_WINDOWS: &[u8] = &[window_code::UPGRADE, upgrade_type::EQUIPMENT_SCROLL];
-const GOLD_SCROLL_WINDOWS: &[u8] = &[window_code::UPGRADE, upgrade_type::EQUIPMENT_GOLD_SCROLL];
-/// The windows rarity's scroll variant comes from: the NPC's rarity window, or its own (`wopen 21`).
-const RARITY_WINDOWS: &[u8] = &[window_code::RARITY, upgrade_type::RARITY_SCROLL];
-
-/// The windows the card upgrade comes from: the NPC's card upgrade window (`n_run 12 9`), or the scroll variant's own
-/// (`wopen 25`, `26` or `90` through `n_run 12`), as the equipment's scroll variants.
-const CARD_WINDOWS: &[u8] = &[window_code::SPECIALIST_UPGRADE];
-const CARD_LOWER_WINDOWS: &[u8] = &[window_code::SPECIALIST_UPGRADE, upgrade_type::SPECIALIST_LOWER_SCROLL];
-const CARD_HIGHER_WINDOWS: &[u8] = &[window_code::SPECIALIST_UPGRADE, upgrade_type::SPECIALIST_HIGHER_SCROLL];
-const CARD_DRAGON_WINDOWS: &[u8] = &[window_code::SPECIALIST_UPGRADE, upgrade_type::SPECIALIST_DRAGON_SCROLL];
+/// The protection scrolls' types (the equipment and gold scrolls 20 and 43, rarity's 21, the card scrolls 25, 26, 90)
+/// come from the scroll's own window, which its `u_i` opens anywhere (`guri 12`, [`crate::items`]; D133: "double-click
+/// this scroll to open the window"), or from the NPC's window with the scroll ticked: gated by the scroll, which each
+/// handler checks before it spends anything (council P7B U4: they asked for an NPC window, which a scroll used from the
+/// inventory never opens). Source: reference server, the upgrade packet handler (no window check for any type).
 /// The free scrolls' windows: each the scroll's own, opened by its `u_i` (`wopen 35`, `38`, `42`).
 const FREE_WINDOWS: [&[u8]; 3] = [
     &[upgrade_type::SPECIALIST_FREE[0]],
@@ -72,22 +63,22 @@ pub const PARTNER_WINDOW: u8 = 0;
 pub const TYPES: &[UpgradeType] = &[
     UpgradeType {
         kind: upgrade_type::SPECIALIST,
-        gate: Gate::Window(CARD_WINDOWS),
+        gate: Gate::Window(&[window_code::SPECIALIST_UPGRADE]),
         handler: cards::request,
     },
     UpgradeType {
         kind: upgrade_type::SPECIALIST_LOWER_SCROLL,
-        gate: Gate::Window(CARD_LOWER_WINDOWS),
+        gate: Gate::Item,
         handler: cards::request,
     },
     UpgradeType {
         kind: upgrade_type::SPECIALIST_HIGHER_SCROLL,
-        gate: Gate::Window(CARD_HIGHER_WINDOWS),
+        gate: Gate::Item,
         handler: cards::request,
     },
     UpgradeType {
         kind: upgrade_type::SPECIALIST_DRAGON_SCROLL,
-        gate: Gate::Window(CARD_DRAGON_WINDOWS),
+        gate: Gate::Item,
         handler: cards::request,
     },
     UpgradeType {
@@ -137,17 +128,17 @@ pub const TYPES: &[UpgradeType] = &[
     },
     UpgradeType {
         kind: upgrade_type::EQUIPMENT_SCROLL,
-        gate: Gate::Window(EQUIPMENT_WINDOWS),
+        gate: Gate::Item,
         handler: equipment::request,
     },
     UpgradeType {
         kind: upgrade_type::RARITY_SCROLL,
-        gate: Gate::Window(RARITY_WINDOWS),
+        gate: Gate::Item,
         handler: rarity::request,
     },
     UpgradeType {
         kind: upgrade_type::EQUIPMENT_GOLD_SCROLL,
-        gate: Gate::Window(GOLD_SCROLL_WINDOWS),
+        gate: Gate::Item,
         handler: equipment::request,
     },
     // Tattoos, rune carving and the shell upgrade (task 7.6): windows the client opens itself (the scrolls' `guri
