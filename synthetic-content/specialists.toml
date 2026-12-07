@@ -116,6 +116,13 @@ stones = 2
 success = 5000
 points = [1, 2]
 
+[perfection_effects]
+attack = 10
+defence = 10
+element = 1
+hp_mp = 100
+resistance = 1
+
 [perfection_weights]
 attack = 4
 defence = 4
@@ -132,7 +139,7 @@ item = 1237
 
 [[upgrade_buff]]
 upgrade = 18
-card = 5
+card = 22
 
 [[upgrade_buff]]
 upgrade = 19
@@ -140,16 +147,22 @@ card = 6
 
 [[upgrade_buff]]
 upgrade = 20
-card = 7
+card = 25
 
 [blessing]
 upgrade = 20
 gem = [{ item = 1239, element = 1 }]
-card = [{ element = 0, card = 7 }, { element = 1, card = 8 }]
+card = [{ element = 0, card = 2 }, { element = 1, card = 8 }]
 
 [[wings_item]]
 item = 1240
 designs = [1, 2]
+
+# A colour changer: only on a card that shows design 2 or 3, drawn among them.
+[[wings_item]]
+item = 1246
+designs = [2, 3]
+needs = [2, 3]
 
 [[wings_look]]
 design = 1
@@ -158,3 +171,7 @@ look = 71
 [[wings_look]]
 design = 2
 look = 71
+
+[[wings_look]]
+design = 3
+look = 1247

@@ -204,6 +204,20 @@ fn the_cost_tables_of_the_upgrade_files_answer() {
     assert!(cards.free_scroll(38).is_none());
     assert_eq!(cards.upgrade_buff(19).map(|card| card.get()), Some(6));
     assert_eq!(cards.wings_look(2), Some(ItemVnum::new(71)));
+    // The blessing from +20: the gem's element's card, else the card of no element.
+    assert_eq!(cards.blessing_card(19, 1), None);
+    assert_eq!(cards.blessing_card(20, 1).map(|card| card.get()), Some(8));
+    assert_eq!(cards.blessing_card(20, 3).map(|card| card.get()), Some(2));
+    assert_eq!(cards.gem_element(ItemVnum::new(1239)), Some(1));
+    assert_eq!(cards.wings_item(ItemVnum::new(1246)).unwrap().needs, Some([2, 3]));
+    assert_eq!(cards.perfection_effects.in_order(), [10, 10, 1, 100, 1, 1, 1, 1]);
+    // While transformed at +20 with wings of design 2 and a fire gem: the wings' cards, the +20 buff, the blessing.
+    let transformed: Vec<u16> = view
+        .specialists()
+        .transformed_cards(2, 20, 1)
+        .map(|card| card.get())
+        .collect();
+    assert_eq!(transformed, [4, 21, 25, 8]);
 }
 
 #[test]
@@ -332,7 +346,7 @@ fn what_the_economy_tables_name_must_exist() {
         refused(
             &content,
             "specialists.toml",
-            "upgrade = 18\ncard = 5",
+            "upgrade = 18\ncard = 22",
             "upgrade = 18\ncard = 999"
         ),
         [unknown(ContentKind::Card, 999)]

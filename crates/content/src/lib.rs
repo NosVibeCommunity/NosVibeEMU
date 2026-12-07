@@ -59,7 +59,7 @@ pub use index::PortalsOn;
 pub use kinds::card::{CARD_EFFECTS, CardDef, CardDoc, CardSlot, Category, Disposition, OnExpiry};
 pub use kinds::card_upgrade::{
     Blessing, BlessingCard, BlessingGem, CardGroup, CardStones, CardUpgradeStep, CardUpgrades, FreeScroll,
-    GroupMaterial, MAX_CARD_UPGRADE, PERFECTION_LIMITS, PerfectionStep, PerfectionWeights, Sigil, UpgradeBuff,
+    GroupMaterial, MAX_CARD_UPGRADE, PERFECTION_LIMITS, PerfectionEffects, PerfectionStep, PerfectionWeights, Sigil, UpgradeBuff,
     WingsItem, WingsLook,
 };
 pub use kinds::class::{ByKind, ClassDoc, ClassStats, Classes, ClassesDoc};

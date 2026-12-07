@@ -438,3 +438,19 @@ pocket = "etc"
 kind = "material"
 price = 60
 flags = ["cannot_sell"]
+
+# Task 7.7: a wings colour changer (1246, `specialists.toml` `[[wings_item]]`) and the wings of design 3 (1247: the
+# wings item, kind special, effect 650 with the design as value; also design 3's look).
+
+[[item]]
+id = 1246
+name = 12
+pocket = "main"
+kind = "upgrade"
+
+[[item]]
+id = 1247
+name = 12
+pocket = "main"
+kind = "special"
+usage = { effect = 650, value = 3 }

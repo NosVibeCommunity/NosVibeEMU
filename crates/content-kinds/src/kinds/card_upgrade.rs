@@ -39,6 +39,9 @@ pub struct CardUpgrades {
     /// `[perfection_weights]`: how often each value is drawn.
     #[serde(default)]
     pub perfection_weights: PerfectionWeights,
+    /// `[perfection_effects]`: what one perfection point of each value gives on the transformed sheet.
+    #[serde(default)]
+    pub perfection_effects: PerfectionEffects,
     /// `[[stones]]`: the stone a group's cards spend on perfection.
     #[serde(default)]
     pub stones: Vec<CardStones>,
@@ -195,6 +198,38 @@ impl PerfectionWeights {
     }
 }
 
+/// `[perfection_effects]`: what one point of a perfection value gives while transformed (D139: attack × 10 damage,
+/// defence × 10 defences, element × 1 rate, HP/MP × 100 HP and MP, a resistance × 1).
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct PerfectionEffects {
+    /// Damage (least and most) per attack point.
+    #[serde(default)]
+    pub attack: u16,
+    /// Defence (melee, ranged and magic) per defence point.
+    #[serde(default)]
+    pub defence: u16,
+    /// Element rate per element point.
+    #[serde(default)]
+    pub element: u16,
+    /// Maximum HP and MP per HP/MP point.
+    #[serde(default)]
+    pub hp_mp: u16,
+    /// The resistance per point of each of the four resistance values.
+    #[serde(default)]
+    pub resistance: u16,
+}
+
+impl PerfectionEffects {
+    /// The multiplier of each perfection value, in the card's order (attack, defence, element, HP/MP, fire, water,
+    /// light, shadow).
+    #[must_use]
+    pub const fn in_order(&self) -> [u16; 8] {
+        let r = self.resistance;
+        [self.attack, self.defence, self.element, self.hp_mp, r, r, r, r]
+    }
+}
+
 /// `[[stones]]`.
 #[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -259,6 +294,10 @@ pub struct WingsItem {
     pub item: u32,
     /// The designs it draws from, `[first, last]` (the reference draws one past its last: not copied).
     pub designs: [u8; 2],
+    /// The designs the card must show to use it, `[first, last]` (the retro and mecha colour changers: only on those
+    /// wings); every design when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub needs: Option<[u8; 2]>,
 }
 
 /// `[[wings_look]]`.
@@ -329,6 +368,42 @@ impl CardUpgrades {
             .iter()
             .find(|row| row.upgrade == upgrade)
             .map(|row| ids::CardId::new(row.card))
+    }
+
+    /// The blessing card of a card at `upgrade` whose gem set `element` (0: none): the element's row, else the row of
+    /// element 0; none below the blessing's upgrade, or without a `[blessing]`.
+    #[must_use]
+    pub fn blessing_card(&self, upgrade: u8, element: u8) -> Option<ids::CardId> {
+        let blessing = &self.blessing;
+        if blessing.upgrade == 0 || upgrade < blessing.upgrade {
+            return None;
+        }
+        let row = |element| blessing.card.iter().find(|row| row.element == element);
+        row(element)
+            .or_else(|| row(0))
+            .map(|row| ids::CardId::new(row.card))
+    }
+
+    /// The element a blessing gem sets.
+    #[must_use]
+    pub fn gem_element(&self, item: ids::ItemVnum) -> Option<u8> {
+        self.blessing
+            .gem
+            .iter()
+            .find(|row| row.item == item.get())
+            .map(|row| row.element)
+    }
+
+    /// The wings item `item`'s row (an item that sets only the look).
+    #[must_use]
+    pub fn wings_item(&self, item: ids::ItemVnum) -> Option<&WingsItem> {
+        self.wings_item.iter().find(|row| row.item == item.get())
+    }
+
+    /// The sigil, when the content has one.
+    #[must_use]
+    pub fn sigil_item(&self) -> Option<ids::ItemVnum> {
+        (self.sigil.item != 0).then(|| ids::ItemVnum::new(self.sigil.item))
     }
 
     /// The look of a wings design.
@@ -517,6 +592,9 @@ impl CardUpgrades {
         if !self.perfection.is_empty() && self.perfection_weights.in_order().iter().all(|&weight| weight == 0) {
             problems.push(Problem::new(location.field("perfection_weights"), Reason::NoDraw));
         }
+        if !self.perfection.is_empty() && self.perfection_effects.in_order().iter().all(|&effect| effect == 0) {
+            problems.push(Problem::new(location.field("perfection_effects"), Reason::Missing));
+        }
         if !self.perfection.is_empty() && self.stones.is_empty() {
             problems.push(Problem::new(location.field("stones"), Reason::Missing));
         }
@@ -542,15 +620,17 @@ impl CardUpgrades {
             check_range(i64::from(row.element), 0, 4, &at, problems);
         }
         for row in &self.wings_item {
-            let [first, last] = row.designs;
-            if first == 0 || first > last {
-                problems.push(Problem::new(
-                    location.field("wings_item.designs"),
-                    Reason::Inverted {
-                        min: i64::from(first),
-                        max: i64::from(last),
-                    },
-                ));
+            for (field, range) in [("wings_item.designs", Some(row.designs)), ("wings_item.needs", row.needs)] {
+                let Some([first, last]) = range else { continue };
+                if first == 0 || first > last {
+                    problems.push(Problem::new(
+                        location.field(field),
+                        Reason::Inverted {
+                            min: i64::from(first),
+                            max: i64::from(last),
+                        },
+                    ));
+                }
             }
         }
         self.wings_look.sort_by_key(|row| row.design);
