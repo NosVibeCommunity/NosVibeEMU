@@ -59,7 +59,7 @@ fn listable(ctx: &Ctx<'_>, item: &ItemInstance) -> bool {
 /// the player is busy.
 pub fn register(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: BazaarRegister = game_api::decode(line)?;
-    let medal = window::checked(ctx, player, Throttle::Request)?;
+    let medal = window::checked(ctx, player, Throttle::List)?;
     if ctx.durable(player).is_err() || ctx.player(player).is_some_and(|p| p.trade().is_some()) {
         return Err(PacketError::NotNow);
     }

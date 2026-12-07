@@ -139,12 +139,16 @@ pub enum WindowKind {
     Bazaar {
         /// Whether a medal was in force when it opened.
         medal: bool,
-        /// When the last request that searches or changes the bazaar was made, in game milliseconds (0: none).
-        request_at: u64,
-        /// When the player's own listings were last asked for (0: none).
-        list_at: u64,
+        /// When each kind of throttled request was last made, in game milliseconds (0: none), one stamp per kind so
+        /// one never holds another back (review R1-6): see [`BAZAAR_THROTTLES`].
+        throttles: [u64; BAZAAR_THROTTLES],
     },
 }
+
+/// How many kinds of NosBazaar requests have a throttle of their own ([`WindowKind::Bazaar`]): in this order, a search
+/// (`c_blist`), one's own listings (`c_slist`), a listing (`c_reg`), a purchase (`c_buy`), a price change (`c_mod`
+/// confirmed).
+pub const BAZAAR_THROTTLES: usize = 5;
 
 /// The window open for a player (D133): what it is, the NPC whose dialog opened it (`None` for an item's window), the
 /// content version it was opened under (a shop listing older than the shop's content is listed again), and in a

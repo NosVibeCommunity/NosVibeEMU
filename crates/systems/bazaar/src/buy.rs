@@ -3,7 +3,7 @@
 //! buyers and the seller's claim), then the buyer gets a new item of the listing's values and pays, held and saved
 //! with the listing's sale in one transaction.
 
-use crate::window::{self, Throttle};
+use crate::window::{self, Refused, Throttle};
 use crate::{Reads, messages, search};
 use game_api::items::{ItemEvent, ItemEventKind, ItemPlace};
 use game_api::realm::{BazaarOp, BazaarOpKind, RealmOp, RealmOpId, RealmRequest, RealmWrite};
@@ -29,7 +29,15 @@ fn room(ctx: &Ctx<'_>, player: PlayerKey, vnum: ItemVnum) -> Option<(Pocket, u8)
 /// the player is busy.
 pub fn buy(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: BazaarBuy = game_api::decode(line)?;
-    window::checked(ctx, player, Throttle::Request)?;
+    match window::checked(ctx, player, Throttle::Buy) {
+        Ok(_) => {}
+        // Inside its throttle: refused, so the client's window does not wait (review R1-6).
+        Err(Refused::Throttled) => {
+            ctx.send_now(player, &BuyResult::Refused);
+            return Ok(());
+        }
+        Err(refused) => return Err(refused.into()),
+    }
     if ctx.durable(player).is_err() || ctx.player(player).is_some_and(|p| p.trade().is_some()) {
         return Err(PacketError::NotNow);
     }

@@ -26,7 +26,7 @@ pub fn item_of(listing: &Listing) -> Option<ItemInstance> {
 /// [`PacketError::Malformed`] when the line is not a `c_blist`; [`PacketError::NotNow`] when the window check fails.
 pub fn search(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: BazaarSearch<'_> = game_api::decode(line)?;
-    window::checked(ctx, player, Throttle::Request)?;
+    window::checked(ctx, player, Throttle::Search)?;
     let character = character(ctx, player)?;
     let page_size = ctx.view::<Reads>().bazaar_rules().doc().page_size;
     let now = ctx.wall_now().0;
@@ -54,7 +54,7 @@ pub fn search(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
 /// As [`search`].
 pub fn mine(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: BazaarMine = game_api::decode(line)?;
-    window::checked(ctx, player, Throttle::List)?;
+    window::checked(ctx, player, Throttle::Mine)?;
     request_mine(ctx, player, packet.page, packet.filter)
 }
 

@@ -87,8 +87,7 @@ fn open(ctx: &mut Ctx<'_>, player: PlayerKey, npc: Option<NpcKey>) {
     p.open_window(OpenWindow {
         window: WindowKind::Bazaar {
             medal: medal.is_some(),
-            request_at: 0,
-            list_at: 0,
+            throttles: [0; game_api::BAZAAR_THROTTLES],
         },
         npc,
         version,
@@ -105,15 +104,51 @@ fn open(ctx: &mut Ctx<'_>, player: PlayerKey, npc: Option<NpcKey>) {
     messages::middle(ctx, player, messages::NOTICE);
 }
 
-/// Which throttle a request takes.
+/// Which throttle a request takes: each kind its own stamp, so a search never holds a purchase back (review R1-6).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Throttle {
-    /// None (a claim).
+    /// None (a claim, a price change's question).
     None,
-    /// Searches and changes (`request_throttle_ms`).
-    Request,
-    /// One's own listings (`list_throttle_ms`).
+    /// A search (`c_blist`, `request_throttle_ms`).
+    Search,
+    /// One's own listings (`c_slist`, `list_throttle_ms`).
+    Mine,
+    /// A listing (`c_reg`, `request_throttle_ms`).
     List,
+    /// A purchase (`c_buy`, `request_throttle_ms`).
+    Buy,
+    /// A price change confirmed (`c_mod … 1`, `request_throttle_ms`).
+    Modify,
+}
+
+impl Throttle {
+    /// Its stamp's place in [`WindowKind::Bazaar`]'s `throttles` (`game_api::BAZAAR_THROTTLES`'s order).
+    #[must_use]
+    pub const fn index(self) -> Option<usize> {
+        match self {
+            Self::None => None,
+            Self::Search => Some(0),
+            Self::Mine => Some(1),
+            Self::List => Some(2),
+            Self::Buy => Some(3),
+            Self::Modify => Some(4),
+        }
+    }
+}
+
+/// Why a request's window check failed.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Refused {
+    /// The window is not the bazaar's, or no longer usable (it was closed).
+    Closed,
+    /// The request came inside its throttle (the window stays open).
+    Throttled,
+}
+
+impl From<Refused> for PacketError {
+    fn from(_: Refused) -> Self {
+        Self::NotNow
+    }
 }
 
 /// The window a request is made in, checked: it is the bazaar's, its NPC still in reach or a medal in force (a medal
@@ -123,17 +158,15 @@ pub enum Throttle {
 /// request delays of the configuration); D132 (the NPC's reach, which the reference does not check).
 ///
 /// # Errors
-/// [`PacketError::NotNow`] when it fails (nothing sent: the client's window stays as it is).
-pub fn checked(ctx: &mut Ctx<'_>, player: PlayerKey, throttle: Throttle) -> Result<bool, PacketError> {
+/// [`Refused::Closed`] when the window fails (nothing sent: the client's window stays as it is),
+/// [`Refused::Throttled`] inside the throttle.
+pub fn checked(ctx: &mut Ctx<'_>, player: PlayerKey, throttle: Throttle) -> Result<bool, Refused> {
     let open = *ctx
         .player(player)
         .and_then(game_api::Player::window)
-        .ok_or(PacketError::NotNow)?;
-    let WindowKind::Bazaar {
-        request_at, list_at, ..
-    } = open.window
-    else {
-        return Err(PacketError::NotNow);
+        .ok_or(Refused::Closed)?;
+    let WindowKind::Bazaar { mut throttles, .. } = open.window else {
+        return Err(Refused::Closed);
     };
     let medal = medal::active(ctx, player).is_some();
     let reach = open.npc.is_some_and(|npc| ctx.npc_in_reach(player, npc).is_ok());
@@ -144,32 +177,26 @@ pub fn checked(ctx: &mut Ctx<'_>, player: PlayerKey, throttle: Throttle) -> Resu
         if open.npc.is_none() {
             messages::info(ctx, player, messages::MEDAL_EXPIRED);
         }
-        return Err(PacketError::NotNow);
+        return Err(Refused::Closed);
     }
+    let Some(index) = throttle.index() else {
+        return Ok(medal);
+    };
     let rules = ctx.view::<Reads>().bazaar_rules().doc();
+    let wait = u64::from(if throttle == Throttle::Mine {
+        rules.list_throttle_ms
+    } else {
+        rules.request_throttle_ms
+    });
     let now = ctx.now().as_millis();
-    let (last, wait) = match throttle {
-        Throttle::None => (0, 0),
-        Throttle::Request => (request_at, u64::from(rules.request_throttle_ms)),
-        Throttle::List => (list_at, u64::from(rules.list_throttle_ms)),
-    };
+    let last = throttles.get(index).copied().unwrap_or(0);
     if last != 0 && now.saturating_sub(last) < wait {
-        return Err(PacketError::NotNow);
+        return Err(Refused::Throttled);
     }
-    let stamp = now.max(1);
-    let window = match throttle {
-        Throttle::None => open.window,
-        Throttle::Request => WindowKind::Bazaar {
-            medal,
-            request_at: stamp,
-            list_at,
-        },
-        Throttle::List => WindowKind::Bazaar {
-            medal,
-            request_at,
-            list_at: stamp,
-        },
-    };
+    if let Some(stamp) = throttles.get_mut(index) {
+        *stamp = now.max(1);
+    }
+    let window = WindowKind::Bazaar { medal, throttles };
     if let Some(p) = ctx.player_mut(player) {
         p.open_window(OpenWindow { window, ..open });
     }

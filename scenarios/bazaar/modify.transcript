@@ -76,24 +76,27 @@
 [   60.000] #1 < rc_slist 0  0 2|1|1200|0|5|0|100|1|1440|0|0|0|0|0|0| 
 [   61.000] #1 > c_mod 2 1200 5 300 0
 [   61.000] #1 < qna #c_mod^2^0^0^300^1 Do you want to change the price to 300 gold? The listing fee is 500 gold.
+[   61.000] #1 > c_mod 2 1200 5 1000001 0
+[   61.000] #1 < info Item price change failed. Try again.
+[   61.000] #1 > c_mod 2 0 0 300 1
+[   61.000] #1 < gold 9000 0
+[   61.000] #1 < rc_slist 0  0 2|1|1200|0|5|0|300|1|1439|0|0|0|0|0|0| 
+[   61.000] #2 > n_run 60 0 2 3
+[   61.000] #2 < wopen 32 0 0
+[   61.000] #2 < msg 0 Please note that you can be attacked while you have the NosBazaar open.
+[   61.000] #2 > c_blist 0 0 0 0 0 0 0 0 0
+[   61.000] #2 < rc_blist 0 2|1|Ada|1200|5|0|300|1439|2|0|0|0||0|
+[   61.000] #2 > c_buy 2 1200 1 300
+[   61.000] #2 < rc_buy 1 1200 Ada 1 300 0 0 0
+[   61.000] #2 < gold 9700 0
+[   61.000] #2 < ivn 2 0.1200.1.0
+[   61.000] #1 < say 1 1 12 Your item 1x River Pebble has been sold in NosBazaar.
+[   61.000] #2 > c_buy 2 1200 1 300
+[   61.000] #2 < rc_buy 0 0  0 0 0 0 0
 [   62.000] #2 < stat 9823 11713 3306 2722 0 66816
-[   62.000] #1 > c_mod 2 1200 5 1000001 0
+[   62.000] #1 > c_mod 2 0 0 200 1
 [   62.000] #1 < info Item price change failed. Try again.
-[   63.000] #1 > c_mod 2 0 0 300 1
-[   63.000] #1 < gold 9000 0
-[   63.000] #1 < rc_slist 0  0 2|1|1200|0|5|0|300|1|1439|0|0|0|0|0|0| 
-[   63.000] #2 > n_run 60 0 2 3
-[   63.000] #2 < wopen 32 0 0
-[   63.000] #2 < msg 0 Please note that you can be attacked while you have the NosBazaar open.
-[   63.000] #2 > c_buy 2 1200 1 300
-[   63.000] #2 < rc_buy 1 1200 Ada 1 300 0 0 0
-[   63.000] #2 < gold 9700 0
-[   63.000] #2 < ivn 2 0.1200.1.0
-[   63.000] #1 < say 1 1 12 Your item 1x River Pebble has been sold in NosBazaar.
-[   64.000] #2 < stat 9834 11713 3306 2722 0 66816
-[   64.000] #1 > c_mod 2 0 0 200 1
-[   64.000] #1 < info Item price change failed. Try again.
-[   64.000] #1 > c_scalc 2 1200 4 5 300
-[   64.000] #1 < rc_scalc 1 300 1 5 15 285 1200
-[   64.000] #1 < gold 9285 0
-[   64.000] #1 < ivn 2 0.1200.4.0
+[   62.000] #1 > c_scalc 2 1200 4 5 300
+[   62.000] #1 < rc_scalc 1 300 1 5 15 285 1200
+[   62.000] #1 < gold 9285 0
+[   62.000] #1 < ivn 2 0.1200.4.0

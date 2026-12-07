@@ -57,7 +57,7 @@ pub use fight::{Aim, Cast, Cooldown, Fight, HitLog, TRACE_HITS};
 pub use ground::{GroundItem, NewGroundItem};
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
 pub use interaction::{
-    ForcedOutcome, HeldAnswer, Interaction, MAX_FORCED, OpenWindow, TradeItem, TradeSide, WindowKind,
+    BAZAAR_THROTTLES, ForcedOutcome, HeldAnswer, Interaction, MAX_FORCED, OpenWindow, TradeItem, TradeSide, WindowKind,
 };
 pub use mate_content::MateContent;
 pub use mates::{Mate, MateFight, NewMate};

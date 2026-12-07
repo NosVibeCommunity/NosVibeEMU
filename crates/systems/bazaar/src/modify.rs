@@ -37,7 +37,13 @@ fn fee(ctx: &Ctx<'_>, listing: &Listing, price: u64) -> Option<u64> {
 /// the player is busy.
 pub fn modify(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: BazaarModify = game_api::decode(line)?;
-    window::checked(ctx, player, Throttle::Request)?;
+    // The question takes no throttle: its answer, sent at once, does (review R1-6).
+    let throttle = if packet.confirmed == 0 {
+        Throttle::None
+    } else {
+        Throttle::Modify
+    };
+    window::checked(ctx, player, throttle)?;
     let character = search::character(ctx, player)?;
     if packet.confirmed == 0 {
         ctx.realm(RealmRequest::Bazaar(BazaarRequest::Quote {

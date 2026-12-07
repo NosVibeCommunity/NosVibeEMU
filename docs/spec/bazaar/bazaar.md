@@ -44,7 +44,7 @@ them, sellers claim the unsold rest and the gold. Two halves:
 | `c_skill` opens it anywhere: refused without a medal in force (`info`, CS 11869), off a general map (`info You can only do this on a general map.`), and silently while trading or waiting for a save | ref: the `c_skill` handler |
 | `c_close` closes the bazaar's window (another window is left open); leaving the map closes it as every window | ref |
 | Every request (`c_blist`, `c_slist`, `c_reg`, `c_buy`, `c_scalc`, `c_mod`) is checked at use: the bazaar's window open, and its NPC still in reach (D132) **or** a medal in force; else the window closes, silently, and with a window opened by a medal whose medal ended, CS 11844 | ref: `HasNosBazaarOpen`; D132 (the reach the reference does not check) |
-| Throttles: `c_blist`, `c_reg`, `c_buy`, `c_mod` take `request_throttle_ms` (1 s), `c_slist` `list_throttle_ms` (3 s), `c_scalc` none. A request inside its throttle is dropped silently. The stamps are game time on the window (`WindowKind::Bazaar { request_at, list_at }`), so they end with it | ref configuration |
+| Throttles: `c_blist`, `c_reg`, `c_buy` and a confirmed `c_mod … 1` take `request_throttle_ms` (1 s), `c_slist` `list_throttle_ms` (3 s); `c_scalc` and the price change's question (`c_mod … 0`) none, so Yes clicked at once goes through. **Each kind has its own stamp** (`WindowKind::Bazaar { throttles }`: search, own listings, list, buy, price change), so a search never holds a purchase back. A request inside its throttle is dropped silently, but a `c_buy` is answered `rc_buy 0` so the client's window does not wait. The stamps are game time on the window, so they end with it | ref configuration; review R1-6 (a stamp per kind, the question free, `rc_buy 0`) |
 | Medal items: `u_i` of an item `bazaar.toml` lists as `[[medal]]` gives its days from now and its tier (`Ledger` medal, `characters.extra` v5); the item is spent; refused while a medal is in force (the item kept, `A NosMerchant Medal is already active.`). The item reaches the system by its use effect: 1003 (gold) and 1004 (silver); an item without one (the client's data gives the medals none) that `[[medal]]` lists is dispatched by the inventory as its tier's (`MedalTier::use_effect`), so the medal list in `bazaar.toml` is the one source | ref: the medal handlers (effects 1003 gold, 1004 silver; the reference's item reader sets them per item); D167 |
 | At login a medal in force is announced in the chat (CS 11845) | ref: the login messages |
 | A medal is read against the host's wall time (`Ctx::wall_now`) at every use: it ends by itself | D157 |
@@ -178,11 +178,12 @@ lines, a twelve-character seller name, the three index entries; 266 before the c
 - Content: the search keys from an item's definition (`crates/content/tests/phase8.rs`).
 - Persistence: `crates/persistence/tests/bazaar.rs` on both backends.
 - Packets: round trips of every bazaar packet.
-- System: the sale fee without overflow (`crates/systems/bazaar/tests/rules.rs`).
+- System: the sale fee without overflow, a throttle stamp per request kind (`crates/systems/bazaar/tests/rules.rs`).
 - Scenarios (`scenarios/bazaar/`, simulator twice and live): `list_buy_claim` (list a part, cross-channel search and
   buy, the seller told at once, a changed price refused, own listings, the claim with the sale fee, audits);
   `medal` (the medal item and `$medal`, `c_skill`, its refusals, the medal tier's limits and fee, `e_info` bodies);
-  `modify` (the question and fee, a price out of the tier, the change and its refresh, no change once sold);
+  `modify` (the question and fee, a price out of the tier, the change at once after its question and its refresh, a
+  purchase at once after a search and a second one throttled with `rc_buy 0`, no change once sold);
   `races` (two buyers on two channels, buy against claim, a failed save released and retried);
   `expiry_refusals` (an expired listing not found nor bought, status 3 and −1, claims refused for room and for the gold
   limit, then done; the listing limit); `reindex` (a content reload moves a live listing to its new category).

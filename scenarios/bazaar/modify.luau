@@ -1,6 +1,8 @@
 -- Changing a price (`c_mod`, D167, owner question 5): the first `c_mod` asks with the new listing fee (`qna`); the answer
 -- charges it and changes the price in one save, and the seller's listings come again with the new price; a price over
--- the tier's unit limit is refused; once anything sold, the price is kept. Claimed back at the end.
+-- the tier's unit limit is refused; once anything sold, the price is kept. The question takes no throttle, so Yes
+-- clicked at once goes through; each request kind has its own throttle, so a purchase right after a search goes through,
+-- and a second one inside the throttle is answered `rc_buy 0` (review R1-6). Claimed back at the end.
 setup({ channels = 2 })
 local ada = quick_login("ada", { map = 7, x = 9, y = 3 })
 local bo = quick_login("bo", { map = 7, x = 9, y = 3, channel = 2 })
@@ -28,12 +30,10 @@ assert_eq(
     "qna #c_mod^" .. listing .. "^0^0^300^1 Do you want to change the price to 300 gold? The listing fee is 500 gold."
 )
 -- Above the unit limit without a medal (1,000,000): refused.
-time.advance(1000)
 ada:send("c_mod " .. listing .. " 1200 5 1000001 0")
 assert_eq(ada:expect("info").line, "info Item price change failed. Try again.")
 
--- The answer: the fee paid, the price changed, the listings again.
-time.advance(1000)
+-- The answer, at once: the fee paid, the price changed, the listings again.
 ada:send("c_mod " .. listing .. " 0 0 300 1")
 assert_eq(ada:expect("gold").line, "gold 9000 0", "two fees of 500")
 local mine = ada:expect("rc_slist").line
@@ -43,9 +43,13 @@ assert_eq(world.audit("Ada").clean, true)
 -- Bo buys one at the new price; then the price is kept.
 bo:send("n_run 60 0 2 3")
 bo:expect("wopen")
+bo:send("c_blist 0 0 0 0 0 0 0 0 0")
+bo:expect("rc_blist")
 bo:send("c_buy " .. listing .. " 1200 1 300")
-assert_eq(bo:expect("rc_buy").line, "rc_buy 1 1200 Ada 1 300 0 0 0")
+assert_eq(bo:expect("rc_buy").line, "rc_buy 1 1200 Ada 1 300 0 0 0", "the search does not hold the purchase back")
 ada:expect("say")
+bo:send("c_buy " .. listing .. " 1200 1 300")
+assert_eq(bo:expect("rc_buy").line, "rc_buy 0 0  0 0 0 0 0", "inside the purchase's throttle: refused, not dropped")
 time.advance(1000)
 ada:send("c_mod " .. listing .. " 0 0 200 1")
 assert_eq(ada:expect("info").line, "info Item price change failed. Try again.")

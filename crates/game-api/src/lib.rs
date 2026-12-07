@@ -77,15 +77,15 @@ pub use timer::{Scheduled, SystemTimer, TimerEdits, TimerHandler, TimerTarget};
 /// The `world` types a system names. Systems depend on `game-api`, not on `world` (`docs/architecture/crate-graph.md`),
 /// so the vocabulary of [`Ctx`] (players, map instances, audiences, time, the generator) is re-exported here.
 pub use world::{
-    ATTACKERS, AiState, Aim, Appearance, Attacker, Attackers, Audience, AutoRevive, Buff, BuffEffect, BuffRecord,
-    CARD_SKILLS, COMPANION_SKILLS, CardSkills, Cast, CharacterStats, ClientId, Companion, CompanionBar, CompanionError,
-    CompanionKind, CompanionLive, CompanionRef, Companions, Cooldown, Earned, Effects, Entity, EntityKind, EntityKinds,
-    Fight, ForcedOutcome, GameTime, GoldRefused, GroundItem, GroundKey, HeldAnswer, HitLog, Interaction, Levels,
-    Location, MAX_ADDITIONAL_POINTS, MAX_FORCED, MAX_GOLD, MAX_NORMAL_POINTS, MS_PER_INTERVAL, MapInstance,
-    MapInstanceId, Mate, MateContent, MateFight, MateKey, MateLimits, MateRevival, Medal, Monster, MonsterCast,
-    MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, OpenWindow, Player, PlayerFlags, PlayerKey,
-    PointPool, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role, SavedBuff, Social,
-    Standing, TRACE_HITS, TeamDelay, TimerKey, TradeItem, TradeSide, Transformation, Walk, WindowKind, World,
+    ATTACKERS, AiState, Aim, Appearance, Attacker, Attackers, Audience, AutoRevive, BAZAAR_THROTTLES, Buff, BuffEffect,
+    BuffRecord, CARD_SKILLS, COMPANION_SKILLS, CardSkills, Cast, CharacterStats, ClientId, Companion, CompanionBar,
+    CompanionError, CompanionKind, CompanionLive, CompanionRef, Companions, Cooldown, Earned, Effects, Entity,
+    EntityKind, EntityKinds, Fight, ForcedOutcome, GameTime, GoldRefused, GroundItem, GroundKey, HeldAnswer, HitLog,
+    Interaction, Levels, Location, MAX_ADDITIONAL_POINTS, MAX_FORCED, MAX_GOLD, MAX_NORMAL_POINTS, MS_PER_INTERVAL,
+    MapInstance, MapInstanceId, Mate, MateContent, MateFight, MateKey, MateLimits, MateRevival, Medal, Monster,
+    MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, OpenWindow, Player, PlayerFlags,
+    PlayerKey, PointPool, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role, SavedBuff,
+    Social, Standing, TRACE_HITS, TeamDelay, TimerKey, TradeItem, TradeSide, Transformation, Walk, WindowKind, World,
     landing_cell, nearest_walkable_cell, random_open_cell, random_walkable_cell,
 };
 

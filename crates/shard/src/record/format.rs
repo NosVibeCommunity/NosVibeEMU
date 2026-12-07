@@ -537,11 +537,10 @@ fn window_text(open: WindowState) -> String {
         WindowKind::Shop { tab, tax } => format!("shop.{tab}.{tax}"),
         WindowKind::Npc { code } => format!("npc.{code}"),
         WindowKind::Item { code, pocket, slot } => format!("item.{code}.{}.{slot}", pocket.code()),
-        WindowKind::Bazaar {
-            medal,
-            request_at,
-            list_at,
-        } => format!("bazaar.{}.{request_at}.{list_at}", u8::from(medal)),
+        WindowKind::Bazaar { medal, throttles } => {
+            let [search, mine, list, buy, modify] = throttles;
+            format!("bazaar.{}.{search}.{mine}.{list}.{buy}.{modify}", u8::from(medal))
+        }
     };
     let npc = open
         .npc
@@ -569,11 +568,19 @@ fn window_of(text: &str) -> Option<Option<WindowState>> {
             pocket: Pocket::from_code(window.next()?.parse().ok()?)?,
             slot: window.next()?.parse().ok()?,
         },
-        ("bazaar", medal @ (0 | 1)) => WindowKind::Bazaar {
-            medal: medal == 1,
-            request_at: window.next()?.parse().ok()?,
-            list_at: window.next()?.parse().ok()?,
-        },
+        ("bazaar", medal @ (0 | 1)) => {
+            let stamps = window.map(|n| n.parse().ok()).collect::<Option<Vec<u64>>>()?;
+            let throttles = match *stamps.as_slice() {
+                // Format 14's first writers kept one stamp for every request but the own listings'.
+                [request, mine] => [request, mine, request, request, request],
+                [search, mine, list, buy, modify] => [search, mine, list, buy, modify],
+                _ => return None,
+            };
+            WindowKind::Bazaar {
+                medal: medal == 1,
+                throttles,
+            }
+        }
         _ => return None,
     };
     let npc = match parts.next()? {
@@ -3066,4 +3073,37 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
         message,
         lines: packet_lines,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{WindowState, window_of, window_text};
+    use world::WindowKind;
+
+    /// Review R1-6: the bazaar's window keeps one throttle stamp per request kind; the first writers' two stamps read
+    /// as the one stamp of the four requests and the own listings' own.
+    #[test]
+    fn a_bazaar_window_keeps_its_throttle_stamps() {
+        let open = WindowState {
+            window: WindowKind::Bazaar {
+                medal: true,
+                throttles: [1, 2, 3, 4, 5],
+            },
+            npc: None,
+            version: content::ContentVersion::new(3),
+            shown: None,
+        };
+        let text = window_text(open);
+        assert_eq!(text, "bazaar.1.1.2.3.4.5:-:3:-");
+        assert_eq!(window_of(&text), Some(Some(open)));
+        let old = window_of("bazaar.0.7.9:-:3:-").flatten().map(|open| open.window);
+        assert_eq!(
+            old,
+            Some(WindowKind::Bazaar {
+                medal: false,
+                throttles: [7, 9, 7, 7, 7],
+            })
+        );
+        assert_eq!(window_of("bazaar.0.7.9.1:-:3:-"), None, "three stamps");
+    }
 }
