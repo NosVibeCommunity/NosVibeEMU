@@ -120,7 +120,7 @@ What decides the shard's next outputs, captured between two steps:
   (`gold_event key=<version>:<seq>|- at=… delta=… balance=… source=… detail=…` lines after its companions, counted by
   `gold_events=`), its held answer (`held=<version|->:<delayed 0|1>:<hex bytes>`, `-` without: the packed packets,
   the save they wait for, `-` while it is not sent) and its forced outcomes (`forced=<outcome>x<count>,…`, `-`
-  without), and (task 7.3) its open window (`window=<shop.<tab>|npc.<code>|item.<code>.<pocket>.<slot>>:<npc>:<content
+  without), and (task 7.3) its open window (`window=<shop.<tab>.<tax>|npc.<code>|item.<code>.<pocket>.<slot>>:<npc>:<content
   version>`, the NPC as `<instance index>.<slot>` or `-`; `-` without: `docs/spec/npcs/windows.md`) and its last
   recovery potion's time (`potion=<ms>|-`, `docs/spec/items/use.md`); an entering character's gold events ride its `enter` line the same way; the engine's timer of a held
   answer's next save (`timer durable_retry player=<i> at=<ms>`); and `save_done` names the session and its result as

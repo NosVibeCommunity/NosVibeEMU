@@ -20,7 +20,7 @@ items (7.5–7.7).
 | Rule | Source |
 |---|---|
 | The server records **one** open window per player: `OpenWindow { window, npc, version }` in the boxed `Interaction` (with the held answer and forced outcomes, D141, D143): no inline byte on the player; the box exists only while something is in it | plan D133 |
-| `window` is `Shop { tab }` (`shopping`, 7.4), `Npc { code }` (a window an NPC's dialog opened: its `wopen` code), or `Item { code, pocket, slot }` (a window an item opened: the item must still be there at use) | plan D133 |
+| `window` is `Shop { tab, tax }` (`shopping`, 7.4: the tab and the dignity tax it was listed with), `Npc { code }` (a window an NPC's dialog opened: its `wopen` code), or `Item { code, pocket, slot }` (a window an item opened: the item must still be there at use) | plan D133 |
 | `npc` is the NPC whose dialog opened it (`None` for an item's window); `version` the content version it was opened or listed under (a shop listing older than the shop's content is listed again before a buy, 7.4) | plan D133, D135 |
 | The request that opens a window sets it, **replacing** the one open; leaving the map closes it (`LeftMap`); leaving the world drops the player | plan D133 |
 | Nothing holds movement: moving away closes nothing on the client; every request the window allows checks it **at use**, with its NPC still at hand (`Ctx::npc_in_reach`: same instance, alive, within reach) | plan D133; reference: no reach checks (a defect not copied) |

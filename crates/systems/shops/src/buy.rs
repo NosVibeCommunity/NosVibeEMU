@@ -21,7 +21,7 @@ use std::fmt::Write as _;
 pub(crate) fn shop_window(ctx: &Ctx<'_>, player: PlayerKey, npc: NpcKey) -> Option<(u8, content::ContentVersion)> {
     match ctx.player(player)?.window() {
         Some(&OpenWindow {
-            window: WindowKind::Shop { tab },
+            window: WindowKind::Shop { tab, .. },
             npc: Some(at),
             version,
         }) if at == npc => Some((tab, version)),

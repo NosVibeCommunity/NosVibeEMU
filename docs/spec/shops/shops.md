@@ -33,7 +33,7 @@ reader of each server packet.
 | Rule | Source |
 |---|---|
 | Only an NPC **at hand** (the player alive on its map instance within `[economy] npc_reach`, 5) whose placement has an **item or skill shop** (menu 0 or 1) **with the tab** `<tab>`. Anything else answers nothing. The dialog is not the gate: its `shopping <n>` names the sign, and a click on the sign opens the same window without a dialog; every NPC with a shop shows its sign | plan D131, D132; client (`npctalk.dat`'s `shopping <sign>`, `shoptype.dat`; council P7A N1); reference: neither the reach nor the tab is checked (defects not copied) |
-| The listing records the **shop window** on the player (`Shop { tab }`, the NPC, the content version listed), replacing any window open | plan D133, D135 |
+| The listing records the **shop window** on the player (`Shop { tab, tax }`: the tab and the dignity tax listed; the NPC, the content version listed), replacing any window open | plan D133, D135 |
 | An item shop lists the rows of the tab in file order; a row's **slot** is its number across the shop's tabs (`ShopItem.slot`). The price is the row's own `price`, else the item's, with the **dignity tax**; an item priced in reputation shows its reputation price, untaxed. A row whose item the content lacks is left out | reference (the listing; its rows' slots); plan D135 |
 | Equipment rows carry the row's rarity and its upgrade (a dyeable item's design instead); other rows `-1` and the pocket's code | reference |
 | A skill shop lists the tab's skills; any tab but 0 is a class's tab (`class tab` 1) and lists only the skills of the player's class | reference (the skill listing) |

@@ -114,6 +114,8 @@ pub enum WindowKind {
     Shop {
         /// The tab listed.
         tab: u8,
+        /// The dignity tax percent the tab was listed with: a buy under another one lists the tab again (PR #18 F5).
+        tax: u16,
     },
     /// A window an NPC's dialog opened with `wopen <code>`: 1 the upgrade window (`n_run 2`), 3 the jewellery window
     /// (`n_run 10`), 27 the crafting list (`n_run 14`), or the code an `n_run 12` button names (7 rarity, 8 sum, 9

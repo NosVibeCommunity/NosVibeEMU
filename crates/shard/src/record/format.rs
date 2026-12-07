@@ -514,11 +514,11 @@ fn forced_of(text: &str) -> Option<Vec<(ForcedOutcome, u16)>> {
         .collect()
 }
 
-/// An open window as `<kind>.<code>[.<pocket>.<slot>]:<npc>:<version>`: kind `shop` (code: the tab), `npc` or
-/// `item`; the NPC `<instance index>.<slot>` or `-`.
+/// An open window as `<kind>.<code>[.<pocket>.<slot>|.<tax>]:<npc>:<version>`: kind `shop` (code: the tab, then the
+/// tax it was listed with), `npc` or `item`; the NPC `<instance index>.<slot>` or `-`.
 fn window_text(open: WindowState) -> String {
     let window = match open.window {
-        WindowKind::Shop { tab } => format!("shop.{tab}"),
+        WindowKind::Shop { tab, tax } => format!("shop.{tab}.{tax}"),
         WindowKind::Npc { code } => format!("npc.{code}"),
         WindowKind::Item { code, pocket, slot } => format!("item.{code}.{}.{slot}", pocket.code()),
     };
@@ -535,7 +535,10 @@ fn window_of(text: &str) -> Option<Option<WindowState>> {
     let mut parts = text.split(':');
     let mut window = parts.next()?.split('.');
     let window = match (window.next()?, window.next()?.parse().ok()?) {
-        ("shop", tab) => WindowKind::Shop { tab },
+        ("shop", tab) => WindowKind::Shop {
+            tab,
+            tax: window.next()?.parse().ok()?,
+        },
         ("npc", code) => WindowKind::Npc { code },
         ("item", code) => WindowKind::Item {
             code,

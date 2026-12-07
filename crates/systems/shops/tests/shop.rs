@@ -23,7 +23,10 @@ fn a_tab_lists_its_rows_with_the_tax_and_records_the_window() {
         exchange(&mut sim, session, "shopping 1 0 2 1"),
         ["n_inv 2 1 0 100 0.0.1.1.2.55.0.0 2.1.1200.-1.10 0.2.12.0.0.120.0.0"]
     );
-    assert_eq!(window(&sim).map(|w| w.window), Some(WindowKind::Shop { tab: 1 }));
+    assert_eq!(
+        window(&sim).map(|w| w.window),
+        Some(WindowKind::Shop { tab: 1, tax: 100 })
+    );
     // Reputation prices carry no tax.
     assert_eq!(
         exchange(&mut sim, session, "shopping 2 0 2 1"),

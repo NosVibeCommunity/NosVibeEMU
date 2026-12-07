@@ -53,9 +53,9 @@ pub(crate) fn shop_of<'c>(ctx: &Ctx<'c>, npc: NpcKey) -> Option<(&'c ShopDef, u3
     MENUS.contains(&shop.menu).then_some((shop, spawn.get()))
 }
 
-/// Lists `tab` of `npc`'s shop and records the shop window on the player (D133), with the content version listed: an
-/// item shop's rows (`n_inv 2 <npc> 0 <tax> <rows>`), or a skill shop's skills (`n_inv 2 <npc> 0 <class tab>
-/// <skills>`). A shop that is only a sign lists nothing.
+/// Lists `tab` of `npc`'s shop and records the shop window on the player (D133), with the content version and the
+/// dignity tax listed: an item shop's rows (`n_inv 2 <npc> 0 <tax> <rows>`), or a skill shop's skills (`n_inv 2 <npc> 0
+/// <class tab> <skills>`). A shop that is only a sign lists nothing.
 ///
 /// Rows: equipment `0.<slot>.<item>.<rarity>.<upgrade>.<price>.0.0` (a dyeable item's design for its upgrade), every
 /// other pocket `<pocket>.<slot>.<item>.-1.<price>`; the price the row's own or the item's, with the dignity tax
@@ -74,9 +74,11 @@ pub fn list(ctx: &mut Ctx<'_>, player: PlayerKey, npc: NpcKey, tab: u8) -> Resul
         return Err(PacketError::NotNow);
     }
     let id = ctx.npc(npc).ok_or(PacketError::NotNow)?.client_id().get();
+    let dignity = ctx.player(player).map_or(0, |p| p.progress().standing().dignity);
+    let tax = view.world().economy().tax_percent(dignity);
     let p = ctx.player_mut(player).ok_or(PacketError::NotNow)?;
     p.open_window(OpenWindow {
-        window: WindowKind::Shop { tab },
+        window: WindowKind::Shop { tab, tax },
         npc: Some(npc),
         version: view.version(),
     });
@@ -100,8 +102,6 @@ pub fn list(ctx: &mut Ctx<'_>, player: PlayerKey, npc: NpcKey, tab: u8) -> Resul
         );
         return Ok(());
     }
-    let dignity = ctx.player(player).map_or(0, |p| p.progress().standing().dignity);
-    let tax = view.world().economy().tax_percent(dignity);
     let rows: Vec<ShopRow> = shop
         .items_on(tab)
         .filter_map(|row| {
