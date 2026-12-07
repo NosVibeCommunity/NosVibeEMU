@@ -88,10 +88,15 @@ item is stored, in one repeatable-read snapshot, and answers:
 | `unpaired` | each `sent` (item, ref) pairs with a `received` of the same item and ref, or with an escrow row holding the item |
 | `duplicate_received` | no (item, ref) is received twice |
 | `received_without_sent` | each `received` has its `sent` |
+| `gold_held` | each bazaar listing holds the gold of what it sold: `gold_held == price × sold` (`{"kind":"gold_held","listing":…,"held":…,"expected":…}`) |
 
 The first mismatch, in item order. The simulator audits its store with the same rules (`SimStore::audit_realm`; the
-scenario API's `world.audit_realm`). No escrow table exists yet: `escrowed` is 0 until the mail and the bazaar.
-*Plan D155.*
+scenario API's `world.audit_realm`). *Plan D155.*
+
+The first escrow table is the bazaar's (migration 0010): every `bazaar_listings` row holds its listed item (`item_id`)
+and counts in `escrowed`. Listing logs `sent` (ref: the listing), the claim `received` with the same ref (amount 0,
+then `destroyed`, for a listing sold out); a buyer's item is a new number, `created` from the bazaar, so no listed
+number is ever stored and escrowed at once ([`../bazaar/bazaar.md`](../bazaar/bazaar.md) §6). *Plan D155, D167.*
 
 ## 4. Open questions
 
