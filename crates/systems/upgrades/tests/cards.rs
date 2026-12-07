@@ -346,3 +346,34 @@ fn a_revival_stone_brings_a_destroyed_card_back() {
 fn progress_of_card(sim: &Simulator) -> SpecialistProgress {
     progress(sim, CARD)
 }
+
+/// PR #19 B2: a card the earlier code stored at rarity −2 (destroyed, with no progress) enters destroyed in its
+/// progress, its rarity normal: it cannot be worn, `ivn` lists it −2, and a revival stone takes it.
+#[test]
+fn a_card_stored_at_rarity_minus_2_enters_destroyed_and_can_be_revived() {
+    let mut dead = item(1, 50, 1);
+    dead.upgrade = 3;
+    dead.rarity = Rarity::MIN;
+    let mut items = card_items(vec![(CARD, dead)]);
+    items.push((MAIN(9), item(930, 1261, 1)));
+    let (mut sim, session) = entered(0, items);
+    let card = at(&sim, CARD).expect("the card");
+    assert!(card.specialist().destroyed, "destroyed in its progress");
+    assert_eq!(card.rarity.get(), 0, "one flag: the rarity is normal");
+    let lines = exchange(&mut sim, session, "u_i 1 1 6 0");
+    assert!(
+        has(&lines, "msg 0 You can't wear destroyed Specialist Card."),
+        "{lines:?}"
+    );
+    assert!(at(&sim, CARD).is_some(), "not worn");
+    let mut lines = exchange(&mut sim, session, "u_i 1 1 1 9 0 0 6 0");
+    sim.advance(10_000).expect("the shard runs");
+    lines.extend(sim.received(session).expect("the session is open"));
+    assert!(
+        has(&lines, "msg 0 Your Specialist Card soul has been resurrected!"),
+        "{lines:?}"
+    );
+    assert!(!progress(&sim, CARD).destroyed);
+    assert_eq!(amount(&sim, MAIN(9)), 0, "the stone spent");
+    audit_clean(&sim);
+}

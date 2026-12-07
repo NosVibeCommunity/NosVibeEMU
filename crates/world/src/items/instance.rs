@@ -109,6 +109,21 @@ impl ItemInstance {
             .unwrap_or(SpecialistProgress::NEW)
     }
 
+    /// Settles the destroyed mark of a specialist card stored by the earlier code, which marked a destroyed card with
+    /// rarity −2 (the reference's mark): the card becomes destroyed in its progress (made when it has none) and its
+    /// rarity normal, so every check reads the one flag (D138). Whether the item is a card is the caller's to say (the
+    /// content's kind). Whether it changed.
+    pub fn settle_destroyed_card(&mut self) -> bool {
+        if self.rarity != Rarity::MIN {
+            return false;
+        }
+        let mut progress = self.specialist();
+        progress.destroyed = true;
+        self.set_specialist(progress);
+        self.rarity = Rarity::NORMAL;
+        true
+    }
+
     /// Sets a specialist card's progress (lines are made when it has none).
     pub fn set_specialist(&mut self, progress: SpecialistProgress) {
         self.lines.get_or_insert_with(Box::default).specialist = Some(progress);

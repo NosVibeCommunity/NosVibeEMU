@@ -53,6 +53,10 @@ destroyed Specialist Card." in the middle: the inventory's equip rules), transfo
 1`: ours, the reference cannot wear one), upgraded or perfected (§2), take a sigil or a gem (§3, §7). `slinfo` sends it
 (§8). *Ref: rarity −2 and its checks; the mark is ours (D138).*
 
+A player card stored at rarity −2 by the earlier code (before `specialist.destroyed`) is settled when its character
+enters the world: destroyed in its progress (made when it had none), its rarity 0, saved so; every check reads the one
+flag. Equipment of rarity −2 is not touched (the content's kind tells a card). *Ours: PR #19 B2.*
+
 A **soul revival stone** (`revival`: 1365, 9039), `u_i` pointed at a destroyed player card (§1; an intact card:
 nothing, the stone kept): busy refused; the stone spent (`upgrade card revival`), the card intact again (`changed`
 `{"destroyed":[true,false],"points":…}`), the daily specialist points full; "Your Specialist Card soul has been

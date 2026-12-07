@@ -6,7 +6,7 @@ use crate::message::{CharacterRecord, Outbound, SaveSnapshot};
 use crate::shard::{EngineTimer, Shard, State};
 use content::{CellPos, Place, View};
 use game_api::{Arrival, DisconnectReason, EngineReads, Event, Request};
-use ids::{AccountId, ChannelId, MapId};
+use ids::{AccountId, ChannelId, ItemKind, MapId};
 use packets::chat::{ChatColor, ChatText, Speech};
 use packets::entity::EntityRef;
 use packets::world::MapClear;
@@ -69,14 +69,26 @@ impl Shard {
         // Events an older session left to store (a takeover handed them over) make the player's first save write.
         let handed_over = !character.items.events.is_empty();
         let gold_handed_over = !character.progress.gold_events.is_empty();
-        let Ok(mut items) = Inventory::restore(*character.items) else {
+        let mut stored = *character.items;
+        // A specialist card stored at rarity −2 by the earlier code is a destroyed card (PR #19 B2); settled here,
+        // where the content tells a card from equipment of rarity −2, and saved so.
+        let view = self.env.view();
+        let mut settled = false;
+        for (_, item) in &mut stored.items {
+            if view.item(item.vnum).is_some_and(|stats| {
+                stats.kind == ItemKind::Specialist && !stats.specialist.is_some_and(|card| card.partner)
+            }) {
+                settled |= item.settle_destroyed_card();
+            }
+        }
+        let Ok(mut items) = Inventory::restore(stored) else {
             self.state.outbound.push(Outbound::Refused {
                 session,
                 reason: DisconnectReason::Fault,
             });
             return;
         };
-        if handed_over {
+        if handed_over || settled {
             items.mark_changed();
         }
         let new = NewPlayer {
