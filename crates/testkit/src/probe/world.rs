@@ -499,11 +499,23 @@ impl ProbeWorld {
             self.commands_on(index)?;
         }
 
+        // The walker invites the first client into a group, which accepts (task 8.4: the groups' reads of the social
+        // rules, and of the team's monsters and their texts in the party list); the first client's kills below are
+        // then shared with the walker (the rewards' reads of a shared drop's item name, the inventory's of a grouped
+        // owner's time on the ground).
+        let partner = match (open.first(), self.client("walker")) {
+            (Some(&first), Ok(walker)) if open.contains(&walker) && walker != first => {
+                self.party(walker, first)?;
+                Some(walker)
+            }
+            _ => None,
+        };
+
         // A monster engages the first client: one of the first hostile kind with skills is put next to it and time
         // passes, so the AI notices it and draws its skills (the monsters' reads of `Progression` and `Skills`) and
         // combat answers its attacks; then the client dies and revives at its save point.
         if let Some(&index) = open.first() {
-            self.encounter(index)?;
+            self.encounter(index, partner)?;
         }
 
         // The standing client's team fights (task 6.6): its mates attack a monster put next to them (`suctl`: the
@@ -939,7 +951,7 @@ impl ProbeWorld {
     /// A monster of the content's first hostile kind with skills (`ai.hostility` 1) put next to client `index` by
     /// `monster.spawn`, then three seconds for the AI to notice it and attack (`docs/spec/monsters/ai.md`). Nothing when
     /// the content has no such kind.
-    fn encounter(&mut self, index: usize) -> Result<(), ProbeFailure> {
+    fn encounter(&mut self, index: usize, partner: Option<usize>) -> Result<(), ProbeFailure> {
         let content = Arc::clone(&self.current);
         let hostile = content.monsters().iter().find(|monster| {
             !monster.skills.is_empty()
@@ -984,7 +996,7 @@ impl ProbeWorld {
         // ... kills monsters of that kind until an item lies on the ground (the rewards' reads of the monsters, the
         // drop lists, the maps and the grids), and picks it up (the inventory's reads of the ground's rules and the
         // item's name) ...
-        self.loot(index, monster.id.get())?;
+        self.loot(index, monster.id.get(), partner)?;
         // ... then dies and, without an answer, revives at its map's save point (combat's reads of the save points
         // and the grids).
         let args = format!("player={name}");
@@ -1060,9 +1072,22 @@ impl ProbeWorld {
         self.pump().map(drop)
     }
 
+    /// Client `inviter` invites client `invited` into a group (`pjoin 1`), which accepts (`pjoin 3`).
+    fn party(&mut self, inviter: usize, invited: usize) -> Result<(), ProbeFailure> {
+        let (Some(a), Some(b)) = (self.clients.get(inviter), self.clients.get(invited)) else {
+            return Ok(());
+        };
+        let (a, b) = (a.character.get(), b.character.get());
+        self.send(inviter, &[&format!("pjoin 1 {b}")])?;
+        self.send(invited, &[&format!("pjoin 3 {a}")])?;
+        self.pump().map(drop)
+    }
+
     /// Client `index` kills monsters of `vnum` spawned next to it (at most [`LOOT_KILLS`]) until an item other than
-    /// gold lies within its reach, then picks it up (`get`). Nothing more when none dropped.
-    fn loot(&mut self, index: usize, vnum: u32) -> Result<(), ProbeFailure> {
+    /// gold lies within its reach, then picks it up (`get`). Nothing more when none dropped. With a group `partner`,
+    /// the drops are shared: whichever of the two does not own the item tries first (refused, by the grouped owner's
+    /// time), then the client.
+    fn loot(&mut self, index: usize, vnum: u32, partner: Option<usize>) -> Result<(), ProbeFailure> {
         let content = Arc::clone(&self.current);
         let gold = content.progression().gold().item;
         let Some(client) = self.clients.get(index) else {
@@ -1090,9 +1115,14 @@ impl ProbeWorld {
                             && item.cell().x.abs_diff(at.cell.x) <= 2
                             && item.cell().y.abs_diff(at.cell.y) <= 2
                     })
-                    .map(|(_, item)| (player.character(), item.client_id().get()))
+                    .map(|(_, item)| (player.character(), item.client_id().get(), item.owner))
             });
-            if let Some((character, id)) = found {
+            if let Some((character, id, owner)) = found {
+                if let Some(other) = partner.and_then(|p| self.clients.get(p).map(|c| (p, c.character)))
+                    && owner == Some(character)
+                {
+                    self.send(other.0, &[&format!("get 1 {} {id}", other.1.get())])?;
+                }
                 self.send(index, &[&format!("get 1 {} {id}", character.get())])?;
                 return self.pump().map(drop);
             }

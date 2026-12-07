@@ -13,9 +13,12 @@
 //!   agility.
 //! - [`commands`]: `player.level` (`$level`), `player.xp` (`$xp`).
 //!
+//! - [`shared`] (task 8.4, D161): a grouped kill: each drop's owner by the group's share mode (by order over the
+//!   members on the instance, or the killer for everyone) with the group's yellow line, and the experience split
+//!   between the members on the instance (`progression.toml` `[groups]`).
+//!
 //! A companion's kill is its owner's (D120). The rewards are the first damager's, as the reference server's are
-//! (`docs/spec/combat/hits.md` §5): groups and the
-//! experience split between members are Phase 8's (D104); [`drops::owner`] is the seam.
+//! (`docs/spec/combat/hits.md` §5); in a group they are shared ([`shared`], [`drops::owner`] the seam, D104).
 //!
 //! Every rule reads its numbers at use (`progression.toml`, the monster's definition, the drop lists). A ground
 //! item's deadlines are data (`dropped_at`), read by the map tick: no timer, so a recording replays them.
@@ -26,6 +29,7 @@ pub mod drops;
 pub mod economy;
 pub mod experience;
 pub mod ground;
+pub mod shared;
 
 use game_api::{Ctx, EventKind, MapJoinSlot, PlayerKey, Registrar, WorldEntrySlot};
 use packets::rewards::Gold;
@@ -45,6 +49,8 @@ content::declare_reads!(
         ItemStats: ReadAtUse,   // a card's experience table (`specialist.xp_table`)
         CompanionRules: ReadAtUse, // the team's multipliers, the companions' shares and tables, agility
         Skills: ReadAtUse,      // the learned skills' class point costs (`lev`)
+        ItemAttributes: ReadAtUse, // a shared drop's item name (its text key)
+        Texts: ReadAtUse,       // the item's name in a group's drop line
     }
 );
 

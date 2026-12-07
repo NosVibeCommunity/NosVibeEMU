@@ -2,7 +2,7 @@
 //! player, the experience to the killer and the owner, then gold and items rolled and laid on the ground for the
 //! owner.
 
-use crate::experience::{self, Experience};
+use crate::experience::{self, Experience, ExperienceSplit};
 use crate::{Reads, ground};
 use content::{CellPos, Drop, Progression};
 use game_api::{Ctx, Entity, Event, MapInstanceId, NewGroundItem, PlayerKey};
@@ -68,14 +68,15 @@ pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
     let owner = owner(ctx, instance, killer, first_damager);
     reward_experience(ctx, &victim, killer, owner);
     crate::companions::agility(ctx, killer, victim.level);
-    drop_gold(ctx, &victim, owner);
+    drop_gold(ctx, &victim, owner, killer);
     drop_items(ctx, &victim, killer, owner);
 }
 
 /// The owner of a kill's rewards: its first damager when that is a player standing on the instance, else the killer.
 ///
 /// Source: reference server, the kill bonus (the drop owner is the first of the damagers, if online on the same map
-/// instance, else the killer). The seam of Phase 8's groups (D104): a group's owner rules join here.
+/// instance, else the killer). The seam of Phase 8's groups (D104): each drop's owner by the owner's group's share
+/// mode is [`crate::shared::drop_owner`]'s, the experience split [`crate::shared::members_here`]'s.
 #[must_use]
 pub fn owner(ctx: &Ctx<'_>, instance: MapInstanceId, killer: PlayerKey, first_damager: Option<Entity>) -> PlayerKey {
     match first_damager {
@@ -90,6 +91,10 @@ pub fn owner(ctx: &Ctx<'_>, instance: MapInstanceId, killer: PlayerKey, first_da
 /// Source: reference server, the experience generation (the killer's, then "give experience to the monster's owner",
 /// both decreased when they differ; the mates' experience is sent before the decrease).
 fn reward_experience(ctx: &mut Ctx<'_>, victim: &Victim, killer: PlayerKey, owner: PlayerKey) {
+    if let Some(members) = crate::shared::members_here(ctx, killer, victim.instance) {
+        reward_group(ctx, victim, killer, owner, &members);
+        return;
+    }
     let progression = ctx.view::<Reads>().progression();
     let shared = killer != owner;
     let alive = ctx.player(killer).is_some_and(|p| !p.fight.is_dead());
@@ -108,10 +113,77 @@ fn reward_experience(ctx: &mut Ctx<'_>, victim: &Victim, killer: PlayerKey, owne
     }
 }
 
+/// A kill of a member of a group with others on the instance (`members`, join order; D161, `experience.md` §6): each
+/// living member gets its split of the kill ([`experience::kill_experience_split`]: its row for the members there,
+/// its level over the sum of theirs), divided when the kill's owner is outside the group, then its companions' part
+/// of its split; the killer is told when divided, and the outside owner gets its own divided part as alone.
+///
+/// Source: reference server, the experience generation (every living member on the killer's instance; the decrease
+/// unless the monster's owner is a member; the owner outside the group given its own decreased part).
+fn reward_group(ctx: &mut Ctx<'_>, victim: &Victim, killer: PlayerKey, owner: PlayerKey, members: &[PlayerKey]) {
+    let progression = ctx.view::<Reads>().progression();
+    let count = u8::try_from(members.len()).unwrap_or(u8::MAX);
+    let Some(row) = progression.group_share(count) else {
+        // No row for this many: each as alone (the table is checked to start at 2; a larger group has none).
+        for &member in members {
+            let gained = of(ctx, progression, member, victim, member != owner);
+            experience::give(ctx, member, gained);
+        }
+        return;
+    };
+    let levels: Vec<u8> = members
+        .iter()
+        .map(|&m| ctx.player(m).map_or(0, |p| p.levels.level))
+        .collect();
+    let sum_levels: u32 = levels.iter().map(|&level| u32::from(level)).sum();
+    // The owner stands on the instance (or is the killer): outside the group exactly when it is not among them.
+    let outside = !members.contains(&owner);
+    for (&member, &level) in members.iter().zip(&levels) {
+        if ctx.player(member).is_none_or(|p| p.fight.is_dead()) {
+            continue;
+        }
+        let split = ExperienceSplit {
+            level_share: row.level,
+            job_share: row.job,
+            denominator: progression.groups().denominator,
+            member_level: level,
+            members: count,
+            sum_levels,
+        };
+        let gained = of_split(ctx, progression, member, victim, outside, Some(split));
+        experience::give(ctx, member, gained);
+        let mate_xp = split.apply(u64::try_from(victim.xp).unwrap_or(0), false);
+        crate::companions::give(
+            ctx,
+            progression,
+            member,
+            victim.level,
+            i32::try_from(mate_xp).unwrap_or(i32::MAX),
+        );
+    }
+    if outside {
+        experience::tell_not_first(ctx, killer);
+        let gained = of(ctx, progression, owner, victim, true);
+        experience::give(ctx, owner, gained);
+        crate::companions::give(ctx, progression, owner, victim.level, victim.xp);
+    }
+}
+
 fn of(ctx: &Ctx<'_>, progression: &Progression, player: PlayerKey, victim: &Victim, shared: bool) -> Experience {
+    of_split(ctx, progression, player, victim, shared, None)
+}
+
+fn of_split(
+    ctx: &Ctx<'_>,
+    progression: &Progression,
+    player: PlayerKey,
+    victim: &Victim,
+    shared: bool,
+    split: Option<ExperienceSplit>,
+) -> Experience {
     let view = ctx.view::<Reads>();
     ctx.player(player).map_or_else(Experience::default, |p| {
-        experience::kill_experience(
+        experience::kill_experience_split(
             progression,
             view.specialists(),
             p.levels.level,
@@ -121,6 +193,7 @@ fn of(ctx: &Ctx<'_>, progression: &Progression, player: PlayerKey, victim: &Vict
             crate::companions::team_xp(view.companions(), p, victim.xp),
             victim.job_xp,
             shared,
+            split,
         )
     })
 }
@@ -141,7 +214,7 @@ pub fn penalised(progression: &Progression, level: u8, monster_level: u8) -> boo
 /// on the monster's cell as the gold item.
 ///
 /// Source: reference server, the kill bonus's gold (its draw of the amount, then of the chance).
-fn drop_gold(ctx: &mut Ctx<'_>, victim: &Victim, owner: PlayerKey) {
+fn drop_gold(ctx: &mut Ctx<'_>, victim: &Victim, owner: PlayerKey, killer: PlayerKey) {
     let view = ctx.view::<Reads>();
     let progression = view.progression();
     let gold = progression.gold();
@@ -163,12 +236,16 @@ fn drop_gold(ctx: &mut Ctx<'_>, victim: &Victim, owner: PlayerKey) {
     if ctx.rng().below(100) >= u64::from(gold.chance_percent) || amount == 0 {
         return;
     }
+    let amount = u32::try_from(amount).unwrap_or(u32::MAX);
+    let item = ItemVnum::new(gold.item);
+    let holder = crate::shared::drop_owner(ctx, victim.instance, owner, killer, item, amount);
+    let character = ctx.player(holder).map_or(character, game_api::Player::character);
     ground::drop(
         ctx,
         victim.instance,
         NewGroundItem {
-            vnum: ItemVnum::new(gold.item),
-            amount: u32::try_from(amount).unwrap_or(u32::MAX),
+            vnum: item,
+            amount,
             cell: victim.cell,
             owner: Some(character),
             dropped_by: Some(victim.vnum),
@@ -208,6 +285,8 @@ fn drop_items(ctx: &mut Ctx<'_>, victim: &Victim, killer: PlayerKey, owner: Play
             continue;
         }
         let cell = near(ctx, victim.cell, |cell| grid.is_some_and(|g| g.is_walkable(cell)));
+        let holder = crate::shared::drop_owner(ctx, victim.instance, owner, killer, drop.item, drop.amount);
+        let character = ctx.player(holder).map_or(character, game_api::Player::character);
         ground::drop(
             ctx,
             victim.instance,

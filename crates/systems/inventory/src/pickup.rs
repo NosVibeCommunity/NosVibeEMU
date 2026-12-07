@@ -26,6 +26,35 @@ pub const NOT_YOURS: &str = "This item is not yours!";
 /// `INFORMATION_MESSAGE_MAX_GOLD` (reference server, English).
 pub const MAX_GOLD_REACHED: &str = "Maximum amount of gold reached!";
 
+/// Whether `player` (`character`) may pick up `item` now: an item of no one or its own; another's once the owner's time
+/// is over, `[ground] owner_ms` (D161, `docs/spec/social/groups.md` §7): when the owner is in a group, its time is
+/// `[group] drop_owner_lock_ms`, and while its group shares with everyone any member of it may pick up at once.
+///
+/// Source: reference server, the pickup handler (outside a group the owner's time; in a group sharing by order the
+/// owner alone for 30 s, sharing with everyone any member of the owner's group, anyone after 30 s).
+fn may_pick_up(ctx: &Ctx<'_>, player: PlayerKey, character: CharacterId, item: &GroundItem) -> bool {
+    let Some(owner) = item.owner.filter(|&owner| owner != character) else {
+        return true;
+    };
+    let view = ctx.view::<Reads>();
+    let groups = &ctx.world().social().groups;
+    let group = ctx
+        .world()
+        .player_by_character(owner)
+        .and_then(|key| groups.of(key))
+        .and_then(|id| Some((id, groups.get(id)?)));
+    let lock = match group {
+        Some((id, group)) => {
+            if group.sharing == game_api::social::Sharing::Everyone && groups.of(player) == Some(id) {
+                return true;
+            }
+            view.social_rules().group().drop_owner_lock_ms
+        }
+        None => view.progression().ground().owner_ms,
+    };
+    item.dropped_at.plus_millis(u64::from(lock)) <= ctx.now()
+}
+
 /// `get <picker type> <picker id> <id>`: a player picks up an item of its instance's ground. Refused without a word
 /// for a picker other than the player itself (its pets are Phase 7's), an item not on its instance or out of reach,
 /// and while the player is dead. Then, in the reference server's order: gold (owner check, the gold limit) or an item
@@ -59,8 +88,7 @@ pub fn pick_up(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), P
     if item.dropped_at.plus_millis(u64::from(progression.ground().lifetime_ms)) <= ctx.now() {
         return Err(PacketError::NotNow);
     }
-    let mine = item.owner.is_none_or(|owner| owner == character)
-        || item.dropped_at.plus_millis(u64::from(progression.ground().owner_ms)) <= ctx.now();
+    let mine = may_pick_up(ctx, player, character, &item);
     if item.vnum == ItemVnum::new(progression.gold().item) {
         return pick_gold(ctx, player, key, &item, mine);
     }

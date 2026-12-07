@@ -338,3 +338,46 @@ fn a_kill_while_transformed_feeds_the_card_and_shares_the_job_experience_by_its_
     // A non-owner's is divided like the rest.
     assert_eq!(kill_experience(p, s, 6, 0, Some(1), 3, 12, 4, true).card, 20);
 }
+
+/// A grouped kill (D161, `experience.md` §6): the member's row share (`[groups]`: 69/120 level and 75/120 job for 2,
+/// 52/120 and 60/120 for 3) × its level × the members / the sum of their levels, floored once; ÷ 3 when the owner is
+/// outside the group. Alone (no split) it is the solo experience.
+///
+/// Source: reference server, the experience generation's group penalty.
+#[test]
+fn a_grouped_kill_splits_the_experience_by_level() {
+    use system_rewards::experience::{ExperienceSplit, kill_experience_split};
+    let content = content();
+    let p = content.progression();
+    let none = Specialists::default();
+    let split = |members, member_level, sum_levels| {
+        let row = p.group_share(members).unwrap();
+        ExperienceSplit {
+            level_share: row.level,
+            job_share: row.job,
+            denominator: p.groups().denominator,
+            member_level,
+            members,
+            sum_levels,
+        }
+    };
+    // Monster 1 (level 3, 12 experience, 4 job), members of level 5 (free of penalty, no low-level multiplier).
+    let solo = kill_experience(p, &none, 5, 0, None, 3, 12, 4, false);
+    assert_eq!(kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, false, None), solo);
+    // Two of level 5: 12 × 69/120 × 5 × 2 / 10 = 6.9 → 6; 4 × 75/120 = 2.5 → 2.
+    let two = kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, false, Some(split(2, 5, 10)));
+    assert_eq!((two.level, two.job), (6, 2), "two of the same level");
+    // Three of level 5: 12 × 52/120 = 5.2 → 5; 4 × 60/120 = 2.
+    let three = kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, false, Some(split(3, 5, 15)));
+    assert_eq!((three.level, three.job), (5, 2), "three of the same level");
+    // A member of level 5 with one of level 4 (sum 9): 12 × 69/120 × 5 × 2 / 9 = 7.66 → 7.
+    let higher = kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, false, Some(split(2, 5, 9)));
+    assert_eq!(higher.level, 7, "the higher level takes more");
+    // The owner outside the group: ÷ 3 (6 → 2, 2 → 0).
+    let outside = kill_experience_split(p, &none, 5, 0, None, 3, 12, 4, true, Some(split(2, 5, 10)));
+    assert_eq!(
+        (outside.level, outside.job),
+        (2, 0),
+        "divided by the outside owner's divisor"
+    );
+}
