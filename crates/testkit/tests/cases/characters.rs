@@ -181,8 +181,8 @@ async fn a_martial_artist_needs_a_level_80_character(repos: Repositories) {
 }
 
 async fn deleting_needs_the_password_and_a_character(repos: Repositories) {
-    let server = server(repos).await;
-    server.account("alice", "secret").await;
+    let server = server(repos.clone()).await;
+    let id = server.account("alice", "secret").await;
     let (mut client, _) = server.enter("alice", "secret").await.unwrap();
     client.send("Char_NEW Hero 0 0 0 0").await.unwrap();
     client.character_list().await.unwrap();
@@ -192,6 +192,27 @@ async fn deleting_needs_the_password_and_a_character(repos: Repositories) {
     assert_eq!(client.recv().await.unwrap(), info(&texts().no_character));
     client.send("Char_DEL 7 secret").await.unwrap();
     assert_eq!(client.recv().await.unwrap(), info(&texts().no_character));
+    // Review R1-16: a character whose saves are not settled is not deleted yet.
+    let hero = repos
+        .characters
+        .character_in_slot(id, CharacterSlot::new(0))
+        .await
+        .unwrap()
+        .unwrap()
+        .id;
+    server.world.set_unsettled(hero, true);
+    client.send("Char_DEL 0 secret").await.unwrap();
+    assert_eq!(client.recv().await.unwrap(), info(&texts().deletion_failed));
+    assert!(
+        repos
+            .characters
+            .character_in_slot(id, CharacterSlot::new(0))
+            .await
+            .unwrap()
+            .is_some(),
+        "still there"
+    );
+    server.world.set_unsettled(hero, false);
     client.send("Char_DEL 0 secret").await.unwrap();
     assert!(client.character_list().await.unwrap().is_empty());
     // The name is free again.

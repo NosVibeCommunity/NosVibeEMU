@@ -804,6 +804,26 @@ impl Screen<'_> {
         if !rules::slot_exists(packet.slot) {
             return self.info(&self.shared.config.texts.no_character);
         }
+        // A character whose saves are not settled (or still in the world) is not deleted yet: a save of it in flight
+        // would never be stored, and a joint save with it would hold its partner's saves (review R1-16).
+        let held = self
+            .wait(
+                "character lookup",
+                shared.repos.characters.character_in_slot(account.id, packet.slot),
+            )
+            .await?;
+        match held {
+            Ok(Some(character)) if shared.world.is_unsettled(character.id) => {
+                tracing::warn!(account = %account.id, character = %character.id,
+                    "deletion refused: the character's saves are not settled");
+                return self.info(&self.shared.config.texts.deletion_failed);
+            }
+            Ok(_) => {}
+            Err(error) => {
+                tracing::error!(%error, "deletion: character lookup failed");
+                return self.info(&self.shared.config.texts.deletion_failed);
+            }
+        }
         match self
             .wait(
                 "character deletion",

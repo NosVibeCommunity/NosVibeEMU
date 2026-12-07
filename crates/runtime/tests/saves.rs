@@ -931,3 +931,80 @@ fn a_barrier_of_a_session_that_does_not_hold_its_character_is_abandoned() {
     );
     assert_eq!(b.row_of(HERO), (0, 0));
 }
+
+/// Review R1-2: a parked barrier never blocks the ones queued behind it for good. A barrier queued behind it unparks
+/// it (it is written again first, with its own parts), and so does a snapshot that joins a later barrier: once the
+/// store is back, everything is written in order.
+#[test]
+fn a_parked_barrier_is_written_again_when_something_queues_behind_it() {
+    let rt = runtime();
+    let (b, told) = realm_bench(&rt, FAST);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.claim(MATE, NEW, 0);
+    // The store is down for the joint save's attempts and for its retry when the save with rows queues behind it.
+    b.store.fail_next(&[Fail::Passing; 8]);
+    b.worker
+        .submit_joint([job_of(HERO, OLD, 1, 10), job_of(MATE, NEW, 1, 20)]);
+    b.drain(&rt);
+    b.worker
+        .submit_with(job(OLD, 2, 11), realm::RealmOpId(3), RealmWrite::None);
+    b.drain(&rt);
+    assert_eq!(
+        b.store.attempts().len(),
+        16,
+        "the joint save was tried again, then parked again"
+    );
+    assert!(told.lock().unwrap().is_empty(), "the save with rows waits behind it");
+    // The store is back: a later snapshot joins the last barrier and unparks the first one.
+    b.worker.submit(job(OLD, 3, 12));
+    b.drain(&rt);
+    assert_eq!(b.store.stored.lock().unwrap().joint, 1);
+    assert_eq!((b.row_of(HERO), b.row_of(MATE)), ((3, 12), (1, 20)));
+    assert_eq!(
+        *told.lock().unwrap(),
+        [(realm::RealmOpId(3), realm::WriteResult::Stored)]
+    );
+}
+
+/// Review R1-16: a joint save parked by an outage whose other character is deleted meanwhile can never be written: it
+/// is dropped (both parts answered failed), and the surviving character's saves go on alone. A save with realm rows
+/// of a character that is not stored tells the realm it is abandoned. A character still held, or with saves not
+/// settled, is unsettled (its deletion waits).
+#[test]
+fn a_barrier_with_a_deleted_character_is_dropped_and_the_partner_goes_on() {
+    let rt = runtime();
+    let (b, told) = realm_bench(&rt, FAST);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.claim(MATE, NEW, 0);
+    b.store.fail_next(&[Fail::Passing; 4]);
+    b.worker
+        .submit_joint([job_of(HERO, OLD, 1, 10), job_of(MATE, NEW, 1, 20)]);
+    b.drain(&rt);
+    b.worker.release(MATE, NEW);
+    assert!(b.worker.is_unsettled(MATE), "its joint save is parked");
+    // The mate is deleted while the barrier is parked.
+    b.store.stored.lock().unwrap().rows.remove(&MATE);
+    b.worker.submit(job_of(HERO, OLD, 2, 11));
+    b.drain(&rt);
+    let answers = b.answers_of();
+    assert!(
+        answers.ends_with(&[(HERO, 2, SaveOutcome::Failed), (MATE, 1, SaveOutcome::Failed)]),
+        "{answers:?}"
+    );
+    assert!(!b.worker.is_unsettled(MATE));
+    // The hero's next save is written alone.
+    b.worker.submit(job_of(HERO, OLD, 3, 12));
+    b.drain(&rt);
+    assert_eq!(b.row_of(HERO), (3, 12));
+    assert!(b.worker.is_unsettled(HERO), "still held in the world");
+    // A save with realm rows of a character that is not stored: abandoned.
+    let ghost = CharacterId::new(99);
+    b.worker.claim(ghost, THIRD, 0);
+    b.worker
+        .submit_with(job_of(ghost, THIRD, 1, 1), realm::RealmOpId(4), RealmWrite::None);
+    b.drain(&rt);
+    assert_eq!(
+        *told.lock().unwrap(),
+        [(realm::RealmOpId(4), realm::WriteResult::Abandoned)]
+    );
+}

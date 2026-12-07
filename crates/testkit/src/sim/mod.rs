@@ -1101,18 +1101,22 @@ impl Simulator {
     /// Applies the saves of the last round to the store and answers the shards; a channel move waiting for one of them
     /// goes on when it is written, and is cancelled when it is not. Joint saves and saves with realm rows are barriers,
     /// as the host's save worker keeps them (`runtime::saves`): a later save of one of their characters joins the last
-    /// barrier it is in, and a barrier that failed stays until a new save of its characters writes it again.
+    /// barrier it is in, and a barrier that failed stays until a new save (or a new barrier) of its characters writes
+    /// it again; every earlier barrier of the character is written again then too, so none blocks the later ones for
+    /// good (review R1-2).
     fn apply_saves(&mut self) {
         for pending in core::mem::take(&mut self.pending_saves) {
             match pending {
                 PendingSave::Single(index, part) => {
                     let joined = self
                         .barriers
-                        .iter_mut()
-                        .rev()
-                        .find(|barrier| barrier.parts.iter().any(|(_, p)| p.character == part.character));
-                    if let Some(barrier) = joined {
-                        if let Some(slot) = barrier.parts.iter_mut().find(|(_, p)| p.character == part.character) {
+                        .iter()
+                        .rposition(|barrier| barrier.parts.iter().any(|(_, p)| p.character == part.character));
+                    if let Some(at) = joined {
+                        self.unpark(&[part.character], at);
+                        if let Some(barrier) = self.barriers.get_mut(at)
+                            && let Some(slot) = barrier.parts.iter_mut().find(|(_, p)| p.character == part.character)
+                        {
                             let (old_index, older) = core::mem::replace(slot, (index, *part));
                             barrier.fresh = true;
                             self.push(
@@ -1132,20 +1136,33 @@ impl Simulator {
                 }
                 PendingSave::Joint(index, parts) => {
                     let [a, b] = *parts;
+                    self.unpark(&[a.character, b.character], self.barriers.len());
                     self.barriers.push(SimBarrier {
                         parts: vec![(index, a), (index, b)],
                         realm: None,
                         fresh: true,
                     });
                 }
-                PendingSave::With(index, part, op, write) => self.barriers.push(SimBarrier {
-                    parts: vec![(index, *part)],
-                    realm: Some((op, write)),
-                    fresh: true,
-                }),
+                PendingSave::With(index, part, op, write) => {
+                    self.unpark(&[part.character], self.barriers.len());
+                    self.barriers.push(SimBarrier {
+                        parts: vec![(index, *part)],
+                        realm: Some((op, write)),
+                        fresh: true,
+                    });
+                }
             }
         }
         self.write_barriers();
+    }
+
+    /// Marks every barrier before `before` with one of `characters` to be written again.
+    fn unpark(&mut self, characters: &[CharacterId], before: usize) {
+        for barrier in self.barriers.iter_mut().take(before) {
+            if barrier.parts.iter().any(|(_, p)| characters.contains(&p.character)) {
+                barrier.fresh = true;
+            }
+        }
     }
 
     /// Writes the barriers with something new, in the order submitted; one of a character whose earlier barrier is

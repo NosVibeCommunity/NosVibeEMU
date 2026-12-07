@@ -276,6 +276,14 @@ pub trait WorldGate: Send + Sync {
     /// character's final save is durable.
     fn leave(&self, exit: WorldExit, done: ExitCompletion);
 
+    /// Whether `character` is still the world's: held in it, or with a save not settled yet (waiting, being written,
+    /// or a joint save or a save with realm rows not stored). Its deletion is refused meanwhile, so a deletion never
+    /// races a save that would then fail forever (review R1-16). A world that keeps nothing says no.
+    fn is_unsettled(&self, character: CharacterId) -> bool {
+        let _ = character;
+        false
+    }
+
     /// The items a new character of `class` starts with, as the content the world runs says (`world.toml`'s
     /// `start.items`, D77): worn ones in their slots, the others in their pockets, with the world's hold on them that
     /// the lobby keeps until the character is stored or refused. A world without content gives none.

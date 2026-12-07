@@ -106,7 +106,8 @@ In this order (reference server: delete handler):
 | 1 | The address may try one more password | close (ours: rate limit, [`sessions.md`](../connection/sessions.md) §6) |
 | 2 | The password is the account's (argon2id over its SHA-512) | `info` wrong password |
 | 3 | A live character is in the slot (a slot above 3 has none) | `info` no character |
-| 4 | Deleting succeeds | `info` deletion failed |
+| 4 | The world holds no unsettled save of it (`WorldGate::is_unsettled`: held in the world, a save waiting or being written, a joint save or a save with realm rows not stored) | `info` deletion failed (ours: review R1-16; a deletion never races a save that would then fail forever) |
+| 5 | Deleting succeeds | `info` deletion failed |
 
 Then the character is soft-deleted (its slot and name free at once: [`data.md`](data.md)) and the list is sent again.
 The reference server also removes the character's family membership and bazaar items; neither exists before later

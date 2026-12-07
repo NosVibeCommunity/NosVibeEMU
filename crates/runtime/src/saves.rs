@@ -29,9 +29,13 @@
 //!   supersedes it but **joins** it (its part is replaced by the newer snapshot, the barrier written as a whole). A
 //!   barrier whose write failed stays, parked, until it is stored: every later snapshot of either character joins it
 //!   and writes it again, so neither side of a trade (nor a character without its realm rows) is ever stored alone,
-//!   even when the other player left meanwhile. A claim never drops a barrier: a newer session enters with its part
-//!   (the newest state) and the barrier is still written. Each part is answered ([`SaveAnswer`]); a barrier with realm
-//!   rows also tells the realm ([`RealmSink`]: stored, or failed and kept).
+//!   even when the other player left meanwhile. A later snapshot joins the *last* barrier of its character; a parked
+//!   barrier before it is unparked then (as it is when a new barrier queues behind it), so it is written again with
+//!   its own parts first and never blocks the ones behind it for good (review R1-2). A claim never drops a barrier: a
+//!   newer session enters with its part (the newest state) and the barrier is still written. A barrier with a
+//!   character that is no longer stored (deleted) can never be written: it is dropped, its parts answered failed, so
+//!   the other character's saves go on alone (review R1-16). Each part is answered ([`SaveAnswer`]); a barrier with
+//!   realm rows also tells the realm ([`RealmSink`]: stored, failed and kept, or abandoned).
 
 use crate::config::SavePolicy;
 use ids::{AccountId, CharacterId, CharacterSlot, ItemVnum};
@@ -270,6 +274,21 @@ impl State {
         Verdict::of(self.slots.get(&job.character()), job.session)
     }
 
+    /// Unparks every barrier of `character` before `last` that is not being written: something newer queued behind
+    /// them, so they are written again (each with its own parts) instead of blocking it for good.
+    fn unpark_before(&mut self, character: CharacterId, last: u64) {
+        let Some(slot) = self.slots.get(&character) else {
+            return;
+        };
+        for id in slot.barriers.iter().take_while(|&&id| id != last) {
+            if let Some(barrier) = self.barriers.get_mut(id)
+                && !barrier.writing
+            {
+                barrier.fresh = true;
+            }
+        }
+    }
+
     /// `job` joins barrier `id`: it replaces its character's part (the older part is answered superseded, in
     /// `answers`). Not while the barrier is being written.
     fn join(&mut self, id: u64, job: SaveJob, answers: &mut Vec<(SaveJob, SaveOutcome)>) {
@@ -299,6 +318,7 @@ impl State {
             && let Some(job) = slot.waiting.take()
         {
             self.join(last, job, answers);
+            self.unpark_before(character, last);
         }
         let Some(slot) = self.slots.get(&character) else {
             return Next::Done;
@@ -530,6 +550,10 @@ impl SaveWorker {
             }
         }
         state.active += start.len();
+        // A parked barrier ahead of this one is written again first, then this one.
+        for job in &parts {
+            state.unpark_before(job.character(), id);
+        }
         state.barriers.insert(
             id,
             Barrier {
@@ -699,6 +723,17 @@ impl SaveWorker {
                 .sum::<u64>()
     }
 
+    /// Whether `character` is held in the world or has a save not settled yet (waiting, being written, or a barrier not
+    /// stored): a deletion must wait (review R1-16).
+    #[must_use]
+    pub fn is_unsettled(&self, character: CharacterId) -> bool {
+        self.shared
+            .state()
+            .slots
+            .get(&character)
+            .is_some_and(|slot| slot.holding || slot.waiting.is_some() || slot.in_flight || !slot.barriers.is_empty())
+    }
+
     /// Whether no save is being written or waiting.
     #[must_use]
     pub fn is_idle(&self) -> bool {
@@ -788,10 +823,12 @@ async fn write_single(shared: &Arc<Shared>, character: CharacterId, job: SaveJob
 async fn write_barrier_job(shared: &Arc<Shared>, character: CharacterId, id: u64, barrier: Barrier) {
     let result = write_barrier(shared, &barrier).await;
     let stored = result.is_ok();
+    // Stored, or never to be (a character of it is gone): it leaves every queue either way.
+    let ended = stored || result == Err(BarrierFailed::Gone);
     let mut start = Vec::new();
     {
         let mut state = shared.state();
-        if stored {
+        if ended {
             state.barriers.remove(&id);
         } else if let Some(parked) = state.barriers.get_mut(&id) {
             parked.writing = false;
@@ -814,7 +851,7 @@ async fn write_barrier_job(shared: &Arc<Shared>, character: CharacterId, id: u64
             let Some(slot) = state.slots.get_mut(&other) else {
                 continue;
             };
-            if stored {
+            if ended {
                 slot.barriers.retain(|&b| b != id);
             }
             if other == character {
@@ -823,7 +860,7 @@ async fn write_barrier_job(shared: &Arc<Shared>, character: CharacterId, id: u64
             slot.in_flight = false;
             // Its own work (a waiting snapshot, its next barrier) goes on in a task of its own; a parked barrier waits
             // for a new snapshot.
-            let has_work = slot.waiting.is_some() || (stored && !slot.barriers.is_empty());
+            let has_work = slot.waiting.is_some() || (ended && !slot.barriers.is_empty());
             if has_work {
                 slot.in_flight = true;
                 start.push(other);
@@ -839,17 +876,17 @@ async fn write_barrier_job(shared: &Arc<Shared>, character: CharacterId, id: u64
                 SaveOutcome::Durable,
                 versions.get(index).copied().unwrap_or(part.version),
             ),
-            Err(()) => (SaveOutcome::Failed, part.version),
+            Err(_) => (SaveOutcome::Failed, part.version),
         };
         shared.answer_stored(part, outcome, stored_as);
     }
     if let Some((op, _)) = &barrier.realm {
         shared.tell_realm(
             *op,
-            if stored {
-                WriteResult::Stored
-            } else {
-                WriteResult::Failed
+            match result {
+                Ok(_) => WriteResult::Stored,
+                Err(BarrierFailed::Parked) => WriteResult::Failed,
+                Err(BarrierFailed::Gone) => WriteResult::Abandoned,
             },
         );
     }
@@ -864,10 +901,19 @@ fn spawn_writer(shared: Arc<Shared>, character: CharacterId) {
     tokio::spawn(write(shared, character));
 }
 
-/// Writes a barrier in one transaction, with retries: the versions its parts are stored under, or `Err` when it failed
-/// (it stays parked). A part the store refuses as stale is written above the stored version (an older session's save
-/// landed after the row was read, as for a single save).
-async fn write_barrier(shared: &Shared, barrier: &Barrier) -> Result<Vec<u64>, ()> {
+/// Why a barrier was not stored.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum BarrierFailed {
+    /// It may be stored later: it stays, parked, until a newer snapshot (or barrier) of its characters comes.
+    Parked,
+    /// A character of it is no longer stored (deleted): it can never be written, and is dropped.
+    Gone,
+}
+
+/// Writes a barrier in one transaction, with retries: the versions its parts are stored under, or why it failed. A part
+/// the store refuses as stale is written above the stored version (an older session's save landed after the row was
+/// read, as for a single save).
+async fn write_barrier(shared: &Shared, barrier: &Barrier) -> Result<Vec<u64>, BarrierFailed> {
     let failing = shared
         .failing
         .try_update(Ordering::AcqRel, Ordering::Acquire, |n| n.checked_sub(1));
@@ -876,7 +922,7 @@ async fn write_barrier(shared: &Shared, barrier: &Barrier) -> Result<Vec<u64>, (
             parts = barrier.parts.len(),
             "a barrier save answered failed on request (saves.fail)"
         );
-        return Err(());
+        return Err(BarrierFailed::Parked);
     }
     let mut versions: Vec<u64> = barrier.parts.iter().map(|part| part.version).collect();
     let mut failed = 0;
@@ -893,13 +939,8 @@ async fn write_barrier(shared: &Shared, barrier: &Barrier) -> Result<Vec<u64>, (
                 .map_err(|error| match error {
                     SaveJointError::Stale(part) => (Some(part), None),
                     SaveJointError::UnknownCharacter(part) => {
-                        tracing::error!(part, "a joint save of a character that is not stored");
-                        (
-                            None,
-                            Some(RepoError::Corrupt {
-                                column: "characters.id",
-                            }),
-                        )
+                        tracing::error!(part, "a joint save of a character that is not stored: dropped");
+                        (None, None)
                     }
                     SaveJointError::Repo(error) => (None, Some(error)),
                 }),
@@ -912,29 +953,27 @@ async fn write_barrier(shared: &Shared, barrier: &Barrier) -> Result<Vec<u64>, (
                     .await
                     .map_err(|error| match error {
                         SaveCharacterError::Stale => (Some(0), None),
-                        SaveCharacterError::UnknownCharacter => (
-                            None,
-                            Some(RepoError::Corrupt {
-                                column: "characters.id",
-                            }),
-                        ),
+                        SaveCharacterError::UnknownCharacter => {
+                            tracing::error!("a save with realm rows of a character that is not stored: dropped");
+                            (None, None)
+                        }
                         SaveCharacterError::Repo(error) => (None, Some(error)),
                     })
             }
-            _ => return Err(()),
+            _ => return Err(BarrierFailed::Parked),
         };
         let error = match attempt {
             Ok(()) => return Ok(versions),
             Err((Some(part), _)) => {
                 let Some(job) = barrier.parts.get(part) else {
-                    return Err(());
+                    return Err(BarrierFailed::Parked);
                 };
                 match refresh(shared, job).await {
                     Ok(Some(stored)) => {
                         refreshed += 1;
                         if refreshed > shared.policy.attempts.max(1) {
                             tracing::error!(character = %job.character(), "the stored version keeps moving: barrier save failed");
-                            return Err(());
+                            return Err(BarrierFailed::Parked);
                         }
                         if let Some(version) = versions.get_mut(part) {
                             *version = stored.max(*version) + 1;
@@ -943,23 +982,24 @@ async fn write_barrier(shared: &Shared, barrier: &Barrier) -> Result<Vec<u64>, (
                         continue;
                     }
                     Ok(None) => {
-                        tracing::error!(character = %job.character(), "a barrier save of a character that is no longer stored");
-                        return Err(());
+                        tracing::error!(character = %job.character(), "a barrier save of a character that is no longer stored: dropped");
+                        return Err(BarrierFailed::Gone);
                     }
                     Err(error) => error,
                 }
             }
             Err((None, Some(error))) => error,
-            Err((None, None)) => return Err(()),
+            // A character of it is not stored (deleted): it never will be.
+            Err((None, None)) => return Err(BarrierFailed::Gone),
         };
         if matches!(error, RepoError::Unstorable { .. } | RepoError::Corrupt { .. }) {
             tracing::error!(%error, "barrier save refused");
-            return Err(());
+            return Err(BarrierFailed::Parked);
         }
         failed += 1;
         if failed >= shared.policy.attempts.max(1) {
             tracing::error!(attempts = failed, %error, "barrier save failed: parked until the next snapshot");
-            return Err(());
+            return Err(BarrierFailed::Parked);
         }
         let wait = shared.policy.backoff(failed);
         tracing::warn!(attempt = failed, %error, ?wait, "barrier save failed; retrying");

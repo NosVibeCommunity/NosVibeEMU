@@ -190,7 +190,11 @@ of two characters (`SaveWorker::submit_joint`, from `Outbound::SaveJoint`) and a
 order submitted, each occupying the slot of every character in it (a character's single saves wait behind its
 barriers; a waiting older snapshot of the same session is superseded by its part, a newer one joins it). A barrier
 whose write failed after the attempts is **parked**, each part answered failed: the next snapshot of one of its
-characters joins it and writes it again, whole. A claim never drops a barrier: its part is the newest state the claim
+characters joins it and writes it again, whole. A snapshot joins the character's *last* barrier, so every earlier
+parked barrier of the character is unparked then too, as it is when a new barrier queues behind it: it is written
+again first, with its own parts, and never blocks the ones behind it for good (review R1-2). A barrier with a character
+the store no longer has (deleted) can never be written: it is dropped, its parts answered failed (the surviving
+character saves alone from then on) and the realm told `Abandoned` (review R1-16). A claim never drops a barrier: its part is the newest state the claim
 hands over. A barrier with realm rows tells the realm what became of it (`RealmSink`: `Stored`, `Failed`, or
 `Abandoned` when its session no longer held the character). *Plan D156; ours: parked until a newer snapshot.*
 

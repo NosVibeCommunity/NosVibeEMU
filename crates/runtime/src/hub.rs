@@ -445,6 +445,10 @@ impl WorldGate for Gate {
         })
     }
 
+    fn is_unsettled(&self, character: ids::CharacterId) -> bool {
+        self.0.saves.is_unsettled(character)
+    }
+
     fn enter(&self, entry: WorldEntry) -> Result<WorldLink, WorldRefused> {
         let hub = &self.0;
         let character = entry.character.id;
