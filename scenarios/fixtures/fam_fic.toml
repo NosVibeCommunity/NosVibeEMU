@@ -1,0 +1,12 @@
+# A founder of the founding scenario's family, on the plaza. Fixtures take the form of `fixture.apply` (docs/spec/toolkit/commands.md §10).
+account = "scn_fam_fic"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Fic"
+class = "mage"
+level = 10
+map = 7
+x = 4
+y = 4
