@@ -283,6 +283,64 @@ fn a_producer_item_opens_its_list_and_its_recipe_spends_it() {
     assert_eq!(window(&sim), None);
 }
 
+/// A recipe a reload changed since its materials were shown is not made: its materials are shown again and nothing
+/// is spent; the next request makes it (PR #18 F6). At an NPC (recipe 1 then takes 2 of 1003) and with a producer
+/// item (recipe 2 then takes 4).
+#[test]
+fn a_recipe_changed_since_it_was_shown_is_shown_again_not_made() {
+    let hero = Hero::near(0).with(ItemPlace::Pocket(Pocket::Main, 0), 1003, 5).with(
+        ItemPlace::Pocket(Pocket::Etc, 0),
+        1200,
+        2,
+    );
+    let (mut sim, session) = hero.enter();
+    exchange(&mut sim, session, "n_run 14 0 2 1");
+    assert_eq!(
+        exchange(&mut sim, session, "pdtse 1 8"),
+        ["m_list 3 1 1003 3 1200 2 -1"]
+    );
+    let changed = commit(
+        &mut sim,
+        &content(),
+        "recipes.toml",
+        "{ item = 1003, amount = 3 }",
+        "{ item = 1003, amount = 2 }",
+    );
+    sim.received(session).unwrap();
+    assert_eq!(
+        exchange(&mut sim, session, "pdtse 0 8"),
+        ["m_list 3 1 1003 2 1200 2 -1"]
+    );
+    assert_eq!((held(&sim, 1003), held(&sim, 1200), held(&sim, 8)), (5, 2, 0));
+    let lines = exchange(&mut sim, session, "pdtse 0 8");
+    assert_eq!(of(&lines, "pdti"), ["pdti 11 8 1 0 0 0"], "{lines:?}");
+    assert_eq!((held(&sim, 1003), held(&sim, 1200)), (3, 0));
+
+    let hero = Hero::near(0).with(ItemPlace::Pocket(Pocket::Main, 0), 1003, 5).with(
+        ItemPlace::Pocket(Pocket::Main, 1),
+        1242,
+        1,
+    );
+    let (mut sim, session) = hero.enter();
+    exchange(&mut sim, session, "u_i 1 1 1 1");
+    commit(
+        &mut sim,
+        &changed,
+        "recipes.toml",
+        "{ item = 1003, amount = 5 }",
+        "{ item = 1003, amount = 4 }",
+    );
+    sim.received(session).unwrap();
+    assert_eq!(
+        exchange(&mut sim, session, "pdtse 0 1201"),
+        ["m_list 3 2 1003 4 1242 1 -1"]
+    );
+    assert_eq!((held(&sim, 1003), held(&sim, 1242), held(&sim, 1201)), (5, 1, 0));
+    let lines = exchange(&mut sim, session, "pdtse 0 1201");
+    assert_eq!(of(&lines, "pdti"), ["pdti 11 1201 2 0 0 0"], "{lines:?}");
+    assert_eq!(held(&sim, 1003), 1);
+}
+
 /// An NPC's crafting window is usable while the NPC offers crafting: by its dialog's button or by its shop sign's
 /// crafting service (13). A reload that takes both away closes it (PR #18 F7).
 #[test]

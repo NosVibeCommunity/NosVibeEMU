@@ -126,6 +126,8 @@ struct Crafting {
     producer: Producer,
     /// Whether it is a producer item's.
     by_item: bool,
+    /// The window, to record the content version whose requirements were shown last.
+    window: OpenWindow,
 }
 
 /// Why a crafting window is not usable now.
@@ -179,13 +181,20 @@ fn open_producer(ctx: &Ctx<'_>, view: View<'_, Reads>, player: PlayerKey) -> Res
         }
         _ => return Err(Unusable::NotNow),
     };
-    Ok(Crafting { producer, by_item })
+    Ok(Crafting {
+        producer,
+        by_item,
+        window,
+    })
 }
 
 /// `pdtse <kind> <item> …` in an open crafting window (its NPC within reach and still offering it, or its producer item
 /// still in its slot; an NPC's window whose offer a reload took away is closed): the producer's recipe that makes
-/// `item` (none: `m_list 3 0 -1`). Kind 1 answers its materials (`m_list 3 <amount> <material> <amount>… -1`);
-/// otherwise it is made ([`craft`]). Refused while a durable answer is held (D141).
+/// `item` (none: `m_list 3 0 -1`). Kind 1 answers its materials (`m_list 3 <amount> <material> <amount>… -1`) and
+/// records the content version they were shown under on the window; otherwise it is made ([`craft`]), unless the
+/// content changed since the window was opened or the materials last shown (a reload): then its materials are shown
+/// again, the version recorded, and nothing is made (PR #18 F6: the player spends only what it was shown). Refused
+/// while a durable answer is held (D141).
 ///
 /// Source: reference server, the `pdtse` handler (the last producer item used, else the last NPC; the empty answer;
 /// type 1 the materials); the open window and the reach are ours (D133, D137: the reference remembers the last NPC or
@@ -196,7 +205,11 @@ fn open_producer(ctx: &Ctx<'_>, view: View<'_, Reads>, player: PlayerKey) -> Res
 pub fn pdtse(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: CraftRequest = game_api::decode(line)?;
     let view = ctx.view::<Reads>();
-    let Crafting { producer, by_item, .. } = match open_producer(ctx, view, player) {
+    let Crafting {
+        producer,
+        by_item,
+        window,
+    } = match open_producer(ctx, view, player) {
         Ok(open) => open,
         Err(Unusable::NotNow) => return Err(PacketError::NotNow),
         Err(Unusable::Gone) => {
@@ -224,7 +237,14 @@ pub fn pdtse(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pac
         );
         return Ok(());
     };
-    if packet.kind == CraftRequest::MATERIALS {
+    let shown = window.version == view.version();
+    if packet.kind == CraftRequest::MATERIALS || !shown {
+        if !shown && let Some(p) = ctx.player_mut(player) {
+            p.open_window(OpenWindow {
+                version: view.version(),
+                ..window
+            });
+        }
         let mut materials: Vec<i32> = recipe
             .materials
             .iter()
