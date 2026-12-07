@@ -288,11 +288,14 @@ impl RuneCarved {
 }
 
 /// `guri 12 1 <character> <window> <mode>`, server to client: a scroll used from the inventory opens its window (the
-/// rune scrolls: the `up_gr` type; the shell upgrade scrolls: window [`OpenScrollWindow::SHELL`] with the mode).
+/// shell upgrade scrolls: window [`OpenScrollWindow::SHELL`] with the mode; every other scroll its own window, mode 0).
 ///
 /// Source: reference server, the upgrade item handler (`guri 12` with the scroll's effect value) and its guri packet
 /// for type 12 (`guri 12 1 <character> <value> <second value>`); the second reference server for the shell upgrade
-/// scrolls (`guri 12 1 <character> 118 <150|151|152>`).
+/// scrolls (`guri 12 1 <character> 118 <150|151|152>`). The other windows are the effect values the reference's item
+/// loader gives those scrolls (the client's item data has none): 26 equipment, 27 and 28 the lower and higher
+/// specialist scrolls, 61 gold, 89, 93 and 107 the rune scrolls, 90 the tattoo safeguard, 100 the dragon specialist
+/// scroll (council P7B U4, U5).
 #[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
 #[packet(header = "guri")]
 pub struct OpenScrollWindow {
@@ -311,6 +314,24 @@ pub struct OpenScrollWindow {
 impl OpenScrollWindow {
     /// The shell upgrade window.
     pub const SHELL: u16 = 118;
+    /// The equipment protection scroll's upgrade window (the client then sends `up_gr 20`).
+    pub const EQUIPMENT: u16 = 26;
+    /// The lower specialist protection scroll's window (`up_gr 25`).
+    pub const SPECIALIST_LOWER: u16 = 27;
+    /// The higher specialist protection scroll's window (`up_gr 26`).
+    pub const SPECIALIST_HIGHER: u16 = 28;
+    /// The gold scroll's upgrade window (`up_gr 43`).
+    pub const EQUIPMENT_GOLD: u16 = 61;
+    /// The premium rune scroll's carving window (`up_gr 84`).
+    pub const RUNES_PREMIUM: u16 = 89;
+    /// The tattoo safeguard scroll's window (`up_gr 85`).
+    pub const TATTOO: u16 = 90;
+    /// The rune of fortune scroll's carving window (`up_gr 86`).
+    pub const RUNES_FORTUNE: u16 = 93;
+    /// The dragon specialist scroll's window (`up_gr 90`).
+    pub const SPECIALIST_DRAGON: u16 = 100;
+    /// The super premium rune scroll's carving window (`up_gr 91`).
+    pub const RUNES_SUPER_PREMIUM: u16 = 107;
 }
 
 /// `req_info <kind> <target> …`, client to server: what the client asks to be shown (`14`: the shell upgrade window's
