@@ -284,6 +284,16 @@ fn equipment(files: &dyn Files, content: &Content, economy: &mut Economy, errors
     for (at, heroic) in [(0, false), (1, true)] {
         let Some(node) = &nodes[at] else { continue };
         let path = paths[at];
+        // The heroic file's rates are in parts of 1,000 (its +9 row: 230 fixed, 760 fail, 1 % success; read in parts
+        // of 10,000 it would succeed 90 % of the time), the normal file's in parts of 10,000 (council P7B U8).
+        let scale: u16 = if heroic { 10 } else { 1 };
+        let rate = |row: &Node, key: &str, errors: &mut Vec<String>| -> u16 {
+            let value: u16 = num(row, key, path, errors);
+            value.checked_mul(scale).unwrap_or_else(|| {
+                errors.push(format!("{path}: `{key}` is out of range"));
+                0
+            })
+        };
         let table: Vec<UpgradeStep> = node
             .items()
             .iter()
@@ -296,8 +306,8 @@ fn equipment(files: &dyn Files, content: &Content, economy: &mut Economy, errors
                 };
                 UpgradeStep {
                     upgrade,
-                    fixed: num(row, "up_fix", path, errors),
-                    fail: num(row, "up_fail", path, errors),
+                    fixed: rate(row, "up_fix", errors),
+                    fail: rate(row, "up_fail", errors),
                     gold: num(row, "gold", path, errors),
                     materials: [(CELLA, "cella"), (gem, "gem")]
                         .into_iter()

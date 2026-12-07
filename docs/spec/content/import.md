@@ -554,7 +554,7 @@ card scrolls 9463 and 9464 (tried before 1363 and 1364), the cellons 1017–1026
 
 | Reference file (`systems/`) | Becomes |
 |---|---|
-| `upgrade_normal_item_configuration.yaml`, `upgrade_phenomenal_item_configuration.yaml` | `upgrades/equipment.toml` `[[upgrade]]`, `[[upgrade_heroic]]`: `up_fix` → `fixed`, `up_fail` → `fail`, `gold`, `cella` and `gem` → `materials` |
+| `upgrade_normal_item_configuration.yaml`, `upgrade_phenomenal_item_configuration.yaml` | `upgrades/equipment.toml` `[[upgrade]]`, `[[upgrade_heroic]]`: `up_fix` → `fixed`, `up_fail` → `fail` (the heroic file's in parts of 1,000, × 10: its +9 row succeeds 1 %, read as parts of 10,000 90 %; council P7B U8), `gold`, `cella` and `gem` → `materials` |
 | `gambling_configuration.yaml` | `[rarity]` `gold` (`gold_price`), `materials` (`cella_used`), `success` (`gambling_success`), `weights` (`gambling_rarities`) |
 | `item_sum_configuration.yaml` | `[[sum]]` (`success_chance` in percent × 100; `river_sand`) |
 | `perfume_configuration.yaml` | `[perfume]` bands (a band without a row is not written: none perfumes there); the heroic bands from its code |
