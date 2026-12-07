@@ -139,6 +139,7 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_rewards::NAME, "ItemAttributes", "ReadAtUse"), // a group's drop line names the item (task 8.4)
         (system_rewards::NAME, "Texts", "ReadAtUse"),          // the item's name text (task 8.4)
         (system_inventory::NAME, "SocialRules", "ReadAtUse"),  // a grouped owner's time on the ground (task 8.4)
+        (system_inventory::NAME, "BazaarRules", "ReadAtUse"),  // the medal items' `u_i` (Batch C, task 8.8 Q6)
         (system_groups::NAME, "SocialRules", "ReadAtUse"),
         (system_groups::NAME, "Monsters", "ReadAtUse"), // a team member's name in the party list
         (system_groups::NAME, "Texts", "ReadAtUse"),

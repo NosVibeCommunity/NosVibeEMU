@@ -17,6 +17,7 @@ pub mod modify;
 pub mod search;
 pub mod window;
 
+use content::MedalTier;
 use game_api::realm::{BazaarAnswer, RealmAnswer, RealmAnswerKind, RealmOp};
 use game_api::{Ctx, EventKind, Registrar};
 use ids::ItemKind;
@@ -29,11 +30,11 @@ pub const NAME: &str = "bazaar";
 /// Source: reference servers, the NPC run types (`OPEN_NOSBAZAAR = 60`).
 pub const RUN_KIND: u16 = 60;
 
-/// The use effects of NosMerchant Medal items (`usage = { effect = … }`): which medal it is, and its days, come from
-/// `bazaar.toml`'s `[[medal]]`.
+/// The use effects of NosMerchant Medal items (`usage = { effect = … }`, or none: the inventory dispatches an item
+/// `bazaar.toml` lists as a `[[medal]]` as its tier's): which medal it is, and its days, come from `[[medal]]`.
 ///
 /// Source: reference servers, the medal item handlers (effects 1003 gold and 1004 silver).
-pub const MEDAL_EFFECTS: [i32; 2] = [1003, 1004];
+pub const MEDAL_EFFECTS: [i32; 2] = [MedalTier::Gold.use_effect(), MedalTier::Silver.use_effect()];
 
 content::declare_reads!(
     /// What the bazaar reads, every part at use.

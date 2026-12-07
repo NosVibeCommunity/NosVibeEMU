@@ -55,6 +55,7 @@ content::declare_reads!(
         Monsters: ReadAtUse,        // a partner's attack kind (its equipment rules)
         CompanionRules: ReadAtUse,  // the partner weapons and armours, the heroic level
         WorldSettings: ReadAtUse,   // the full potions (`[[full_potion]]`)
+        BazaarRules: ReadAtUse,     // the medal items (`[[medal]]`), used through their tier's effect (`u_i`)
     }
 );
 

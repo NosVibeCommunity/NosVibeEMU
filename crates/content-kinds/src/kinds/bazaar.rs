@@ -120,6 +120,17 @@ impl MedalTier {
             Self::Gold => 2,
         }
     }
+
+    /// The item use effect a medal of the tier is used through (reference servers, the medal item handlers: 1003
+    /// gold, 1004 silver). `Item.dat` gives the medal items none, so the inventory dispatches an item `[[medal]]`
+    /// lists without a use effect as its tier's.
+    #[must_use]
+    pub const fn use_effect(self) -> i32 {
+        match self {
+            Self::Silver => 1004,
+            Self::Gold => 1003,
+        }
+    }
 }
 
 /// `[[medal]]`: a NosMerchant Medal item: `{ item = 5060, days = 30, tier = "gold" }`. `Item.dat` holds neither its

@@ -45,7 +45,7 @@ them, sellers claim the unsold rest and the gold. Two halves:
 | `c_close` closes the bazaar's window (another window is left open); leaving the map closes it as every window | ref |
 | Every request (`c_blist`, `c_slist`, `c_reg`, `c_buy`, `c_scalc`, `c_mod`) is checked at use: the bazaar's window open, and its NPC still in reach (D132) **or** a medal in force; else the window closes, silently, and with a window opened by a medal whose medal ended, CS 11844 | ref: `HasNosBazaarOpen`; D132 (the reach the reference does not check) |
 | Throttles: `c_blist`, `c_reg`, `c_buy`, `c_mod` take `request_throttle_ms` (1 s), `c_slist` `list_throttle_ms` (3 s), `c_scalc` none. A request inside its throttle is dropped silently. The stamps are game time on the window (`WindowKind::Bazaar { request_at, list_at }`), so they end with it | ref configuration |
-| Medal items: `u_i` of an item `bazaar.toml` lists as `[[medal]]` gives its days from now and its tier (`Ledger` medal, `characters.extra` v5); the item is spent; refused while a medal is in force (the item kept, `A NosMerchant Medal is already active.`). The item reaches the system by its use effect: 1003 (gold) and 1004 (silver) | ref: the medal handlers (effects 1003 gold, 1004 silver); D167 |
+| Medal items: `u_i` of an item `bazaar.toml` lists as `[[medal]]` gives its days from now and its tier (`Ledger` medal, `characters.extra` v5); the item is spent; refused while a medal is in force (the item kept, `A NosMerchant Medal is already active.`). The item reaches the system by its use effect: 1003 (gold) and 1004 (silver); an item without one (the client's data gives the medals none) that `[[medal]]` lists is dispatched by the inventory as its tier's (`MedalTier::use_effect`), so the medal list in `bazaar.toml` is the one source | ref: the medal handlers (effects 1003 gold, 1004 silver; the reference's item reader sets them per item); D167 |
 | At login a medal in force is announced in the chat (CS 11845) | ref: the login messages |
 | A medal is read against the host's wall time (`Ctx::wall_now`) at every use: it ends by itself | D157 |
 
@@ -192,9 +192,10 @@ lines, a twelve-character seller name, the two index entries), budget 399 (first
    `slinfo` body in the bazaar. Unverified without a capture.
 5. **The constants of `rc_blist`** (the `2|0` after the minutes and the `0` before the body) are copied from the
    reference without a meaning.
-6. **Medal items in the full content.** The medal reaches the system by its use effect (1003, 1004); the imported
-   items must carry it (the synthetic medal 1272 does). The content repository's medals 5060–5062 and 9066–9068 are to
-   be checked when the importer runs.
+6. **Medal items in the full content.** *Settled (Batch C):* the content repository's medals 5060–5062 and
+   9066–9068 carry no use effect (the client's data has none, and a re-import would drop a hand-written one); the
+   inventory dispatches an item `[[medal]]` lists by its tier's effect, so the synthetic medal 1272 carries none
+   either.
 7. **Search keys across a content reload.** A listing's keys are computed when it is listed (and at start for loaded
    ones); a reload that moves an item to another category leaves live listings under the old keys until the next
    start.

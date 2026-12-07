@@ -544,13 +544,13 @@ kind = "magical"
 price = 30
 usage = { effect = 15 }
 
+# A NosMerchant Medal as the client's data gives it: no use effect; `bazaar.toml`'s `[[medal]]` makes it one (D167).
 [[item]]
 id = 1272
 name = 12
 pocket = "main"
 kind = "special"
 flags = ["cannot_drop", "warn_on_use"]
-usage = { effect = 1003 }
 
 [[item]]
 id = 1273

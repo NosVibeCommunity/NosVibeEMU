@@ -25,8 +25,8 @@ pub const CANT_USE: &str = "You can't use this item.";
 ///   nothing;
 /// - a specialist card (not a partner's) in the specialist pocket, a costume in the costume pocket: worn from there
 ///   (`equip::wear_from`; the bind question's answer is `u_i … 1`);
-/// - otherwise the handler registered for the item's kind and use effect (`usage.effect`, 0 without one) runs; without
-///   one, nothing (the reference logs it). When it answers [`ItemUsed::One`], one of the item is spent: the slot's
+/// - otherwise the handler registered for the item's kind and use effect (`usage.effect`; without one, its tier's for
+///   an item `bazaar.toml` lists as a `[[medal]]`, else 0) runs; without one, nothing (the reference logs it). When it answers [`ItemUsed::One`], one of the item is spent: the slot's
 ///   `ivn`, and a `changed` (some left) or `destroyed` (none left) event of source `use <vnum>`.
 ///
 /// Source: reference server, the item use packet handler (refused in an exchange, with a shop open, sealed,
@@ -61,9 +61,17 @@ pub fn use_item(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), 
         _ => {}
     }
     let usage = attributes.usage.unwrap_or_default();
+    // A NosMerchant Medal: `Item.dat` gives it no use effect, `bazaar.toml`'s `[[medal]]` names it (D167).
+    let effect = match usage.effect {
+        0 => view
+            .bazaar_rules()
+            .medal(vnum)
+            .map_or(0, |medal| medal.tier.use_effect()),
+        effect => effect,
+    };
     let key = ItemUseKey {
         kind: stats.kind,
-        effect: usage.effect,
+        effect,
     };
     let call = ItemUseCall {
         pocket,
