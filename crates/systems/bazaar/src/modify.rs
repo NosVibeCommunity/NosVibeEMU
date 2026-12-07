@@ -70,6 +70,7 @@ pub fn modify(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
             max_listings: 0,
             page_size,
             item: None,
+            source: None,
             write: RealmWrite::None,
         })),
     });

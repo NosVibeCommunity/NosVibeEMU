@@ -475,8 +475,22 @@ pub struct BazaarOp {
     pub page_size: u8,
     /// A listing's new listing; for the others, the listing as the realm reserved it.
     pub item: Option<Box<Listing>>,
+    /// A listing's item as the seller chose it: the shard takes the listing from that item only (review R1-3). The
+    /// realm carries it untouched; `None` for the others.
+    pub source: Option<ListSource>,
     /// The write the character's save carries (the realm's).
     pub write: RealmWrite,
+}
+
+/// The item a listing is made from, as the seller chose it (`c_reg`'s pocket and slot) and which item was there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct ListSource {
+    /// Its pocket.
+    pub pocket: ids::Pocket,
+    /// Its slot.
+    pub slot: u8,
+    /// Its number when the listing was asked for.
+    pub item: ItemInstanceId,
 }
 
 impl BazaarOp {

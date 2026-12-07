@@ -67,6 +67,7 @@ pub fn buy(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Packe
             max_listings: 0,
             page_size: 0,
             item: None,
+            source: None,
             write: RealmWrite::None,
         })),
     });

@@ -735,6 +735,7 @@ mod tests {
             max_listings: 30,
             page_size: 30,
             item: Some(Box::new(listing(200, 2))),
+            source: None,
             write: realm::RealmWrite::None,
         };
         realm.handle(

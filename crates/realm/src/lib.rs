@@ -33,10 +33,10 @@ pub use mail::{
 };
 pub use msg::{
     BazaarAnswer, BazaarOp, BazaarOpKind, BazaarRequest, ChatAnswer, ChatRequest, Deliver, FriendLine, FriendNotice,
-    FriendsAnswer, FriendsRequest, Listing, ListingStatus, LoadedRelation, PROBE_FAULT, Presence, Profile, RealmAnswer,
-    RealmAnswerKind, RealmAudience, RealmFault, RealmInbound, RealmOp, RealmOpId, RealmOutbound, RealmRequest,
-    RealmWrite, Refusal, RelationChange, RelationType, ReservationKey, SearchKeys, SearchQuery, ShardIndex, ShoutKind,
-    ShoutScope, Tick, WhisperRefusal, WriteResult,
+    FriendsAnswer, FriendsRequest, ListSource, Listing, ListingStatus, LoadedRelation, PROBE_FAULT, Presence, Profile,
+    RealmAnswer, RealmAnswerKind, RealmAudience, RealmFault, RealmInbound, RealmOp, RealmOpId, RealmOutbound,
+    RealmRequest, RealmWrite, Refusal, RelationChange, RelationType, ReservationKey, SearchKeys, SearchQuery,
+    ShardIndex, ShoutKind, ShoutScope, Tick, WhisperRefusal, WriteResult,
 };
 pub use realm::{Realm, RealmStats};
 pub use record::{REALM_FORMAT_VERSION, RealmDivergence, RealmEvent, RealmRecording};

@@ -203,6 +203,7 @@ fn op(kind: BazaarOpKind, character: u64, listing: u64, amount: u16, price: u64)
         max_listings: 2,
         page_size: 30,
         item: None,
+        source: None,
         write: RealmWrite::None,
     }
 }
@@ -582,6 +583,11 @@ fn every_bazaar_message_reads_back_from_its_text() {
     assert_eq!(listing_of(&listing_text(&odd)), Some(odd.clone()));
     let op = BazaarOp {
         item: Some(Box::new(odd.clone())),
+        source: Some(realm::ListSource {
+            pocket: ids::Pocket::Etc,
+            slot: 17,
+            item: ItemInstanceId::new(49),
+        }),
         write: RealmWrite::BazaarList(Box::new(odd.clone())),
         ..op(BazaarOpKind::List, 9, 5, 3, 2_500_000)
     };

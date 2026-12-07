@@ -96,6 +96,7 @@ pub fn register(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), 
             max_listings,
             page_size,
             item: Some(Box::new(listing)),
+            source: None,
             write: RealmWrite::None,
         })),
     });

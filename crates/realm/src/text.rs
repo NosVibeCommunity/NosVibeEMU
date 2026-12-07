@@ -1191,7 +1191,7 @@ fn bazaar_write_of(text: &str) -> Option<RealmWrite> {
 
 fn bazaar_op_text(op: &BazaarOp) -> String {
     format!(
-        "kind={} character={} listing={} amount={} price={} now={} max={} page_size={} item={} write={}",
+        "kind={} character={} listing={} amount={} price={} now={} max={} page_size={} item={} source={} write={}",
         op.kind.name(),
         op.character.get(),
         op.listing,
@@ -1201,6 +1201,10 @@ fn bazaar_op_text(op: &BazaarOp) -> String {
         op.max_listings,
         op.page_size,
         op.item.as_deref().map_or_else(|| "-".to_owned(), listing_text),
+        op.source.map_or_else(
+            || "-".to_owned(),
+            |source| format!("{}.{}.{}", source.pocket.code(), source.slot, source.item.get())
+        ),
         write_text(&op.write),
     )
 }
@@ -1218,6 +1222,22 @@ fn bazaar_op_of(f: &Fields<'_>) -> Option<BazaarOp> {
         item: match f.raw("item")? {
             "-" => None,
             text => Some(Box::new(listing_of(text)?)),
+        },
+        // Format 14's first writers wrote none.
+        source: match f.raw("source") {
+            None | Some("-") => None,
+            Some(text) => {
+                let mut n = text.split('.');
+                let source = crate::msg::ListSource {
+                    pocket: ids::Pocket::from_code(n.next()?.parse().ok()?)?,
+                    slot: n.next()?.parse().ok()?,
+                    item: ItemInstanceId::new(n.next()?.parse().ok()?),
+                };
+                if n.next().is_some() {
+                    return None;
+                }
+                Some(source)
+            }
         },
         write: write_of(f.raw("write")?)?,
     })
