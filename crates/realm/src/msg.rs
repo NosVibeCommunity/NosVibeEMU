@@ -227,6 +227,19 @@ pub enum RealmWrite {
 }
 
 impl RealmWrite {
+    /// The family this write disbands, if it does: once it is stored, the write-behind tells the realm
+    /// ([`RealmInbound::FamilyDisbanded`]).
+    #[must_use]
+    pub fn disbands(&self) -> Option<FamilyId> {
+        match self {
+            Self::Family(write) => match **write {
+                crate::family_msg::FamilyWrite::Disband { family, .. } => Some(family),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
     /// Its name in logs and recordings.
     #[must_use]
     pub const fn name(&self) -> &'static str {
@@ -912,6 +925,13 @@ pub enum RealmInbound {
     },
     /// The write-behind's answer to a [`RealmOutbound::Mail`] job (task 8.6). Never refused.
     Mail(MailDone),
+    /// The write-behind stored a family's disbanding ([`crate::family_msg::FamilyWrite::Disband`]): its name, held
+    /// since, may be founded again (the store's `families_name_lower_uniq` no longer holds it). Never refused; not
+    /// sent when the write was dropped (the name stays held until the realm restarts and loads the families again).
+    FamilyDisbanded {
+        /// The family disbanded.
+        family: ids::FamilyId,
+    },
 }
 
 /// A fault the realm contained: a request's handling panicked (`docs/spec/realm/coordinator.md` §5).
