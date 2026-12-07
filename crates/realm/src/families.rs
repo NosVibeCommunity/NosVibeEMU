@@ -956,6 +956,16 @@ impl Families {
                 cleared: false,
                 notice: (!family.notice.is_empty()).then(|| family.notice.clone()),
             });
+            // Its window's lines (the references send them at every login).
+            decided.answers.push(FamiliesAnswer::Info {
+                to: Box::new([(character, authority)]),
+                info: family.info(),
+            });
+            decided.answers.push(FamiliesAnswer::Members {
+                to: Box::new([character]),
+                members: members_lines(directory, family),
+                wall,
+            });
         }
         let to: Vec<CharacterId> = self
             .members_online(directory, family)
@@ -1747,10 +1757,8 @@ impl Families {
                         found.stash_logs.pop_front();
                     }
                 }
-                decided.answers.push(FamiliesAnswer::StashChanged {
-                    to: actor,
-                    slots: plan.after.clone(),
-                });
+                // The acting member's shard showed the slots with its held answer (`f_stash`): nothing to add.
+                let _ = actor;
             }
         }
     }
