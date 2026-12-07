@@ -21,3 +21,5 @@ assert_eq(after.words[#after.words], "0", "it ran out")
 
 b:send("$buff 4")
 assert_eq(b:expect("bf").line, "bf 1 " .. b.id .. " 0.4.50 1", "on the game master")
+-- Clean up the spawned monster so subsequent scenarios sharing the live server do not get hit by it.
+world.command("monster.kill", { radius = 5, player = "Brawler" })
