@@ -202,15 +202,26 @@ pub fn on_joined_map(ctx: &mut Ctx<'_>, event: &Event) {
     if ctx.world().social().groups.is_empty() {
         return;
     }
-    // One member's tags per other group standing here (they name the whole group).
-    let shown: Vec<PlayerKey> = ctx
-        .world()
-        .social()
-        .groups
+    // One member's tags per other group standing here (they name the whole group): the groups of the instance's
+    // players, in group order, each by its first member here (plan §11: the instance's players, never every group).
+    let social = ctx.world().social();
+    let Some(here) = ctx.world().instance(instance) else {
+        return;
+    };
+    let mut groups: Vec<GroupId> = here
+        .players()
         .iter()
-        .filter(|&(id, _)| Some(id) != own)
-        .filter_map(|(_, group)| {
-            group
+        .filter_map(|&other| social.groups.of(other))
+        .filter(|&id| Some(id) != own)
+        .collect();
+    groups.sort_unstable();
+    groups.dedup();
+    let shown: Vec<PlayerKey> = groups
+        .into_iter()
+        .filter_map(|id| {
+            social
+                .groups
+                .get(id)?
                 .members
                 .iter()
                 .copied()

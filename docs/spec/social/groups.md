@@ -34,7 +34,7 @@ Each `pjoin` first drops the invitations expired at its time.
 
 | Rule, in order | Source |
 |---|---|
-| The target must be a player of this channel's shard, not the inviter; otherwise nothing | ref: the group action handler (channel-local groups; self dropped) |
+| The target must be a player **of the inviter's channel** (a shard may run several channels: the shard is not enough), not the inviter; otherwise nothing | ref: the group action handler (channel-local groups; self dropped); plan D161 (channel-local; review R1-4) |
 | The inviter blacklisted the target: `info This player is on your blacklist.`; the target blacklisted the inviter: `info You have been blocked.` (the shard's social cache, filled at entry by the realm) | ref: `BLACKLIST_INFO_BLOCKING`, `BLACKLIST_INFO_BLOCKED` |
 | Both in groups (the same one too): `info You are already in a group!` | ref: `GROUP_INFO_ALREADY_IN_GROUP` |
 | Either side's group full (`[group] max_members`, 3): `info Group is full.` | ref: `GROUP_INFO_FULL` (the reference checks the inviter's at the invitation and the target's at the acceptance; here both, both times) |
@@ -46,13 +46,14 @@ Each `pjoin` first drops the invitations expired at its time.
 | Rule | Source |
 |---|---|
 | The invitation `inviter → accepter` is taken first; missing or expired: nothing | ref: the accept branch (removed first) |
-| The checks of §2 again (blacklist both ways, both in groups, a full group), told to the accepter | ref: the accept branch's checks |
+| The checks of §2 again (both on the same channel, blacklist both ways, both in groups, a full group), **from the accepter's side** and told to it: the accepter blacklisted the inviter → `This player is on your blacklist.`; the inviter blacklisted the accepter → `You have been blocked.` | ref: the accept branch's checks; ours: the side (review R1-10) |
+| The accepter blocks group invitations (`gop 5`) since it got the invitation: refused, silently (the invitation is gone). `gop 5` blocks the invitations a player **receives**, so it is the accepter's option that counts, never the inviter's | plan D161 (`GroupRequestBlocked` checked on both invite and accept; review R1-11); ours: no message (no source has one) |
 | Whoever is in a group keeps it and the other joins it, last in join order; with neither, a new group of the inviter (leading) and the accepter, sharing by order | ref: the symmetric join, `CreateGroup(3, [sender, session], owner = sender)`, `PlayerGroup` default `ByOrder` |
 | A new group: `info You are the group leader now!` to the inviter; the joiner `info You joined the group of player <leader>!`; then every member's `pinit` and every member's `pidx` to its map, **at once** | ref: `GROUP_INFO_ADMIN`, `GROUP_INFO_JOIN`; at once: the reference queues the change for its manager's tick (research §6 item 11) |
 
 ### 2.2 Refusal (`pjoin 4 <inviter>`)
 
-The invitation goes and the inviter gets the yellow line `<name> refused your group request.` (`say 1 <inviter> 10`);
+The invitation goes and the inviter (on the decliner's channel) gets the yellow line `<name> refused your group request.` (`say 1 <inviter> 10`);
 **also from a player already in a group** (the reference drops that refusal and keeps the invitation: research §6
 item 7). Missing or expired: nothing. *Ref: `GROUP_CHATMESSAGE_REQUEST_REFUSED`.*
 
@@ -84,14 +85,15 @@ every other member (`dlg #pjoin^6^ #pjoin^7^`), `6` sets the sender's return poi
 | `pinit` is sent to every member at each change of its group (§2.1, §3); at a member's map join to it (the companions' map join slot sends it when the player has a team or a group) and to every other member | ref: `RefreshParty` on a group change and in the map join |
 | A team change (a mate joins, leaves, transforms) sends the whole list (`game_api::party::send_list`): the group's members stay in it | ours (one builder; the reference generates the same string from both places) |
 | `pst 1`: every second, each member gets one line per other member (in join order). One timer per group, scheduled when it forms and rescheduling itself while the group exists: a shard without groups does nothing | ref: `GroupManager.ProcessGroupRefresh` (every second) |
-| `pidx`: a member's tags are broadcast to its map at a join, a leave and its map join; the joiner of a map is sent the tags of every other group with a member there (one line per group) | ref: `BroadcastPidx`, the map join's broadcast; the joiner's lines are ours (Q5) |
+| `pidx`: a member's tags are broadcast to its map at a join, a leave and its map join; the joiner of a map is sent the tags of every other group with a member there (one line per group, in group order), found from the instance's players (never a walk over every group of the shard: plan §11) | ref: `BroadcastPidx`, the map join's broadcast; the joiner's lines are ours (Q5); review R1-13 |
 
 ## 5. Group chat (`;text`)
 
 Outside a group: nothing. The text is trimmed (spaces and `^`), cut to `[chat] group_max_chars` (60) characters and
-dropped when empty; a muted player (its `muted_until` set) gets `msg 0 You are muted.` and nothing is sent; otherwise
-every member, the sender too, gets `spk 1 <sender> 3 <name> <text>`. *Ref: the group chat handler (no cut and no mute
-check there: defects, D160); `MUTE_SHOUTMESSAGE_YOU_ARE_MUTED`.*
+dropped when empty; a muted player gets `msg 0 You are muted.` and nothing is sent; otherwise every member, the sender
+too, gets `spk 1 <sender> 3 <name> <text>`. Muted means the one mute rule of chat ([`../chat/chat.md`](../chat/chat.md)
+§1, `Ctx::is_muted`): the stored `muted_until` after the shard's wall-clock now, so an expired mute no longer refuses.
+*Ref: the group chat handler (no cut and no mute check there: defects, D160); `MUTE_SHOUTMESSAGE_YOU_ARE_MUTED`.*
 
 ## 6. Budgets
 
@@ -128,7 +130,8 @@ inventory's specs carry the details.
 
 `crates/packets/tests/cases/groups.rs`: every packet against its reference layout and read back. `crates/world/tests/
 economy.rs`: the turn skipping members elsewhere, the leader after a leave. `crates/systems/groups/tests`: the chat
-cut, the bars' percentages; a muted member refused, `gop 5` refused. `crates/systems/rewards/tests/rules.rs`: the
+cut, the bars' percentages; a muted member refused, `gop 5` refused, at the invitation and at the acceptance; two
+channels of one shard never grouped; the acceptance's blacklist message from the accepter's side. `crates/systems/rewards/tests/rules.rs`: the
 experience split. Scenarios `scenarios/groups/` (both modes): `invite` (invitation, refusal, expiry, acceptance,
 `pinit`, `pidx`, `pst 1`, chat and its cut, both in groups), `succession` (the symmetric join, full, the leader's
 succession, disband), `presence` (a map change keeps the group, a joiner sees the tags, a disconnect leaves and drops
@@ -143,9 +146,9 @@ mode, `Everyone` pickup).
 2. **Kick and leader transfer (G2).** No reference has a packet for them; none here.
 3. **The invitation's timeout (G3).** 60 s is ours (`social.toml`); the official value is unknown. An expired
    invitation's answer gets no message (none of the references has one to send).
-4. **Mute expiry.** Game code has no wall clock (`AGENTS.md` §1.6): group chat refuses while `muted_until` is set,
-   whatever its time. The chat task (8.3) owns `$mute`/`$unmute` and how an expired mute is cleared; group chat
-   follows it then.
+4. **Mute expiry.** *Settled (review R1-14):* group chat follows chat's one mute rule ([`../chat/chat.md`](../chat/chat.md)
+   §1, `Ctx::is_muted`): the stored `muted_until` against the shard's recorded wall-clock now (deterministic), so an
+   expired mute no longer refuses.
 5. **The group in `in 1` and `c_info`.** Their `group` field stays `-1` (presence's): the joiner of a map gets the
    groups' `pidx` instead (§4). Whether the client needs the field too is for the play test.
 6. **The share turn (G6).** Here the turn is kept across membership changes (pointing to the same member when one

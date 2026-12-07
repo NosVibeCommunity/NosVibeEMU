@@ -37,18 +37,22 @@ pub fn pjoin(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pac
     Ok(())
 }
 
-/// Why two players may not be grouped by an invitation of `from` to `to`, as the `info` `from` gets; `None` when they
-/// may. Checked at the invitation and again at the acceptance (D161): either side blacklisting the other, `to`
-/// blocking invitations, both in groups, or the group one of them is in full.
+/// Why two players may not be grouped, as the `info` `from` (the one who acts: the inviter at the invitation, the
+/// accepter at the acceptance) gets; `None` when they may, `Some("")` silently. Checked at the invitation and again
+/// at the acceptance (D161): not on the same channel (groups are channel-local, even on a shard that runs several
+/// channels), either side blacklisting the other, both in groups, or the group one of them is in full.
 ///
 /// Source: reference server, the group action handler's checks (blacklist both ways, `GroupRequestBlocked`, both in
-/// groups, a full group), in its order.
+/// groups, a full group), in its order; plan D161 (channel-local).
 fn refusal(ctx: &Ctx<'_>, from: PlayerKey, to: PlayerKey) -> Option<&'static str> {
     let world = ctx.world();
     let social = world.social();
     let (Some(a), Some(b)) = (world.player(from), world.player(to)) else {
         return Some("");
     };
+    if a.channel() != b.channel() {
+        return Some("");
+    }
     if social.blacklists(from, b.character()) {
         return Some(BLACKLIST_BLOCKING);
     }
@@ -70,7 +74,8 @@ fn refusal(ctx: &Ctx<'_>, from: PlayerKey, to: PlayerKey) -> Option<&'static str
     }
 }
 
-/// An invitation: the target must be another player of this channel's world; the checks of [`refusal`] and the
+/// An invitation: the target must be another player of this channel (not only of this shard); the checks of
+/// [`refusal`] and the
 /// target's `gop 5`; then the invitation (replacing an earlier one of the pair) until `[group] invite_timeout_ms`,
 /// the dialog to the target and `info` to the inviter.
 ///
@@ -127,8 +132,11 @@ fn invite(ctx: &mut Ctx<'_>, player: PlayerKey, target: CharacterId) {
     texts::info(ctx, player, &texts::with(REQUEST_SENT, &to_name));
 }
 
-/// An acceptance of `inviter`'s invitation: it is taken first (an expired or missing one: nothing); the checks again;
-/// then whoever has a group keeps it and the other joins it, or a new group forms with the inviter leading (D161).
+/// An acceptance of `inviter`'s invitation: it is taken first (an expired or missing one: nothing); the checks again,
+/// from the accepter's side (its `info`: "on your blacklist" when it blacklists the inviter, "blocked" when the
+/// inviter blacklists it); an accepter that blocks group invitations (`gop 5`) since is refused silently (D161: the
+/// option checked at the acceptance too); then whoever has a group keeps it and the other joins it, or a new group
+/// forms with the inviter leading (D161).
 ///
 /// Source: reference server, the group action handler (accepted: the invitation removed first, the checks again, the
 /// symmetric join, a new group of the inviter and the accepter, `GROUP_INFO_ADMIN` and `GROUP_INFO_JOIN`, then
@@ -144,10 +152,16 @@ fn accept(ctx: &mut Ctx<'_>, player: PlayerKey, inviter: CharacterId) {
     let Some(from) = ctx.world().player_by_character(inviter) else {
         return;
     };
-    if let Some(why) = refusal(ctx, from, player) {
+    if let Some(why) = refusal(ctx, player, from) {
         if !why.is_empty() {
             texts::info(ctx, player, why);
         }
+        return;
+    }
+    if ctx
+        .player(player)
+        .is_some_and(|p| p.progress().social().option(GROUP_REQUEST_BLOCKED))
+    {
         return;
     }
     let groups = &ctx.world().social().groups;
@@ -175,8 +189,9 @@ fn accept(ctx: &mut Ctx<'_>, player: PlayerKey, inviter: CharacterId) {
     members::refresh(ctx, id);
 }
 
-/// A refusal of `inviter`'s invitation: it goes, and the inviter gets a yellow line; also from a player already in a
-/// group (the references ignore that one's refusal and keep the invitation: a defect, research §6).
+/// A refusal of `inviter`'s invitation: it goes, and the inviter (on the same channel) gets a yellow line; also from a
+/// player already in a group (the references ignore that one's refusal and keep the invitation: a defect, research
+/// §6).
 ///
 /// Source: reference server, the group action handler (declined: `GROUP_CHATMESSAGE_REQUEST_REFUSED`).
 fn decline(ctx: &mut Ctx<'_>, player: PlayerKey, inviter: CharacterId) {
@@ -187,7 +202,12 @@ fn decline(ctx: &mut Ctx<'_>, player: PlayerKey, inviter: CharacterId) {
     if !ctx.social_mut().invitations.take(inviter, me, InviteKind::Group, now) {
         return;
     }
-    if let Some(from) = ctx.world().player_by_character(inviter) {
+    let channel = ctx.player(player).map(game_api::Player::channel);
+    if let Some(from) = ctx
+        .world()
+        .player_by_character(inviter)
+        .filter(|&from| ctx.player(from).map(game_api::Player::channel) == channel)
+    {
         texts::yellow(ctx, from, &texts::with(REFUSED, &name));
     }
 }
