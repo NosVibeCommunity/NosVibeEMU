@@ -4,6 +4,13 @@
 # its sign 1 offers the item tabs and, as service tabs of the window, the upgrade (service 4: n_run 2), rarity (6:
 # n_run 12 7), jewellery (10: n_run 10), sum (12: n_run 12 8), specialist upgrade (20: n_run 12 9) and perfection (45:
 # n_run 12 41) windows. Dialog 7 (the field's NPC 2) opens its skill shop (sign 2: the two skill services).
+# Format 6, the plaza's NPCs: dialog 3 (Mimi Mentor) founds and disbands a family (n_run 23 0 and 23 1); dialog 462
+# (Salim) opens the family warehouse (n_run 1600) and its history (1601), the four upgrade buttons (1602-1605) and
+# the family shop (sign 48, no service); dialog 200 opens NosBazaar (n_run 60).
+
+[[dialog]]
+id = 3
+run = [[23, 0], [23, 1]]
 
 [[dialog]]
 id = 7
@@ -21,3 +28,15 @@ services = [1, 2, 4, 6, 10, 12, 20, 45]
 [[sign]]
 id = 2
 services = [15, 16]
+
+[[sign]]
+id = 48
+
+[[dialog]]
+id = 200
+run = [[60, 0]]
+
+[[dialog]]
+id = 462
+run = [[1600, 0], [1601, 0], [1602, 0], [1603, 0], [1604, 0], [1605, 0]]
+shopping = [48]

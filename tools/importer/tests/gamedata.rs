@@ -299,8 +299,8 @@ fn client(scratch: &Scratch) {
 /// The client, and a content folder the client can be imported into: the synthetic content without what names its
 /// items, skills, cards and monsters (the tattoo designs, the carved runes, whose powers name cards, the starting
 /// items, the placements, the map drops, the progression's revive item, the specialist and companion tables, the
-/// economy data of format 5: shops, recipes, the upgrade rules and the cost tables of the shell and cellon files, and
-/// the full potions).
+/// economy data of format 5: shops, recipes, the upgrade rules and the cost tables of the shell and cellon files, the
+/// full potions, and the social, family and bazaar rules of format 6).
 fn prepared(scratch: &Scratch) {
     client(scratch);
     scratch.copy(synthetic(), "content");
@@ -314,6 +314,9 @@ fn prepared(scratch: &Scratch) {
     std::fs::remove_dir_all(scratch.path("content/shops")).unwrap();
     std::fs::remove_file(scratch.path("content/recipes.toml")).unwrap();
     std::fs::remove_file(scratch.path("content/upgrades/equipment.toml")).unwrap();
+    for file in ["social.toml", "families.toml", "bazaar.toml"] {
+        std::fs::remove_file(scratch.path(&format!("content/{file}"))).unwrap();
+    }
     for (path, from) in [
         ("content/upgrades/shells.toml", "\n# Format 5:"),
         ("content/upgrades/cellons.toml", "\n# Format 5: the cellon item"),
@@ -742,7 +745,7 @@ fn a_refused_import_replaces_nothing() {
     ];
     assert_eq!(run(&args), ExitCode::FAILURE);
     assert_eq!(std::fs::read(scratch.path("content/items/00.toml")).unwrap(), items);
-    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 95);
+    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 105);
     assert!(!scratch.path("content/.import-staging").exists());
 }
 

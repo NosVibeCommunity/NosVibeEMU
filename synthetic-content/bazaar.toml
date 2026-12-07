@@ -1,0 +1,40 @@
+# Synthetic NosBazaar rules (`bazaar.toml`, format 6; docs/spec/content/format.md §2, "bazaar"): the official fees
+# and durations, small limits a test reaches (3 listings, 5 with a medal; pages of 2), one synthetic medal (1272, 7
+# days, gold) and two categories.
+
+page_size = 2
+request_throttle_ms = 1000
+list_throttle_ms = 3000
+allow_specialist_cards = true
+
+[without_medal]
+max_listings = 3
+max_amount = 999
+max_unit_price = 1000000
+max_total_price = 100000000
+durations = [1]
+sale_fee_percent = 5
+listing_fee = { rate = 50, step = 1, per_day = false, min = 500, max = 100000 }
+
+[with_medal]
+max_listings = 5
+max_amount = 999
+max_total_price = 1000000000
+durations = [1, 7, 15, 30]
+sale_fee_percent = 0
+listing_fee = { rate = 5, step = 2000, per_day = true, min = 50, max = 10000 }
+
+[[medal]]
+item = 1272
+days = 7
+tier = "gold"
+
+[[category]]
+id = 1
+name = "weapon"
+sub = [{ id = 1, name = "swordsman" }, { id = 2, name = "archer" }]
+
+[[category]]
+id = 5
+name = "specialist"
+sub = [{ id = 1, name = "empty_card_holder" }, { id = 2, name = "crusader" }]

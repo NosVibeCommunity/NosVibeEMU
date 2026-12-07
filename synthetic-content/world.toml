@@ -105,3 +105,15 @@ radius = 1
 item = 1249
 hp = true
 mp = true
+
+# Format 6: map chat of the town is heard on its twin in colour 30, and the twin's in the town in colour 31 (as the
+# first town and its sea twin: docs/spec/content/format.md §2, "world").
+[[chat_links]]
+from = 1
+to = 5
+color = 30
+
+[[chat_links]]
+from = 5
+to = 1
+color = 31

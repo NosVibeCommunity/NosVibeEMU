@@ -425,7 +425,7 @@ fn production_has_no_development_commands_and_mcp_runs_the_others() {
             Err(CallError::Command(game_api::CommandError::NotFound(_)))
         ));
         let status = world.call("content.status", json!({})).await.unwrap();
-        assert_eq!((&status["version"], &status["maps"]), (&json!(1), &json!(5)));
+        assert_eq!((&status["version"], &status["maps"]), (&json!(1), &json!(6)));
         world.server.stop().await;
     });
 }

@@ -933,7 +933,7 @@ async fn metrics_and_memory_report_every_shard_case(repos: Repositories) {
     assert_eq!(after["unknown_packets"], json!(1));
 
     let memory = world.ok("memory", no_args()).await;
-    assert_eq!(memory["content"]["maps"], json!(5), "{memory}");
+    assert_eq!(memory["content"]["maps"], json!(6), "{memory}");
     assert!(memory["content"]["grid_bytes"].as_u64().unwrap() > 0);
     let shard = &memory["shards"][0];
     assert_eq!(shard["players"], json!(1));

@@ -86,7 +86,7 @@ fn the_views_give_placements_drops_and_progression() {
     assert_eq!(view.spawn(SpawnId::monster(2)).map(|(map, _)| map), Some(MapId::new(2)));
     assert!(view.spawn(SpawnId::monster(9)).is_none());
     assert!(view.spawns(MapId::new(3)).is_none());
-    assert_eq!(content.spawns().len(), 5);
+    assert_eq!(content.spawns().len(), 8);
 
     let drops = view.drops(MonsterVnum::new(1)).unwrap();
     let firsts: Vec<_> = drops
@@ -141,11 +141,13 @@ fn the_server_data_is_optional() {
     for path in [
         "spawns/1.toml",
         "spawns/2.toml",
+        "spawns/7.toml",
         "drops/maps.toml",
         "drops/monsters/00.toml",
         "progression.toml",
         "shops/1.toml",
         "shops/2.toml",
+        "shops/7.toml",
         "recipes.toml",
     ] {
         changes.remove(path);
@@ -692,5 +694,14 @@ fn an_unchanged_placements_file_is_checked_again_when_its_grid_or_monsters_chang
         })
         .map(|problem| problem.0.as_str())
         .collect();
-    assert_eq!(vnums, ["spawns/1.toml", "spawns/2.toml"]);
+    assert_eq!(
+        vnums,
+        [
+            "spawns/1.toml",
+            "spawns/2.toml",
+            "spawns/7.toml",
+            "spawns/7.toml",
+            "spawns/7.toml"
+        ]
+    );
 }

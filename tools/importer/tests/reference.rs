@@ -136,7 +136,8 @@ fn placements_and_map_drops_become_content_the_server_loads() {
     assert_eq!(run(&args), ExitCode::SUCCESS);
     let content = content::load(&scratch.path("content")).unwrap_or_else(|refused| panic!("{refused}"));
     // Only the placements, their shops (the town's NPC has a sign only), the map drops and the two tables are
-    // replaced: the monsters' own drop lists are the client's.
+    // replaced: the monsters' own drop lists are the client's. The plaza's placements (map 7) are not in the reference
+    // data: its file goes.
     assert_eq!(
         changed(&before, &snapshot(&scratch.path("content"))),
         [
@@ -145,6 +146,7 @@ fn placements_and_map_drops_become_content_the_server_loads() {
             "shops/1.toml",
             "spawns/1.toml",
             "spawns/2.toml",
+            "spawns/7.toml",
             "specialists.toml"
         ]
     );
