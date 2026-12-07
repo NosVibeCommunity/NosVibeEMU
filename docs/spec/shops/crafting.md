@@ -32,7 +32,8 @@ Sources are named per rule as in [`shops.md`](shops.md).
 
 | Rule | Source |
 |---|---|
-| Only in an **open crafting window**: an NPC's with the NPC still at hand (`Ctx::npc_in_reach`), or a producer item's with an item still at its pocket and slot (the recipes are that item's) and the player alive on a map (as `u_i` checks it). Otherwise nothing | plan D133, D137; reference: the last NPC or item used, checked for neither (a defect not copied); council P7A N11 |
+| Only in an **open crafting window**: an NPC's with the NPC still at hand (`Ctx::npc_in_reach`) and still offering crafting (a button `n_run 14` of its dialog, any argument, or its sign's crafting service: `Ctx::npc_offers_run`) with recipes, or a producer item's with an item still at its pocket and slot (the recipes are that item's) and the player alive on a map (as `u_i` checks it). Otherwise nothing | plan D133, D137; reference: the last NPC or item used, checked for neither (a defect not copied); council P7A N11 |
+| An NPC's window whose offer a reload took away (the button and the sign's service gone, or its recipes) is **closed** at its next `pdtse`: nothing answered | ours (PR #18 F7) |
 | Refused while a durable answer is held (`Ctx::busy`): the busy line in the chat | plan D141 |
 | The producer's recipe that makes `item` (the first by number); none: `m_list 3 0 -1` | reference |
 | Kind 1: `m_list 3 <amount> <material> <amount>… -1` | reference |

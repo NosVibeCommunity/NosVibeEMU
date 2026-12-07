@@ -283,6 +283,39 @@ fn a_producer_item_opens_its_list_and_its_recipe_spends_it() {
     assert_eq!(window(&sim), None);
 }
 
+/// An NPC's crafting window is usable while the NPC offers crafting: by its dialog's button or by its shop sign's
+/// crafting service (13). A reload that takes both away closes it (PR #18 F7).
+#[test]
+fn a_crafting_window_closes_when_a_reload_takes_its_offer_away() {
+    let hero = Hero::near(0).with(ItemPlace::Pocket(Pocket::Main, 0), 1003, 4);
+    let (mut sim, session) = hero.enter();
+    exchange(&mut sim, session, "n_run 14 0 2 1");
+    // The button gone, the sign's crafting service added: still offered.
+    let sign_only = commit(
+        &mut sim,
+        &content(),
+        "dialogs.toml",
+        "run = [[14, 0]]\nshopping = [1]\n\n[[sign]]\nid = 1\nservices = [1, 2, 4,",
+        "shopping = [1]\n\n[[sign]]\nid = 1\nservices = [1, 2, 4, 13,",
+    );
+    sim.received(session).unwrap();
+    assert_eq!(
+        exchange(&mut sim, session, "pdtse 1 8"),
+        ["m_list 3 1 1003 3 1200 2 -1"]
+    );
+    // The sign's service gone too: the window closes.
+    commit(
+        &mut sim,
+        &sign_only,
+        "dialogs.toml",
+        "services = [1, 2, 4, 13,",
+        "services = [1, 2, 4,",
+    );
+    sim.received(session).unwrap();
+    assert!(exchange(&mut sim, session, "pdtse 1 8").is_empty());
+    assert_eq!(window(&sim), None);
+}
+
 /// The result lands where the inventory puts it once the materials are taken: the slots they free come before the
 /// result's own stack, so it is a new item there, with a number of its own (council P7A N2: decided before the takes,
 /// it landed in slot 0 as item 0, and every later save failed).
