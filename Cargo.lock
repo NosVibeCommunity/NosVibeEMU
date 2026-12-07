@@ -439,8 +439,10 @@ version = "0.0.0"
 dependencies = [
  "game-api",
  "system-buffs",
+ "system-chat",
  "system-combat",
  "system-companions",
+ "system-friends",
  "system-inventory",
  "system-monsters",
  "system-movement",
@@ -1580,6 +1582,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "system-chat"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
 name = "system-combat"
 version = "0.0.0"
 dependencies = [
@@ -1603,6 +1617,18 @@ dependencies = [
  "ids",
  "packets",
  "rules",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-friends"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
  "testkit",
  "workspace-hack",
 ]
