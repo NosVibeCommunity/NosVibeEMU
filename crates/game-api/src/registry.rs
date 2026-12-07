@@ -125,6 +125,11 @@ pub struct ItemUseKey {
 /// a walkable cell of an existing map.
 pub type PlacementHandler = for<'s> fn(&mut Ctx<'s>, PlayerKey, Arrival) -> Place;
 
+/// Writes an item's information packet (`e_info …`, `slinfo …`: the line the item's window shows) into a text, for a
+/// window that embeds it (NosBazaar's listings, D167); whether the item has one. The inventory system owns the forms
+/// ([`Registrar::item_info`]).
+pub type ItemInfoHandler = for<'s, 'i, 'o> fn(&mut Ctx<'s>, &'i world::items::ItemInstance, &'o mut String) -> bool;
+
 /// What the engine knows of a player entering the world, for the placement ([`PlacementHandler`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Arrival {
@@ -191,6 +196,13 @@ pub enum RegistryError {
         command: &'static str,
         /// The parameter.
         param: &'static str,
+    },
+    /// Two item information writers.
+    DuplicateItemInfo {
+        /// The system that registered it first.
+        first: &'static str,
+        /// The system that registered it again.
+        second: &'static str,
     },
     /// Two placement handlers.
     DuplicatePlacement {
@@ -299,6 +311,9 @@ impl fmt::Display for RegistryError {
                     f,
                     "command `{command}`: parameter {param:?} is malformed, taken or out of order"
                 )
+            }
+            Self::DuplicateItemInfo { first, second } => {
+                write!(f, "the item information is written by `{first}` and `{second}`")
             }
             Self::DuplicatePlacement { first, second } => {
                 write!(f, "the placement is registered by `{first}` and `{second}`")
@@ -590,6 +605,19 @@ impl Registrar<'_> {
         }
         self.builder.placement = Some(registered(system, handler));
     }
+
+    /// Writes items' information packets for the windows that embed them ([`ItemInfoHandler`]; one system at most).
+    pub fn item_info(&mut self, handler: ItemInfoHandler) {
+        let system = self.system;
+        if let Some(first) = self.builder.item_info {
+            self.builder.errors.push(RegistryError::DuplicateItemInfo {
+                first: first.system,
+                second: system,
+            });
+            return;
+        }
+        self.builder.item_info = Some(registered(system, handler));
+    }
 }
 
 /// The first parameter of `params` that breaks the rules of [`RegistryError::BadParams`].
@@ -656,6 +684,7 @@ pub struct RegistryBuilder {
     /// The names of the development-only commands among `commands`.
     development: Vec<&'static str>,
     placement: Option<Registered<PlacementHandler>>,
+    item_info: Option<Registered<ItemInfoHandler>>,
     errors: Vec<RegistryError>,
 }
 
@@ -686,6 +715,7 @@ impl RegistryBuilder {
             commands: Vec::new(),
             development: Vec::new(),
             placement: None,
+            item_info: None,
             errors: Vec::new(),
         }
     }
@@ -754,6 +784,7 @@ impl RegistryBuilder {
             commands: commands.into_boxed_slice(),
             development: self.development.into_boxed_slice(),
             placement: self.placement,
+            item_info: self.item_info,
         })
     }
 }
@@ -818,6 +849,7 @@ pub struct Registry {
     commands: Box<[(&'static str, CommandSpec)]>,
     development: Box<[&'static str]>,
     placement: Option<Registered<PlacementHandler>>,
+    item_info: Option<Registered<ItemInfoHandler>>,
 }
 
 impl Registry {
@@ -947,5 +979,11 @@ impl Registry {
     #[must_use]
     pub const fn placement(&self) -> Option<Registered<PlacementHandler>> {
         self.placement
+    }
+
+    /// The item information writer, if a system registered one.
+    #[must_use]
+    pub const fn item_info(&self) -> Option<Registered<ItemInfoHandler>> {
+        self.item_info
     }
 }
