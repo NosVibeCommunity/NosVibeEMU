@@ -86,18 +86,38 @@ pub fn character(ctx: &Ctx<'_>, player: PlayerKey) -> Result<CharacterId, Packet
         .ok_or(PacketError::NotNow)
 }
 
-/// What a listing shows of its item: rarity, upgrade, rune count (none for an item without an information packet),
-/// and the information body.
-fn shown(ctx: &mut Ctx<'_>, listing: &Listing) -> (i8, u8, Option<u8>, Info<'static>) {
+/// The runes column of an item's entry: in a search (`rc_blist`) its carved rune level, as the inventory lists it; in
+/// one's own listings (`rc_slist`) its rune lines' count. Source: reference servers, the search and own listings
+/// generators; review R1-12 (the level in a search).
+#[must_use]
+pub fn runes_shown(item: &ItemInstance) -> RunesShown {
+    RunesShown {
+        search: game_api::listing::rune_level(item),
+        mine: item
+            .lines
+            .as_deref()
+            .and_then(|lines| lines.runes.as_ref())
+            .map_or(0, |runes| u8::try_from(runes.lines.len()).unwrap_or(u8::MAX)),
+    }
+}
+
+/// The runes column of an item in each page ([`runes_shown`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct RunesShown {
+    /// In a search: the carved rune level.
+    pub search: u8,
+    /// In one's own listings: the rune lines' count.
+    pub mine: u8,
+}
+
+/// What a listing shows of its item: rarity, upgrade, runes (none for an item without an information packet), and
+/// the information body.
+fn shown(ctx: &mut Ctx<'_>, listing: &Listing) -> (i8, u8, Option<RunesShown>, Info<'static>) {
     let Some(item) = item_of(listing) else {
         return (0, 0, None, Info::default());
     };
     let mut line = String::new();
-    let runes = item
-        .lines
-        .as_deref()
-        .and_then(|lines| lines.runes.as_ref())
-        .map_or(0, |runes| u8::try_from(runes.lines.len()).unwrap_or(u8::MAX));
+    let runes = runes_shown(&item);
     let has_info = ctx.item_info_text(&item, &mut line);
     let info = if has_info {
         Info::of_line(&line)
@@ -131,7 +151,7 @@ pub fn found(ctx: &mut Ctx<'_>, character: CharacterId, page: u16, now: i64, lis
             unknown_9: 0,
             rarity,
             upgrade,
-            runes: Blank(runes),
+            runes: Blank(runes.map(|runes| runes.search)),
             unknown_13: 0,
             info,
         });
@@ -169,7 +189,7 @@ pub fn listed(ctx: &mut Ctx<'_>, character: CharacterId, page: u16, now: i64, li
             unknown_10: 0,
             rarity,
             upgrade,
-            runes: runes.unwrap_or(0),
+            runes: runes.map_or(0, |runes| runes.mine),
             unknown_14: 0,
             info,
         });

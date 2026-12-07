@@ -31,3 +31,22 @@ fn every_throttled_request_has_its_own_stamp() {
     assert_eq!(stamps, (0..game_api::BAZAAR_THROTTLES).collect::<Vec<_>>());
     assert_eq!(Throttle::None.index(), None);
 }
+
+/// Review R1-12: a search shows an item's carved rune level (as the inventory lists it), one's own listings its rune
+/// lines' count.
+#[test]
+fn a_search_shows_the_rune_level_and_own_listings_the_lines() {
+    use game_api::items::{ItemInstance, Lines, RuneLine, RuneLines};
+    use system_bazaar::search::{RunesShown, runes_shown};
+    let mut item = ItemInstance::new(ids::ItemInstanceId::new(1), ids::ItemVnum::new(1), 1);
+    assert_eq!(runes_shown(&item), RunesShown { search: 0, mine: 0 });
+    let line = RuneLine {
+        rune: ids::RuneId::new(1),
+        tier: 1,
+    };
+    item.lines = Some(Box::new(Lines {
+        runes: Some(RuneLines::new(7, Box::new([line, line, line]))),
+        ..Lines::default()
+    }));
+    assert_eq!(runes_shown(&item), RunesShown { search: 7, mine: 3 });
+}
