@@ -382,14 +382,57 @@ fn rights_take_the_client_action_numbers_by_rank() {
 }
 
 fn item(id: u64, vnum: u32, amount: u16, reference: u64) -> StashItem {
+    item_with(id, vnum, amount, reference, 0, 0)
+}
+
+/// An item whose text is the shard's (number, definition, amount, rarity, upgrade, the bonus, binding, expiry, lines).
+fn item_with(id: u64, vnum: u32, amount: u16, reference: u64, rarity: i8, upgrade: u8) -> StashItem {
     StashItem {
         id: ItemInstanceId::new(id),
         vnum,
         amount,
         stacks: true,
         reference,
-        data: "x".into(),
+        data: format!("{id},{vnum},{amount},{rarity},{upgrade},0,0,0,0,0,0,0,-,-,0").into(),
     }
+}
+
+/// Two stacks of one definition that differ in anything but their number and amount never merge (a merge keeps the
+/// stack it lands on: the other's rarity, upgrade, binding or expiry would be lost), on a deposit or a move; nor does
+/// an item that does not stack (one with lines).
+#[test]
+fn stacks_of_one_definition_but_other_properties_never_merge() {
+    let mut stash = BTreeMap::new();
+    stash.insert(0, item_with(10, 5, 3, 0, 0, 0));
+    stash.insert(1, item_with(20, 5, 3, 0, 0, 2));
+    let deposit = |item: StashItem| StashAction::Deposit {
+        source: item.id,
+        item,
+        slot: 0,
+        pocket: 1,
+        from: 0,
+    };
+    // Same properties, another number and amount: merged.
+    assert!(plan(&stash, &deposit(item_with(11, 5, 4, 0, 0, 0)), 3, [50, 51]).is_some());
+    // Another rarity, another upgrade, a binding: refused.
+    assert!(plan(&stash, &deposit(item_with(11, 5, 4, 0, 3, 0)), 3, [50, 51]).is_none());
+    assert!(plan(&stash, &deposit(item_with(11, 5, 4, 0, 0, 2)), 3, [50, 51]).is_none());
+    let mut bound = item_with(11, 5, 4, 0, 0, 0);
+    bound.data = "11,5,4,0,0,0,0,0,0,0,0,0,+,7,-,0".into();
+    assert!(plan(&stash, &deposit(bound), 3, [50, 51]).is_none());
+    // An item that does not stack (lines), even with equal text.
+    let mut lined = item_with(11, 5, 4, 0, 0, 0);
+    lined.stacks = false;
+    assert!(plan(&stash, &deposit(lined), 3, [50, 51]).is_none());
+    // A text that does not read never merges.
+    let mut odd = item_with(11, 5, 4, 0, 0, 0);
+    odd.data = "x".into();
+    assert!(plan(&stash, &deposit(odd), 3, [50, 51]).is_none());
+    // A part moved onto a stack of other properties is refused; the whole stack swaps places.
+    assert!(plan(&stash, &StashAction::Move { from: 0, amount: 1, to: 1 }, 9, [50, 51]).is_none());
+    let swap = plan(&stash, &StashAction::Move { from: 0, amount: 3, to: 1 }, 9, [50, 51]).unwrap();
+    assert_eq!(swap.after[0].item.as_ref().unwrap().id.get(), 20);
+    assert_eq!(swap.after[1].item.as_ref().unwrap().amount, 3);
 }
 
 #[test]

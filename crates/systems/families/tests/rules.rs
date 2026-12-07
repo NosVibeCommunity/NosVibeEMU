@@ -2,13 +2,13 @@
 //! texts' cut, the join date, the history's entries, the warehouse's eligibility, Salim's buttons.
 
 use content::{FamilyUpgradeKind, ItemFlag};
-use game_api::items::ItemInstance;
+use game_api::items::{ItemInstance, Lines, WallTime};
 use game_api::realm::families::{FamilyLog, log_kind};
-use ids::{CharacterId, ItemInstanceId, ItemKind, ItemVnum};
+use ids::{CharacterId, ItemInstanceId, ItemKind, ItemVnum, Pocket, Rarity};
 use system_families::answers::{civil, history_entry, join_stamp};
 use system_families::founding::name_allowed;
 use system_families::members::cut;
-use system_families::stash::{storable, upgrade_of};
+use system_families::stash::{stash_item, storable, upgrade_of};
 
 /// 2026-12-07 15:30 UTC in microseconds since the epoch.
 const DEC_7_2026_1530: i64 = 1_796_657_400_000_000;
@@ -112,6 +112,50 @@ fn bound_untradable_cards_and_quest_items_stay_out_of_the_warehouse() {
     let mut bound = item;
     bound.bound = Some(CharacterId::new(5));
     assert!(!storable(&bound, ItemKind::Weapon, &[]));
+}
+
+/// The warehouse's forms of two items merge exactly when the items stack (`ItemInstance::stacks_with`): their number
+/// and amount aside, a rarity, an upgrade, a bonus, a binding, an expiry or lines of their own keep them apart (PR #21
+/// review: a merge kept one stack's properties and lost the other's).
+#[test]
+fn warehouse_stacks_merge_exactly_when_the_items_stack() {
+    let base = ItemInstance::new(ItemInstanceId::new(1), ItemVnum::new(1002), 5);
+    let mut other = base.clone();
+    other.id = ItemInstanceId::new(2);
+    other.amount = 9;
+    let mut variants = vec![other.clone()];
+    let mut v = other.clone();
+    v.rarity = Rarity::new(3).unwrap();
+    variants.push(v);
+    let mut v = other.clone();
+    v.upgrade = 2;
+    variants.push(v);
+    let mut v = other.clone();
+    v.bonus.dodge = 4;
+    variants.push(v);
+    let mut v = other.clone();
+    v.bound = Some(CharacterId::new(7));
+    variants.push(v);
+    let mut v = other.clone();
+    v.expires_at = Some(WallTime(DEC_7_2026_1530));
+    variants.push(v);
+    let mut v = other.clone();
+    v.lines = Some(Box::new(Lines::default()));
+    variants.push(v);
+    let mut v = other;
+    v.vnum = ItemVnum::new(1003);
+    variants.push(v);
+    let mine = stash_item(&base, Pocket::Main);
+    for variant in &variants {
+        let theirs = stash_item(variant, Pocket::Main);
+        assert_eq!(mine.stacks_with(&theirs), base.stacks_with(variant), "{variant:?}");
+        assert_eq!(theirs.stacks_with(&mine), base.stacks_with(variant), "{variant:?}");
+    }
+    assert!(mine.stacks_with(&stash_item(&variants[0], Pocket::Main)));
+    // Two items with equal lines stack in no pocket; nothing of the equipment does.
+    let lined = &variants[variants.len() - 2];
+    assert!(!stash_item(lined, Pocket::Main).stacks_with(&stash_item(lined, Pocket::Main)));
+    assert!(!stash_item(&base, Pocket::Equipment).stacks_with(&stash_item(&base, Pocket::Equipment)));
 }
 
 /// Source: the client's `npctalk.dat` (Salim's page 7: the warehouse's two levels, the members' two).

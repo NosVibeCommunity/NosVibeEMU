@@ -1981,7 +1981,7 @@ pub fn plan(
     };
     let fits = |slot: u16| slot < capacity;
     let merges = |a: &StashItem, b: &StashItem, amount: u16| {
-        a.stacks && b.stacks && a.vnum == b.vnum && b.amount.checked_add(amount).is_some_and(|sum| sum <= MAX_STACK)
+        a.stacks_with(b) && b.amount.checked_add(amount).is_some_and(|sum| sum <= MAX_STACK)
     };
     let mut planned = StashPlan {
         action: action.clone(),
