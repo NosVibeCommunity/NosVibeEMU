@@ -109,6 +109,7 @@ contribution `specialist perfection <value>`; a stored value above 50 counts as 
 | While transformed, the card keeps running (`Specialists::transformed_cards`): its wings design's buffs (D114), its upgrade's buff (`[[upgrade_buff]]`: +18, +19, +20; the client has no 4516–4518, so the table is empty today), and from `[blessing] upgrade` the blessing of its gem's element (943–946), 942 without a gem. Each lasts while transformed (no end, kept on death, ended on turning back) | ref (the transform handler: the blessing's BCards, the upgrade's buff `NO_DURATION`, the wings' buffs; untransform removes them) |
 | They land after a transformation's buff changes (`CardApplied`); a change of the card (`ItemChanged`: wings, gem, `sp.set`) lands those missing and ends those it no longer gives; a commit of `SpecialistRules` does the same for every transformed player (the specialists system's reconciler: `CardEndRequested`, then `CardApplied`) | plan, reload table (`SpecialistRules`: Reconcile) |
 | The blessing is a buff here (its BCards on the sheet as the buff's, its icon in `bf`); the reference adds its BCards to the card's own (no icon): question 2 | ours; D139 |
+| The blessing's hit effect needs no special: its BCards (54.2–54.5, 55.5) decode as the dragon extra-hit procs (`ExtraHit::{Dragon, FireDragon, IceDragon, MoonDragon, LightDragon}`, Phase 5's catalogue) | plan §8.4; `crates/effects/src/decode/bcard/t051_060.rs` |
 
 ## 8. `slinfo`
 

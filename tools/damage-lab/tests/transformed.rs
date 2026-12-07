@@ -55,6 +55,7 @@ impl Gear for Card {
             upgrade: 0,
             level: 20,
             points: [self.attack, 0, 0, 0],
+            perfection: [0; 8],
         })
     }
 }

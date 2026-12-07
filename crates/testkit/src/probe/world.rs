@@ -803,8 +803,8 @@ impl ProbeWorld {
     /// with nothing to point at (the upgrade items' table: the perfume and the eraser). Then, when the dialog opens the
     /// rarity window (`rarity`) and the content has a shell amulet, it wears one and gambles a new weapon of rarity −1
     /// of the amulet's kind with the rarity table's materials: a rarity below 0 always succeeds, so the amulet's shell is
-    /// drawn (the shell tables). It tries rune carving and learning a tattoo without their materials (task 7.6).
-    /// Nothing for what the content has not.
+    /// drawn (the shell tables). It tries rune carving and learning a tattoo without their materials (task 7.6), and
+    /// uses the first free card scroll (its window: the card tables, task 7.7). Nothing for what the content has not.
     fn upgrade(&mut self, index: usize, open: &str, rarity: Option<&str>) -> Result<(), ProbeFailure> {
         let content = Arc::clone(&self.current);
         let Some(client) = self.clients.get(index) else {
@@ -860,6 +860,14 @@ impl ProbeWorld {
                 lines.push(rarity.to_owned());
                 lines.push(format!("up_gr 7 0 {slot}"));
             }
+        }
+        // A free card scroll's use, last (it opens its own window): the card tables are read (task 7.7).
+        if let Some(scroll) = content.specialists().cards().free_scroll.first()
+            && let Some(item) = content.item(ids::ItemVnum::new(scroll.item))
+            && let Some(slot) = self.create(channel, &format!("vnum={} player={name}", scroll.item))?
+        {
+            let pocket = item.attributes().pocket.code();
+            lines.push(format!("u_i 1 {character} {pocket} {slot}"));
         }
         let lines: Vec<&str> = lines.iter().map(String::as_str).collect();
         self.send(index, &lines)?;
