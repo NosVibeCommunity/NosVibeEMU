@@ -1,8 +1,9 @@
 -- NosBazaar across two channels (D167; docs/spec/bazaar/bazaar.md): Ada lists four of her ten materials at the NPC
 -- (`n_run 60`, the listing fee 500 recomputed and paid); Bo, on the other channel, finds them (`c_blist`) and buys two:
 -- he gets a new stack, pays 200, and Ada is told on her channel at once. Ada's own listings (`c_slist`) show two sold;
--- she claims: the two unsold come back with their number, and the 200 less the 5 % sale fee (190). Every answer is held
--- until its save (with the listing's row) is stored; both audits are clean throughout.
+-- she claims: the two unsold come back onto her stack of six (merged into it: review R1-9), and the 200 less the 5 %
+-- sale fee (190). Every answer is held until its save (with the listing's row) is stored; both audits are clean
+-- throughout.
 setup({ channels = 2 })
 local ada = quick_login("ada", { map = 7, x = 9, y = 3 })
 local bo = quick_login("bo", { map = 7, x = 9, y = 3, channel = 2 })
@@ -67,11 +68,11 @@ local mine = ada:expect("rc_slist").line
 assert(string.find(mine, "^rc_slist 0  0 " .. listing .. "|"), mine)
 assert(string.find(mine, "|1200|2|4|0|100|1|", 1, true), mine)
 
--- The claim: the two unsold back, 190 of the 200 (5 % sale fee).
+-- The claim: the two unsold back onto her stack, 190 of the 200 (5 % sale fee).
 ada:send("c_scalc " .. listing .. " 1200 2 4 100")
 assert_eq(ada:expect("rc_scalc").line, "rc_scalc 1 100 2 4 10 190 1200")
 assert_eq(ada:expect_next("gold").line, "gold 9690 0")
-ada:expect("ivn")
+assert_eq(ada:expect("ivn").line, "ivn 2 0.1200.8.0", "onto her stack")
 assert_eq(world.audit("Ada").clean, true)
 assert_eq(world.audit("Bo").clean, true)
 local realm = world.audit_realm()

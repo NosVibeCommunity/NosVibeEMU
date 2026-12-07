@@ -4,7 +4,7 @@
 //! the bank).
 
 use crate::window::{self, Throttle};
-use crate::{Reads, messages, search};
+use crate::{messages, place, search};
 use game_api::items::{ItemEvent, ItemEventKind, ItemPlace};
 use game_api::realm::{BazaarOp, BazaarOpKind, RealmOp, RealmOpId, RealmRequest, RealmWrite};
 use game_api::{Ctx, Event, PacketError, PlayerKey};
@@ -56,10 +56,11 @@ pub const fn profit(gold_held: u64, percent: u8) -> (u64, u64) {
     (fee, gold_held - fee)
 }
 
-/// The realm reserved a claim: the window still open and no trade (review R1-4), room for the rest and room under the gold limit for the profit (else refused and
-/// abandoned); the rest comes back with its number (`received` from the bazaar; a sold-out listing's item comes back
-/// empty and is gone: `received` of 0 then `destroyed`), the profit is paid (`bazaar claim <listing>`), and `rc_scalc`
-/// is held until the save deletes the listing with it.
+/// The realm reserved a claim: the window still open and no trade, room for the rest and room under the gold limit
+/// for the profit (else refused and abandoned); the rest comes back with its number (`received` from the bazaar; onto
+/// an equal stack when one has room, merged into it: review R1-9; a sold-out listing's item comes back empty and is
+/// gone: `received` of 0 then `destroyed`), the profit is paid (`bazaar claim <listing>`), and `rc_scalc` is held
+/// until the save deletes the listing with it.
 pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op: &BazaarOp) {
     let Some(player) = ctx.world().player_by_character(character) else {
         return;
@@ -86,16 +87,6 @@ pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op:
     {
         return refuse(ctx, messages::GOLD_LIMIT);
     }
-    let place = if left > 0 {
-        let pocket = ctx.view::<Reads>().item_attributes(item.vnum).map(|a| a.pocket);
-        let free = pocket.and_then(|pocket| Some((pocket, ctx.player(player)?.items().first_free(pocket)?)));
-        let Some((pocket, slot)) = free else {
-            return refuse(ctx, messages::NO_ROOM);
-        };
-        Some((pocket, slot))
-    } else {
-        None
-    };
     let (id, vnum, rarity, upgrade) = (item.id, item.vnum, item.rarity.get(), item.upgrade);
     let reference = listing.id;
     let now = ctx.now();
@@ -108,31 +99,29 @@ pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op:
         source: format!("bazaar claim {reference}").into(),
         detail: Some(format!(r#"{{"from":"bazaar","ref":{reference},"rarity":{rarity},"upgrade":{upgrade}}}"#).into()),
     };
-    let Some(p) = ctx.player_mut(player) else {
-        return;
+    let place = if left > 0 {
+        item.amount = left;
+        let Some(place) = place::take_in(ctx, player, item, received) else {
+            return refuse(ctx, messages::NO_ROOM);
+        };
+        Some(place)
+    } else {
+        // Everything sold: the listing's item comes back empty and is gone, so its `sent` pairs.
+        let Some(p) = ctx.player_mut(player) else {
+            return;
+        };
+        p.items_mut().log(received);
+        p.items_mut().log(ItemEvent {
+            at: now,
+            kind: ItemEventKind::Destroyed,
+            item: Some(id),
+            vnum,
+            amount: 0,
+            source: format!("bazaar claim {reference}").into(),
+            detail: Some(format!(r#"{{"sold_out":{reference}}}"#).into()),
+        });
+        None
     };
-    match place {
-        Some((pocket, slot)) => {
-            item.amount = left;
-            if p.items_mut().insert(ItemPlace::Pocket(pocket, slot), item).is_err() {
-                return refuse(ctx, messages::NO_ROOM);
-            }
-            p.items_mut().log(received);
-        }
-        None => {
-            // Everything sold: the listing's item comes back empty and is gone, so its `sent` pairs.
-            p.items_mut().log(received);
-            p.items_mut().log(ItemEvent {
-                at: now,
-                kind: ItemEventKind::Destroyed,
-                item: Some(id),
-                vnum,
-                amount: 0,
-                source: format!("bazaar claim {reference}").into(),
-                detail: Some(format!(r#"{{"sold_out":{reference}}}"#).into()),
-            });
-        }
-    }
     if profit > 0 {
         let detail = format!(r#"{{"listing":{reference},"sold":{},"fee":{taxes}}}"#, listing.sold);
         // Checked above, in this step: the gold stays under the limit.
@@ -153,7 +142,7 @@ pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op:
     });
     let gold = ctx.player(player).map_or(0, |p| p.progress().gold());
     ctx.hold(player).send(&Gold { gold, bank: 0 });
-    if let Some((pocket, slot)) = place {
+    if let Some(ItemPlace::Pocket(pocket, slot)) = place {
         ctx.emit(Event::PocketSlotChanged { player, pocket, slot });
     }
     ctx.save_with(player, op_id, op.write.clone());

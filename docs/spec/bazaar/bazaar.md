@@ -118,8 +118,8 @@ Try again.`, with `rc_buy 0` / `rc_scalc 0`) and abandoned, so nothing moves mid
 
 | Operation | Shard first | Realm decides | Shard once reserved, in one save | Source |
 |---|---|---|---|---|
-| **Buy** (`c_buy`) | gold for `price × amount` (CS 11833) and room for the item (CS 11841, never a parcel) | the listing exists and is for sale, its price is the one the buyer saw, `1 ≤ amount ≤ left`, a package bought whole (else `Changed`: CS 11831 and `rc_buy` refused); not one's own (`Forbidden`: `You cannot buy your own items.`) | gold and room checked again; a **new item** (fresh number) of the listing's values; gold `bazaar buy <listing>`; held `rc_buy 1`, `gold`; `RealmWrite::BazaarBuy` (sold and gold held raised, version checked) | ref; D167 |
-| **Claim** (`c_scalc`) | — | the seller's own (`Forbidden`) | gold of the sold part less the sale fee: refused past `max_gold` (CS 11835, never the bank); the unsold rest back (its number) refused without room (CS 11841, never a parcel); gold `bazaar claim <listing>`; held `rc_scalc 1 …`; `RealmWrite::BazaarClaim` (the row deleted) | ref; D167 |
+| **Buy** (`c_buy`) | gold for `price × amount` (CS 11833) and room for the item: a free slot, or a stack of the item with room for the amount (CS 11841, never a parcel) | the listing exists and is for sale, its price is the one the buyer saw, `1 ≤ amount ≤ left`, a package bought whole (else `Changed`: CS 11831 and `rc_buy` refused); not one's own (`Forbidden`: `You cannot buy your own items.`) | gold and room checked again; a **new item** (fresh number) of the listing's values, onto an equal stack with room when one comes first in slot order (as a pickup; review R1-9); gold `bazaar buy <listing>`; held `rc_buy 1`, `gold`; `RealmWrite::BazaarBuy` (sold and gold held raised, version checked) | ref; D167 |
+| **Claim** (`c_scalc`) | — | the seller's own (`Forbidden`) | gold of the sold part less the sale fee: refused past `max_gold` (CS 11835, never the bank); the unsold rest back (its number; onto an equal stack with room when one comes first, review R1-9) refused without room (CS 11841, never a parcel); gold `bazaar claim <listing>`; held `rc_scalc 1 …`; `RealmWrite::BazaarClaim` (the row deleted) | ref; D167 |
 | **Reprice** (`c_mod … 0`) | the realm's view of the listing (`BazaarRequest::Quote`) | — | `qna` with the new listing fee, or `Item price change failed. Try again.` | D167 (owner question 5) |
 | **Reprice** (`c_mod … 1`) | — | the seller's own and nothing sold (`Forbidden`), for sale, price above 0 (`Changed`) | the price within the listing's tier (its unit and total limits), the new fee paid (`bazaar mod <listing>`); `RealmWrite::BazaarMod`; once stored the realm sends the seller's first own page again | D167 |
 
@@ -145,7 +145,9 @@ A listed item is in **escrow**: it is in no inventory, and its row in `bazaar_li
 | List a whole item X | `sent` X (to the bazaar, ref L) | `bazaar fee L` −fee |
 | List a part of stack X | `created` Y (split from X), `sent` Y | `bazaar fee L` −fee |
 | Buy n | `created` Z (from the bazaar, ref L, split from the listed item) for the buyer | `bazaar buy L` −price×n |
+| Buy n onto an equal stack S | `created` Z as above, `destroyed` Z (`merged_into` S), `changed` S (its new amount) | `bazaar buy L` −price×n |
 | Claim with items left | `received` X (the rest) | `bazaar claim L` +profit |
+| Claim onto an equal stack S | `received` X, `destroyed` X (`merged_into` S), `changed` S | `bazaar claim L` +profit |
 | Claim of a sold-out listing | `received` X amount 0, then `destroyed` X | `bazaar claim L` +profit |
 | Reprice | — | `bazaar mod L` −fee |
 
@@ -200,7 +202,8 @@ lines, a twelve-character seller name, the three index entries; 266 before the c
   `package` (a package found as one, refused in part, bought whole).
 - Simulator (`crates/testkit/tests/cases/bazaar.rs`, one batch of lines puts a change between a request and its
   reservation): a weapon listed then worn is not listed; a whole stack that grew keeps the rest under a new number; a
-  trade accepted meanwhile stops a listing, a purchase, a claim and a price change.
+  trade accepted meanwhile stops a listing, a purchase, a claim and a price change; a full pocket takes a purchase and
+  a claim onto an equal stack, both audits clean.
 
 ## 11. Open questions
 

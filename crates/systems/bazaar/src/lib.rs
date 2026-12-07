@@ -14,6 +14,7 @@ pub mod list;
 pub mod medal;
 pub mod messages;
 pub mod modify;
+pub mod place;
 pub mod search;
 pub mod window;
 

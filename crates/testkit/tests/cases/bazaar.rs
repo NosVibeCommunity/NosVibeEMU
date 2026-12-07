@@ -211,3 +211,61 @@ fn a_trade_opened_meanwhile_stops_a_purchase_a_claim_and_a_price_change() {
     audits_clean(&mut sim, "Ada");
     audits_clean(&mut sim, "Bo");
 }
+
+/// Fills the player's etc pocket with stacks of 1200 (one of `first`, then one each), all of the same values.
+fn fill_etc(sim: &mut Simulator, session: SessionId, name: &str, first: u16) {
+    let total = first + u16::from(world::items::POCKET_SLOTS) - 1;
+    command(sim, "item.create", &format!("vnum=1200 amount={total} player={name}"));
+    for slot in 1..world::items::POCKET_SLOTS {
+        sim.send(session, &[&format!("mvi 2 0 1 {slot}")]).unwrap();
+    }
+    sim.received(session).unwrap();
+}
+
+/// Review R1-9: a full pocket with an equal stack takes what a purchase or a claim brings onto that stack: the new
+/// or returned number arrives, is merged into the stack at once and is gone, and both audits follow it.
+#[test]
+fn a_full_pocket_takes_a_purchase_and_a_claim_onto_an_equal_stack() {
+    let mut sim = simulator();
+    let ada = enter(&mut sim, 1, "Ada");
+    let bo = enter(&mut sim, 2, "Bo");
+    command(&mut sim, "item.create", "vnum=1200 amount=10 player=Ada");
+    for session in [ada, bo] {
+        sim.send(session, &["n_run 60 0 2 3"]).unwrap();
+    }
+    sim.send(ada, &["c_reg 0 2 0 0 0 1 0 10 100 500 0"]).unwrap();
+    assert_eq!(lines(&mut sim, ada, "rc_reg"), ["rc_reg 1"]);
+    let listing = sim.realm().bazaar().iter().next().expect("listed").id;
+    // Both pockets full: Bo's of 1200, Ada's too (after the listing took her stack).
+    fill_etc(&mut sim, bo, "Bo", 5);
+    fill_etc(&mut sim, ada, "Ada", 5);
+
+    sim.send(bo, &[&format!("c_buy {listing} 1200 4 100")]).unwrap();
+    assert_eq!(lines(&mut sim, bo, "rc_buy"), ["rc_buy 1 1200 Ada 4 100 0 0 0"]);
+    let world = sim.shard(0).unwrap().world();
+    let p = world
+        .player(world.player_by_character(CharacterId::new(2)).unwrap())
+        .unwrap();
+    let first = p
+        .items()
+        .get(world::items::ItemPlace::Pocket(ids::Pocket::Etc, 0))
+        .unwrap();
+    assert_eq!(first.amount, 9, "onto the first equal stack");
+    audits_clean(&mut sim, "Bo");
+
+    sim.advance(1_000).unwrap();
+    sim.send(ada, &[&format!("c_scalc {listing} 1200 6 10 100")]).unwrap();
+    assert_eq!(lines(&mut sim, ada, "rc_scalc"), ["rc_scalc 1 100 4 10 20 380 1200"]);
+    let world = sim.shard(0).unwrap().world();
+    let p = world
+        .player(world.player_by_character(CharacterId::new(1)).unwrap())
+        .unwrap();
+    let first = p
+        .items()
+        .get(world::items::ItemPlace::Pocket(ids::Pocket::Etc, 0))
+        .unwrap();
+    assert_eq!(first.amount, 11, "the six unsold onto her first stack");
+    assert_eq!(sim.realm().bazaar().len(), 0);
+    audits_clean(&mut sim, "Ada");
+    audits_clean(&mut sim, "Bo");
+}

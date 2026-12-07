@@ -4,20 +4,13 @@
 //! with the listing's sale in one transaction.
 
 use crate::window::{self, Refused, Throttle};
-use crate::{Reads, messages, search};
+use crate::{messages, place, search};
 use game_api::items::{ItemEvent, ItemEventKind, ItemPlace};
 use game_api::realm::{BazaarOp, BazaarOpKind, RealmOp, RealmOpId, RealmRequest, RealmWrite};
 use game_api::{Ctx, Event, PacketError, PlayerKey};
-use ids::{CharacterId, ItemVnum, Pocket};
+use ids::{CharacterId, ItemVnum};
 use packets::bazaar::{BazaarBuy, BuyResult};
 use packets::rewards::Gold;
-
-/// The pocket a listing's item goes to, and its first free slot there.
-fn room(ctx: &Ctx<'_>, player: PlayerKey, vnum: ItemVnum) -> Option<(Pocket, u8)> {
-    let pocket = ctx.view::<Reads>().item_attributes(vnum)?.pocket;
-    let slot = ctx.player(player)?.items().first_free(pocket)?;
-    Some((pocket, slot))
-}
 
 /// `c_buy <listing> <vnum> <amount> <price>`: buy at the price seen.
 ///
@@ -48,7 +41,7 @@ pub fn buy(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Packe
         messages::info(ctx, player, messages::NOT_ENOUGH_GOLD);
         return Ok(());
     }
-    if room(ctx, player, ItemVnum::new(packet.vnum)).is_none() {
+    if !place::has_room(ctx, player, ItemVnum::new(packet.vnum), packet.amount) {
         ctx.send_now(player, &BuyResult::Refused);
         messages::info(ctx, player, messages::NO_ROOM);
         return Ok(());
@@ -74,11 +67,11 @@ pub fn buy(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Packe
     Ok(())
 }
 
-/// The realm reserved a purchase: the window still open and no trade (review R1-4), gold and room checked again
-/// (else abandoned), the buyer gets a new item numbered
-/// from the shard's block with the listing's values (`created`, from the bazaar, `split_from` the listing's item: the
-/// listing keeps its item until its seller claims), pays (`bazaar buy <listing>`), and `rc_buy 1` is held until the
-/// save writes the sale with it.
+/// The realm reserved a purchase: the window still open, no trade, gold and room checked again (else abandoned), the
+/// buyer gets a new item numbered from the shard's block with the listing's values (`created`, from the bazaar,
+/// `split_from` the listing's item: the listing keeps its item until its seller claims), onto an equal stack when one
+/// has room (then merged into it: review R1-9), pays (`bazaar buy <listing>`), and `rc_buy 1` is held until the save
+/// writes the sale with it.
 pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op: &BazaarOp) {
     let Some(player) = ctx.world().player_by_character(character) else {
         return;
@@ -100,9 +93,6 @@ pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op:
     if ctx.durable(player).is_err() || ctx.player(player).is_none_or(|p| p.progress().gold() < total) {
         return refuse(ctx, messages::NOT_ENOUGH_GOLD);
     }
-    let Some((pocket, slot)) = room(ctx, player, item.vnum) else {
-        return refuse(ctx, messages::NO_ROOM);
-    };
     let Ok(id) = ctx.new_item_id(item.vnum) else {
         return refuse(ctx, messages::BUSY);
     };
@@ -111,15 +101,8 @@ pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op:
     item.amount = op.amount;
     let (vnum, rarity, upgrade) = (item.vnum, item.rarity.get(), item.upgrade);
     let reference = listing.id;
-    let now = ctx.now();
-    let Some(p) = ctx.player_mut(player) else {
-        return;
-    };
-    if p.items_mut().insert(ItemPlace::Pocket(pocket, slot), item).is_err() {
-        return refuse(ctx, messages::NO_ROOM);
-    }
-    p.items_mut().log(ItemEvent {
-        at: now,
+    let created = ItemEvent {
+        at: ctx.now(),
         kind: ItemEventKind::Created,
         item: Some(id),
         vnum,
@@ -133,7 +116,10 @@ pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op:
             )
             .into(),
         ),
-    });
+    };
+    let Some(place) = place::take_in(ctx, player, item, created) else {
+        return refuse(ctx, messages::NO_ROOM);
+    };
     let detail = format!(
         r#"{{"listing":{reference},"amount":{},"price":{}}}"#,
         op.amount, listing.price
@@ -155,6 +141,8 @@ pub fn reserved(ctx: &mut Ctx<'_>, character: CharacterId, op_id: RealmOpId, op:
     });
     let gold = ctx.player(player).map_or(0, |p| p.progress().gold());
     ctx.hold(player).send(&Gold { gold, bank: 0 });
-    ctx.emit(Event::PocketSlotChanged { player, pocket, slot });
+    if let ItemPlace::Pocket(pocket, slot) = place {
+        ctx.emit(Event::PocketSlotChanged { player, pocket, slot });
+    }
     ctx.save_with(player, op_id, op.write.clone());
 }
