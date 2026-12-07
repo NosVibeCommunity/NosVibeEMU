@@ -445,6 +445,41 @@ fn a_tattoo_is_learned_upgraded_downgraded_and_removed() {
     audit_clean(&sim);
 }
 
+/// Council P7B U15: `tchange 0` changes a tattoo to a skill of a design of another cast, with a crystal, keeping its
+/// level; a cast already held, a cast of no design or no crystal is refused before anything is spent.
+#[test]
+fn a_crystal_changes_a_tattoo_to_another_design() {
+    let learned = |items| {
+        let (mut sim, session) = entered(100_000, items);
+        force(&mut sim, &["1"]);
+        exchange(&mut sim, session, "up_gr 81 1 5");
+        force(&mut sim, &["success"]);
+        exchange(&mut sim, session, "up_gr 82 1 701");
+        assert_eq!(tattoo(&sim).map(|t| (t.skill.get(), t.level)), Some((701, 1)));
+        (sim, session)
+    };
+    // No crystal.
+    let (mut sim, session) = learned(tattoo_items());
+    exchange(&mut sim, session, "tchange 0 701 18");
+    assert_eq!(tattoo(&sim).map(|t| t.skill.get()), Some(701));
+
+    let mut items = tattoo_items();
+    items.push((MAIN(9), item(45, 1262, 2)));
+    let (mut sim, session) = learned(items);
+    let crystals = |sim: &Simulator| at(sim, MAIN(9)).map_or(0, |item| item.amount);
+    // Its own cast, a cast of no design.
+    for line in ["tchange 0 701 17", "tchange 0 701 99", "tchange 0 701"] {
+        exchange(&mut sim, session, line);
+        assert_eq!(tattoo(&sim).map(|t| t.skill.get()), Some(701), "{line}");
+        assert_eq!(crystals(&sim), 2, "{line}");
+    }
+    let lines = exchange(&mut sim, session, "tchange 0 701 18");
+    assert!(has(&lines, "say 1 1 12 Switched to the"), "{lines:?}");
+    assert_eq!(tattoo(&sim).map(|t| (t.skill.get(), t.level)), Some((702, 1)));
+    assert_eq!(crystals(&sim), 1);
+    audit_clean(&sim);
+}
+
 /// Council P7B U2: while saving fails, nothing the learned tattoo causes reaches the player (the skill window, the
 /// stats): it comes with the answer once the retry is stored.
 #[test]

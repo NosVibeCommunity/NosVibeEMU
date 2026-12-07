@@ -412,10 +412,12 @@ fn remove(
 /// `tchange <kind> <skill> [<target>]`: change a tattoo's pattern, keeping its level. Kind 1: to the target, another
 /// skill of the same design the player does not have, with a change scroll; kind 2: to another skill of its design
 /// drawn at random, with a random change scroll (checked before anything is spent: not the reference's tattoo removed
-/// before it finds there is nothing to draw). Kind 0 (the Land of Ancients' crystals) is not built. The first scroll of
-/// the list held is spent (the limited copies are listed first).
+/// before it finds there is nothing to draw); kind 0: to a skill drawn among the designs of the target cast, which no
+/// held tattoo has, with a crystal of `[change] crystals` (only the content's tattoo skills are drawn, before anything
+/// is spent: not the reference's draw among every skill of the cast, refused after the draw when it is no tattoo). The
+/// first item of the list held is spent (the limited copies are listed first).
 ///
-/// Draws (D143): kind 2, the skill.
+/// Draws (D143): kinds 2 and 0, the skill.
 ///
 /// Source: reference server, the tattoo change packet handler.
 ///
@@ -446,6 +448,14 @@ pub fn change(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
     };
     let change = &view.tattoos().costs().change;
     let others = || design.skills.iter().copied().filter(|&other| other != skill);
+    // The skills of the designs of another cast (`tchange 0`): every one a tattoo skill of the content.
+    let cast_skills = |cast: u16| {
+        view.tattoos()
+            .designs()
+            .iter()
+            .filter(move |design| design.cast == cast)
+            .flat_map(|design| design.skills.iter().copied())
+    };
     let (list, target) = match packet.kind {
         TattooChange::SELECT => {
             let Some(target) = packet.target.map(SkillVnum::new) else {
@@ -454,9 +464,23 @@ pub fn change(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
             if !others().any(|other| other == target) {
                 return Err(PacketError::NotNow);
             }
-            (&change.scrolls, Some(target))
+            (&change.scrolls, Target::Chosen(target))
         }
-        TattooChange::RANDOM if others().next().is_some() => (&change.random_scrolls, None),
+        TattooChange::RANDOM if others().next().is_some() => (&change.random_scrolls, Target::Design),
+        TattooChange::PATTERN => {
+            let Some(cast) = packet.target else {
+                return Err(PacketError::NotNow);
+            };
+            // A tattoo of that cast is held already (this one or the other): refused, as the reference.
+            let held_cast = held
+                .iter()
+                .flatten()
+                .any(|held| view.tattoo_of_skill(held.skill).is_some_and(|design| design.cast == cast));
+            if held_cast || cast_skills(cast).next().is_none() {
+                return Err(PacketError::NotNow);
+            }
+            (&change.crystals, Target::Cast(cast))
+        }
         _ => return Err(PacketError::NotNow),
     };
     let Some(scroll) = ctx.player(player).and_then(|p| {
@@ -470,11 +494,16 @@ pub fn change(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
     cost.add(scroll, 1);
     cost.spend(ctx, player, CHANGE_SOURCE);
     let new = match target {
-        Some(target) => target,
-        None => {
+        Target::Chosen(target) => target,
+        Target::Design => {
             let count = u32::try_from(others().count()).unwrap_or(1);
             let pick = attempt::draw(ctx, player, count);
             others().nth(pick as usize).unwrap_or(skill)
+        }
+        Target::Cast(cast) => {
+            let count = u32::try_from(cast_skills(cast).count()).unwrap_or(1);
+            let pick = attempt::draw(ctx, player, count);
+            cast_skills(cast).nth(pick as usize).unwrap_or(skill)
         }
     };
     set(
@@ -491,6 +520,17 @@ pub fn change(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
     answer.say(ChatColor::GREEN, &line);
     answer.hold().send(&ShopEnd::PLAYER);
     Ok(())
+}
+
+/// The skill a change goes to.
+#[derive(Clone, Copy)]
+enum Target {
+    /// `tchange 1`: the chosen skill of the design.
+    Chosen(SkillVnum),
+    /// `tchange 2`: another skill of the design, drawn.
+    Design,
+    /// `tchange 0`: a skill of the designs of this cast, drawn.
+    Cast(u16),
 }
 
 fn refused(ctx: &mut Ctx<'_>, player: PlayerKey) -> Result<(), PacketError> {

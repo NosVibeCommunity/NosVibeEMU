@@ -25,7 +25,7 @@ tattoo handlers, the tattoo change packet handler, the tattoo configurations), *
 | Remove: `up_gr 82 2 <skill>` or `85 2 <skill>`: not transformed, the remover held (missing: the "not enough items" line, not the reference's "not enough space"); the remover spent, the slot cleared, `modal 1 Removed the {skill} tattoo.`, `shop_end 1` | reference; reference defect (its text) |
 | `tchange 1 <skill> <target>`: to another skill of the same design, kept level, with the first change scroll of `[change] scrolls` held | reference (its "same cast": our design) |
 | `tchange 2 <skill>`: to another skill of the design drawn at random, with `[change] random_scrolls`; a design with no other skill is refused before anything is spent (the reference removes the tattoo first, then finds nothing to draw: not copied) | reference; reference defect |
-| `tchange 0` (a pattern of another cast, with the Land of Ancients' crystals): not built | ours (no content for it) |
+| `tchange 0 <skill> <cast>`: to a skill drawn among the designs of that cast, kept level, with the first crystal of `[change] crystals` held; refused before anything is spent when a held tattoo is of that cast or no design has it (the reference draws among every skill of the cast and refuses after the draw when it is no tattoo: ours draws only the content's tattoo skills) | reference; reference defect |
 | A change: the effect 3005, "Switched to the {skill} tattoo." (chat green), `shop_end 0` | reference |
 | Draws (D143): learning and a random change, the skill; an upgrade, the outcome | ours (written order) |
 
@@ -33,5 +33,3 @@ tattoo handlers, the tattoo change packet handler, the tattoo configurations), *
 
 1. **What opens the tattoo window.** As the carving window ([`runes.md`](runes.md), open question 1): no window is
    recorded, the attempt checks its items.
-2. **`tchange 0`.** The reference changes to a skill of another cast with the Land of Ancients' crystals; the items and
-   their rule are Act 6 content, not converted.

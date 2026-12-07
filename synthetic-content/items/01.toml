@@ -503,3 +503,11 @@ id = 1261
 name = 12
 pocket = "main"
 kind = "upgrade"
+
+# Council P7B U15: a tattoo switch crystal (`upgrades/tattoos.toml` `[change] crystals`).
+
+[[item]]
+id = 1262
+name = 12
+pocket = "main"
+kind = "upgrade"
