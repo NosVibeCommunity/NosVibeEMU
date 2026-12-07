@@ -389,3 +389,23 @@ fn selling_a_skill_forgets_it_and_its_upgrades_but_not_a_basic_one() {
     assert!(!knows(&sim, 1800) && !knows(&sim, 1803) && knows(&sim, 200));
     assert_eq!(player(&sim).progress().gold(), 0, "no refund");
 }
+
+/// The class points are counted after the swap: 6 at job level 3, 1800 (4) and 1802 (2) known, 1803 (2) replaces 1802
+/// and fits (PR #18 F2).
+#[test]
+fn a_replacing_upgrade_counts_the_class_points_of_the_one_it_replaces() {
+    let mut hero = Hero::at_teacher(1000, 3);
+    hero.skills = vec![1800, 1802];
+    let (mut sim, session) = hero.enter();
+    exchange(&mut sim, session, "shopping 0 0 2 4");
+    let lines = exchange(&mut sim, session, "buy 2 4 1803 0");
+    assert_eq!(
+        lines,
+        ["qna #buy^2^4^1803^1 Do you want to replace the current skill upgrade of that type?"]
+    );
+    let lines = exchange(&mut sim, session, "buy 2 4 1803 1");
+    assert_eq!(of(&lines, "msg"), ["msg 0 You learned a new skill!"], "{lines:?}");
+    assert!(knows(&sim, 1803) && !knows(&sim, 1802));
+    // Without one to replace, the full cost counts: 1804 (2), an upgrade of 200, on 0 free is refused.
+    assert_eq!(exchange(&mut sim, session, "buy 2 4 1804 0"), ["msg 0 Not enough CP."]);
+}

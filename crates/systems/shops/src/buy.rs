@@ -395,7 +395,19 @@ fn check_lesson(
         return Err(Refusal::Middle(messages::NOT_ENOUGH_GOLD));
     }
     let passive = def.kind == SkillKind::Passive;
-    if !passive && skills::class_points(p, |known| view.skill(known)) < i64::from(def.cp_cost) {
+    // The upgrade of the same base and type a new upgrade replaces: its class points come back with the swap, so the
+    // check counts them as free (PR #18 F2).
+    let replaced = def.upgrade_of.and_then(|base| {
+        progress.skills().iter().copied().find(|&known| {
+            view.skill(known)
+                .is_some_and(|other| other.upgrade_of == Some(base) && other.upgrade_type == def.upgrade_type)
+        })
+    });
+    let freed = replaced
+        .and_then(|old| view.skill(old))
+        .filter(|old| old.kind != SkillKind::Passive)
+        .map_or(0, |old| i64::from(old.cp_cost));
+    if !passive && skills::class_points(p, |known| view.skill(known)) + freed < i64::from(def.cp_cost) {
         return Err(Refusal::Middle(messages::NOT_ENOUGH_CP));
     }
     let mut forgets = Vec::new();
@@ -432,10 +444,6 @@ fn check_lesson(
         if !skills::knows(p, base) {
             return Err(Refusal::Say(messages::NEED_BASE));
         }
-        let replaced = progress.skills().iter().copied().find(|&known| {
-            view.skill(known)
-                .is_some_and(|other| other.upgrade_of == Some(base) && other.upgrade_type == def.upgrade_type)
-        });
         if let Some(old) = replaced {
             if !confirmed {
                 return Err(Refusal::Ask);
