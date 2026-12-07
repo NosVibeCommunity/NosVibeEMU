@@ -15,8 +15,8 @@ pub use chunk::{ChunkedTable, IDS_PER_FILE, NumberedId};
 pub use digest::fnv1a;
 pub use grid::{CellFlags, CellPos, Grid, GridError, TextGridError};
 pub use kinds::bazaar::{
-    BazaarCategory, BazaarRules, BazaarRulesDoc, BazaarSubCategory, BazaarTier, ListingFee, MAX_DURATIONS, Medal,
-    MedalTier,
+    BazaarCategory, BazaarKeys, BazaarRules, BazaarRulesDoc, BazaarSubCategory, BazaarTier, ItemFacts, ListingFee,
+    MAX_DURATIONS, Medal, MedalTier, level_band,
 };
 pub use kinds::card::{CARD_EFFECTS, CardDef, CardDoc, CardSlot, Category, Disposition, OnExpiry};
 pub use kinds::card_upgrade::{

@@ -763,7 +763,10 @@ rollback to the version before (the files back: a new version with the first one
      (`item.shell`, `item.cellon`, `player.tattoo`, task 4.7) and `stats.get`, `stats.show` and `monster.inspect` run
      for it; the standing player's team fights a monster put next to it (its partner, moved to its owner's cell with
      `ptctl`, casts its card's ranked debuff with `u_ps`: combat's read of `CompanionRules`; its mates attack with
-     `suctl`; its pet falls with `mate.kill`); the first client talks to an NPC (`npc_req`, its dialog's buttons, its
+     `suctl`; its pet falls with `mate.kill`); the first client, given a NosMerchant Medal (`bazaar.medal`), gold and
+     the content's first potion, opens NosBazaar where it stands (`c_skill`, a base map), lists the potion at the fee
+     the rules compute (`c_reg`) and claims it back once stored (`c_scalc`) (the bazaar's reads, task 8.8); the first
+     client talks to an NPC (`npc_req`, its dialog's buttons, its
      shop's tabs and a purchase, its crafting list, `npc.inspect`) and, when the dialog's first button opens the upgrade
      window, tries an upgrade on a new weapon without its materials (`up_gr 1`), uses the cellon eraser with nothing
      to point at, and, wearing the content's shell amulet, gambles a new weapon of rarity −1 in the rarity window (`n_run

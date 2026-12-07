@@ -1,0 +1,177 @@
+//! NosBazaar's window (D167): opened at its NPC (`n_run 60`) or anywhere on a general map with a NosMerchant Medal
+//! (`c_skill`), closed with `c_close` (and, as every window, on leaving the map). Every bazaar request checks it at
+//! use ([`checked`]): the window open, its NPC still in reach or a medal in force, and the request's throttle.
+
+use crate::{Reads, medal, messages};
+use game_api::{Ctx, NpcKey, NpcRunCall, OpenWindow, PacketError, PlayerKey, WindowKind};
+use packets::bazaar::{BAZAAR_WINDOW, BazaarClose, BazaarSkill, BazaarWindow};
+
+/// Hours shown for a medal without an end.
+pub const NO_END_HOURS: u16 = 999;
+
+/// `n_run 60 <arg> 2 <npc>`: the window at NosBazaar's NPC (the npcs system checked the NPC in reach and its dialog's
+/// button).
+///
+/// Source: reference servers, the NosBazaar NPC dialog handler.
+///
+/// # Errors
+/// [`PacketError::NotNow`] without an NPC.
+pub fn open_at_npc(ctx: &mut Ctx<'_>, player: PlayerKey, call: NpcRunCall) -> Result<(), PacketError> {
+    let npc = call.npc.ok_or(PacketError::NotNow)?;
+    open(ctx, player, Some(npc));
+    Ok(())
+}
+
+/// `c_skill`: the window anywhere on a general map with a NosMerchant Medal in force; refused while trading or
+/// waiting for a save.
+///
+/// Source: reference servers, the `c_skill` handler (a medal; refused in a trade or a shop, off the base maps; CS
+/// 11869 without a medal).
+///
+/// # Errors
+/// [`PacketError::Malformed`] when the line is not a `c_skill`; [`PacketError::NotNow`] without a player.
+pub fn open_with_medal(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let _: BazaarSkill = game_api::decode(line)?;
+    let p = ctx.player(player).ok_or(PacketError::NotNow)?;
+    let map = p.location().ok_or(PacketError::NotNow)?.map;
+    let trading = p.trade().is_some();
+    if medal::active(ctx, player).is_none() {
+        messages::info(ctx, player, messages::NEEDS_MEDAL);
+        return Ok(());
+    }
+    let general = ctx.view::<Reads>().map(map).is_some_and(|map| map.flags().is_base());
+    if !general {
+        messages::info(ctx, player, messages::GENERAL_MAP);
+        return Ok(());
+    }
+    if trading || ctx.busy(player) {
+        return Err(PacketError::NotNow);
+    }
+    open(ctx, player, None);
+    Ok(())
+}
+
+/// `c_close [<0|1>]`: the bazaar's window closes.
+///
+/// # Errors
+/// [`PacketError::Malformed`] when the line is not a `c_close`.
+pub fn close(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
+    let _: BazaarClose = game_api::decode(line)?;
+    if let Some(p) = ctx.player_mut(player)
+        && p.window()
+            .is_some_and(|open| matches!(open.window, WindowKind::Bazaar { .. }))
+    {
+        p.close_window();
+    }
+    Ok(())
+}
+
+/// Opens the window (it replaces the one open): `wopen 32 <medal> <hours>` and the notice.
+///
+/// Source: reference servers, the bazaar window packet (the medal's tier, its whole hours left, 999 without an end,
+/// 0 without a medal) and CS 11868.
+fn open(ctx: &mut Ctx<'_>, player: PlayerKey, npc: Option<NpcKey>) {
+    let medal = medal::active(ctx, player);
+    let now = ctx.wall_now();
+    let version = ctx.view::<Reads>().version();
+    let (tier, hours) = medal.map_or((0, 0), |medal| {
+        let hours = medal.until.0.saturating_sub(now.0) / 3_600_000_000;
+        (
+            medal.tier,
+            u16::try_from(hours).unwrap_or(NO_END_HOURS).min(NO_END_HOURS),
+        )
+    });
+    let Some(p) = ctx.player_mut(player) else {
+        return;
+    };
+    p.open_window(OpenWindow {
+        window: WindowKind::Bazaar {
+            medal: medal.is_some(),
+            request_at: 0,
+            list_at: 0,
+        },
+        npc,
+        version,
+        shown: None,
+    });
+    ctx.send(
+        player,
+        &BazaarWindow {
+            code: BAZAAR_WINDOW,
+            medal: tier,
+            hours,
+        },
+    );
+    messages::middle(ctx, player, messages::NOTICE);
+}
+
+/// Which throttle a request takes.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Throttle {
+    /// None (a claim).
+    None,
+    /// Searches and changes (`request_throttle_ms`).
+    Request,
+    /// One's own listings (`list_throttle_ms`).
+    List,
+}
+
+/// The window a request is made in, checked: it is the bazaar's, its NPC still in reach or a medal in force (a medal
+/// that ended closes it, CS 11844), and the request's throttle passed (its time noted). Whether a medal is in force.
+///
+/// Source: reference servers, the bazaar requests' checks (`HasNosBazaarOpen`, an NPC on the map or a medal; the
+/// request delays of the configuration); D132 (the NPC's reach, which the reference does not check).
+///
+/// # Errors
+/// [`PacketError::NotNow`] when it fails (nothing sent: the client's window stays as it is).
+pub fn checked(ctx: &mut Ctx<'_>, player: PlayerKey, throttle: Throttle) -> Result<bool, PacketError> {
+    let open = *ctx
+        .player(player)
+        .and_then(game_api::Player::window)
+        .ok_or(PacketError::NotNow)?;
+    let WindowKind::Bazaar {
+        request_at, list_at, ..
+    } = open.window
+    else {
+        return Err(PacketError::NotNow);
+    };
+    let medal = medal::active(ctx, player).is_some();
+    let reach = open.npc.is_some_and(|npc| ctx.npc_in_reach(player, npc).is_ok());
+    if !reach && !medal {
+        if let Some(p) = ctx.player_mut(player) {
+            p.close_window();
+        }
+        if open.npc.is_none() {
+            messages::info(ctx, player, messages::MEDAL_EXPIRED);
+        }
+        return Err(PacketError::NotNow);
+    }
+    let rules = ctx.view::<Reads>().bazaar_rules().doc();
+    let now = ctx.now().as_millis();
+    let (last, wait) = match throttle {
+        Throttle::None => (0, 0),
+        Throttle::Request => (request_at, u64::from(rules.request_throttle_ms)),
+        Throttle::List => (list_at, u64::from(rules.list_throttle_ms)),
+    };
+    if last != 0 && now.saturating_sub(last) < wait {
+        return Err(PacketError::NotNow);
+    }
+    let stamp = now.max(1);
+    let window = match throttle {
+        Throttle::None => open.window,
+        Throttle::Request => WindowKind::Bazaar {
+            medal,
+            request_at: stamp,
+            list_at,
+        },
+        Throttle::List => WindowKind::Bazaar {
+            medal,
+            request_at,
+            list_at: stamp,
+        },
+    };
+    if let Some(p) = ctx.player_mut(player) {
+        p.open_window(OpenWindow { window, ..open });
+    }
+    Ok(medal)
+}

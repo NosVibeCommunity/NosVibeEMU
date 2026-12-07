@@ -65,9 +65,10 @@ pub use pin::{Pin, PinKey, Pins};
 pub use realm::msg as realm;
 pub use reconcile::{Checker, EngineReads, Reconciler, ReconcilerEntry};
 pub use registry::{
-    Arrival, ENGINE, EventHandler, GuriHandler, ItemUseCall, ItemUseHandler, ItemUseKey, ItemUsed, NpcRun, NpcRunCall,
-    NpcRunHandler, PacketEntry, PacketError, PacketHandler, PlacementHandler, RealmAnswerHandler, Register, Registered,
-    Registrar, Registry, RegistryBuilder, RegistryError, RegistryErrors, SlotContributor, TickHandler,
+    Arrival, ENGINE, EventHandler, GuriHandler, ItemInfoHandler, ItemUseCall, ItemUseHandler, ItemUseKey, ItemUsed,
+    NpcRun, NpcRunCall, NpcRunHandler, PacketEntry, PacketError, PacketHandler, PlacementHandler, RealmAnswerHandler,
+    Register, Registered, Registrar, Registry, RegistryBuilder, RegistryError, RegistryErrors, SlotContributor,
+    TickHandler,
 };
 pub use request::{DisconnectReason, Request};
 pub use slot::{MapJoinSlot, WorldEntrySlot};
@@ -81,11 +82,11 @@ pub use world::{
     CompanionKind, CompanionLive, CompanionRef, Companions, Cooldown, Earned, Effects, Entity, EntityKind, EntityKinds,
     Fight, ForcedOutcome, GameTime, GoldRefused, GroundItem, GroundKey, HeldAnswer, HitLog, Interaction, Levels,
     Location, MAX_ADDITIONAL_POINTS, MAX_FORCED, MAX_GOLD, MAX_NORMAL_POINTS, MS_PER_INTERVAL, MapInstance,
-    MapInstanceId, Mate, MateContent, MateFight, MateKey, MateLimits, MateRevival, Monster, MonsterCast, MonsterKey,
-    NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, OpenWindow, Player, PlayerFlags, PlayerKey, PointPool,
-    Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role, SavedBuff, Social, Standing,
-    TRACE_HITS, TeamDelay, TimerKey, TradeItem, TradeSide, Transformation, Walk, WindowKind, World, landing_cell,
-    nearest_walkable_cell, random_open_cell, random_walkable_cell,
+    MapInstanceId, Mate, MateContent, MateFight, MateKey, MateLimits, MateRevival, Medal, Monster, MonsterCast,
+    MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, OpenWindow, Player, PlayerFlags, PlayerKey,
+    PointPool, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role, SavedBuff, Social,
+    Standing, TRACE_HITS, TeamDelay, TimerKey, TradeItem, TradeSide, Transformation, Walk, WindowKind, World,
+    landing_cell, nearest_walkable_cell, random_open_cell, random_walkable_cell,
 };
 
 /// The shard's social side tables (D157): invitations, groups and the players' social caches, as the social systems
@@ -113,6 +114,12 @@ pub fn decode<'a, P: Packet<'a>>(line: &'a str) -> Result<P, DecodeError> {
         return Err(DecodeError::new(DecodeErrorKind::WrongHeader));
     }
     P::decode_body(&mut reader)
+}
+
+/// Writes `packet` (header and fields) as text into `out`, after what it holds: a packet another packet embeds (an
+/// item's `e_info` in a NosBazaar listing, D167).
+pub fn encode_into<'a, P: Packet<'a>>(packet: &P, out: &mut String) {
+    proto::encode_into(packet, out);
 }
 
 /// The header of a channel line: its first field, or a leading glued chat/command prefix (`/`, `;`, `:`, `!`, `%`)

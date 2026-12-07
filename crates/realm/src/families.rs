@@ -2114,7 +2114,7 @@ pub fn founding_of<'a>(ops: impl Iterator<Item = &'a RealmOp>) -> BTreeSet<Chara
             FamilyOp::Create { family, .. } => Some(family.members.iter().map(|m| m.character)),
             FamilyOp::Buy { .. } | FamilyOp::Stash { .. } => None,
         },
-        RealmOp::Probe { .. } | RealmOp::MailParcel(_) => None,
+        RealmOp::Probe { .. } | RealmOp::MailParcel(_) | RealmOp::Bazaar(_) => None,
     })
     .flatten()
     .collect()

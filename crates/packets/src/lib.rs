@@ -6,6 +6,7 @@
 //! `docs/spec/world/packets.md` for the world. Game codes that the database stores too (class, gender, hair) are
 //! `ids` types, sent as their number.
 
+pub mod bazaar;
 pub mod buffs;
 pub mod channel;
 pub mod character_screen;

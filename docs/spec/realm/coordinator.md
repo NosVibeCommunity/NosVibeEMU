@@ -34,16 +34,20 @@ their reservations, [`../mail/notes.md`](../mail/notes.md), [`../mail/parcels.md
 | | `Chat(Whisper \| Shout)` | task 8.3: a whisper to route by name, a speaker, item speaker or hero line to shout ([`../chat/chat.md`](../chat/chat.md)) |
 | | `Friends(Invite \| Answer \| Delete \| Block \| Unblock \| Talk)` | task 8.3: friends and blacklist ([`../social/friends.md`](../social/friends.md)) |
 | | `Mail(SendNote \| OpenNote \| DeleteNote \| Claim \| Delete \| Parcel)` | task 8.6: notes and parcels; a claim, a delete and a game master's parcel are answered `Reserved` (`RealmOp::MailParcel`, the item whole) or `Refused` (kind `Mail`) |
+| | `Bazaar(Search \| Mine \| Quote)` | task 8.8: a page of a search, of one's own listings, a listing as it is for a price change's question ([`../bazaar/bazaar.md`](../bazaar/bazaar.md) §4) |
 | realm → shard | `Deliver { to, text }` | the shard's share of a broadcast: `All`, `AllExcept(character)`, `Channel(channel)`, `Characters(list)`; the engine writes the text to each player in its codepage (no system sees it) |
-| | `Reserved { character, op_id, op }` / `Refused { character, kind, why }` | the operation's answer, dispatched to the handler registered for its kind (`Registrar::realm_answer`); `why`: `Busy` (the inbox was full), `Taken` (its key is reserved), `Failed` (the realm faulted), `Absent` (the character is not in the world on the shard that asked) |
+| | `Reserved { character, op_id, op }` / `Refused { character, kind, why }` | the operation's answer, dispatched to the handler registered for its kind (`Registrar::realm_answer`); `why`: `Busy` (the inbox was full), `Taken` (its key is reserved), `Failed` (the realm faulted), `Absent` (the character is not in the world on the shard that asked); task 8.8 adds the bazaar's decisions: `Changed` (the listing is gone or not as the player saw it), `Limit` (the seller's most listings), `Forbidden` (not the player's to do) |
 | realm → shard | `Chat(…)`, `Friends(…)` | task 8.3: whisper outcomes, shouts per shard, notices, invitations, lists, online status, friend chat |
+| realm → shard | `Bazaar(Search \| Mine \| Quote \| Sold)` | task 8.8: the pages, the quote, and a sale told to its seller's shard wherever it plays |
 | write-behind → realm | `Mail(MailDone)` | task 8.6: a mail job's outcome (`RealmOutbound::Mail(MailJob)`: a character's notes and parcels at each entry, a note sent, opened or deleted, a parcel's receiver found, a receiver's parcels read again), in order after every write queued before it. Never refused |
 | write-behind → realm | `Loaded { character, relations }` | task 8.3: a character's relations as stored, with names now, answering `RealmOutbound::Load` after every write queued before it. Never refused |
 | save worker → realm | `WriteDone { op, result }` | `Stored`, `Failed` (kept: a later snapshot writes it), `Abandoned` (the session no longer held the character) |
 | shard → realm (through its host) | `Outbound::Abandoned { op_id }` → `WriteDone { op, Abandoned }` | a `Reserved` answer handled without a `SaveWith` for it (§5), or one that reached a stopped shard |
 
 The answer kinds are a closed list (`RealmAnswerKind`): `Deliver` is the engine's (a system registering it is refused
-at build time), `Probe` is the development probe's (§8); the later tasks add theirs. A kind registered twice is refused
+at build time), `Probe` is the development probe's (§8); the later tasks add theirs: task 8.8 `Bazaar` (the pages) and
+one per bazaar operation (`BazaarList`, `BazaarBuy`, `BazaarClaim`, `BazaarModify`), so a `Refused` names the
+operation refused. A kind registered twice is refused
 (`RegistryError::DuplicateRealmAnswer`). An answer for a character no longer on the shard is dropped. *Plan D154.*
 
 ## 3. The directory (D153, D154)
@@ -97,6 +101,11 @@ three steps:
    its rows to its own state and drops the reservation, freeing the key); `Failed` keeps the reservation (the key stays
    taken: the character's next snapshot writes the barrier again, D141's retry); `Abandoned` releases it. *Plan D156.*
 
+The bazaar (task 8.8, [`../bazaar/bazaar.md`](../bazaar/bazaar.md) §5) is the first owner of realm rows: its
+operations' key is `("bazaar", <listing>)`; the realm **decides** each one before reserving it (`Bazaar::decide`:
+refusals `Changed`, `Limit`, `Forbidden`) and fills in the rows its save writes; `Stored` applies them to the listings
+(`Bazaar::finalize`) and may answer the seller (a sale, its listings after a price change).
+
 The development probe (`realm.probe <player> <key>`, `RealmOp::Probe`, no rows) runs the three steps end to end
 (`scenarios/realm/save_with.luau`).
 
@@ -114,6 +123,7 @@ message. *Plan D153.* `RealmOp::Probe { key: PROBE_FAULT }` reserves and then pa
 | **Runtime:** one thread, `realm-0`, reading its inbox (an `mpsc` channel). A shard's request takes one of `inbox_limit` places (the shards' setting); when none is free it is refused at once and its requester answered as the realm would with `Refused(Busy)` (a broadcast has no answer: dropped and counted). Presence reports and `WriteDone` are never refused: the directory and the ledger must not go stale | plan D153 |
 | Its answers go into the shards' inboxes (`Hub::send`); an answer for a shard that stopped is dropped. `Persist` writes (relations today) go to a write-behind task on the network runtime: each in order, five attempts with a doubling wait, then logged and dropped. `Load` reads (task 8.3) go through the same task, in the same order, so a load reads every write before it. Its queue is **bounded** (`WRITE_BEHIND_LIMIT`, 4096): when full, the realm's thread waits for a place (a row is never dropped for room) | plan D153, plan §6 (bounded queues); ours: the attempts, the bound |
 | The stop: the realm halts after the shards stopped and the saves were written, so the last `Left` reports and `WriteDone`s are in its inbox first; its thread's end closes the write-behind queue, and the stop **waits for the rows queued before** until its deadline (at least 100 ms more when the deadline is gone), before the store closes. Rows still queued then are counted in `Stopped::realm_writes_unfinished` and logged as lost | ours (review R1-7) |
+| **Start (task 8.8):** before its first message the realm's thread reads every bazaar listing (`RealmRepository::load_bazaar_listings`, with the sellers' names now) and computes their search keys from the content; five attempts with a doubling wait, then it starts with an empty bazaar and logs the error (the rows stay stored: a restart reads them; nothing is lost, but they cannot be bought or claimed until then: `../bazaar/bazaar.md` Q9) | plan D167; ours: the attempts |
 | **Simulator:** the realm is one more participant of each round: after every shard ran, the requests they sent it (in shard order, then the order sent) and the save worker's answers are handled in one realm step, its answers queued into the shards' inboxes for the next round. Its inbox has no bound (nothing refuses in the simulator). Multi-channel scenarios are as deterministic as single-shard ones | plan D153 |
 | Commands (host): `realm.status` (`$realm`: directory size, reservations, operations made final, counters, recording), `realm.record.start`, `realm.record.stop` (§8) | ours |
 
@@ -121,7 +131,9 @@ message. *Plan D153.* `RealmOp::Probe { key: PROBE_FAULT }` reserves and then pa
 
 `realm.record.start` starts recording the realm: its state at that point (the directory's entries, the relations, the
 characters whose relations are loaded, the loads in flight with the changes made meanwhile (`loading`, `pending`), the
-friend invitations pending (`invitation`) and the names known (task 8.3), the reservations with the ledger's counters), then each message with its time and the answers it gave. `realm.record.stop`
+friend invitations pending (`invitation`) and the names known (task 8.3), the bazaar's listings
+(`listing <text>`, task 8.8: the listing's fields comma-joined, escaped; added lines, so earlier recordings still
+read), the reservations with the ledger's counters), then each message with its time and the answers it gave. `realm.record.stop`
 writes it to the recordings folder as `realm-<ms>.nvrealm` (`nosvibe-realm-recording 14`: format 14's realm part, the
 shard recordings' text conventions). `RealmRecording::replay` runs the messages on a realm restored from the state and
 reports the first answer that differs (`RealmDivergence`). A shard's recording (format 14) records the realm's answers

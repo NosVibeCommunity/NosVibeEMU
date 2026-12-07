@@ -145,6 +145,11 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_trade::NAME, "ItemAttributes", "ReadAtUse"), // `cannot_trade`, the pocket and stack received (task 8.7)
         (system_trade::NAME, "WorldSettings", "ReadAtUse"),  // `max_gold`, the net gold of a side
         (system_trade::NAME, "MapAttributes", "ReadAtUse"),  // base maps only
+        (system_bazaar::NAME, "BazaarRules", "ReadAtUse"),   // limits, fees, pages, medals (task 8.8)
+        (system_bazaar::NAME, "ItemStats", "ReadAtUse"),     // what may be listed, its search keys
+        (system_bazaar::NAME, "ItemAttributes", "ReadAtUse"),
+        (system_bazaar::NAME, "MapAttributes", "ReadAtUse"), // c_skill on a general map only
+        (system_bazaar::NAME, "Texts", "ReadAtUse"),         // item names in its lines
     ]
     .into_iter()
     .map(|(reader, part, policy)| (reader, part.to_owned(), policy.to_owned()))

@@ -5,6 +5,8 @@
 //! `buffs`; experience, drops and pickup in `rewards`; parties in `groups`; shops and crafting in
 //! `shops`; trades in `trade`.
 
+#[path = "cases/bazaar.rs"]
+mod bazaar;
 #[path = "cases/buffs.rs"]
 mod buffs;
 #[path = "cases/channel.rs"]

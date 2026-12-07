@@ -32,6 +32,8 @@ pub struct SimStore {
     mail: super::mail::SimMail,
     /// The families stored (migration 0008), by number: each with its warehouse and whether it is disbanded.
     families: BTreeMap<FamilyId, SimFamily>,
+    /// The bazaar's listings stored (`bazaar_listings`), by number.
+    listings: BTreeMap<u64, realm::Listing>,
 }
 
 /// A family as the simulator's store keeps it.
@@ -152,7 +154,10 @@ impl SimStore {
             return Err(SaveRefused::Failed);
         }
         self.check(part.character, &part.snapshot, part.version)?;
-        if !self.mail.fits(write, |id| self.characters.contains_key(&id)) || !self.fits(write) {
+        if !self.mail.fits(write, |id| self.characters.contains_key(&id))
+            || !self.fits(write)
+            || !self.realm_fits(part.character, write)
+        {
             return Err(SaveRefused::Unstorable);
         }
         self.write(part.character, part.snapshot.clone(), part.version);
@@ -301,6 +306,54 @@ impl SimStore {
         }
     }
 
+    /// Whether a realm write's bazaar rows fit the rows stored, as the database's checks and optimistic versions decide:
+    /// a listing's number and item not yet listed, by its seller; a sale, claim or price change on the version stored.
+    fn realm_fits(&self, character: CharacterId, write: &RealmWrite) -> bool {
+        match write {
+            RealmWrite::None
+            | RealmWrite::Relations(_)
+            | RealmWrite::MailParcelCreate(_)
+            | RealmWrite::MailParcelClaim { .. }
+            | RealmWrite::MailParcelDelete { .. }
+            | RealmWrite::Family(_) => true,
+            RealmWrite::BazaarList(listing) => {
+                listing.seller == character
+                    && !self.listings.contains_key(&listing.id)
+                    && self.listings.values().all(|other| other.item_id != listing.item_id)
+            }
+            RealmWrite::BazaarBuy {
+                listing,
+                version,
+                amount,
+                ..
+            } => self
+                .listings
+                .get(listing)
+                .is_some_and(|row| row.version == *version && *amount <= row.left()),
+            RealmWrite::BazaarClaim {
+                listing,
+                seller,
+                version,
+            } => self
+                .listings
+                .get(listing)
+                .is_some_and(|row| row.seller == *seller && *seller == character && row.version == *version),
+            RealmWrite::BazaarMod {
+                listing,
+                seller,
+                version,
+                ..
+            } => self.listings.get(listing).is_some_and(|row| {
+                row.seller == *seller && *seller == character && row.version == *version && row.sold == 0
+            }),
+        }
+    }
+
+    /// The bazaar's listings stored, by number.
+    pub fn listings(&self) -> impl Iterator<Item = &realm::Listing> {
+        self.listings.values()
+    }
+
     /// Writes realm rows alone (the realm's write-behind).
     pub fn apply_realm(&mut self, write: &RealmWrite) {
         match write {
@@ -311,6 +364,27 @@ impl SimStore {
                 self.mail.apply(write);
             }
             RealmWrite::Family(write) => self.apply_family(write),
+            RealmWrite::BazaarList(listing) => {
+                self.listings.insert(listing.id, (**listing).clone());
+            }
+            RealmWrite::BazaarBuy {
+                listing, amount, gold, ..
+            } => {
+                if let Some(row) = self.listings.get_mut(listing) {
+                    row.sold += amount;
+                    row.gold_held += gold;
+                    row.version += 1;
+                }
+            }
+            RealmWrite::BazaarClaim { listing, .. } => {
+                self.listings.remove(listing);
+            }
+            RealmWrite::BazaarMod { listing, price, .. } => {
+                if let Some(row) = self.listings.get_mut(listing) {
+                    row.price = *price;
+                    row.version += 1;
+                }
+            }
             RealmWrite::Relations(changes) => {
                 for change in changes {
                     match change.relation {
@@ -479,7 +553,7 @@ impl SimStore {
             })
             .filter(|(item, _)| transfers.iter().any(|event| event.item == *item))
             .collect();
-        // Every escrow row: the active parcels (task 8.6) and the family warehouse (task 8.5).
+        // Every escrow row: the active parcels (task 8.6), the family warehouse (task 8.5), the bazaar (task 8.8).
         let mut escrow = self.mail.escrow();
         escrow.extend(
             self.families
@@ -491,6 +565,12 @@ impl SimStore {
                     reference: (item.reference != 0).then(|| item.reference.to_string()),
                 }),
         );
+        // And the bazaar's listings (task 8.8).
+        escrow.extend(self.listings.values().map(|listing| persistence::EscrowRow {
+            table: "bazaar_listings",
+            item: listing.item_id,
+            reference: Some(listing.id.to_string()),
+        }));
         let stored = stored
             .into_iter()
             .chain(self.characters.values().flat_map(|character| {
@@ -508,6 +588,17 @@ impl SimStore {
             transfers,
             stored,
             escrow,
+            listings: self
+                .listings
+                .values()
+                .map(|listing| persistence::ListingAudit {
+                    id: listing.id,
+                    item: listing.item_id,
+                    price: listing.price,
+                    sold: listing.sold,
+                    gold_held: listing.gold_held,
+                })
+                .collect(),
         })
     }
 

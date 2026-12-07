@@ -234,8 +234,8 @@ impl WriteBehind {
     }
 }
 
-/// Starts the realm's thread (`realm-0`) with `families` as stored ([`load_families`], read before: D163) and its
-/// write-behind worker on `tokio`.
+/// Starts the realm's thread (`realm-0`) with `families` and the bazaar's `listings` as stored ([`load_families`],
+/// [`load_listings`], read before: D163, D167) and its write-behind worker on `tokio`.
 ///
 /// # Errors
 /// [`RuntimeError::Spawn`] when the thread cannot be started.
@@ -245,6 +245,7 @@ pub(crate) fn start(
     clock: Arc<Clock>,
     repository: Arc<dyn RealmRepository>,
     families: realm::family_msg::LoadedFamilies,
+    listings: Vec<realm::Listing>,
     tokio: &tokio::runtime::Handle,
 ) -> Result<(JoinHandle<()>, WriteBehind), RuntimeError> {
     let to_realm = Arc::clone(&hub);
@@ -252,7 +253,11 @@ pub(crate) fn start(
     let (queue, writes) = spawn_write_behind(repository, loaded, tokio);
     let thread = std::thread::Builder::new()
         .name("realm-0".to_owned())
-        .spawn(move || run(&inbox, &hub, &clock, &queue, families))
+        .spawn(move || {
+            let mut realm = Realm::with_listings(listings);
+            realm.load_families(families);
+            run(realm, &inbox, &hub, &clock, &queue);
+        })
         .map_err(RuntimeError::Spawn)?;
     Ok((thread, writes))
 }
@@ -324,15 +329,38 @@ pub(crate) async fn load_families(
     }
 }
 
-fn run(
-    inbox: &Receiver<RealmEnvelope>,
-    hub: &Hub,
-    clock: &Clock,
-    persist: &Queue,
-    families: realm::family_msg::LoadedFamilies,
-) {
-    let mut realm = Realm::new();
-    realm.load_families(families);
+/// Every stored bazaar listing as the realm keeps it (D167: the realm decides on nothing older), its search keys from
+/// `content`, read again a few times when the store fails.
+///
+/// # Errors
+/// [`RuntimeError::Bazaar`] when the last attempt fails: the world does not start (a bazaar started empty would show
+/// none of the stored listings, and their sellers could not claim them; task 8.8 Q9).
+pub(crate) async fn load_listings(
+    repository: &dyn RealmRepository,
+    content: &content::Content,
+) -> Result<Vec<realm::Listing>, RuntimeError> {
+    const ATTEMPTS: u32 = 5;
+    let mut attempt = 1;
+    loop {
+        match repository.load_bazaar_listings().await {
+            Ok(rows) => {
+                tracing::info!(listings = rows.len(), "bazaar listings loaded");
+                return Ok(rows.iter().map(|row| convert::realm_listing(row, content)).collect());
+            }
+            Err(error) if attempt == ATTEMPTS => {
+                tracing::error!(%error, "reading the bazaar listings failed: the world does not start");
+                return Err(RuntimeError::Bazaar(error.to_string()));
+            }
+            Err(error) => {
+                tracing::warn!(%error, attempt, "reading the bazaar listings failed; retrying");
+                tokio::time::sleep(Duration::from_millis(100 << attempt)).await;
+                attempt += 1;
+            }
+        }
+    }
+}
+
+fn run(mut realm: Realm, inbox: &Receiver<RealmEnvelope>, hub: &Hub, clock: &Clock, persist: &Queue) {
     while let Ok(envelope) = inbox.recv() {
         match envelope {
             RealmEnvelope::Message { message, admitted } => {
@@ -486,19 +514,19 @@ pub(crate) fn busy(request: &RealmRequest) -> Option<realm::RealmAnswer> {
 
 #[cfg(test)]
 mod tests {
-    use super::load_families;
+    use super::{load_families, load_listings};
     use crate::runtime::RuntimeError;
     use ids::CharacterId;
     use persistence::{
-        LoadedFamilyRows, NamedRelation, NewNote, NoteBox, NoteLimits, RealmRepository, RealmWrite, RelationRow,
-        RepoError, RepoFuture, SendNoteError, StoredNote, StoredParcel,
+        LoadedFamilyRows, LoadedListing, NamedRelation, NewNote, NoteBox, NoteLimits, RealmRepository, RealmWrite,
+        RelationRow, RepoError, RepoFuture, SendNoteError, StoredNote, StoredParcel,
     };
 
-    /// A store whose families cannot be read; nothing else is asked of it.
+    /// A store whose families and bazaar listings cannot be read; nothing else is asked of it.
     struct Unreadable;
 
     fn never<T>() -> T {
-        unreachable!("only the families are read")
+        unreachable!("only the families and the listings are read")
     }
 
     impl RealmRepository for Unreadable {
@@ -536,6 +564,13 @@ mod tests {
                 })
             })
         }
+        fn load_bazaar_listings(&self) -> RepoFuture<'_, Vec<LoadedListing>> {
+            Box::pin(async {
+                Err(RepoError::Corrupt {
+                    column: "bazaar_listings.item_snapshot",
+                })
+            })
+        }
     }
 
     /// Review R1-19: families that cannot be read stop the start (a realm without them would number new families over
@@ -548,5 +583,19 @@ mod tests {
             .unwrap();
         let loaded = tokio.block_on(load_families(&Unreadable));
         assert!(matches!(loaded, Err(RuntimeError::Families(_))), "{loaded:?}");
+    }
+
+    /// Task 8.8 Q9: listings that cannot be read stop the start (a bazaar started empty hides every stored listing
+    /// from its buyers and its seller until the next start), after the retries.
+    #[test]
+    fn bazaar_listings_that_cannot_be_read_stop_the_start() {
+        let tokio = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        let content =
+            content::load(&std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content")).unwrap();
+        let loaded = tokio.block_on(load_listings(&Unreadable, &content));
+        assert!(matches!(loaded, Err(RuntimeError::Bazaar(_))), "{loaded:?}");
     }
 }

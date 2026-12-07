@@ -44,6 +44,10 @@ pub fn answered(ctx: &mut Ctx<'_>, answer: &RealmAnswer) {
         RealmAnswer::Mail(MailAnswer::Parcels { to, parcels, login }) => parcels::listed(ctx, *to, parcels, *login),
         RealmAnswer::Mail(answer) => notes::answered(ctx, answer),
         RealmAnswer::Reserved { .. } | RealmAnswer::Refused { .. } => parcels::reserved(ctx, answer),
-        RealmAnswer::Deliver { .. } | RealmAnswer::Chat(_) | RealmAnswer::Friends(_) | RealmAnswer::Families(_) => {}
+        RealmAnswer::Deliver { .. }
+        | RealmAnswer::Chat(_)
+        | RealmAnswer::Friends(_)
+        | RealmAnswer::Families(_)
+        | RealmAnswer::Bazaar(_) => {}
     }
 }

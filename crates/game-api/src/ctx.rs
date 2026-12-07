@@ -506,6 +506,15 @@ impl<'s> Ctx<'s> {
         Some(self.as_system(handler.system, |ctx| (handler.function)(ctx, player, call)))
     }
 
+    /// Writes `item`'s information packet into `out` through the system that writes them
+    /// ([`crate::Registrar::item_info`]), as that system; whether the item has one (none without a writer).
+    pub fn item_info_text(&mut self, item: &world::items::ItemInstance, out: &mut String) -> bool {
+        let Some(writer) = self.registry.item_info() else {
+            return false;
+        };
+        self.as_system(writer.system, |ctx| (writer.function)(ctx, item, out))
+    }
+
     /// Runs `f` as `system`: [`Ctx::view`] accepts that system's declaration, and its timers and pins carry its name.
     /// A panic in `f` is the dispatching call's fault (its scope), as any panic of the code it runs.
     fn as_system<T>(&mut self, system: &'static str, f: impl FnOnce(&mut Self) -> T) -> T {
