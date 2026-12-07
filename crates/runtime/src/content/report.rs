@@ -81,6 +81,13 @@ impl Number for ids::SpawnId {
     }
 }
 
+/// A shop sign's number.
+impl Number for u8 {
+    fn json(self) -> Value {
+        Value::from(self)
+    }
+}
+
 /// A map drop's number.
 impl Number for u32 {
     fn json(self) -> Value {
@@ -186,7 +193,11 @@ pub fn diff(diff: &Diff) -> Value {
                 value.insert("changed".into(), json!(diff.companions()));
                 value
             }
-            ContentPart::Dialogs => changes(diff.dialogs()),
+            ContentPart::Dialogs => {
+                let mut value = changes(diff.dialogs());
+                value.insert("signs".into(), Value::Object(changes(diff.signs())));
+                value
+            }
             ContentPart::Shops => changes(diff.shops()),
             ContentPart::Recipes => changes(diff.recipes()),
             ContentPart::UpgradeRules => {
@@ -387,6 +398,26 @@ mod tests {
     }
 
     /// The diff names what changed per part, with the maps each touches; a world setting touches every map.
+    /// A sign-only edit names its sign in the plan's JSON and text (PR #18 rider), not only the dialogs' empty lists.
+    #[test]
+    fn a_sign_only_edit_lists_its_sign() {
+        let current = synthetic();
+        let dialogs = String::from_utf8(current.source().file("dialogs.toml").unwrap().to_vec()).unwrap();
+        let from = "id = 2\nservices = [15, 16]";
+        assert!(dialogs.contains(from));
+        let mut edit = ChangeSet::new();
+        edit.write("dialogs.toml", dialogs.replacen(from, "id = 2\nservices = [15]", 1).into_bytes());
+        let prepared = content::prepare(&current, edit).unwrap();
+        let value = diff(prepared.diff());
+        let dialogs = &value["parts"]["dialogs"];
+        assert_eq!(dialogs["changed"], json!([]));
+        assert_eq!(dialogs["signs"], json!({ "added": [], "removed": [], "changed": [2] }));
+        assert!(
+            value["text"].as_str().unwrap().contains("signs: added none; removed none; changed 2"),
+            "{value}"
+        );
+    }
+
     #[test]
     fn the_diff_lists_each_changed_part_with_its_ids_and_maps() {
         let current = synthetic();
