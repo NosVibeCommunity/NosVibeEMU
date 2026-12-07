@@ -77,6 +77,9 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_upgrades::NAME, "Cellons", "ReadAtUse"),
         (system_upgrades::NAME, "Texts", "ReadAtUse"),
         (system_upgrades::NAME, "Shells", "ReadAtUse"),
+        (system_upgrades::NAME, "Runes", "ReadAtUse"), // rune carving (task 7.6)
+        (system_upgrades::NAME, "Tattoos", "ReadAtUse"), // tattoos (task 7.6)
+        (system_upgrades::NAME, "Skills", "ReadAtUse"), // a tattoo skill's name (task 7.6)
         (system_combat::NAME, "Skills", "Reconcile"),
         (system_combat::NAME, "ItemAttributes", "Reconcile"),
         (system_combat::NAME, "Monsters", "ReadAtUse"),

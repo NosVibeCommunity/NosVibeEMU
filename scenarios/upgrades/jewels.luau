@@ -49,7 +49,7 @@ assert_eq(s:expect("msg").line, "msg 0 Option added.")
 world.command("upgrade.force", { outcome = "fail", player = "Smith" })
 s:send("up_gr 3 0 0 3 0 1 0")
 assert_eq(s:expect("msg").line, "msg 0 The Cellon has disappeared because you failed to add options.")
-s:send("u_i 1 0 1 1 0 0 0 0 3")
+s:send("u_i 1 0 1 1 0 0 0 3")
 assert_eq(s:expect("msg").line, "msg 0 The cellon option has been erased.")
 assert_eq(world.audit("Smith").clean, true, "audit after the cellons")
 

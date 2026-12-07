@@ -216,14 +216,29 @@ pub fn erase(ctx: &mut Ctx<'_>, player: PlayerKey, call: ItemUseCall<'_>) -> Res
     Ok(ItemUsed::Kept)
 }
 
-/// The item a `u_i` points the used item at: the eighth and ninth fields of the line (`u_i <kind> <user> <pocket>
-/// <slot> <a> <b> <c> <pocket> <slot>`, read after `^` and spaces alike, as the reference splits it).
+/// The item a `u_i` points the used item at: `u_i <kind> <user> <pocket> <slot> <a> <b> <target pocket> <target
+/// slot>` (fields read after `^` and spaces alike, as the reference splits it; the shell's question answers in this
+/// layout: `#u_i^1^<user>^<pocket>^<slot>^1^1^<target pocket>^<target slot>`).
+///
+/// Source: reference server, the general item handler and the shell item handler (the target at the split line's
+/// indices 8 and 9, which count the keep-alive number the line starts with: the seventh and eighth fields after the
+/// header here), its shell question packet.
 #[must_use]
 pub fn target(line: &str) -> Option<ItemPlace> {
-    let mut fields = line.split([' ', '^']).filter(|field| !field.is_empty()).skip(8);
+    let mut fields = line.split([' ', '^']).filter(|field| !field.is_empty()).skip(7);
     let pocket = fields.next()?.parse().ok()?;
     let slot = fields.next()?.parse().ok()?;
     place(pocket, slot)
+}
+
+/// The answer field of a `u_i` (the fifth after the header: `0` the first use, `1` once a question is answered).
+#[must_use]
+pub fn answer(line: &str) -> Option<i32> {
+    line.split([' ', '^'])
+        .filter(|field| !field.is_empty())
+        .nth(5)?
+        .parse()
+        .ok()
 }
 
 fn refused(ctx: &mut Ctx<'_>, player: PlayerKey, why: Option<&str>) -> Result<(), PacketError> {

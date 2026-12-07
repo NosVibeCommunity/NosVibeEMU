@@ -173,6 +173,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
     };
     let lines = item.lines.as_deref();
     let shell_count = shell_lines(lines, &mut shells);
+    let shell_display = if stats.heroic { shell_upgrade_display(lines) } else { 0 };
     let rune_count = rune_lines(view, lines, &mut runes);
     let cellon_count = cellon_lines(lines, stats, &mut cellons);
     let item = Values::of(item);
@@ -204,7 +205,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 bound,
                 shell_count: count(shell_count),
                 shells: ShellList {
-                    value: 0,
+                    value: shell_display,
                     lines: Cow::Borrowed(shells.get(..shell_count).unwrap_or_default()),
                 },
                 rune_level: item.rune_level,
@@ -236,7 +237,7 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey, place: ItemPlace) -> bool
                 bound,
                 shell_count: count(shell_count),
                 shells: ShellList {
-                    value: 0,
+                    value: shell_display,
                     lines: Cow::Borrowed(shells.get(..shell_count).unwrap_or_default()),
                 },
                 rune_level: item.rune_level,
@@ -392,6 +393,26 @@ pub const fn shell_rank(grade: ShellGrade) -> u8 {
         ShellGrade::S => 4,
         ShellGrade::Pvp => 9,
     }
+}
+
+/// The shell part's leading value of `e_info`: the shell upgrade's most total weight × 10 plus its total weight, which
+/// the client shows as `(n % 10 / n / 10)`; 0 without lines (D148, `docs/spec/upgrades/shells.md` §4). Sent for heroic
+/// items only, the ones the shell upgrade takes (ours: the second reference server sends it for every item).
+///
+/// Source: the reference server's client notes on the field (read only up to 3 characters, shown when positive); the
+/// second reference server's shell upgrade display (`max × 10 + current`).
+#[must_use]
+pub fn shell_upgrade_display(lines: Option<&Lines>) -> u8 {
+    let Some(shell) = lines.and_then(|lines| lines.shell.as_ref()) else {
+        return 0;
+    };
+    let mut weights = [(ShellGrade::C, 0); MAX_SHELL_LINES];
+    let mut count = 0;
+    for (line, slot) in shell.lines.iter().zip(weights.iter_mut()) {
+        *slot = (line.grade, line.weight);
+        count += 1;
+    }
+    rules::items::shells::display(weights.get(..count).unwrap_or_default())
 }
 
 /// Writes an item's shell lines into `out`; how many. Each line has its own rank (its grade's); an armour option is

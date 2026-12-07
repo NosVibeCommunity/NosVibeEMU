@@ -63,7 +63,8 @@ if w.sc_differs(&last) { /* send sc */ }                  // also maxima_differ,
 let line = rules::stats::explain(&sheet.contributions()[i], &view, lang);  // API and $stats only
 ```
 
-- `Gear` is a lookup trait over worn items and tattoos (`worn(slot)`, `shell_line`, `rune_line`, `cellon_line`,
+- `Gear` is a lookup trait over worn items and tattoos (`worn(slot)`, `shell_line` (option, value and shell upgrade
+  weight), `rune_line`, `cellon_line`,
   `tattoo`), implemented by `world::items::Inventory` (`rules` cannot depend on `world`). *Plan, 4.6 "Delivers".*
 - `StatsContent` is implemented by `content::View<R>` for a reader declaring `ItemStats`, `Shells`, `Runes`, `Cellons`,
   `Skills`, `Tattoos`, `BaseStats` and `BaseSpeed` (the reload table's stats reader), and by `Content` (tests, tools).
@@ -141,7 +142,7 @@ card's points spent or level or upgrade changed (`ItemChanged`). Never per hit o
 | `item`, any other slot | its defences and dodge, and its rarity bonus's, to the same stats | ref: player statistics (every other worn item's defence and dodge) |
 | `item`, every slot | its resistances to `resistance.<element>`; each effect slot, decoded for the slot (D60), as an effect (§3.3) | ref: player statistics (resistances of every worn item); catalogue §4.2 |
 | `sum` | a glove's or boot's fused resistances (`Lines::resistances`, D145 version 3), what the sum added from the items it absorbed, to `resistance.<element>` | ref: the sum (fused resistances join the item's); task 7.5 ([`../upgrades/equipment.md`](../upgrades/equipment.md) §5) |
-| `shell` | each line: its option (`ShellOptionDef::option`) decoded with its value by `effects::decode::shell` | catalogue §5; owner decisions (S-% and race shells before defence) in the decode rules |
+| `shell` | each line: its option (`ShellOptionDef::option`) decoded with `value + weight × upgrade_bonus` (the shell upgrade's weight 0 to 2, the option's bonus from `shells.toml`; D148, `docs/spec/upgrades/shells.md` §4) by `effects::decode::shell` | catalogue §5; owner decisions (S-% and race shells before defence) in the decode rules; the second reference server's shell upgrade bonus provider |
 | `rune` | each line: the rune's slot at the line's tier (`RuneDef::at_tier`), decoded by the content as a rune | catalogue §1 (runes are BCards) |
 | `cellon` | each line: its option decoded with its value by `effects::decode::cellon` | ref: cellon options |
 | `fairy` | the worn fairy's element; its definition's rate and its instance's extra rate to `element.fairy` (96.1 effects add to the same stat) | ref: element rate (fairy item rate + instance rate + fairy-element effects) |
