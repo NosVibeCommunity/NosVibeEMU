@@ -49,6 +49,7 @@ mod slot;
 mod timer;
 
 pub mod listing;
+pub mod party;
 pub mod skills;
 
 pub use command::{
@@ -85,6 +86,10 @@ pub use world::{
     TeamDelay, TimerKey, Transformation, Walk, WindowKind, World, landing_cell, nearest_walkable_cell,
     random_open_cell, random_walkable_cell,
 };
+
+/// The shard's social side tables (D157): invitations, groups and the players' social caches, as the social systems
+/// name them (`world::social`).
+pub use world::social;
 
 /// Paths on a map's grid (`docs/spec/monsters/ai.md` §5): what [`Ctx::search_path`] answers and the route a walker
 /// keeps.
@@ -126,6 +131,10 @@ pub fn header_of(line: &str) -> &str {
 #[must_use]
 pub fn glued_body(line: &str, prefix: u8) -> Option<&str> {
     let trimmed = line.trim_start_matches([' ', '^']);
-    let rest = trimmed.as_bytes().first().filter(|&&b| b == prefix).map(|_| &trimmed[1..])?;
+    let rest = trimmed
+        .as_bytes()
+        .first()
+        .filter(|&&b| b == prefix)
+        .map(|_| &trimmed[1..])?;
     Some(rest.strip_prefix(' ').unwrap_or(rest))
 }

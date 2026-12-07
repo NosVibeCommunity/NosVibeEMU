@@ -128,7 +128,7 @@ pub(crate) fn place_team(ctx: &mut Ctx<'_>, player: PlayerKey, at: Location) -> 
 
 /// The map join slot of the mates: the joiner's living team members stand next to it, then it gets every mate of
 /// the map (`in 2`), its own mates' `ctl` and `cond`, its windows again when a member was placed (their IDs are the
-/// map's), and the party list (`pinit`, `pst`) when it has a team on the map.
+/// map's), and the party list (`pinit`, `pst`) when it has a team on the map or a group.
 ///
 /// Source: reference server, map join's party information (each living team member teleported next to its owner,
 /// standing, `in`, `ctl`, `cond`; the party list) and the other players' mates sent after each player's `in`. Ours:
@@ -147,7 +147,8 @@ pub fn join_with_owner(ctx: &mut Ctx<'_>, player: PlayerKey) {
     if placed {
         look::send_windows(ctx, player, None);
     }
-    if team.iter().any(Option::is_some) {
+    // In a group the list names its members too, so a group's member gets it at every map join (D161).
+    if team.iter().any(Option::is_some) || ctx.world().social().groups.of(player).is_some() {
         look::send_party(ctx, player);
     }
     crate::skills::send_pet_skill(ctx, player);

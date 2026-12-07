@@ -146,7 +146,9 @@ impl Shard {
             | Event::VisibilityChanged { player, .. }
             | Event::ClassChanged { player }
             | Event::PocketSlotChanged { player, .. }
-            | Event::SkillsTaught { player } => self.state.world.player(player).and_then(Player::instance),
+            | Event::SkillsTaught { player }
+            | Event::OptionChanged { player }
+            | Event::GroupSharingRequested { player, .. } => self.state.world.player(player).and_then(Player::instance),
             Event::NpcTalked { npc, .. } => Some(npc.instance()),
             Event::Linked { instance, .. } | Event::InstanceOpened { instance } => Some(instance),
             Event::MonsterAttacks { monster, .. } | Event::DespawnMonster { monster, .. } => Some(monster.instance()),
