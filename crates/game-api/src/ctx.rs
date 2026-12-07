@@ -403,8 +403,9 @@ impl<'s> Ctx<'s> {
     /// The answer of a durable action, held instead of sent (D141): what is written here reaches `player`'s client
     /// only once the engine stored the save it sends at the end of this step, which holds every change the action
     /// made. Never sent to another session; dropped if the player leaves first (its final save carries the outcome,
-    /// and the next entry shows it). Packets the action sends outside it (a refusal, a broadcast to the map) go out at
-    /// once.
+    /// and the next entry shows it). Packets sent before the first held one (a refusal) go out at once; from it to the
+    /// end of the message, every packet to `player` (its events' packets from other systems included) is held too,
+    /// while others get their copies of a broadcast at once (council P7B U2).
     pub fn hold(&mut self, player: PlayerKey) -> Hold<'_, 's> {
         Hold { ctx: self, player }
     }

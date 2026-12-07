@@ -430,6 +430,29 @@ fn a_tattoo_is_learned_upgraded_downgraded_and_removed() {
     audit_clean(&sim);
 }
 
+/// Council P7B U2: while saving fails, nothing the learned tattoo causes reaches the player (the skill window, the
+/// stats): it comes with the answer once the retry is stored.
+#[test]
+fn what_a_tattoo_causes_waits_with_the_held_answer() {
+    let (mut sim, session) = entered(100_000, tattoo_items());
+    sim.store_mut().fail_next(1);
+    force(&mut sim, &["1"]);
+    let lines = exchange(&mut sim, session, "up_gr 81 1 5");
+    assert!(
+        lines
+            .iter()
+            .all(|line| line.starts_with("say 1 1 11 Saving is delayed")),
+        "only the delay is told: {lines:?}"
+    );
+    sim.advance(10_000).expect("the shard runs");
+    let lines = sim.received(session).expect("the session is open");
+    let at = |prefix: &str| lines.iter().position(|line| line.starts_with(prefix));
+    let (said, skills) = (at("say 1 1 12 Applied the"), at("ski "));
+    assert!(said.is_some() && skills.is_some() && said < skills, "{lines:?}");
+    assert!(!me(&sim).is_holding());
+    audit_clean(&sim);
+}
+
 /// `item` with 16 shell lines, C, of option 1 and 9 in turn, the weights 0 (the most a shell draws).
 fn sixteen_lines(mut item: ItemInstance) -> ItemInstance {
     let lines: Vec<ShellLine> = (0..16)

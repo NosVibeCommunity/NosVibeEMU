@@ -221,3 +221,26 @@ fn a_failed_handler_holds_nothing_and_sends_no_save() {
     assert!(saves(&h.take_outbound()).is_empty());
     assert!(!h.shard.world().players().next().unwrap().1.is_holding());
 }
+
+/// Council P7B U2: from the first held packet to the end of the message, what is sent to the player (by the action
+/// itself and by the subscribers of its events) waits with the answer; the map's other players see theirs at once.
+#[test]
+fn what_a_held_action_causes_for_the_player_waits_with_its_answer() {
+    let mut h = entered();
+    h.enter(2, TOWN, cell(1, 0));
+    h.take(1);
+    h.take(2);
+    h.take_outbound();
+    h.send(1, &["attempt-caused"]);
+    assert!(h.take(1).is_empty(), "nothing before the save is stored");
+    assert_eq!(h.take(2), ["the map sees the change"], "the others at once");
+    let version = saves(&h.take_outbound())[0].1;
+    // What a later message sends goes out at once.
+    h.send(1, &["attempt 5"]);
+    assert_eq!(h.take(1), ["busy"]);
+    answer(&mut h, 1, version, Ok(Saved::Stored(version)));
+    assert_eq!(
+        h.take(1),
+        ["msg 0 done", "sent after the hold", "caused", "the map sees the change"]
+    );
+}

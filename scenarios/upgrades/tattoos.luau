@@ -17,8 +17,9 @@ s:received()
 -- The book's first skill, at level 0.
 force("0")
 s:send("up_gr 81 1 0")
-s:expect("ski")
+-- The answer first, then what the change causes (the skill window): all held until the save is stored (D141).
 assert(string.find(s:expect("say").message, "Applied the", 1, true))
+s:expect("ski")
 s:received()
 force("success")
 s:send("up_gr 82 1 700")
@@ -35,9 +36,9 @@ assert_eq(string.sub(s:expect("msg").line, 7), "Major failure! Level has been re
 s:received()
 -- The pattern: to the design's other skill.
 s:send("tchange 1 700 701")
-s:expect("ski")
--- The rest of the answer is held until the change is saved (D141): live, it comes after the save.
+-- The answer and the skill window it causes are held until the change is saved (D141): live, after the save.
 s:expect("shop_end")
+s:expect("ski")
 s:received()
 s:send("up_gr 82 2 701")
 s:expect("modal")

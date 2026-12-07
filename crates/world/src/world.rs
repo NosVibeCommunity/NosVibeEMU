@@ -113,6 +113,19 @@ struct OutputStage {
     held: Vec<(PlayerKey, Option<HeldBefore>)>,
     /// The length of the list of answers waiting for their save when the stage opened.
     holding: usize,
+    /// The length of the list of routed players when the stage opened.
+    routed: usize,
+}
+
+/// Where packets go besides a session's buffer: the stage that can take them back, the sessions to flush, the answers
+/// waiting for their save and the players whose output is routed into their held answer (until the end of the
+/// message: [`World::hold`]).
+#[derive(Debug, Default)]
+struct Sinks {
+    stage: OutputStage,
+    pending: Vec<PlayerKey>,
+    holding: Vec<PlayerKey>,
+    routed: Vec<PlayerKey>,
 }
 
 /// The players, map instances and output of one shard.
@@ -134,11 +147,12 @@ pub struct World {
     held_links: Vec<(MapId, Option<MapId>)>,
     /// The active instances (players on them), in key order: what ticks, without a scan of the warm ones.
     active: Vec<MapInstanceId>,
-    /// Sessions whose output became non-empty since the last flush, in that order.
-    pending: Vec<PlayerKey>,
-    /// Players whose held answer waits for the engine's save (D141), in the order first held: the engine sends each a
-    /// save at the end of the step ([`World::take_holding`]).
-    holding: Vec<PlayerKey>,
+    /// The output's sinks: `pending`, the sessions whose output became non-empty since the last flush, in that order;
+    /// `holding`, the players whose held answer waits for the engine's save (D141), in the order first held (the
+    /// engine sends each a save at the end of the step, [`World::take_holding`]); `routed`, the players whose output
+    /// goes into their held answer until the end of the message; `stage`, the output written by the handler running
+    /// now, to undo if it fails.
+    sinks: Sinks,
     /// Sessions whose buffer a burst grew beyond [`OUTPUT_KEEP`]: it shrinks back at the first flush that finds it
     /// empty, so a session that goes quiet after a burst does not keep the capacity ([`Output::listed`]).
     oversized: Vec<PlayerKey>,
@@ -148,8 +162,6 @@ pub struct World {
     encoded: Vec<u8>,
     /// Scratch: the packed packet.
     packed: Vec<u8>,
-    /// Output written by the handler running now, to undo if it fails.
-    stage: OutputStage,
     /// Scratch: a non-ASCII broadcast packed once per codepage ([`CODEPAGES`] order), so the recipients can be served
     /// in the audience's order.
     packed_by_codepage: [Vec<u8>; CODEPAGES.len()],
@@ -303,6 +315,10 @@ impl World {
     /// packed as [`World::send`] does, released to its output once the save that holds the outcome is stored
     /// ([`World::release_held`]). Staged as output is: a handler that fails holds nothing. A held answer whose save
     /// was sent already waits for a new one (what is written now may change what it shows).
+    ///
+    /// From then until the end of the message ([`World::take_holding`]), every packet sent to the player goes into
+    /// its held answer too: what the held action caused (its events' packets: stats, skills, looks) reaches the
+    /// client with the answer, never before the save is stored (council P7B U2). Others get their copies at once.
     pub fn hold(&mut self, key: PlayerKey, text: &str) {
         let Some(entry) = self.players.get_mut(key.0) else {
             return;
@@ -312,25 +328,18 @@ impl World {
         self.packed.clear();
         encode_server_packet(&self.encoded, &mut self.packed);
         self.packed_packets += 1;
-        let interaction = entry.player.interaction.get_or_insert_with(Box::default);
-        let before = interaction.held.as_ref().map(|held| (held.bytes.len(), held.version));
-        if self.stage.open && !self.stage.held.iter().any(|(touched, _)| *touched == key) {
-            self.stage.held.push((key, before));
-        }
-        let held = interaction.held.get_or_insert_with(HeldAnswer::default);
-        held.bytes.extend_from_slice(&self.packed);
-        if before.is_none_or(|(_, version)| version.is_some()) {
-            held.version = None;
-            self.holding.push(key);
-        }
+        hold_packed(entry, key, &self.packed, &mut self.sinks);
     }
 
     /// For the engine, at the end of a step: the players whose held answer waits for its save, in the order first
     /// held, moved into `into` (cleared first). A player that left or whose answer is gone is still listed: the engine
     /// checks each.
+    ///
+    /// It ends the message: what is sent to a player from now on goes to its output again.
     pub fn take_holding(&mut self, into: &mut Vec<PlayerKey>) {
+        self.end_routing();
         into.clear();
-        into.append(&mut self.holding);
+        into.append(&mut self.sinks.holding);
     }
 
     /// For the engine: the save of version `version` holds a player's held answer (sent now). The first such save is
@@ -369,7 +378,7 @@ impl World {
             return false;
         };
         entry.player.drop_empty_interaction();
-        append(entry, key, &held.bytes, &mut self.stage, &mut self.pending);
+        append_output(entry, key, &held.bytes, &mut self.sinks.stage, &mut self.sinks.pending);
         true
     }
 
@@ -380,7 +389,7 @@ impl World {
             return;
         };
         if held.version.is_none() {
-            self.holding.push(key);
+            self.sinks.holding.push(key);
         }
         entry.player.interaction.get_or_insert_with(Box::default).held = Some(held);
     }
@@ -1465,7 +1474,7 @@ impl World {
         self.packed.clear();
         encode_server_packet(&self.encoded, &mut self.packed);
         self.packed_packets += 1;
-        append(entry, key, &self.packed, &mut self.stage, &mut self.pending);
+        append(entry, key, &self.packed, &mut self.sinks);
     }
 
     /// Sends a packet, given as text, to an audience: the text is written and packed once per codepage present in the
@@ -1481,7 +1490,7 @@ impl World {
                     self.packed.clear();
                     encode_server_packet(text.as_bytes(), &mut self.packed);
                     self.packed_packets += 1;
-                    append(entry, key, &self.packed, &mut self.stage, &mut self.pending);
+                    append(entry, key, &self.packed, &mut self.sinks);
                     return;
                 }
                 Audience::Map(instance)
@@ -1500,8 +1509,7 @@ impl World {
                         players,
                         packed,
                         packed_packets,
-                        stage,
-                        pending,
+                        sinks,
                         ..
                     } = self;
                     let primary = instances.get(instance.0).map(MapInstance::players).unwrap_or(&[]);
@@ -1525,7 +1533,7 @@ impl World {
                                 continue;
                             }
                             if let Some(entry) = players.get_mut(key.0) {
-                                append(entry, key, packed, stage, pending);
+                                append(entry, key, packed, sinks);
                             }
                         }
                     }
@@ -1577,7 +1585,7 @@ impl World {
             self.packed_packets += 1;
             for &key in &self.recipients {
                 if let Some(entry) = self.players.get_mut(key.0) {
-                    append(entry, key, &self.packed, &mut self.stage, &mut self.pending);
+                    append(entry, key, &self.packed, &mut self.sinks);
                 }
             }
             return;
@@ -1609,7 +1617,7 @@ impl World {
             let Some(packed) = self.packed_by_codepage.get(codepage_index(entry.player.codepage)) else {
                 continue;
             };
-            append(entry, key, packed, &mut self.stage, &mut self.pending);
+            append(entry, key, packed, &mut self.sinks);
         }
     }
 
@@ -1617,31 +1625,39 @@ impl World {
     /// taken back. The engine opens one around each call of system code, so that a handler that panics sends
     /// nothing (`docs/spec/world/runtime.md`, "Faults"). Warm, it allocates nothing.
     pub fn stage_output(&mut self) {
-        self.stage.open = true;
-        self.stage.epoch += 1;
-        self.stage.pending = self.pending.len();
-        self.stage.touched.clear();
-        self.stage.held.clear();
-        self.stage.holding = self.holding.len();
+        let sinks = &mut self.sinks;
+        sinks.stage.open = true;
+        sinks.stage.epoch += 1;
+        sinks.stage.pending = sinks.pending.len();
+        sinks.stage.touched.clear();
+        sinks.stage.held.clear();
+        sinks.stage.holding = sinks.holding.len();
+        sinks.stage.routed = sinks.routed.len();
     }
 
     /// Keeps what was sent since [`World::stage_output`].
     pub fn commit_output(&mut self) {
-        self.stage.open = false;
-        self.stage.touched.clear();
-        self.stage.held.clear();
+        self.sinks.stage.open = false;
+        self.sinks.stage.touched.clear();
+        self.sinks.stage.held.clear();
     }
 
     /// Takes back what was sent since [`World::stage_output`]: each buffer written goes back to its length before.
     pub fn rollback_output(&mut self) {
-        for (key, len, overflowed) in self.stage.touched.drain(..) {
+        let Sinks {
+            stage,
+            pending,
+            holding,
+            routed,
+        } = &mut self.sinks;
+        for (key, len, overflowed) in stage.touched.drain(..) {
             if let Some(entry) = self.players.get_mut(key.0) {
                 entry.output.bytes.truncate(len);
                 entry.output.overflowed = overflowed;
             }
         }
-        self.pending.truncate(self.stage.pending);
-        for (key, before) in self.stage.held.drain(..) {
+        pending.truncate(stage.pending);
+        for (key, before) in stage.held.drain(..) {
             let Some(entry) = self.players.get_mut(key.0) else {
                 continue;
             };
@@ -1659,13 +1675,22 @@ impl World {
             }
             entry.player.drop_empty_interaction();
         }
-        self.holding.truncate(self.stage.holding);
-        self.stage.open = false;
+        holding.truncate(stage.holding);
+        routed.truncate(stage.routed);
+        stage.open = false;
+    }
+
+    /// Ends the routing of every player's output into its held answer ([`World::hold`]): the message that held it is
+    /// over.
+    fn end_routing(&mut self) {
+        self.sinks.routed.clear();
     }
 
     /// Hands every session's output of the step to `flush`, in the order the sessions first got output, and empties
     /// the buffers (they keep their capacity).
     pub fn flush(&mut self, flush: &mut dyn FnMut(Flushed<'_>)) {
+        // A message always ends its routing first (the engine's save of held answers); a flush never leaves it on.
+        self.end_routing();
         // A grown buffer that got nothing in this step shrinks back; one still in use keeps its capacity. A key whose
         // player left (or whose slot a new player took) just leaves the list. Idle and quiet buffers share one budget
         // of shrinks per flush; those past it stay listed for the next flushes.
@@ -1685,7 +1710,7 @@ impl World {
             }
             true
         });
-        for key in self.pending.drain(..) {
+        for key in self.sinks.pending.drain(..) {
             let Some(entry) = self.players.get_mut(key.0) else {
                 continue; // It left in the same step.
             };
@@ -1704,7 +1729,7 @@ impl World {
     /// Whether some output waits for [`World::flush`].
     #[must_use]
     pub fn has_output(&self) -> bool {
-        !self.pending.is_empty()
+        !self.sinks.pending.is_empty()
     }
 
     // Memory (plan §11).
@@ -1726,9 +1751,9 @@ impl World {
                 + self.base.len() * size_of::<((ChannelId, MapId), MapInstanceId)>())
             + self.active.capacity() * size_of::<MapInstanceId>()
             + self.held_links.capacity() * size_of::<(MapId, Option<MapId>)>();
-        let scratch = (self.pending.capacity() + self.oversized.capacity() + self.recipients.capacity())
+        let scratch = (self.sinks.pending.capacity() + self.oversized.capacity() + self.recipients.capacity())
             * size_of::<PlayerKey>()
-            + self.stage.touched.capacity() * size_of::<(PlayerKey, usize, bool)>()
+            + self.sinks.stage.touched.capacity() * size_of::<(PlayerKey, usize, bool)>()
             + self.encoded.capacity()
             + self.packed.capacity()
             + self.packed_by_codepage.iter().map(Vec::capacity).sum::<usize>();
@@ -1758,9 +1783,26 @@ impl World {
     }
 }
 
+/// Appends packed bytes for a player: into its held answer while its output is routed there ([`World::hold`]), else
+/// to its session's buffer.
+fn append(entry: &mut Entry, key: PlayerKey, bytes: &[u8], sinks: &mut Sinks) {
+    // Few players are routed at once (the one whose message runs): a scan of the list, kept off the player's row.
+    if !sinks.routed.is_empty() && sinks.routed.contains(&key) {
+        hold_packed(entry, key, bytes, sinks);
+    } else {
+        append_output(entry, key, bytes, &mut sinks.stage, &mut sinks.pending);
+    }
+}
+
 /// Appends packed bytes to a session's buffer, recording the buffer first when a stage is open, and lists the
 /// session for the flush when its buffer was empty.
-fn append(entry: &mut Entry, key: PlayerKey, bytes: &[u8], stage: &mut OutputStage, pending: &mut Vec<PlayerKey>) {
+fn append_output(
+    entry: &mut Entry,
+    key: PlayerKey,
+    bytes: &[u8],
+    stage: &mut OutputStage,
+    pending: &mut Vec<PlayerKey>,
+) {
     if stage.open && entry.staged_in != stage.epoch {
         entry.staged_in = stage.epoch;
         stage
@@ -1769,6 +1811,27 @@ fn append(entry: &mut Entry, key: PlayerKey, bytes: &[u8], stage: &mut OutputSta
     }
     if entry.output.push(bytes) {
         pending.push(key);
+    }
+}
+
+/// Appends packed bytes to a player's held answer (recorded first when a stage is open), lists it for a save when its
+/// answer has none yet (or its save was sent: what is added may change what it shows), and routes the player's output
+/// there until the end of the message.
+fn hold_packed(entry: &mut Entry, key: PlayerKey, bytes: &[u8], sinks: &mut Sinks) {
+    let interaction = entry.player.interaction.get_or_insert_with(Box::default);
+    let before = interaction.held.as_ref().map(|held| (held.bytes.len(), held.version));
+    let stage = &mut sinks.stage;
+    if stage.open && !stage.held.iter().any(|(touched, _)| *touched == key) {
+        stage.held.push((key, before));
+    }
+    let held = interaction.held.get_or_insert_with(HeldAnswer::default);
+    held.bytes.extend_from_slice(bytes);
+    if before.is_none_or(|(_, version)| version.is_some()) {
+        held.version = None;
+        sinks.holding.push(key);
+    }
+    if !sinks.routed.contains(&key) {
+        sinks.routed.push(key);
     }
 }
 

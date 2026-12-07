@@ -36,8 +36,14 @@ its outcome only once it is stored:
 2. **Apply and hold.** The action changes the world as any action and writes its answer (`eff`, `msg`, `say`, `ivn`,
    `gold`, …) through `Ctx::hold(player)` instead of the session: the packets are written in the player's codepage
    and packed into the player's held answer (`Player.interaction`, boxed: 8 bytes on the row). Held bytes are staged
-   as output is: a handler that panics holds nothing. Packets the action sends outside the hold (a broadcast to the
-   map, a refusal) go out at once. *Plan D141.*
+   as output is: a handler that panics holds nothing. Packets the action sends before its first held packet (a
+   refusal) go out at once. **From its first held packet to the end of the message**, every packet to that player
+   goes into the held answer too: what the action and its events cause (another system's `ski`, `stat`, `sc`,
+   `c_mode`, `slinfo`, `bf` after a tattoo or a card changed) never reaches the client before the save is stored, and
+   comes after the answer. Other players get their copies of a broadcast at once. What a later message sends to the
+   player goes out at once (a busy refusal, the map). *Plan D141; ours (council P7B U2): the world routes the
+   player's output into the hold (`World::hold`, ended by `World::take_holding` at the end of the settle, or by the
+   flush), so no system has to know that another one's action is held.*
 3. **The immediate save.** When the message that held it is settled (its events and requests ran: what the action
    caused is in the world), the engine sends a save for each player whose answer waits, **forced** (even if nothing
    else changed) and wherever the player stands (a base map's place, else the place of the last snapshot, as items),
