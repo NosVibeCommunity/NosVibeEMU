@@ -7,6 +7,7 @@
 
 use crate::directory::Directory;
 use crate::friends::Relations;
+use crate::mail::{self, Mail};
 use crate::msg::{RealmInbound, RealmOpId, RealmOutbound, Tick};
 use crate::realm::Realm;
 use crate::reservations::{Reservation, Reservations};
@@ -38,6 +39,7 @@ pub struct RealmRecording {
     directory: Directory,
     relations: Relations,
     reservations: Reservations,
+    mail: Mail,
     start: Tick,
     events: Vec<RealmEvent>,
     truncated: bool,
@@ -56,6 +58,7 @@ impl RealmRecorder {
                 directory: realm.directory().clone(),
                 relations: realm.relations().clone(),
                 reservations: realm.reservations().clone(),
+                mail: realm.mail().clone(),
                 start: realm.now(),
                 events: Vec::new(),
                 truncated: false,
@@ -120,6 +123,7 @@ impl RealmRecording {
             self.directory.clone(),
             self.relations.clone(),
             self.reservations.clone(),
+            self.mail.clone(),
             self.start,
         );
         let mut expected: Vec<String> = Vec::new();
@@ -218,6 +222,9 @@ impl RealmRecording {
                 text::op_text(&r.op)
             );
         }
+        for line in mail::state_text(&self.mail) {
+            let _ = writeln!(out, "{line}");
+        }
         for event in &self.events {
             let _ = match event {
                 RealmEvent::Inbound(at, message) => writeln!(out, "@{} {}", at.0, text::inbound_text(message)),
@@ -250,6 +257,7 @@ impl RealmRecording {
             directory: Directory::default(),
             relations: Relations::default(),
             reservations: Reservations::default(),
+            mail: Mail::default(),
             start: Tick(start),
             events: Vec::new(),
             truncated,
@@ -321,6 +329,8 @@ impl RealmRecording {
                         },
                         next_op,
                     );
+                } else if line.starts_with("mail_") {
+                    mail::state_of(&mut recording.mail, line)?;
                 } else if let Some(rest) = line.strip_prefix('@') {
                     let (at, message) = rest.split_once(' ')?;
                     recording

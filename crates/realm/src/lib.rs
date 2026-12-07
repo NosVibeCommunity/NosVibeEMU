@@ -23,6 +23,10 @@ pub mod routing;
 pub mod text;
 
 pub use directory::{Directory, OnlineEntry};
+pub use mail::{
+    LoadedParcel, MailAnswer, MailDone, MailJob, MailNotice, MailRequest, NoteContent, NoteLimits, NoteLine, NoteList,
+    NoteLook, ParcelAction, ParcelLine, ParcelOp, ParcelRow, SendNote, SentNote,
+};
 pub use msg::{
     ChatAnswer, ChatRequest, Deliver, FriendLine, FriendNotice, FriendsAnswer, FriendsRequest, LoadedRelation,
     PROBE_FAULT, Presence, Profile, RealmAnswer, RealmAnswerKind, RealmAudience, RealmFault, RealmInbound, RealmOp,

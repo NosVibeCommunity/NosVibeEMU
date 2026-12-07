@@ -4,6 +4,7 @@
 
 use crate::directory::Directory;
 use crate::friends::{self, Decided, Relations};
+use crate::mail::{Mail, MailOut};
 use crate::msg::{
     self as realm_msg, PROBE_FAULT, Presence, RealmAnswer, RealmFault, RealmInbound, RealmOp, RealmOutbound,
     RealmRequest, RealmWrite, Refusal, ShardIndex, Tick,
@@ -36,6 +37,7 @@ pub struct Realm {
     directory: Directory,
     relations: Relations,
     reservations: Reservations,
+    mail: Mail,
     stats: RealmStats,
     now: Tick,
     recorder: Option<Box<RealmRecorder>>,
@@ -64,6 +66,12 @@ impl Realm {
     #[must_use]
     pub const fn reservations(&self) -> &Reservations {
         &self.reservations
+    }
+
+    /// The mail it keeps.
+    #[must_use]
+    pub const fn mail(&self) -> &Mail {
+        &self.mail
     }
 
     /// Its counters.
@@ -109,6 +117,7 @@ impl Realm {
                         RealmRequest::Reserve { .. } => "reserve",
                         RealmRequest::Chat(_) => "chat",
                         RealmRequest::Friends(_) => "friends",
+                        RealmRequest::Mail(_) => "mail",
                     }
                 }
                 RealmInbound::WriteDone { op, .. } => {
@@ -118,6 +127,7 @@ impl Realm {
                     "write done"
                 }
                 RealmInbound::Loaded { .. } => "loaded",
+                RealmInbound::Mail(_) => "mailed",
             };
             out.push(RealmOutbound::Fault(RealmFault {
                 during,
@@ -135,9 +145,29 @@ impl Realm {
         match message {
             RealmInbound::Request { shard, request } => self.request(*shard, request, out),
             RealmInbound::WriteDone { op, result } => match self.reservations.settle(*op, *result) {
-                Settled::Final(reservation) => self.finalize(reservation.op.write()),
+                Settled::Final(reservation) => {
+                    self.finalize(reservation.op.write());
+                    if let RealmOp::MailParcel(parcel) = &reservation.op {
+                        let mut mailed = MailOut::default();
+                        self.mail.stored(&self.directory, parcel, &mut mailed);
+                        self.mail_out(mailed, out);
+                    }
+                }
                 Settled::Released(_) | Settled::Kept | Settled::Unknown => {}
             },
+            RealmInbound::Mail(done) => {
+                let mut mailed = MailOut::default();
+                let now = self.now;
+                self.mail.done(
+                    &self.directory,
+                    &mut self.reservations,
+                    done,
+                    now,
+                    &mut self.stats.reserved,
+                    &mut mailed,
+                );
+                self.mail_out(mailed, out);
+            }
             RealmInbound::Loaded { character, relations } => {
                 let mut answers = Vec::new();
                 friends::loaded(
@@ -162,8 +192,38 @@ impl Realm {
         }
     }
 
+    /// Routes mail answers to their shards (none for a character offline) and hands its jobs to the write-behind.
+    fn mail_out(&mut self, mailed: MailOut, out: &mut Vec<RealmOutbound>) {
+        for answer in mailed.answers {
+            if matches!(answer, RealmAnswer::Refused { .. }) {
+                self.stats.refused += 1;
+            }
+            if let Some((shard, answer)) = crate::mail::route(&self.directory, answer) {
+                self.stats.deliveries += 1;
+                out.push(RealmOutbound::ToShard { shard, answer });
+            }
+        }
+        for job in mailed.jobs {
+            out.push(RealmOutbound::Mail(job));
+        }
+    }
+
     fn request(&mut self, shard: ShardIndex, request: &RealmRequest, out: &mut Vec<RealmOutbound>) {
         match request {
+            RealmRequest::Mail(request) => {
+                let mut mailed = MailOut::default();
+                let now = self.now;
+                self.mail.request(
+                    &self.directory,
+                    &mut self.reservations,
+                    shard,
+                    request,
+                    now,
+                    &mut self.stats.reserved,
+                    &mut mailed,
+                );
+                self.mail_out(mailed, out);
+            }
             RealmRequest::Presence(presence) => self.presence(shard, presence, out),
             RealmRequest::Chat(request) => {
                 for (to_shard, answer) in chat::route(&self.directory, &self.relations, request) {
@@ -243,6 +303,9 @@ impl Realm {
                     &mut answers,
                 );
                 self.friends_out(answers, out);
+                let mut mailed = MailOut::default();
+                self.mail.entered(*character, &mut mailed);
+                self.mail_out(mailed, out);
             }
             Presence::Updated { character, profile } => self.directory.updated(shard, *character, (**profile).clone()),
             Presence::MapChanged { character, map } => self.directory.map_changed(shard, *character, *map),
@@ -250,6 +313,7 @@ impl Realm {
                 let here = self.directory.get(*character).is_some_and(|entry| entry.shard == shard);
                 self.directory.left(shard, *character);
                 if here {
+                    self.mail.left(*character);
                     let mut answers = Vec::new();
                     friends::left(&mut self.relations, &self.directory, *character, &mut answers);
                     self.friends_out(answers, out);
@@ -261,7 +325,10 @@ impl Realm {
     /// A stored write's effect on the realm's memory (the rows are written already, with the character's save).
     fn finalize(&mut self, write: &RealmWrite) {
         match write {
-            RealmWrite::None => {}
+            RealmWrite::None
+            | RealmWrite::MailParcelCreate(_)
+            | RealmWrite::MailParcelClaim { .. }
+            | RealmWrite::MailParcelDelete { .. } => {}
             RealmWrite::Relations(changes) => {
                 for &change in changes {
                     self.relations.apply_stored(change);
@@ -288,11 +355,18 @@ impl Realm {
     }
 
     /// A realm in the state a recording starts from.
-    pub(crate) fn restored(directory: Directory, relations: Relations, reservations: Reservations, now: Tick) -> Self {
+    pub(crate) fn restored(
+        directory: Directory,
+        relations: Relations,
+        reservations: Reservations,
+        mail: Mail,
+        now: Tick,
+    ) -> Self {
         Self {
             directory,
             relations,
             reservations,
+            mail,
             stats: RealmStats::default(),
             now,
             recorder: None,
