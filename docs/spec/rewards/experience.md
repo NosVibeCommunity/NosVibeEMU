@@ -108,7 +108,7 @@ the groups: [`../social/groups.md`](../social/groups.md)):
 | Each living member gets its own `experience::kill_experience_split`: each kind's `value × rate × penalty` (its own level's penalty) × its share in one product, floored once, then the low-level multiplier: level and hero experience × `level / denominator`, job experience and the card's × `job / denominator` of the `[groups] share` row for `N` (69/120 and 75/120 for 2, 52/120 and 60/120 for 3), × `memberLevel × N / ΣLevels` | ref: the experience generation's group penalty (`levelPenalty`, `jobPenalty`, `memberLevel × N / ΣLevels`; the one reference that keeps the official formula, research 1 §2.6) |
 | The first damager (the owner, §1) outside the group: every member's part ÷ `[groups] outside_owner_divisor` (3), the killer told ("You didn't deal the first blow…"), and the owner gets its own divided part as alone | ref: the decrease unless the monster's owner is a member; `GiveExpToMonsterOwner` (two references) |
 | Each member's living team members get their share of the member's split of the monster's experience (`xp` × the level share) | ref: hero, specialist, mate and fairy experience use the same per-member factor |
-| No row for `N` (the table starts at 2; a group is at most 3): each member as alone | ours |
+| No row for `N` (the table starts at 2; a group is at most 3): each **living** member gets the kill unscaled, as alone, under the same rules otherwise (a dead member gets nothing; divided only when the owner is outside the group, never because a teammate is the owner) | ours (review R1-9) |
 | Alone (no group, or alone on the instance): exactly §1–§6 (every solo golden transcript unchanged) | plan D161 |
 
 ## 7. Tests

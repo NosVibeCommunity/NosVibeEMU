@@ -68,7 +68,7 @@ pub fn on_died(ctx: &mut Ctx<'_>, event: &Event) {
     let owner = owner(ctx, instance, killer, first_damager);
     reward_experience(ctx, &victim, killer, owner);
     crate::companions::agility(ctx, killer, victim.level);
-    drop_gold(ctx, &victim, owner, killer);
+    drop_gold(ctx, &victim, owner);
     drop_items(ctx, &victim, killer, owner);
 }
 
@@ -123,14 +123,10 @@ fn reward_experience(ctx: &mut Ctx<'_>, victim: &Victim, killer: PlayerKey, owne
 fn reward_group(ctx: &mut Ctx<'_>, victim: &Victim, killer: PlayerKey, owner: PlayerKey, members: &[PlayerKey]) {
     let progression = ctx.view::<Reads>().progression();
     let count = u8::try_from(members.len()).unwrap_or(u8::MAX);
-    let Some(row) = progression.group_share(count) else {
-        // No row for this many: each as alone (the table is checked to start at 2; a larger group has none).
-        for &member in members {
-            let gained = of(ctx, progression, member, victim, member != owner);
-            experience::give(ctx, member, gained);
-        }
-        return;
-    };
+    // No row for this many (the table is checked to start at 2; a larger group has none): each living member gets the
+    // kill unscaled, as alone, under the same rules otherwise (review R1-9: the dead get nothing, the owner's
+    // teammates are not outsiders).
+    let row = progression.group_share(count);
     let levels: Vec<u8> = members
         .iter()
         .map(|&m| ctx.player(m).map_or(0, |p| p.levels.level))
@@ -142,17 +138,18 @@ fn reward_group(ctx: &mut Ctx<'_>, victim: &Victim, killer: PlayerKey, owner: Pl
         if ctx.player(member).is_none_or(|p| p.fight.is_dead()) {
             continue;
         }
-        let split = ExperienceSplit {
+        let split = row.map(|row| ExperienceSplit {
             level_share: row.level,
             job_share: row.job,
             denominator: progression.groups().denominator,
             member_level: level,
             members: count,
             sum_levels,
-        };
-        let gained = of_split(ctx, progression, member, victim, outside, Some(split));
+        });
+        let gained = of_split(ctx, progression, member, victim, outside, split);
         experience::give(ctx, member, gained);
-        let mate_xp = split.apply(u64::try_from(victim.xp).unwrap_or(0), false);
+        let victim_xp = u64::try_from(victim.xp).unwrap_or(0);
+        let mate_xp = split.map_or(victim_xp, |split| split.apply(victim_xp, false));
         crate::companions::give(
             ctx,
             progression,
@@ -214,7 +211,7 @@ pub fn penalised(progression: &Progression, level: u8, monster_level: u8) -> boo
 /// on the monster's cell as the gold item.
 ///
 /// Source: reference server, the kill bonus's gold (its draw of the amount, then of the chance).
-fn drop_gold(ctx: &mut Ctx<'_>, victim: &Victim, owner: PlayerKey, killer: PlayerKey) {
+fn drop_gold(ctx: &mut Ctx<'_>, victim: &Victim, owner: PlayerKey) {
     let view = ctx.view::<Reads>();
     let progression = view.progression();
     let gold = progression.gold();
@@ -238,7 +235,7 @@ fn drop_gold(ctx: &mut Ctx<'_>, victim: &Victim, owner: PlayerKey, killer: Playe
     }
     let amount = u32::try_from(amount).unwrap_or(u32::MAX);
     let item = ItemVnum::new(gold.item);
-    let holder = crate::shared::drop_owner(ctx, victim.instance, owner, killer, item, amount);
+    let holder = crate::shared::drop_owner(ctx, victim.instance, owner, item, amount);
     let character = ctx.player(holder).map_or(character, game_api::Player::character);
     ground::drop(
         ctx,
@@ -285,7 +282,7 @@ fn drop_items(ctx: &mut Ctx<'_>, victim: &Victim, killer: PlayerKey, owner: Play
             continue;
         }
         let cell = near(ctx, victim.cell, |cell| grid.is_some_and(|g| g.is_walkable(cell)));
-        let holder = crate::shared::drop_owner(ctx, victim.instance, owner, killer, drop.item, drop.amount);
+        let holder = crate::shared::drop_owner(ctx, victim.instance, owner, drop.item, drop.amount);
         let character = ctx.player(holder).map_or(character, game_api::Player::character);
         ground::drop(
             ctx,

@@ -112,7 +112,7 @@ nothing; a member that does not lead gets `msg 0 You are not the group leader!`;
 | Mode | Each drop of a kill whose rewards are a member's (its first damager on the instance, else the killer) | Pickup |
 |---|---|---|
 | `ByOrder` (a new group's) | the next member in turn **among those standing on the kill's instance** (the turn passes to the one after it; a member elsewhere is skipped, the turn kept when none stands there); every member gets `(Group) [<n>x <item>] for: <name>` in yellow | the owner alone for `[group] drop_owner_lock_ms` (30 s), then anyone |
-| `Everyone` | the killer; every member gets `(Group) [<n>x <item>] for everyone` in yellow | any member of the owner's group at once; anyone after 30 s |
+| `Everyone` | the owner itself (a member; the reference gave the killer, who may be an outsider: review R1-5); every member gets `(Group) [<n>x <item>] for everyone` in yellow | any member of the owner's group at once; anyone after 30 s |
 
 *Ref: the kill bonus (`GetNextOrderedCharacterId`, `GROUP_CHATMESSAGE_DROP_ORDERED` and `_SHARED`) and the pickup
 handler (30 s; `Everyone` any member of the owner's group). The reference's turn counts members on other maps, who

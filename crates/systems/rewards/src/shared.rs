@@ -19,16 +19,19 @@ pub const DROP_SHARED: &str = "(Group) [{0}x {1}] for everyone";
 /// Who owns a drop of `amount` × `vnum` from a kill on `instance` whose rewards are `owner`'s (its first damager on
 /// the instance, else the killer: [`crate::drops::owner`]): outside a group, `owner`; in a group sharing by order,
 /// the next member in turn among those standing on the instance (the turn passes; `owner` when none stands there);
-/// sharing with everyone, the killer. A grouped drop tells every member with a yellow line.
+/// sharing with everyone, `owner` itself (a member of the group, so every member picks it up at once). A grouped drop
+/// tells every member with a yellow line.
 ///
 /// Source: reference server, the kill bonus (per item and per gold drop: the next ordered member and
 /// `GROUP_CHATMESSAGE_DROP_ORDERED`, or the killer and `GROUP_CHATMESSAGE_DROP_SHARED`); the turn over the members on
-/// the kill's instance only is ours (the reference's turn reaches members on other maps: a defect, D161).
+/// the kill's instance only is ours (the reference's turn reaches members on other maps: a defect, D161). Everyone's
+/// owner is ours: the reference's killer may be an outsider who landed the last blow on the group's first-damaged
+/// monster, so the group would be told "for everyone" and refused the pickup (review R1-5); when the killer is a
+/// member, the owner is a member too and nothing changes for the group.
 pub fn drop_owner(
     ctx: &mut Ctx<'_>,
     instance: MapInstanceId,
     owner: PlayerKey,
-    killer: PlayerKey,
     vnum: ItemVnum,
     amount: u32,
 ) -> PlayerKey {
@@ -59,7 +62,7 @@ pub fn drop_owner(
                 .next_in_turn(id, |member| here.contains(&member))
                 .unwrap_or(owner)
         }
-        Sharing::Everyone => killer,
+        Sharing::Everyone => owner,
     };
     let item = item_name(ctx, vnum);
     let line = match sharing {

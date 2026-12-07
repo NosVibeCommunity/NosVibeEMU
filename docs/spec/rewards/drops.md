@@ -46,7 +46,7 @@ Each item and each gold drop of a kill whose owner (§1) is in a group gets its 
 | Mode | Owner of the drop | Line to every member (yellow, `say 1 <member> 10`) | Source |
 |---|---|---|---|
 | `ByOrder` | the next member in turn among those standing on the kill's instance (the turn passes to the one after it; members elsewhere are skipped; nobody there: the kill's owner, the turn kept) | `(Group) [<n>x <item>] for: <owner>` | ref: `GetNextOrderedCharacterId`, `GROUP_CHATMESSAGE_DROP_ORDERED`; the instance filter is ours (the reference's turn reaches members on other maps: research §6 item 10) |
-| `Everyone` | the killer | `(Group) [<n>x <item>] for everyone` | ref: `GROUP_CHATMESSAGE_DROP_SHARED` |
+| `Everyone` | the kill's owner (a member: the first damager, or the killer when it is the owner) | `(Group) [<n>x <item>] for everyone` | ref: `GROUP_CHATMESSAGE_DROP_SHARED`; ours: the owner, not the killer (the reference's killer may be an outsider who landed the last blow on the group's monster: the group would be told "for everyone" and refused the pickup; review R1-5) |
 
 The rolls (the penalty by the killer's level, gold's by the owner's) are unchanged; a kill without a group is
 exactly §1–§3. The item's name is its client text (`^` for spaces), empty when unknown. The pickup's group rule is
