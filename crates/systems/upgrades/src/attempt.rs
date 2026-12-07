@@ -10,7 +10,7 @@ use crate::Reads;
 use content::{Lang, Material, RATE_UNIT};
 use game_api::items::{Inventory, ItemEvent, ItemEventKind, ItemInstance, ItemPlace};
 use game_api::{Audience, Ctx, ForcedOutcome, PlayerKey};
-use ids::{ItemVnum, Pocket, TextKey, TextTable};
+use ids::{ItemVnum, TextKey, TextTable};
 use packets::chat::{ChatColor, ChatText, MessageKind, ScreenMessage, Speech};
 use packets::entity::EntityRef;
 use packets::items::{PocketEntry, PocketSlot};
@@ -22,11 +22,6 @@ use std::fmt::Write as _;
 
 /// The most kinds of items one attempt spends (its materials, scroll and the like).
 pub const MAX_PARTS: usize = 8;
-
-/// The sub-type of the equipment items whose `ivn` line carries their binding (the inventory listing's rule).
-///
-/// Source: reference server, inventory add packet of the equipment pocket (`ItemSubType == 7`).
-const BOUND_MARK_SUB_KIND: u8 = 7;
 
 /// An event's detail (a JSON object's text): written on the stack while it fits [`Detail::CAPACITY`] bytes, moved to
 /// the heap past it (a shell of many lines), so it is never cut into invalid JSON (council P7B U1). The event boxes it
@@ -403,7 +398,7 @@ impl<'c, 's> Answer<'c, 's> {
         let view = self.ctx.view::<Reads>();
         let Some(p) = self.ctx.player(self.player) else { return };
         let entry = p.items().get(place).map_or(PocketEntry::Empty { slot }, |item| {
-            entry(pocket, slot, item, view.item(item.vnum).map(|stats| stats.sub_kind))
+            game_api::listing::entry(pocket, slot, item, view.item(item.vnum), false)
         });
         self.ctx.hold(self.player).send(&PocketSlot { pocket, entry });
     }
@@ -479,55 +474,6 @@ impl<'c, 's> Answer<'c, 's> {
     fn whom(&self) -> Option<(ids::CharacterId, game_api::MapInstanceId)> {
         let p = self.ctx.player(self.player)?;
         Some((p.character(), p.location()?.instance))
-    }
-}
-
-/// A pocket slot's `ivn` line for `item` (the inventory listing's rule: an equipment pocket item carries its carved
-/// rune level, a sub-type 7 item its binding; main and etc carry the amount; cards and costumes rarity and upgrade, a
-/// card its perfections and, destroyed, rarity −2).
-///
-/// Source: reference server, the inventory add packet.
-#[must_use]
-pub fn entry(pocket: Pocket, slot: u8, item: &ItemInstance, sub_kind: Option<u8>) -> PocketEntry {
-    match pocket {
-        Pocket::Equipment => PocketEntry::Gear {
-            slot,
-            item: item.vnum,
-            rarity: item.listed_rarity(),
-            upgrade: u16::from(item.upgrade),
-            extra: u8::from(item.bound.is_some() && sub_kind == Some(BOUND_MARK_SUB_KIND)),
-            runes: Some(
-                item.lines
-                    .as_deref()
-                    .and_then(|lines| lines.runes.as_ref())
-                    .map_or(0, |runes| runes.level),
-            ),
-        },
-        Pocket::Main | Pocket::Etc => PocketEntry::Stack {
-            slot,
-            item: item.vnum,
-            amount: item.amount,
-        },
-        Pocket::Miniland => PocketEntry::Miniland {
-            slot,
-            item: item.vnum,
-            amount: item.amount,
-        },
-        // A card's perfections and a destroyed card's −2 (council P7B U12).
-        Pocket::Specialist => PocketEntry::Card {
-            slot,
-            item: item.vnum,
-            rarity: item.listed_rarity(),
-            upgrade: item.upgrade,
-            extra: item.specialist().perfection.count,
-        },
-        Pocket::Costume => PocketEntry::Card {
-            slot,
-            item: item.vnum,
-            rarity: item.rarity.get(),
-            upgrade: item.upgrade,
-            extra: 0,
-        },
     }
 }
 

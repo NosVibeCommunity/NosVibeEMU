@@ -377,3 +377,21 @@ fn a_card_stored_at_rarity_minus_2_enters_destroyed_and_can_be_revived() {
     assert_eq!(amount(&sim, MAIN(9)), 0, "the stone spent");
     audit_clean(&sim);
 }
+
+/// PR #19 B3: a card in the equipment pocket is answered as the inventory lists it: its perfections in the `ivn`
+/// line's extra field, not a binding mark (one function writes both).
+#[test]
+fn a_perfected_card_in_the_equipment_pocket_is_answered_with_its_perfections() {
+    let place = ItemPlace::Pocket(Pocket::Equipment, 0);
+    let perfection = Perfection {
+        count: 3,
+        ..Perfection::NONE
+    };
+    let (mut sim, session) = entered(10_000, card_items(vec![(place, card(1, 50, 0, 1, perfection))]));
+    open(&mut sim, session, "n_run 12 9 2 1");
+    force(&mut sim, &["success"]);
+    let lines = exchange(&mut sim, session, "up_gr 9 0 0");
+    assert!(has(&lines, "msg 0 Specialist Card upgraded successfully!"), "{lines:?}");
+    assert!(has(&lines, "ivn 0 0.50.0.1.3.0"), "the perfections: {lines:?}");
+    audit_clean(&sim);
+}
