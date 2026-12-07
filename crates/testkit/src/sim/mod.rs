@@ -19,6 +19,7 @@
 //! ```
 
 mod client;
+mod mail;
 mod store;
 mod transcript;
 
@@ -902,6 +903,11 @@ impl Simulator {
                         let relations = self.store.named_relations(character);
                         self.realm_inbox
                             .push(realm::RealmInbound::Loaded { character, relations });
+                    }
+                    // As a load: answered at once, read by the next realm step.
+                    realm::RealmOutbound::Mail(job) => {
+                        let done = self.store.mail_job(job);
+                        self.realm_inbox.push(realm::RealmInbound::Mail(done));
                     }
                     realm::RealmOutbound::Fault(fault) => self.events.push(HostEvent::RealmFault(fault)),
                 }

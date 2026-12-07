@@ -27,6 +27,8 @@ pub struct SimStore {
     failing: u32,
     /// The relations stored (`character_relations`), by character and related character.
     relations: BTreeMap<(CharacterId, CharacterId), RelationType>,
+    /// The notes and parcels stored (`mail_notes`, `mail_parcels`).
+    mail: super::mail::SimMail,
 }
 
 /// A save refused by the version rule.
@@ -136,6 +138,9 @@ impl SimStore {
             return Err(SaveRefused::Failed);
         }
         self.check(part.character, &part.snapshot, part.version)?;
+        if !self.mail.fits(write, |id| self.characters.contains_key(&id)) {
+            return Err(SaveRefused::Unstorable);
+        }
         self.write(part.character, part.snapshot.clone(), part.version);
         self.apply_realm(write);
         Ok(())
@@ -145,6 +150,11 @@ impl SimStore {
     pub fn apply_realm(&mut self, write: &RealmWrite) {
         match write {
             RealmWrite::None => {}
+            RealmWrite::MailParcelCreate(_)
+            | RealmWrite::MailParcelClaim { .. }
+            | RealmWrite::MailParcelDelete { .. } => {
+                self.mail.apply(write);
+            }
             RealmWrite::Relations(changes) => {
                 for change in changes {
                     match change.relation {
@@ -301,7 +311,7 @@ impl SimStore {
             })
             .collect();
         transfers.sort_by_key(|event| (event.item, event.key, event.character));
-        let stored = self
+        let stored: Vec<_> = self
             .characters
             .values()
             .flat_map(|character| {
@@ -313,10 +323,24 @@ impl SimStore {
             })
             .filter(|(item, _)| transfers.iter().any(|event| event.item == *item))
             .collect();
+        let escrow = self.mail.escrow();
+        let stored = stored
+            .into_iter()
+            .chain(self.characters.values().flat_map(|character| {
+                character
+                    .items
+                    .items
+                    .iter()
+                    .filter(|(_, item)| escrow.iter().any(|row| row.item == item.id))
+                    .map(move |(_, item)| (item.id, character.id))
+            }))
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect();
         persistence::audit_realm(&persistence::RealmAuditData {
             transfers,
             stored,
-            escrow: Vec::new(),
+            escrow,
         })
     }
 
@@ -325,6 +349,19 @@ impl SimStore {
         self.events
             .range((id, (0, 0))..=(id, (u64::MAX, u32::MAX)))
             .map(|((_, key), event)| (key, event))
+    }
+
+    /// Runs a realm mail job on the store, as the host's write-behind does (`runtime`'s mail jobs).
+    pub fn mail_job(&mut self, job: realm::MailJob) -> realm::MailDone {
+        let names: BTreeMap<CharacterId, Box<str>> = self
+            .characters
+            .iter()
+            .map(|(&id, character)| (id, character.name.clone()))
+            .collect();
+        let relations = &self.relations;
+        self.mail.run(job, &names, |receiver, sender| {
+            relations.get(&(receiver, sender)) == Some(&RelationType::Blacklisted)
+        })
     }
 
     /// Where a stored character stands.

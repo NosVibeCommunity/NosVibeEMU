@@ -17,6 +17,7 @@ mod host;
 mod hub;
 mod item_ids;
 mod joins;
+mod mail;
 mod metrics;
 mod realm_host;
 mod record;
