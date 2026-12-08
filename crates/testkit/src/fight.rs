@@ -177,7 +177,15 @@ pub enum Seen {
 pub fn read_line(line: &str) -> Seen {
     let mut words = line.split(' ');
     let header = words.next().unwrap_or("");
-    let numbers: Vec<i64> = words.take(14).map(|word| word.parse().unwrap_or(-1)).collect();
+    // Most lines are none of these (a crowded map's `in`, `mv`, `st`, …): no parsing for them, and none on the heap
+    // for the others (a bot reads every line of its map).
+    if !matches!(header, "die" | "revive" | "su" | "mv" | "tp" | "sr" | "cancel") {
+        return Seen::Other;
+    }
+    let mut numbers = [-1i64; 14];
+    for (slot, word) in numbers.iter_mut().zip(words) {
+        *slot = word.parse().unwrap_or(-1);
+    }
     let at = |index: usize| numbers.get(index).copied().unwrap_or(-1);
     let entity = |index: usize| -> Option<EntityId> {
         Some((u8::try_from(at(index)).ok()?, u64::try_from(at(index + 1)).ok()?))

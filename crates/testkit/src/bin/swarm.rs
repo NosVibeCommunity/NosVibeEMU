@@ -577,6 +577,8 @@ struct Bot {
     last_msg: String,
     /// The `sl 1` it sent before its form showed.
     sl_sent: u32,
+    /// Lines read and not yet added to the shared count.
+    unread: u64,
     /// Dead (`die`, or the revival dialog of a character saved dead) until its `revive`.
     dead: bool,
     /// The revival dialog came (`dlg #revival^0 #revival^1 …`): it answers `revival 1`, the save point.
@@ -660,6 +662,7 @@ async fn enter(shared: &Shared, number: usize, account: &str, channel: u8, name:
         morph: 0,
         last_msg: String::new(),
         sl_sent: 0,
+        unread: 0,
         dead: false,
         revive_asked: false,
         draws: Draws::for_bot(args.seed, number),
@@ -1053,7 +1056,12 @@ async fn approach(shared: &Arc<Shared>, bot: &mut Bot) -> bool {
 /// What a bot learns from a line: its own and its boss's places, deaths, hits, its skills and speed.
 fn observe(shared: &Shared, bot: &mut Bot, line: &str) {
     let counters = &shared.counters;
-    counters.received.fetch_add(1, Ordering::Relaxed);
+    // Counted in batches: one shared counter written for every line of thousands of bots would be contended.
+    bot.unread += 1;
+    if bot.unread >= 64 {
+        counters.received.fetch_add(bot.unread, Ordering::Relaxed);
+        bot.unread = 0;
+    }
     let header = client::header_of(line);
     match header {
         "at" => {
@@ -1108,7 +1116,11 @@ fn observe(shared: &Shared, bot: &mut Bot, line: &str) {
         _ => {}
     }
     // Its own mates: `in 2 <vnum> <id> … 3 <owner> …` (owner kind 3 in the 11th field); gone with `out 2 <id>`.
-    let words: Vec<&str> = line.split(' ').collect();
+    let words: Vec<&str> = if line.starts_with("in 2 ") || line.starts_with("out 2 ") {
+        line.split(' ').collect()
+    } else {
+        Vec::new()
+    };
     match words[..] {
         ["in", "2", _, id, _, _, _, _, _, _, _, "3", owner, ..] if owner.parse() == Ok(bot.character) => {
             if let Ok(id) = id.parse()
