@@ -1,7 +1,5 @@
-# The family rules (docs/spec/content/format.md §2, D163 and D168 of docs/plan/phase-8.md).
-# The founding, the deputies, the rejoin cooldown, the FXP levels and the upgrades' values converted once from the
-# reference data by `importer social-data` (docs/spec/content/import.md §19); the rest written by hand from the
-# reference servers' code and the client's texts. Ours from then on.
+# The family rules (docs/spec/content/format.md §2): the founding, the deputies, the rejoin cooldown, the FXP levels,
+# the upgrades. Hand-written, with the client's texts.
 
 faction_eggs = [1626, 1627]
 

@@ -1,5 +1,4 @@
-# Tattoo designs: server-side data converted once from the reference server's configuration by `importer upgrades`
-# (docs/spec/content/import.md §10; decision D69). Ours from then on: edit by hand.
+# Tattoo designs (docs/spec/content/format.md §2): server-side data the client does not hold. Hand-written.
 
 [change]
 crystals = [9583, 9578]

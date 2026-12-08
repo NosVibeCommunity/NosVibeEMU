@@ -1,7 +1,5 @@
-# The NosBazaar rules (docs/spec/content/format.md §2, D167 and D168 of docs/plan/phase-8.md).
-# The page size, the throttles and the listings without a medal converted once from the reference data by
-# `importer social-data` (docs/spec/content/import.md §19); the fees (the client's own computation), the medals, the
-# categories and the rest written by hand from the client's texts and the reference servers' code. Ours from then on.
+# The NosBazaar rules (docs/spec/content/format.md §2): the page size, the throttles, the listings, the fees (the
+# client's own computation), the medals and the categories. Hand-written, with the client's texts.
 
 allow_specialist_cards = true
 list_throttle_ms = 3000

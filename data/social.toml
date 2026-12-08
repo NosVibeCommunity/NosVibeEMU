@@ -1,7 +1,5 @@
-# The social rules (docs/spec/content/format.md §2, D159-D162, D165 and D168 of docs/plan/phase-8.md). Written by hand
-# once from the reference servers' chat, group, friend and note handlers and the client's texts; the scopes, the group
-# invitation timeout, the blacklist limit and the blacklisted notes are the plan's answers to its owner questions 3 and
-# 7 and the references' defects. Ours from then on.
+# The social rules: chat, groups, friends and notes (docs/spec/content/format.md §2). Hand-written, with the client's
+# texts.
 
 [chat]
 say_max_chars = 60

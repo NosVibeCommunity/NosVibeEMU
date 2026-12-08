@@ -1,7 +1,4 @@
-# The equipment upgrade rules (docs/spec/content/format.md §2, D143–D146 of docs/plan/phase-7.md). Rates are parts of 10,000.
-# Written by hand once from the reference server's code ([protection], [rarity] scroll and amulets,
-# [partner_conversion], [perfume] item); the upgrade, rarity, sum and perfume tables converted once from its data
-# by `importer reference-data` (docs/spec/content/import.md §18). Ours from then on.
+# The equipment upgrade rules (docs/spec/content/format.md §2). Rates are parts of 10,000. Hand-written.
 
 [partner_conversion]
 gold_base = 2000

@@ -1,11 +1,9 @@
-# The progression tables and constants (NosVibeEMU: docs/spec/content/format.md §2, `progression.toml`; decisions
-# D85, D98-D100 of docs/plan/phase-5.md). Written once by hand from the reference server's code and configuration
-# (D69's rule: ours from then on); the source of each section is in its comment. Rates are the official game's (1).
+# The progression tables and constants (docs/spec/content/format.md §2, `progression.toml`). Hand-written; each
+# section says what it holds. Rates are the official game's (1).
 
-# The reference server's character algorithm (experience per level, job level, hero level) and its experience handler
-# (the penalty by level difference, job experience without penalty from monster level 70, a third for a killer that is
-# not the owner, the refill every tenth of the bar up to level 20); the highest levels: level 99 (the official game;
-# the reference server's own configuration allows 110), job level 99, an adventurer's job level 20, hero level 60.
+# Experience per level, job level and hero level; the penalty by level difference, job experience without penalty
+# from monster level 70, a third for a killer that is not the owner, the refill every tenth of the bar up to level 20;
+# the highest levels: level 99 (the official game), job level 99, an adventurer's job level 20, hero level 60.
 [experience]
 max_level = 99
 max_job_level = 99
@@ -37,13 +35,13 @@ hero = [1068540, 1187520, 1306500, 1425480, 1544460, 1663440, 1782420, 1901400, 
   34501920, 36405600, 38309280, 40212960, 42116640, 44020320, 45924000, 47827680, 49731360, 51635040, 53538720,
   55442400]
 penalty = { free = 5, steps = [90, 70, 50, 30], beyond = 10, job_free_from_monster_level = 70, not_owner_divisor = 3 }
-# The reference server's experience extension: a low-level character's experience x3 up to level 5, x2 up to 18; its
-# job experience x3 up to level 12, x2 up to 20 (NosVibeEMU task 5.8; whether the official game has them is open).
+# A low-level character's experience x3 up to level 5, x2 up to 18; its job experience x3 up to level 12, x2 up to 20
+# (whether the official game has them is open).
 low_level = [{ up_to_level = 5, times = 3 }, { up_to_level = 18, times = 2 }]
 low_job = [{ up_to_level = 12, times = 3 }, { up_to_level = 20, times = 2 }]
 
-# The reference server's kill handler: rand(6 x level, 12 x level) gold, a 50 % chance, on base maps only, none from the
-# races "other" (7) and "fixed" (8); gold lies on the ground as the client's gold item 1046.
+# A kill's gold: rand(6 x level, 12 x level), a 50 % chance, on base maps only, none from the races "other" (7) and
+# "fixed" (8); gold lies on the ground as the client's gold item 1046.
 [gold]
 item = 1046
 min_per_level = 6
@@ -52,8 +50,7 @@ chance_percent = 50
 base_maps_only = true
 no_gold_races = [7, 8]
 
-# The reference server's kill handler: a player more than 10 levels above a monster below level 70 gets each drop's
-# chance x 0.1 and no gold.
+# A player more than 10 levels above a monster below level 70 gets each drop's chance x 0.1 and no gold.
 [drops]
 penalty_level_gap = 10
 penalty_below_monster_level = 70
@@ -61,8 +58,8 @@ penalty_percent = 10
 
 [rates]
 
-# The reference server's character algorithm (each class's HP and MP per regeneration sitting; standing, a share by
-# level band) and its regeneration timings (every 2 s, 1.5 s sitting; none for 4 s after damage, 2 s after a skill).
+# Each class's HP and MP per regeneration sitting (standing, a share by level band) and the regeneration timings
+# (every 2 s, 1.5 s sitting; none for 4 s after damage, 2 s after a skill).
 [regeneration]
 interval_ms = 2000
 sitting_interval_ms = 1500
@@ -95,8 +92,8 @@ class = "martial_artist"
 hp = 70
 mp = 40
 
-# The reference server's revival configuration: the dialog after 2 s, the save point after 30 s; free in place up to
-# level 20, above it 10 Seeds of Power (item 1012) for half the HP and MP (owner question 1 of docs/plan/phase-5.md).
+# Revival: the dialog after 2 s, the save point after 30 s; free in place up to level 20, above it 10 Seeds of Power
+# (item 1012) for half the HP and MP.
 [revive]
 dialog_delay_ms = 2000
 forced_delay_ms = 30000
@@ -105,16 +102,15 @@ item = 1012
 item_amount = 10
 paid_percent = 50
 
-# The reference server's map items: owner-only for 30 s, gone after 180 s, at most 200 per map.
+# Items on the ground: owner-only for 30 s, gone after 180 s, at most 200 per map.
 [ground]
 lifetime_ms = 180000
 owner_ms = 30000
 per_instance = 200
 
-# The reference server's monster AI (docs/plan/phase-5.md, "AI and pathfinding"; task 5.3 checks each against it): an
-# idle think about every second, a chase step batch about every second, 200 ms repositioning, wandering within 4 cells
-# of the spawn, a 15 s attention window, 1.5 x speed chasing or returning, a step batch of ceil(speed x 0.4) cells,
-# giving up after 5 blocked steps home.
+# The monster AI: an idle think about every second, a chase step batch about every second, 200 ms repositioning,
+# wandering within 4 cells of the spawn, a 15 s attention window, 1.5 x speed chasing or returning, a step batch of
+# ceil(speed x 0.4) cells, giving up after 5 blocked steps home.
 [ai]
 idle_think_ms = 1000
 chase_think_ms = 1000
@@ -125,10 +121,9 @@ chase_speed_percent = 150
 step_batch_percent = 40
 return_blocked_steps = 5
 
-# How a group shares a kill's experience (format 6, docs/spec/content/format.md §2; D161 of docs/plan/phase-8.md): written
-# by hand once from the reference servers' experience generation (the official formula one of them keeps): two members
-# on the map share 69/120 of the level experience and 75/120 of the job experience, three 52/120 and 60/120; a monster
-# whose first damager is outside the group gives a third.
+# How a group shares a kill's experience (docs/spec/content/format.md §2): two members on the map share 69/120 of the
+# level experience and 75/120 of the job experience, three 52/120 and 60/120; a monster whose first damager is outside
+# the group gives a third.
 [groups]
 denominator = 120
 outside_owner_divisor = 3

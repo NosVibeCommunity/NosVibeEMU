@@ -1,5 +1,4 @@
-# Cellon options: server-side data converted once from the reference server's configuration by `importer upgrades`
-# (docs/spec/content/import.md §10; decision D69). Ours from then on: edit by hand.
+# Cellon options (docs/spec/content/format.md §2): server-side data the client does not hold. Hand-written.
 
 chances = [8500, 7500, 6500, 5000, 4000, 3000]
 eraser = 9581

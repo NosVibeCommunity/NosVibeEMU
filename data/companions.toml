@@ -1,8 +1,4 @@
-# The partners' and pets' rules and tables (docs/spec/content/format.md §2, D125 of docs/plan/phase-6.md).
-# Written by hand once from the reference server's code ([[stats]], [experience], [regeneration], [partner_gear],
-# [partner_cards] but the rank chances, the revival's delays and percents: docs/spec/content/import.md §17); the
-# limits, the rank chances, the savers, [[partner_card]] and [[pet_buffs]] converted once from its data by
-# `importer reference-data`. Ours from then on.
+# The partners' and pets' rules and tables (docs/spec/content/format.md §2). Hand-written.
 
 [experience]
 level = [

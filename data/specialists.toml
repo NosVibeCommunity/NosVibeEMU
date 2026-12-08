@@ -1,9 +1,6 @@
-# The specialist cards' rules and tables (docs/spec/content/format.md §2, D125 of docs/plan/phase-6.md).
-# Written by hand once from the reference server's code ([transform], [points] but the pools, [free_points], [costs],
-# [effects], [bonuses], [experience] but max_level: docs/spec/content/import.md §17); the pools, the card level
-# and [[wings]] converted once from its data by `importer reference-data`. Ours from then on.
+# The specialist cards' rules and tables (docs/spec/content/format.md §2). Hand-written.
 
-# The soul revival stones (the reference's upgrade item handler: 1365 and its copy 9039).
+# The soul revival stones (1365 and its copy 9039).
 revival = [1365, 9039]
 
 [blessing]

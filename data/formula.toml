@@ -1,13 +1,13 @@
-# The damage pipeline's constants and switches (kind `Formula`, read at use; NosVibeEMU docs/spec/content/format.md
-# §2 and docs/spec/combat/damage.md §4, §8). Written by hand from the emulator's evidence (NosVibeEMU task 5.5): the
-# owner's decisions, the community calculator's answers (NosVibeEMU evidence/combat/), else the damage research's most
-# likely option. Ours from then on, edited by hand; the owner's in-game checks (damage.md §8.6) may change it.
+# The damage pipeline's constants and switches (kind `Formula`, read at use; docs/spec/content/format.md §2 and
+# docs/spec/combat/damage.md §4, §8). Hand-written from the evidence: in-game checks, the community calculator's
+# answers (evidence/combat/), else the damage research's most likely option; in-game checks (damage.md §8.6) may
+# change it.
 
 [base]
 bonus = 15
 
 [upgrade]
-# +11: the official client's item window (owner, 2026-12-06: +220 %), the calculator agrees; +12, +13: Act 10 patch notes.
+# +11: the official client's item window (+220 %), the calculator agrees; +12, +13: Act 10 patch notes.
 pct = [0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 220, 245, 300]
 
 # The hidden defence (player → monster) and the monster bonus (monster → player): level × factor from each band.

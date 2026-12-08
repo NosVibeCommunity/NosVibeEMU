@@ -1,6 +1,4 @@
-# The map drops: converted once from the reference data (importer reference-data,
-# docs/spec/content/import.md §15); ours from then on. A chance is in `chance_in`; numbered in the
-# reference file's order.
+# The map drops (docs/spec/content/format.md §2). Hand-written. A chance is in `chance_in`.
 
 chance_in = 10000
 

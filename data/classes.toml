@@ -1,7 +1,6 @@
-# The class constants of the base-stat formula (docs/spec/content/format.md §2, `classes.toml`; decision D63).
-# Server-side data the client does not hold: the reference server's values (its battle entity algorithms: per class
-# the growth of melee, ranged and magic values in tenths per level, the values added to attack, hit rate, defence and
-# dodge, and the HP and MP curve modifiers), written by hand once (docs/spec/content/import.md §11). Ours from then on.
+# The class constants of the base-stat formula (docs/spec/content/format.md §2, `classes.toml`): server-side data the
+# client does not hold, hand-written. Per class the growth of melee, ranged and magic values in tenths per level, the
+# values added to attack, hit rate, defence and dodge, and the HP and MP curve modifiers.
 
 [[class]]
 class = "adventurer"
