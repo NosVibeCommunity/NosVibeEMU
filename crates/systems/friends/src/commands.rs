@@ -72,10 +72,13 @@ fn by_name(
         return Err(CommandError::NotFound("player in game"));
     };
     let name = call.args().required("name").map_err(|_| CommandError::Usage(usage))?;
+    // On the caller's channel only, however channels map to shards (council R1-8; the reference: the session of that
+    // name on the channel).
+    let channel = ctx.player(player).map(|p| p.channel());
     let found = ctx
         .world()
         .players()
-        .find(|(_, p)| p.name.eq_ignore_ascii_case(name))
+        .find(|(_, p)| Some(p.channel()) == channel && p.name.eq_ignore_ascii_case(name))
         .map(|(_, p)| p.character());
     match found {
         Some(target) => then(ctx, player, target).map_err(|_| CommandError::Refused("not now"))?,

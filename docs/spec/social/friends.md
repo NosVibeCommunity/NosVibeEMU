@@ -54,7 +54,7 @@ online. *Reference; plan D162.*
 ## 5a. A player's commands
 
 `friend.add <name>` (`$fl`) and `friend.block <name>` (`$bl`), a player's: the character of that name on the caller's
-shard, then the same path as `fins 1` (§3) or `blins` (§5); nobody of that name: `msg 0 User not found!`. In game
+channel (never another channel, also one on the same shard: council R1-8), then the same path as `fins 1` (§3) or `blins` (§5); nobody of that name: `msg 0 User not found!`. In game
 only (an operator's call finds no player). The chat answer has no text: the friend system's own lines answer.
 *Reference server: `fl` and `bl` (a player's; the session of that name on the channel, else "User not found"; then
 the relation event the packet raises).*

@@ -136,10 +136,13 @@ fn invite(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
         .args()
         .required("name")
         .map_err(|_| CommandError::Usage(INVITE_USAGE))?;
+    // On the caller's channel only, however channels map to shards (council R1-8; the reference: the session of that
+    // name on the channel).
+    let channel = ctx.player(player).map(|p| p.channel());
     let found = ctx
         .world()
         .players()
-        .find(|(_, p)| p.name.eq_ignore_ascii_case(name))
+        .find(|(_, p)| Some(p.channel()) == channel && p.name.eq_ignore_ascii_case(name))
         .map(|(_, p)| p.character());
     match found {
         Some(target) => {
