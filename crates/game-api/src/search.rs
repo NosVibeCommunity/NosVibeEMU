@@ -5,7 +5,13 @@
 //!
 //! A match is a case-insensitive substring of the name, or, when the text is a number, that number itself. Matches go
 //! by number. The answer: `{"text", "count", "page", "pages", "next_page", "more", "matches": [{"vnum", "name"}]}`:
-//! `count` every match, `more` those after this page, `next_page` `null` on the last page.
+//! `count` every match, `more` those after this page, `next_page` `null` on the last page. A page past the last is the
+//! last page (`page` says which was shown).
+//!
+//! A `$` line's page is what the chat shows whole (a head, the matches, a foot: at most 20 lines of 120 characters), so
+//! `next_page` never skips a match the chat cut (council R1-6): at most [`PAGE`] matches whatever `limit` asks, the text
+//! at most [`CHAT_TEXT`] characters (the head stays one line) and each name cut to [`CHAT_NAME`] characters (a match
+//! stays one line). MCP and `server control` page by `limit`, up to [`MAX_LIMIT`], with the names whole.
 //!
 //! Source: reference server, its search commands (a case-insensitive substring of the name in the player's language,
 //! `[<number>] <name>` per match, by number); the paging is ours (a chat holds 20 lines; D177).
@@ -18,6 +24,14 @@ pub const PAGE: usize = 18;
 
 /// The most matches one page may hold (`limit`).
 pub const MAX_LIMIT: usize = 100;
+
+/// The longest text a `$` line searches for, in characters: its head line (`<count> matches for "<text>" (page <p> of
+/// <n>):`) stays within the chat's 120.
+pub const CHAT_TEXT: usize = 60;
+
+/// The longest name a `$` line's match shows, in characters (longer ones end in `…`): `[<vnum>] <name>` stays within
+/// the chat's 120.
+pub const CHAT_NAME: usize = 100;
 
 /// The parameters of every search: `[page] [limit] <text>`; the text last, the rest of the line (a name may hold
 /// spaces). A trailing ` page=<n>` in the text is read as the page (the chat's foot tells the player to add it).
@@ -55,13 +69,16 @@ pub struct Query {
     pub page: usize,
     /// Matches per page.
     pub limit: usize,
+    /// Whether a `$` line asks (the call has a player's role): the page is the chat's (see the module documentation).
+    pub in_chat: bool,
 }
 
 impl Query {
     /// The query of a call; `usage` for an argument that does not fit.
     ///
     /// # Errors
-    /// [`CommandError::Usage`] when the text is empty, the page 0, or the limit outside 1 to [`MAX_LIMIT`].
+    /// [`CommandError::Usage`] when the text is empty, the page 0, or the limit outside 1 to [`MAX_LIMIT`];
+    /// [`CommandError::Refused`] for a `$` line's text longer than [`CHAT_TEXT`].
     pub fn of(call: &CommandCall<'_>, usage: &'static str) -> Result<Self, CommandError> {
         let args = call.args();
         let bad = |_| CommandError::Usage(usage);
@@ -79,12 +96,17 @@ impl Query {
         if text.is_empty() || page == 0 || !(1..=MAX_LIMIT).contains(&limit) {
             return Err(CommandError::Usage(usage));
         }
+        let in_chat = call.role.is_some();
+        if in_chat && text.chars().count() > CHAT_TEXT {
+            return Err(CommandError::Refused("the text holds at most 60 characters"));
+        }
         Ok(Self {
             text: text.to_owned(),
             lower: text.to_lowercase(),
             number: text.parse::<u64>().ok(),
             page,
-            limit,
+            limit: if in_chat { limit.min(PAGE) } else { limit },
+            in_chat,
         })
     }
 
@@ -101,18 +123,19 @@ impl Query {
         matches.dedup_by_key(|&mut (number, _)| number);
         let count = matches.len();
         let pages = count.div_ceil(self.limit).max(1);
-        let start = (self.page - 1).saturating_mul(self.limit).min(count);
+        // A page past the last shows the last (council R1-6: never "No match." for a search that has some).
+        let page = self.page.min(pages);
+        let start = (page - 1).saturating_mul(self.limit).min(count);
         let end = start.saturating_add(self.limit).min(count);
         let more = count - end;
         let mut out = String::from("{\"text\":");
         quote(&mut out, &self.text);
         let _ = write!(
             out,
-            ",\"count\":{count},\"page\":{},\"pages\":{pages},\"next_page\":",
-            self.page
+            ",\"count\":{count},\"page\":{page},\"pages\":{pages},\"next_page\":"
         );
         if more > 0 {
-            let _ = write!(out, "{}", self.page + 1);
+            let _ = write!(out, "{}", page + 1);
         } else {
             out.push_str("null");
         }
@@ -122,7 +145,14 @@ impl Query {
                 out.push(',');
             }
             let _ = write!(out, "{{\"vnum\":{number},\"name\":");
-            quote(&mut out, name);
+            match name.char_indices().nth(CHAT_NAME - 1) {
+                Some((cut, _)) if self.in_chat && name.chars().count() > CHAT_NAME => {
+                    let mut shown = name.get(..cut).unwrap_or(name).to_owned();
+                    shown.push('…');
+                    quote(&mut out, &shown);
+                }
+                _ => quote(&mut out, name),
+            }
             out.push('}');
         }
         out.push_str("]}");
