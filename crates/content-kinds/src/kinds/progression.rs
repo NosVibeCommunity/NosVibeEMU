@@ -1,5 +1,5 @@
 //! The `progression` kind: the server's tables and constants of progress (`progression.toml`; decisions D85, D98–D100
-//! of `docs/plan/phase-5.md`): experience tables and their penalty, gold, the drop penalty, rates, regeneration,
+//! of plan phase 5): experience tables and their penalty, gold, the drop penalty, rates, regeneration,
 //! revive, ground items and the monsters' AI timings. Not in the client: written once from the reference server's
 //! code and configuration (D69's rule: then ours). The rules that read them live in the systems (rewards, combat,
 //! monsters); each value's meaning is in `docs/spec/content/format.md` §2.
@@ -31,7 +31,7 @@ pub struct ProgressionDoc {
     pub ground: Ground,
     /// The monsters' AI timings.
     pub ai: Ai,
-    /// How a group shares experience (format 6, D161 of `docs/plan/phase-8.md`).
+    /// How a group shares experience (format 6, D161 of plan phase 8).
     pub groups: GroupsDoc,
 }
 
@@ -237,7 +237,7 @@ pub struct ClassRegenDoc {
     pub mp: u32,
 }
 
-/// `[revive]`: the revive choices of a dead player (owner question 1 of `docs/plan/phase-5.md`).
+/// `[revive]`: the revive choices of a dead player (owner question 1 of plan phase 5).
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Revive {

@@ -1,6 +1,6 @@
 //! `importer reference-data`: the reference server's placements of monsters and NPCs and its map drops into
 //! `spawns/<map>.toml` and `drops/maps.toml`, and its specialist and companion lists into `specialists.toml` and
-//! `companions.toml` (`crate::tables`, Phase 6) (decision D80 of `docs/plan/phase-5.md`: server data the client does not
+//! `companions.toml` (`crate::tables`, Phase 6) (decision D80 of plan phase 5: server data the client does not
 //! hold, converted once (D69's rule), then ours; `docs/spec/content/import.md` §15). The monsters' own drop lists are
 //! the client's (owner, 2026-12-06: `importer game-data` writes `drops/monsters/`); the reference server's per-monster
 //! lists are only compared with them, in the report.

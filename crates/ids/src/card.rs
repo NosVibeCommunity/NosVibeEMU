@@ -3,7 +3,7 @@
 use core::fmt;
 
 /// The number of a buff card (`Card.dat`), as the client and the content know it. The client's cards are numbered
-/// 0 to 4,462 (`docs/plan/phase-4.md`, Sources).
+/// 0 to 4,462 (plan phase 4, Sources).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct CardId(u16);
 

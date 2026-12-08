@@ -1,5 +1,5 @@
 //! The `spawn` kind: the fixed points where monsters and NPCs stand on a map (`spawns/<map>.toml`, `[[monster]]` and
-//! `[[npc]]`; `docs/spec/content/format.md` §2, decision D80 of `docs/plan/phase-5.md`). One file per map: a one-map
+//! `[[npc]]`; `docs/spec/content/format.md` §2, decision D80 of plan phase 5). One file per map: a one-map
 //! edit reads one file (D58). Each file is checked alone when it is read; the map, the cells, the vnums and the IDs
 //! across files are checked with the whole candidate ([`Spawns::check_all`]).
 

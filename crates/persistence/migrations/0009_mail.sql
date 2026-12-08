@@ -1,4 +1,4 @@
--- Phase 8, task 8.6 (docs/plan/phase-8.md, D165; docs/spec/mail/notes.md, docs/spec/mail/parcels.md): the players'
+-- Phase 8, task 8.6 (plan phase 8, D165; docs/spec/mail/notes.md, docs/spec/mail/parcels.md): the players'
 -- notes and the system's parcels.
 
 -- A note between two players: one row both sides read. Each side deletes it for itself, stored at once, so a delete

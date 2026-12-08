@@ -1,10 +1,10 @@
 # The gold log and the audit
 
-Task 7.2 (`docs/plan/phase-7.md`, D140, D142): every change of gold is in an append-only log, and an audit checks a
+Task 7.2 (plan phase 7, D140, D142): every change of gold is in an append-only log, and an audit checks a
 character's stored gold and items against its logs. Code: `crates/persistence/migrations/0006_gold_events.sql`,
 `crates/persistence/src/gold.rs` (the event, the audit's data and rules), `crates/persistence/src/postgres/gold.rs`,
 `crates/persistence/src/memory.rs`, `crates/runtime/src/commands/economy.rs` (`audit.check`),
-`crates/testkit/src/sim/store.rs` (the simulator's store). Task 8.2 (`docs/plan/phase-8.md`, D155): items that move
+`crates/testkit/src/sim/store.rs` (the simulator's store). Task 8.2 (plan phase 8, D155): items that move
 between characters (`sent`, `received`), an ordered audit of each item's trail, and `audit.realm` (§3). Code:
 `crates/persistence/migrations/0007_social_transfers.sql`, `crates/persistence/src/realm.rs`,
 `crates/persistence/src/postgres/realm.rs`.

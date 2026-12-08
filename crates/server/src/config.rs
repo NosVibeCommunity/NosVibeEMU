@@ -471,7 +471,7 @@ impl Config {
             );
         }
         // The watcher applies whatever lands in the folder: production applies a checked-out release by command, after a
-        // dry run (decision D45; owner question 3 of docs/plan/phase-3.md).
+        // dry run (decision D45; owner question 3 of plan phase 3).
         if self.content.watch && self.server.mode == ServerMode::Production {
             return invalid(
                 "content.watch is for development: set server.mode = \"development\", or apply releases with \

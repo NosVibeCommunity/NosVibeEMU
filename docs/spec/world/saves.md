@@ -6,7 +6,7 @@ Code: `crates/runtime` (the host), `crates/server` (configuration, composition),
 the headless client in the world). What the shard decides (when to save, what a snapshot holds, entering and leaving)
 is in [`runtime.md`](runtime.md) §6; the lobby's side of leaving is [`../connection/sessions.md`](../connection/sessions.md) §1.
 
-Sources are named per rule: **plan** (`docs/plan/phase-2.md`, decision number), **reference server** (the working
+Sources are named per rule: **plan** (plan phase 2, decision number), **reference server** (the working
 server the owner provides; its code named in prose), **ours** (a choice made here, with its reason).
 
 ## 1. Configuration and content
@@ -117,7 +117,7 @@ progress. *Plan D97 ("experience and gold columns written").*
 carries the player's class, gender, hair style and hair colour (`SaveSnapshot::class`, `gender`, `hair_style`,
 `hair_color`; `persistence::SavedLooks`), written with the core columns; a takeover enters with the handed-over
 snapshot's. Each of these commands marks the progress changed, so it is saved as progress is (the class change also
-resets the skills). *Ours; `docs/plan/commands.md` "Saved changes" for the gender and hair.*
+resets the skills). *Ours; the commands plan "Saved changes" for the gender and hair.*
 
 **Items in saves** (task 4.4, [`../items/instances.md`](../items/instances.md) §6). *Ours.*
 

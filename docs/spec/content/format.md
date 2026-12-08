@@ -5,13 +5,13 @@ Phase 4 (items, buff cards, skills, monsters, the upgrade files, the class const
 data of Phase 5 (placements of monsters and NPCs, drop lists, the progression tables; format 3) and of Phase 6 (the
 specialist and companion tables, new fields on items, skills and cards; format 4). Code:
 `crates/content`, `tools/importer`. The format is TOML documents, grid bytes and text files (decision D20 in
-`docs/plan/phase-2.md`, settled in phase 3; D57–D59 in `docs/plan/phase-4.md`), numbered (§1). What maps and grids mean
+plan phase 2, settled in phase 3; D57–D59 in plan phase 4), numbered (§1). What maps and grids mean
 to the game is [`../world/maps.md`](../world/maps.md); how a running server changes its content is
 [`reload.md`](reload.md); what the effect slots decode to is [`../combat/effects.md`](../combat/effects.md); how the
 importer maps the client's rows is [`import.md`](import.md).
 
-Sources: **reference server** (file and method in prose), **plan** (`docs/plan.md`, `docs/plan/phase-2.md`,
-`docs/plan/phase-4.md`), **catalogue** (the owner's BCard catalogue, outside the repositories), **ours** (a choice of
+Sources: **reference server** (file and method in prose), **plan** (plan phase 2,
+plan phase 4), **catalogue** (the owner's BCard catalogue, outside the repositories), **ours** (a choice of
 this repository, with its reason).
 
 ## 1. Layout
@@ -922,7 +922,7 @@ What the readers that read at use see after a change:
   tolerances at the next `walk`; idle time and save interval: timers already scheduled keep their deadline, the next
   ones use the new value. `[economy]` at its next use (a dialog, a purchase, a sale, a retry).
 - **`Dialogs`, `Shops`, `Recipes`, `UpgradeRules` and the upgrade files' cost tables** (format 5): read at use; an
-  attempt, a purchase or a craft reads one version from its check to its answer (`docs/plan/phase-7.md`, the reload
+  attempt, a purchase or a craft reads one version from its check to its answer (plan phase 7, the reload
   table).
 - **`SocialRules`, `FamilyRules`, `BazaarRules`** (format 6): read at use by chat, groups, friends, mail, families and
   the bazaar; the stat sheet reconciles `FamilyRules` (the attack and defence upgrades: D168). `[groups]` is

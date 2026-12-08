@@ -2,7 +2,7 @@
 
 The items a character owns, as the world holds them and the database stores them: the instance and its values, the
 inventory (pockets, worn slots, tattoos) and its moves, item numbers, the `items` and `item_events` tables, how a save
-writes them, the starting items and fixtures. Task 4.4 of `docs/plan/phase-4.md` ("Instances", "Inventory and
+writes them, the starting items and fixtures. Task 4.4 of plan phase 4 ("Instances", "Inventory and
 equipment", "Persistence"; D65 to D67, D72, D77). The rules of the game that use the moves (equip rules, packets) are
 the inventory system's, task 4.5 ([`inventory.md`](inventory.md), [`equipment.md`](equipment.md),
 [`packets.md`](packets.md)).
@@ -12,7 +12,7 @@ Code: `crates/world/src/items/` (instances, inventory, events, item numbers), `c
 `fixture.rs`), `crates/lobby` (`clist`, starting items), `crates/shard` (saves, entry, the recorder).
 
 **Sources.** *ref* = the reference server (`AGENTS.md` §1.1), named by the part of it in prose; *game* = the official
-game; *plan* = `docs/plan/phase-4.md` with its decision; *ours* = a choice made here, with its reason.
+game; *plan* = plan phase 4 with its decision; *ours* = a choice made here, with its reason.
 
 ## 1. The instance
 
@@ -301,7 +301,7 @@ item words (D145, `ead5146`, `c93ac79`).
 2. ~~**Upgrade maximum of non-equipment**~~ *Settled by Phase 7* (D146–D149): each upgrade system's table in the
    content says how far an attempt goes (no row: refused). Equipment: the NPC upgrade stops where its table stops
    (+10 in the reference data); +11 to +13 stay `$item`-only until the official table is content rows (owner question
-   1 of `docs/plan/phase-7.md`, no code change).
+   1 of plan phase 7, no code change).
 3. **Expiry** (`expires_at`): stored and kept; what expires when, and what the client is shown, is Phase 6 (D78).
 4. ~~**Rune lines' second number**~~ *Settled by task 4.5* ([`packets.md`](packets.md) §3.1): `tier` is the line's
    level, 1 to the highest level of its rune in the content's rune table (`upgrades/runes.toml`); it picks the BCard

@@ -1,4 +1,4 @@
--- Companions (docs/spec/companions/entities.md §6; docs/plan/phase-6.md, D117 and D118): a character's pets and
+-- Companions (docs/spec/companions/entities.md §6; plan phase 6, D117 and D118): a character's pets and
 -- partners, one row each, written inside the character's versioned save like its items; and the partners' equipment
 -- places in `items.place`. The CHECK constraints repeat the invariants of the Rust types.
 

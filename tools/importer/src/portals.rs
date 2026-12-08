@@ -1,5 +1,5 @@
 //! `importer portals`: the reference server's portal files converted to portal documents, once (decision D21 in
-//! `docs/plan/phase-2.md`: the converted file is ours from then on and is edited by hand).
+//! plan phase 2: the converted file is ours from then on and is edited by hand).
 //!
 //! Source: reference server, portal import file and portal object (the folder `map_portals/`, every `.yaml` or
 //! `.yml` file under it, keys in `snake_case`), its import extensions (portal to DTO) and the map instance's portal

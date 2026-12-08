@@ -1,4 +1,4 @@
--- Phase 8, task 8.5 (docs/plan/phase-8.md, D163, D164; docs/spec/families/families.md, docs/spec/families/warehouse.md):
+-- Phase 8, task 8.5 (plan phase 8, D163, D164; docs/spec/families/families.md, docs/spec/families/warehouse.md):
 -- families, their members, upgrades, histories and the family warehouse. The realm coordinator holds every family in
 -- memory and decides every change; these rows are what it loads at its start. Founding, an upgrade bought and every
 -- warehouse action are written with the acting character's save in one transaction (`save_character_with`), the

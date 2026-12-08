@@ -1,5 +1,5 @@
 //! The `bazaar rules` kind: NosBazaar's medals, limits, fees, pages, throttles and search categories (`bazaar.toml`;
-//! decisions D167, D168 of `docs/plan/phase-8.md`). Server data: the limits, page size and throttles converted once
+//! decisions D167, D168 of plan phase 8). Server data: the limits, page size and throttles converted once
 //! from the reference data (`importer social-data`), the rest written from the client's texts and fee computation and
 //! the reference servers' code and enums (D69's rule: then ours). Each value's meaning and source is in
 //! `docs/spec/content/format.md` §2, "bazaar".

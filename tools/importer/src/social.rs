@@ -1,5 +1,5 @@
 //! `importer social-data`, Phase 8: the reference data's family and NosBazaar configuration into `families.toml` and
-//! `bazaar.toml` (decision D168 of `docs/plan/phase-8.md`; `docs/spec/content/import.md` §19). Converted once (D69's
+//! `bazaar.toml` (decision D168 of plan phase 8; `docs/spec/content/import.md` §19). Converted once (D69's
 //! rule), then ours.
 //!
 //! The two files also hold what the reference data does not (the texts' lengths, the histories, the FXP awards, the
@@ -46,12 +46,12 @@ const UPGRADE_TYPES: [(&str, FamilyUpgradeKind); 6] = [
     ("INCREASE_FAMILY_MEMBERS_LIMIT", FamilyUpgradeKind::Members),
 ];
 
-const FAMILIES_HEADER: &str = "The family rules (docs/spec/content/format.md §2, D163 and D168 of docs/plan/phase-8.md).\n\
+const FAMILIES_HEADER: &str = "The family rules (docs/spec/content/format.md §2, D163 and D168 of plan phase 8).\n\
 The founding, the deputies, the rejoin cooldown, the FXP levels and the upgrades' values converted once from the\n\
 reference data by `importer social-data` (docs/spec/content/import.md §19); the rest written by hand from the\n\
 reference servers' code and the client's texts. Ours from then on.";
 
-const BAZAAR_HEADER: &str = "The NosBazaar rules (docs/spec/content/format.md §2, D167 and D168 of docs/plan/phase-8.md).\n\
+const BAZAAR_HEADER: &str = "The NosBazaar rules (docs/spec/content/format.md §2, D167 and D168 of plan phase 8).\n\
 The page size, the throttles and the listings without a medal converted once from the reference data by\n\
 `importer social-data` (docs/spec/content/import.md §19); the fees (the client's own computation), the medals, the\n\
 categories and the rest written by hand from the client's texts and the reference servers' code. Ours from then on.";

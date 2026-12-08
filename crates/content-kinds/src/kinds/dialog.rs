@@ -1,5 +1,5 @@
 //! The `dialog` kind: what each NPC dialog of the client offers the server (`dialogs.toml`; decision D131 of
-//! `docs/plan/phase-7.md`). Client data: `importer game-data` writes it from the client's `npctalk.dat` on every
+//! plan phase 7). Client data: `importer game-data` writes it from the client's `npctalk.dat` on every
 //! import. Per dialog, the server actions its buttons send: `n_run <kind> <arg>` and `shopping <tab>`. Pages, texts
 //! and the buttons that only turn a page (`n_talk`, never sent) are not kept: the client draws them.
 //!

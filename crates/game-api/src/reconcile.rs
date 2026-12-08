@@ -30,7 +30,7 @@ pub struct ReconcilerEntry {
 }
 
 content::declare_reads!(
-    /// What the engine (`shard`) reads itself (`docs/plan/phase-3.md`, the policy table): grids and client maps
+    /// What the engine (`shard`) reads itself (plan phase 3, the policy table): grids and client maps
     /// (walkable checks, `at`; it keeps the players' cells: `Reconcile`), map attributes (whether a map is a base map;
     /// its link, which decides who the clients draw across it: `Reconcile`), the world settings (the start and safe
     /// places, the idle time, the save interval: `ReadAtUse`) and the base speeds (the speed a character enters the

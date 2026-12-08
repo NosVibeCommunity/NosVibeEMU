@@ -1,5 +1,5 @@
 -- A game master's `tp <x> <y>` on a player's own map takes its team mates along (docs/spec/toolkit/commands.md §7,
--- mismatch 6 of docs/plan/commands.md; the reference server's teleport on a map): each stands on the cell too, with a
+-- mismatch 6 of the commands plan; the reference server's teleport on a map): each stands on the cell too, with a
 -- `tp` the map sees. A player on the linked map (the twin, map 5, visibility.md §1) sees Ada's `tp`, never her mates':
 -- their numbers are the town instance's (council R1-3).
 local ada = quick_login("ada")

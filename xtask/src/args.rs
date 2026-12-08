@@ -7,7 +7,6 @@ pub enum Command {
     Check { affected: bool, base: Option<String> },
     DepsCheck,
     Verify,
-    CouncilPrepare { branch: Option<String> },
     Buildtime { check: bool, compare_jobs: bool },
     Mem { sim: bool },
     Bench,
@@ -21,7 +20,6 @@ usage: cargo xtask <command>
                                      their dependents
   deps-check                         the crate graph and lint policy of docs/architecture/crate-graph.md
   verify                             the verification ladder; writes the evidence block to target/evidence.md
-  council prepare [<branch>]         the reviewer packet for <branch> (default: the current branch) against dev
   buildtime [--check] [--compare-jobs]
                                      measures build times of HEAD in temporary worktrees into
                                      target/buildtime.json, and sccache hits across two worktrees; --check enforces
@@ -39,10 +37,6 @@ pub fn parse(args: &[String]) -> crate::Result<Command> {
         ["check", rest @ ..] => parse_check(rest)?,
         ["deps-check"] => Command::DepsCheck,
         ["verify"] => Command::Verify,
-        ["council", "prepare"] => Command::CouncilPrepare { branch: None },
-        ["council", "prepare", branch] if !branch.starts_with('-') => Command::CouncilPrepare {
-            branch: Some((*branch).to_owned()),
-        },
         ["buildtime", rest @ ..] => parse_buildtime(rest)?,
         ["mem"] => Command::Mem { sim: false },
         ["mem", "--sim"] => Command::Mem { sim: true },

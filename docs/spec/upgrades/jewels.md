@@ -1,6 +1,6 @@
 # Upgrades: cellons and the cellon eraser
 
-Task 7.5 (`docs/plan/phase-7.md`, D147): cellon lines on necklaces, rings and bracelets. Code:
+Task 7.5 (plan phase 7, D147): cellon lines on necklaces, rings and bracelets. Code:
 `crates/systems/upgrades/src/cellons.rs`. The system's routing, the attempt shape and the rolls:
 [`equipment.md`](equipment.md) §2. Content: `cellons.toml` (`[[cost]]` by cellon item and level, the chance by lines
 held, the options and their ranges by level, [`../content/format.md`](../content/format.md)). A jewel's lines: D145,

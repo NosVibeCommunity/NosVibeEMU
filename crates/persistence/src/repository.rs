@@ -172,7 +172,7 @@ pub trait CharacterRepository: Send + Sync {
     ) -> RepoFuture<'_, Replaced, ReplaceCharactersError>;
 
     /// How many live (not deleted) characters are saved on each of `maps`: the saved references a content reload's
-    /// dry run reports for the maps it removes (`docs/plan/phase-3.md`, "Removed definitions"). Ascending by map, only
+    /// dry run reports for the maps it removes (plan phase 3, "Removed definitions"). Ascending by map, only
     /// the maps with at least one character; a map listed twice is counted once; an empty list reads nothing.
     fn count_on_maps<'a>(&'a self, maps: &'a [MapId]) -> RepoFuture<'a, Vec<(MapId, u64)>>;
 }

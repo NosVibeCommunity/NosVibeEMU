@@ -39,7 +39,7 @@ use game_api::{EventKind, MapJoinSlot, Registrar};
 pub const NAME: &str = "presence";
 
 content::declare_reads!(
-    /// What presence reads, every part at use: it keeps nothing derived from content (`docs/plan/phase-3.md`, the
+    /// What presence reads, every part at use: it keeps nothing derived from content (plan phase 3, the
     /// policy table). A name or music changed by a reload is seen at the player's next map join (owner, 2026-12-04).
     pub struct Reads {
         MapGrid: ReadAtUse,        // placements; the client map of `at`

@@ -1,4 +1,4 @@
--- Phase 8, task 8.8 (docs/plan/phase-8.md, D155, D156, D167; docs/spec/bazaar/bazaar.md): NosBazaar's listings. A
+-- Phase 8, task 8.8 (plan phase 8, D155, D156, D167; docs/spec/bazaar/bazaar.md): NosBazaar's listings. A
 -- listing holds its item (with its number) and the gold paid for it until its seller claims it: every change is
 -- written in the same transaction as the acting character's save (`save_character_with`), with an optimistic
 -- version the realm coordinator decided.

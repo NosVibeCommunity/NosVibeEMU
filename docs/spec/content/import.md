@@ -5,7 +5,7 @@ server-side data the client does not hold (upgrades, class constants; placements
 in once. The importer is run by the owner on
 their own files; the content repository (`NosVibeEMU-content`) holds the result. No game data is in this repository:
 the tests build small archives themselves (`tools/importer/tests/`). Plan: task 4.3 of
-[`../../plan/phase-4.md`](../../plan/phase-4.md) (D57–D59, D63, D69, D75).
+plan phase 4 (D57–D59, D63, D69, D75).
 
 Sources: **client** (the owner's client files, read by the importer: what they hold is the evidence), **reference
 server** (file and method in prose: its client file codecs and resource adapters for what the client's positions mean,
@@ -350,7 +350,7 @@ The client import was compared with the reference server's own converted content
 
 ## 15. `importer reference-data`: placements and map drops
 
-Server data the client does not hold (D80 of [`../../plan/phase-5.md`](../../plan/phase-5.md)), converted **once**
+Server data the client does not hold (D80 of plan phase 5), converted **once**
 from the reference server's content folder, then ours and edited by hand (D69's rule); each file says so in its header
 comment. `spawns/` and `drops/maps.toml` are replaced whole (`reference::OWNED`), with the journal of §8; the monsters'
 drop lists (`drops/monsters/`) are the client's (§7) and not touched.
@@ -421,7 +421,7 @@ invented values of the same shape.
 
 ## 17. `specialists.toml` and `companions.toml` (format 4)
 
-Server data the client does not hold (D125 of [`../../plan/phase-6.md`](../../plan/phase-6.md)), converted **once**
+Server data the client does not hold (D125 of plan phase 6), converted **once**
 from the reference server (D69's rule), then ours and edited by hand. Each file has two kinds of section:
 
 - **The tables in its code**, written **by hand once** (as `progression.toml`, §16), each value from the method the
@@ -501,7 +501,7 @@ a card (the angler's, the chef's) are the angler 4562 and 8429's and the chef 45
 
 ## 18. Format 5: dialogs, shops, recipes and the upgrade tables
 
-Task 7.1 of [`../../plan/phase-7.md`](../../plan/phase-7.md) (D131–D150). Three sources, each converted once (D69's
+Task 7.1 of plan phase 7 (D131–D150). Three sources, each converted once (D69's
 rule) and ours from then on but the dialogs, which are the client's and re-imported.
 
 ### `importer game-data`: `npctalk.dat` → `dialogs.toml`
@@ -596,7 +596,7 @@ table, the second folder).
 
 ## 19. Format 6: the family upgrades, families and NosBazaar
 
-Task 8.1 of [`../../plan/phase-8.md`](../../plan/phase-8.md) (D168). The client holds the family upgrade items;
+Task 8.1 of plan phase 8 (D168). The client holds the family upgrade items;
 the reference data holds the family and NosBazaar configuration, converted once (D69's rule) and ours from then on;
 `social.toml`, `progression.toml` `[groups]` and `world.toml` `[[chat_links]]` hold what only the reference servers'
 code holds, written by hand once (`format.md` §2 names each value's source).

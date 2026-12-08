@@ -1,6 +1,6 @@
 # NPC windows
 
-Task 7.3 (`docs/plan/phase-7.md`, D133): the windows an NPC's dialog opens and the server's record of them. Code:
+Task 7.3 (plan phase 7, D133): the windows an NPC's dialog opens and the server's record of them. Code:
 `crates/world/src/interaction.rs` (`WindowKind`, `OpenWindow`), `crates/world/src/player.rs` (`Player::window`,
 `open_window`, `close_window`), `crates/systems/npcs/src/windows.rs`. Talking and buttons: [`dialogs.md`](dialogs.md).
 

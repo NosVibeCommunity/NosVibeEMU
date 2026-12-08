@@ -1,6 +1,6 @@
 # The family warehouse
 
-Task 8.5 (`docs/plan/phase-8.md`, D164): the warehouse is an escrow of items held by the realm, each item moved in or
+Task 8.5 (plan phase 8, D164): the warehouse is an escrow of items held by the realm, each item moved in or
 out in **one write** with the acting member's save. Code: `crates/realm/src/families.rs` (`plan`, the reservation and
 its finalization), `crates/systems/families/src/stash.rs` (the packets) and `reserved.rs` (the member's side),
 `crates/game-api/src/stash.rs` (an item as one word), `crates/persistence/src/postgres/families.rs`

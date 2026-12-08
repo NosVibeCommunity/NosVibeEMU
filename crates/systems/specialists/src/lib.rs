@@ -33,7 +33,7 @@ use game_api::{EventKind, Registrar, WorldEntrySlot};
 pub const NAME: &str = "specialists";
 
 content::declare_reads!(
-    /// What the specialists system reads (`docs/plan/phase-6.md`, the reload table): a transformation keeps its card's
+    /// What the specialists system reads (plan phase 6, the reload table): a transformation keeps its card's
     /// number and item morph, which [`reconcile`] repairs when the card's definition changes; the rest at use.
     pub struct Reads {
         ItemStats: Reconcile, // the worn card (kind, partner, points, element, reputation level), the fairy's element

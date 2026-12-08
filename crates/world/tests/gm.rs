@@ -1,4 +1,4 @@
-//! The game master overrides' side table (D175, `docs/plan/commands.md`): set and cleared per kind, kept across map
+//! The game master overrides' side table (D175, the commands plan): set and cleared per kind, kept across map
 //! changes, dropped with the player, nothing on the player row.
 
 use crate::support::{CHANNEL, player};

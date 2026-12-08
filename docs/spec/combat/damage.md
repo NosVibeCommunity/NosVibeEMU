@@ -1,7 +1,7 @@
 # Combat: the damage pipeline
 
 The formula of one hit: `rules::combat::hit(&HitContext, &Constants, &mut dyn Rolls, &mut dyn Trace) -> HitOutcome`
-(plan §8.3; [phase 5](../../plan/phase-5.md) "The damage pipeline", D91–D94; task 5.4). The structure is code
+(plan §8.3; phase 5 "The damage pipeline", D91–D94; task 5.4). The structure is code
 (`crates/rules/src/combat/`), the numbers and the open placements are content (`formula.toml`, kind `Formula`,
 read at use: [`content/format.md`](../content/format.md) §2).
 

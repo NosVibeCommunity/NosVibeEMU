@@ -1,5 +1,5 @@
 # Link with mold through clang: much faster than the default linker on large binaries (plan §5.1;
-# measured in docs/decisions/0001-linker.md).
+# measured in decision 0001).
 [target.x86_64-unknown-linux-gnu]
 linker = "clang"
 rustflags = ["-C", "link-arg=-fuse-ld=mold"]

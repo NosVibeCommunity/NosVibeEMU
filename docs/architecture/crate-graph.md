@@ -4,15 +4,15 @@ The intended dependency graph of the workspace. `xtask deps-check` enforces it f
 `xtask/src/deps_check.rs`; a test fails if that table and the tables below disagree. An edge listed here is
 **allowed**, not required: a crate adds it when code needs it.
 
-**Source:** *plan* = stated in [the plan](../plan.md) §5, §6, §8.5; *proposal* = not settled by the plan, proposed in
+**Source:** *plan* = stated in the plan §5, §6, §8.5; *proposal* = not settled by the plan, proposed in
 task 0.1 for the owner to confirm or change.
 
-*D17* = decision D17 in [`docs/plan/phase-2.md`](../plan/phase-2.md) (the crates of the runtime).
+*D17* = decision D17 in plan phase 2 (the crates of the runtime).
 
 **Deterministic game crates** (plan §5, `AGENTS.md` §1.6): `rules`, `effects`, `world`, `realm`, `game-api`,
 `systems/*`, `shard`, `game`.
 
-*D153* = decision D153 in [`docs/plan/phase-8.md`](../plan/phase-8.md) (the realm coordinator).
+*D153* = decision D153 in plan phase 8 (the realm coordinator).
 
 ## Allowed normal dependencies
 

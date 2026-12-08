@@ -280,7 +280,7 @@ fn content_declarations_name_their_readers_and_policies() {
     );
     assert_eq!(registry.reader("walker"), Some(core::any::TypeId::of::<WalkerReads>()));
     assert_eq!(registry.reader("nobody"), None);
-    // Each reader has its own policy for the part (`docs/plan/phase-3.md` D37).
+    // Each reader has its own policy for the part (plan phase 3 D37).
     let readers: Vec<_> = registry.readers_of(ContentPart::MapGrid).collect();
     assert_eq!(
         readers,

@@ -1,4 +1,4 @@
-//! The stats system's reconcilers (`docs/spec/content/reload.md` §5, the reload table of `docs/plan/phase-4.md`).
+//! The stats system's reconcilers (`docs/spec/content/reload.md` §5, the reload table of plan phase 4).
 //!
 //! A commit that changes a part the sheet derives from runs one reconciler item per open instance (every map may hold
 //! a wearer: `Diff::maps` answers every instance for these parts). The item rebuilds the sheet of each player on the

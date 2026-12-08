@@ -1,4 +1,4 @@
-//! The specialists system's reconcilers (`docs/spec/content/reload.md` §5; the reload table of `docs/plan/phase-6.md`,
+//! The specialists system's reconcilers (`docs/spec/content/reload.md` §5; the reload table of plan phase 6,
 //! D126): a transformation keeps its card's item `morph` (the look and the quick bar it uses), so a commit that changes
 //! the card's definition repairs it on every open instance:
 //!

@@ -6,7 +6,7 @@ fields are in [`packets.md`](packets.md) §2; who is on a map is [`visibility.md
 [`saves.md`](saves.md).
 
 Sources are named per rule: **reference server** (the working server the owner provides; handler named in prose),
-**plan** (`docs/plan/phase-2.md`), **here** (a choice made in this task, with its reason).
+**plan** (plan phase 2), **here** (a choice made in this task, with its reason).
 
 ## 1. Audiences
 

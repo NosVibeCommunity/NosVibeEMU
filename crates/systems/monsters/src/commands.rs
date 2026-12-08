@@ -27,7 +27,7 @@ const DRAWS: u32 = 16;
 /// appearing effect. They stand for no placement: they never respawn and a reload of placements leaves them. `moves`
 /// (default yes) says whether they wander (task 5.3).
 ///
-/// Source: plan (`docs/plan/phase-5.md`, D101, "GM commands": spawns monsters around the caller; they do not respawn).
+/// Source: plan (phase 5, D101, "GM commands": spawns monsters around the caller; they do not respawn).
 pub const SPAWN: CommandSpec = CommandSpec {
     name: "monster.spawn",
     aliases: &["mob"],

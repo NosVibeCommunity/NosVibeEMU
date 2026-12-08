@@ -1,4 +1,4 @@
-//! The social and economy rules of format 6 (`docs/spec/content/format.md` §2–§3, `docs/plan/phase-8.md` D168):
+//! The social and economy rules of format 6 (`docs/spec/content/format.md` §2–§3, plan phase 8 D168):
 //! `social.toml`, `families.toml`, `bazaar.toml`, `progression.toml` `[groups]`, `world.toml` `[[chat_links]]` and an
 //! item's `family_upgrade` on the synthetic content, their accessors, the validation rules, the whole-content
 //! references, the absent files' official values and the diff of each new part.

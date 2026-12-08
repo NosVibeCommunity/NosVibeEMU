@@ -1,4 +1,4 @@
-//! The economy data of format 5 (`docs/spec/content/format.md` §2–§3, `docs/plan/phase-7.md` D150): dialogs, shops,
+//! The economy data of format 5 (`docs/spec/content/format.md` §2–§3, plan phase 7 D150): dialogs, shops,
 //! recipes, the upgrade rules and the cost tables of the upgrade files on the synthetic content, their accessors at the
 //! boundaries, the validation rules, the whole-content references and the diff of each new part.
 

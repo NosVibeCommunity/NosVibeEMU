@@ -251,7 +251,7 @@ close the database).
   any length or `perm`; nobody bans an account of its own role or higher; the operator (MCP, `server control`) may do
   all. `$unban` lifts every ban in force or to come, with the reason and the lifter's name; `$bans` lists the history.
   *ref: `ban` takes at most 168 hours (a game master) and sets no minimum (council R1-13), saves the penalty and kicks;
-  owner question 3 of `docs/plan/commands.md` for the lengths and roles.*
+  owner question 3 of the commands plan for the lengths and roles.*
 - **Role** (`$setrank <player> <role>`, `account.role`, administrators): a role below the caller's own, on an account
   below it; it applies from the account's next login (a `$kick` applies it at once). *ref: `setrank`; D176.*
 
@@ -371,4 +371,4 @@ list, and that the entry sequence draws the character and the map ([`../world/en
 13. *Settled:* `DAC` is defined in `packets` and listed in [`packets.md`](packets.md) §2.
 14. *Settled:* **Kicking a higher role.** The reference's `kick` checks no role; ours follows the ban's rule: nobody
     kicks a player of its own role or higher, on any shard; the operator kicks anyone (§7a; owner default of
-    `docs/plan/commands.md` question 3, council R1-2).
+    the commands plan question 3, council R1-2).

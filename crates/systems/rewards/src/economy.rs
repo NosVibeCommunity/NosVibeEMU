@@ -54,7 +54,7 @@ const GOLD_USAGE: &str = "player.gold <amount>|+<n>|-<n> [<player>]";
 /// `player.gold <amount>|+<n>|-<n> [<player>]`: sets the gold, or adds or takes some, through the one gold path
 /// (logged, refused past the limit or below 0); `gold` to the player.
 ///
-/// Source: plan (`docs/plan/phase-7.md`, "GM commands").
+/// Source: plan (phase 7, "GM commands").
 pub const GOLD: CommandSpec = CommandSpec {
     name: "player.gold",
     aliases: &["gold"],
@@ -99,7 +99,7 @@ const FORCE_USAGE: &str =
 /// default, at most 1000) take `outcome` without drawing, after the ones forced before; `clear` forgets them. Answers
 /// the queue.
 ///
-/// Source: plan (`docs/plan/phase-7.md`, D143).
+/// Source: plan (phase 7, D143).
 pub const FORCE: CommandSpec = CommandSpec {
     name: "upgrade.force",
     aliases: &[],

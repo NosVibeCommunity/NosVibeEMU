@@ -1,6 +1,6 @@
 # Character options (`gop`)
 
-Task 8.3 (`docs/plan/phase-8.md`, D158): the option window's settings have one owner, presence. Code:
+Task 8.3 (plan phase 8, D158): the option window's settings have one owner, presence. Code:
 `crates/systems/presence/src/options.rs` (the table and `gop`), `crates/world/src/progress.rs` (`Social`: the stored
 bits, `stat_bits`), `crates/systems/presence/src/look.rs` (the hidden hat). Scenario: `scenarios/chat/options.luau`.
 

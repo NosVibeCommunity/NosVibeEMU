@@ -1,6 +1,6 @@
 # Tattoos
 
-Task 7.6 (`docs/plan/phase-7.md`, D149): learning a tattoo from its book, upgrading it, removing it, changing its
+Task 7.6 (plan phase 7, D149): learning a tattoo from its book, upgrading it, removing it, changing its
 pattern. Code: `crates/systems/upgrades/src/tattoos.rs`. Data: `upgrades/tattoos.toml` (`[[tattoo]]` designs,
 `[learn]`, `[[step]]`, `[change]`). A tattoo is a skill at a level 0 to 9 in one of the character's two tattoo slots
 (`docs/spec/items/commands.md` §6); a change logs an item event of no item (its design's item, the tattoo before and

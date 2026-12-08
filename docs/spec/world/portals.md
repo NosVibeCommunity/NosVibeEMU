@@ -7,7 +7,7 @@ save) is the engine's ([`runtime.md`](runtime.md) §5); portals as content are [
 to another channel is [`channels.md`](channels.md).
 
 Sources are named per rule: **reference server** (the working server the owner provides; handler named in prose),
-**game** (the client), **plan** (`docs/plan/phase-2.md`), **ours** (a choice made in this task, with its reason).
+**game** (the client), **plan** (plan phase 2), **ours** (a choice made in this task, with its reason).
 
 ## 1. Portals on the map join
 

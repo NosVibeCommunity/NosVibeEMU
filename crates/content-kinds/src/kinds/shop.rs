@@ -1,5 +1,5 @@
 //! The `shop` kind: what NPCs sell (`shops/<map>.toml`, one file per map, keyed by the NPC placement like
-//! `spawns/`; decisions D135 and D136 of `docs/plan/phase-7.md`). An item shop lists items by tab, a skill shop
+//! `spawns/`; decisions D135 and D136 of plan phase 7). An item shop lists items by tab, a skill shop
 //! skills by tab. Server data the client does not hold: converted once from the reference data (D69's rule), then
 //! ours. Each file is checked alone when it is read; the placements, items and skills it names are checked with the
 //! whole candidate.

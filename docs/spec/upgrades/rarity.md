@@ -1,6 +1,6 @@
 # Upgrades: rarity gambling
 
-Task 7.5 (`docs/plan/phase-7.md`, D146): rarity gambling at the NPC's rarity window, with the protection scroll or a
+Task 7.5 (plan phase 7, D146): rarity gambling at the NPC's rarity window, with the protection scroll or a
 worn amulet. Code: `crates/systems/upgrades/src/rarity.rs`, the bonus roll `rules::items::rarity` (task 7.4). The
 system's routing, the attempt shape and the rolls: [`equipment.md`](equipment.md) §2; amulet charges: §3.1 there.
 Content: `upgrades/equipment.toml` `[rarity]` (gold, materials, the scroll, the success by rarity, the weights,

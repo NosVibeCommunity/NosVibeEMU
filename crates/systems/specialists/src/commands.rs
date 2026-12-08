@@ -41,7 +41,7 @@ const SET_USAGE: &str = "sp.set level <1-99> | xp <n> | points <attack> <defence
 /// `agility <n>` sets a partner card's agility (0 to 100): the card of the partner of `mate` (its slot; the team
 /// partner's without it), task 6.5.
 ///
-/// Source: plan (`docs/plan/phase-6.md`, "GM commands").
+/// Source: plan (phase 6, "GM commands").
 pub const SET: CommandSpec = CommandSpec {
     name: "sp.set",
     aliases: &["sp"],
@@ -249,7 +249,7 @@ const POINTS_USAGE: &str = "sp.points <normal> [<additional>] [<player>]";
 /// `sp.points <normal> [<additional>] [<player>]`: sets the specialist point pools (the additional one kept when not
 /// given), `sp` after it.
 ///
-/// Source: plan (`docs/plan/phase-6.md`, "GM commands").
+/// Source: plan (phase 6, "GM commands").
 pub const POINTS: CommandSpec = CommandSpec {
     name: "sp.points",
     aliases: &["sppoints", "setsp"],

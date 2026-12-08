@@ -30,7 +30,7 @@ const LEVEL_USAGE: &str = "player.level <level> [<job level>] [<player>]";
 /// `player.level <level> [<job level>] [<player>]`: sets the level (and the job level), each from 1 to its highest,
 /// with no experience towards the next; `LevelChanged` (the sheet rebuilds), full HP and MP, `lev`.
 ///
-/// Source: plan (`docs/plan/phase-5.md`, "GM commands").
+/// Source: plan (phase 5, "GM commands").
 pub const LEVEL: CommandSpec = CommandSpec {
     name: "player.level",
     aliases: &["level", "lvl"],
@@ -97,7 +97,7 @@ const XP_USAGE: &str = "player.xp <amount> [level|job|hero|card] [<player>]";
 /// the specialist card it is transformed with, task 6.3), with no rate, penalty or multiplier; levels up as a kill
 /// would.
 ///
-/// Source: plan (`docs/plan/phase-5.md`, "GM commands").
+/// Source: plan (phase 5, "GM commands").
 pub const XP: CommandSpec = CommandSpec {
     name: "player.xp",
     aliases: &["xp", "addxp"],

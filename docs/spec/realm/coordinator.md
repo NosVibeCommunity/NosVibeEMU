@@ -1,13 +1,13 @@
 # The realm coordinator
 
-Task 8.2 (`docs/plan/phase-8.md`, D153, D154, D156): one owner for the state that spans channels by nature (who is
+Task 8.2 (plan phase 8, D153, D154, D156): one owner for the state that spans channels by nature (who is
 online where, cross-channel messages, the reservations of durable operations; later friends, families, mail and the
 bazaar), reached by messages, as deterministic as a shard. Code: `crates/realm` (the coordinator and its contract,
 `msg.rs`), `crates/game-api/src/ctx.rs` (`Ctx::realm`, `Ctx::realm_broadcast`, `Ctx::save_with`), the
 `Registrar::realm_answer` registration, `crates/shard/src/{sequence,shard,dispatch}.rs` (presence reports, the realm's
 answers), `crates/runtime/src/realm_host.rs` (the thread), `crates/testkit/src/sim/mod.rs` (the simulator's step).
 
-Sources are named per rule: **plan** (`docs/plan/phase-8.md`, the decision), **plan §3** (`docs/plan.md`: one owner per
+Sources are named per rule: **plan** (plan phase 8, the decision), **plan §3** (the plan: one owner per
 piece of state, messages between owners), **reference** (the reference server), **ours** (a choice made here, with
 its reason).
 

@@ -161,7 +161,7 @@ fn the_probe_item_can_be_removed() {
     assert_eq!(new.drops().get(ids::MonsterVnum::new(1)).unwrap().drops.len(), 1);
 }
 
-/// The server data's mutations (`docs/plan/phase-5.md`, "Reload"): a placement moved and one removed on the first map
+/// The server data's mutations (plan phase 5, "Reload"): a placement moved and one removed on the first map
 /// with monsters (the town has none: the field), a drop's chance, a level's experience.
 #[test]
 fn the_server_data_mutations() {

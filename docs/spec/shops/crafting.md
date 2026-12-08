@@ -1,6 +1,6 @@
 # Crafting
 
-Task 7.4 (`docs/plan/phase-7.md`, D137): making items from recipes at NPCs and with producer items. Code:
+Task 7.4 (plan phase 7, D137): making items from recipes at NPCs and with producer items. Code:
 `crates/systems/shops/src/craft.rs`, `crates/packets/src/shops`. Recipes are content (`recipes.toml`,
 `docs/spec/content/format.md`): each makes an amount of an item from materials, at an NPC placement, at every NPC of a
 vnum, or with a producer item.

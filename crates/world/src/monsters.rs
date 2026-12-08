@@ -12,7 +12,7 @@ use ids::{MonsterVnum, SkillVnum, SpawnId};
 
 /// What a monster is doing: the AI's state (`docs/spec/monsters/ai.md` §2; `system-monsters` drives it).
 ///
-/// Source: plan (`docs/plan/phase-5.md`, "AI and pathfinding"). A dead monster is no state: it leaves its table.
+/// Source: plan (phase 5, "AI and pathfinding"). A dead monster is no state: it leaves its table.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum AiState {
     /// Standing or wandering around its spawn.

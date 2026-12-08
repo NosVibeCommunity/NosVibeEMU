@@ -5,7 +5,6 @@ pub mod affected;
 pub mod args;
 pub mod buildtime;
 pub mod check;
-pub mod council;
 pub mod deps_check;
 pub mod measure;
 pub mod metadata;
@@ -44,7 +43,6 @@ pub fn run(args: &[String]) -> Result<()> {
         }
         args::Command::DepsCheck => deps_check::run(&root()),
         args::Command::Verify => verify::run(&root()),
-        args::Command::CouncilPrepare { branch } => council::prepare(&root(), branch.as_deref()),
         args::Command::Buildtime { check, compare_jobs } => buildtime::run(&root(), check, compare_jobs),
         args::Command::Mem { sim } => measure::mem(&root(), sim),
         args::Command::Bench => measure::bench(&root()),

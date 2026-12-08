@@ -119,7 +119,7 @@ fn shout(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
 ///
 /// Source: reference servers, the mute (`MuteRemainingTime`, checked on map chat and speakers there; D160: on every
 /// player-authored channel here); reference server, its `mute <target> <minutes> <reason>` (a moderator's role is
-/// ours: `docs/plan/commands.md` owner question 2; it refuses an already muted player: ours replaces the mute,
+/// ours: the commands plan owner question 2; it refuses an already muted player: ours replaces the mute,
 /// mismatch 8 there).
 fn mute(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
     let args = call.args();
