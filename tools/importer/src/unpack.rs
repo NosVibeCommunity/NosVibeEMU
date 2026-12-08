@@ -56,6 +56,10 @@ pub fn unpack_within(
     mut write: impl FnMut(&str, &[u8]) -> Result<(), String>,
 ) -> Result<usize, String> {
     if archive.starts_with(b"NT Data") {
+        // The names are the prefix and an entry's number: a prefix that makes them no file name writes nothing.
+        if !file_name(&format!("{prefix}0")) {
+            return Err(format!("{prefix:?}: the files' names would be no file names"));
+        }
         let archive = Archive::parse(archive).map_err(|error| error.to_string())?;
         let mut spent: usize = 0;
         let mut count = 0;
@@ -73,7 +77,11 @@ pub fn unpack_within(
             let bytes = record
                 .unpack()
                 .map_err(|error| format!("entry {}: {error}", entry.id()))?;
-            write(&format!("{prefix}{}", entry.id()), &bytes)?;
+            let name = format!("{prefix}{}", entry.id());
+            if !file_name(&name) {
+                return Err(format!("entry {}: {name:?} is not a file name", entry.id()));
+            }
+            write(&name, &bytes)?;
             count += 1;
         }
         return Ok(count);

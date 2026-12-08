@@ -47,6 +47,8 @@ pub struct SpawnFix {
 /// A portal set by hand: where it leads, or the cell it stands on when the capture's is not walkable.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct PortalFix {
+    /// The map it leads to instead of the capture's target (a target that is no map of the client); with [`Self::to`].
+    pub leads_to: Option<u16>,
     /// The cell it leads to.
     pub to: Option<(u16, u16)>,
     /// The cell it stands on instead of the capture's.
@@ -163,7 +165,11 @@ impl Rules {
         file.keys("", table, &["portal"]);
         for (index, portal) in file.tables(table, "", "portal").into_iter().enumerate() {
             let at = format!("portal {}", index + 1);
-            file.keys(&at, portal, &["map", "x", "y", "to_map", "to_x", "to_y", "cell"]);
+            file.keys(
+                &at,
+                portal,
+                &["map", "x", "y", "to_map", "leads_to", "to_x", "to_y", "cell"],
+            );
             let key = (
                 file.int::<u16>(portal, &at, "map", true),
                 file.int::<u16>(portal, &at, "x", true),
@@ -200,10 +206,14 @@ impl Rules {
             if to.is_none() && cell.is_none() {
                 file.error(&at, "neither a destination nor a cell".to_owned());
             }
+            let leads_to = file.int::<u16>(portal, &at, "leads_to", false);
+            if leads_to.is_some() && to.is_none() {
+                file.error(&at, "`leads_to` without `to_x` and `to_y`".to_owned());
+            }
             if let (Some(map), Some(x), Some(y), Some(to_map)) = key
                 && self
                     .portals
-                    .insert((map, x, y, to_map), PortalFix { to, cell })
+                    .insert((map, x, y, to_map), PortalFix { leads_to, to, cell })
                     .is_some()
             {
                 file.error(

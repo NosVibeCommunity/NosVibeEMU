@@ -73,6 +73,8 @@ pub struct Crossing {
     pub to: u16,
     /// The cell it arrived on (`at`).
     pub arrival: (u16, u16),
+    /// Whether the client asked to take a portal (`preq`) on the map it left, since it arrived there.
+    pub requested: bool,
 }
 
 /// A shop sign (`shop 2 <npc> 1 <menu> <sign> <name>`).
@@ -146,6 +148,8 @@ pub struct Capture {
     pub portals: BTreeMap<PortalKey, Gp>,
     /// The player's crossings.
     pub crossings: Vec<Crossing>,
+    /// The music `at` gave each map: per map, each track and how often.
+    pub music: BTreeMap<u16, BTreeMap<u32, usize>>,
     /// The placements, first sighting.
     pub sightings: BTreeMap<PlacementKey, Sighting>,
     /// The placements seen walking (`mv`).
@@ -188,6 +192,8 @@ struct State {
     at: Option<(u16, (u16, u16))>,
     /// A crossing waiting for its `c_map`.
     crossing: Option<Crossing>,
+    /// Whether the client asked to take a portal (`preq`) since the last `at`.
+    requested: bool,
     /// Per NPC, the tab the client last asked for.
     asked: BTreeMap<u32, u8>,
     /// The NPC of the last `n_run 14` not yet answered by an `m_list 2`.
@@ -233,7 +239,7 @@ pub fn read(text: &str) -> Capture {
             continue;
         };
         let ok = match header {
-            "at" => at(&fields, &mut state),
+            "at" => at(&fields, &mut capture, &mut state),
             "c_map" => c_map(&fields, line, &mut state, &mut capture),
             "walk" => walk(&fields, &mut state),
             "in" => placement(&fields, line, &state, &mut capture),
@@ -246,6 +252,10 @@ pub fn read(text: &str) -> Capture {
             "n_run" => run(&fields, &mut state),
             "m_list" => list(&fields, line, &mut state, &mut capture),
             "pdtse" => pdtse(&fields, &mut state),
+            "preq" => {
+                state.requested = state.map.is_some();
+                true
+            }
             _ => {
                 if let (Some(signal), Some(map)) = (SIGNALS.iter().find(|signal| **signal == header), state.map) {
                     capture.signals.entry(map).or_default().insert(signal);
@@ -265,17 +275,22 @@ const HEADERS: [&str; 13] = [
     "at", "c_map", "walk", "in", "mv", "eff", "gp", "shop", "shopping", "n_inv", "n_run", "m_list", "pdtse",
 ];
 
-/// `at <character> <map> <x> <y> …`: the player is on a map, at a cell.
-fn at(fields: &[&str], state: &mut State) -> bool {
+/// `at <character> <map> <x> <y> <dir> <_> <music> …`: the player is on a map, at a cell; the map's music.
+fn at(fields: &[&str], capture: &mut Capture, state: &mut State) -> bool {
     let (Some(map), Some(x), Some(y)) = (num::<u16>(fields, 2), num::<u16>(fields, 3), num::<u16>(fields, 4)) else {
         return false;
     };
+    if let Some(music) = num::<u32>(fields, 7) {
+        *capture.music.entry(map).or_default().entry(music).or_default() += 1;
+    }
+    let requested = std::mem::take(&mut state.requested);
     state.crossing = match (state.map, state.cell.take()) {
         (Some(from), Some(near)) if from != map => Some(Crossing {
             from,
             near,
             to: map,
             arrival: (x, y),
+            requested,
         }),
         _ => None,
     };
@@ -307,6 +322,7 @@ fn c_map(fields: &[&str], line: usize, state: &mut State, capture: &mut Capture)
         }
     }
     state.map = Some(map);
+    state.requested = false;
     state.list = None;
     state.producer = None;
     state.item = None;
@@ -499,8 +515,15 @@ fn run(fields: &[&str], state: &mut State) -> bool {
     true
 }
 
-/// `m_list 2 <items…> -100` (a production list) and `m_list 3 <amount> (<material> <count>)… -1` (a recipe).
+/// `m_list 2 <items…> -100` (a production list) and `m_list 3 <amount> (<material> <count>)… -1` (a recipe); any
+/// other `m_list` ends the wait for a production list.
 fn list(fields: &[&str], line: usize, state: &mut State, capture: &mut Capture) -> bool {
+    let sub = fields.get(1).copied();
+    if sub != Some("2") && sub != Some("3") {
+        // Another list (`m_list 4`, `5`): the window the NPC's run opened is not a production list.
+        state.producer = None;
+        return true;
+    }
     let values: Option<Vec<i64>> = fields
         .get(2..)
         .unwrap_or_default()
@@ -510,7 +533,7 @@ fn list(fields: &[&str], line: usize, state: &mut State, capture: &mut Capture) 
     let Some(mut values) = values else {
         return false;
     };
-    match fields.get(1).copied() {
+    match sub {
         Some("2") => {
             if values.pop() != Some(-100) {
                 return false;

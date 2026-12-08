@@ -1,6 +1,6 @@
 //! The world data from the capture (`data/client/packet.txt`): portals, monster and NPC placements, shops and recipes,
 //! written in the content format (`docs/spec/content/capture.md`). [`parse::read`] reads the capture once,
-//! [`rules::Rules`] the hand-written inputs (`data/importer/capture/`), [`names::Names`] the client's French and
+//! [`read_rules`] the hand-written inputs (`data/importer/capture/`), [`read_names`] the client's French and
 //! English texts; [`build`] checks every row against what the content knows ([`Known`]) and writes the files. A row
 //! the content would refuse is reported, never written. Deterministic: the same inputs give the same bytes.
 
@@ -143,6 +143,8 @@ pub struct Built {
     pub files: BTreeMap<String, Vec<u8>>,
     /// The counts.
     pub counts: Counts,
+    /// Per map, what was written: monsters, NPCs, portals, shops (`capture.md` §8, §9 question 10).
+    pub coverage: BTreeMap<u16, [usize; 4]>,
     /// The capture's rows on excluded maps, per kind and map.
     pub excluded: BTreeMap<&'static str, BTreeMap<u16, usize>>,
     /// The monsters left out as strays (`capture.md` §4.2): (map, ID, vnum).
@@ -162,20 +164,6 @@ pub const MAX_CAPTURE: u64 = 64 << 20;
 
 /// The folder of the rules under the importer's folder (`data/importer/capture`).
 pub const RULES_FOLDER: &str = "capture";
-
-/// Reads the capture, the rules (`<importer>/capture/`) and the English names (`<lang>/`, the client's language
-/// tables), and builds the files checked against `known`: what `importer build` calls.
-///
-/// # Errors
-/// A message when a file cannot be read or a rule file is refused (every problem listed).
-pub fn from_folders(capture: &Path, importer: &Path, lang: &Path, known: &dyn Known) -> Result<Built, String> {
-    let bytes =
-        crate::cli::read_at_most(capture, MAX_CAPTURE).map_err(|error| format!("{}: {error}", capture.display()))?;
-    let capture = parse::read(&String::from_utf8_lossy(&bytes));
-    let rules = read_rules(&importer.join(RULES_FOLDER))?;
-    let names = read_names(lang)?;
-    Ok(build(&capture, &rules, &names, known))
-}
 
 /// Reads the rule files of a folder; a missing folder is no rules, a file that is not one of [`rules::FILES`] is
 /// refused.
@@ -492,6 +480,9 @@ fn placements(capture: &Capture, rules: &Rules, known: &dyn Known, built: &mut B
     for (map, (monsters, on_npcs)) in &out {
         built.counts.monsters += monsters.len();
         built.counts.npcs += on_npcs.len();
+        let coverage = built.coverage.entry(*map).or_default();
+        coverage[0] = monsters.len();
+        coverage[1] = on_npcs.len();
         let mut text = HEADER.to_owned();
         text.push_str(&crate::gamedata::write::tables("monster", "", monsters, &SPAWN_ORDER));
         text.push_str(&crate::gamedata::write::tables("npc", "", on_npcs, &SPAWN_ORDER));
@@ -631,12 +622,27 @@ fn checked(
     Some(placed)
 }
 
-/// The destination of each portal from the return portals (on their cell, or the one set by hand) and the player's
-/// crossings, and how it was found.
-fn destinations(capture: &Capture, rules: &Rules) -> BTreeMap<PortalKey, ((u16, u16), usize)> {
+/// Each arrival cell of a portal and how often.
+type Arrivals = BTreeMap<PortalKey, BTreeMap<(u16, u16), usize>>;
+
+/// The most frequent cell of a portal's arrivals, the lowest of equals.
+fn most_frequent(arrivals: &Arrivals, key: &PortalKey) -> Option<(u16, u16)> {
+    arrivals
+        .get(key)?
+        .iter()
+        .max_by_key(|(cell, count)| (**count, std::cmp::Reverse(**cell)))
+        .map(|(cell, _)| *cell)
+}
+
+/// The destination of each portal from the player's crossings after a portal request, the return portals (on their
+/// cell, or the one set by hand) and the other crossings, and how it was found; a crossing after a request that
+/// contradicts the return portal is noted.
+fn destinations(capture: &Capture, rules: &Rules, notes: &mut Vec<String>) -> BTreeMap<PortalKey, ((u16, u16), usize)> {
     let mut out = BTreeMap::new();
-    // The player's arrivals after walking onto a portal: per portal, each arrival cell and how often.
-    let mut arrivals: BTreeMap<PortalKey, BTreeMap<(u16, u16), usize>> = BTreeMap::new();
+    // The player's arrivals after walking onto a portal: per portal, each arrival cell and how often; apart, those
+    // after the client asked to take a portal (`preq`).
+    let mut arrivals = Arrivals::new();
+    let mut requested = Arrivals::new();
     for crossing in &capture.crossings {
         let nearest = capture
             .portals
@@ -650,9 +656,15 @@ fn destinations(capture: &Capture, rules: &Rules) -> BTreeMap<PortalKey, ((u16, 
         if let Some((distance, key)) = nearest
             && distance <= CROSSING_REACH
         {
-            *arrivals.entry(key).or_default().entry(crossing.arrival).or_default() += 1;
+            let into = if crossing.requested {
+                &mut requested
+            } else {
+                &mut arrivals
+            };
+            *into.entry(key).or_default().entry(crossing.arrival).or_default() += 1;
         }
     }
+    let mut contradicted = Vec::new();
     for &(map, x, y, to) in capture.portals.keys() {
         let back: Vec<(u16, u16)> = capture
             .portals
@@ -666,34 +678,53 @@ fn destinations(capture: &Capture, rules: &Rules) -> BTreeMap<PortalKey, ((u16, 
                     .unwrap_or((key.1, key.2))
             })
             .collect();
-        if let [only] = back.as_slice() {
-            out.insert((map, x, y, to), (*only, 0));
-        } else if let Some(cells) = arrivals.get(&(map, x, y, to))
-            && let Some((cell, _)) = cells
-                .iter()
-                .max_by_key(|(cell, count)| (**count, std::cmp::Reverse(**cell)))
-        {
-            out.insert((map, x, y, to), (*cell, 1));
+        let key = (map, x, y, to);
+        if let Some(cell) = most_frequent(&requested, &key) {
+            if let [only] = back.as_slice()
+                && *only != cell
+            {
+                contradicted.push(format!(
+                    "map {map} at {x}, {y} to map {to}: arrived on {}, {} (the return portal stands on {}, {})",
+                    cell.0, cell.1, only.0, only.1
+                ));
+            }
+            out.insert(key, (cell, 1));
+        } else if let [only] = back.as_slice() {
+            out.insert(key, (*only, 0));
+        } else if let Some(cell) = most_frequent(&arrivals, &key) {
+            out.insert(key, (cell, 1));
         }
+    }
+    if !contradicted.is_empty() {
+        notes.push(format!(
+            "{} portals whose crossing after a portal request lands elsewhere than their return portal (the arrival is used): {}",
+            contradicted.len(),
+            contradicted.join("; ")
+        ));
     }
     out
 }
 
 fn portals(capture: &Capture, rules: &Rules, known: &dyn Known, built: &mut Built) {
-    let derived = destinations(capture, rules);
+    let derived = destinations(capture, rules, &mut built.notes);
     let mut docs = Vec::new();
     let mut maps = BTreeSet::new();
     let mut used = BTreeSet::new();
     for (&key, gp) in &capture.portals {
-        let (map, x, y, to) = key;
+        let (map, x, y, captured_to) = key;
+        let fix = rules.portals.get(&key).copied().unwrap_or_default();
+        // A target that is no map of the client leads where the hand-written row says.
+        let to = fix.leads_to.unwrap_or(captured_to);
         if rules.excluded(map) || rules.excluded(to) {
             *built.excluded.entry("portal").or_default().entry(map).or_default() += 1;
             continue;
         }
-        let shown = format!("map {map} at {x}, {y} to map {to} (line {})", gp.line);
-        let fix = rules.portals.get(&key).copied().unwrap_or_default();
-        if fix.to.is_some() || fix.cell.is_some() {
-            used.insert(key);
+        let shown = format!("map {map} at {x}, {y} to map {captured_to} (line {})", gp.line);
+        used.insert(key);
+        if let Some(lead) = fix.leads_to {
+            built
+                .overrides
+                .push(format!("portals.toml: {shown}: leads to map {lead}"));
         }
         let (x, y) = match fix.cell {
             Some(cell) => {
@@ -738,6 +769,7 @@ fn portals(capture: &Capture, rules: &Rules, known: &dyn Known, built: &mut Buil
             continue;
         }
         built.counts.destinations[source] += 1;
+        built.coverage.entry(map).or_default()[2] += 1;
         maps.insert(map);
         let id = u32::try_from(docs.len() + 1).unwrap_or(u32::MAX);
         let mut table = Table::new();
@@ -784,18 +816,39 @@ enum Rows {
     Skills(Vec<u16>),
 }
 
-/// The tabs of an NPC's listings: per tab, the listing kept.
+/// Whether a listing lists skills: rows, none of them an item row.
+fn lists_skills(listing: &parse::Tab) -> bool {
+    !listing.rows.is_empty() && !listing.rows.iter().any(|row| row.contains('.'))
+}
+
+/// The tabs of an NPC's listings: per tab, its listings. A skill listing's tab is its fourth field (0 the passive
+/// skills, 1 the class's); an item listing's the one the client asked for. An empty listing adds nothing.
 fn tabs_of<'c>(listings: &[&'c parse::Tab], npc: u32, built: &mut Built) -> BTreeMap<u8, Vec<&'c parse::Tab>> {
     let mut tabs: BTreeMap<u8, Vec<&parse::Tab>> = BTreeMap::new();
-    let any_asked = listings.iter().any(|tab| tab.asked.is_some());
-    for listing in listings {
+    let items: Vec<&parse::Tab> = listings
+        .iter()
+        .copied()
+        .filter(|listing| !listing.rows.is_empty() && !lists_skills(listing))
+        .collect();
+    for listing in listings.iter().copied().filter(|listing| lists_skills(listing)) {
+        match u8::try_from(listing.field) {
+            Ok(number) => tabs.entry(number).or_default().push(listing),
+            Err(_) => built.refused.push(Refusal {
+                kind: "shop",
+                reason: "skill listing's tab out of range".to_owned(),
+                row: format!("npc {npc}, line {}", listing.line),
+            }),
+        }
+    }
+    let any_asked = items.iter().any(|tab| tab.asked.is_some());
+    for &listing in &items {
         let number = match listing.asked {
             Some(number) => number,
             // Without the client's `shopping`: the same rows as a paired listing are that one again; an NPC never
             // asked for a tab has one, the window's first (`shopping 0`).
             None if !any_asked => 0,
             None => {
-                if !listings
+                if !items
                     .iter()
                     .any(|other| other.asked.is_some() && other.rows == listing.rows)
                 {
@@ -813,29 +866,34 @@ fn tabs_of<'c>(listings: &[&'c parse::Tab], npc: u32, built: &mut Built) -> BTre
     tabs
 }
 
+/// An item row's fields: `<pocket>.<slot>.<vnum>.<rarity>.<upgrade>.<price>` or `<pocket>.<slot>.<vnum>.-1.<price>`,
+/// every field a number; the vnum, rarity, upgrade and price.
+fn item_row(text: &str) -> Option<(i64, i64, i64, i64)> {
+    let parts: Vec<i64> = text.split('.').map(|part| part.parse().ok()).collect::<Option<_>>()?;
+    match parts.as_slice() {
+        [_, _, vnum, rarity, upgrade, price] => Some((*vnum, *rarity, *upgrade, *price)),
+        [_, _, vnum, -1, price] => Some((*vnum, 0, 0, *price)),
+        _ => None,
+    }
+}
+
 fn item_rows(listing: &parse::Tab, known: &dyn Known, npc: u32, number: u8, built: &mut Built) -> Vec<ShopItemDoc> {
     let mut rows = Vec::new();
     for text in &listing.rows {
-        let parts: Vec<i64> = text.split('.').filter_map(|part| part.parse().ok()).collect();
         let shown = format!("npc {npc}, tab {number}, row {text} (line {})", listing.line);
-        let (vnum, rarity, upgrade, price) = match parts.as_slice() {
-            [_, _, vnum, rarity, upgrade, price] => (*vnum, *rarity, *upgrade, *price),
-            [_, _, vnum, _, price] => (*vnum, 0, 0, *price),
-            _ => {
-                built.refused.push(Refusal {
-                    kind: "shop",
-                    reason: "item row not understood".to_owned(),
-                    row: shown,
-                });
-                continue;
-            }
-        };
-        let Some(own) = u32::try_from(vnum).ok().and_then(|vnum| known.item_price(vnum)) else {
+        let mut refuse = |reason: &str| {
             built.refused.push(Refusal {
                 kind: "shop",
-                reason: "item not in the content".to_owned(),
-                row: shown,
+                reason: reason.to_owned(),
+                row: shown.clone(),
             });
+        };
+        let Some((vnum, rarity, upgrade, price)) = item_row(text) else {
+            refuse("item row not understood");
+            continue;
+        };
+        let Some(own) = u32::try_from(vnum).ok().and_then(|vnum| known.item_price(vnum)) else {
+            refuse("item not in the content");
             continue;
         };
         let (Ok(item), Ok(rarity), Ok(upgrade), Ok(price)) = (
@@ -844,21 +902,23 @@ fn item_rows(listing: &parse::Tab, known: &dyn Known, npc: u32, number: u8, buil
             u8::try_from(upgrade),
             u64::try_from(price),
         ) else {
-            built.refused.push(Refusal {
-                kind: "shop",
-                reason: "value out of range".to_owned(),
-                row: shown,
-            });
+            refuse("value out of range");
             continue;
         };
         if !(content::SHOP_RARITY[0]..=content::SHOP_RARITY[1]).contains(&rarity) {
-            built.refused.push(Refusal {
-                kind: "shop",
-                reason: "rarity out of range".to_owned(),
-                row: shown,
-            });
+            refuse("rarity out of range");
             continue;
         }
+        // The listing shows every price at its percent (`capture.md` §5): the row's price is the one at 100.
+        let percent = u64::from(listing.field);
+        let Some(price) = price
+            .checked_mul(100)
+            .filter(|scaled| percent > 0 && scaled % percent == 0)
+            .map(|scaled| scaled / percent)
+        else {
+            refuse("price not a whole one at percent 100");
+            continue;
+        };
         rows.push(ShopItemDoc {
             item,
             rarity,
@@ -871,9 +931,16 @@ fn item_rows(listing: &parse::Tab, known: &dyn Known, npc: u32, number: u8, buil
 }
 
 fn tab_rows(listings: &[&parse::Tab], known: &dyn Known, npc: u32, number: u8, built: &mut Built) -> Option<Rows> {
-    let items = listings
-        .iter()
-        .any(|listing| listing.rows.iter().any(|row| row.contains('.')));
+    let skills = listings.iter().any(|listing| lists_skills(listing));
+    let items = listings.iter().any(|listing| !lists_skills(listing));
+    if skills && items {
+        built.refused.push(Refusal {
+            kind: "shop",
+            reason: "item and skill listings on one tab".to_owned(),
+            row: format!("npc {npc}, tab {number}"),
+        });
+        return None;
+    }
     if items {
         // The listing at the plain price (percent 100) where there is one, else the lowest percent; the first of
         // equals (`capture.md` §5).
@@ -937,9 +1004,11 @@ fn shop_name(npc: u32, sign: Option<&parse::Sign>, rules: &Rules, names: &Names)
 }
 
 /// The placement a captured NPC ID seen on a map stands for: that map's NPC of that ID, else the only NPC of that ID
-/// (a window can be opened just after a map change): its map and number.
-fn resolve(placed: &NpcIds, map: u16, captured: u32) -> Option<(u16, u32)> {
-    if let Some(number) = placed.get(&(map, captured)) {
+/// (a window can be opened just after a map change; a row after a note line has no map): its map and number.
+fn resolve(placed: &NpcIds, map: Option<u16>, captured: u32) -> Option<(u16, u32)> {
+    if let Some(map) = map
+        && let Some(number) = placed.get(&(map, captured))
+    {
         return Some((map, *number));
     }
     let mut found = placed.iter().filter(|((_, id), _)| *id == captured);
@@ -963,14 +1032,14 @@ fn shops(capture: &Capture, rules: &Rules, names: &Names, known: &dyn Known, pla
     let seen = capture
         .signs
         .iter()
-        .map(|(&(map, npc), sign)| (map, npc, Some(sign), None))
-        .chain(
-            capture
-                .tabs
-                .iter()
-                .filter_map(|tab| tab.map.map(|map| (map, tab.npc, None, Some(tab)))),
-        );
+        .map(|(&(map, npc), sign)| (Some(map), npc, Some(sign), None))
+        .chain(capture.tabs.iter().map(|tab| (tab.map, tab.npc, None, Some(tab))));
     for (map, captured, sign, listing) in seen {
+        // A window seen on an excluded map is that map's, never another's placement of the same ID.
+        if let Some(map) = map.filter(|map| rules.excluded(*map)) {
+            *built.excluded.entry("shop").or_default().entry(map).or_default() += 1;
+            continue;
+        }
         let Some(key) = resolve(placed, map, captured) else {
             unplaced.insert((map, captured));
             continue;
@@ -985,15 +1054,14 @@ fn shops(capture: &Capture, rules: &Rules, names: &Names, known: &dyn Known, pla
         entry.listings.extend(listing);
     }
     for (map, captured) in unplaced {
-        if rules.excluded(map) {
-            *built.excluded.entry("shop").or_default().entry(map).or_default() += 1;
-        } else {
-            built.refused.push(Refusal {
-                kind: "shop",
-                reason: "NPC not placed".to_owned(),
-                row: format!("map {map}, npc {captured}"),
-            });
-        }
+        built.refused.push(Refusal {
+            kind: "shop",
+            reason: "NPC not placed".to_owned(),
+            row: match map {
+                Some(map) => format!("map {map}, npc {captured}"),
+                None => format!("no map (after a note line), npc {captured}"),
+            },
+        });
     }
     let mut by_map: BTreeMap<u16, Vec<ShopDoc>> = BTreeMap::new();
     let mut names_used = BTreeSet::new();
@@ -1027,7 +1095,6 @@ fn shops(capture: &Capture, rules: &Rules, names: &Names, known: &dyn Known, pla
             tab: Vec::new(),
         };
         let own = found.listings.as_slice();
-        let (mut has_items, mut has_skills) = (false, false);
         for (number, kept) in tabs_of(own, npc, built) {
             let mut doc = ShopTabDoc {
                 tab: number,
@@ -1041,15 +1108,14 @@ fn shops(capture: &Capture, rules: &Rules, names: &Names, known: &dyn Known, pla
             if doc.items.is_empty() && doc.skills.is_empty() {
                 continue;
             }
-            has_items |= !doc.items.is_empty();
-            has_skills |= !doc.skills.is_empty();
             shop.tab.push(doc);
         }
         if let Some(hand) = rules.shop_listings.get(&captured) {
             listings_used.insert(captured);
             hand_listing(hand, &mut shop, (map, captured), known, built);
-            has_items |= shop.tab.iter().any(|tab| !tab.items.is_empty());
         }
+        let has_items = shop.tab.iter().any(|tab| !tab.items.is_empty());
+        let has_skills = shop.tab.iter().any(|tab| !tab.skills.is_empty());
         if has_items && has_skills {
             built.refused.push(Refusal {
                 kind: "shop",
@@ -1079,6 +1145,7 @@ fn shops(capture: &Capture, rules: &Rules, names: &Names, known: &dyn Known, pla
         }
     }
     for (map, shops) in by_map {
+        built.coverage.entry(map).or_default()[3] = shops.len();
         built.files.insert(
             content::shops_path(MapId::new(map)),
             shops_document(&shops).into_bytes(),
@@ -1187,13 +1254,23 @@ pub fn shops_document(shops: &[ShopDoc]) -> String {
 type Shown = (u32, Vec<(u32, u32)>);
 
 fn recipes(capture: &Capture, rules: &Rules, known: &dyn Known, placed: &NpcIds, built: &mut Built) {
-    // Each NPC's list: every item its lists showed, in order of first sighting.
-    let mut lists: BTreeMap<(u16, u32), Vec<u32>> = BTreeMap::new();
+    // Each NPC's list: every item its lists showed, in order of first sighting. A list seen on an excluded map, and
+    // the recipes shown in it, are that map's: left out before anything is tied to a placement.
+    let mut lists: BTreeMap<(Option<u16>, u32), Vec<u32>> = BTreeMap::new();
     let mut by_item: BTreeMap<u32, Vec<Shown>> = BTreeMap::new();
-    let mut own: BTreeMap<((u16, u32), u32), Shown> = BTreeMap::new();
-    let producer = |list: &parse::List| list.map.zip(list.npc);
-    let unattributed = capture.lists.iter().filter(|list| producer(list).is_none()).count();
+    let mut own: BTreeMap<((Option<u16>, u32), u32), Shown> = BTreeMap::new();
+    let excluded = |list: &parse::List| list.map.is_some_and(|map| rules.excluded(map));
+    let producer = |list: &parse::List| list.npc.map(|npc| (list.map, npc));
+    let unattributed = capture
+        .lists
+        .iter()
+        .filter(|list| !excluded(list) && producer(list).is_none())
+        .count();
     for list in &capture.lists {
+        if let Some(map) = list.map.filter(|_| excluded(list)) {
+            *built.excluded.entry("recipe list").or_default().entry(map).or_default() += 1;
+            continue;
+        }
         if let Some(npc) = producer(list) {
             let items = lists.entry(npc).or_default();
             for item in &list.items {
@@ -1204,12 +1281,16 @@ fn recipes(capture: &Capture, rules: &Rules, known: &dyn Known, placed: &NpcIds,
         }
     }
     for made in &capture.made {
+        let list = made.list.and_then(|list| capture.lists.get(list));
+        if list.is_some_and(excluded) {
+            continue;
+        }
         let shown = (made.amount, made.materials.clone());
         let shown_by = by_item.entry(made.item).or_default();
         if !shown_by.contains(&shown) {
             shown_by.push(shown.clone());
         }
-        if let Some(npc) = made.list.and_then(|list| capture.lists.get(list)).and_then(producer) {
+        if let Some(npc) = list.and_then(producer) {
             own.entry((npc, made.item)).or_insert(shown);
         }
     }
@@ -1223,16 +1304,12 @@ fn recipes(capture: &Capture, rules: &Rules, known: &dyn Known, placed: &NpcIds,
     let mut not_shown = 0;
     let mut written = BTreeSet::new();
     for (&(map, captured), items) in &lists {
-        let resolved = resolve(placed, map, captured);
-        if resolved.is_none() && rules.excluded(map) {
-            *built.excluded.entry("recipe list").or_default().entry(map).or_default() += 1;
-            continue;
-        }
-        let Some((_, npc)) = resolved else {
+        let at = map.map_or_else(|| "no map (after a note line)".to_owned(), |map| format!("map {map}"));
+        let Some((_, npc)) = resolve(placed, map, captured) else {
             built.refused.push(Refusal {
                 kind: "recipe",
                 reason: "producer NPC not placed".to_owned(),
-                row: format!("map {map}, npc {captured}: {} items", items.len()),
+                row: format!("{at}, npc {captured}: {} items", items.len()),
             });
             continue;
         };
@@ -1247,7 +1324,7 @@ fn recipes(capture: &Capture, rules: &Rules, known: &dyn Known, placed: &NpcIds,
                     built.refused.push(Refusal {
                         kind: "recipe",
                         reason: "shown with different materials elsewhere and never at this NPC".to_owned(),
-                        row: format!("map {map}, npc {captured}, item {item}"),
+                        row: format!("{at}, npc {captured}, item {item}"),
                     });
                     continue;
                 }
@@ -1327,6 +1404,13 @@ fn recipe_doc(
         Some("amount 0 or out of range")
     } else if recipe.materials.is_empty() || recipe.materials.len() != shown_materials {
         Some("no materials, or a count out of range")
+    } else if recipe
+        .materials
+        .iter()
+        .enumerate()
+        .any(|(index, (item, _))| recipe.materials[..index].iter().any(|(other, _)| other == item))
+    {
+        Some("a material twice")
     } else if recipe
         .materials
         .iter()
@@ -1423,6 +1507,14 @@ impl fmt::Display for Built {
             "recipes: {} ({} written by hand)",
             counts.recipes, counts.hand_recipes
         )?;
+        writeln!(
+            f,
+            "coverage: {} maps (map: monsters, NPCs, portals, shops written)",
+            self.coverage.len()
+        )?;
+        for (map, [monsters, npcs, portals, shops]) in &self.coverage {
+            writeln!(f, "  {map}: {monsters}, {npcs}, {portals}, {shops}")?;
+        }
         for (kind, maps) in &self.excluded {
             let rows: usize = maps.values().sum();
             let shown: Vec<String> = maps.iter().map(|(map, count)| format!("{map} ({count})")).collect();
