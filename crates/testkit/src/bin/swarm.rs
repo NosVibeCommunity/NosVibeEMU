@@ -1067,6 +1067,12 @@ async fn approach(shared: &Arc<Shared>, bot: &mut Bot) -> bool {
                 }
                 return true;
             }
+            // On the bot's own map by its belief, the cell is checked on the map the server has it on: a bot that is
+            // elsewhere (where an earlier run saved it) is moved by map from the next try on.
+            Err(e) if e.contains("not walkable") && bot.map == target.map => {
+                bot.map = 0;
+                last = e;
+            }
             Err(e) if e.contains("not walkable") => last = e,
             Err(e) => {
                 last = e;
@@ -1443,7 +1449,7 @@ async fn run_spawner(shared: Arc<Shared>, boss: usize) {
     let number = 60_000 + boss;
     // A spawner that loses its connection (a map join's burst can overflow its output queue) comes back.
     while !shared.stopping() {
-        let mut bot = match enter(&shared, number, &account, channel, &format!("Spawner{}", boss + 1)).await {
+        let mut bot = match enter(&shared, number, &account, channel, &format!("SpawnerB{}", boss + 1)).await {
             Ok(bot) => bot,
             Err(e) => {
                 eprintln!("# spawner {account}: {e}");
