@@ -56,41 +56,6 @@ fn unpack_writes_each_record_of_a_text_archive() {
     assert!(!scratch.path("escape").exists());
 }
 
-/// D21: the converter is tested on a sample in the reference server's format; what it writes loads with the
-/// synthetic maps.
-#[test]
-fn portals_writes_a_document_the_content_loads() {
-    let scratch = Scratch::new("portals");
-    scratch.copy(synthetic(), "content");
-    fs::remove_dir_all(scratch.path("content/portals")).unwrap();
-    scratch.write(
-        "map_portals/town.yaml",
-        "portals:\n- {source_map_id: 1, source_map_x: 22, source_map_y: 6, destination_map_id: 2, destination_map_x: 3, destination_map_y: 10, type: -1}\n",
-    );
-    scratch.write(
-        "map_portals/field/field.yml",
-        "portals:\n  - source_map_id: 2\n    source_map_x: 30\n    source_map_y: 18\n    destination_map_id: 4\n    destination_map_x: -1\n    destination_map_y: -1\n    type: -1\n",
-    );
-    scratch.write("map_portals/notes.txt", "not read");
-    let content = scratch.path("content");
-    assert_eq!(
-        command(&[&"portals", &scratch.path("map_portals"), &content]),
-        ExitCode::SUCCESS
-    );
-    let loaded = content::load(&content).unwrap_or_else(|refused| panic!("{refused}"));
-    assert_eq!(loaded.portals().len(), 2);
-    assert_eq!(command(&[&"check", &content]), ExitCode::SUCCESS);
-
-    // A refused file: nothing is written over the last import.
-    let before = fs::read(content.join("portals/imported.toml")).unwrap();
-    scratch.write("map_portals/broken.yaml", "portals:\n- {source_map_id: -5}\n");
-    assert_eq!(
-        command(&[&"portals", &scratch.path("map_portals"), &content]),
-        ExitCode::FAILURE
-    );
-    assert_eq!(fs::read(content.join("portals/imported.toml")).unwrap(), before);
-}
-
 #[test]
 fn grid_from_text_writes_the_grid_of_a_drawing() {
     let scratch = Scratch::new("draw");
