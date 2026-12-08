@@ -114,6 +114,12 @@ pub enum ParamKind {
     Word,
     /// One of these words.
     Choice(&'static [&'static str]),
+    /// A whole number (within `i64`) or one of these words (`off`). Unlike [`Self::Word`], a `$` line's word that is
+    /// neither passes on to the next parameter (`$speed Alice`: no speed, the player Alice).
+    NumberOr(&'static [&'static str]),
+    /// `name:value` pairs joined by `,` (`hp:5,def:3`), one word. A `$` line's word without them passes on to the next
+    /// parameter, as for [`Self::NumberOr`].
+    Pairs,
     /// A character's name. In game, an optional one left out is the caller's own; a required one must be given.
     Player,
     /// Free text, the rest of the line (the last parameter only).

@@ -50,9 +50,13 @@ leave (`Request::Disconnect`, `DisconnectReason::Kicked`), the same way, whereve
   name**, the name with `.` replaced by `_` (`players_list`), not the aliases. *Plan D23: some MCP clients refuse
   dots in tool names. Here: one name per command over MCP keeps tool lists unambiguous.*
 - **Parameters**, in order, each with a name, a kind and whether it is required: `Integer`, `Word` (one word without
-  `^` or `=`), `Choice` (one of listed words), `Player` (a character's name), `Text` and `Json` (the rest of the line;
-  only last). A required parameter after an optional one is refused at registration. *Here: the `$` line places words
-  by position; these two rules keep that unambiguous.*
+  `^` or `=`), `Choice` (one of listed words), `NumberOr` (a whole number or one of listed words: `$speed`'s `off`),
+  `Pairs` (`name:value` pairs joined by `,`: `$shell`'s lines), `Player` (a character's name), `Text` and `Json` (the
+  rest of the line; only last). A required parameter after an optional one is refused at registration. *Here: the `$`
+  line places words by position; these two rules keep that unambiguous.* An optional parameter before a player takes
+  a kind narrower than `Word`, so a name passes on to the player (`$speed Alice` resets Alice's speed, `$xp 100 Alice`
+  gives Alice level XP); over MCP `NumberOr` is `anyOf` an integer or the words, `Pairs` a string with its pattern.
+  *Here: PR #23 review (`$speed Alice` read `Alice` as the speed).*
 - **Access**: the least role (`player`, `moderator`, `trial-gm`, `gm`, `admin`) and whether the command
   changes state. **Availability** (host commands): always, or development only (§4).
 - **Reach** (shard commands): `Every` (every shard answers a JSON list; the lists are joined in shard order; any

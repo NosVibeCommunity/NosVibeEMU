@@ -227,7 +227,9 @@ fn one_command(command: &Command, typed: &str) -> Vec<String> {
     });
     for param in command.params {
         let line = match param.kind {
-            ParamKind::Choice(choices) => format!("{}: {} ({})", param.name, param.summary, choices.join(", ")),
+            ParamKind::Choice(choices) | ParamKind::NumberOr(choices) => {
+                format!("{}: {} ({})", param.name, param.summary, choices.join(", "))
+            }
             _ => format!("{}: {}", param.name, param.summary),
         };
         lines.push(line);

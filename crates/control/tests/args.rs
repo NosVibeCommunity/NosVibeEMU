@@ -184,3 +184,39 @@ fn the_schema_and_the_usage_follow_the_parameters() {
         "player.teleport <map> [x] [y] [player]"
     );
 }
+
+#[test]
+fn a_number_or_word_and_pairs_pass_a_name_on_to_the_player() {
+    // `$speed Alice` (PR #23 review): a word that is neither a number nor `off` is not the speed but the player.
+    const SPEED: &[Param] = &[
+        Param::optional("speed", ParamKind::NumberOr(&["off"]), ""),
+        Param::optional("player", ParamKind::Player, ""),
+    ];
+    let line = |words: &str| from_line(SPEED, words, Some("Keeper"));
+    assert_eq!(line("Alice").as_deref(), Ok("player=Alice"));
+    assert_eq!(line("off Alice").as_deref(), Ok("speed=off player=Alice"));
+    assert_eq!(line("20").as_deref(), Ok("speed=20 player=Keeper"));
+    assert_eq!(line("").as_deref(), Ok("player=Keeper"));
+    assert_eq!(line("speed=fast"), Err(ArgError::Invalid("speed", "a whole number or one of its words")));
+    // `$shell main random Alice`: not pairs, so the player.
+    const SHELL: &[Param] = &[
+        Param::optional("lines", ParamKind::Pairs, ""),
+        Param::optional("player", ParamKind::Player, ""),
+    ];
+    let line = |words: &str| from_line(SHELL, words, Some("Keeper"));
+    assert_eq!(line("Alice").as_deref(), Ok("player=Alice"));
+    assert_eq!(line("hp:5,def:3 Alice").as_deref(), Ok("lines=hp:5,def:3 player=Alice"));
+    for bad in ["lines=hp", "lines=hp:5,", "lines=:5"] {
+        assert!(line(bad).is_err(), "{bad}");
+    }
+    // Over MCP: a number or the words; the pairs' pattern.
+    let schema = input_schema(SPEED);
+    assert_eq!(
+        schema["properties"]["speed"]["anyOf"],
+        json!([{ "type": "integer" }, { "type": "string", "enum": ["off"] }])
+    );
+    assert_eq!(from_json(SPEED, &object(json!({ "speed": 20, "player": "A" }))).as_deref(), Ok("speed=20 player=A"));
+    assert_eq!(from_json(SPEED, &object(json!({ "speed": "off", "player": "A" }))).as_deref(), Ok("speed=off player=A"));
+    assert!(from_json(SPEED, &object(json!({ "speed": "fast", "player": "A" }))).is_err());
+    assert_eq!(input_schema(SHELL)["properties"]["lines"]["type"], "string");
+}
