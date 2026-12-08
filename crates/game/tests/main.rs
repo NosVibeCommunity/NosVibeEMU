@@ -103,6 +103,18 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_rewards::NAME, "ItemStats", "ReadAtUse"),
         (system_rewards::NAME, "CompanionRules", "ReadAtUse"),
         (system_rewards::NAME, "Skills", "ReadAtUse"), // the class points in `lev` (council P7A N7)
+        (system_chat::NAME, "SocialRules", "ReadAtUse"),
+        (system_chat::NAME, "WorldSettings", "ReadAtUse"),
+        (system_friends::NAME, "SocialRules", "ReadAtUse"),
+        // The family rules give the members' bonuses and capacities: each summary is worked out again (task 8.5).
+        (system_families::NAME, "FamilyRules", "Reconcile"),
+        (system_families::NAME, "SocialRules", "ReadAtUse"),
+        (system_families::NAME, "ItemAttributes", "Reconcile"),
+        (system_families::NAME, "ItemStats", "ReadAtUse"),
+        (system_families::NAME, "Shops", "ReadAtUse"),
+        (system_mail::NAME, "SocialRules", "ReadAtUse"),
+        (system_mail::NAME, "ItemAttributes", "ReadAtUse"),
+        (system_mail::NAME, "ItemStats", "ReadAtUse"),
         (system_buffs::NAME, "Cards", "ReadAtUse"),
         (system_buffs::NAME, "Monsters", "ReadAtUse"),
         (system_buffs::NAME, "SpecialistRules", "ReadAtUse"),
@@ -124,6 +136,21 @@ fn the_registry_of_every_system_builds_with_the_policy_of_each_reader() {
         (system_companions::NAME, "ItemAttributes", "ReadAtUse"), // a partner card's look (task 6.5)
         (system_companions::NAME, "Skills", "ReadAtUse"),         // card and pet skills (task 6.5)
         (system_stats::NAME, "SpecialistRules", "Reconcile"),
+        (system_rewards::NAME, "ItemAttributes", "ReadAtUse"), // a group's drop line names the item (task 8.4)
+        (system_rewards::NAME, "Texts", "ReadAtUse"),          // the item's name text (task 8.4)
+        (system_inventory::NAME, "SocialRules", "ReadAtUse"),  // a grouped owner's time on the ground (task 8.4)
+        (system_inventory::NAME, "BazaarRules", "ReadAtUse"),  // the medal items' `u_i` (Batch C, task 8.8 Q6)
+        (system_groups::NAME, "SocialRules", "ReadAtUse"),
+        (system_groups::NAME, "Monsters", "ReadAtUse"), // a team member's name in the party list
+        (system_groups::NAME, "Texts", "ReadAtUse"),
+        (system_trade::NAME, "ItemAttributes", "ReadAtUse"), // `cannot_trade`, the pocket and stack received (task 8.7)
+        (system_trade::NAME, "WorldSettings", "ReadAtUse"),  // `max_gold`, the net gold of a side
+        (system_trade::NAME, "MapAttributes", "ReadAtUse"),  // base maps only
+        (system_bazaar::NAME, "BazaarRules", "ReadAtUse"),   // limits, fees, pages, medals (task 8.8)
+        (system_bazaar::NAME, "ItemStats", "ReadAtUse"),     // what may be listed, its search keys
+        (system_bazaar::NAME, "ItemAttributes", "ReadAtUse"),
+        (system_bazaar::NAME, "MapAttributes", "ReadAtUse"), // c_skill on a general map only
+        (system_bazaar::NAME, "Texts", "ReadAtUse"),         // item names in its lines
     ]
     .into_iter()
     .map(|(reader, part, policy)| (reader, part.to_owned(), policy.to_owned()))

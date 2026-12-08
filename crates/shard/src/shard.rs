@@ -102,6 +102,11 @@ pub(crate) struct State {
     pub(crate) stopped: bool,
     /// The recording that runs, if any (`docs/spec/toolkit/recorder.md`).
     pub(crate) recorder: Option<Box<Recorder>>,
+    /// The number of the last joint save sent (D156).
+    pub(crate) next_joint: u64,
+    /// The player whose entry runs: its first map join is not reported to the realm as a map change, its entry report
+    /// (which carries the map) follows the join.
+    pub(crate) entering: Option<PlayerKey>,
 }
 
 /// The most timers one call of [`Shard::run_due_timers`] fires: a handler that keeps scheduling at zero delay cannot
@@ -135,7 +140,8 @@ impl Shard {
     #[must_use]
     pub fn new(config: ShardConfig, content: Arc<Content>, registry: Arc<Registry>) -> Self {
         let rng = Rng::for_shard(config.seed, config.index);
-        let world = World::new();
+        let mut world = World::new();
+        world.set_wall_start(config.wall_start_us);
         Self {
             env: Env {
                 config,
@@ -169,6 +175,8 @@ impl Shard {
                 recovering: 0,
                 stopped: false,
                 recorder: None,
+                next_joint: 0,
+                entering: None,
             },
         }
     }
@@ -230,6 +238,10 @@ impl Shard {
         }
         self.advance(now);
         if self.state.stopped && !matches!(message, Inbound::SaveDone { .. }) {
+            // An operation reserved for a shard that stopped is never saved here: the realm releases it (D156).
+            if let Inbound::Realm(realm::RealmAnswer::Reserved { op_id, .. }) = message {
+                self.state.outbound.push(Outbound::Abandoned { op_id });
+            }
             return;
         }
         match message {
@@ -273,6 +285,7 @@ impl Shard {
             Inbound::ItemLift { generation } => {
                 self.state.world.item_block_mut().lift(generation);
             }
+            Inbound::Realm(answer) => self.realm_answer(answer),
         }
         self.settle();
         self.sync_tick();
@@ -486,6 +499,7 @@ impl Shard {
             channels: self.env.config.channels.clone(),
             seed: self.env.config.seed,
             tick_ms: self.env.config.tick_ms,
+            wall_start_us: self.env.config.wall_start_us,
         };
         self.state.recorder = Some(Box::new(Recorder::new(header, snapshot, limit)));
         Ok(())
@@ -673,6 +687,78 @@ impl Shard {
                 self.held_save_failed(player, version);
             }
         }
+    }
+
+    /// The realm's answer (D154): a delivery is written to the players it names, in their codepages; any other goes to
+    /// the system registered for its kind, in the scope of its character's map instance. An answer for a character no
+    /// longer here, or of a kind nobody handles, is dropped.
+    ///
+    /// An operation reserved ([`realm::RealmAnswer::Reserved`]) must be saved with its rows while its answer is handled
+    /// ([`Outbound::SaveWith`]): when it is not (its character left, its handler gave up or faulted, nobody handles its
+    /// kind), the realm is told it is abandoned ([`Outbound::Abandoned`]) so its reservation is released at once
+    /// (D156, `docs/spec/realm/coordinator.md` §5).
+    fn realm_answer(&mut self, answer: realm::RealmAnswer) {
+        let realm::RealmAnswer::Reserved { op_id, .. } = answer else {
+            self.dispatch_realm_answer(&answer);
+            return;
+        };
+        let mark = self.state.outbound.len();
+        self.dispatch_realm_answer(&answer);
+        self.settle();
+        let saved = self.state.outbound.get(mark..).is_some_and(|sent| {
+            sent.iter()
+                .any(|out| matches!(out, Outbound::SaveWith { op_id: id, .. } if *id == op_id))
+        });
+        if !saved {
+            self.state.outbound.push(Outbound::Abandoned { op_id });
+        }
+    }
+
+    fn dispatch_realm_answer(&mut self, answer: &realm::RealmAnswer) {
+        use realm::{Deliver, RealmAnswer};
+        use world::Audience;
+        if let RealmAnswer::Deliver { to, text } = answer {
+            let State { world, .. } = &mut self.state;
+            let content = &self.env.content;
+            match to {
+                Deliver::All => world.broadcast(content, Audience::Shard, text),
+                Deliver::AllExcept(except) => {
+                    let audience = world
+                        .player_by_character(*except)
+                        .map_or(Audience::Shard, Audience::ShardExcept);
+                    world.broadcast(content, audience, text);
+                }
+                Deliver::Channel(channel) => {
+                    let keys: Vec<PlayerKey> = world
+                        .players()
+                        .filter(|(_, player)| player.channel() == *channel)
+                        .map(|(key, _)| key)
+                        .collect();
+                    for key in keys {
+                        world.send(key, text);
+                    }
+                }
+                Deliver::Characters(characters) => {
+                    for &character in characters {
+                        if let Some(key) = world.player_by_character(character) {
+                            world.send(key, text);
+                        }
+                    }
+                }
+            }
+            return;
+        }
+        let Some(handler) = self.env.registry.realm_answer(answer.kind()) else {
+            return;
+        };
+        let player = answer.character().and_then(|c| self.state.world.player_by_character(c));
+        let instance = player.and_then(|key| self.state.world.player(key).and_then(world::Player::instance));
+        let scope = crate::dispatch::Scope {
+            system: handler.system,
+            during: "realm answer",
+            instance,
+        };
+        let _ = self.call(scope, |ctx| ctx.dispatch_realm_answer(answer));
     }
 
     fn shutdown(&mut self) {

@@ -3,8 +3,9 @@
 
 use ids::{AccountId, CharacterId, CharacterSlot, MapId};
 use persistence::{
-    Character, CharacterRepository, CharacterSnapshot, CreateCharacterError, NewCharacter, Position, ReplaceAccount,
-    ReplaceCharactersError, Replaced, RepoError, RepoFuture, SaveCharacterError, StartingValues, Timestamp,
+    Character, CharacterRepository, CharacterSnapshot, CreateCharacterError, NewCharacter, Position, RealmWrite,
+    ReplaceAccount, ReplaceCharactersError, Replaced, RepoError, RepoFuture, SaveCharacterError, SaveJointError,
+    StartingValues, Timestamp,
 };
 use runtime::SavePolicy;
 use runtime::saves::{Claimed, SaveAnswer, SaveJob, SaveOutcome, SaveWorker, Written};
@@ -15,6 +16,8 @@ use tokio::sync::Semaphore;
 use world::SessionId;
 
 const HERO: CharacterId = CharacterId::new(7);
+/// The other side of a joint save.
+const MATE: CharacterId = CharacterId::new(8);
 const OLD: SessionId = SessionId::new(1);
 const NEW: SessionId = SessionId::new(2);
 const THIRD: SessionId = SessionId::new(3);
@@ -41,6 +44,10 @@ struct Stored {
     started: usize,
     /// Reads of the character's row.
     reads: usize,
+    /// Joint saves stored.
+    joint: usize,
+    /// The realm rows stored with a character's save, in order.
+    realm: Vec<(CharacterId, RealmWrite)>,
 }
 
 /// A character store whose writes can be held (a write waits for a permit of `gate`; a read, for one of `reads`) and
@@ -59,6 +66,7 @@ impl FakeStore {
             read_gate: Semaphore::new(Semaphore::MAX_PERMITS),
         };
         store.stored.lock().unwrap().rows.insert(HERO, (0, 0));
+        store.stored.lock().unwrap().rows.insert(MATE, (0, 0));
         Arc::new(store)
     }
 
@@ -144,6 +152,54 @@ impl CharacterRepository for FakeStore {
                 return Err(SaveCharacterError::Stale);
             }
             *row = (version, x);
+            Ok(())
+        })
+    }
+
+    fn save_characters(&self, parts: [(CharacterSnapshot, u64); 2]) -> RepoFuture<'_, (), SaveJointError> {
+        Box::pin(async move {
+            self.stored.lock().unwrap().started += 1;
+            self.gate.acquire().await.unwrap().forget();
+            let mut stored = self.stored.lock().unwrap();
+            for (snapshot, version) in &parts {
+                stored.attempts.push((*version, snapshot.stats.position.x));
+            }
+            match stored.script.pop_front() {
+                Some(Fail::Passing) => return Err(RepoError::LauncherCodeTaken.into()),
+                Some(Fail::Unstorable) => {
+                    return Err(RepoError::Unstorable {
+                        column: "characters.gold",
+                    }
+                    .into());
+                }
+                None => {}
+            }
+            for (part, (snapshot, version)) in parts.iter().enumerate() {
+                let Some(row) = stored.rows.get(&snapshot.id) else {
+                    return Err(SaveJointError::UnknownCharacter(part));
+                };
+                if *version <= row.0 {
+                    return Err(SaveJointError::Stale(part));
+                }
+            }
+            for (snapshot, version) in &parts {
+                stored.rows.insert(snapshot.id, (*version, snapshot.stats.position.x));
+            }
+            stored.joint += 1;
+            Ok(())
+        })
+    }
+
+    fn save_character_with(
+        &self,
+        snapshot: CharacterSnapshot,
+        version: u64,
+        write: RealmWrite,
+    ) -> RepoFuture<'_, (), SaveCharacterError> {
+        Box::pin(async move {
+            let id = snapshot.id;
+            self.save_character(snapshot, version).await?;
+            self.stored.lock().unwrap().realm.push((id, write));
             Ok(())
         })
     }
@@ -242,13 +298,23 @@ impl Bench {
             .collect()
     }
 
-    /// Waits until nothing is written or waits.
+    /// Waits until nothing is written or waits, asserting no parked barriers remain.
     fn drain(&self, runtime: &tokio::runtime::Runtime) {
         let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
         assert!(
             runtime.block_on(self.worker.drained(deadline)),
             "the worker did not drain"
         );
+    }
+
+    /// Waits until active writes stop with at least one parked barrier still unwritten (PR #20 review).
+    fn wait_parked(&self, runtime: &tokio::runtime::Runtime) {
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(10);
+        assert!(
+            !runtime.block_on(self.worker.drained(deadline)),
+            "a parked barrier must not report cleanly drained"
+        );
+        assert!(!self.worker.is_idle(), "a parked barrier must not report idle");
     }
 
     /// Waits until `n` writes were attempted.
@@ -726,4 +792,306 @@ fn a_claim_during_a_renumbered_write_hands_it_over() {
     b.release_one();
     b.drain(&rt);
     assert_eq!(b.store.row(), (6, 10));
+}
+
+/// `job`, of `character`.
+fn job_of(character: CharacterId, session: SessionId, version: u64, x: u16) -> SaveJob {
+    let mut job = job(session, version, x);
+    job.snapshot.id = character;
+    job
+}
+
+/// What the realm was told, in order.
+type Told = Arc<Mutex<Vec<(realm::RealmOpId, realm::WriteResult)>>>;
+
+/// A bench whose realm answers are collected too.
+fn realm_bench(runtime: &tokio::runtime::Runtime, policy: SavePolicy) -> (Bench, Told) {
+    let store = FakeStore::new(true);
+    let answers = Arc::new(Mutex::new(Vec::new()));
+    let sink = Arc::clone(&answers);
+    let told = Arc::new(Mutex::new(Vec::new()));
+    let realm_sink = Arc::clone(&told);
+    let worker = SaveWorker::new(
+        Arc::clone(&store) as Arc<dyn CharacterRepository>,
+        policy,
+        runtime.handle().clone(),
+        Arc::new(move |answer| sink.lock().unwrap().push(answer)),
+    )
+    .with_realm(Arc::new(move |op, result| {
+        realm_sink.lock().unwrap().push((op, result))
+    }));
+    (Bench { store, worker, answers }, told)
+}
+
+impl Bench {
+    /// The answers so far, as (character, version, outcome).
+    fn answers_of(&self) -> Vec<(CharacterId, u64, SaveOutcome)> {
+        self.answers
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|a| (a.character, a.version, a.outcome))
+            .collect()
+    }
+
+    fn row_of(&self, character: CharacterId) -> (u64, u16) {
+        self.stored_rows()[&character]
+    }
+
+    fn stored_rows(&self) -> HashMap<CharacterId, (u64, u16)> {
+        self.store.stored.lock().unwrap().rows.clone()
+    }
+}
+
+/// D156: a joint save writes both characters in one transaction and answers each part.
+#[test]
+fn a_joint_save_writes_both_characters_at_once_and_answers_each_part() {
+    let rt = runtime();
+    let b = bench(&rt, true, FAST);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.claim(MATE, NEW, 0);
+    b.worker.submit(job_of(HERO, OLD, 1, 5));
+    b.worker
+        .submit_joint([job_of(HERO, OLD, 2, 10), job_of(MATE, NEW, 1, 20)]);
+    b.drain(&rt);
+    assert_eq!((b.row_of(HERO), b.row_of(MATE)), ((2, 10), (1, 20)));
+    assert_eq!(b.store.stored.lock().unwrap().joint, 1);
+    let answers = b.answers_of();
+    assert!(answers.contains(&(HERO, 2, SaveOutcome::Durable)), "{answers:?}");
+    assert!(answers.contains(&(MATE, 1, SaveOutcome::Durable)), "{answers:?}");
+}
+
+/// D156: a joint save that failed every attempt is parked; a later snapshot of either character joins it, and the
+/// barrier is written as a whole: neither side is ever stored alone.
+#[test]
+fn a_failed_joint_save_is_parked_and_a_later_snapshot_of_either_writes_it_whole() {
+    let rt = runtime();
+    let b = bench(&rt, true, FAST);
+    b.store.fail_next(&[Fail::Passing; 4]);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.claim(MATE, NEW, 0);
+    b.worker
+        .submit_joint([job_of(HERO, OLD, 1, 10), job_of(MATE, NEW, 1, 20)]);
+    b.wait_parked(&rt);
+    assert_eq!(
+        b.answers_of(),
+        [(HERO, 1, SaveOutcome::Failed), (MATE, 1, SaveOutcome::Failed)]
+    );
+    assert_eq!((b.row_of(HERO), b.row_of(MATE)), ((0, 0), (0, 0)), "nothing stored");
+    // The giver moves on: its next snapshot joins the parked barrier (its part replaced), both are written.
+    b.worker.submit(job_of(HERO, OLD, 2, 11));
+    b.drain(&rt);
+    assert_eq!((b.row_of(HERO), b.row_of(MATE)), ((2, 11), (1, 20)));
+    assert_eq!(b.store.stored.lock().unwrap().joint, 1);
+    let answers = b.answers_of();
+    assert!(
+        answers.ends_with(&[(HERO, 2, SaveOutcome::Durable), (MATE, 1, SaveOutcome::Durable)])
+            || answers.ends_with(&[(MATE, 1, SaveOutcome::Durable), (HERO, 2, SaveOutcome::Durable)]),
+        "{answers:?}"
+    );
+}
+
+/// D156: a save with realm rows writes them with the character and tells the realm; failed, the realm hears it and the
+/// reservation stays, and the character's next snapshot writes both.
+#[test]
+fn a_save_with_realm_rows_tells_the_realm_and_a_failed_one_is_written_by_the_next_snapshot() {
+    let rt = runtime();
+    let (b, told) = realm_bench(&rt, FAST);
+    let rows = RealmWrite::Relations(vec![persistence::RelationRow {
+        character: HERO,
+        related: MATE,
+        relation: Some(1),
+    }]);
+    b.worker.claim(HERO, OLD, 0);
+    b.store.fail_next(&[Fail::Passing; 4]);
+    b.worker.submit_with(job(OLD, 1, 10), realm::RealmOpId(5), rows.clone());
+    b.wait_parked(&rt);
+    assert_eq!(
+        *told.lock().unwrap(),
+        [(realm::RealmOpId(5), realm::WriteResult::Failed)]
+    );
+    assert!(b.store.stored.lock().unwrap().realm.is_empty());
+    b.worker.submit(job(OLD, 2, 11));
+    b.drain(&rt);
+    assert_eq!(
+        *told.lock().unwrap(),
+        [
+            (realm::RealmOpId(5), realm::WriteResult::Failed),
+            (realm::RealmOpId(5), realm::WriteResult::Stored)
+        ]
+    );
+    assert_eq!(b.row_of(HERO), (2, 11));
+    assert_eq!(b.store.stored.lock().unwrap().realm, [(HERO, rows)]);
+}
+
+/// A barrier of a session that does not hold its character is never written: its parts are answered taken over and
+/// the realm hears the operation abandoned (it releases the reservation).
+#[test]
+fn a_barrier_of_a_session_that_does_not_hold_its_character_is_abandoned() {
+    let rt = runtime();
+    let (b, told) = realm_bench(&rt, FAST);
+    b.worker.claim(HERO, NEW, 0);
+    b.worker
+        .submit_with(job(OLD, 1, 10), realm::RealmOpId(9), RealmWrite::None);
+    b.drain(&rt);
+    assert_eq!(b.answers(), [(1, SaveOutcome::TakenOver)]);
+    assert_eq!(
+        *told.lock().unwrap(),
+        [(realm::RealmOpId(9), realm::WriteResult::Abandoned)]
+    );
+    assert_eq!(b.row_of(HERO), (0, 0));
+}
+
+/// Review R1-2: a parked barrier never blocks the ones queued behind it for good. A barrier queued behind it unparks
+/// it (it is written again first, with its own parts), and so does a snapshot that joins a later barrier: once the
+/// store is back, everything is written in order.
+#[test]
+fn a_parked_barrier_is_written_again_when_something_queues_behind_it() {
+    let rt = runtime();
+    let (b, told) = realm_bench(&rt, FAST);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.claim(MATE, NEW, 0);
+    // The store is down for the joint save's attempts and for its retry when the save with rows queues behind it.
+    b.store.fail_next(&[Fail::Passing; 8]);
+    b.worker
+        .submit_joint([job_of(HERO, OLD, 1, 10), job_of(MATE, NEW, 1, 20)]);
+    b.wait_parked(&rt);
+    b.worker
+        .submit_with(job(OLD, 2, 11), realm::RealmOpId(3), RealmWrite::None);
+    b.wait_parked(&rt);
+    assert_eq!(
+        b.store.attempts().len(),
+        16,
+        "the joint save was tried again, then parked again"
+    );
+    assert!(told.lock().unwrap().is_empty(), "the save with rows waits behind it");
+    // The store is back: a later snapshot joins the last barrier and unparks the first one.
+    b.worker.submit(job(OLD, 3, 12));
+    b.drain(&rt);
+    assert_eq!(b.store.stored.lock().unwrap().joint, 1);
+    assert_eq!((b.row_of(HERO), b.row_of(MATE)), ((3, 12), (1, 20)));
+    assert_eq!(
+        *told.lock().unwrap(),
+        [(realm::RealmOpId(3), realm::WriteResult::Stored)]
+    );
+}
+
+/// Review R1-16: a joint save parked by an outage whose other character is deleted meanwhile can never be written: it
+/// is dropped (both parts answered failed), and the surviving character's saves go on alone. A save with realm rows
+/// of a character that is not stored tells the realm it is abandoned. A character still held, or with saves not
+/// settled, is unsettled (its deletion waits).
+#[test]
+fn a_barrier_with_a_deleted_character_is_dropped_and_the_partner_goes_on() {
+    let rt = runtime();
+    let (b, told) = realm_bench(&rt, FAST);
+    b.worker.claim(HERO, OLD, 0);
+    b.worker.claim(MATE, NEW, 0);
+    b.store.fail_next(&[Fail::Passing; 4]);
+    b.worker
+        .submit_joint([job_of(HERO, OLD, 1, 10), job_of(MATE, NEW, 1, 20)]);
+    b.wait_parked(&rt);
+    b.worker.release(MATE, NEW);
+    assert!(b.worker.is_unsettled(MATE), "its joint save is parked");
+    // The mate is deleted while the barrier is parked.
+    b.store.stored.lock().unwrap().rows.remove(&MATE);
+    b.worker.submit(job_of(HERO, OLD, 2, 11));
+    b.drain(&rt);
+    let answers = b.answers_of();
+    assert!(
+        answers.ends_with(&[(HERO, 2, SaveOutcome::Failed), (MATE, 1, SaveOutcome::Failed)]),
+        "{answers:?}"
+    );
+    assert!(!b.worker.is_unsettled(MATE));
+    // The hero's next save is written alone.
+    b.worker.submit(job_of(HERO, OLD, 3, 12));
+    b.drain(&rt);
+    assert_eq!(b.row_of(HERO), (3, 12));
+    assert!(b.worker.is_unsettled(HERO), "still held in the world");
+    // A save with realm rows of a character that is not stored: abandoned.
+    let ghost = CharacterId::new(99);
+    b.worker.claim(ghost, THIRD, 0);
+    b.worker
+        .submit_with(job_of(ghost, THIRD, 1, 1), realm::RealmOpId(4), RealmWrite::None);
+    b.drain(&rt);
+    assert_eq!(
+        *told.lock().unwrap(),
+        [(realm::RealmOpId(4), realm::WriteResult::Abandoned)]
+    );
+}
+
+/// Review R1-7: a save with realm rows tells the realm before it answers the shard, so the realm's `WriteDone` is
+/// queued before the shard releases what the save held (`rc_reg 1`): a page the client asks for then finds the row.
+#[test]
+fn a_save_with_realm_rows_tells_the_realm_before_the_shard() {
+    let rt = runtime();
+    let store = FakeStore::new(true);
+    let told = Arc::new(Mutex::new(Vec::new()));
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let (told_by_answer, seen_by_answer) = (Arc::clone(&told), Arc::clone(&seen));
+    let realm_sink = Arc::clone(&told);
+    let worker = SaveWorker::new(
+        Arc::clone(&store) as Arc<dyn CharacterRepository>,
+        FAST,
+        rt.handle().clone(),
+        Arc::new(move |answer: SaveAnswer| {
+            // What the realm had heard when the shard was answered.
+            let heard: usize = told_by_answer.lock().unwrap().len();
+            seen_by_answer.lock().unwrap().push((answer.version, heard));
+        }),
+    )
+    .with_realm(Arc::new(move |op, result| {
+        realm_sink.lock().unwrap().push((op, result));
+    }));
+    worker.claim(HERO, OLD, 0);
+    worker.submit_with(job(OLD, 1, 10), realm::RealmOpId(5), RealmWrite::None);
+    rt.block_on(worker.drained(tokio::time::Instant::now() + Duration::from_secs(5)));
+    assert_eq!(
+        *told.lock().unwrap(),
+        [(realm::RealmOpId(5), realm::WriteResult::Stored)]
+    );
+    assert_eq!(*seen.lock().unwrap(), [(1, 1)], "the realm heard first");
+}
+
+/// Review R1-11: an item in a save's realm rows (a listing's, a parcel's, the family warehouse's) is in no snapshot
+/// while the save is not written; the content's removal check counts it until it is.
+#[test]
+fn items_in_realm_rows_not_written_yet_count_as_pending() {
+    use ids::{ItemInstanceId, ItemVnum};
+    let rt = runtime();
+    let (b, _) = realm_bench(&rt, FAST);
+    let listed = ItemVnum::new(4321);
+    let row = persistence::ListingRow {
+        id: 100,
+        seller: HERO,
+        item_id: ItemInstanceId::new(55),
+        item: persistence::ItemValues::new(listed, 3),
+        amount: 3,
+        sold: 0,
+        price: 10,
+        package: false,
+        medal: false,
+        days: 1,
+        listed_at: Timestamp::from_unix_micros(0),
+        expires_at: Timestamp::from_unix_micros(1),
+        gold_held: 0,
+        sale_fee_percent: 5,
+        version: 1,
+    };
+    b.worker.claim(HERO, OLD, 0);
+    b.store.fail_next(&[Fail::Passing; 4]);
+    b.worker.submit_with(
+        job(OLD, 1, 10),
+        realm::RealmOpId(5),
+        RealmWrite::BazaarList(Box::new(row)),
+    );
+    b.wait_parked(&rt);
+    assert_eq!(
+        b.worker.items_pending(&[listed]),
+        1,
+        "the listed item counts while its save waits"
+    );
+    assert_eq!(b.worker.items_pending(&[ItemVnum::new(1)]), 0);
+    b.worker.submit(job(OLD, 2, 11));
+    b.drain(&rt);
+    assert_eq!(b.worker.items_pending(&[listed]), 0, "stored: the store counts it now");
 }

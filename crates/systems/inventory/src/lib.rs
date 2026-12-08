@@ -49,11 +49,13 @@ content::declare_reads!(
         Tattoos: ReadAtUse,         // which skills `player.tattoo` gives
         Progression: ReadAtUse,     // the ground's owner-only time and the gold item (`get`)
         Texts: ReadAtUse,           // an item's name in the "acquired" line of `get`
+        SocialRules: ReadAtUse,     // a grouped owner's time on the ground (`get`, D161)
         Skills: ReadAtUse,          // a specialist card's skills in `slinfo`
         SpecialistRules: ReadAtUse, // a card's free points, levels and experience need in `slinfo`
         Monsters: ReadAtUse,        // a partner's attack kind (its equipment rules)
         CompanionRules: ReadAtUse,  // the partner weapons and armours, the heroic level
         WorldSettings: ReadAtUse,   // the full potions (`[[full_potion]]`)
+        BazaarRules: ReadAtUse,     // the medal items (`[[medal]]`), used through their tier's effect (`u_i`)
     }
 );
 
@@ -72,6 +74,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.packet("mve", moves::move_between_pockets);
     r.packet("b_i", destroy::destroy);
     r.packet("eqinfo", info::item_info);
+    r.item_info(info::info_text);
     r.packet("get", pickup::pick_up);
     r.packet("u_i", usage::use_item);
     r.item_use(ids::ItemKind::Potion, 0, usage::potion);

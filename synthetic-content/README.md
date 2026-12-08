@@ -10,11 +10,12 @@ world settings and the class constants (`classes.toml`), which are the reference
 | 2, field | 32 × 20 | an open field with walls; portal 3 back to town, portal 4 to a random cell of the safe room |
 | 3, corridor | 40 × 5 | walk checks: 38 cells long, 3 wide, one pillar at (20, 2); portal 5 back to town, portal 7 on the east end to (5, 2) of the corridor itself (a portal on the same map) |
 | 4, safe room | 8 × 8 | the safe place (3, 3); portal 6 back to town |
-| 5, twin town | 24 × 14 (the town's grid) | linked to the town (`linked`): the players of each see those of the other; no portals |
+| 5, twin town | 24 × 14 (the town's grid) | linked to the town (`linked`): the players of each see those of the other; no portals; its map chat and the town's reach each other (`world.toml` `[[chat_links]]`, colours 30 and 31) |
+| 7, plaza | 12 × 8 | format 6: the social NPCs of Phase 8 (placements 10 Mimi Mentor, dialog 3; 11 Salim, dialog 462, the family shop; 12 the NosBazaar NPC, dialog 200), on a map of their own so no other map's view changes; no portals (a test teleports there) |
 | grid 6 (no map) | 32 × 20, the field's size | used by no map, so never read: a test that draws the field (or the twin) on it carries its file in the change set (a changed client map, `docs/spec/content/reload.md` §1) |
 
 Each arrival cell on another map is next to a portal back, never on it. `content.toml` names the format
-(`format = 4`).
+(`format = 6`).
 
 ## Game data
 
@@ -33,6 +34,7 @@ A few invented rows of each kind, enough for every rule and every part's probe m
 | `progression.toml` | small invented tables: level 10, job level 10 (adventurers 5), hero level 3, every other section |
 | `specialists.toml`, `companions.toml` | the server data of format 4: small invented tables (card level 10, companion level 10, two races, wings designs 1 and 2, partner card morph 5, pet 40) |
 | Phase 6 rows | specialist cards 50 (swordsman, neutral, morph 1) and 1051 (archer, fire, morph 3), the partner card 1055 (morph 5); their skills 300–302 (class 32 and 33) and the partner skills 310–312; the pet 40 with its skill 320 and the partner 41; the partner weapon and armour 1080, 1081; the companions' savers 1082 and 1083 |
+| Phase 8 rows (format 6) | two speakers (1270 limited, 1271), a NosMerchant medal (1272), two faction eggs (1273, 1274), the family upgrades 1280–1284 (`family_upgrade`: attack and defence levels 1 and 2, warehouse levels 1 and 2, members level 1); `social.toml` (the official values, the synthetic speakers), `families.toml` (a fee of 1,000, five levels 100 FXP apart, base capacity 5), `bazaar.toml` (the official fees, 3 and 5 listings, pages of 2, medal 1272, two categories), `progression.toml` `[groups]` (the official shares) |
 | `bcards.toml` | the templates of the twelve sub-types the slots use |
 | `texts/uk/`, `texts/de/` | every text the rows name in English; German lacks four keys on purpose (they fall back to `uk`) |
 

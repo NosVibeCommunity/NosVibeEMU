@@ -18,9 +18,13 @@ pub const NPC_ENTITY: u8 = 2;
 ///
 /// # Errors
 /// [`PacketError::Malformed`] when the line is not an `n_run`; [`PacketError::NotNow`] for an unknown kind, an NPC
-/// not at hand or a button its dialog lacks; the kind's handler's own errors.
+/// not at hand or a button its dialog lacks, a player in a trade (D166: no window opens during a trade; reference
+/// server, the NPC handlers refuse in an exchange); the kind's handler's own errors.
 pub fn request(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: DialogRun = game_api::decode(line)?;
+    if ctx.player(player).is_some_and(|p| p.trade().is_some()) {
+        return Err(PacketError::NotNow);
+    }
     let needs_npc = ctx.npc_run_needs_npc(packet.run).ok_or(PacketError::NotNow)?;
     let npc = if needs_npc {
         let (Some(NPC_ENTITY), Some(id)) = (packet.entity_kind, packet.id) else {

@@ -7,7 +7,7 @@
 use crate::NpcKey;
 use crate::time::GameTime;
 use content::ContentVersion;
-use ids::{ItemVnum, Pocket};
+use ids::{CharacterId, ItemInstanceId, ItemVnum, Pocket};
 use std::collections::VecDeque;
 
 /// The answer of a durable action (D141): the packets a handler wrote through `Ctx::hold`, packed for the player's
@@ -134,7 +134,21 @@ pub enum WindowKind {
         /// The item's slot.
         slot: u8,
     },
+    /// NosBazaar (`wopen 32`, D167): opened at its NPC (`n_run 60`, the NPC in [`OpenWindow::npc`]) or anywhere with a
+    /// NosMerchant Medal (`c_skill`). Its requests' throttles are kept here: what they allow is a window's.
+    Bazaar {
+        /// Whether a medal was in force when it opened.
+        medal: bool,
+        /// When each kind of throttled request was last made, in game milliseconds (0: none), one stamp per kind so
+        /// one never holds another back (review R1-6): see [`BAZAAR_THROTTLES`].
+        throttles: [u64; BAZAAR_THROTTLES],
+    },
 }
+
+/// How many kinds of NosBazaar requests have a throttle of their own ([`WindowKind::Bazaar`]): in this order, a search
+/// (`c_blist`), one's own listings (`c_slist`), a listing (`c_reg`), a purchase (`c_buy`), a price change (`c_mod`
+/// confirmed).
+pub const BAZAAR_THROTTLES: usize = 5;
 
 /// The window open for a player (D133): what it is, the NPC whose dialog opened it (`None` for an item's window), the
 /// content version it was opened under (a shop listing older than the shop's content is listed again), and in a
@@ -152,6 +166,38 @@ pub struct OpenWindow {
     pub shown: Option<(ItemVnum, ContentVersion)>,
 }
 
+/// An item a player put into a trade: where it is, which item it was when listed, and how many of it (D166). The
+/// trade moves it only if that slot still holds that item (`docs/spec/trade/exchange.md` §5): a swap after the other
+/// side saw the window closes the trade instead.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct TradeItem {
+    /// Its pocket.
+    pub pocket: Pocket,
+    /// Its slot.
+    pub slot: u8,
+    /// The item listed there.
+    pub item: ItemInstanceId,
+    /// How many of it.
+    pub amount: u16,
+}
+
+/// A player's side of a trade (D157, D166): whom it trades with, what it put in, and how far it got. Here, in the boxed
+/// interaction, so a player who trades nothing pays nothing on its row; task 8.7's `systems/trade` keeps it, `eqinfo 5`
+/// reads it through the world.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub struct TradeSide {
+    /// The other player.
+    pub partner: Option<CharacterId>,
+    /// The items put in (at most 10, `exc_list`), in the order listed.
+    pub items: Vec<TradeItem>,
+    /// The gold put in.
+    pub gold: u64,
+    /// Whether its list is sent (locked until confirmed or cancelled).
+    pub registered: bool,
+    /// Whether it confirmed.
+    pub confirmed: bool,
+}
+
 /// What a player is in the middle of with the server (see the module documentation). The row keeps it boxed and only
 /// while something is in it.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
@@ -165,13 +211,32 @@ pub struct Interaction {
     /// When it last used a recovery potion, while the next one waits (`docs/spec/items/use.md`): here rather than on
     /// the always-allocated fight state, so a player who uses none pays nothing.
     pub(crate) potion: Option<GameTime>,
+    /// The trade it is in, if any (D157).
+    pub(crate) trade: Option<TradeSide>,
 }
 
 impl Interaction {
     /// Whether nothing is in it (the row drops the box then).
     #[must_use]
     pub fn is_empty(&self) -> bool {
-        self.held.is_none() && self.forced.is_empty() && self.window.is_none() && self.potion.is_none()
+        self.held.is_none()
+            && self.forced.is_empty()
+            && self.window.is_none()
+            && self.potion.is_none()
+            && self.trade.is_none()
+    }
+
+    /// The trade it is in, if any.
+    #[must_use]
+    pub const fn trade(&self) -> Option<&TradeSide> {
+        self.trade.as_ref()
+    }
+
+    /// An interaction holding only `trade` (a recording's restore puts the rest in with its setters).
+    #[must_use]
+    pub fn with_trade(mut self, trade: Option<TradeSide>) -> Self {
+        self.trade = trade;
+        self
     }
 
     /// The window open, if any.
@@ -202,5 +267,9 @@ impl Interaction {
     pub fn heap_bytes(&self) -> usize {
         self.held.as_ref().map_or(0, |held| held.bytes.capacity())
             + self.forced.capacity() * size_of::<(ForcedOutcome, u16)>()
+            + self
+                .trade
+                .as_ref()
+                .map_or(0, |trade| trade.items.capacity() * size_of::<TradeItem>())
     }
 }

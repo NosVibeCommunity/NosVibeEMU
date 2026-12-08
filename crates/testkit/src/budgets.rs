@@ -586,6 +586,7 @@ impl StepBench {
             channels: vec![BENCH_CHANNEL],
             seed: 1,
             tick_ms: shard::DEFAULT_TICK_MS,
+            wall_start_us: 0,
         };
         let mut bench = Self {
             shard: Shard::new(config, content, Arc::new(bench_registry()?)),

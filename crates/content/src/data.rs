@@ -4,11 +4,13 @@
 
 use crate::chunk::{Chunk, ChunkedTable, HeapBytes as _, NumberedId};
 use crate::digest::Fnv1a;
+use crate::kinds::bazaar::BazaarRules;
 use crate::kinds::card::CardDef;
 use crate::kinds::class::Classes;
 use crate::kinds::companion::Companions;
 use crate::kinds::dialog::Dialogs;
 use crate::kinds::drop::{MapDrops, MonsterDrops};
+use crate::kinds::family::FamilyRules;
 use crate::kinds::formula::Formula;
 use crate::kinds::item::ItemDef;
 use crate::kinds::monster::MonsterDef;
@@ -17,6 +19,7 @@ use crate::kinds::recipe::Recipes;
 use crate::kinds::rules::UpgradeRules;
 use crate::kinds::shop::{MapShops, Shops};
 use crate::kinds::skill::SkillDef;
+use crate::kinds::social::SocialRules;
 use crate::kinds::spawn::{MapSpawns, Spawns};
 use crate::kinds::specialist::Specialists;
 use crate::kinds::text::{Templates, TextChunk, TextFile, Texts};
@@ -60,6 +63,12 @@ pub(crate) struct Data {
     pub recipes: Arc<Recipes>,
     /// The equipment upgrade rules (D146).
     pub upgrade_rules: Arc<UpgradeRules>,
+    /// Chat, groups, friends and notes (format 6, D168).
+    pub social_rules: Arc<SocialRules>,
+    /// Families.
+    pub family_rules: Arc<FamilyRules>,
+    /// NosBazaar.
+    pub bazaar_rules: Arc<BazaarRules>,
     /// The coverage report: how often the content's slots use each server id (a derived index of the items, cards,
     /// skills, monsters and runes, rebuilt when one of them is new).
     pub coverage: Arc<Coverage>,
@@ -131,6 +140,9 @@ pub(crate) struct DataDigests {
     pub shops: u64,
     pub recipes: u64,
     pub upgrade_rules: u64,
+    pub social_rules: u64,
+    pub family_rules: u64,
+    pub bazaar_rules: u64,
 }
 
 /// What the files of a candidate were read as, before the whole-candidate checks: the chunks of each large kind and
@@ -159,6 +171,9 @@ pub(crate) struct DataSources {
     pub shops: Vec<Arc<MapShops>>,
     pub recipes: Option<Arc<Recipes>>,
     pub upgrade_rules: Option<Arc<UpgradeRules>>,
+    pub social_rules: Option<Arc<SocialRules>>,
+    pub family_rules: Option<Arc<FamilyRules>>,
+    pub bazaar_rules: Option<Arc<BazaarRules>>,
 }
 
 impl Data {
@@ -197,6 +212,9 @@ impl Data {
             shops: Arc::new(Shops::new(sources.shops)),
             recipes: sources.recipes.unwrap_or_default(),
             upgrade_rules: sources.upgrade_rules.unwrap_or_default(),
+            social_rules: sources.social_rules.unwrap_or_default(),
+            family_rules: sources.family_rules.unwrap_or_default(),
+            bazaar_rules: sources.bazaar_rules.unwrap_or_default(),
             coverage: Arc::default(),
             tattoo_effects: Arc::default(),
             gaps: Arc::default(),
@@ -288,6 +306,9 @@ impl Data {
             shops: debug_digest(&*self.shops),
             recipes: debug_digest(&*self.recipes),
             upgrade_rules: debug_digest(&*self.upgrade_rules),
+            social_rules: debug_digest(&*self.social_rules),
+            family_rules: debug_digest(&*self.family_rules),
+            bazaar_rules: debug_digest(&*self.bazaar_rules),
         }
     }
 
@@ -330,6 +351,9 @@ impl Data {
             shops: whole(self.shops, &base.shops),
             recipes: whole(self.recipes, &base.recipes),
             upgrade_rules: whole(self.upgrade_rules, &base.upgrade_rules),
+            social_rules: whole(self.social_rules, &base.social_rules),
+            family_rules: whole(self.family_rules, &base.family_rules),
+            bazaar_rules: whole(self.bazaar_rules, &base.bazaar_rules),
             coverage: self.coverage,
             tattoo_effects: self.tattoo_effects,
             gaps: if self.gaps == base.gaps {
@@ -393,6 +417,9 @@ impl Data {
             shops: shared_digest(&data.shops, &base.shops, base_digests.shops),
             recipes: shared_digest(&data.recipes, &base.recipes, base_digests.recipes),
             upgrade_rules: shared_digest(&data.upgrade_rules, &base.upgrade_rules, base_digests.upgrade_rules),
+            social_rules: shared_digest(&data.social_rules, &base.social_rules, base_digests.social_rules),
+            family_rules: shared_digest(&data.family_rules, &base.family_rules, base_digests.family_rules),
+            bazaar_rules: shared_digest(&data.bazaar_rules, &base.bazaar_rules, base_digests.bazaar_rules),
         };
         (data, digests)
     }
@@ -445,7 +472,10 @@ impl Data {
             dialogs,
             shops,
             recipes,
-            upgrade_rules
+            upgrade_rules,
+            social_rules,
+            family_rules,
+            bazaar_rules
         );
         if self.map_drops.same(&other.map_drops) {
             self.map_drops = Arc::clone(&other.map_drops);
@@ -532,6 +562,18 @@ impl Data {
             address(&self.upgrade_rules),
             size_of::<UpgradeRules>() + self.upgrade_rules.heap_bytes(),
         );
+        add(
+            address(&self.social_rules),
+            size_of::<SocialRules>() + self.social_rules.heap_bytes(),
+        );
+        add(
+            address(&self.family_rules),
+            size_of::<FamilyRules>() + self.family_rules.heap_bytes(),
+        );
+        add(
+            address(&self.bazaar_rules),
+            size_of::<BazaarRules>() + self.bazaar_rules.heap_bytes(),
+        );
     }
 
     /// The digest over the tables' digests, in a fixed order.
@@ -558,6 +600,9 @@ impl Data {
             shops,
             recipes,
             upgrade_rules,
+            social_rules,
+            family_rules,
+            bazaar_rules,
         } = digests;
         let _ = write!(
             into,
@@ -566,7 +611,8 @@ impl Data {
              texts {texts:016x} \
              spawns {spawns:016x} drops {drops:016x} map drops {map_drops:016x} progression {progression:016x} \
              specialists {specialists:016x} companions {companions:016x} dialogs {dialogs:016x} shops {shops:016x} \
-             recipes {recipes:016x} upgrade rules {upgrade_rules:016x}"
+             recipes {recipes:016x} upgrade rules {upgrade_rules:016x} social rules {social_rules:016x} \
+             family rules {family_rules:016x} bazaar rules {bazaar_rules:016x}"
         );
     }
 }

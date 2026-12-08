@@ -3,7 +3,7 @@
 
 use crate::support::{Scratch, changed, snapshot, text_archive};
 use content::effects::Scale;
-use content::{CardDoc, ItemDoc, MonsterDoc, Name, SkillDoc};
+use content::{CardDoc, FamilyUpgradeItem, FamilyUpgradeKind, ItemDoc, MonsterDoc, Name, SkillDoc};
 use ids::{CardId, ItemVnum, MonsterVnum, SkillVnum, TextKey, TextTable};
 use importer::cli::run;
 use importer::gamedata::slots::{Slot, Stored, convert, stored};
@@ -299,8 +299,8 @@ fn client(scratch: &Scratch) {
 /// The client, and a content folder the client can be imported into: the synthetic content without what names its
 /// items, skills, cards and monsters (the tattoo designs, the carved runes, whose powers name cards, the starting
 /// items, the placements, the map drops, the progression's revive item, the specialist and companion tables, the
-/// economy data of format 5: shops, recipes, the upgrade rules and the cost tables of the shell and cellon files, and
-/// the full potions).
+/// economy data of format 5: shops, recipes, the upgrade rules and the cost tables of the shell and cellon files, the
+/// full potions, and the social, family and bazaar rules of format 6).
 fn prepared(scratch: &Scratch) {
     client(scratch);
     scratch.copy(synthetic(), "content");
@@ -314,6 +314,9 @@ fn prepared(scratch: &Scratch) {
     std::fs::remove_dir_all(scratch.path("content/shops")).unwrap();
     std::fs::remove_file(scratch.path("content/recipes.toml")).unwrap();
     std::fs::remove_file(scratch.path("content/upgrades/equipment.toml")).unwrap();
+    for file in ["social.toml", "families.toml", "bazaar.toml"] {
+        std::fs::remove_file(scratch.path(&format!("content/{file}"))).unwrap();
+    }
     for (path, from) in [
         ("content/upgrades/shells.toml", "\n# Format 5:"),
         ("content/upgrades/cellons.toml", "\n# Format 5: the cellon item"),
@@ -742,7 +745,7 @@ fn a_refused_import_replaces_nothing() {
     ];
     assert_eq!(run(&args), ExitCode::FAILURE);
     assert_eq!(std::fs::read(scratch.path("content/items/00.toml")).unwrap(), items);
-    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 95);
+    assert_eq!(content::load(&scratch.path("content")).unwrap().items().len(), 105);
     assert!(!scratch.path("content/.import-staging").exists());
 }
 
@@ -1005,4 +1008,86 @@ fn the_dialogs_keep_only_what_their_buttons_send_the_server() {
     let (doc, report) = importer::gamedata::dialogs::dialogs(&commented).unwrap();
     assert_eq!((doc.dialog.len(), report.commented), (2, 2));
     assert_eq!(doc.dialog[1].run, [[12, 9]]);
+}
+
+/// A family upgrade's `DATA` (the client's items 9679–9697) is its `family_upgrade`: the family level, the upgrade
+/// bought before it (0: none), its kind and its level from 0 (reference servers: the family upgrade buy handler);
+/// another special item's `DATA` stays its usage.
+#[test]
+fn a_family_upgrades_data_is_its_family_upgrade() {
+    let scratch = Scratch::new("game-data-family-upgrade");
+    imported(&scratch);
+    let special = |id, data: &[i64]| item(id, 7, &[1, 4, 0, 0, 2501, -1], &[0, 0], &[], data, &[], None);
+    let rows = [
+        special(9679, &[3]),
+        special(9680, &[6, 9679, 0, 1]),
+        special(9695, &[7, 9694, 4, 1]),
+        special(9696, &[5, 0, 9, 0]),
+        special(9700, &[6, 9679, 0, 1]),
+    ]
+    .concat();
+    let items = item_dat().replace("~\n", &format!("{rows}~\n"));
+    scratch.write(
+        "client/NSgtdData.NOS",
+        text_archive(&[
+            ("Item.dat", items.as_bytes()),
+            ("Card.dat", card_dat().as_bytes()),
+            ("Skill.dat", skill_dat().as_bytes()),
+            ("monster.dat", monster_dat().as_bytes()),
+            ("BCard.dat", bcard_dat().as_bytes()),
+            ("npctalk.dat", npctalk_dat().as_bytes()),
+            ("shoptype.dat", shoptype_dat().as_bytes()),
+        ]),
+    );
+    let args: Vec<OsString> = vec![
+        "game-data".into(),
+        scratch.path("client").into(),
+        scratch.path("content").into(),
+    ];
+    // 9695 names 9694, which the client does not hold: the content refuses it, nothing is replaced.
+    assert_eq!(run(&args), ExitCode::FAILURE);
+    let rows = [
+        special(9679, &[3]),
+        special(9680, &[6, 9679, 0, 1]),
+        special(9696, &[5, 0, 9, 0]),
+        special(9700, &[6, 9679, 0, 1]),
+    ]
+    .concat();
+    let items = item_dat().replace("~\n", &format!("{rows}~\n"));
+    scratch.write(
+        "client/NSgtdData.NOS",
+        text_archive(&[
+            ("Item.dat", items.as_bytes()),
+            ("Card.dat", card_dat().as_bytes()),
+            ("Skill.dat", skill_dat().as_bytes()),
+            ("monster.dat", monster_dat().as_bytes()),
+            ("BCard.dat", bcard_dat().as_bytes()),
+            ("npctalk.dat", npctalk_dat().as_bytes()),
+            ("shoptype.dat", shoptype_dat().as_bytes()),
+        ]),
+    );
+    assert_eq!(run(&args), ExitCode::SUCCESS);
+    let items: Vec<ItemDoc> = docs(&scratch, "content/items/09.toml");
+    let of = |id| items.iter().find(|item| item.id == id).unwrap();
+    let first = of(9679);
+    assert_eq!(
+        first.family_upgrade,
+        Some(FamilyUpgradeItem {
+            min_family_level: 3,
+            requires: None,
+            kind: FamilyUpgradeKind::AttackDefence,
+            level: 1
+        })
+    );
+    assert!(first.usage.is_none() && first.unknown.is_empty(), "{first:?}");
+    let second = of(9680).family_upgrade.unwrap();
+    assert_eq!((second.requires, second.level), (Some(9679), 2));
+    // A kind no code names: no upgrade, the row kept.
+    let unknown = of(9696);
+    assert!(unknown.family_upgrade.is_none());
+    assert_eq!(unknown.unknown.get("data").map(|data| data[2]), Some(9));
+    // Outside the client's range: a special item's usage.
+    let other = of(9700);
+    assert!(other.family_upgrade.is_none());
+    assert_eq!(other.usage.map(|usage| usage.effect), Some(6));
 }

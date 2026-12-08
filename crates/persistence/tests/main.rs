@@ -6,14 +6,18 @@
 //!
 //! [`MemoryStore`]: persistence::MemoryStore
 
+mod bazaar;
 mod credential;
 mod drops;
+mod families;
 mod gold;
 mod items;
 mod launcher;
+mod mail;
 mod mates;
 mod names;
 mod postgres;
 mod repositories;
 mod support;
 mod time;
+mod transfers;

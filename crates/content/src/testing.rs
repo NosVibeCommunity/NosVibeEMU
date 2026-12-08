@@ -41,6 +41,7 @@ pub fn world_doc(map: u16, cell: (u16, u16)) -> WorldDoc {
         respawn: Vec::new(),
         economy: economy_doc(),
         full_potion: Vec::new(),
+        chat_links: Vec::new(),
     }
 }
 

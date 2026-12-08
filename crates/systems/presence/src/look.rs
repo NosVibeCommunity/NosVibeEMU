@@ -138,6 +138,22 @@ pub fn worn_items(items: &Inventory) -> WornItems {
     WornItems::from_worn(|slot| items.worn_in(slot).map(|item| item.vnum))
 }
 
+/// The items a player is drawn with: [`worn_items`], its hats `0` when it hides them (`gop 16`, D158).
+///
+/// Source: reference servers, the equipment list of `eq` and `in` (the hat and the costume hat `0` when hidden).
+#[must_use]
+pub fn shown_items(player: &Player) -> WornItems {
+    let items = player.items();
+    let hidden = player.progress().social().option(crate::options::HIDE_HAT);
+    WornItems::from_worn(|slot| {
+        if hidden && matches!(slot, EquipSlot::Hat | EquipSlot::CostumeHat) {
+            Some(ids::ItemVnum::new(0))
+        } else {
+            items.worn_in(slot).map(|item| item.vnum)
+        }
+    })
+}
+
 /// The upgrade and rarity marks of a worn slot, none when empty.
 #[must_use]
 pub fn marks(items: &Inventory, slot: EquipSlot) -> UpgradeRarity {
@@ -188,7 +204,7 @@ pub fn appearance(player: &Player) -> Appearance {
         hair_style: player.appearance.hair_style,
         hair_color: player.appearance.hair_color,
         class: player.appearance.class,
-        worn: worn_items(items),
+        worn: shown_items(player),
         main_weapon: PaddedUpgradeRarity(marks(items, EquipSlot::MainWeapon)),
         armor: PaddedUpgradeRarity(marks(items, EquipSlot::Armor)),
     }

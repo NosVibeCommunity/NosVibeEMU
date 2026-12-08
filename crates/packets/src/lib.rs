@@ -6,6 +6,7 @@
 //! `docs/spec/world/packets.md` for the world. Game codes that the database stores too (class, gender, hair) are
 //! `ids` types, sent as their number.
 
+pub mod bazaar;
 pub mod buffs;
 pub mod channel;
 pub mod character_screen;
@@ -13,15 +14,20 @@ pub mod chat;
 pub mod combat;
 pub mod companions;
 pub mod entity;
+pub mod families;
+pub mod friends;
+pub mod groups;
 pub mod handshake;
 pub mod items;
 pub mod login;
+pub mod mail;
 pub mod monsters;
 pub mod movement;
 pub mod npcs;
 pub mod rewards;
 pub mod shops;
 pub mod specialists;
+pub mod trade;
 pub mod ui;
 pub mod upgrades;
 pub mod world;

@@ -120,5 +120,8 @@ same_by_eq!(
     crate::Dialogs,
     crate::Shops,
     crate::Recipes,
-    crate::UpgradeRules
+    crate::UpgradeRules,
+    crate::SocialRules,
+    crate::FamilyRules,
+    crate::BazaarRules
 );

@@ -20,6 +20,8 @@ content.workspace = true
 ids.workspace = true
 # A pocket slot's `inv`/`ivn` entry, one function for every system that answers a slot (`listing`, PR #19 B3).
 packets.workspace = true
+# The realm's contract (D153, D154): `Ctx::realm`, the answers' registration, `Ctx::save_with`'s write.
+realm.workspace = true
 # Handlers read and write packets through `proto`'s traits (D17: `game-api` gains `proto`).
 proto.workspace = true
 # The reach of an NPC is the octile distance the rules measure every range with (`Ctx::npc_in_reach`, D132).

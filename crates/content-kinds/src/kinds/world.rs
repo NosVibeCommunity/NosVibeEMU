@@ -37,6 +37,23 @@ pub struct WorldDoc {
     /// data has no field for it).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub full_potion: Vec<FullPotion>,
+    /// `[[chat_links]]`: the maps whose map chat reaches another map, in a colour (format 6, D160 of
+    /// `docs/plan/phase-8.md`; the chat references hard-code NosVille 1 → Cylloan 228 in colour 30, and back in 31).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub chat_links: Vec<ChatLink>,
+}
+
+/// `[[chat_links]]`: map chat said on `from` is also heard on `to`, as `say 1 <id> <color> <text>`: `{ from = 1, to =
+/// 228, color = 30 }`. One way: the way back is its own row.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct ChatLink {
+    /// The map the line is said on.
+    pub from: u16,
+    /// The map that also hears it.
+    pub to: u16,
+    /// The `say` colour its players see it in (the client's `ChatColor` code).
+    pub color: u8,
 }
 
 /// `[[full_potion]]`: a potion that fills the HP, the MP or both to their maxima (`{ item = 1244, hp = true, mp = true
@@ -382,6 +399,8 @@ pub struct WorldSettings {
     respawns: Box<[(MapId, Respawn)]>,
     economy: Economy,
     full_potions: Box<[FullPotion]>,
+    /// The chat links, sorted by the map they start from.
+    chat_links: Box<[ChatLink]>,
 }
 
 impl core::fmt::Debug for WorldSettings {
@@ -400,6 +419,7 @@ impl core::fmt::Debug for WorldSettings {
             .field("respawns", &self.respawns)
             .field("economy", &self.economy)
             .field("full_potions", &self.full_potions)
+            .field("chat_links", &self.chat_links)
             .finish_non_exhaustive()
     }
 }
@@ -490,6 +510,11 @@ impl<'c> WorldSettingsRef<'c> {
     pub fn full_potion(self, item: ItemVnum) -> Option<FullPotion> {
         self.0.full_potion(item)
     }
+
+    /// The maps map chat on `map` reaches, with their colour ([`WorldSettings::chat_links`]).
+    pub fn chat_links(self, map: MapId) -> impl Iterator<Item = (MapId, u8)> + 'c {
+        self.0.chat_links(map)
+    }
 }
 
 impl PartialEq for WorldSettingsRef<'_> {
@@ -527,6 +552,7 @@ impl core::fmt::Debug for AllSettings<'_> {
             .field("respawns", &world.respawns)
             .field("economy", &world.economy)
             .field("full_potions", &world.full_potions)
+            .field("chat_links", &world.chat_links)
             .finish()
     }
 }
@@ -617,6 +643,11 @@ impl WorldSettings {
                 full.sort_by_key(|potion| potion.item);
                 full.into()
             },
+            chat_links: {
+                let mut links = doc.chat_links.clone();
+                links.sort_by_key(|link| (link.from, link.to));
+                links.into()
+            },
         }
     }
 
@@ -696,6 +727,7 @@ impl WorldSettings {
             && self.respawns == other.respawns
             && self.economy == other.economy
             && self.full_potions == other.full_potions
+            && self.chat_links == other.chat_links
     }
 
     /// The pools a potion fills to their maxima (`[[full_potion]]`), if it is one.
@@ -705,6 +737,18 @@ impl WorldSettings {
             .binary_search_by_key(&item.get(), |potion| potion.item)
             .ok()
             .and_then(|at| self.full_potions.get(at).copied())
+    }
+
+    /// The maps map chat on `map` reaches besides itself, with the colour their players see it in
+    /// (`[[chat_links]]`), by map.
+    pub fn chat_links(&self, map: MapId) -> impl Iterator<Item = (MapId, u8)> + '_ {
+        let start = self.chat_links.partition_point(|link| link.from < map.get());
+        self.chat_links
+            .get(start..)
+            .unwrap_or_default()
+            .iter()
+            .take_while(move |link| link.from == map.get())
+            .map(|link| (MapId::new(link.to), link.color))
     }
 
     /// The economy settings (`[economy]`).

@@ -40,8 +40,10 @@ A player standing on no map (between two maps) has its walk dropped the same way
    the tolerance (§2.4); above it, the walk is refused.
 4. Otherwise the walk is **accepted** (§2.5).
 
-Steps of the reference server this phase has nothing for: an action that kills on movement (a buff), an open shop or
-an exchange (refused), meditation and sacrifice skills. Each comes with its system (open question 2). Its `stat`
+A player in a trade is held like one in a "cannot move" state: refused, put back (task 8.7, D166,
+[`../trade/exchange.md`](../trade/exchange.md) §6; reference server, the walk handler refuses in an exchange).
+Steps of the reference server this phase has nothing for: an action that kills on movement (a buff), an open shop,
+meditation and sacrifice skills. Each comes with its system (open question 2). Its `stat`
 refresh after refusing a held player is not sent (open question 2).
 
 ### 2.3 Where the distance is measured from
@@ -211,7 +213,7 @@ The scenarios of `scenarios/world/` show the same end to end in both modes: `wal
 1. **The `walk` check value** is ignored, as the reference server does ([`packets.md`](packets.md) open question 16).
    Refusing a wrong one would catch an altered client; nothing says the real client always sends the right value.
 2. **Holds of other systems.** An open NPC window holds nothing (task 7.3, D133: each request it allows checks the
-   reach at use, [`../npcs/windows.md`](../npcs/windows.md)). A frozen battle, an open shop, an exchange, an action that kills on movement,
+   reach at use, [`../npcs/windows.md`](../npcs/windows.md)). A frozen battle, an open shop, an action that kills on movement,
    meditation and sacrifice: refusals and side effects of the reference server's walk handler for the systems that
    set them. A held player (step 0) is refused without the `stat` the reference server sends after it.
 3. **Vehicles** add `vehicle_margin` (3 cells) to the tolerance; nothing puts a player on one yet.

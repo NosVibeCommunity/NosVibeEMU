@@ -51,12 +51,29 @@ pub enum MapFlag {
     /// `base`: one of the world's permanent maps (as opposed to an instance). A character's position is saved only
     /// on a base map. Source: reference server, map flags (`IS_BASE_MAP`) and its walk handler.
     Base,
+    /// `faction`: a map of the two factions (Act 4), where a player's `in` shows its faction. Source: reference
+    /// server, the player `in` (its faction on `ACT_4` maps without `FACTION_MAP_DISABLED`).
+    Faction,
 }
 
 /// The flags of a map.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Copy, Default, PartialEq, Eq)]
 pub struct MapFlags {
     base: bool,
+    faction: bool,
+}
+
+/// `base` always, a later flag only when set: the content's digest hashes this text (`Content::digest`), and a map
+/// without the later flags keeps the digest it had before they existed.
+impl core::fmt::Debug for MapFlags {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        let mut out = f.debug_struct("MapFlags");
+        out.field("base", &self.base);
+        if self.faction {
+            out.field("faction", &self.faction);
+        }
+        out.finish()
+    }
 }
 
 impl MapFlags {
@@ -66,11 +83,18 @@ impl MapFlags {
         self.base
     }
 
+    /// Whether the map is a map of the factions ([`MapFlag::Faction`]).
+    #[must_use]
+    pub const fn is_faction(self) -> bool {
+        self.faction
+    }
+
     pub fn from_list(flags: &[MapFlag]) -> Self {
         let mut set = Self::default();
         for flag in flags {
             match flag {
                 MapFlag::Base => set.base = true,
+                MapFlag::Faction => set.faction = true,
             }
         }
         set

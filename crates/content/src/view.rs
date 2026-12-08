@@ -4,12 +4,14 @@
 
 use crate::grid::Grid;
 use crate::index::PortalsOn;
+use crate::kinds::bazaar::BazaarRules;
 use crate::kinds::card::CardDef;
 use crate::kinds::class::ClassStats;
 use crate::kinds::companion::Companions;
 use crate::kinds::dialog::Dialogs;
 use crate::kinds::drop::{MapDropDef, MonsterDrops};
 use crate::kinds::effect::Slot as EffectSlot;
+use crate::kinds::family::FamilyRules;
 use crate::kinds::formula::Formula;
 use crate::kinds::item::{ItemAttributes, ItemStats};
 use crate::kinds::map::{MapAttributesRef, MapDef};
@@ -20,6 +22,7 @@ use crate::kinds::recipe::Recipes;
 use crate::kinds::rules::UpgradeRules;
 use crate::kinds::shop::Shops;
 use crate::kinds::skill::SkillDef;
+use crate::kinds::social::SocialRules;
 use crate::kinds::spawn::{MapSpawns, SpawnDef};
 use crate::kinds::specialist::Specialists;
 use crate::kinds::text::Lang;
@@ -397,6 +400,39 @@ macro_rules! data_accessors {
             listed!(UpgradeRules, $pinned);
             self.note(ContentPart::UpgradeRules);
             self.content.upgrade_rules()
+        }
+
+        /// Chat, groups, friends and notes ([`ContentPart::SocialRules`]).
+        #[must_use]
+        pub fn social_rules(&self) -> &'c SocialRules
+        where
+            R: $reads<parts::SocialRules>,
+        {
+            listed!(SocialRules, $pinned);
+            self.note(ContentPart::SocialRules);
+            self.content.social_rules()
+        }
+
+        /// Families ([`ContentPart::FamilyRules`]).
+        #[must_use]
+        pub fn family_rules(&self) -> &'c FamilyRules
+        where
+            R: $reads<parts::FamilyRules>,
+        {
+            listed!(FamilyRules, $pinned);
+            self.note(ContentPart::FamilyRules);
+            self.content.family_rules()
+        }
+
+        /// NosBazaar ([`ContentPart::BazaarRules`]).
+        #[must_use]
+        pub fn bazaar_rules(&self) -> &'c BazaarRules
+        where
+            R: $reads<parts::BazaarRules>,
+        {
+            listed!(BazaarRules, $pinned);
+            self.note(ContentPart::BazaarRules);
+            self.content.bazaar_rules()
         }
     };
 }

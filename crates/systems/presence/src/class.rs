@@ -172,7 +172,13 @@ fn show_class(ctx: &mut Ctx<'_>, key: PlayerKey) {
     let view = ctx.view::<crate::Reads>();
     ctx.broadcast_with(Audience::MapExcept(instance, key), |world, out| {
         if let Some((shown, at)) = world.player(key).and_then(|p| Some((p, p.location()?))) {
-            out.packet(&player_in(view, shown, at, PRESENT_TO_JOINER));
+            out.packet(&player_in(
+                view,
+                shown,
+                at,
+                PRESENT_TO_JOINER,
+                crate::visibility::family_of(world, key),
+            ));
         }
     });
     mark_across_the_link(ctx, instance, key);

@@ -221,6 +221,19 @@ impl CharacterRepository for Saved {
         self.inner.save_character(snapshot, version)
     }
 
+    fn save_characters(&self, parts: [(CharacterSnapshot, u64); 2]) -> RepoFuture<'_, (), persistence::SaveJointError> {
+        self.inner.save_characters(parts)
+    }
+
+    fn save_character_with(
+        &self,
+        snapshot: CharacterSnapshot,
+        version: u64,
+        write: persistence::RealmWrite,
+    ) -> RepoFuture<'_, (), SaveCharacterError> {
+        self.inner.save_character_with(snapshot, version, write)
+    }
+
     fn replace_characters(
         &self,
         account: ReplaceAccount,
@@ -284,6 +297,10 @@ impl ItemRepository for SavedItems {
 
     fn audit<'a>(&'a self, name: &'a str) -> RepoFuture<'a, Option<persistence::AuditData>> {
         self.inner.audit(name)
+    }
+
+    fn audit_realm(&self) -> RepoFuture<'_, persistence::RealmAuditData> {
+        self.inner.audit_realm()
     }
 }
 
@@ -355,15 +372,17 @@ impl World {
                 on: saved_items,
                 gate: items_gate,
             }),
+            realm: memory.realm,
         };
-        let runtime = Runtime::start(
-            &config,
-            Arc::new(content),
-            Arc::new(registry),
-            &repos,
-            tokio.handle().clone(),
-        )
-        .unwrap();
+        let runtime = tokio
+            .block_on(Runtime::start(
+                &config,
+                Arc::new(content),
+                Arc::new(registry),
+                &repos,
+                tokio.handle().clone(),
+            ))
+            .unwrap();
         let mut commands = CommandsBuilder::new(Mode::Development);
         runtime.register_commands(&mut commands);
         let control = Arc::new(Control::new(commands.build().unwrap(), runtime.dispatch()));

@@ -22,5 +22,7 @@ ids.workspace = true
 # The engine's own packet: a fault's departures across a link (`out`).
 packets.workspace = true
 proto.workspace = true
+# The realm's contract (D153): `Outbound::Realm`, `SaveWith`, `Inbound::Realm`.
+realm.workspace = true
 world.workspace = true
 workspace-hack.workspace = true

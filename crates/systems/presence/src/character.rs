@@ -29,12 +29,15 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey) {
             return;
         };
         let form = crate::look::form(p);
+        // The family and the player's rank in it: `<family>.-1 <name>(<rank>)`, or `-1 -` (task 8.5).
+        let family = crate::visibility::family_of(world, player);
+        let family_name = family.map_or_else(|| "-".to_owned(), |f| format!("{}({})", f.name, rank_name(f.rank)));
         out.packet(&CharacterInfo {
             name: &p.name,
             unknown_1: "-",
             group: Default::default(),
-            family: Default::default(),
-            family_name: "-",
+            family: crate::visibility::family_ref(family),
+            family_name: &family_name,
             character: p.character(),
             authority: if p.role().is_game_master() { 3 } else { 0 },
             gender: p.appearance.gender,
@@ -45,12 +48,26 @@ pub fn send_info(ctx: &mut Ctx<'_>, player: PlayerKey) {
             compliment: 0,
             morph: u32::from(form.morph),
             invisible: p.flags.invisible,
-            family_level: 0,
+            family_level: family.map_or(0, |f| f.level),
             specialist_upgrade: form.upgrade,
             morph_upgrade: form.upgrade,
             arena_winner: 0,
         });
     });
+}
+
+/// A family rank's name as `c_info` and `gidx` show it (the client's authority codes: head 0, deputy 1, keeper 2,
+/// member 3).
+///
+/// Source: reference servers, the family authority enum and the `c_info` family field (research 2 §1.4).
+#[must_use]
+pub const fn rank_name(rank: u8) -> &'static str {
+    match rank {
+        0 => "Head",
+        1 => "Deputy",
+        2 => "Keeper",
+        _ => "Member",
+    }
 }
 
 /// `c_mode`: the form the character is drawn as ([`crate::look::mode`]).

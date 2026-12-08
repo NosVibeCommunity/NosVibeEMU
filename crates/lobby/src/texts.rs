@@ -25,6 +25,10 @@ pub struct Texts {
     pub no_character: String,
     /// The deletion failed on the server (`CHARACTER_DELETION_INFO_FAILED`).
     pub deletion_failed: String,
+    /// The character heads a family: it hands the family over or disbands it first (ours, R1-2).
+    pub deletion_family_head: String,
+    /// The character has bazaar listings: it claims them first (ours, review R1-5).
+    pub deletion_bazaar_listings: String,
 }
 
 impl Default for Texts {
@@ -38,6 +42,10 @@ impl Default for Texts {
             wrong_password: "The password is wrong.".into(),
             no_character: "This character could not be found.".into(),
             deletion_failed: "The character could not be deleted.".into(),
+            deletion_family_head: "The head of a family cannot be deleted: hand the family over or disband it first."
+                .into(),
+            deletion_bazaar_listings:
+                "A character with NosBazaar listings cannot be deleted: claim every listing first.".into(),
         }
     }
 }

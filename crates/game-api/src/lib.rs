@@ -49,7 +49,9 @@ mod slot;
 mod timer;
 
 pub mod listing;
+pub mod party;
 pub mod skills;
+pub mod stash;
 
 pub use command::{
     Access, Args, BadArg, Caller, CommandCall, CommandError, CommandHandler, CommandSpec, Param, ParamKind, Reach,
@@ -58,11 +60,15 @@ pub use command::{
 pub use ctx::{Busy, Ctx, CtxParts, EntityError, Hold, MoveError, NpcRefused, Outgoing, Queue, QueueMark};
 pub use event::{Event, EventKind};
 pub use pin::{Pin, PinKey, Pins};
+/// The realm's contract (D153–D156): what systems ask the realm and what it answers. Systems name it through here
+/// (`docs/architecture/crate-graph.md`: a system depends on `game-api`, not on `realm`).
+pub use realm::msg as realm;
 pub use reconcile::{Checker, EngineReads, Reconciler, ReconcilerEntry};
 pub use registry::{
-    Arrival, ENGINE, EventHandler, GuriHandler, ItemUseCall, ItemUseHandler, ItemUseKey, ItemUsed, NpcRun, NpcRunCall,
-    NpcRunHandler, PacketEntry, PacketError, PacketHandler, PlacementHandler, Register, Registered, Registrar,
-    Registry, RegistryBuilder, RegistryError, RegistryErrors, SlotContributor, TickHandler,
+    Arrival, ENGINE, EventHandler, GuriHandler, ItemInfoHandler, ItemUseCall, ItemUseHandler, ItemUseKey, ItemUsed,
+    NpcRun, NpcRunCall, NpcRunHandler, PacketEntry, PacketError, PacketHandler, PlacementHandler, RealmAnswerHandler,
+    Register, Registered, Registrar, Registry, RegistryBuilder, RegistryError, RegistryErrors, SlotContributor,
+    TickHandler,
 };
 pub use request::{DisconnectReason, Request};
 pub use slot::{MapJoinSlot, WorldEntrySlot};
@@ -71,17 +77,21 @@ pub use timer::{Scheduled, SystemTimer, TimerEdits, TimerHandler, TimerTarget};
 /// The `world` types a system names. Systems depend on `game-api`, not on `world` (`docs/architecture/crate-graph.md`),
 /// so the vocabulary of [`Ctx`] (players, map instances, audiences, time, the generator) is re-exported here.
 pub use world::{
-    ATTACKERS, AiState, Aim, Appearance, Attacker, Attackers, Audience, AutoRevive, Buff, BuffEffect, BuffRecord,
-    CARD_SKILLS, COMPANION_SKILLS, CardSkills, Cast, CharacterStats, ClientId, Companion, CompanionBar, CompanionError,
-    CompanionKind, CompanionLive, CompanionRef, Companions, Cooldown, Earned, Effects, Entity, EntityKind, EntityKinds,
-    Fight, ForcedOutcome, GameTime, GoldRefused, GroundItem, GroundKey, HeldAnswer, HitLog, Interaction, Levels,
-    Location, MAX_ADDITIONAL_POINTS, MAX_FORCED, MAX_GOLD, MAX_NORMAL_POINTS, MS_PER_INTERVAL, MapInstance,
-    MapInstanceId, Mate, MateContent, MateFight, MateKey, MateLimits, MateRevival, Monster, MonsterCast, MonsterKey,
-    NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, OpenWindow, Player, PlayerFlags, PlayerKey, PointPool,
-    Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role, SavedBuff, Standing, TRACE_HITS,
-    TeamDelay, TimerKey, Transformation, Walk, WindowKind, World, landing_cell, nearest_walkable_cell,
-    random_open_cell, random_walkable_cell,
+    ATTACKERS, AiState, Aim, Appearance, Attacker, Attackers, Audience, AutoRevive, BAZAAR_THROTTLES, Buff, BuffEffect,
+    BuffRecord, CARD_SKILLS, COMPANION_SKILLS, CardSkills, Cast, CharacterStats, ClientId, Companion, CompanionBar,
+    CompanionError, CompanionKind, CompanionLive, CompanionRef, Companions, Cooldown, Earned, Effects, Entity,
+    EntityKind, EntityKinds, Fight, ForcedOutcome, GameTime, GoldRefused, GroundItem, GroundKey, HeldAnswer, HitLog,
+    Interaction, Levels, Location, MAX_ADDITIONAL_POINTS, MAX_FORCED, MAX_GOLD, MAX_NORMAL_POINTS, MS_PER_INTERVAL,
+    MapInstance, MapInstanceId, Mate, MateContent, MateFight, MateKey, MateLimits, MateRevival, Medal, Monster,
+    MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, OpenWindow, Player, PlayerFlags,
+    PlayerKey, PointPool, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role, SavedBuff,
+    Social, Standing, TRACE_HITS, TeamDelay, TimerKey, TradeItem, TradeSide, Transformation, Walk, WindowKind, World,
+    landing_cell, nearest_walkable_cell, random_open_cell, random_walkable_cell,
 };
+
+/// The shard's social side tables (D157): invitations, groups and the players' social caches, as the social systems
+/// name them (`world::social`).
+pub use world::social;
 
 /// Paths on a map's grid (`docs/spec/monsters/ai.md` §5): what [`Ctx::search_path`] answers and the route a walker
 /// keeps.
@@ -106,8 +116,33 @@ pub fn decode<'a, P: Packet<'a>>(line: &'a str) -> Result<P, DecodeError> {
     P::decode_body(&mut reader)
 }
 
-/// The header of a channel line: its first field.
+/// Writes `packet` (header and fields) as text into `out`, after what it holds: a packet another packet embeds (an
+/// item's `e_info` in a NosBazaar listing, D167).
+pub fn encode_into<'a, P: Packet<'a>>(packet: &P, out: &mut String) {
+    proto::encode_into(packet, out);
+}
+
+/// The header of a channel line: its first field, or a leading glued chat/command prefix (`/`, `;`, `:`, `!`, `%`)
+/// when the client glues the body straight after it (D159).
 #[must_use]
 pub fn header_of(line: &str) -> &str {
-    Reader::channel_line(line).next_token().unwrap_or("")
+    let first = Reader::channel_line(line).next_token().unwrap_or("");
+    if matches!(first.as_bytes().first(), Some(b'/' | b';' | b':' | b'!' | b'%')) {
+        &first[..1]
+    } else {
+        first
+    }
+}
+
+/// The body of a channel line whose header is the single-byte glued prefix `prefix` (one of `/`, `;`, `:`, `!`, `%`).
+/// Strips the prefix byte and a single optional space/caret separator immediately after it.
+#[must_use]
+pub fn glued_body(line: &str, prefix: u8) -> Option<&str> {
+    let trimmed = line.trim_start_matches([' ', '^']);
+    let rest = trimmed
+        .as_bytes()
+        .first()
+        .filter(|&&b| b == prefix)
+        .map(|_| &trimmed[1..])?;
+    Some(rest.strip_prefix(' ').unwrap_or(rest))
 }

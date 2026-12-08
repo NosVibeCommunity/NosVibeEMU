@@ -1,0 +1,12 @@
+# Synthetic shops of the plaza (map 7, format 6): Salim's family shop (menu 5, sign 48: the family upgrades the head
+# buys with gold, `families.toml`), two levels of attack and defence, two of the warehouse and one of members.
+
+[[shop]]
+npc = 11
+name = "Synthetic Family Manager"
+menu = 5
+sign = 48
+
+[[shop.tab]]
+tab = 0
+items = [{ item = 1280 }, { item = 1281 }, { item = 1282 }, { item = 1283 }, { item = 1284 }]

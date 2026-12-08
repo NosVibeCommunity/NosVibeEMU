@@ -13,7 +13,7 @@ use game_api::items::{
 use game_api::{Ctx, PacketError, PinKey, PlayerKey, Register, Registrar, Registry, RegistryErrors};
 use ids::{
     AccountId, ChannelId, CharacterId, CharacterSlot, Class, EquipSlot, Gender, HairColor, HairStyle, ItemInstanceId,
-    ItemKind, ItemVnum, MapId,
+    ItemKind, ItemVnum, MapId, Pocket,
 };
 use std::sync::Arc;
 
@@ -473,6 +473,11 @@ impl ProbeWorld {
                     "wear 0 1",
                 ],
             )?;
+            // A line of map chat (task 8.3: the chat's lengths and the chat links of the maps) and a line of friend
+            // chat to nobody's friend (the friends' lengths; the realm answers it is no friend).
+            self.send(index, &["say probe", "btk 999999 probe"])?;
+            // A note to nobody (task 8.6: the notes' rules; the store answers that nobody has the name).
+            self.send(index, &["pst 1 1 0 0 0 Nobody probe"])?;
         }
         // The bar over, every client transforms (task 6.3): the sheet reads the card's tables, combat its skills, the
         // rewards its level (`lev`); the rest of the activity runs transformed, and the channel change ends it.
@@ -498,12 +503,43 @@ impl ProbeWorld {
         if let Some(&index) = open.first() {
             self.commands_on(index)?;
         }
+        // The game master sends itself a parcel and claims it (task 8.6).
+        if let Ok(master) = self.client("master")
+            && open.contains(&master)
+        {
+            self.parcel_on(master, &content)?;
+        }
+
+        // The first client lists one of the content's first potion with a NosMerchant Medal and claims it back (task
+        // 8.8: the bazaar's reads of its rules, the map's base flag, the item's definition and its name's text).
+        if let Some(&index) = open.first() {
+            self.bazaar(index)?;
+        }
+
+        // The walker invites the first client into a group, which accepts (task 8.4: the groups' reads of the social
+        // rules, and of the team's monsters and their texts in the party list); the first client's kills below are
+        // then shared with the walker (the rewards' reads of a shared drop's item name, the inventory's of a grouped
+        // owner's time on the ground).
+        let partner = match (open.first(), self.client("walker")) {
+            (Some(&first), Ok(walker)) if open.contains(&walker) && walker != first => {
+                self.party(walker, first)?;
+                Some(walker)
+            }
+            _ => None,
+        };
+
+        // The walker and the first client trade (task 8.7): an empty trade both confirm (the trade's reads of the
+        // base maps and the most gold), then an offer of the first client's first pocket item, cancelled (its read of
+        // the item's attributes).
+        if let Some((walker, &first)) = partner.zip(open.first()) {
+            self.trade(walker, first)?;
+        }
 
         // A monster engages the first client: one of the first hostile kind with skills is put next to it and time
         // passes, so the AI notices it and draws its skills (the monsters' reads of `Progression` and `Skills`) and
         // combat answers its attacks; then the client dies and revives at its save point.
         if let Some(&index) = open.first() {
-            self.encounter(index)?;
+            self.encounter(index, partner)?;
         }
 
         // The standing client's team fights (task 6.6): its mates attack a monster put next to them (`suctl`: the
@@ -520,6 +556,10 @@ impl ProbeWorld {
         if let Some(&index) = open.first() {
             self.talk(index)?;
         }
+
+        // A family (task 8.5): three founders found one at the family NPC, buy the warehouse from its manager and put
+        // an item in and take it out (the families system's reads of every part it declares).
+        self.families()?;
 
         // Onto an open portal of the focus map, then through it once the cooldown is over.
         let portal = view
@@ -592,6 +632,24 @@ impl ProbeWorld {
     ///
     /// # Errors
     /// [`ProbeFailure`] when a command is refused.
+    /// A parcel to oneself, then claimed (task 8.6): what `mail.parcel` reads of the item (its definition and stack)
+    /// and what its listing and claim read (its pocket). Run as the game master's own `$` line: the item's events are
+    /// its own.
+    fn parcel_on(&mut self, index: usize, content: &Content) -> Result<(), ProbeFailure> {
+        let (Some(client), Some(vnum)) = (self.clients.get(index), content::probe::probe_item(content)) else {
+            return Ok(());
+        };
+        let (channel, session, name) = (client.channel, client.session, client.name.clone());
+        let args = format!("player={name} vnum={}", vnum.get());
+        // Refused (a full pocket, an item without a definition) is part of what is probed, not a failure.
+        let _ = self
+            .sim
+            .command(channel, "mail.parcel", &args, CommandCaller::Session(session));
+        self.pump()?;
+        self.send(index, &["pcl 2 1"])?;
+        Ok(())
+    }
+
     fn commands_on(&mut self, index: usize) -> Result<(), ProbeFailure> {
         let Some(player) = self.player(index) else {
             return Ok(());
@@ -717,6 +775,128 @@ impl ProbeWorld {
         Ok(())
     }
 
+    /// The first NPC placement whose dialog offers `n_run <kind> 0`: its map, placement and cell.
+    fn offering(content: &Content, kind: i32) -> Option<(MapId, ids::SpawnId, CellPos)> {
+        content.spawns().iter().find_map(|file| {
+            file.npcs().iter().find_map(|npc| {
+                let dialog = content.dialogs().get(npc.npc.dialog?)?;
+                dialog
+                    .offers_run(kind, 0)
+                    .then(|| (file.map(), ids::SpawnId::npc(npc.id.get()), npc.cell))
+            })
+        })
+    }
+
+    /// Client `index` put on `cell` of `map` (`player.teleport`); the client ID of the NPC of placement `spawn` there.
+    fn beside(
+        &mut self,
+        index: usize,
+        (map, spawn, cell): (MapId, ids::SpawnId, CellPos),
+    ) -> Result<Option<i64>, ProbeFailure> {
+        let Some(client) = self.clients.get(index) else {
+            return Ok(None);
+        };
+        let (channel, name) = (client.channel, client.name.clone());
+        let args = format!("player={name} map={map} x={} y={}", cell.x, cell.y);
+        self.command(channel, "player.teleport", &args)
+            .map_err(|e| ProbeFailure::setup(format!("player.teleport {args}: {e}")))?;
+        self.pump()?;
+        Ok(self
+            .player(index)
+            .and_then(game_api::Player::instance)
+            .and_then(|instance| {
+                let world = self.shard_of(index)?.world();
+                world
+                    .npcs(instance)
+                    .find(|(_, npc)| npc.spawn() == Some(spawn))
+                    .map(|(_, npc)| i64::from(npc.client_id().get()))
+            }))
+    }
+
+    /// Task 8.5: three founders of a profession (entered once, beside the content's family NPC: the placement offering
+    /// `n_run 23 0`) form a party and found a family; the head is given family experience to the last level
+    /// (`family.xp`), buys the warehouse's first level from the family manager (the placement offering `n_run 1600 0`:
+    /// `n_run 1602`), opens the warehouse, puts in one of an item of the content that may go there and takes it out;
+    /// then a family line (`:`) and the quote of the day's request. Run again (the rollback's activity), the family
+    /// is there already: the founding is refused and the rest runs again. Nothing when the content has neither NPC.
+    fn families(&mut self) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let (Some(mentor), Some(manager)) = (Self::offering(&content, 23), Self::offering(&content, 1600)) else {
+            return Ok(());
+        };
+        if self.client("founder").is_err() {
+            for role in ["founder", "deputy", "second_deputy"] {
+                self.place(role, CHANNELS[0], Class::Swordsman, Role::Player, mentor.0, mentor.2)?;
+            }
+            let (head, a, b) = (
+                self.client("founder")?,
+                self.client("deputy")?,
+                self.client("second_deputy")?,
+            );
+            self.party(head, a)?;
+            self.party(head, b)?;
+        }
+        let head = self.client("founder")?;
+        let Some(client) = self.clients.get(head) else {
+            return Ok(());
+        };
+        let (channel, name) = (client.channel, client.name.clone());
+        let args = format!("amount=10000000 player={name}");
+        self.command(channel, "player.gold", &args)
+            .map_err(|e| ProbeFailure::setup(format!("player.gold {args}: {e}")))?;
+        if let Some(id) = self.beside(head, mentor)? {
+            self.send(head, &[&format!("n_run 23 0 2 {id}"), "glmk ProbeKin"])?;
+        }
+        self.pump()?;
+        // To the last level, so every upgrade's level is reached (a family only: refused otherwise).
+        let top = content
+            .family_rules()
+            .experience()
+            .levels
+            .last()
+            .copied()
+            .unwrap_or(0)
+            .clamp(1, 200_000_000);
+        let _ = self.command(channel, "family.xp", &format!("player={name} amount={top}"));
+        self.pump()?;
+        let Some(id) = self.beside(head, manager)? else {
+            return Ok(());
+        };
+        self.send(head, &[&format!("n_run 1602 0 2 {id}")])?;
+        self.pump()?;
+        self.send(head, &[&format!("n_run 1600 0 2 {id}")])?;
+        let storable = content.items().iter().find(|item| {
+            let attributes = item.attributes();
+            matches!(attributes.pocket, Pocket::Main | Pocket::Etc)
+                && !attributes.flags.contains(&content::ItemFlag::CannotTrade)
+                && !attributes.flags.contains(&content::ItemFlag::CannotSell)
+                && !matches!(
+                    item.stats().kind,
+                    ids::ItemKind::Specialist | ids::ItemKind::Quest1 | ids::ItemKind::Quest2
+                )
+        });
+        if let Some(item) = storable {
+            let vnum = item.id();
+            let args = format!("vnum={} player={name}", vnum.get());
+            self.command(channel, "item.create", &args)
+                .map_err(|e| ProbeFailure::setup(format!("item.create {args}: {e}")))?;
+            self.pump()?;
+            let place = self.player(head).and_then(|p| {
+                p.items()
+                    .items()
+                    .find(|(_, held)| held.vnum == vnum)
+                    .map(|(place, _)| place)
+            });
+            if let Some(game_api::items::ItemPlace::Pocket(pocket, slot)) = place {
+                self.send(head, &[&format!("f_deposit {} {slot} 1 0", pocket.code())])?;
+                self.pump()?;
+                self.send(head, &["f_withdraw 0 1", "f_stash_end"])?;
+            }
+        }
+        self.send(head, &[":probe", "today_cts"])?;
+        self.pump().map(drop)
+    }
+
     /// Client `index` is given the content's first potion (`item.create`) and drinks it: the inventory's reads of the
     /// potion and the full potions (`world.toml` `[[full_potion]]`, council P7A N8).
     fn drink(&mut self, index: usize) -> Result<(), ProbeFailure> {
@@ -741,6 +921,55 @@ impl ProbeWorld {
         if let Some((character, game_api::items::ItemPlace::Pocket(pocket, slot))) = held {
             let line = format!("u_i 1 {} {} {slot}", character.get(), pocket.code());
             self.send(index, &[&line])?;
+        }
+        Ok(())
+    }
+
+    /// Client `index` is given a gold NosMerchant Medal (`bazaar.medal`), gold and the content's first potion, opens
+    /// NosBazaar with the medal where it stands (`c_skill`: a base map, the focus's), lists the potion at the fee the
+    /// rules compute (`c_reg`), and once the listing is stored claims it back (`c_scalc`). Nothing listed off a base
+    /// map (the window stays shut); the bazaar's reads happen either way as far as they get.
+    fn bazaar(&mut self, index: usize) -> Result<(), ProbeFailure> {
+        let content = Arc::clone(&self.current);
+        let potion = content
+            .items()
+            .iter()
+            .find(|item| item.stats().kind == ids::ItemKind::Potion)
+            .map(|item| (item.id(), item.attributes().pocket));
+        let (Some((vnum, pocket)), Some(client)) = (potion, self.clients.get(index)) else {
+            return Ok(());
+        };
+        let (channel, name) = (client.channel, client.name.clone());
+        for (command, args) in [
+            ("bazaar.medal", format!("player={name} days=1")),
+            ("player.gold", format!("amount=1000000 player={name}")),
+        ] {
+            self.command(channel, command, &args)
+                .map_err(|e| ProbeFailure::setup(format!("{command} {args}: {e}")))?;
+        }
+        let Some(slot) = self.create(channel, &format!("vnum={} player={name}", vnum.get()))? else {
+            return Ok(());
+        };
+        let rules = content.bazaar_rules();
+        let days = rules.duration_days(true, 1).unwrap_or(1);
+        let (price, fee) = (1, rules.listing_fee(true, 1, days));
+        self.pump()?;
+        let line = format!("c_reg 0 {} {slot} 0 0 1 0 1 {price} {fee} 0", pocket.code());
+        self.send(index, &["c_skill", &line])?;
+        self.advance(1000)?;
+        let Some(character) = self.player(index).map(game_api::Player::character) else {
+            return Ok(());
+        };
+        let listing = self
+            .sim
+            .store_mut()
+            .listings()
+            .find(|listing| listing.seller == character && listing.vnum == vnum.get())
+            .map(|listing| listing.id);
+        if let Some(listing) = listing {
+            let claim = format!("c_scalc {listing} {} 1 1 {price}", vnum.get());
+            self.send(index, &[&claim])?;
+            self.advance(1000)?;
         }
         Ok(())
     }
@@ -939,7 +1168,7 @@ impl ProbeWorld {
     /// A monster of the content's first hostile kind with skills (`ai.hostility` 1) put next to client `index` by
     /// `monster.spawn`, then three seconds for the AI to notice it and attack (`docs/spec/monsters/ai.md`). Nothing when
     /// the content has no such kind.
-    fn encounter(&mut self, index: usize) -> Result<(), ProbeFailure> {
+    fn encounter(&mut self, index: usize, partner: Option<usize>) -> Result<(), ProbeFailure> {
         let content = Arc::clone(&self.current);
         let hostile = content.monsters().iter().find(|monster| {
             !monster.skills.is_empty()
@@ -984,7 +1213,7 @@ impl ProbeWorld {
         // ... kills monsters of that kind until an item lies on the ground (the rewards' reads of the monsters, the
         // drop lists, the maps and the grids), and picks it up (the inventory's reads of the ground's rules and the
         // item's name) ...
-        self.loot(index, monster.id.get())?;
+        self.loot(index, monster.id.get(), partner)?;
         // ... then dies and, without an answer, revives at its map's save point (combat's reads of the save points
         // and the grids).
         let args = format!("player={name}");
@@ -1060,9 +1289,52 @@ impl ProbeWorld {
         self.pump().map(drop)
     }
 
+    /// Client `inviter` invites client `invited` into a group (`pjoin 1`), which accepts (`pjoin 3`).
+    fn party(&mut self, inviter: usize, invited: usize) -> Result<(), ProbeFailure> {
+        let (Some(a), Some(b)) = (self.clients.get(inviter), self.clients.get(invited)) else {
+            return Ok(());
+        };
+        let (a, b) = (a.character.get(), b.character.get());
+        self.send(inviter, &[&format!("pjoin 1 {b}")])?;
+        self.send(invited, &[&format!("pjoin 3 {a}")])?;
+        self.pump().map(drop)
+    }
+
+    /// Client `asker` asks client `asked` to trade (`req_exc 1`), which accepts (`req_exc 2`); `asked` offers its first
+    /// item of the equipment, main or etc pocket and `asker` cancels (`req_exc 4`). Then a second trade, where both
+    /// offer nothing and confirm (`exc_list 0 0`, `req_exc 3`), which ends in a joint save.
+    fn trade(&mut self, asker: usize, asked: usize) -> Result<(), ProbeFailure> {
+        let (Some(a), Some(b)) = (self.clients.get(asker), self.clients.get(asked)) else {
+            return Ok(());
+        };
+        let (a, b) = (a.character.get(), b.character.get());
+        let open = |world: &mut Self| -> Result<(), ProbeFailure> {
+            world.send(asker, &[&format!("req_exc 1 {b}")])?;
+            world.send(asked, &[&format!("req_exc 2 {a}")])
+        };
+        let first = self.player(asked).and_then(|player| {
+            [ids::Pocket::Equipment, ids::Pocket::Main, ids::Pocket::Etc]
+                .into_iter()
+                .find_map(|pocket| player.items().pocket(pocket).next().map(|(slot, _)| (pocket, slot)))
+        });
+        if let Some((pocket, slot)) = first {
+            open(self)?;
+            self.send(asked, &[&format!("exc_list 0 0 {} {slot} 1", pocket.code())])?;
+            self.send(asker, &["req_exc 4"])?;
+        }
+        open(self)?;
+        self.send(asker, &["exc_list 0 0"])?;
+        self.send(asked, &["exc_list 0 0"])?;
+        self.send(asker, &["req_exc 3"])?;
+        self.send(asked, &["req_exc 3"])?;
+        self.pump().map(drop)
+    }
+
     /// Client `index` kills monsters of `vnum` spawned next to it (at most [`LOOT_KILLS`]) until an item other than
-    /// gold lies within its reach, then picks it up (`get`). Nothing more when none dropped.
-    fn loot(&mut self, index: usize, vnum: u32) -> Result<(), ProbeFailure> {
+    /// gold lies within its reach, then picks it up (`get`). Nothing more when none dropped. With a group `partner`,
+    /// the drops are shared: whichever of the two does not own the item tries first (refused, by the grouped owner's
+    /// time), then the client.
+    fn loot(&mut self, index: usize, vnum: u32, partner: Option<usize>) -> Result<(), ProbeFailure> {
         let content = Arc::clone(&self.current);
         let gold = content.progression().gold().item;
         let Some(client) = self.clients.get(index) else {
@@ -1090,9 +1362,14 @@ impl ProbeWorld {
                             && item.cell().x.abs_diff(at.cell.x) <= 2
                             && item.cell().y.abs_diff(at.cell.y) <= 2
                     })
-                    .map(|(_, item)| (player.character(), item.client_id().get()))
+                    .map(|(_, item)| (player.character(), item.client_id().get(), item.owner))
             });
-            if let Some((character, id)) = found {
+            if let Some((character, id, owner)) = found {
+                if let Some(other) = partner.and_then(|p| self.clients.get(p).map(|c| (p, c.character)))
+                    && owner == Some(character)
+                {
+                    self.send(other.0, &[&format!("get 1 {} {id}", other.1.get())])?;
+                }
                 self.send(index, &[&format!("get 1 {} {id}", character.get())])?;
                 return self.pump().map(drop);
             }

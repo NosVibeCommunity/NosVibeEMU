@@ -319,6 +319,36 @@ pub enum Event {
         /// Whether its placement comes back after its respawn time.
         respawn: bool,
     },
+    /// A player's social options (`gop`) changed (D158).
+    OptionChanged {
+        /// The player.
+        player: PlayerKey,
+    },
+    /// A player toggled group loot sharing (`gop 8`, D158/D161): handled by the groups system.
+    GroupSharingRequested {
+        /// The player.
+        player: PlayerKey,
+        /// `true` for `ByOrder` (`gop 8 1`), `false` for `Everyone` (`gop 8 0`).
+        by_order: bool,
+    },
+    /// A player's family changed what the shard caches of it (`world::social::FamilySummary`: joined, left, a rank,
+    /// the level, an upgrade, the family rules reloaded; task 8.5): its stat sheet and its companions' are rebuilt.
+    FamilyChanged {
+        /// The player.
+        player: PlayerKey,
+    },
+    /// An item upgrade succeeded (task 8.5: the family history logs equipment above +4 and specialist cards above
+    /// +7).
+    Upgraded {
+        /// The player.
+        player: PlayerKey,
+        /// The item.
+        vnum: ids::ItemVnum,
+        /// Its upgrade now.
+        upgrade: u8,
+        /// A specialist card (else equipment).
+        specialist: bool,
+    },
 }
 
 impl Event {
@@ -361,6 +391,10 @@ impl Event {
             Self::NpcTalked { .. } => EventKind::NpcTalked,
             Self::PocketSlotChanged { .. } => EventKind::PocketSlotChanged,
             Self::SkillsTaught { .. } => EventKind::SkillsTaught,
+            Self::OptionChanged { .. } => EventKind::OptionChanged,
+            Self::GroupSharingRequested { .. } => EventKind::GroupSharingRequested,
+            Self::FamilyChanged { .. } => EventKind::FamilyChanged,
+            Self::Upgraded { .. } => EventKind::Upgraded,
         }
     }
 }
@@ -438,11 +472,19 @@ pub enum EventKind {
     PocketSlotChanged,
     /// [`Event::SkillsTaught`].
     SkillsTaught,
+    /// [`Event::OptionChanged`].
+    OptionChanged,
+    /// [`Event::GroupSharingRequested`].
+    GroupSharingRequested,
+    /// [`Event::FamilyChanged`].
+    FamilyChanged,
+    /// [`Event::Upgraded`].
+    Upgraded,
 }
 
 impl EventKind {
     /// Every kind.
-    pub const ALL: [Self; 35] = [
+    pub const ALL: [Self; 39] = [
         Self::EnteredWorld,
         Self::JoinedMap,
         Self::LeftMap,
@@ -478,6 +520,10 @@ impl EventKind {
         Self::NpcTalked,
         Self::PocketSlotChanged,
         Self::SkillsTaught,
+        Self::OptionChanged,
+        Self::GroupSharingRequested,
+        Self::FamilyChanged,
+        Self::Upgraded,
     ];
 
     /// Its position in [`EventKind::ALL`].

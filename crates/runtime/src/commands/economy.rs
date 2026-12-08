@@ -1,6 +1,7 @@
-//! The host's economy commands (`docs/spec/economy/audit.md`, `durability.md`): `audit.check` (`$audit`, D142), a
-//! query of the store like the content dry run's counts, and for development only `saves.fail`, which has the save
-//! worker answer the next saves failed (the scenarios' `world.fail_saves`, D141).
+//! The host's economy commands (`docs/spec/economy/audit.md`, `durability.md`): `audit.check` (`$audit`, D142) and
+//! `audit.realm` (`$audit_realm`, D155), queries of the store like the content dry run's counts, and for development
+//! only `saves.fail`, which has the save worker answer the next saves failed (the scenarios' `world.fail_saves`, D141:
+//! joint saves and saves with realm rows included, each one save).
 
 use super::host::{host, spec};
 use crate::runtime::Shared;
@@ -37,6 +38,25 @@ pub(crate) fn register_economy(shared: &Arc<Shared>, commands: &mut CommandsBuil
             Availability::Always,
         ),
         audit_check,
+    );
+    host(
+        commands,
+        shared,
+        spec(
+            "audit.realm",
+            &["audit_realm"],
+            "Audits every item transfer between characters (D155): each `sent` item event pairs with exactly one \
+             `received` of the same item and ref, or with an escrow row holding the item; each `received` has its \
+             `sent`; no item is stored with a character and in escrow at once. Answers the counts and the first \
+             mismatch (null when clean).",
+            &[],
+            Access {
+                role: Role::GameMaster,
+                changes_state: false,
+            },
+            Availability::Always,
+        ),
+        audit_realm,
     );
     host(
         commands,
@@ -81,6 +101,18 @@ async fn audit_check(shared: Arc<Shared>, args: String) -> Result<Value, Command
     let report = persistence::audit(&data);
     if !report.is_clean() {
         tracing::warn!(character = %report.character, report = %report.to_json(), "the audit found a mismatch");
+    }
+    serde_json::from_str(&report.to_json()).map_err(|_| CommandError::Refused("the audit's answer did not form"))
+}
+
+async fn audit_realm(shared: Arc<Shared>, _: String) -> Result<Value, CommandError> {
+    let data = shared.items.0.audit_realm().await.map_err(|error| {
+        tracing::error!(%error, "reading the realm audit");
+        CommandError::Refused("the store could not be read; try again")
+    })?;
+    let report = persistence::audit_realm(&data);
+    if !report.is_clean() {
+        tracing::warn!(report = %report.to_json(), "the realm audit found a mismatch");
     }
     serde_json::from_str(&report.to_json()).map_err(|_| CommandError::Refused("the audit's answer did not form"))
 }

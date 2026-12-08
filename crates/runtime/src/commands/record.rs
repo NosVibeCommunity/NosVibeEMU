@@ -13,12 +13,58 @@ use std::sync::Arc;
 
 const CHANNEL: Param = Param::optional("channel", ParamKind::Integer, "only the shard of this channel");
 
-/// Adds `record.start` and `record.stop`.
+/// Adds `record.start` and `record.stop`, and the realm's `realm.record.start`, `realm.record.stop` and
+/// `realm.status`.
 pub(crate) fn register_record(shared: &Arc<Shared>, commands: &mut CommandsBuilder) {
     let access = Access {
         role: Role::Administrator,
         changes_state: true,
     };
+    host(
+        commands,
+        shared,
+        spec(
+            "realm.record.start",
+            &[],
+            "Starts recording the realm coordinator (D153): its state now, then every message of its inbox with its \
+             time and what it did after it, until realm.record.stop. A recording that runs is replaced.",
+            &[],
+            access,
+            Availability::Always,
+        ),
+        realm_record_start,
+    );
+    host(
+        commands,
+        shared,
+        spec(
+            "realm.record.stop",
+            &[],
+            "Stops the realm's recording and writes it to a file in the recordings folder (`realm-<time>.nvrealm`); \
+             `scenario replay` replays it.",
+            &[],
+            access,
+            Availability::Always,
+        ),
+        realm_record_stop,
+    );
+    host(
+        commands,
+        shared,
+        spec(
+            "realm.status",
+            &["realm"],
+            "The realm coordinator: characters in its directory, operations reserved and made final, its counters, \
+             the requests its full inbox refused, whether it records.",
+            &[],
+            Access {
+                role: Role::GameMaster,
+                changes_state: false,
+            },
+            Availability::Always,
+        ),
+        realm_status,
+    );
     host(
         commands,
         shared,
@@ -208,4 +254,47 @@ fn written(shard: usize, events: usize, truncated: bool, outcome: Option<Written
             })
         }
     }
+}
+
+async fn realm_record_start(shared: Arc<Shared>, _: String) -> Result<Value, CommandError> {
+    shared.hub.realm.record(true).await;
+    Ok(json!({ "recording": true }))
+}
+
+async fn realm_record_stop(shared: Arc<Shared>, _: String) -> Result<Value, CommandError> {
+    let Some(recording) = shared.hub.realm.record(false).await else {
+        return Err(CommandError::Refused("the realm is not recording"));
+    };
+    let dir = shared.recordings.clone();
+    let written = tokio::task::spawn_blocking(move || crate::record::write_realm(&dir, &recording))
+        .await
+        .map_err(|_| CommandError::Refused("the recording's write failed"))?;
+    match written {
+        Ok(path) => Ok(json!({ "file": path.display().to_string() })),
+        Err(error) => {
+            tracing::error!(%error, "the realm's recording could not be written: it is lost");
+            Err(CommandError::Refused("the realm's recording could not be written"))
+        }
+    }
+}
+
+async fn realm_status(shared: Arc<Shared>, _: String) -> Result<Value, CommandError> {
+    let view = shared
+        .hub
+        .realm
+        .inspect()
+        .await
+        .ok_or(CommandError::Refused("the realm is gone"))?;
+    Ok(json!({
+        "online": view.online,
+        "reservations": view.reservations,
+        "finalized": view.finalized,
+        "messages": view.stats.messages,
+        "deliveries": view.stats.deliveries,
+        "reserved": view.stats.reserved,
+        "refused": view.stats.refused,
+        "faults": view.stats.faults,
+        "inbox_refused": shared.hub.realm.refused(),
+        "recording": view.recording,
+    }))
 }

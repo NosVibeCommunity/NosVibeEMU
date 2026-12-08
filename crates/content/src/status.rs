@@ -36,7 +36,7 @@ impl fmt::Display for Counts<'_> {
             f,
             "\nspawns: {monsters} monsters and {} npcs on {} maps; drops: {drops} in {} monster lists, {} map drops; \
              progression: {}\nspecialists: {}; companions: {}\neconomy: {} dialogs; {} shops ({} item rows, {} \
-             skill rows); {} recipes; upgrade rules: {}",
+             skill rows); {} recipes; upgrade rules: {}\nsocial rules: {}; family rules: {}; bazaar rules: {}",
             spawns.len() - monsters,
             spawns.iter().count(),
             content.drops().len(),
@@ -50,6 +50,9 @@ impl fmt::Display for Counts<'_> {
             content.shops().iter().map(|(_, shop)| shop.skills.len()).sum::<usize>(),
             content.recipes().all().len(),
             present(content.upgrade_rules().is_present()),
+            present(content.social_rules().is_present()),
+            present(content.family_rules().is_present()),
+            present(content.bazaar_rules().is_present()),
         )
     }
 }

@@ -66,9 +66,17 @@ Refused without an answer: a code no pocket has, an empty slot, a player on no m
 
 `eqinfo <kind> <slot>`: the player's own item at `kind` `0` (a worn slot), `1` (equipment pocket), `10` (specialist
 pocket), `11` (costume pocket), answered with its form ([`packets.md`](packets.md) §3). Nothing for an empty place, an
-inert item, an item without a form (a potion), and the kinds of later phases: an NPC's shop, the trade window, a
-player's shop, a partner's items and the warehouses. *Ref: `eqinfo` handler; plan: others' items with Phase 8's
-trade.*
+inert item, an item without a form (a potion), and the kinds of later phases: an NPC's shop, a player's shop and the
+warehouses. *Ref: `eqinfo` handler.*
+
+`eqinfo 5 <index>`: the item the player's trade partner listed at `index` (0-based, in the order listed), read from the
+world's trade state: only while both trade with each other and the partner's offer is registered, for an index below
+its count (the reference reads one past the end), and while the place still holds the item listed. *Ref: `eqinfo`
+handler (kind 5); ours: the bound and the item check (task 8.7, [`../trade/exchange.md`](../trade/exchange.md) §3).*
+
+While its player trades, `mvi`, `mve`, `b_i`, `u_i`, `wear` and `wear_pc` are refused without an answer, so what the
+other side was shown is what the trade moves; `remove` and `get` are not (they only take room the transfer checks
+again). *Ref: the move, destroy and use handlers refuse in an exchange; task 8.7.*
 
 ## 5. Reads and inert items (D67)
 

@@ -17,7 +17,7 @@ this repository, with its reason).
 ## 1. Layout
 
 ```text
-<root>/content.toml              the format: `format = 5` (required)
+<root>/content.toml              the format: `format = 6` (required)
 <root>/world.toml                the world settings (required)
 <root>/maps/*.toml               map documents: any number of [[map]] per file
 <root>/portals/*.toml            portal documents: any number of [[portal]] per file
@@ -44,6 +44,9 @@ this repository, with its reason).
 <root>/shops/<map>.toml          the shops of map <map>'s NPC placements: [[shop]] (format 5)
 <root>/recipes.toml              the recipes: [[recipe]] (format 5)
 <root>/upgrades/equipment.toml   the equipment upgrade, rarity, sum, partner conversion and perfume rules (format 5)
+<root>/social.toml               chat, groups, friends and blacklist, notes (format 6)
+<root>/families.toml             families: founding, members, texts, FXP levels, upgrade values (format 6)
+<root>/bazaar.toml               NosBazaar: medals, limits, fees, pages, throttles, categories (format 6)
 ```
 
 Every game-data and server-data file is optional (a folder with items but no cards is refused only where an item names
@@ -74,9 +77,9 @@ of each. *Plan (phase 4, "Kinds, files and parts"; phase 5, "Placement data").*
 
 ### The format number
 
-`content.toml` names the format the folder is written in: `format = 5`, nothing else. A server reads one format
+`content.toml` names the format the folder is written in: `format = 6`, nothing else. A server reads one format
 (`content::FORMAT`); a folder without `content.toml`, or of another format, is refused with that one problem
-(`Format`), not with the list of field problems another format would cause. A `content.toml` of format 5 with another
+(`Format`), not with the list of field problems another format would cause. A `content.toml` of format 6 with another
 key is a syntax problem. *Plan (phase 3, "The content repository"; D52).*
 
 | Format | Since | What it added |
@@ -86,6 +89,7 @@ key is a syntax problem. *Plan (phase 3, "The content repository"; D52).*
 | 3 | phase 5 (D80) | `spawns/`, `drops/`, `progression.toml`; the optional `formula.toml` (a missing file takes the defaults, so it needs no format of its own) |
 | 4 | phase 6 (D125) | `specialists.toml`, `companions.toml`; item `specialist.xp_table` and `specialist.fairy_elements`, skill `specialist_level`, card `kept_on_specialist_change` (each optional with a default, but a format-3 folder lacks the two files and the importer's values) |
 | 5 | phase 7 (D150) | `dialogs.toml`, `shops/`, `recipes.toml`, `upgrades/equipment.toml`; `world.toml` `[economy]` (required); the cost and rate tables of `shells.toml`, `runes.toml`, `cellons.toml`, `tattoos.toml` and `specialists.toml`, each shell option's `upgrade_bonus` (all optional, but a format-4 folder lacks `[economy]`) |
+| 6 | phase 8 (D168) | `social.toml`, `families.toml`, `bazaar.toml` (optional: absent, the official values); `progression.toml` `[groups]` (required when the file exists); `world.toml` `[[chat_links]]` and an item's `family_upgrade` (optional; but a format-5 `progression.toml` lacks `[groups]`) |
 
 A change of the format in the emulator bumps the number, and comes with a pull request in the content repository
 (`content/<topic>`) in the same batch, which converts its files and the number.
@@ -123,6 +127,7 @@ synthetic content uses.
 | `economy.sell_divisor` | u32 | 20 | an item sells to an NPC for its price / this (rounded down); above 0 (`Zero`) | reference server: its sell handler |
 | `economy.durable_retry_ms` | u32 | 10,000 | after a durable save fails, it is sent again this often (D141); 1 to 3,600,000 (`OutOfRange`) | ours; council P7A N12 |
 | `economy.tax` | list | see below | the shop price by dignity: `[{ dignity, percent }]`; the lowest row whose `dignity` is at or above the character's sets the percent (`Economy::tax_percent`), none 100 %; each percent above 0 (`Zero`) | reference server: its dignity tax (−200: 110 %, −400: 120 %, −600 and −800: 150 %) |
+| `[[chat_links]]` | list | none | map chat said on a map also heard on another, in a colour (format 6, D160): `{ from, to, color }`, one way (the way back is its own row); `WorldSettings::chat_links(map)`. Both maps exist (`UnknownMap`), not the same (`LinkedToItself`), each pair once (`DuplicateName`). The content repository writes NosVille 1 → 228 in colour 30 and 228 → 1 in 31; the synthetic town and its twin the same | the chat references: their map chat handler hard-codes these two maps and colours (the plan: data, not code) |
 | `[[full_potion]]` | list | none | the potions that fill a pool to its maximum: `{ item, hp = false, mp = false }`, besides any `heal` of the item. Each a potion of the content (`Unknown`, `NotForKind`), once (`Duplicate`), filling at least one pool (`Missing`). The content repository lists the reference's: 1242 (HP), 1243 (MP), 1244 and 9129 (both) | reference server: its potion handler (the full potions by number); council P7A N8 (the client's item data has no field for it) |
 
 `[[start.items]]` is the one optional key (a content without it starts characters empty). Each item must exist
@@ -142,7 +147,7 @@ The walk keys describe the reference server's check (its numbers in integer form
 | `client_map` | u16 | no (the map's `id`) | the client map it is drawn as: its grid file, and the map `at` sends |
 | `name_id` | u32 | yes | the text ID of its name (`c_map`) |
 | `music` | u32 | yes | its music (`at`) |
-| `flags` | list | no (none) | `"base"`: a permanent map; positions are saved only on one |
+| `flags` | list | no (none) | `"base"`: a permanent map; positions are saved only on one. `"faction"`: a map of the two factions (Act 4): a player's `in` shows its faction there (`docs/spec/families/families.md` §8) |
 | `linked` | u16 | no (none) | the map linked to this one: the players of each see and hear those of the other on the same channel (the town and its sea twin, [`../world/visibility.md`](../world/visibility.md) §1); both maps name each other |
 
 Source: reference server, configured map object (`map_id`, `map_vnum`, `map_name_id`, `map_music_id`, `flags`). Its
@@ -224,6 +229,7 @@ client's rows (`import.md`), in named fields; a field whose value is the default
 | `duration`, `uses` | u32 | none | seconds it lasts once made; uses (amulets) |
 | `morph`, `color` | i32, u8 | 0 | the look it gives (-1, the client's none, on most items); its colour |
 | `miniland` | table | none | `{ points, width, height }` of a miniland object (sizes 1 when absent) |
+| `family_upgrade` | table | none | format 6: a family upgrade Salim sells, `{ min_family_level, requires, kind, level }`: the family level the head buys it from, the upgrade bought before it (none at level 1, else the same kind one level below), `kind` (`attack_defence`, `food`, `teleport`, `potion`, `warehouse`, `members`: `FamilyUpgradeKind`) and its level from 1. `importer game-data` writes it for the client's items 9679–9697 from their `DATA` ([`import.md`](import.md) §19); what each level gives is `families.toml`'s |
 | `effects` | list | none | at most 5 slots |
 
 *Source:* the client's `Item.dat` rows as the reference server's item reader names them (item definition, item type,
@@ -233,7 +239,7 @@ pocket's stack defaults are ours (the client has no stack row; the reference ser
 
 Parts (D58): `ItemStats` is what the sheet and the equip rules read (kind, sub-kind, slot, classes, sex, levels,
 weapon and defence values, crit, upgrade, resistances, element, cellons, specialist, shell, effects); `ItemAttributes`
-the rest (texts, icon, price, pocket, stack, heal, use, duration, uses, flags, look, miniland, unknown rows), read at
+the rest (texts, icon, price, pocket, stack, heal, use, duration, uses, flags, look, miniland, family upgrade, unknown rows), read at
 use by the inventory and the commands. A change of only the price, the stack or the duration is an `ItemAttributes`
 change: no sheet is recomputed.
 
@@ -365,6 +371,7 @@ One document of tables (D99, D100, D98, D85), every section required when the fi
 | | `[[regeneration.class]]` `class`, `hp`, `mp` | each class's regeneration sitting; every class once |
 | `[revive]` | `dialog_delay_ms`, `forced_delay_ms`, `free_up_to_level`, `item`, `item_amount`, `paid_percent` | the revive choices (owner question 1) |
 | `[ground]` | `lifetime_ms`, `owner_ms`, `per_instance` | items on the ground |
+| `[groups]` (format 6) | `denominator`, `outside_owner_divisor`, `share = [{ members, level, job }]` | how a group's members on the killer's map instance share a kill (D161): a member gets `memberLevel × n / ΣLevels` of it, times `level / denominator` (`job / denominator` for job experience) of the row of `n` members; divided by the divisor when the monster's first damager is outside the group (`Progression::group_share`). Denominator and divisor above 0, a row at least, member counts rising from 2, each share 1 to the denominator. The content repository and the synthetic one: 120, 3, two members 69 and 75, three 52 and 60. *Source:* the reference servers' experience generation (the one reference that keeps the official formula; two disable it: research 1 §2.6) |
 | `[ai]` | `idle_think_ms`, `chase_think_ms`, `reposition_ms`, `wander_radius`, `attention_ms`, `chase_speed_percent`, `step_batch_percent`, `return_blocked_steps` | the monsters' timings and distances (task 5.3 reads them) |
 
 The meaning of each value is the system's that reads it (rewards 5.8, combat 5.6, monsters 5.3); this kind holds and
@@ -621,6 +628,89 @@ A producer item is spent like any material when the recipe lists it (the referen
 is a producer's list in id order, `making(producer, item)` the recipe a `pdti` names. `rarity` (0 when absent: the
 rarity a heroic result takes) is one the items take, −2 to 8 (`OutOfRange`; council P7A N12).
 
+### `social.toml` (format 6)
+
+One document (`SocialRules`, D159–D162, D165, D168), optional: absent, the rules are the official values below
+(`SocialRules::is_present` false). Every key is required when the file exists.
+
+| Section | Key | Official | Meaning | Source |
+|---|---|---|---|---|
+| `[chat]` | `say_max_chars`, `whisper_max_chars`, `group_max_chars`, `family_max_chars`, `friend_max_chars`, `hero_max_chars` | 60 each | a player's line on each channel is cut to this many characters | the chat references (map, whisper, family, friend and hero chat cut at 60; group chat is not cut there: a defect, D160) |
+| | `speaker_max_chars` | 120 | a speaker's line, its header included | same |
+| | `speaker_cooldown_ms` | 20,000 | between two speakers of a character | one chat reference's speaker cooldown |
+| | `speaker_scope`, `hero_scope` | `realm` | who hears a speaker and hero chat: `realm` (every channel) or `channel` | plan owner question 3 (both references are single-channel servers) |
+| | `speaker_items` | 10028, 2173 | the speaker items, in the order one is spent (the limited copy first) | the client's items (`Item.dat`: 2173 and its limited copy 10028, both `INDEX 2 4`); research 1 §1.7 |
+| `[group]` | `invite_timeout_ms` | 60,000 | how long an invitation waits | ours (D161: the references never expire one) |
+| | `max_members` | 3 | the leader included; 2 to 3 | all references; the client's `pinit` with two member bars |
+| | `drop_owner_lock_ms` | 30,000 | how long a shared drop is its owner's (or the group's) alone | the references' pick-up handler |
+| `[friends]` | `max_friends`, `max_blacklist` | 50, 50 | list sizes | the references' friend limit; the blacklist's is ours (they have none: D162) |
+| `[notes]` | `title_max_chars`, `body_max_chars` | 30, 200 | a note's title and body | the references' note handler (D165) |
+| | `send_cooldown_ms` | 5,000 | between two notes of a character (0: none) | same |
+| | `max_inbox`, `max_outbox` | 50, 50 | notes kept received and sent | same (one reference counts the sender's only: a defect) |
+| | `block_blacklisted` | true | a note from a character the receiver blacklists is refused | plan owner question 7 |
+
+Checked: every length 1 to 1,000 (`Zero`, `OutOfRange`); the speaker cooldown, the invitation timeout and the drop
+lock 1 ms to a day, the note cooldown 0 to a day; a group of 2 to 3; every list limit above 0; at least one speaker item
+(`Missing`), each once (`DuplicateName`) and an item of the content (`Unknown`, the whole-content check). The systems
+read the rules at use (D168: `ReadAtUse`).
+
+### `families.toml` (format 6)
+
+One document (`FamilyRules`, D163, D164, D168), optional: absent, the official values below. Every section is
+required when the file exists.
+
+| Section | Key | Official | Meaning | Source |
+|---|---|---|---|---|
+| | `faction_eggs` | 1626, 1627 | the head's eggs that set the family's faction (`guri 750`, a seam until Act 4) | the client's items; the references' egg handler |
+| `[create]` | `fee` | 200,000 | the gold the founder pays | the client's text (Mimi Mentor) and the reference configuration |
+| | `party_size` | 3 | the party that founds it, the founder included; 1 to 3 | same ("three adventurers ... in the same party") |
+| | `name_min_chars`, `name_max_chars` | 3, 20 | a family name's length | the reference configuration |
+| `[members]` | `base_capacity` | 50 | members without a members upgrade | the references' code (its configuration's 20 is stored, never the limit) and Salim's buttons' totals (50 → 70 → 100) |
+| | `max_deputies` | 2 | at least `party_size − 1` (the founder's party become deputies) | the reference configuration; the client's text |
+| | `rejoin_cooldown_hours` | 24 | before a member who left joins another family; up to a year | the client's text `zts5695` (an older text says three days: plan owner question 6) |
+| `[texts]` | `notice_max_chars`, `today_max_chars`, `shout_max_chars` | 50 each | the notice, the quote of the day and a family shout are cut so | the references' handlers |
+| | `today_min_level` | 30 | the level a member needs for the quote of the day | same |
+| `[history]` | `max_entries`, `max_warehouse_entries` | 200, 200 | entries `ghis` and `fslog_stc` keep (the newest) | D163, D164 |
+| `[experience]` | `levels` | 0, 100,000, 220,000, ... 89,550,000 (levels 1–20) | the least FXP of each level from 1: from 0, rising (`FamilyRules::level_of`, `level_span`) | the reference configuration's level table |
+| | `level_up_above_level`, `level_up_step`, `level_up_factor` | 20, 10, 20 | a member's level-up above 20 at every tenth level gives `level × 20` FXP (`level_up_award`) | the references' level-up handler |
+| | `hero_level_up_factor` | 20 | a hero level-up gives `heroLevel × 20` (`hero_level_up_award`) | same |
+| `[[upgrade]]` | `kind`, `level`, `value` | attack and defence 1, 2, 4, 6, 8, 10 %; food 5, 10, 15; teleport 25, 50, 75; potions 5, 10, 15; warehouse 21, 49 slots; members 70, 100 | what each level gives (`upgrade_value`); the upgrade items themselves (price, family level, prerequisite) are the client's (`[[item]] family_upgrade`) | the reference configuration; the client's descriptions agree where they give a number (9679 "1%", 9682 "6%", 9694 "21 slots", 9695 "49", 9696 "70", 9697 "100") |
+
+Checked: the fee within a signed 64-bit balance; the party 1 to 3; names at least 1 character, least not above most
+(`Inverted`); capacities, lengths and histories above 0; the cooldown up to 8,760 hours; 1 to 255 levels, from 0 and
+rising; the level-up step above 0; each kind's levels 1, 2, … with rising values above 0, a percent at most 100,
+warehouse slots at most 500, a member capacity above the base; each egg once and an item of the content; every
+`family_upgrade` item's prerequisite an upgrade item of its kind one level below, and its kind and level a row here
+(the whole-content check: `Unknown`, `UnknownName`). Read at use by `families`; the stat sheet reconciles the attack
+and defence upgrades (D168).
+
+### `bazaar.toml` (format 6)
+
+One document (`BazaarRules`, D167, D168), optional: absent, the official values below. Every key but
+`expired_storage_days` is required when the file exists.
+
+| Key | Official | Meaning | Source |
+|---|---|---|---|
+| `page_size` | 30 | listings per page of `c_blist` and `c_slist` | the reference configuration |
+| `request_throttle_ms`, `list_throttle_ms` | 1,000, 3,000 | between two requests that change or search the bazaar; between two `c_slist` | same |
+| `allow_specialist_cards` | true | unbound specialist cards may be listed | plan owner question 4 (the client's Specialist category) |
+| `expired_storage_days` | none | how long an expired or sold listing is kept for its seller; none: until claimed | plan owner question 5 |
+| `[without_medal]`, `[with_medal]` `max_listings` | 30, 100 | listings at once | the reference configuration (30); the client's text 11840 (100 with a medal; the configuration's 90 is not converted) |
+| `max_amount` | 999, 999 | items in one listing | two references |
+| `max_unit_price` | 1,000,000, none | the price per item | the client's text 11829 and one reference |
+| `max_total_price` | 100,000,000, 1,000,000,000 | a listing's total | the client's text 3464; the references |
+| `durations` | `[1]`, `[1, 7, 15, 30]` | days, by `c_reg`'s duration code from 1 (`duration_days`) | the references' register handler |
+| `sale_fee_percent` | 5, 0 | of the sold total, at claim (`sale_fee`; D167: not the references' per-item fee times the sold share) | the client's text 3454 (no sale fee with a medal) |
+| `listing_fee = { rate, step, per_day, min, max }` | `{ 50, 1, false, 500, 100,000 }`, `{ 5, 2,000, true, 50, 10,000 }` | `clamp(⌊⌊total / step⌋ × step × (days if per_day) × rate / 10,000⌋, min, max)` (`listing_fee`): the client computes the same and sends it in `c_reg` | one reference's fee functions, the ones an unmodified client computes (500 up to 100,000, 100,000 from 20,000,000, else half a percent; with a medal, the total rounded down to 2,000 × days × 0.05 %, 50 to 10,000) |
+| `[[medal]]` `item`, `days`, `tier` | 5060, 9066: 30 days gold; 5061, 9067: 7 days silver; 5062, 9068: 1 day silver | the NosMerchant medals: `Item.dat` holds neither the days nor the tier (`DATA` all 0); `tier` is `wopen 32`'s medal (gold 2, silver 1) | the references' item reader (effects 1003 gold and 1004 silver with their days) |
+| `[[category]]` `id`, `name`, `sub = [{ id, name }]` | the references' 12 categories and their subcategories (the specialist category's 52, numbered 1–59 with gaps) | `c_blist`'s category and subcategory codes (0, all, is implied) | the references' bazaar filter enums |
+
+Checked: the page size, each tier's listings, amount and prices above 0; a unit cap not above the total cap; the
+total within a signed 64-bit balance; 1 to 4 durations above 0, rising; the sale fee at most 100 %; the listing
+fee's rate at most 10,000, its step above 0, its least not above its most (`Inverted`); throttles at most a minute;
+`expired_storage_days` above 0 when written; each medal once with days above 0, an item of the content; each category
+and subcategory code once and above 0, with a name (`Missing`). Read at use by `bazaar` (D168).
+
 ### `classes.toml`
 
 One `[[class]]` per class, every class present when the file exists (D63; the values are the reference server's,
@@ -691,7 +781,7 @@ the first) with its file (relative to the root; `ContentBuilder` writes `maps/bu
 
 | Rule | Reason | Source |
 |---|---|---|
-| `content.toml` exists and says `format = 3`; when it does not, this is the only problem | `Format` | plan (phase 3, D52; D73, D80) |
+| `content.toml` exists and says `format = 6` (the format this server reads); when it does not, this is the only problem | `Format` | plan (phase 3, D52; D73, D80, D125, D150, D168) |
 | a document is UTF-8 | `Read` (`InvalidData`) | ours |
 | a document parses as its kind, without unknown fields | `Syntax` (the TOML parser's message, at its line) | plan D20 |
 | a path of a change set is a relative path inside the folder (not empty, absolute, `.`, `..`, a backslash or an empty part) | `BadPath` | ours |
@@ -775,6 +865,8 @@ A refusal names the file, the line of the entry (placements and monster drop lis
 | format 5: a material's amount above 0; a perfection range with stones; a normal item's rarity weights not above 7 (a heroic's 8); a perfume band's levels in order and not overlapping | `Zero`, `OutOfRange`, `Inverted` | plan |
 | format 5: every item, card and skill a shop row, recipe, cost table, scroll or amulet names exists; a shop's NPC is a placement of its own map; a recipe's NPC is a placement, its producer exactly one | `Unknown`, `Missing` | plan |
 | a dialog a placement names that `dialogs.toml` lacks: a gap, not refused (`Gaps::missing_dialogs`) | — | plan |
+| format 6: `social.toml`, `families.toml`, `bazaar.toml` and `progression.toml` `[groups]` as their sections say (§2): lengths, limits, timings and capacities above 0 and bounded, FXP levels from 0 and rising, upgrade levels 1, 2, … with rising values, fee bounds in order, rates at most 10,000, durations 1–4 rising, category codes once, shares within their denominator | `Zero`, `OutOfRange`, `Inverted`, `Missing`, `DuplicateName` | plan (D168) |
+| format 6: every item the three files name exists (when the file does); a chat link's maps exist, differ, each pair once; a `family_upgrade` item's prerequisite is its kind's level below, at level 1 none, and `families.toml` (when present) gives its kind and level a value | `Unknown`, `UnknownMap`, `LinkedToItself`, `DuplicateName`, `Missing`, `UnknownName` | plan (D168) |
 | A player specialist skill (`specialist_level` above 0) whose `upgrade_type` is no player card's item `morph`, or a partner skill whose non-zero `upgrade_type` is no partner card's `specialist.morph`: a gap ("Gaps", listed by `importer check` as `specialist skills of no card`) while the version the candidate is made from has it, refused when a change makes a new one (the full content has none: question 22) | `NoCard` | plan D125; ours for the gap (D67's rule) |
 
 Not refused, reported by `content.status` and `importer check` (§6): a BCard whose meaning is unknown (it decodes to an
@@ -832,6 +924,9 @@ What the readers that read at use see after a change:
 - **`Dialogs`, `Shops`, `Recipes`, `UpgradeRules` and the upgrade files' cost tables** (format 5): read at use; an
   attempt, a purchase or a craft reads one version from its check to its answer (`docs/plan/phase-7.md`, the reload
   table).
+- **`SocialRules`, `FamilyRules`, `BazaarRules`** (format 6): read at use by chat, groups, friends, mail, families and
+  the bazaar; the stat sheet reconciles `FamilyRules` (the attack and defence upgrades: D168). `[groups]` is
+  `Progression`'s, `[[chat_links]]` `WorldSettings`', `family_upgrade` `ItemAttributes`'.
 
 ## 6. Importer
 
@@ -843,6 +938,7 @@ What the readers that read at use see after a change:
 | `importer portals <map_portals-dir> <content-dir>` | converts the reference server's portal folder to `portals/imported.toml` |
 | `importer game-data <NostaleData-dir> <content-dir>` | reads the client's `NSgtdData.NOS`, `NSlangData_<LANG>.NOS` and `NScliData_<LANG>.NOS` and rewrites `items/`, `cards/`, `skills/`, `monsters/`, `texts/` and `bcards.toml` ([`import.md`](import.md) §1–9); prints what it kept in `unknown` and why; writes nothing when a file cannot be read |
 | `importer reference-data <reference-content-dir> <content-dir>` | converts the reference data's monster and NPC placements and map drops into `spawns/` and `drops/maps.toml`, once (D80; [`import.md`](import.md) §15), with a report of what was left out and the comparison of the monsters' drop lists |
+| `importer social-data <reference-content-dir> <content-dir>` | converts the reference data's family and NosBazaar configuration into the values of `families.toml` and `bazaar.toml` it holds, once (D168; [`import.md`](import.md) §19), keeping the rest of each file (or the official values) |
 | `importer upgrades <reference-systems-dir> <content-dir>` | converts the reference server's configuration of shells, carved runes, cellons and tattoo designs into `upgrades/*.toml`, once (D69; [`import.md`](import.md) §10) |
 | `importer grid-from-text <drawing.txt> <grid.bin>` | writes the grid of a drawing (synthetic content) |
 | `importer check <content-dir>` | loads and validates a directory, lists every problem; exit code 1 when refused. When accepted it prints the game data's counts, the coverage report and the texts' report (below) |
@@ -1012,3 +1108,13 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
     why).
 26. **The recipe's heroic rarity.** The reference draws a random rarity 0–9 for some heroic results; 9 is outside the
     item range. `[[recipe]] rarity` is written by hand where wanted; none converted.
+27. **The teleport and ship upgrade's unit.** `families.toml` writes 25, 50 and 75 for the teleport and ship cost
+    upgrade, as the reference configuration does; the reference subtracts the value from the cost as gold, the client's
+    text only says it "reduces the costs". Format 6 calls it a percent (at most 100); the system that reads it (a
+    later phase's teleports and ships) settles the unit against the official game.
+28. **The medals' tiers.** The 30-day medals give gold, the 7- and 1-day ones silver in the reference's item reader;
+    the client's data holds no tier. Both tiers allow the same (D167); which the official game shows is for the play
+    test (`wopen 32`'s medal field).
+29. **The founding party.** The reference configuration does not require a party (`creation_is_group_required:
+    false`); the client's text does, and `families.toml` writes `party_size = 3` (D163). The class and Act 1-1
+    requirement is the families system's (plan owner question 6), not a content value yet.

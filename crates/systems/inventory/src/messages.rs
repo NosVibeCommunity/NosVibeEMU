@@ -56,13 +56,22 @@ pub fn busy(ctx: &mut Ctx<'_>, player: PlayerKey) -> bool {
     // At once, not behind the held answer it is about (PR #19 B4).
     if let Some(character) = ctx.player(player).map(game_api::Player::character) {
         let line = Speech {
-            speaker: EntityRef::player(character),
+            speaker: EntityRef::player(character).into(),
             color: ChatColor::YELLOW,
             message: ChatText::new(BUSY),
         };
         ctx.send_now(player, &line);
     }
     true
+}
+
+/// Whether `player` is in a trade (D166, `docs/spec/trade/exchange.md` §6): moving, wearing, destroying and using
+/// pocket items is refused silently then, so what the other side was shown is what the trade moves.
+///
+/// Source: reference server, the item move, destroy and use handlers (each refuses while the player is in an exchange).
+#[must_use]
+pub fn trading(ctx: &Ctx<'_>, player: PlayerKey) -> bool {
+    ctx.player(player).is_some_and(|p| p.trade().is_some())
 }
 
 /// The first question of `b_i` (`INVENTORY_DIALOG_ASK_TO_DELETE`).
@@ -78,7 +87,7 @@ pub fn say(ctx: &mut Ctx<'_>, player: PlayerKey, text: &'static str) {
         return;
     };
     let line = Speech {
-        speaker: EntityRef::player(character),
+        speaker: EntityRef::player(character).into(),
         color: ChatColor::YELLOW,
         message: ChatText::new(text),
     };

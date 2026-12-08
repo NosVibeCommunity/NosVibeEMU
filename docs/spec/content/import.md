@@ -103,7 +103,7 @@ slot, `-1` as empty in its writers). Tests: `tests/gamedata.rs`.
 | food, potion, snack | 0 `heal.hp`, 2 `heal.mp` |
 | event | 0–1 `usage` |
 | magical | 0 effect; effect 99: 2 `level`, 3 value; else 2 value |
-| special | 0 effect; effect 305: 2 `morph`, 3 value; else 2 value |
+| special | 0 effect; effect 305: 2 `morph`, 3 value; else 2 value; the family upgrades 9679–9697 (format 6, §19): 0 `min_family_level`, 1 `requires` (0: none), 2 `kind`, 3 level from 0 → `family_upgrade` |
 | upgrade, main, production, map, partner item, fish | 0 effect, 2 value → `usage` |
 | any miniland-pocket item | 0 points, 6 → `usage.value`, 7–8 width and height → `miniland` (a stored 0 is written 1: the client's one-cell side, as the reference server reads it) |
 | gloves and boots of the equipment pocket | 5 fire, 6 water, 7 light, 9 dark → `resistances` |
@@ -593,3 +593,51 @@ upgrade rules: present`); the gap list gains the dialogs placements name that `d
 20007, 20010, 20011, 20014, 20015, 20016, 20020; the reference data's own numbers, which the client has no dialog
 for: a warning, `format.md` §3). Tests: `tests/gamedata.rs` (dialogs), `tests/reference.rs` (shops, recipes, every
 table, the second folder).
+
+## 19. Format 6: the family upgrades, families and NosBazaar
+
+Task 8.1 of [`../../plan/phase-8.md`](../../plan/phase-8.md) (D168). The client holds the family upgrade items;
+the reference data holds the family and NosBazaar configuration, converted once (D69's rule) and ours from then on;
+`social.toml`, `progression.toml` `[groups]` and `world.toml` `[[chat_links]]` hold what only the reference servers'
+code holds, written by hand once (`format.md` §2 names each value's source).
+
+### `importer game-data`: the family upgrades' `DATA`
+
+The client's items 9679–9697 (`INDEX 1 4`, icons 2501–2506: Salim's family upgrades) read `DATA` as
+`[minFamilyLevel, previousVnum, type, level]` (the reference servers' family upgrade buy handler reads the same
+positions): `family_upgrade = { min_family_level, requires, kind, level }`, `requires` none for 0, `kind` from the
+type (0 attack and defence, 1 food, 2 teleport, 3 potion, 4 warehouse, 5 members: `FamilyUpgradeKind::from_code`),
+`level` the client's + 1. A type no code names writes no field and keeps the row (`unknown.data`). Nothing else in
+`Item.dat` marks them: the range is the client's (`gamedata::item::FAMILY_UPGRADES`). Before format 6 the importer
+read their `DATA` as a special item's usage (`usage = { effect = <min level>, value = <level> }`), which none was.
+
+The NosMerchant medals (5060–5062, 9066–9068: `INDEX 1 4` and `9 4`) hold nothing the server reads: `DATA` all 0. Their
+days and tier are the reference's item reader's own (effect 1003 gold 30 days for 5060 and 9066, 1004 silver 7 days
+for 5061 and 9067, 1 day for 5062 and 9068): `bazaar.toml` `[[medal]]` writes them.
+
+### `importer social-data`: `families.toml` and `bazaar.toml`
+
+`importer social-data <reference-content-dir> <content-dir>` (`social.rs`) reads two files of the reference data and
+replaces only the values they hold; the rest of each destination file is kept, or, without the file, is the official
+values (`FamilyRulesDoc::default`, `BazaarRulesDoc::default`). Both files must exist with every key, else nothing is
+written; the result must load (`publish::replace`).
+
+| Reference file (`systems/`) | Becomes |
+|---|---|
+| `family_configuration.yaml` | `families.toml` `[create]` `fee` (`creation_price`), `party_size` (`creation_group_members_required`), `name_min_chars`, `name_max_chars`; `members.max_deputies` (`deputy_limit`); `members.rejoin_cooldown_hours` (`time_between_family_rejoin`, a time span `d.hh:mm:ss` of whole hours); `experience.levels` (each level's `experience_range.minimum`, the levels 1, 2, 3, … in order); `[[upgrade]]` (`upgrade_type` → `kind` by the reference's names, `upgrade_level` + 1, `value`) |
+| `bazaar_configuration.yaml` | `bazaar.toml` `without_medal.max_listings` (`maximum_listed_items`), `page_size` (`items_per_index`), `request_throttle_ms` and `list_throttle_ms` (`delay_server_…` and `delay_client_between_requests_in_secs` × 1,000) |
+
+Not converted, listed in the report: `creation_is_group_required` (false there; the client's text requires the party),
+`keeper_limit` (999: no limit), `default_membership_capacity` (20: stored by the references, never the limit, which
+is 50 without an upgrade), `maximum_listed_items_medal` (90: the client's text 11840 says 100). The three reference
+servers' family and bazaar configurations are the same files (research 2 §0): one is read. Written in the compact
+form of §17, keys in alphabetical order.
+
+**Run on the owner's data (2026-12-07, content `e6af0d7`):** `content.toml` format 6 and `progression.toml` `[groups]`
+by hand, `world.toml` `[[chat_links]]` (1 → 228 colour 30, 228 → 1 colour 31) and `social.toml` by hand; then
+`game-data` from the owner's client (only `items/09.toml` changed: the 19 family upgrades gained `family_upgrade` and
+lost a usage and an `unknown.data` row each), then `social-data`: `families.toml` (fee 200,000, party 3, names 3–20,
+2 deputies, 24 h, 20 levels, 19 upgrade levels) and `bazaar.toml` (page 30, throttles 1,000 and 3,000 ms, 30 listings
+without a medal; the rest the official values). `importer check` accepts the result (`social rules: present; family
+rules: present; bazaar rules: present`), the gaps unchanged. Tests: `tests/gamedata.rs` (the family upgrades'
+`DATA`), `tests/social.rs` (the conversion, the kept values, the official values, the refusals).

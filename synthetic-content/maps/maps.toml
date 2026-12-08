@@ -40,3 +40,11 @@ name_id = 1005
 music = 5
 flags = ["base"]
 linked = 1
+
+# The plaza (format 6): the social NPCs of Phase 8 (Mimi Mentor's family dialog, Salim's warehouse and family shop, the
+# NosBazaar NPC), on a small open room of its own so no other map's view changes. No portals: a test teleports there.
+[[map]]
+id = 7
+name_id = 1007
+music = 7
+flags = ["base"]

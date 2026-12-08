@@ -13,10 +13,10 @@ use crate::kinds::spawn::MapSpawns;
 use crate::kinds::text::Lang;
 use crate::reload::ContentPart;
 use crate::source::{
-    CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, COMPANIONS_FILE, ChangeSet, DIALOGS_FILE, EQUIPMENT_FILE, FORMULA_FILE,
-    GRIDS_FOLDER, ITEMS_FOLDER, MAP_DROPS_FILE, MAPS_FOLDER, MONSTER_DROPS_FOLDER, MONSTERS_FOLDER, PORTALS_FOLDER,
-    PROGRESSION_FILE, RECIPES_FILE, RUNES_FILE, SHELLS_FILE, SKILLS_FOLDER, SPECIALISTS_FILE, Source, TATTOOS_FILE,
-    WORLD_FILE, grid_path, shops_path, spawns_path, text_path,
+    BAZAAR_FILE, CARDS_FOLDER, CELLONS_FILE, CLASSES_FILE, COMPANIONS_FILE, ChangeSet, DIALOGS_FILE, EQUIPMENT_FILE,
+    FAMILIES_FILE, FORMULA_FILE, GRIDS_FOLDER, ITEMS_FOLDER, MAP_DROPS_FILE, MAPS_FOLDER, MONSTER_DROPS_FOLDER,
+    MONSTERS_FOLDER, PORTALS_FOLDER, PROGRESSION_FILE, RECIPES_FILE, RUNES_FILE, SHELLS_FILE, SKILLS_FOLDER,
+    SOCIAL_FILE, SPECIALISTS_FILE, Source, TATTOOS_FILE, WORLD_FILE, grid_path, shops_path, spawns_path, text_path,
 };
 use crate::version::Content;
 use core::fmt;
@@ -123,7 +123,7 @@ pub fn focus(content: &Content, class: Class) -> Option<Focus> {
 /// - `BaseSpeed`: the focus class's base speed;
 /// - the game data's parts: [`game_data`]; the server data's (`Spawns`, `Drops`, `Progression`, `SpecialistRules`,
 ///   `CompanionRules`): [`server_data`]; the economy data's (`Dialogs`, `Shops`, `Recipes`, `UpgradeRules`):
-///   [`economy_data`].
+///   [`economy_data`]; the social and economy rules' (`SocialRules`, `FamilyRules`, `BazaarRules`): [`social_data`].
 ///
 /// # Errors
 ///
@@ -227,6 +227,9 @@ pub fn mutation(part: ContentPart, content: &Content, focus: &Focus) -> Result<C
         ContentPart::Dialogs | ContentPart::Shops | ContentPart::Recipes | ContentPart::UpgradeRules => {
             economy_data(part, &mut edits, content)?;
         }
+        ContentPart::SocialRules | ContentPart::FamilyRules | ContentPart::BazaarRules => {
+            social_data(part, &mut edits)?;
+        }
     }
     edits.finish()
 }
@@ -312,6 +315,27 @@ fn economy_data(part: ContentPart, edits: &mut Edits<'_>, content: &Content) -> 
         }
         _ => return Err(none("not an economy part")),
     }
+    Ok(())
+}
+
+/// The mutations of the social and economy rules (format 6, see [`mutation`]), each a value its system reads at use:
+///
+/// - `SocialRules`: `[chat] say_max_chars` (map chat's cut);
+/// - `FamilyRules`: `[create] fee` (the founding's gold);
+/// - `BazaarRules`: `[without_medal] max_listings` (a registration's limit).
+fn social_data(part: ContentPart, edits: &mut Edits<'_>) -> Result<(), ProbeError> {
+    let (file, table, key, most) = match part {
+        ContentPart::SocialRules => (
+            SOCIAL_FILE,
+            "chat",
+            "say_max_chars",
+            i64::from(crate::kinds::social::MAX_CHAT_CHARS),
+        ),
+        ContentPart::FamilyRules => (FAMILIES_FILE, "create", "fee", i64::MAX),
+        ContentPart::BazaarRules => (BAZAAR_FILE, "without_medal", "max_listings", i64::from(u16::MAX)),
+        _ => return Err(ProbeError::NotPossible("not a social part")),
+    };
+    bump_within(edits.table(file, table)?, key, most);
     Ok(())
 }
 
@@ -604,6 +628,9 @@ fn game_data(part: ContentPart, edits: &mut Edits<'_>, content: &Content, focus:
         | ContentPart::Shops
         | ContentPart::Recipes
         | ContentPart::UpgradeRules
+        | ContentPart::SocialRules
+        | ContentPart::FamilyRules
+        | ContentPart::BazaarRules
         | ContentPart::Formula => return Err(none("not a game-data part")),
     }
     Ok(())
@@ -860,8 +887,8 @@ pub fn client_map_swap(content: &Content, focus: &Focus) -> Option<(MapId, MapId
     })
 }
 
-/// The change set that removes a map: its document, the portals on it and into it, the links to it, its placements
-/// file, and the map from the map drops (a drop left with no map goes too).
+/// The change set that removes a map: its document, the portals on it and into it, the links and chat links to it, its
+/// placements file, and the map from the map drops (a drop left with no map goes too).
 ///
 /// # Errors
 ///
@@ -902,6 +929,22 @@ pub fn remove_map(content: &Content, map: MapId) -> Result<ChangeSet, ProbeError
                 .is_some_and(|maps| !maps.is_empty())
         });
         if edited {
+            edits.edited.insert(WORLD_FILE.to_owned());
+        }
+    }
+    // The chat links from or to the map go with it (format 6).
+    let chat_links = edits
+        .document(WORLD_FILE)?
+        .get_mut("chat_links")
+        .and_then(toml::Value::as_array_mut);
+    if let Some(links) = chat_links {
+        let before = links.len();
+        links.retain(|link| {
+            ["from", "to"]
+                .iter()
+                .all(|key| link.get(key).and_then(toml::Value::as_integer) != Some(number))
+        });
+        if links.len() != before {
             edits.edited.insert(WORLD_FILE.to_owned());
         }
     }

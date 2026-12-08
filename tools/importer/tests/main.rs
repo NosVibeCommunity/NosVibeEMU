@@ -6,6 +6,7 @@ mod cli;
 mod gamedata;
 mod portals;
 mod reference;
+mod social;
 mod support;
 mod text_archive;
 mod upgrades;

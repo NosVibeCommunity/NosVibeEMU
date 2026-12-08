@@ -181,8 +181,8 @@ async fn a_martial_artist_needs_a_level_80_character(repos: Repositories) {
 }
 
 async fn deleting_needs_the_password_and_a_character(repos: Repositories) {
-    let server = server(repos).await;
-    server.account("alice", "secret").await;
+    let server = server(repos.clone()).await;
+    let id = server.account("alice", "secret").await;
     let (mut client, _) = server.enter("alice", "secret").await.unwrap();
     client.send("Char_NEW Hero 0 0 0 0").await.unwrap();
     client.character_list().await.unwrap();
@@ -192,6 +192,37 @@ async fn deleting_needs_the_password_and_a_character(repos: Repositories) {
     assert_eq!(client.recv().await.unwrap(), info(&texts().no_character));
     client.send("Char_DEL 7 secret").await.unwrap();
     assert_eq!(client.recv().await.unwrap(), info(&texts().no_character));
+    // Review R1-16: a character whose saves are not settled is not deleted yet.
+    let hero = repos
+        .characters
+        .character_in_slot(id, CharacterSlot::new(0))
+        .await
+        .unwrap()
+        .unwrap()
+        .id;
+    server.world.set_unsettled(hero, true);
+    client.send("Char_DEL 0 secret").await.unwrap();
+    assert_eq!(client.recv().await.unwrap(), info(&texts().deletion_failed));
+    assert!(
+        repos
+            .characters
+            .character_in_slot(id, CharacterSlot::new(0))
+            .await
+            .unwrap()
+            .is_some(),
+        "still there"
+    );
+    server.world.set_unsettled(hero, false);
+    // Review R1-2: a family's head is not deleted (the family would be left without one).
+    server.world.set_family_head(hero, true);
+    client.send("Char_DEL 0 secret").await.unwrap();
+    assert_eq!(client.recv().await.unwrap(), info(&texts().deletion_family_head));
+    server.world.set_family_head(hero, false);
+    // Review R1-5: nor a seller with bazaar listings (they would stay buyable, their gold stranded).
+    server.world.set_bazaar_seller(hero, true);
+    client.send("Char_DEL 0 secret").await.unwrap();
+    assert_eq!(client.recv().await.unwrap(), info(&texts().deletion_bazaar_listings));
+    server.world.set_bazaar_seller(hero, false);
     client.send("Char_DEL 0 secret").await.unwrap();
     assert!(client.character_list().await.unwrap().is_empty());
     // The name is free again.
@@ -203,7 +234,11 @@ async fn a_hidden_hat_shows_as_0(repos: Repositories) {
     let server = server(repos.clone()).await;
     let id = server.account("alice", "secret").await;
     let mut start = StartingValues::adventurer();
-    start.stats.extra.options.hide_hat = true;
+    start
+        .stats
+        .extra
+        .options
+        .set(persistence::CharacterOptions::HIDE_HAT, true);
     start.items = runtime::fixture::starting_items(&synthetic_content(), Class::Adventurer).unwrap();
     repos
         .characters

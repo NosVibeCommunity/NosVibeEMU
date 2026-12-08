@@ -18,7 +18,13 @@ use game_api::{Register, Registry, RegistryBuilder, RegistryErrors};
 /// animation and effect, and turning back ends with the cooldown's `sd`); `companions` in task 6.4 (after `presence`,
 /// so a joiner's mates are drawn after its `in`; before `stats` and `combat`, which follow a mate's arrival and its
 /// record's changes); Phase 7's `npcs` in task 7.3 (after `monsters`, whose NPCs it talks for), `shops` in task 7.4
-/// (after `npcs`, which runs its crafting kind) and `upgrades` in task 7.5 (after `shops`; it reads `npcs`' windows).
+/// (after `npcs`, which runs its crafting kind) and `upgrades` in task 7.5 (after `shops`; it reads `npcs`' windows);
+/// Phase 8's `groups` (task 8.4: leaves a group on `LeavingWorld` after other systems, and sends `pidx` after the
+/// joiner's map is drawn), `chat` and `friends` (task 8.3: answer players' lines and the realm), `families` (task
+/// 8.5: after `upgrades`, whose events it logs, and `friends`), `mail` (task 8.6: notes and parcels, answers the
+/// realm), `bazaar` (task 8.8: after `inventory`, whose item information it embeds through the registry), `trade`
+/// (task 8.7: last, so a side that leaves its map or the world ends its trade after the other systems have seen it
+/// go).
 pub const SYSTEMS: &[(&str, Register)] = &[
     (system_presence::NAME, system_presence::register),
     (system_movement::NAME, system_movement::register),
@@ -34,6 +40,13 @@ pub const SYSTEMS: &[(&str, Register)] = &[
     (system_rewards::NAME, system_rewards::register),
     (system_specialists::NAME, system_specialists::register),
     (system_buffs::NAME, system_buffs::register),
+    (system_groups::NAME, system_groups::register),
+    (system_chat::NAME, system_chat::register),
+    (system_friends::NAME, system_friends::register),
+    (system_families::NAME, system_families::register),
+    (system_mail::NAME, system_mail::register),
+    (system_bazaar::NAME, system_bazaar::register),
+    (system_trade::NAME, system_trade::register),
 ];
 
 /// The registry of every system, checked (the engine's own content declarations come first).

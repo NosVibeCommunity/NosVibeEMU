@@ -31,7 +31,8 @@ fn migrations_apply_once_and_are_recorded() {
                 .iter()
                 .map(|row| row.get(0))
                 .collect();
-            assert_eq!(versions, (1..=Database::latest_migration()).collect::<Vec<_>>());
+            assert_eq!(versions, Database::migration_versions().collect::<Vec<_>>());
+            assert_eq!(versions.last().copied(), Some(Database::latest_migration()));
         }
     });
 }

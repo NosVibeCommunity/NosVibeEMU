@@ -60,6 +60,44 @@ fn probe(r: &mut Registrar<'_>) {
         ctx.broadcast_text(Audience::Map(from.instance), &format!("out {me}"));
     });
     r.packet("walk", walk);
+    // `jointsave <n>`: one joint save of the player and character `n` (D156), nothing held.
+    r.packet("jointsave", |ctx, player, line| {
+        let other = line
+            .split(' ')
+            .nth(1)
+            .and_then(|w| w.parse().ok())
+            .and_then(|n| ctx.world().player_by_character(CharacterId::new(n)))
+            .ok_or(PacketError::NotNow)?;
+        ctx.save_joint(player, other);
+        Ok(())
+    });
+    // `reserve <key>`: a realm probe operation; once reserved, the player is saved with it (`SaveWith`).
+    r.packet("reserve", |ctx, player, line| {
+        let key = line
+            .split(' ')
+            .nth(1)
+            .and_then(|w| w.parse().ok())
+            .ok_or(PacketError::NotNow)?;
+        let character = ctx
+            .player(player)
+            .map(game_api::Player::character)
+            .ok_or(PacketError::NotNow)?;
+        ctx.realm(game_api::realm::RealmRequest::Reserve {
+            character,
+            op: game_api::realm::RealmOp::Probe {
+                key,
+                write: game_api::realm::RealmWrite::None,
+            },
+        });
+        Ok(())
+    });
+    r.realm_answer(game_api::realm::RealmAnswerKind::Probe, |ctx, answer| {
+        if let game_api::realm::RealmAnswer::Reserved { character, op_id, op } = answer
+            && let Some(player) = ctx.world().player_by_character(*character)
+        {
+            ctx.save_with(player, *op_id, op.write());
+        }
+    });
     r.packet("say", |ctx, player, line| {
         let instance = ctx
             .player(player)
@@ -543,4 +581,28 @@ fn a_channel_move_whose_save_is_refused_or_whose_channel_nobody_owns_is_cancelle
     move_channel(&mut sim, "channel=9 player=Hero1");
     assert!(sim.received(moving).unwrap().is_empty());
     assert!(!sim.is_closed(moving));
+}
+
+/// Review R1-2, the simulator's barriers as the host's worker keeps them: a joint save parked by a failure, then a save
+/// with realm rows queued behind it (its retry fails too), then another: the last one unparks the first, and all
+/// three are written in order; no reservation is left.
+#[test]
+fn a_parked_barrier_is_written_again_when_another_queues_behind_it() {
+    let mut sim = simulator(SimConfig::default());
+    let a = sim.enter(login(1, CH1, Region::English)).unwrap();
+    sim.enter(login(2, CH1, Region::English)).unwrap();
+    sim.advance(1_000).unwrap();
+    let version = |sim: &Simulator, n| sim.store().get(CharacterId::new(n)).unwrap().save_version;
+    let before = (version(&sim, 1), version(&sim, 2));
+    sim.store_mut().fail_next(2);
+    sim.send(a, &["jointsave 2"]).unwrap();
+    sim.advance(1_000).unwrap();
+    sim.send(a, &["reserve 5"]).unwrap();
+    sim.advance(1_000).unwrap();
+    assert_eq!(sim.realm().reservations().len(), 1, "held behind the parked joint save");
+    assert_eq!((version(&sim, 1), version(&sim, 2)), before, "nothing stored yet");
+    sim.send(a, &["reserve 6"]).unwrap();
+    sim.advance(1_000).unwrap();
+    assert!(sim.realm().reservations().is_empty(), "every barrier written");
+    assert!(version(&sim, 1) > before.0 && version(&sim, 2) > before.1);
 }

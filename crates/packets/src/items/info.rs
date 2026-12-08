@@ -436,6 +436,57 @@ pub struct JewelryInfo<'a> {
     pub cellons: Option<CellonList<'a>>,
 }
 
+/// `e_info 9` of a shell (an item of the shell kind, not applied to a weapon or an armour): its lines as
+/// `<rank>.<option>.<value>`.
+///
+/// Source: reference servers, the shell's information packet (`e_info 9 <vnum> <upgrade> <rarity> <price> <count>`
+/// then each line; an armour option less 50, an armour rank less 12).
+#[derive(Packet, Clone, Debug, PartialEq, Eq)]
+#[packet(header = "e_info")]
+pub struct ShellInfo<'a> {
+    /// The form: `9`.
+    pub kind: u8,
+    /// The item.
+    #[packet(as = u32)]
+    pub item: ItemVnum,
+    /// Its upgrade.
+    pub upgrade: u8,
+    /// Its rarity.
+    pub rarity: i8,
+    /// Its price.
+    pub price: u64,
+    /// How many shell lines it has.
+    pub shell_count: u8,
+    /// Its lines; absent when it has none.
+    pub shells: Option<ShellLines<'a>>,
+}
+
+/// A shell's lines in its `e_info 9`, separated by spaces (never empty: absent instead).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct ShellLines<'a>(pub Cow<'a, [ShellEntry]>);
+
+impl<'a> Field<'a> for ShellLines<'a> {
+    fn encode(&self, w: &mut Writer<'_>) {
+        for (index, line) in self.0.iter().enumerate() {
+            if index > 0 {
+                w.separator(b' ');
+            }
+            line.encode(w);
+        }
+    }
+
+    fn decode(r: &mut Reader<'a>) -> Result<Self, DecodeError> {
+        let mut lines = Vec::new();
+        while !r.is_at_end() {
+            lines.push(ShellEntry::decode(r)?);
+        }
+        if lines.is_empty() {
+            return Err(DecodeError::new(DecodeErrorKind::UnexpectedEnd));
+        }
+        Ok(Self(Cow::Owned(lines)))
+    }
+}
+
 /// `N` numbers in a row, each its own field: the runs of `slinfo` the reference server writes one by one.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Numbers<const N: usize>(pub [i32; N]);

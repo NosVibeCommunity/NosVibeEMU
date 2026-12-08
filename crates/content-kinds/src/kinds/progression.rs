@@ -31,6 +31,36 @@ pub struct ProgressionDoc {
     pub ground: Ground,
     /// The monsters' AI timings.
     pub ai: Ai,
+    /// How a group shares experience (format 6, D161 of `docs/plan/phase-8.md`).
+    pub groups: GroupsDoc,
+}
+
+/// `[groups]`: how a group's members on the killer's map instance share a kill's experience (research 1 §2.6: the
+/// reference's experience generation, the one reference that keeps the official formula). A member of `n` gets
+/// `memberLevel × n / ΣLevels` of the kill, times `level / denominator` (`job / denominator` for job experience) of the
+/// row for `n`; divided by `outside_owner_divisor` when the monster's owner (its first damager) is not in the group.
+#[derive(Clone, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct GroupsDoc {
+    /// The shares' unit (120).
+    pub denominator: u16,
+    /// The divisor when the owner is outside the group (3).
+    pub outside_owner_divisor: u8,
+    /// `[[groups.share]]`: one row per member count from 2 (`{ members = 2, level = 69, job = 75 }`, `{ members = 3,
+    /// level = 52, job = 60 }`).
+    pub share: Vec<GroupShare>,
+}
+
+/// A row of `[[groups.share]]`.
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct GroupShare {
+    /// The members on the map instance.
+    pub members: u8,
+    /// The level experience share, over `denominator`.
+    pub level: u16,
+    /// The job experience share, over `denominator`.
+    pub job: u16,
 }
 
 /// `[experience]` as written.
@@ -285,6 +315,7 @@ pub struct Progression {
     revive: Revive,
     ground: Ground,
     ai: Ai,
+    groups: GroupsDoc,
 }
 
 /// The longest a think may wait (`[ai]` `idle_think_ms`, `chase_think_ms`, `reposition_ms`): a minute.
@@ -420,6 +451,18 @@ impl Progression {
         &self.ai
     }
 
+    /// `[groups]`.
+    #[must_use]
+    pub const fn groups(&self) -> &GroupsDoc {
+        &self.groups
+    }
+
+    /// The share row of `members` on the killer's map instance; none alone, or above the table.
+    #[must_use]
+    pub fn group_share(&self, members: u8) -> Option<GroupShare> {
+        self.groups.share.iter().find(|row| row.members == members).copied()
+    }
+
     /// The bytes it holds on the heap.
     #[must_use]
     pub fn heap_bytes(&self) -> usize {
@@ -435,6 +478,7 @@ impl Progression {
             + self.regeneration.standing.capacity() * size_of::<LevelBand>()
             + self.regeneration.class.capacity() * size_of::<ClassRegenDoc>()
             + size_of_val(&*self.classes)
+            + self.groups.share.capacity() * size_of::<GroupShare>()
     }
 
     /// The document checked: each table 1 to [`MAX_TABLE`] values above 0 and long enough for its highest level, the
@@ -616,6 +660,7 @@ impl Progression {
                 problems.push(Problem::new(location.field("regeneration.class"), reason));
             }
         }
+        groups(&doc.groups, location, problems);
         classes.sort_by_key(|regen| regen.class);
         (problems.len() == before).then(|| Self {
             present: true,
@@ -628,7 +673,47 @@ impl Progression {
             revive: doc.revive,
             ground: doc.ground,
             ai: doc.ai,
+            groups: doc.groups.clone(),
         })
+    }
+}
+
+/// `[groups]`: the denominator and the divisor above 0; at least one row, the member counts rising from 2; each share
+/// above 0 and at most the denominator.
+fn groups(groups: &GroupsDoc, location: &Location, problems: &mut Vec<Problem>) {
+    for (field, value) in [
+        ("groups.denominator", groups.denominator),
+        ("groups.outside_owner_divisor", u16::from(groups.outside_owner_divisor)),
+    ] {
+        if value == 0 {
+            problems.push(Problem::new(location.field(field), Reason::Zero));
+        }
+    }
+    let at = location.field("groups.share");
+    if groups.share.is_empty() {
+        problems.push(Problem::new(at.clone(), Reason::Missing));
+    }
+    let mut below = 1;
+    for row in &groups.share {
+        if row.members <= below {
+            let reason = Reason::OutOfRange {
+                value: i64::from(row.members),
+                least: i64::from(below) + 1,
+                most: i64::from(u8::MAX),
+            };
+            problems.push(Problem::new(at.clone(), reason));
+        }
+        below = row.members;
+        for share in [row.level, row.job] {
+            if !(1..=groups.denominator).contains(&share) {
+                let reason = Reason::OutOfRange {
+                    value: i64::from(share),
+                    least: 1,
+                    most: i64::from(groups.denominator),
+                };
+                problems.push(Problem::new(at.clone(), reason));
+            }
+        }
     }
 }
 

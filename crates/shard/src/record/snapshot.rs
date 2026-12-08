@@ -57,6 +57,12 @@ pub struct Snapshot {
     pub item_block: ItemBlock,
     /// The current day ([`crate::Inbound::DayChanged`]).
     pub day: u32,
+    /// The number of the last joint save the shard sent (format 14: the next one follows it).
+    pub next_joint: u64,
+    /// The number of the last group the shard formed (format 14: the next one follows it).
+    pub next_group: u32,
+    /// Pending shard-local invitations with their kinds and expiry game times (format 14).
+    pub invitations: Vec<(CharacterId, CharacterId, world::social::InviteKind, GameTime)>,
 }
 
 /// A pin of a [`Snapshot`]: of the version the shard runs on.
@@ -264,6 +270,11 @@ pub struct PlayerState {
     pub window: Option<WindowState>,
     /// When it last used a recovery potion, while that is kept (format 13).
     pub potion: Option<GameTime>,
+    /// Its side of a trade (format 14, D157).
+    pub trade: Option<world::TradeSide>,
+    /// Its social cache (format 14, D157): whom it blacklisted, its family, its last speaker; `None` when the realm
+    /// gave none yet.
+    pub social_cache: Option<world::social::SocialCache>,
 }
 
 /// An open window of a [`PlayerState`] (D133): its NPC by its instance's index in [`Snapshot::instances`] and its
@@ -530,6 +541,8 @@ impl Shard {
                     shown: open.shown,
                 }),
                 potion: player.interaction().and_then(world::Interaction::potion),
+                trade: player.trade().cloned(),
+                social_cache: world.social().cache(key).cloned(),
             })
             .collect();
         // Timers that would fire as no-ops (a player gone, an instance woken since) are left out.
@@ -565,6 +578,9 @@ impl Shard {
             item_ids: world.item_ids().clone(),
             item_block: world.item_block().clone(),
             day: world.day(),
+            next_joint: state.next_joint,
+            next_group: world.social().groups.next_id(),
+            invitations: world.social().invitations.iter().collect(),
         })
     }
 
@@ -647,13 +663,20 @@ impl Shard {
             player.specialist = saved.specialist.clone().map(Box::new);
             // The sheet is derived: rebuilt from the recording's content, as its client was last shown it (a placed
             // player's window is its sheet's after every change; a player between maps gets it at its next join).
-            let shown = player.rebuild_stats(&*shard.env.content);
+            let family = saved
+                .social_cache
+                .as_ref()
+                .map_or(0, world::social::SocialCache::family_percent);
+            let shown = player.rebuild_stats(&*shard.env.content, family);
             player.stats.shown = saved.cell.is_some().then_some(shown);
             for &(outcome, count) in &saved.forced {
                 player.force(outcome, count);
             }
             if let Some(at) = saved.potion {
                 player.note_potion(at);
+            }
+            if let Some(trade) = saved.trade.clone() {
+                *player.trade_mut() = trade;
             }
             if let Some(open) = saved.window {
                 let npc = match open.npc {
@@ -682,6 +705,9 @@ impl Shard {
             state.world.entered_map(key, saved.map_changed_at);
             if let Some(held) = saved.held.clone() {
                 state.world.restore_held(key, held);
+            }
+            if let Some(cache) = saved.social_cache.clone() {
+                *state.world.social_mut().cache_mut(key) = cache;
             }
             players.push(key);
         }
@@ -753,6 +779,11 @@ impl Shard {
         *state.world.item_ids_mut() = snapshot.item_ids.clone();
         *state.world.item_block_mut() = snapshot.item_block.clone();
         state.world.set_day(snapshot.day);
+        state.next_joint = snapshot.next_joint;
+        state.world.social_mut().groups.set_next_id(snapshot.next_group);
+        for &(from, to, kind, expires) in &snapshot.invitations {
+            state.world.social_mut().invitations.invite(from, to, kind, expires);
+        }
         let pins = &mut state.pins;
         pins.resume_at(snapshot.next_pin);
         for pin in &snapshot.pins {

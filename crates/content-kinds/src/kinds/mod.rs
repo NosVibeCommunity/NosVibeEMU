@@ -1,5 +1,6 @@
 //! The kinds of content: each a document schema (what is written) and a definition (what code reads).
 
+pub mod bazaar;
 pub mod card;
 pub mod card_upgrade;
 pub mod class;
@@ -8,6 +9,7 @@ pub mod cost;
 pub mod dialog;
 pub mod drop;
 pub mod effect;
+pub mod family;
 pub mod format;
 pub mod formula;
 pub mod item;
@@ -20,6 +22,7 @@ pub mod recipe;
 pub mod rules;
 pub mod shop;
 pub mod skill;
+pub mod social;
 pub mod spawn;
 pub mod specialist;
 pub mod text;

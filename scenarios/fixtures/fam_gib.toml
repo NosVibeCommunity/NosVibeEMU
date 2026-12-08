@@ -1,0 +1,12 @@
+# A founder of the members scenario's family, on the plaza. Fixtures take the form of `fixture.apply` (docs/spec/toolkit/commands.md §10).
+account = "scn_fam_gib"
+password = "secret"
+
+[[characters]]
+slot = 0
+name = "Gib"
+class = "archer"
+level = 10
+map = 7
+x = 5
+y = 3

@@ -15,7 +15,7 @@ standing with its attacker record: [`../combat/hits.md`](../combat/hits.md) §5)
 | The **owner** is the monster's first damager when that is a player standing on the monster's instance; else the killer | reference server: the kill bonus (the drop owner: the first damager, if online on the same map instance, else the killer) |
 | The killer, if alive, gets its experience; divided (below) when it is not the owner, with the chat line "You didn't deal the first blow, so you receive only a part of the experience." (yellow) | reference server: the experience generation (`INTERACTION_CHATMESSAGE_XP_NOT_FIRST_HIT`) |
 | When the owner is not the killer, the owner gets its own experience, divided too | reference server: the experience generation ("give experience to the monster's owner", decreased) |
-| Groups and the share of their members are Phase 8 (D104): `drops::owner` is the seam | plan D104 |
+| A killer in a group with another member on its instance: the experience is split between those members (§6b), not given as above | plan D161 (task 8.4) |
 
 The reference server splits nothing by damage for a player alone: the damage record decides only the owner here. Its
 rule "at least 5 % of the monster's HP to receive a drop" applies only where drops go straight into the inventory
@@ -97,6 +97,20 @@ here what changes for the player:
 | The monster's experience a player starts from (the level and hero experience, which both start from it; not the job experience) is `⌈xp × the team's multiplier⌉` before rates and penalty, the multiplier by the state of its pet and partner in the team (alive, dead, absent; `companions.toml` `[experience] owner`; 1 without a team) | ref: the experience generation (`Math.Ceiling(monsterXp × mates)` for the level and hero experience) |
 | After the killer's (and the owner's) experience, the owner's living team members get their share (`companions.rs::give`), then the partner's card its agility | ref: the experience generation's mate part; the partner kill bonus |
 
+## 6b. Groups (task 8.4, D161)
+
+A kill whose killer is in a group with at least one other member on the killer's map instance (`rewards::shared`;
+the groups: [`../social/groups.md`](../social/groups.md)):
+
+| Rule | Source |
+|---|---|
+| The members sharing it: every member of the killer's group on the instance (whatever their distance), `N` of them, `ΣLevels` the sum of their levels; the dead count in `N` and `ΣLevels` but get nothing | ref: the experience generation (`MembersOnMap`, `MembersLevel`; alive members only rewarded) |
+| Each living member gets its own `experience::kill_experience_split`: each kind's `value × rate × penalty` (its own level's penalty) × its share in one product, floored once, then the low-level multiplier: level and hero experience × `level / denominator`, job experience and the card's × `job / denominator` of the `[groups] share` row for `N` (69/120 and 75/120 for 2, 52/120 and 60/120 for 3), × `memberLevel × N / ΣLevels` | ref: the experience generation's group penalty (`levelPenalty`, `jobPenalty`, `memberLevel × N / ΣLevels`; the one reference that keeps the official formula, research 1 §2.6) |
+| The first damager (the owner, §1) outside the group: every member's part ÷ `[groups] outside_owner_divisor` (3), the killer told ("You didn't deal the first blow…"), and the owner gets its own divided part as alone | ref: the decrease unless the monster's owner is a member; `GiveExpToMonsterOwner` (two references) |
+| Each member's living team members get their share of the member's split of the monster's experience (`xp` × the level share) | ref: hero, specialist, mate and fairy experience use the same per-member factor |
+| No row for `N` (the table starts at 2; a group is at most 3): each **living** member gets the kill unscaled, as alone, under the same rules otherwise (a dead member gets nothing; divided only when the owner is outside the group, never because a teammate is the owner) | ours (review R1-9) |
+| Alone (no group, or alone on the instance): exactly §1–§6 (every solo golden transcript unchanged) | plan D161 |
+
 ## 7. Tests
 
 `crates/systems/rewards/tests/rules.rs`: the amounts against the synthetic tables (penalty steps, floors, the low-level
@@ -107,7 +121,8 @@ level up, the penalty, a relog keeps all. The card's share: `rules.rs`
 (`a_kill_while_transformed_feeds_the_card_and_shares_the_job_experience_by_its_level`), scenario
 `scenarios/specialists/sheet` (a card level up opening a skill, `lev`). Companions: `tests/companions.rs` (the gain
 and the share), `crates/systems/companions/tests/fight.rs` (a pet's kill, its share and level up, the owner's
-multiplied experience).
+multiplied experience). Groups: `rules.rs` (`a_grouped_kill_splits_the_experience_by_level`), scenario
+`scenarios/groups/sharing` (two members on the instance, a third on another map).
 
 ## 8. Open questions
 
@@ -133,3 +148,7 @@ multiplied experience).
    (`Assumed`, `specialists.toml`); here the character's job experience, with its own low-level multiplier, is
    halved after the floors, which can differ by one from the reference's order. Whether the official game shares it
    so is for the owner's checks.
+10. **The group formula (research G5).** One reference keeps 69/120 and 52/120 (job 75/120, 60/120); the two others
+    disable the group penalty (each member gets the solo experience): the plan follows the first (D161). The values
+    are `progression.toml`'s. Whether dead members count in `N` officially, and whether the official game has a
+    distance limit, is to check in game.

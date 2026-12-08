@@ -4,7 +4,7 @@ use crate::companions::Companions;
 use crate::effects::Effects;
 use crate::fight::Fight;
 use crate::instance::MapInstanceId;
-use crate::interaction::{ForcedOutcome, Interaction, MAX_FORCED, OpenWindow};
+use crate::interaction::{ForcedOutcome, Interaction, MAX_FORCED, OpenWindow, TradeSide};
 use crate::items::Inventory;
 use crate::progress::{GoldRefused, Progress};
 use crate::slab::SlabKey;
@@ -584,6 +584,27 @@ impl Player {
         self.interaction.get_or_insert_with(Box::default).potion = Some(at);
     }
 
+    /// The trade it is in, if any (D157, task 8.7).
+    #[must_use]
+    pub fn trade(&self) -> Option<&TradeSide> {
+        self.interaction.as_deref().and_then(Interaction::trade)
+    }
+
+    /// Its side of a trade, to change: made empty when it is in none (the trade system's).
+    pub fn trade_mut(&mut self) -> &mut TradeSide {
+        self.interaction
+            .get_or_insert_with(Box::default)
+            .trade
+            .get_or_insert_with(TradeSide::default)
+    }
+
+    /// Ends its trade, if any; what it was.
+    pub fn end_trade(&mut self) -> Option<TradeSide> {
+        let trade = self.interaction.as_deref_mut()?.trade.take();
+        self.drop_empty_interaction();
+        trade
+    }
+
     /// Puts back an interaction as a recording holds it (the replay's snapshot).
     pub fn restore_interaction(&mut self, interaction: Interaction) {
         self.interaction = (!interaction.is_empty()).then(|| Box::new(interaction));
@@ -668,7 +689,9 @@ impl Player {
     /// Rebuilds its stat sheet from its class, level, worn items, tattoos, learned skills and running buffs and `content` (the stats system's view, or
     /// a whole version), and answers the window the sheet gives. Sends nothing and changes nothing else: what the
     /// client is told, and the speed, are the stats system's.
-    pub fn rebuild_stats(&mut self, content: &dyn StatsContent) -> Window {
+    ///
+    /// `family` is its family's attack and defence percent (task 8.5: the social cache's, `World::family_percent`).
+    pub fn rebuild_stats(&mut self, content: &dyn StatsContent, family: u8) -> Window {
         let holder = Holder {
             class: self.appearance.class,
             level: self.levels.level,
@@ -678,6 +701,7 @@ impl Player {
             skills: self.progress.skills(),
             buffs: self.effects.as_deref(),
             specialist: self.specialist.as_deref(),
+            family,
         };
         self.stats.sheet.rebuild(holder, &held, content);
         window(&self.stats.sheet)
@@ -685,7 +709,7 @@ impl Player {
 
     /// Rebuilds `sheet` from what the player holds (its items, learned skills and running buffs), as
     /// [`Player::rebuild_stats`] does its own: what a checker compares its sheet with.
-    pub fn rebuild_into(&self, sheet: &mut StatSheet, content: &dyn StatsContent) {
+    pub fn rebuild_into(&self, sheet: &mut StatSheet, content: &dyn StatsContent, family: u8) {
         let holder = Holder {
             class: self.appearance.class,
             level: self.levels.level,
@@ -695,6 +719,7 @@ impl Player {
             skills: self.progress.skills(),
             buffs: self.effects.as_deref(),
             specialist: self.specialist.as_deref(),
+            family,
         };
         sheet.rebuild(holder, &held, content);
     }
@@ -741,6 +766,7 @@ struct Held<'a> {
     skills: &'a [SkillVnum],
     buffs: Option<&'a Effects>,
     specialist: Option<&'a Transformation>,
+    family: u8,
 }
 
 impl Gear for Held<'_> {
@@ -774,6 +800,10 @@ impl Gear for Held<'_> {
 
     fn buff(&self, index: usize) -> Option<BuffSlot> {
         self.buffs.and_then(|buffs| buffs.buff(index))
+    }
+
+    fn family(&self) -> u8 {
+        self.family
     }
 
     fn transformed(&self) -> Option<Transformed> {

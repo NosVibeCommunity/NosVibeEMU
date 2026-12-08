@@ -260,6 +260,9 @@ impl fmt::Display for WorldRefused {
 
 impl std::error::Error for WorldRefused {}
 
+/// A question to the world the character screen waits for (it never blocks the world's threads).
+pub type GateFuture<T> = core::pin::Pin<Box<dyn core::future::Future<Output = T> + Send>>;
+
 /// The world's inbox, as the lobby sees it. Neither call may block: the world runs on its own threads and the
 /// implementation queues the message.
 pub trait WorldGate: Send + Sync {
@@ -275,6 +278,35 @@ pub trait WorldGate: Send + Sync {
     /// a last `walk` counts) before it handles the exit, and saves after them. The world completes `done` once the
     /// character's final save is durable.
     fn leave(&self, exit: WorldExit, done: ExitCompletion);
+
+    /// Whether `character` is still the world's: held in it, or with a save not settled yet (waiting, being written,
+    /// or a joint save or a save with realm rows not stored). Its deletion is refused meanwhile, so a deletion never
+    /// races a save that would then fail forever (review R1-16). A world that keeps nothing says no.
+    fn is_unsettled(&self, character: CharacterId) -> bool {
+        let _ = character;
+        false
+    }
+
+    /// Tells the world that `character` was deleted on the character screen at `at`, so realm caches (friends,
+    /// blacklists) drop it and refresh online lists, and it leaves its family.
+    fn character_deleted(&self, character: CharacterId, at: persistence::Timestamp) {
+        let _ = (character, at);
+    }
+
+    /// Whether `character` is the head of a family: the character screen refuses to delete it (the head hands the
+    /// family over or disbands it first: R1-2). A world without families says no.
+    fn is_family_head(&self, character: CharacterId) -> GateFuture<bool> {
+        let _ = character;
+        Box::pin(core::future::ready(false))
+    }
+
+    /// Whether `character` has bazaar listings (for sale, sold out or expired, not claimed yet), or one being listed:
+    /// the character screen refuses to delete it, so no listing stays searchable and buyable for a deleted seller and
+    /// none's gold is stranded (review R1-5). A world without a bazaar says no.
+    fn has_bazaar_listings(&self, character: CharacterId) -> GateFuture<bool> {
+        let _ = character;
+        Box::pin(core::future::ready(false))
+    }
 
     /// The items a new character of `class` starts with, as the content the world runs says (`world.toml`'s
     /// `start.items`, D77): worn ones in their slots, the others in their pockets, with the world's hold on them that

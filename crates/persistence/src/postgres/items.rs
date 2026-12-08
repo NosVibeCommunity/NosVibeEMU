@@ -201,43 +201,59 @@ async fn next_ids(connection: &mut PgConnection, count: i32) -> Result<Vec<ItemI
 
 /// Replaces the rows of `character`'s items with `items` (checked: no number or place twice), inside the save's
 /// transaction: the rows not among them are deleted, the others written. An item that belongs to another character
-/// is refused ([`RepoError::Unstorable`] `items.id`): a bug, never a transfer (trades come with their own flow).
-///
-/// The owners are checked after the upsert, not before: the upsert waits for any concurrent transaction that wrote
-/// one of these numbers and then skips a row of another character, and the check (a later statement, so it sees that
-/// transaction's commit) finds it. Two saves carrying the same new number thus never both commit: the loser is refused
-/// and its transaction rolls back with its version and events.
+/// is refused ([`RepoError::Unstorable`] `items.id`): a bug, never a transfer (a transfer is a joint save,
+/// [`replace_all`]).
 pub(super) async fn replace(
     connection: &mut PgConnection,
     character: i64,
     items: &[StoredItem],
 ) -> Result<(), RepoError> {
+    replace_all(connection, &[(character, items)]).await
+}
+
+/// [`replace`] for every character of a joint save (D156): **every** character's deletes run before **any** write, so
+/// an item one character gives (its row deleted) is written for the other with its number.
+///
+/// The owners are checked after the upserts, not before: an upsert waits for any concurrent transaction that wrote
+/// one of these numbers and then skips a row of another character, and the check (a later statement, so it sees that
+/// transaction's commit) finds it. Two saves carrying the same new number thus never both commit: the loser is refused
+/// and its transaction rolls back with its version and events.
+pub(super) async fn replace_all(
+    connection: &mut PgConnection,
+    parts: &[(i64, &[StoredItem])],
+) -> Result<(), RepoError> {
     const DELETE: &str = "DELETE FROM items WHERE character_id = $1 AND NOT (id = ANY($2))";
     const FOREIGN: &str = "SELECT EXISTS (SELECT 1 FROM items WHERE id = ANY($2) AND character_id <> $1) AS foreign";
-    let mut columns = Columns::default();
-    for item in items {
-        columns.push(item.id, item.place, &item.values)?;
+    let mut written = Vec::with_capacity(parts.len());
+    for &(character, items) in parts {
+        let mut columns = Columns::default();
+        for item in items {
+            columns.push(item.id, item.place, &item.values)?;
+        }
+        sqlx::query(DELETE)
+            .bind(character)
+            .bind(&columns.ids)
+            .execute(&mut *connection)
+            .await
+            .map_err(database("deleting items"))?;
+        written.push((character, columns));
     }
-    let ids = columns.ids.clone();
-    sqlx::query(DELETE)
-        .bind(character)
-        .bind(&ids)
-        .execute(&mut *connection)
-        .await
-        .map_err(database("deleting items"))?;
-    if ids.is_empty() {
-        return Ok(());
-    }
-    upsert(connection, character, columns).await?;
-    let row = sqlx::query(FOREIGN)
-        .bind(character)
-        .bind(&ids)
-        .fetch_one(&mut *connection)
-        .await
-        .map_err(database("checking item owners"))?;
-    let foreign: bool = row.try_get("foreign").map_err(database("reading a row"))?;
-    if foreign {
-        return Err(RepoError::Unstorable { column: "items.id" });
+    for (character, columns) in written {
+        if columns.ids.is_empty() {
+            continue;
+        }
+        let ids = columns.ids.clone();
+        upsert(connection, character, columns).await?;
+        let row = sqlx::query(FOREIGN)
+            .bind(character)
+            .bind(&ids)
+            .fetch_one(&mut *connection)
+            .await
+            .map_err(database("checking item owners"))?;
+        let foreign: bool = row.try_get("foreign").map_err(database("reading a row"))?;
+        if foreign {
+            return Err(RepoError::Unstorable { column: "items.id" });
+        }
     }
     Ok(())
 }
@@ -348,8 +364,23 @@ impl ItemRepository for Database {
 
     fn count_by_vnum<'a>(&'a self, vnums: &'a [ItemVnum]) -> RepoFuture<'a, Vec<(ItemVnum, u64)>> {
         Box::pin(async move {
-            const SQL: &str = "SELECT i.vnum, count(*) AS items FROM items i JOIN characters c ON c.id = i.character_id \
-                               WHERE c.deleted_at IS NULL AND i.vnum = ANY($1) GROUP BY i.vnum ORDER BY i.vnum";
+            // The items of live characters, and those in escrow (R1-20): a live family's warehouse, a parcel neither
+            // claimed nor deleted of a live receiver, a bazaar listing (every row is one not yet claimed; the realm
+            // loads it whoever its seller is, so a buyer can still take its item).
+            const SQL: &str = "SELECT vnum, sum(n)::bigint AS items FROM (\
+                               SELECT i.vnum::bigint AS vnum, count(*) AS n FROM items i \
+                               JOIN characters c ON c.id = i.character_id \
+                               WHERE c.deleted_at IS NULL AND i.vnum = ANY($1) GROUP BY 1 \
+                               UNION ALL SELECT (s.item_snapshot->>'vnum')::bigint, count(*) \
+                               FROM family_warehouse_items s JOIN families f ON f.id = s.family_id \
+                               WHERE f.deleted_at IS NULL AND (s.item_snapshot->>'vnum')::bigint = ANY($1) GROUP BY 1 \
+                               UNION ALL SELECT (p.item_snapshot->>'vnum')::bigint, count(*) \
+                               FROM mail_parcels p JOIN characters r ON r.id = p.receiver_id \
+                               WHERE p.claimed_at IS NULL AND p.deleted_at IS NULL AND r.deleted_at IS NULL \
+                               AND (p.item_snapshot->>'vnum')::bigint = ANY($1) GROUP BY 1 \
+                               UNION ALL SELECT (l.item_snapshot->>'vnum')::bigint, count(*) \
+                               FROM bazaar_listings l WHERE (l.item_snapshot->>'vnum')::bigint = ANY($1) GROUP BY 1\
+                               ) x GROUP BY vnum ORDER BY vnum";
             if vnums.is_empty() {
                 return Ok(Vec::new());
             }
@@ -400,6 +431,20 @@ impl ItemRepository for Database {
                 .await
                 .map_err(database("starting an audit"))?;
             let data = super::gold::audit(&mut tx, name).await?;
+            tx.commit().await.map_err(database("ending an audit"))?;
+            Ok(data)
+        })
+    }
+
+    fn audit_realm(&self) -> RepoFuture<'_, crate::realm::RealmAuditData> {
+        Box::pin(async move {
+            // One snapshot of the store, as an audit.
+            let mut tx = self.pool().begin().await.map_err(database("starting a transaction"))?;
+            sqlx::query("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
+                .execute(&mut *tx)
+                .await
+                .map_err(database("starting an audit"))?;
+            let data = super::realm::audit_realm(&mut tx).await?;
             tx.commit().await.map_err(database("ending an audit"))?;
             Ok(data)
         })

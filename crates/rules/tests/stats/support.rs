@@ -115,6 +115,8 @@ pub struct TestGear {
     pub tattoos: [Option<(SkillVnum, u8)>; 2],
     /// The worn card, transformed with (D110).
     pub transformed: Option<Transformed>,
+    /// The family's attack and defence percent (task 8.5).
+    pub family: u8,
 }
 
 impl TestGear {
@@ -123,6 +125,7 @@ impl TestGear {
             worn: worn.into_iter().collect(),
             tattoos: [None, None],
             transformed: None,
+            family: 0,
         }
     }
 
@@ -179,6 +182,10 @@ impl Gear for TestGear {
 
     fn transformed(&self) -> Option<Transformed> {
         self.transformed
+    }
+
+    fn family(&self) -> u8 {
+        self.family
     }
 }
 

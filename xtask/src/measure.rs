@@ -49,6 +49,8 @@ const SIM: Run = Run {
         "transform_allocations",
         "buff_cycle_allocations",
         "player_entity_bytes",
+        "social_bytes_per_player",
+        "bazaar_bytes_per_listing",
         "stat_sheet_bytes",
         "stat_sheet_transformed_bytes",
         "map_instance_bytes",

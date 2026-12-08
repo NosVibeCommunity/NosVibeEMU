@@ -178,6 +178,7 @@ pub fn replay(recording: &Recording, content: Arc<Content>, registry: Arc<Regist
         channels: header.channels.clone(),
         seed: header.seed,
         tick_ms: header.tick_ms,
+        wall_start_us: header.wall_start_us,
     };
     let mut shard = Shard::restore(config, content, registry, &recording.snapshot).map_err(ReplayError::Restore)?;
     shard.start_recording().map_err(ReplayError::Record)?;

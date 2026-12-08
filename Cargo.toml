@@ -17,6 +17,7 @@ members = [
     "crates/persistence",
     "crates/proto",
     "crates/proto-derive",
+    "crates/realm",
     "crates/rules",
     "crates/runtime",
     "crates/scenario",
@@ -54,13 +55,20 @@ packets = { path = "crates/packets" }
 persistence = { path = "crates/persistence" }
 proto = { path = "crates/proto" }
 proto-derive = { path = "crates/proto-derive" }
+realm = { path = "crates/realm" }
 rules = { path = "crates/rules" }
 runtime = { path = "crates/runtime" }
 shard = { path = "crates/shard" }
+system-bazaar = { path = "crates/systems/bazaar" }
 system-buffs = { path = "crates/systems/buffs" }
+system-chat = { path = "crates/systems/chat" }
 system-combat = { path = "crates/systems/combat" }
 system-companions = { path = "crates/systems/companions" }
+system-friends = { path = "crates/systems/friends" }
+system-families = { path = "crates/systems/families" }
+system-groups = { path = "crates/systems/groups" }
 system-inventory = { path = "crates/systems/inventory" }
+system-mail = { path = "crates/systems/mail" }
 system-movement = { path = "crates/systems/movement" }
 system-npcs = { path = "crates/systems/npcs" }
 system-monsters = { path = "crates/systems/monsters" }
@@ -70,6 +78,7 @@ system-rewards = { path = "crates/systems/rewards" }
 system-shops = { path = "crates/systems/shops" }
 system-specialists = { path = "crates/systems/specialists" }
 system-stats = { path = "crates/systems/stats" }
+system-trade = { path = "crates/systems/trade" }
 system-upgrades = { path = "crates/systems/upgrades" }
 telemetry = { path = "crates/telemetry" }
 testkit = { path = "crates/testkit" }

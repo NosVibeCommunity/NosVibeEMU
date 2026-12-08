@@ -27,7 +27,14 @@ fn after_join(sim: &mut Simulator, session: testkit::sim::SessionId) -> Vec<Stri
     );
     lines[26..]
         .iter()
-        .filter(|line| !line.starts_with("in 2 ") && !line.starts_with("in 3 ") && !line.starts_with("shop 2 "))
+        .filter(|line| {
+            !line.starts_with("in 2 ")
+                && !line.starts_with("in 3 ")
+                && !line.starts_with("shop 2 ")
+                // The friend lists the realm sends after the entry (the friends system's).
+                && *line != "finit"
+                && *line != "blinit"
+        })
         .cloned()
         .collect()
 }
@@ -253,7 +260,16 @@ fn the_players_of_linked_maps_see_each_other_both_ways() {
         ],
         "no gp: the twin has no portals, and the town's are not sent across"
     );
-    assert_eq!(lines[24..], [hero_in(1, 11, 6, 0), "cl 1 1 0".to_owned()], "{lines:#?}");
+    assert_eq!(
+        lines[24..],
+        [
+            hero_in(1, 11, 6, 0),
+            "cl 1 1 0".to_owned(),
+            "finit".to_owned(),
+            "blinit".to_owned()
+        ],
+        "{lines:#?}"
+    );
     // Across the link the joiner's `in` shows the effect (field `0`), as the joiner gets theirs (council B R10).
     assert_eq!(
         sim.received(town).unwrap(),
@@ -349,4 +365,23 @@ fn the_hp_and_mp_percentages_are_of_the_sheets_maxima() {
     assert_eq!(percent(221, 0), 100, "no sheet yet");
     assert_eq!(percent(0, 0), 0);
     assert_eq!(percent(u32::MAX, 1), 100);
+}
+
+/// Review R1-13: `in` shows a family's faction (3 angel, 4 demon) on a map of the factions only, never a game
+/// master's.
+///
+/// Source: reference server, the player `in` (its faction on Act 4's faction maps, a game master's 0).
+#[test]
+fn the_faction_shows_on_the_factions_maps_only() {
+    use game_api::social::FamilySummary;
+    use system_presence::visibility::faction_shown;
+    let mut angel = FamilySummary::new(ids::FamilyId::new(1), "Hearth", 1, 0);
+    angel.faction = 1;
+    let mut demon = angel.clone();
+    demon.faction = 2;
+    assert_eq!(faction_shown(Some(&angel), false, true), 3);
+    assert_eq!(faction_shown(Some(&demon), false, true), 4);
+    assert_eq!(faction_shown(Some(&angel), false, false), 0);
+    assert_eq!(faction_shown(Some(&angel), true, true), 0);
+    assert_eq!(faction_shown(None, false, true), 0);
 }

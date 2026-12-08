@@ -152,6 +152,14 @@ impl World {
 
     /// The same on `channel`.
     async fn enter_on(&self, name: &str, role: Role, channel: u8) -> ChannelClient {
+        let mut client = self.enter_to_map(name, role, channel).await;
+        // The entry ends with the friend lists the realm sends (task 8.3: `finit`, then `blinit`).
+        client.wait_for("blinit", CLOSE_WAIT).await.unwrap();
+        client
+    }
+
+    /// The same, read only up to `c_map` (the friend lists still to come).
+    async fn enter_to_map(&self, name: &str, role: Role, channel: u8) -> ChannelClient {
         self.server
             .server
             .account_with(name, "secret", role, AccountStatus::Active)
@@ -933,7 +941,7 @@ async fn metrics_and_memory_report_every_shard_case(repos: Repositories) {
     assert_eq!(after["unknown_packets"], json!(1));
 
     let memory = world.ok("memory", no_args()).await;
-    assert_eq!(memory["content"]["maps"], json!(5), "{memory}");
+    assert_eq!(memory["content"]["maps"], json!(6), "{memory}");
     assert!(memory["content"]["grid_bytes"].as_u64().unwrap() > 0);
     let shard = &memory["shards"][0];
     assert_eq!(shard["players"], json!(1));
@@ -1262,13 +1270,15 @@ async fn the_ends_of_a_marked_characters_map_joins_are_marked_case(repos: Reposi
     let world = World::start(repos).await;
     let marked = world.ok("packets.mark_joins", json!({ "player": "ALICEHERO" })).await;
     assert_eq!(marked, json!({ "player": "ALICEHERO", "marked": true }));
-    let mut alice = world.enter("alice", Role::Player).await;
+    let mut alice = world.enter_to_map("alice", Role::Player, 1).await;
     let entry = lines_until(&mut alice, marker).await;
     // The rest of the entry's join (`enter` read up to `c_map`: the town's portals, then its NPC and its shop's
     // sign), then its end.
     assert!(entry[entry.len() - 2].starts_with("shop 2 "), "{entry:?}");
     assert!(entry[entry.len() - 3].starts_with("in 2 "), "{entry:?}");
     assert!(entry[entry.len() - 4].starts_with("gp "), "{entry:?}");
+    // The friend lists come after the join, from the realm.
+    alice.wait_for("blinit", CLOSE_WAIT).await.unwrap();
     let mut bob = world.enter("bob", Role::Player).await;
     alice.wait_for("in", CLOSE_WAIT).await.unwrap();
     world

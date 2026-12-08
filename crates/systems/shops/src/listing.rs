@@ -25,13 +25,20 @@ pub const NPC_ENTITY: u8 = 2;
 ///
 /// # Errors
 /// [`PacketError::Malformed`] when the line is not a `shopping`; [`PacketError::NotNow`] for an entity that is not an
-/// NPC at hand, an NPC without an item or skill shop, a tab its shop lacks.
+/// NPC at hand, an NPC without an item or skill shop, a tab its shop lacks, a player in a trade (D166: no shop
+/// window opens during a trade; reference server, the shop handlers refuse in an exchange).
 pub fn shopping(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: ShopRequest = game_api::decode(line)?;
-    if packet.entity_kind != NPC_ENTITY {
+    if packet.entity_kind != NPC_ENTITY || ctx.player(player).is_some_and(|p| p.trade().is_some()) {
         return Err(PacketError::NotNow);
     }
     let npc = ctx.npc_at_hand(player, packet.npc).map_err(|_| PacketError::NotNow)?;
+    if let Some(shop) = crate::family::shop_of(ctx, npc) {
+        if !shop.has_tab(packet.tab) {
+            return Err(PacketError::NotNow);
+        }
+        return crate::family::list(ctx, player, npc, packet.tab);
+    }
     let (shop, _) = shop_of(ctx, npc).ok_or(PacketError::NotNow)?;
     if !shop.has_tab(packet.tab) {
         return Err(PacketError::NotNow);
@@ -39,8 +46,9 @@ pub fn shopping(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), 
     list(ctx, player, npc, packet.tab)
 }
 
-/// The shop menu kinds this system lists, sells and buys at: items (0) and skills (1). The family (5) and miniland
-/// (4) shops list nothing until their systems exist (`docs/spec/shops/shops.md` §9; council P7A N10).
+/// The shop menu kinds this system lists, sells and buys at as item or skill shops: items (0) and skills (1). The
+/// family shop (5) lists its upgrades ([`crate::family`], task 8.5); the miniland shop (4) lists nothing until its
+/// system exists (`docs/spec/shops/shops.md` §9; council P7A N10).
 ///
 /// Source: reference server, the shop menu types (items 0, skills 1, miniland 4, families 5).
 pub const MENUS: [u8; 2] = [0, 1];

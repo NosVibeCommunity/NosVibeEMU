@@ -13,6 +13,8 @@
 //!   each side to the other. Invisible game masters are left out of all.
 //! - [`commands`]: `player.invisible`, a game master hiding from the players of its map and showing again.
 //! - [`class`]: `player.class`, a game master changing a character's class and drawing its new look.
+//! - [`options`]: `gop`, the character's options (D158): stored with the client's polarity, synced to the realm,
+//!   confirmed, drawn again by `stat`; the hidden hat in `eq` and `in` ([`look`]).
 //! - [`emote`]: `guri`, owned here: each kind goes to the handler registered for it ([`game_api::Registrar::guri`]);
 //!   presence's own is the emote (kind 10), its effect to the map.
 //!
@@ -24,6 +26,7 @@ pub mod class;
 pub mod commands;
 pub mod emote;
 pub mod look;
+pub mod options;
 pub mod placement;
 pub mod visibility;
 
@@ -70,6 +73,7 @@ pub fn register(r: &mut Registrar<'_>) {
     // `guri` is presence's; each kind is a registration (D134): presence's own emotes, the upgrades system's 204
     // and 205.
     r.packet("guri", emote::dispatch);
+    r.packet("gop", options::toggle);
     r.guri(packets::chat::Guri::EMOTE, emote::request);
 
     commands::register(r);

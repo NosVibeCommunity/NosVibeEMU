@@ -131,8 +131,9 @@ nosvibeemu/
     effects/      the effect model and the decoders from raw data (§8)
     rules/        pure formulas, stat sheets, the damage pipeline; no I/O, no clock
     world/        maps, shards, timers, spatial index, pathfinding, entity tables, reconcile framework
+    realm/        deterministic realm-wide coordinator (directory, routing, friends, families, mail, bazaar)
     game-api/     what systems see: context, events, registration
-    systems/      one crate per system (movement, combat, inventory, npcs, shops, upgrades, groups, ...)
+    systems/      one crate per system (movement, combat, inventory, npcs, shops, upgrades, chat, groups, friends, families, mail, trade, bazaar, ...)
     net/          listeners, connections, output queues, rate limits
     lobby/        sessions, login, channel handshake, character screen (decision 0004)
     persistence/  sqlx, migrations, write-behind
@@ -418,9 +419,11 @@ own numbers.
   superseded). A failed save delays the answer and blocks further economic actions until stored; a lost session
   leaves the database at the state before the attempt, which the client never saw. Being one versioned snapshot, a
   later periodic save carries the same state and a late one is refused as stale.
-- An append-only event log for economy and audit: item creation, change and destruction (`item_events`), every gold
-  change with its balance (`gold_events`, [phase 7](plan/phase-7.md) D140), trades; `audit.check` verifies a
-  character against it (D142).
+- An append-only event log for economy and audit: item creation, change, destruction and transfers (`item_events`,
+  with `sent`/`received` preserving item IDs in Phase 8, [phase 8](plan/phase-8.md) D155), every gold change with its
+  balance (`gold_events`, [phase 7](plan/phase-7.md) D140), trades (atomic two-character save in one transaction,
+  D156), and character-plus-realm escrow writes for bazaar, mail parcels and the family warehouse (D156);
+  `audit.check` verifies a character (D142) and `audit.realm` verifies cross-character transfers and escrows (D155).
 - Repository traits with a Postgres and an in-memory backend for the simulator and fast tests.
 
 ---
@@ -597,8 +600,18 @@ Every phase ends with a system the owner reviews as a whole.
    upgrade, enchantment and creation (the owner's, later), the pet trainer, partner card fusion, costume fusion,
    boxes, food, the bank and warehouse, quest dialogs (Phase 9). Two batches (D152): NPCs, shops and the economy
    core; then upgrades.
-8. **Social and economy:** chat (as the official servers behave: say, shout, whisper), groups, friends, families,
-   mail, trade, bazaar.
+8. **Social and economy** ([phase 8](plan/phase-8.md)): deterministic realm coordinator (`crates/realm`) for
+   cross-channel state and broadcasts (including Phase 7's +10/+21 shouts); character social options (`gop`/`stat`);
+   chat as the official servers behave (`say`, linked maps, cross-channel whisper, group/family/friend chat, speakers,
+   hero chat, GM shout, persisted mute); groups (parties of 3, `pinit`/`pst`/`pidx`, `ByOrder`/`Everyone` loot share,
+   official group EXP share); friends and blacklist with cross-channel online status; families (founding at Mimi
+   Mentor, `%` commands, ranks/rights, notice, quote, `ghis` history, FXP and levels 1–20, Salim's official upgrade
+   shop on the stat sheet and companions, faction, atomic family warehouse); mail (text notes `pst`/`post` and
+   system-only atomic parcels `pcl`/`parcel`); trade (atomic two-character transaction); NosBazaar (medals, official
+   limits and fees, in-memory search index, atomic escrow); transfer lineage (`sent`/`received`) and `audit.realm`.
+   Out: player personal shops (`m_shop`), family missions/achievements beyond the empty `fmi` seam, bank gold in trade,
+   marriage flow beyond the Spouse seam. Three batches (D170): realm core, durability, chat, groups and friends;
+   families and mail; trade and bazaar.
 9. **Quests:** quests and the quest dialogs, on the NPC dialog basics of Phase 7.
 10. **Instances and activities:** time-spaces, raids, minigames, personal areas, arenas, scheduled events.
 11. **World assembly:** the acts, faction systems, world events.

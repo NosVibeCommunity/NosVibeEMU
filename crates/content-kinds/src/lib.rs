@@ -14,6 +14,10 @@ pub mod table;
 pub use chunk::{ChunkedTable, IDS_PER_FILE, NumberedId};
 pub use digest::fnv1a;
 pub use grid::{CellFlags, CellPos, Grid, GridError, TextGridError};
+pub use kinds::bazaar::{
+    BazaarCategory, BazaarKeys, BazaarRules, BazaarRulesDoc, BazaarSubCategory, BazaarTier, ItemFacts, ListingFee,
+    MAX_DURATIONS, Medal, MedalTier, level_band,
+};
 pub use kinds::card::{CARD_EFFECTS, CardDef, CardDoc, CardSlot, Category, Disposition, OnExpiry};
 pub use kinds::card_upgrade::{
     Blessing, BlessingCard, BlessingGem, CardGroup, CardStones, CardUpgradeStep, CardUpgrades, FreeScroll,
@@ -30,6 +34,10 @@ pub use kinds::cost::{Material, RATE_UNIT};
 pub use kinds::dialog::{DialogDef, DialogDoc, Dialogs, DialogsDoc, SERVICE_RUNS, SignDef, SignDoc};
 pub use kinds::drop::{Drop, DropDoc, MapDropDef, MapDropDoc, MapDrops, MapDropsDoc, MonsterDrops, MonsterDropsDoc};
 pub use kinds::effect::{CardEffectDoc, EffectDoc, MonsterEffectDoc, ScaleName, Slot, parse_bcard};
+pub use kinds::family::{
+    FamilyCreate, FamilyExperience, FamilyHistory, FamilyMembers, FamilyRules, FamilyRulesDoc, FamilyTexts,
+    FamilyUpgrade, FamilyUpgradeItem, FamilyUpgradeKind, MAX_FAMILY_LEVEL,
+};
 pub use kinds::format::{FORMAT, FormatDoc};
 pub use kinds::formula::{
     BaseConstants, Combine, CritConstants, CritMidpoint, CritReceivedChance, CritReceivedDamage, DEFAULT_LEVEL_BANDS,
@@ -50,8 +58,8 @@ pub use kinds::monster::{
 pub use kinds::names::{Name, class_name};
 pub use kinds::portal::{Destination, PortalDef, PortalDoc};
 pub use kinds::progression::{
-    Ai, ClassRegen, ClassRegenDoc, DropRulesDoc, ExperienceDoc, GOLD_ITEM, GoldDoc, Ground, LevelBand, LevelTimes,
-    Penalty, Progression, ProgressionDoc, Rates, RegenerationDoc, Revive,
+    Ai, ClassRegen, ClassRegenDoc, DropRulesDoc, ExperienceDoc, GOLD_ITEM, GoldDoc, Ground, GroupShare, GroupsDoc,
+    LevelBand, LevelTimes, Penalty, Progression, ProgressionDoc, Rates, RegenerationDoc, Revive,
 };
 pub use kinds::recipe::{Producer, RecipeDef, RecipeDoc, Recipes, RecipesDoc};
 pub use kinds::rules::{
@@ -65,6 +73,9 @@ pub use kinds::shop::{
 pub use kinds::skill::{
     Cell, ClassLevels, Combo, SKILL_EFFECTS, SkillAffects, SkillAttack, SkillDef, SkillDoc, SkillHit, SkillKind,
     SkillTarget,
+};
+pub use kinds::social::{
+    ChatRules, ChatScope, FriendRules, GroupRules, MAX_GROUP_MEMBERS, NoteRules, SocialRules, SocialRulesDoc,
 };
 pub use kinds::spawn::{
     MAX_DIR, MONSTER_DIR, MapSpawns, MonsterSpawnDoc, NpcExtras, NpcSpawnDoc, SpawnDef, SpawnFileDoc, Spawns,
@@ -85,9 +96,9 @@ pub use kinds::upgrade_costs::{
     TattooLearn, TattooStep,
 };
 pub use kinds::world::{
-    BaseSpeedDoc, Economy, EconomyDoc, FullPotion, MapsDoc, Place, PlaceDoc, PortalRulesDoc, Respawn as SavePoint,
-    RespawnDoc, SavesDoc, StartDoc, StartItem, StartItemDoc, StartPoint, StartSkillsDoc, TaxDoc, WalkDoc, WalkRules,
-    WorldDoc, WorldSettings, WorldSettingsRef,
+    BaseSpeedDoc, ChatLink, Economy, EconomyDoc, FullPotion, MapsDoc, Place, PlaceDoc, PortalRulesDoc,
+    Respawn as SavePoint, RespawnDoc, SavesDoc, StartDoc, StartItem, StartItemDoc, StartPoint, StartSkillsDoc, TaxDoc,
+    WalkDoc, WalkRules, WorldDoc, WorldSettings, WorldSettingsRef,
 };
 pub use problem::{Location, Problem, Reason, Refused};
 pub use table::{Definition, Table};

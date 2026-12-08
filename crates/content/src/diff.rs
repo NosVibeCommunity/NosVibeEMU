@@ -174,6 +174,17 @@ pub enum Touched<'d> {
 /// | `Recipes` | a recipe is added, removed or changes (by its number) | all |
 /// | `UpgradeRules` | any value of `upgrades/equipment.toml` | all |
 ///
+/// The social and economy rules of format 6 (`docs/plan/phase-8.md`, "Content and Reload"):
+///
+/// | Part | Changed when | Maps touched |
+/// |---|---|---|
+/// | `SocialRules` | any value of `social.toml` | all |
+/// | `FamilyRules` | any value of `families.toml` | all |
+/// | `BazaarRules` | any value of `bazaar.toml` | all |
+///
+/// Format 6's `[groups]` of `progression.toml` is a `Progression` change, its `[[chat_links]]` of `world.toml` a
+/// `WorldSettings` change and an item's `family_upgrade` an `ItemAttributes` change.
+///
 /// The cost tables format 5 adds to the upgrade files change their file's part (`Shells`, `Runes`, `Cellons`,
 /// `Tattoos`); an option's `upgrade_bonus` is a change of that option.
 #[derive(Debug, PartialEq, Eq)]
@@ -221,6 +232,9 @@ pub struct Diff {
     shop_maps: Box<[MapId]>,
     recipes: Changes<u32>,
     upgrade_rules: bool,
+    social_rules: bool,
+    family_rules: bool,
+    bazaar_rules: bool,
 }
 
 impl Diff {
@@ -342,6 +356,12 @@ impl Diff {
         };
         let upgrade_rules = !Arc::ptr_eq(&old_data.upgrade_rules, &new_data.upgrade_rules)
             && *old_data.upgrade_rules != *new_data.upgrade_rules;
+        let social_rules = !Arc::ptr_eq(&old_data.social_rules, &new_data.social_rules)
+            && *old_data.social_rules != *new_data.social_rules;
+        let family_rules = !Arc::ptr_eq(&old_data.family_rules, &new_data.family_rules)
+            && *old_data.family_rules != *new_data.family_rules;
+        let bazaar_rules = !Arc::ptr_eq(&old_data.bazaar_rules, &new_data.bazaar_rules)
+            && *old_data.bazaar_rules != *new_data.bazaar_rules;
         Self {
             map_grid,
             map_attributes,
@@ -380,6 +400,9 @@ impl Diff {
             shop_maps,
             recipes,
             upgrade_rules,
+            social_rules,
+            family_rules,
+            bazaar_rules,
         }
     }
 
@@ -419,6 +442,9 @@ impl Diff {
             ContentPart::Shops => !self.shops.is_empty(),
             ContentPart::Recipes => !self.recipes.is_empty(),
             ContentPart::UpgradeRules => self.upgrade_rules,
+            ContentPart::SocialRules => self.social_rules,
+            ContentPart::FamilyRules => self.family_rules,
+            ContentPart::BazaarRules => self.bazaar_rules,
         }
     }
 
@@ -459,7 +485,10 @@ impl Diff {
             | ContentPart::CompanionRules
             | ContentPart::Dialogs
             | ContentPart::Recipes
-            | ContentPart::UpgradeRules => Touched::All,
+            | ContentPart::UpgradeRules
+            | ContentPart::SocialRules
+            | ContentPart::FamilyRules
+            | ContentPart::BazaarRules => Touched::All,
         }
     }
 
@@ -635,6 +664,24 @@ impl Diff {
     #[must_use]
     pub const fn upgrade_rules(&self) -> bool {
         self.upgrade_rules
+    }
+
+    /// Whether any value of `social.toml` changed.
+    #[must_use]
+    pub const fn social_rules(&self) -> bool {
+        self.social_rules
+    }
+
+    /// Whether any value of `families.toml` changed.
+    #[must_use]
+    pub const fn family_rules(&self) -> bool {
+        self.family_rules
+    }
+
+    /// Whether any value of `bazaar.toml` changed.
+    #[must_use]
+    pub const fn bazaar_rules(&self) -> bool {
+        self.bazaar_rules
     }
 
     /// The classes whose base-stat constants changed, in code order.
@@ -1095,9 +1142,16 @@ impl fmt::Display for Diff {
             )?;
         }
         write_changes(f, &mut line, "recipes", &self.recipes)?;
-        if self.upgrade_rules {
-            line(f)?;
-            f.write_str("upgrade rules: changed")?;
+        for (changed, text) in [
+            (self.upgrade_rules, "upgrade rules: changed"),
+            (self.social_rules, "social rules: changed"),
+            (self.family_rules, "family rules: changed"),
+            (self.bazaar_rules, "bazaar rules: changed"),
+        ] {
+            if changed {
+                line(f)?;
+                f.write_str(text)?;
+            }
         }
         if lines == 0 {
             f.write_str("no change")?;

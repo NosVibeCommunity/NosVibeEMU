@@ -4,6 +4,7 @@
 //! inventory rules read, and [`ItemAttributes`], what the client draws from its own files or the item window shows.
 
 use crate::kinds::effect::{EffectDoc, Slot, slot};
+use crate::kinds::family::FamilyUpgradeItem;
 use crate::kinds::names::Name;
 use crate::problem::{Location, Problem, Reason};
 use crate::table::{Definition, Same};
@@ -131,6 +132,9 @@ pub struct ItemDoc {
     /// A miniland object's points and size.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub miniland: Option<Miniland>,
+    /// What a family upgrade item is (format 6: the client's `DATA` of the items 9679–9697).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub family_upgrade: Option<FamilyUpgradeItem>,
     /// Its BCards, at most five.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub effects: Vec<EffectDoc>,
@@ -179,6 +183,7 @@ impl ItemDoc {
             morph: 0,
             color: 0,
             miniland: None,
+            family_upgrade: None,
             effects: Vec::new(),
             unknown: BTreeMap::new(),
         }
@@ -631,6 +636,8 @@ pub struct ItemAttributes {
     pub color: u8,
     /// A miniland object's points and size.
     pub miniland: Option<Miniland>,
+    /// What a family upgrade item is.
+    pub family_upgrade: Option<FamilyUpgradeItem>,
     /// The client's values no source explains, by row.
     pub unknown: Unknown,
 }
@@ -736,6 +743,16 @@ impl ItemDef {
         if doc.stack == Some(0) {
             refuse("stack", Reason::Zero);
         }
+        if let Some(upgrade) = doc.family_upgrade {
+            // Level 1 needs nothing before it; every other level its level below (checked across items by the
+            // whole-content check).
+            if upgrade.level == 0 || upgrade.min_family_level == 0 {
+                refuse("family_upgrade", Reason::Zero);
+            }
+            if (upgrade.level == 1) == upgrade.requires.is_some() {
+                refuse("family_upgrade.requires", Reason::Missing);
+            }
+        }
         if doc.effects.len() > ITEM_EFFECTS {
             refuse("effects", Reason::TooMany { most: ITEM_EFFECTS });
         }
@@ -813,6 +830,7 @@ impl ItemDef {
                 morph: doc.morph,
                 color: doc.color,
                 miniland: doc.miniland,
+                family_upgrade: doc.family_upgrade,
                 unknown: unknown(&doc.unknown),
             },
         })

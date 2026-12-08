@@ -13,7 +13,13 @@ assert_eq(players[1].name, "Ada")
 
 ada:leave()
 assert_eq(#world.players(), 0, "nobody in the world")
-local town = world.maps(1)
+-- Channel 1's town (a live server may hold another channel's town warm from an earlier script).
+local town = {}
+for _, instance in ipairs(world.maps(1)) do
+    if instance.channel == 1 then
+        table.insert(town, instance)
+    end
+end
 assert_eq(#town, 1, "the town stays open a while")
 assert_eq(town[1].state, "warm")
 

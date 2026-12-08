@@ -5,10 +5,14 @@
 //! without its proc macro, offline data and database at build time.
 
 mod accounts;
+mod bazaar;
 mod characters;
+mod families;
 mod gold;
 mod items;
+mod mail;
 mod mates;
+mod realm;
 mod rows;
 
 use crate::error::DatabaseError;
@@ -66,6 +70,14 @@ const MIGRATIONS: &[(i64, &str, &str)] = &[
     (4, "items", include_str!("../../migrations/0004_items.sql")),
     (5, "mates", include_str!("../../migrations/0005_mates.sql")),
     (6, "gold_events", include_str!("../../migrations/0006_gold_events.sql")),
+    (
+        7,
+        "social_transfers",
+        include_str!("../../migrations/0007_social_transfers.sql"),
+    ),
+    (8, "families", include_str!("../../migrations/0008_families.sql")),
+    (9, "mail", include_str!("../../migrations/0009_mail.sql")),
+    (10, "bazaar", include_str!("../../migrations/0010_bazaar.sql")),
 ];
 
 impl Database {
@@ -100,6 +112,12 @@ impl Database {
             .run(&self.pool)
             .await
             .map_err(|e| DatabaseError::new("applying the migrations", e))
+    }
+
+    /// The migration versions embedded in this binary, in order (a number may be missing while a parallel task's
+    /// migration is not merged yet: 0009 landed before 0008).
+    pub fn migration_versions() -> impl Iterator<Item = i64> {
+        MIGRATIONS.iter().map(|(version, _, _)| *version)
     }
 
     /// The highest migration version embedded in this binary.

@@ -804,18 +804,57 @@ impl Screen<'_> {
         if !rules::slot_exists(packet.slot) {
             return self.info(&self.shared.config.texts.no_character);
         }
+        // A character whose saves are not settled (or still in the world) is not deleted yet: a save of it in flight
+        // would never be stored, and a joint save with it would hold its partner's saves (review R1-16).
+        let held = self
+            .wait(
+                "character lookup",
+                shared.repos.characters.character_in_slot(account.id, packet.slot),
+            )
+            .await?;
+        match held {
+            Ok(Some(character)) if shared.world.is_unsettled(character.id) => {
+                tracing::warn!(account = %account.id, character = %character.id,
+                    "deletion refused: the character's saves are not settled");
+                return self.info(&self.shared.config.texts.deletion_failed);
+            }
+            Ok(Some(character)) => {
+                // A family's head is not deleted: the family would be left without one (R1-2).
+                if self
+                    .wait("family check", shared.world.is_family_head(character.id))
+                    .await?
+                {
+                    tracing::info!(account = %account.id, character = %character.id,
+                        "deletion refused: the character heads a family");
+                    return self.info(&self.shared.config.texts.deletion_family_head);
+                }
+                // Nor a seller with listings: they would stay buyable, and their gold stranded (review R1-5).
+                if self
+                    .wait("bazaar check", shared.world.has_bazaar_listings(character.id))
+                    .await?
+                {
+                    tracing::info!(account = %account.id, character = %character.id,
+                        "deletion refused: the character has bazaar listings");
+                    return self.info(&self.shared.config.texts.deletion_bazaar_listings);
+                }
+            }
+            Ok(None) => {}
+            Err(error) => {
+                tracing::error!(%error, "deletion: character lookup failed");
+                return self.info(&self.shared.config.texts.deletion_failed);
+            }
+        }
+        let now = Timestamp::now();
         match self
             .wait(
                 "character deletion",
-                shared
-                    .repos
-                    .characters
-                    .delete_character(account.id, packet.slot, Timestamp::now()),
+                shared.repos.characters.delete_character(account.id, packet.slot, now),
             )
             .await?
         {
             Ok(Some(character)) => {
                 tracing::info!(account = %account.id, %character, "character deleted");
+                shared.world.character_deleted(character, now);
                 self.send_list().await
             }
             Ok(None) => self.info(&self.shared.config.texts.no_character),
@@ -907,7 +946,7 @@ fn list_entry(character: &Character) -> CharacterListEntry<'_> {
         )
     };
     let hidden = Nullable(Some(ItemVnum::new(0)));
-    let (hat, costume_hat) = if character.stats.extra.options.hide_hat {
+    let (hat, costume_hat) = if character.stats.extra.options.hide_hat() {
         (hidden, hidden)
     } else {
         (worn(EquipSlot::Hat), worn(EquipSlot::CostumeHat))

@@ -5,8 +5,9 @@ use packets::chat::ChatText;
 use packets::companions::{
     ClearMates, Control, DialogRun, MateGauges, MateOrder, MateOrders, MateSay, MateSlots, MateWindowRequest,
     MoveMates, PartnerCardIn, PartnerCardMark, PartnerGear, PartnerSkillMark, PartnerSkillMarks, PartnerWindow,
-    PartyList, PartyMate, PartyMates, PetWindow, PstBuff, PstBuffs, RANK_S_MARKERS, Three, Zeros, mate_in,
+    PartyList, PartyMate, PetWindow, PstBuff, PstBuffs, RANK_S_MARKERS, Three, Zeros, mate_in,
 };
+use packets::groups::{PartyEntries, PartyEntry};
 use packets::monsters::{NpcIn, NpcTag};
 use proto::Nullable;
 
@@ -90,13 +91,13 @@ fn control_and_the_party_list() {
     assert_eq!(line(&gauges(&buffs)), "pst 2 7 1 100 50 300 25 0 0 0 136.1 4002.99 ");
 
     let entries = [
-        PartyMate::new(8, 0, 42, "Berry", 317),
-        PartyMate::new(7, 1, 5, "Pet^Cat", 333),
+        PartyEntry::Mate(PartyMate::new(8, 0, 42, "Berry", 317)),
+        PartyEntry::Mate(PartyMate::new(7, 1, 5, "Pet^Cat", 333)),
     ];
     assert_eq!(
         line(&PartyList {
             count: 2,
-            entries: Some(PartyMates(&entries)),
+            entries: Some(PartyEntries(entries[..].into())),
         }),
         "pinit 2 2|8|0|42|Berry|-1|317|1|0|1|0 2|7|1|5|Pet^Cat|-1|333|1|0|1|0"
     );

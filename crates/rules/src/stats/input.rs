@@ -160,6 +160,11 @@ pub trait Gear {
     fn transformed(&self) -> Option<Transformed> {
         None
     }
+    /// The holder's family attack and defence percent (task 8.5); 0 outside a family or without the upgrade. None by
+    /// default: gear alone has no family.
+    fn family(&self) -> u8 {
+        0
+    }
 }
 
 /// The content the sheet reads (`docs/spec/content/reload.md`, the stats reader's parts: `ItemStats`, `Shells`,

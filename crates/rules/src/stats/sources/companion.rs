@@ -32,6 +32,8 @@ pub struct CompanionHolder<'a> {
     pub level: u8,
     /// A partner transformed with its card (the card is the gear's [`EquipSlot::Specialist`]).
     pub transformed: bool,
+    /// Its owner's family attack and defence percent (task 8.5: "for family members and their NosMates").
+    pub family: u8,
 }
 
 /// A companion's base numbers at its level.

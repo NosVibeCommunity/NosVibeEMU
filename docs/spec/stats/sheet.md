@@ -149,6 +149,7 @@ card's points spent or level or upgrade changed (`ItemChanged`). Never per hit o
 | `passive` | each slot of each learned passive skill (kind `passive`) as the content decoded it (`Container::Tattoo` with the slot's cast type: passive at cast 0, procs otherwise; the reader declares `Skills`). A skill the content no longer has adds nothing | reference server: passive skills' BCards join the permanent effects ("refresh passive BCards"); task 5.6 |
 | `buff` | each active effect of each running buff, in the order they landed (a side effect once its delay is over), resolved with its caster's level (`StatSheet::effect_at`); a monster's buffs make its overlay instead (`StatSheet::rebuild_overlay`: this source alone, D88) | reference server: a buff's BCards join its holder's effects with its caster's level; task 5.7 ([`../combat/buffs.md`](../combat/buffs.md) §3) |
 | `tattoo` | each of the tattoo skill's slots as the content decoded them for a tattoo (`View::tattoo_effects`: `Container::Tattoo` with the slot's cast type, passive at cast 0, procs otherwise; the reader declares `Skills` and `Tattoos`) | plan D57 (tattoos are skills); catalogue §4.2; `effects.md` §3.2 |
+| `family` | the family's attack and defence upgrade (task 8.5): its percent `v` (the highest level bought, `families.toml` `[[upgrade]] attack_defence`) `+v` to the bucket `dmg.total.family` and `−v` to `dmg.total.received`, for a member and for its companions (§3.9) | the client's upgrade texts (items 9679–9684); reference servers, the damage extension (attacker's multiplier `+v`, defender's received multiplier `−v`) |
 
 - **Values resolve with the holder's level** (×L, L÷), for items, runes and tattoos alike. *Catalogue §0.*
 - **Inert sources add nothing**: an item whose definition is gone (D67); a shell line, rune line or cellon line whose
@@ -246,6 +247,21 @@ partner branches, HP and MP curves) to the profile fields `companion.min`, `comp
 HP, MP and speed; both attacks are its monster's one kind (`StatSheet::kinds`). A partner's worn items are
 `Source::Item` as a player's; a transformed partner's card gives its element (the fairy slot) and its effects. Rules,
 formulas and sources: [`../companions/stats.md`](../companions/stats.md). Tests: `crates/rules/tests/stats/companion.rs`.
+
+### 3.9 The family's attack and defence (`sources/family.rs`, task 8.5, D163)
+
+`Source::Family { percent }` (kind `family`): a family member's sheet and each of its companions' sheets add the
+family's attack and defence percent `v` as two always-on numbers: `+v` to `dmg.total.family` (a type A kind of the
+attacker's side, [`../combat/damage.md`](../combat/damage.md)) and `−v` to `dmg.total.received` (the defender's side).
+
+| Rule | Source |
+|---|---|
+| Only the **highest level bought** counts: its value from `families.toml` (`[[upgrade]] kind = "attack_defence"`, official 1, 2, 4, 6, 8, 10 %) | the client's Salim texts ("lower level ones will no longer be applied"); reference servers, the upgrade purchase |
+| The families system works the percent out (the upgrades the realm's card names, the content's values) into the player's social cache (`FamilySummary::attack_defence`); the sheet reads it through the gear (`Gear::family`), a companion's through its holder (`CompanionHolder::family`). The player row holds no copy | ours (D163: live state holds IDs; the cache is the families system's) |
+| A change of the family (joined, left, an upgrade bought, the family rules reloaded) raises `Event::FamilyChanged`: the stats system rebuilds the player's sheet and the companions system its companions' | ours |
+
+Tests: `crates/rules/tests/stats/` (the source's two numbers), `scenarios/families/warehouse.luau` (a bought upgrade
+on a member's sheet).
 
 ## 4. Profiles: what the window shows and the pipeline reads
 

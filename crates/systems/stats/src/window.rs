@@ -34,9 +34,14 @@ enum Send {
 /// except in the first seconds after the character entered (`api.md` open question 1, council P4B Y7).
 fn rebuild(ctx: &mut Ctx<'_>, player: PlayerKey, send: Send) -> Option<Window> {
     let view = ctx.view::<Reads>();
+    let family = ctx
+        .world()
+        .social()
+        .cache(player)
+        .map_or(0, game_api::social::SocialCache::family_percent);
     let p = ctx.player_mut(player)?;
     let held = condition_states(p.stats.sheet.states());
-    let window = p.rebuild_stats(&view);
+    let window = p.rebuild_stats(&view, family);
     let held_changed = condition_states(p.stats.sheet.states()) != held;
     p.speed = window.speed;
     let before = (p.hp, p.mp);
@@ -94,6 +99,7 @@ pub fn on_source_changed(ctx: &mut Ctx<'_>, event: &Event) {
         | Event::SkillsChanged { player }
         | Event::Transformed { player }
         | Event::TurnedBack { player }
+        | Event::FamilyChanged { player }
         | Event::BuffsChanged {
             entity: game_api::Entity::Player(player),
         } => player,
@@ -142,9 +148,8 @@ fn send_vitals_packet(ctx: &mut Ctx<'_>, player: PlayerKey) {
         mp: p.mp,
         mp_max: u32::try_from(vitals.mp_max).unwrap_or(0),
         transformed: false,
-        // Source: reference server, the `stat` generator (the automatic revivals turned off; the other options are not
-        // kept yet).
-        options: Vitals::auto_revive_bits(auto.pets, auto.partners),
+        // Source: reference servers, the `stat` generator (the character's options, D158).
+        options: p.progress().social().stat_bits(auto),
     };
     ctx.send(player, &packet);
 }

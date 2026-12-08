@@ -4,11 +4,11 @@ use crate::clock::Clock;
 use content::{CellPos, Element, ShellGrade};
 use ids::{CardId, CellonOptionId, CharacterId, ItemVnum, RuneId, ShellOptionId, SkillVnum};
 use persistence::{
-    AuditData, Character, CharacterSnapshot, CharacterStats, ItemEventKind as StoredKind, ItemLines,
+    AuditData, Character, CharacterOptions, CharacterSnapshot, CharacterStats, ItemEventKind as StoredKind, ItemLines,
     ItemPlace as StoredPlace, ItemValues, MateKind, NewGoldEvent, NewItemEvent, Position, SavedLooks, StoredBonus,
-    StoredBuff, StoredItem, StoredMate, StoredOptionLine, StoredPartner, StoredPartnerSkill, StoredQuickSlot,
-    StoredRuneLine, StoredRunes, StoredShell, StoredShellGrade, StoredShellLine, StoredSpecialist, StoredTattoo,
-    Timestamp,
+    StoredBuff, StoredItem, StoredMate, StoredMedal, StoredOptionLine, StoredPartner, StoredPartnerSkill,
+    StoredQuickSlot, StoredRuneLine, StoredRunes, StoredShell, StoredShellGrade, StoredShellLine, StoredSpecialist,
+    StoredTattoo, Timestamp,
 };
 use shard::{CharacterRecord, SaveSnapshot};
 use world::items::{
@@ -17,9 +17,211 @@ use world::items::{
     TATTOO_SLOTS, Tattoo, WallTime,
 };
 use world::{
-    AutoRevive, BuffRecord, Companion, CompanionKind, CompanionRef, Earned, GoldEvent, MateLimits, PendingGoldEvent,
-    PointPool, ProgressRecord, QuickEntry, Standing,
+    AutoRevive, BuffRecord, Companion, CompanionKind, CompanionRef, Earned, GoldEvent, MateLimits, Medal,
+    PendingGoldEvent, PointPool, ProgressRecord, QuickEntry, Social, Standing,
 };
+
+/// A realm write as the store takes it (D156).
+pub(crate) fn realm_write(write: &realm::RealmWrite) -> persistence::RealmWrite {
+    match write {
+        realm::RealmWrite::None => persistence::RealmWrite::None,
+        realm::RealmWrite::Relations(changes) => persistence::RealmWrite::Relations(
+            changes
+                .iter()
+                .map(|change| persistence::RelationRow {
+                    character: change.character,
+                    related: change.related,
+                    relation: change.relation.map(realm::RelationType::code),
+                })
+                .collect(),
+        ),
+        realm::RealmWrite::Family(write) => persistence::RealmWrite::Family(crate::family_convert::family_write(write)),
+        realm::RealmWrite::MailParcelCreate(row) => {
+            // An item that does not read (a bug) makes a row the store refuses as unstorable (an empty sender), never
+            // a parcel without its item.
+            let (item, sender_name) = match world::items::item_of_text(&row.item) {
+                Some(item) => (item, row.sender_name.to_string()),
+                None => (
+                    ItemInstance::new(ids::ItemInstanceId::new(1), ItemVnum::new(0), 1),
+                    String::new(),
+                ),
+            };
+            let stored = row_of_item(ItemPlace::Pocket(ids::Pocket::Main, 0), &item);
+            persistence::RealmWrite::MailParcelCreate(Box::new(persistence::StoredParcel {
+                id: row.id,
+                receiver: row.receiver,
+                sender_name,
+                gift_type: row.gift_type,
+                item: persistence::ParcelItem {
+                    id: stored.id,
+                    values: stored.values,
+                },
+                created_at: Timestamp::from_unix_micros(row.created_at),
+            }))
+        }
+        realm::RealmWrite::MailParcelClaim {
+            parcel,
+            receiver,
+            item,
+            at,
+        } => persistence::RealmWrite::MailParcelClaim {
+            parcel: *parcel,
+            receiver: *receiver,
+            item: ids::ItemInstanceId::new(*item),
+            at: Timestamp::from_unix_micros(*at),
+        },
+        realm::RealmWrite::MailParcelDelete {
+            parcel,
+            receiver,
+            item,
+            at,
+        } => persistence::RealmWrite::MailParcelDelete {
+            parcel: *parcel,
+            receiver: *receiver,
+            item: ids::ItemInstanceId::new(*item),
+            at: Timestamp::from_unix_micros(*at),
+        },
+        realm::RealmWrite::BazaarList(listing) => persistence::RealmWrite::BazaarList(Box::new(listing_row(listing))),
+        realm::RealmWrite::BazaarBuy {
+            listing,
+            version,
+            amount,
+            gold,
+        } => persistence::RealmWrite::BazaarBuy {
+            listing: *listing,
+            version: *version,
+            amount: *amount,
+            gold: *gold,
+        },
+        realm::RealmWrite::BazaarClaim {
+            listing,
+            seller,
+            version,
+        } => persistence::RealmWrite::BazaarClaim {
+            listing: *listing,
+            seller: *seller,
+            version: *version,
+        },
+        realm::RealmWrite::BazaarMod {
+            listing,
+            seller,
+            version,
+            price,
+        } => persistence::RealmWrite::BazaarMod {
+            listing: *listing,
+            seller: *seller,
+            version: *version,
+            price: *price,
+        },
+    }
+}
+
+/// A stored parcel as the realm keeps it: its item whole, as text (`world::items::item_text`).
+pub(crate) fn loaded_parcel(parcel: &persistence::StoredParcel) -> realm::LoadedParcel {
+    let row = StoredItem {
+        id: parcel.item.id,
+        place: StoredPlace::Pocket(ids::Pocket::Main, 0),
+        values: parcel.item.values.clone(),
+    };
+    let (_, item) = item_of_row(&row);
+    realm::LoadedParcel {
+        id: parcel.id,
+        sender_name: parcel.sender_name.as_str().into(),
+        gift_type: parcel.gift_type,
+        created_at: parcel.created_at.unix_micros(),
+        vnum: item.vnum.get(),
+        amount: item.amount,
+        item: world::items::item_text(&item).into_boxed_str(),
+    }
+}
+
+/// A realm listing as its row: its item text read back into the world's item, then into the row's values. A text that
+/// does not read (a fault) becomes a row the store refuses (no amount), so the save fails loudly and nothing is lost.
+fn listing_row(listing: &realm::Listing) -> persistence::ListingRow {
+    let values = match world::items::text::read_item(&world::items::text::ItemFields::new(&listing.item)) {
+        Ok(item) => row_of_item(ItemPlace::Pocket(ids::Pocket::Main, 0), &item).values,
+        Err(error) => {
+            tracing::error!(%error, listing = listing.id, "a listing's item does not read: refused");
+            ItemValues::new(ItemVnum::new(listing.vnum), 0)
+        }
+    };
+    persistence::ListingRow {
+        id: listing.id,
+        seller: listing.seller,
+        item_id: listing.item_id,
+        item: values,
+        amount: listing.amount,
+        sold: listing.sold,
+        price: listing.price,
+        package: listing.package,
+        medal: listing.medal,
+        days: listing.days,
+        listed_at: Timestamp::from_unix_micros(listing.listed_at),
+        expires_at: Timestamp::from_unix_micros(listing.expires_at),
+        gold_held: listing.gold_held,
+        sale_fee_percent: listing.sale_fee_percent,
+        version: listing.version,
+    }
+}
+
+/// A stored listing as the realm keeps it (its load at start, D167): its item as the world's item text, its search
+/// keys from `content` (the version the server starts with).
+pub(crate) fn realm_listing(loaded: &persistence::LoadedListing, content: &content::Content) -> realm::Listing {
+    let row = &loaded.row;
+    let (_, item) = item_of_row(&StoredItem {
+        id: row.item_id,
+        place: persistence::ItemPlace::Pocket(ids::Pocket::Main, 0),
+        values: row.item.clone(),
+    });
+    realm::Listing {
+        id: row.id,
+        seller: row.seller,
+        seller_name: loaded.seller_name.clone().into_boxed_str(),
+        item_id: row.item_id,
+        vnum: row.item.vnum.get(),
+        item: world::items::item_text(&item).into_boxed_str(),
+        amount: row.amount,
+        sold: row.sold,
+        price: row.price,
+        package: row.package,
+        medal: row.medal,
+        days: row.days,
+        listed_at: row.listed_at.unix_micros(),
+        expires_at: row.expires_at.unix_micros(),
+        gold_held: row.gold_held,
+        sale_fee_percent: row.sale_fee_percent,
+        version: row.version,
+        keys: listing_keys(&item, content),
+    }
+}
+
+/// The search keys of a listed item as `content` gives them (`BazaarRules::search_keys`); none for an item whose
+/// definition is gone.
+pub(crate) fn listing_keys(item: &world::items::ItemInstance, content: &content::Content) -> realm::SearchKeys {
+    let keys = content
+        .item(item.vnum)
+        .map(|definition| {
+            let card = item.specialist();
+            content.bazaar_rules().search_keys(
+                definition.stats(),
+                definition.attributes(),
+                content::ItemFacts {
+                    rarity: item.rarity.get(),
+                    upgrade: item.upgrade,
+                    card_level: card.level,
+                    perfection: card.perfection.count,
+                },
+            )
+        })
+        .unwrap_or_default();
+    realm::SearchKeys {
+        category: keys.category,
+        subs: keys.subs,
+        level: keys.level,
+        rarity: keys.rarity,
+        upgrade: keys.upgrade,
+    }
+}
 
 /// The shard's record of a stored character, as stored, with the item events an older session left to store (a
 /// takeover hands them over).
@@ -119,12 +321,26 @@ fn progress_of(stats: &CharacterStats) -> ProgressRecord {
             partners: extra.max_partners,
         },
         auto_revive: AutoRevive {
-            pets: extra.options.pet_auto_revive,
-            partners: extra.options.partner_auto_revive,
+            pets: extra.options.pet_auto_revive(),
+            partners: extra.options.partner_auto_revive(),
         },
         companions: Vec::new(),
+        social: Social {
+            // The auto-revive bits are `AutoRevive`'s in the world.
+            options: extra.options.bits() & !AUTO_REVIVE_BITS,
+            muted_until: extra.muted_until.map(WallTime),
+            medal: extra.bazaar_medal.map(|medal| Medal {
+                tier: medal.tier,
+                until: WallTime(medal.until),
+            }),
+            family_left_at: extra.family_left_at.map(WallTime),
+        },
     }
 }
+
+/// The bits of the two auto-revive options (`gop 6` and `gop 7`), which the world keeps in `AutoRevive`.
+const AUTO_REVIVE_BITS: u32 =
+    (1 << (CharacterOptions::PET_AUTO_REVIVE - 1)) | (1 << (CharacterOptions::PARTNER_AUTO_REVIVE - 1));
 
 /// Writes a progress into a character's experience and gold columns and its `extra`.
 fn store_progress(stats: &mut CharacterStats, progress: &ProgressRecord) {
@@ -141,8 +357,15 @@ fn store_progress(stats: &mut CharacterStats, progress: &ProgressRecord) {
     extra.sp_points = progress.points.normal;
     extra.sp_additional_points = progress.points.additional;
     extra.sp_refilled_day = progress.points.refilled_day;
-    extra.options.pet_auto_revive = progress.auto_revive.pets;
-    extra.options.partner_auto_revive = progress.auto_revive.partners;
+    extra.options = CharacterOptions::from_bits(progress.social.options & !AUTO_REVIVE_BITS)
+        .with(CharacterOptions::PET_AUTO_REVIVE, progress.auto_revive.pets)
+        .with(CharacterOptions::PARTNER_AUTO_REVIVE, progress.auto_revive.partners);
+    extra.muted_until = progress.social.muted_until.map(|at| at.0);
+    extra.bazaar_medal = progress.social.medal.map(|medal| StoredMedal {
+        tier: medal.tier,
+        until: medal.until.0,
+    });
+    extra.family_left_at = progress.social.family_left_at.map(|at| at.0);
     extra.skills = progress.skills.iter().map(|skill| skill.get()).collect();
     extra.quick_bar = progress
         .quick
@@ -254,6 +477,8 @@ pub(crate) fn snapshot(
                     ItemEventKind::Destroyed => StoredKind::Destroyed,
                     ItemEventKind::Changed => StoredKind::Changed,
                     ItemEventKind::Tattoo => StoredKind::Tattoo,
+                    ItemEventKind::Sent => StoredKind::Sent,
+                    ItemEventKind::Received => StoredKind::Received,
                 },
                 item: event.item,
                 vnum: event.vnum,
@@ -327,6 +552,8 @@ pub(crate) fn pending_events(events: &[NewItemEvent], clock: &Clock) -> Vec<Pend
                     StoredKind::Destroyed => ItemEventKind::Destroyed,
                     StoredKind::Changed => ItemEventKind::Changed,
                     StoredKind::Tattoo => ItemEventKind::Tattoo,
+                    StoredKind::Sent => ItemEventKind::Sent,
+                    StoredKind::Received => ItemEventKind::Received,
                 },
                 item: event.item,
                 vnum: event.vnum,
@@ -377,6 +604,8 @@ pub fn audit_data<'a>(
                     ItemEventKind::Destroyed => StoredKind::Destroyed,
                     ItemEventKind::Changed => StoredKind::Changed,
                     ItemEventKind::Tattoo => StoredKind::Tattoo,
+                    ItemEventKind::Sent => StoredKind::Sent,
+                    ItemEventKind::Received => StoredKind::Received,
                 },
                 item: event.item,
                 vnum: event.vnum,
@@ -631,15 +860,39 @@ mod tests {
     #[test]
     fn the_automatic_revival_options_round_trip() {
         let mut stats = persistence::StartingValues::adventurer().stats;
-        assert!(stats.extra.options.pet_auto_revive && stats.extra.options.partner_auto_revive);
+        assert!(stats.extra.options.pet_auto_revive() && stats.extra.options.partner_auto_revive());
         let mut progress = progress_of(&stats);
         progress.auto_revive = AutoRevive {
             pets: false,
             partners: true,
         };
         store_progress(&mut stats, &progress);
-        assert!(!stats.extra.options.pet_auto_revive && stats.extra.options.partner_auto_revive);
+        assert!(!stats.extra.options.pet_auto_revive() && stats.extra.options.partner_auto_revive());
         assert_eq!(progress_of(&stats).auto_revive, progress.auto_revive);
+    }
+
+    /// The social state (`characters.extra` version 5) goes to `extra` and back: every option bit but the auto-revives
+    /// (which are `AutoRevive`'s), the mute, the medal and the family leave; a new character's options are the world's
+    /// start options, so its ledger stays unboxed (D157).
+    #[test]
+    fn the_social_state_round_trips() {
+        let mut stats = persistence::StartingValues::adventurer().stats;
+        let mut progress = progress_of(&stats);
+        assert_eq!(progress.social, world::Social::default(), "a new character's");
+        progress.social.set_option(4, true);
+        progress.social.set_option(18, true);
+        progress.social.muted_until = Some(WallTime(1_700_000_000_000_000));
+        progress.social.medal = Some(world::Medal {
+            tier: 2,
+            until: WallTime(1_800_000_000_000_000),
+        });
+        progress.social.family_left_at = Some(WallTime(5));
+        store_progress(&mut stats, &progress);
+        assert!(stats.extra.options.get(CharacterOptions::WHISPER_BLOCKED));
+        assert!(stats.extra.options.pet_auto_revive(), "kept from AutoRevive");
+        let back = progress_of(&stats);
+        assert_eq!(back.social, progress.social);
+        assert_eq!(back.auto_revive, progress.auto_revive);
     }
 
     /// A companion's every value goes to its `mates` row and back (a partner named, a pet with its monster's name);

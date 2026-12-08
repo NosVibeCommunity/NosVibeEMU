@@ -358,6 +358,14 @@ fn eqinfo_answers_the_form_of_each_kind() {
         }),
         ..Lines::default()
     }));
+    // Review R1-8: a shell on its own (item 1100) answers `e_info 9` with its lines.
+    let mut shell = item(11, ids::ItemVnum::new(1100), 1);
+    shell.rarity = Rarity::new(7).unwrap();
+    shell.upgrade = 85;
+    shell.lines.clone_from(&sword.lines);
+    if let Some(lines) = shell.lines.as_deref_mut() {
+        lines.runes = None;
+    }
     let mut ring = item(3, vnum::RING, 1);
     ring.lines = Some(Box::new(Lines {
         cellons: Box::new([game_api::items::CellonLine {
@@ -378,6 +386,7 @@ fn eqinfo_answers_the_form_of_each_kind() {
             (gear(5), item(7, vnum::AMULET, 1)),
             (gear(6), item(8, vnum::HUNTER_BOW, 1)),
             (gear(7), item(10, vnum::GONE, 1)),
+            (gear(8), shell),
             (ItemPlace::Pocket(Pocket::Specialist, 0), item(9, vnum::CARD, 1)),
         ],
     ));
@@ -424,6 +433,11 @@ fn eqinfo_answers_the_form_of_each_kind() {
     assert!(
         exchange(&mut sim, session, "eqinfo 1 7").is_empty(),
         "an inert item answers nothing"
+    );
+    assert_eq!(
+        exchange(&mut sim, session, "eqinfo 1 8"),
+        ["e_info 9 1100 85 7 0 2 2.1.130 4.9.15"],
+        "a shell: its upgrade, rarity, price, then its lines as on a weapon"
     );
     assert!(exchange(&mut sim, session, "eqinfo 1 9").is_empty(), "an empty slot");
     assert!(

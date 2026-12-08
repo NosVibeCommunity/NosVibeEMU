@@ -177,6 +177,9 @@ which choose the reconcile work:
 | `Shops` | a shop (by its NPC placement) is added, removed or changes (name, menu, sign, any row) | the maps of its file, before and after | plan (phase 7) |
 | `Recipes` | a recipe (by its number) is added, removed or changed | all | plan (phase 7) |
 | `UpgradeRules` | any value of `upgrades/equipment.toml` (`upgrade rules: changed`) | all | plan (phase 7) |
+| `SocialRules` | any value of `social.toml` (`social rules: changed`) | all | plan (phase 8, D168) |
+| `FamilyRules` | any value of `families.toml` (`family rules: changed`) | all | plan (phase 8, D168) |
+| `BazaarRules` | any value of `bazaar.toml` (`bazaar rules: changed`) | all | plan (phase 8, D168) |
 
 - *Ours:* the game-data parts touch every map: their readers (the sheet, the inventory) hold no map-shaped state, so
   "which maps" does not choose their work; their reconcilers (tasks 4.5, 4.6) find the players.
@@ -215,11 +218,18 @@ which choose the reconcile work:
   shops: added none; removed none; changed npc 1; on maps 1
   recipes: added 3; removed none; changed none
   upgrade rules: changed
+  social rules: changed
+  family rules: changed
+  bazaar rules: changed
   ```
 
 - *Ours* (format 5): a shop is keyed by its NPC placement, so, like `Spawns`, its maps are its file's, before and after
   (one shop edited reads and compares one file). Dialogs, recipes and the upgrade rules are read at use by systems that
   hold no map-shaped state: they touch all maps, as the game data does.
+- *Ours* (format 6): the social, family and bazaar rules touch all maps too (their readers hold no map-shaped
+  state). Format 6's tables in existing files change those files' parts: `[groups]` is `Progression`,
+  `[[chat_links]]` `WorldSettings`, an item's `family_upgrade` `ItemAttributes`. An absent file and a present one
+  with the official values differ (`is_present`): removing the file is a change of its part.
 
 ### Removed items (D67)
 
@@ -228,7 +238,8 @@ The dry run lists the removed items (`removed_items`: `{item, saved, live}`: the
 ones the shards' players hold, each `null` when it cannot be counted) with a warning for each; in production
 (`[server] mode = "production"`) an apply that removes an item with instances, saved or live, or whose instances cannot
 be counted, is refused unless the change names a data migration, and there is none in Phase 4 (the first is Phase 6).
-The saved count is `ItemRepository::count_by_vnum` (live characters only), within the saved references' wait (3 s); a
+The saved count is `ItemRepository::count_by_vnum` (live characters' items, and those in escrow: a live family's
+warehouse, a parcel neither claimed nor deleted of a live receiver; Phase 8 review R1-20), within the saved references' wait (3 s); a
 store that does not answer in time or fails gives `saved: null` with a warning, which production refuses
 (`docs/spec/items/instances.md` §8, task 4.4). The live count is each shard's dry-run answer (`Impact::removed_items`,
 `Shard::live_items`: instances, a stack counting one); a shard that runs and did not answer gives `live: null`.
@@ -236,7 +247,8 @@ store that does not answer in time or fails gives `saved: null` with a warning, 
 **The refusal holds at the commit** (council P4B, Y2). Items are made while the dry run runs (a command, a split) and
 saves land meanwhile, so production counts again at the commit boundary, under the service's lock, just before the
 commit is admitted: the live instances in every shard (asked again), then those in the saves the worker holds and has
-not written (waiting or being written, `SaveWorker::items_pending`), then the saved ones. An instance only moves
+not written (waiting or being written, `SaveWorker::items_pending`, with the items in their realm rows: a listing's,
+a parcel's, the family warehouse's slots, in no snapshot until stored: review R1-11), then the saved ones. An instance only moves
 forward along that path (a shard's player, its save in the worker, the store; the worker lets go of a snapshot only
 after the store committed it), so looked at in that order none is missed between two looks. Any found, a shard that
 does not answer within the dry run's wait, or a store that fails refuses the apply: nothing changes. *Ours.*
@@ -336,6 +348,13 @@ carries it). The probe's mutations: `Dialogs` removes the first dialog's first `
 `Shops` changes the first item row's price; `Recipes` raises the first material's amount; `UpgradeRules` changes the
 first upgrade row's failure rate. Removing a map removes its shops and the recipes of its NPCs; removing an item
 removes the shop rows and recipes that name it.
+
+The social and economy rules of format 6 (Phase 8, D168; the parts and their diff are task 8.1's, the readers tasks
+8.3–8.8'): `SocialRules` (chat, groups, friends, mail), `FamilyRules` (families: read at use; the stat sheet
+reconciles the attack and defence upgrades, task 8.5) and `BazaarRules` (bazaar) are read at use; until their readers
+land, no system declares them. The probe's mutations (`content::probe::social_data`): `SocialRules` changes `[chat]
+say_max_chars`, `FamilyRules` `[create] fee`, `BazaarRules` `[without_medal] max_listings` (each by one, within its
+bounds). Removing a map removes the `[[chat_links]]` from or to it (`probe::remove_map`).
 
 The engine reconciles the grid (it keeps the players' cells) and the links (the clients draw players across them,
 *council P3A*); the base speeds are the stat sheet's since task 4.7 (D70: a player's speed is its sheet's); `portals`
@@ -745,7 +764,10 @@ rollback to the version before (the files back: a new version with the first one
      (`item.shell`, `item.cellon`, `player.tattoo`, task 4.7) and `stats.get`, `stats.show` and `monster.inspect` run
      for it; the standing player's team fights a monster put next to it (its partner, moved to its owner's cell with
      `ptctl`, casts its card's ranked debuff with `u_ps`: combat's read of `CompanionRules`; its mates attack with
-     `suctl`; its pet falls with `mate.kill`); the first client talks to an NPC (`npc_req`, its dialog's buttons, its
+     `suctl`; its pet falls with `mate.kill`); the first client, given a NosMerchant Medal (`bazaar.medal`), gold and
+     the content's first potion, opens NosBazaar where it stands (`c_skill`, a base map), lists the potion at the fee
+     the rules compute (`c_reg`) and claims it back once stored (`c_scalc`) (the bazaar's reads, task 8.8); the first
+     client talks to an NPC (`npc_req`, its dialog's buttons, its
      shop's tabs and a purchase, its crafting list, `npc.inspect`) and, when the dialog's first button opens the upgrade
      window, tries an upgrade on a new weapon without its materials (`up_gr 1`), uses the cellon eraser with nothing
      to point at, and, wearing the content's shell amulet, gambles a new weapon of rarity −1 in the rarity window (`n_run

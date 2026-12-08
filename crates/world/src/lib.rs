@@ -36,6 +36,7 @@ mod progress;
 mod rng;
 mod sheets;
 mod slab;
+pub mod social;
 mod spatial;
 mod specialist;
 mod time;
@@ -55,7 +56,9 @@ pub use entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, MateKey, 
 pub use fight::{Aim, Cast, Cooldown, Fight, HitLog, TRACE_HITS};
 pub use ground::{GroundItem, NewGroundItem};
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
-pub use interaction::{ForcedOutcome, HeldAnswer, Interaction, MAX_FORCED, OpenWindow, WindowKind};
+pub use interaction::{
+    BAZAAR_THROTTLES, ForcedOutcome, HeldAnswer, Interaction, MAX_FORCED, OpenWindow, TradeItem, TradeSide, WindowKind,
+};
 pub use mate_content::MateContent;
 pub use mates::{Mate, MateFight, NewMate};
 pub use monsters::{Ai, AiState, Monster, MonsterCast, NewMonster};
@@ -67,8 +70,9 @@ pub use player::{
 };
 pub use population::{PopulationLayout, Respawn};
 pub use progress::{
-    BuffRecord, Earned, GoldEvent, GoldRefused, MAX_ADDITIONAL_POINTS, MAX_GOLD, MAX_NORMAL_POINTS, PendingGoldEvent,
-    PointPool, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, SavedBuff, Standing,
+    BuffRecord, Earned, GoldEvent, GoldRefused, MAX_ADDITIONAL_POINTS, MAX_GOLD, MAX_NORMAL_POINTS, Medal,
+    PendingGoldEvent, PointPool, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, START_OPTIONS,
+    SavedBuff, Social, Standing,
 };
 pub use rng::Rng;
 pub use rules::stats::MonsterSheet;

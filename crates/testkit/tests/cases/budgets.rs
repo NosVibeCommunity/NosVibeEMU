@@ -1060,6 +1060,7 @@ fn a_partner_sheet_fits_its_budget() {
         partner: true,
         level: 50,
         transformed: true,
+        family: 0,
     };
     let gear = MateGear {
         partner: Some((&items, 0)),
@@ -1072,4 +1073,123 @@ fn a_partner_sheet_fits_its_budget() {
     check("stat_recompute_allocations", per_rebuild).unwrap();
     let bytes = size_of::<StatSheet>() + sheet.heap_bytes();
     check("mate_sheet_bytes", bytes as f64).unwrap();
+}
+
+/// A player's social state (D157, `social_bytes_per_player`): its part of the ledger (options, mute, medal, the family
+/// cooldown), and in the shard's side tables a blacklist of ten, a family summary, a place in a group of three and two
+/// invitations pending; nothing of it on the player row (`player_entity_bytes`).
+#[test]
+fn a_players_social_state_fits_its_budget() {
+    use world::social::{FamilySummary, InviteKind};
+    let mut world = world::World::new();
+    let keys: Vec<world::PlayerKey> = (1..=3u64)
+        .map(|n| {
+            let mut progress = world::Progress::default();
+            progress.set_social(world::Social {
+                muted_until: Some(world::items::WallTime(1)),
+                medal: Some(world::Medal {
+                    tier: 1,
+                    until: world::items::WallTime(2),
+                }),
+                ..world::Social::default()
+            });
+            let player = world::Player::new(world::NewPlayer {
+                character: CharacterId::new(n),
+                account: AccountId::new(n),
+                session: world::SessionId::new(n),
+                role: world::Role::Player,
+                channel: ChannelId::new(1),
+                codepage: proto::Codepage::Windows1252,
+                name: format!("P{n}").into(),
+                appearance: world::Appearance {
+                    class: Class::Adventurer,
+                    gender: ids::Gender::Male,
+                    hair_style: ids::HairStyle::new(0),
+                    hair_color: ids::HairColor::new(0),
+                },
+                levels: world::Levels {
+                    level: 1,
+                    job: 1,
+                    hero: 0,
+                },
+                hp: 200,
+                mp: 60,
+                speed: 11,
+                items: world::items::Inventory::new(),
+                progress,
+                companions: world::Companions::default(),
+                save_version: 0,
+            });
+            world.insert_player(player).unwrap()
+        })
+        .collect();
+    let cache = world.social_mut().cache_mut(keys[0]);
+    cache.blacklist.extend((100..110).map(CharacterId::new));
+    // A family with three upgrades bought (task 8.5).
+    cache.family = Some(FamilySummary {
+        faction: 1,
+        warehouse: 2,
+        upgrades: Box::new([1280, 1282, 1284]),
+        attack_defence: 1,
+        potion: 0,
+        capacity: 7,
+        stash: 3,
+        ..FamilySummary::new(ids::FamilyId::new(1), "Twelve chars", 5, 2)
+    });
+    let group = world.social_mut().groups.form(&keys).unwrap();
+    assert_eq!(world.social().groups.of(keys[0]), Some(group));
+    let invitations = &mut world.social_mut().invitations;
+    invitations.invite(
+        CharacterId::new(1),
+        CharacterId::new(2),
+        InviteKind::Friend,
+        world::GameTime::ZERO,
+    );
+    invitations.invite(
+        CharacterId::new(3),
+        CharacterId::new(1),
+        InviteKind::Trade,
+        world::GameTime::ZERO,
+    );
+    let bytes = world.social_bytes(keys[0]).unwrap();
+    check("social_bytes_per_player", bytes as f64).unwrap();
+}
+
+/// One NosBazaar listing in the realm (D167, `bazaar_bytes_per_listing`): its entry, its item's text (a +7 weapon
+/// without lines, as the listing shard writes it), a seller's name of twelve characters, and its three index entries.
+#[test]
+fn a_bazaar_listing_fits_its_budget() {
+    let mut item = world::items::ItemInstance::new(ids::ItemInstanceId::new(1_000_000_001), ids::ItemVnum::new(1), 1);
+    item.upgrade = 7;
+    let mut text = String::new();
+    world::items::text::write_item(&mut text, &item).unwrap();
+    let listing = realm::Listing {
+        id: 1_000_000_002,
+        seller: CharacterId::new(1),
+        seller_name: "Twelve chars".into(),
+        item_id: item.id,
+        vnum: 1,
+        item: text.into(),
+        amount: 1,
+        sold: 0,
+        price: 1_000_000,
+        package: false,
+        medal: true,
+        days: 30,
+        listed_at: 0,
+        expires_at: 30 * 86_400_000_000,
+        gold_held: 0,
+        sale_fee_percent: 0,
+        version: 1,
+        keys: realm::SearchKeys {
+            category: 1,
+            subs: [1, 0],
+            level: 1,
+            rarity: 1,
+            upgrade: 8,
+        },
+    };
+    let bazaar = realm::Bazaar::of([listing]);
+    let bytes = bazaar.listing_bytes(1_000_000_002).unwrap();
+    check("bazaar_bytes_per_listing", bytes as f64).unwrap();
 }

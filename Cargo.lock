@@ -438,10 +438,16 @@ name = "game"
 version = "0.0.0"
 dependencies = [
  "game-api",
+ "system-bazaar",
  "system-buffs",
+ "system-chat",
  "system-combat",
  "system-companions",
+ "system-families",
+ "system-friends",
+ "system-groups",
  "system-inventory",
+ "system-mail",
  "system-monsters",
  "system-movement",
  "system-npcs",
@@ -451,6 +457,7 @@ dependencies = [
  "system-shops",
  "system-specialists",
  "system-stats",
+ "system-trade",
  "system-upgrades",
  "workspace-hack",
 ]
@@ -463,6 +470,7 @@ dependencies = [
  "ids",
  "packets",
  "proto",
+ "realm",
  "rules",
  "workspace-hack",
  "world",
@@ -1067,6 +1075,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 
 [[package]]
+name = "realm"
+version = "0.0.0"
+dependencies = [
+ "ids",
+ "workspace-hack",
+]
+
+[[package]]
 name = "redox_syscall"
 version = "0.5.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1098,6 +1114,7 @@ dependencies = [
  "packets",
  "persistence",
  "proto",
+ "realm",
  "serde_json",
  "shard",
  "telemetry",
@@ -1193,9 +1210,9 @@ dependencies = [
 
 [[package]]
 name = "serde_json"
-version = "1.0.154"
+version = "1.0.157"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7e9cc8b1b85264074fbcc02a88680c4096b1e47df8f739dceb03bf482f04bd6"
+checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
 dependencies = [
  "itoa",
  "memchr",
@@ -1275,6 +1292,7 @@ dependencies = [
  "ids",
  "packets",
  "proto",
+ "realm",
  "workspace-hack",
  "world",
 ]
@@ -1555,6 +1573,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "system-bazaar"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
 name = "system-buffs"
 version = "0.0.0"
 dependencies = [
@@ -1564,6 +1594,18 @@ dependencies = [
  "ids",
  "packets",
  "rules",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-chat"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
  "testkit",
  "workspace-hack",
 ]
@@ -1597,6 +1639,42 @@ dependencies = [
 ]
 
 [[package]]
+name = "system-families"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-friends"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-groups"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
 name = "system-inventory"
 version = "0.0.0"
 dependencies = [
@@ -1605,6 +1683,18 @@ dependencies = [
  "ids",
  "packets",
  "rules",
+ "testkit",
+ "workspace-hack",
+]
+
+[[package]]
+name = "system-mail"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
  "testkit",
  "workspace-hack",
 ]
@@ -1724,6 +1814,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "system-trade"
+version = "0.0.0"
+dependencies = [
+ "content",
+ "game-api",
+ "ids",
+ "packets",
+ "workspace-hack",
+]
+
+[[package]]
 name = "system-upgrades"
 version = "0.0.0"
 dependencies = [
@@ -1757,6 +1858,7 @@ dependencies = [
  "packets",
  "persistence",
  "proto",
+ "realm",
  "rules",
  "runtime",
  "serde_json",

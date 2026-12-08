@@ -49,6 +49,9 @@ pub type NpcRunHandler = for<'s> fn(&mut Ctx<'s>, PlayerKey, NpcRunCall) -> Resu
 /// Handles one kind of `guri` (D134): presence owns the header and calls the handler registered for the line's kind
 /// ([`Registrar::guri`]) with the whole line.
 pub type GuriHandler = for<'s> fn(&mut Ctx<'s>, PlayerKey, &str) -> Result<(), PacketError>;
+/// Handles a realm answer of one kind (D154): the shard's engine calls the handler registered for the answer's kind
+/// ([`Registrar::realm_answer`]) when the realm's answer arrives.
+pub type RealmAnswerHandler = for<'s> fn(&mut Ctx<'s>, &realm::RealmAnswer);
 /// Handles the use of an item (D134): the inventory system finds the item `u_i` names, then calls the handler
 /// registered for its kind and use effect ([`Registrar::item_use`]); what the handler answers says whether the
 /// inventory spends one of the item.
@@ -122,6 +125,11 @@ pub struct ItemUseKey {
 /// a walkable cell of an existing map.
 pub type PlacementHandler = for<'s> fn(&mut Ctx<'s>, PlayerKey, Arrival) -> Place;
 
+/// Writes an item's information packet (`e_info …`, `slinfo …`: the line the item's window shows) into a text, for a
+/// window that embeds it (NosBazaar's listings, D167); whether the item has one. The inventory system owns the forms
+/// ([`Registrar::item_info`]).
+pub type ItemInfoHandler = for<'s, 'i, 'o> fn(&mut Ctx<'s>, &'i world::items::ItemInstance, &'o mut String) -> bool;
+
 /// What the engine knows of a player entering the world, for the placement ([`PlacementHandler`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Arrival {
@@ -189,6 +197,13 @@ pub enum RegistryError {
         /// The parameter.
         param: &'static str,
     },
+    /// Two item information writers.
+    DuplicateItemInfo {
+        /// The system that registered it first.
+        first: &'static str,
+        /// The system that registered it again.
+        second: &'static str,
+    },
     /// Two placement handlers.
     DuplicatePlacement {
         /// The system that registered it first.
@@ -215,6 +230,15 @@ pub enum RegistryError {
         /// The kind.
         kind: u16,
         /// The system that registered it first.
+        first: &'static str,
+        /// The system that registered it again.
+        second: &'static str,
+    },
+    /// Two handlers for one realm answer kind, or a handler for the engine's own (deliveries).
+    DuplicateRealmAnswer {
+        /// The kind.
+        kind: realm::RealmAnswerKind,
+        /// The system that registered it first ([`ENGINE`] for the engine's own).
         first: &'static str,
         /// The system that registered it again.
         second: &'static str,
@@ -263,6 +287,11 @@ impl fmt::Display for RegistryError {
             Self::DuplicateGuri { kind, first, second } => {
                 write!(f, "`guri {kind}` is handled by `{first}` and `{second}`")
             }
+            Self::DuplicateRealmAnswer { kind, first, second } => write!(
+                f,
+                "the realm's `{}` answers are handled by `{first}` and `{second}`",
+                kind.name()
+            ),
             Self::DuplicateItemUse { key, first, second } => write!(
                 f,
                 "the use of {:?} items with effect {} is handled by `{first}` and `{second}`",
@@ -282,6 +311,9 @@ impl fmt::Display for RegistryError {
                     f,
                     "command `{command}`: parameter {param:?} is malformed, taken or out of order"
                 )
+            }
+            Self::DuplicateItemInfo { first, second } => {
+                write!(f, "the item information is written by `{first}` and `{second}`")
             }
             Self::DuplicatePlacement { first, second } => {
                 write!(f, "the placement is registered by `{first}` and `{second}`")
@@ -437,6 +469,30 @@ impl Registrar<'_> {
         self.builder.guris.push((kind, registered(system, handler)));
     }
 
+    /// Handles the realm's answers of `kind` (D154): the shard's engine calls `handler` when one arrives, in the
+    /// answer's character's map instance's scope. One handler per kind; the deliveries are the engine's own.
+    pub fn realm_answer(&mut self, kind: realm::RealmAnswerKind, handler: RealmAnswerHandler) {
+        let system = self.system;
+        let first = if kind == realm::RealmAnswerKind::Deliver {
+            Some(ENGINE)
+        } else {
+            self.builder
+                .realm_answers
+                .iter()
+                .find(|(k, _)| *k == kind)
+                .map(|(_, first)| first.system)
+        };
+        if let Some(first) = first {
+            self.builder.errors.push(RegistryError::DuplicateRealmAnswer {
+                kind,
+                first,
+                second: system,
+            });
+            return;
+        }
+        self.builder.realm_answers.push((kind, registered(system, handler)));
+    }
+
     /// Handles the use (`u_i`) of items of `kind` whose use effect is `effect` (D134): the inventory system, which owns
     /// `u_i`, calls `handler` with the item found. One handler per kind and effect.
     pub fn item_use(&mut self, kind: ItemKind, effect: i32, handler: ItemUseHandler) {
@@ -549,6 +605,19 @@ impl Registrar<'_> {
         }
         self.builder.placement = Some(registered(system, handler));
     }
+
+    /// Writes items' information packets for the windows that embed them ([`ItemInfoHandler`]; one system at most).
+    pub fn item_info(&mut self, handler: ItemInfoHandler) {
+        let system = self.system;
+        if let Some(first) = self.builder.item_info {
+            self.builder.errors.push(RegistryError::DuplicateItemInfo {
+                first: first.system,
+                second: system,
+            });
+            return;
+        }
+        self.builder.item_info = Some(registered(system, handler));
+    }
 }
 
 /// The first parameter of `params` that breaks the rules of [`RegistryError::BadParams`].
@@ -605,6 +674,7 @@ pub struct RegistryBuilder {
     packets: Vec<(&'static str, PacketEntry)>,
     npc_runs: Vec<(u16, Registered<NpcRun>)>,
     guris: Vec<(u16, Registered<GuriHandler>)>,
+    realm_answers: Vec<(realm::RealmAnswerKind, Registered<RealmAnswerHandler>)>,
     item_uses: Vec<(ItemUseKey, Registered<ItemUseHandler>)>,
     world_entry: Vec<(WorldEntrySlot, Registered<SlotContributor>)>,
     map_join: Vec<(MapJoinSlot, Registered<SlotContributor>)>,
@@ -614,6 +684,7 @@ pub struct RegistryBuilder {
     /// The names of the development-only commands among `commands`.
     development: Vec<&'static str>,
     placement: Option<Registered<PlacementHandler>>,
+    item_info: Option<Registered<ItemInfoHandler>>,
     errors: Vec<RegistryError>,
 }
 
@@ -635,6 +706,7 @@ impl RegistryBuilder {
             packets: Vec::new(),
             npc_runs: Vec::new(),
             guris: Vec::new(),
+            realm_answers: Vec::new(),
             item_uses: Vec::new(),
             world_entry: Vec::new(),
             map_join: Vec::new(),
@@ -643,6 +715,7 @@ impl RegistryBuilder {
             commands: Vec::new(),
             development: Vec::new(),
             placement: None,
+            item_info: None,
             errors: Vec::new(),
         }
     }
@@ -679,6 +752,8 @@ impl RegistryBuilder {
         npc_runs.sort_unstable_by_key(|(kind, _)| *kind);
         let mut guris = self.guris;
         guris.sort_unstable_by_key(|(kind, _)| *kind);
+        let mut realm_answers = self.realm_answers;
+        realm_answers.sort_unstable_by_key(|(kind, _)| *kind);
         let mut item_uses = self.item_uses;
         item_uses.sort_unstable_by_key(|(key, _)| *key);
         let mut world_entry = self.world_entry;
@@ -700,6 +775,7 @@ impl RegistryBuilder {
             packets: packets.into_boxed_slice(),
             npc_runs: npc_runs.into_boxed_slice(),
             guris: guris.into_boxed_slice(),
+            realm_answers: realm_answers.into_boxed_slice(),
             item_uses: item_uses.into_boxed_slice(),
             world_entry: world_entry.into_boxed_slice(),
             map_join: map_join.into_boxed_slice(),
@@ -708,6 +784,7 @@ impl RegistryBuilder {
             commands: commands.into_boxed_slice(),
             development: self.development.into_boxed_slice(),
             placement: self.placement,
+            item_info: self.item_info,
         })
     }
 }
@@ -763,6 +840,7 @@ pub struct Registry {
     packets: Box<[(&'static str, PacketEntry)]>,
     npc_runs: Box<[(u16, Registered<NpcRun>)]>,
     guris: Box<[(u16, Registered<GuriHandler>)]>,
+    realm_answers: Box<[(realm::RealmAnswerKind, Registered<RealmAnswerHandler>)]>,
     item_uses: Box<[(ItemUseKey, Registered<ItemUseHandler>)]>,
     world_entry: Box<[(WorldEntrySlot, Registered<SlotContributor>)]>,
     map_join: Box<[(MapJoinSlot, Registered<SlotContributor>)]>,
@@ -771,6 +849,7 @@ pub struct Registry {
     commands: Box<[(&'static str, CommandSpec)]>,
     development: Box<[&'static str]>,
     placement: Option<Registered<PlacementHandler>>,
+    item_info: Option<Registered<ItemInfoHandler>>,
 }
 
 impl Registry {
@@ -845,6 +924,13 @@ impl Registry {
         self.guris.get(index).map(|(_, entry)| *entry)
     }
 
+    /// The handler of the realm's answers of `kind`, with its system.
+    #[must_use]
+    pub fn realm_answer(&self, kind: realm::RealmAnswerKind) -> Option<Registered<RealmAnswerHandler>> {
+        let index = self.realm_answers.binary_search_by_key(&kind, |(k, _)| *k).ok()?;
+        self.realm_answers.get(index).map(|(_, entry)| *entry)
+    }
+
     /// The handler of the use of an item of `kind` with use effect `effect`, with its system.
     #[must_use]
     pub fn item_use(&self, kind: ItemKind, effect: i32) -> Option<Registered<ItemUseHandler>> {
@@ -893,5 +979,11 @@ impl Registry {
     #[must_use]
     pub const fn placement(&self) -> Option<Registered<PlacementHandler>> {
         self.placement
+    }
+
+    /// The item information writer, if a system registered one.
+    #[must_use]
+    pub const fn item_info(&self) -> Option<Registered<ItemInfoHandler>> {
+        self.item_info
     }
 }

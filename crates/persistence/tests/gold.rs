@@ -328,3 +328,78 @@ fn a_changed_event_names_the_values_after_it() {
         })
     );
 }
+
+/// The item trail is an ordered state (D155): `created`/`received` hold the item, `destroyed`/`sent` let go of it, and
+/// held at the end ⇔ stored. An item that leaves and comes back (A → B → A) is held again.
+#[test]
+fn the_item_trail_holds_from_arrival_to_departure_in_order() {
+    let mut d = data();
+    d.item_events = vec![
+        item_event(0, 5, ItemEventKind::Created, Some(r#"{"rarity":0,"upgrade":0}"#)),
+        item_event(1, 5, ItemEventKind::Sent, Some(r#"{"to":2,"ref":7}"#)),
+    ];
+    assert!(audit(&d).is_clean(), "sent away and not stored");
+    d.items = vec![stored(5, 0, 0)];
+    assert_eq!(
+        audit(&d).mismatch,
+        Some(Mismatch::StoredButDestroyed {
+            item: ItemInstanceId::new(5),
+            key: (1, 0)
+        }),
+        "stored after it was sent"
+    );
+    // It comes back from B, upgraded there: the received values are the stored ones.
+    d.item_events.push(item_event(
+        2,
+        5,
+        ItemEventKind::Received,
+        Some(r#"{"from":2,"ref":8,"rarity":0,"upgrade":3}"#),
+    ));
+    d.items = vec![stored(5, 0, 3)];
+    assert!(audit(&d).is_clean(), "{:?}", audit(&d).mismatch);
+    d.items = vec![stored(5, 0, 2)];
+    assert!(matches!(
+        audit(&d).mismatch,
+        Some(Mismatch::Values { value: "upgrade", .. })
+    ));
+    d.items.clear();
+    assert_eq!(
+        audit(&d).mismatch,
+        Some(Mismatch::Lost {
+            item: ItemInstanceId::new(5)
+        }),
+        "received and not stored"
+    );
+    // A receiver's own trail: received, never created.
+    let mut b = data();
+    b.items = vec![stored(9, 1, 0)];
+    b.item_events = vec![item_event(
+        4,
+        9,
+        ItemEventKind::Received,
+        Some(r#"{"from":1,"ref":7,"rarity":1,"upgrade":0}"#),
+    )];
+    assert!(audit(&b).is_clean());
+}
+
+/// `characters.extra` version 5 keeps every option's bit (`{"bits": n}`); a version 4 row's five named options read
+/// into their bits, and its missing mute, medal and family leave read as none.
+#[test]
+fn version_four_options_read_as_their_bits() {
+    let v4 = r#"{"dignity":100.0,"sp_points":1,"sp_additional_points":0,"miniland_points":0,"max_pets":10,
+        "max_partners":3,"options":{"quick_get_up":true,"ui_blocked":false,"pet_auto_revive":true,
+        "partner_auto_revive":false,"hide_hat":true}}"#;
+    let extra: persistence::CharacterExtra = serde_json::from_str(v4).unwrap();
+    let options = extra.options;
+    assert!(options.get(persistence::CharacterOptions::QUICK_GET_UP));
+    assert!(!options.get(persistence::CharacterOptions::UI_BLOCKED));
+    assert!(options.pet_auto_revive() && !options.partner_auto_revive() && options.hide_hat());
+    assert_eq!(
+        (extra.muted_until, extra.bazaar_medal, extra.family_left_at),
+        (None, None, None)
+    );
+    let written = serde_json::to_string(&extra).unwrap();
+    assert!(written.contains(r#""options":{"bits":33824}"#), "{written}");
+    let back: persistence::CharacterExtra = serde_json::from_str(&written).unwrap();
+    assert_eq!(back, extra);
+}

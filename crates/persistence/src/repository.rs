@@ -6,11 +6,17 @@
 //! (login, the character screen, saves). The `async-trait` crate is not used (`AGENTS.md` §6).
 
 use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
+use crate::bazaar::LoadedListing;
 use crate::character::{Character, CharacterSnapshot, NewCharacter};
-use crate::error::{CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError};
+use crate::error::{
+    CreateAccountError, CreateCharacterError, ReplaceCharactersError, RepoError, SaveCharacterError, SaveJointError,
+};
+use crate::family::LoadedFamilyRows;
 use crate::gold::AuditData;
 use crate::item::{IdRun, StoredItemEvent};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken};
+use crate::mail::{NewNote, NoteBox, NoteLimits, SendNoteError, StoredNote, StoredParcel};
+use crate::realm::{NamedRelation, RealmAuditData, RealmWrite, RelationRow};
 use crate::time::Timestamp;
 use ids::{AccountId, CharacterId, CharacterSlot, ItemInstanceId, ItemVnum, MapId};
 use std::future::Future;
@@ -100,6 +106,27 @@ pub trait CharacterRepository: Send + Sync {
     /// another character, or an item is bound to a character that does not exist.
     fn save_character(&self, snapshot: CharacterSnapshot, version: u64) -> RepoFuture<'_, (), SaveCharacterError>;
 
+    /// Writes two snapshots, each as [`Self::save_character`] would, in **one** atomic step (D156: a trade): both or
+    /// neither. The rows are locked in ascending character order (two joint saves of the same pair never deadlock);
+    /// both versions are checked; every item row either snapshot drops is deleted before any is written, so an item
+    /// that moves from one to the other keeps its number; both characters' item and gold events are logged.
+    ///
+    /// Fails, writing nothing of either, as [`Self::save_character`] does for either part ([`SaveJointError`] names
+    /// the part), and with [`RepoError::Unstorable`] when both parts are of one character.
+    fn save_characters(&self, parts: [(CharacterSnapshot, u64); 2]) -> RepoFuture<'_, (), SaveJointError>;
+
+    /// Writes `snapshot` as [`Self::save_character`] would, and `write`'s realm rows, in **one** atomic step (D156: a
+    /// bazaar listing, a parcel's claim, a family's warehouse): the realm decided and reserved the operation first,
+    /// and the character's save makes it real. Fails, writing nothing, as [`Self::save_character`] does, and with
+    /// [`RepoError::Unstorable`] when a realm row does not fit (each realm table checks its own version when it has
+    /// one).
+    fn save_character_with(
+        &self,
+        snapshot: CharacterSnapshot,
+        version: u64,
+        write: RealmWrite,
+    ) -> RepoFuture<'_, (), SaveCharacterError>;
+
     /// Puts `characters` in their slots of one account in one atomic step (a fixture, `fixture.apply`), creating the
     /// account first when it is [`ReplaceAccount::New`]: the live character of each listed slot is deleted at `now`
     /// (soft, as [`Self::delete_character`]: its name is free for the replacements), then each character is stored
@@ -132,9 +159,10 @@ pub trait ItemRepository: Send + Sync {
     /// Never the same number twice, in any order of calls; a count of 0 takes none.
     fn reserve_item_ids(&self, count: u32) -> RepoFuture<'_, Vec<IdRun>>;
 
-    /// How many items of live characters are stored for each of `vnums`: the saved instances a content change that
-    /// removes those definitions leaves inert (D67). Ascending by item, only items with at least one; an item listed
-    /// twice is counted once; an empty list reads nothing.
+    /// How many items of live characters are stored for each of `vnums`, and how many are in escrow (a live family's
+    /// warehouse, a parcel neither claimed nor deleted of a live receiver: R1-20; a bazaar listing not yet claimed):
+    /// the saved instances a content change that removes those definitions leaves inert (D67). Ascending by item, only items with at least one; an item
+    /// listed twice is counted once; an empty list reads nothing.
     fn count_by_vnum<'a>(&'a self, vnums: &'a [ItemVnum]) -> RepoFuture<'a, Vec<(ItemVnum, u64)>>;
 
     /// The item events of an item, oldest first (by the order they were stored).
@@ -147,6 +175,58 @@ pub trait ItemRepository: Send + Sync {
     /// gold and items, its gold log and its item events, each log by key. `None` when no live character has the name.
     /// Read in one snapshot of the store, so a save landing meanwhile is wholly in it or wholly not.
     fn audit<'a>(&'a self, name: &'a str) -> RepoFuture<'a, Option<AuditData>>;
+
+    /// What the realm audit checks ([`crate::audit_realm`], D155): every `sent` and `received` item event, where each
+    /// transferred item is stored, and every escrow row. Read in one snapshot of the store.
+    fn audit_realm(&self) -> RepoFuture<'_, RealmAuditData>;
+}
+
+/// The realm's own rows (D153): what its write-behind writes (non-economic state: relations, notes, later family logs)
+/// and what it reads back.
+pub trait RealmRepository: Send + Sync {
+    /// Writes `write`'s rows in one transaction, without a character's save.
+    fn apply_realm(&self, write: RealmWrite) -> RepoFuture<'_, ()>;
+
+    /// The relations of `character`, by related character.
+    fn relations(&self, character: CharacterId) -> RepoFuture<'_, Vec<RelationRow>>;
+
+    /// The relations of `character` with each related character's name as it is now (read from `characters` with the
+    /// relation, never a copy: D162), by related character; deleted characters left out.
+    fn named_relations(&self, character: CharacterId) -> RepoFuture<'_, Vec<NamedRelation>>;
+
+    /// Sends a note (D165, `docs/spec/mail/notes.md`): the receiver found by name without case among the live
+    /// characters; refused, writing nothing, when there is none ([`SendNoteError::NotFound`]), it is the sender
+    /// ([`SendNoteError::ToSelf`]), it blacklists the sender and `limits` says that blocks notes
+    /// ([`SendNoteError::Blacklisted`]), its inbox holds [`NoteLimits::max_inbox`] notes ([`SendNoteError::InboxFull`])
+    /// or the sender's outbox [`NoteLimits::max_outbox`] ([`SendNoteError::OutboxFull`]). The note stored, with both
+    /// names now.
+    fn send_note(&self, note: NewNote, limits: NoteLimits) -> RepoFuture<'_, StoredNote, SendNoteError>;
+
+    /// The notes of `character` it did not delete, received and sent, by date then number, with the names now.
+    fn notes(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredNote>>;
+
+    /// Opens note `id` of `character`'s `list` (one it did not delete): marked opened when it is the receiver's. `None`
+    /// when it has no such note.
+    fn open_note(&self, character: CharacterId, list: NoteBox, id: u64) -> RepoFuture<'_, Option<StoredNote>>;
+
+    /// Deletes note `id` from `character`'s `list`, stored at once; the row goes when the other side deleted it too.
+    /// Whether it had the note.
+    fn delete_note(&self, character: CharacterId, list: NoteBox, id: u64) -> RepoFuture<'_, bool>;
+
+    /// The live character named `name` (without case), with its name as stored: a note's or a parcel's receiver,
+    /// online or not.
+    fn character_by_name<'a>(&'a self, name: &'a str) -> RepoFuture<'a, Option<(CharacterId, String)>>;
+
+    /// The parcels of `character` neither claimed nor deleted, by date then number.
+    fn parcels(&self, character: CharacterId) -> RepoFuture<'_, Vec<StoredParcel>>;
+
+    /// Every family not disbanded with its members (each with its character's name, level, hero level, class and
+    /// gender now), upgrades, warehouse and newest [`crate::LOADED_LOGS`] history entries of each kind, by number; and
+    /// the number the next family takes (above every family stored). Read in one snapshot: the realm's start (D163).
+    fn families(&self) -> RepoFuture<'_, LoadedFamilyRows>;
+    /// Every bazaar listing (D167), by number, each with its seller's name as it is now (read with the row, never a
+    /// copy): what the realm loads at start.
+    fn load_bazaar_listings(&self) -> RepoFuture<'_, Vec<LoadedListing>>;
 }
 
 /// The account of [`CharacterRepository::replace_characters`].
@@ -210,18 +290,23 @@ pub struct Repositories {
     pub characters: Arc<dyn CharacterRepository>,
     /// Item numbers and item questions.
     pub items: Arc<dyn ItemRepository>,
+    /// The realm's own rows.
+    pub realm: Arc<dyn RealmRepository>,
 }
 
 impl Repositories {
     /// The repositories of a backend that implements both. Callers use
     /// [`Database::repositories`](crate::Database::repositories) or
     /// [`MemoryStore::repositories`](crate::MemoryStore::repositories), so nothing outside the crate is generic.
-    pub(crate) fn of<B: AccountRepository + CharacterRepository + ItemRepository + 'static>(backend: B) -> Self {
+    pub(crate) fn of<B: AccountRepository + CharacterRepository + ItemRepository + RealmRepository + 'static>(
+        backend: B,
+    ) -> Self {
         let backend = Arc::new(backend);
         Self {
             accounts: backend.clone(),
             characters: backend.clone(),
-            items: backend,
+            items: backend.clone(),
+            realm: backend,
         }
     }
 }

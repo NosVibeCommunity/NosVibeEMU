@@ -36,6 +36,7 @@ pub fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
         .ok_or(PacketError::NotNow)?;
     let at = walker.location().ok_or(PacketError::NotNow)?;
     let (character, speed, invisible) = (walker.character(), walker.speed, walker.flags.invisible);
+    let trading = walker.trade().is_some();
     let states = walker.stats.sheet.states();
     let from = expected_start(walker, at.cell, now);
     // The check value of the line is not read (`movement.md` §2.1): the reference server ignores it.
@@ -50,8 +51,10 @@ pub fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
     let walkable = view.grid(at.map).is_some_and(|grid| grid.is_walkable(target));
     let rules = view.world().walk();
     // A buff's "cannot move" state holds the player where it is (reference server: refused, the client put back;
-    // `movement.md` §2.4). Shops, exchanges and the other holds come with their systems (open question 2).
-    let held = states.contains(StateFlag::CannotMove);
+    // `movement.md` §2.4), and so does a trade (D166, `docs/spec/trade/exchange.md` §6: reference server, the walk
+    // handler refuses while the player is in an exchange). Shops and the other holds come with their systems (open
+    // question 2).
+    let held = trading || states.contains(StateFlag::CannotMove);
     if held || !walkable || !WalkTolerance::new(rules, speed, false).allows(from, target) {
         refuse(ctx, player, me, at, speed, invisible, states);
         return Ok(());
