@@ -14,7 +14,7 @@ use crate::mates::{Mate, NewMate};
 use crate::monsters::{Monster, NewMonster};
 use crate::npcs::{NewNpc, Npc};
 use crate::output::{Audience, CODEPAGES, Flushed, OUTPUT_LIMIT, OUTPUT_SHRINKS_PER_FLUSH, Output, codepage_index};
-use crate::path::{PathFinder, PathStats, Search};
+use crate::path::{PathFinder, PathStats, Reach, Search};
 use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
 use crate::population::{PopulationLayout, Respawn};
 use crate::progress::ProgressRecord;
@@ -1455,6 +1455,12 @@ impl World {
     /// the tick at `now` ([`crate::path::PathFinder::search`], D86).
     pub fn search_path(&mut self, grid: &Grid, now: GameTime, from: CellPos, to: CellPos) -> Search {
         self.paths.search(grid, now, from, to)
+    }
+
+    /// Whether a walker can go from `from` to `to` on `grid` within `max_cost` (the walk check's wall test,
+    /// [`crate::path::PathFinder::walkable_within`]), with the shard's path scratch, outside the tick's searches.
+    pub fn walkable_within(&mut self, grid: &Grid, from: CellPos, to: CellPos, max_cost: u32) -> Reach {
+        self.paths.walkable_within(grid, from, to, max_cost)
     }
 
     /// What the shard's path searches did so far.

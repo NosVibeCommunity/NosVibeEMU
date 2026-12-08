@@ -2,7 +2,10 @@
 //! floating-point formulas, evaluated by hand here, at the boundaries.
 
 use content::{CellPos, WalkRules};
-use rules::position::{WalkTolerance, distance_squared, expected_cell, walk_duration_ms, within_reach};
+use rules::position::{
+    WALK_BURST_MS, WALK_RATE_SLACK_PERCENT, WalkBudget, WalkTolerance, distance_squared, expected_cell,
+    walk_duration_ms, walk_path_limit, within_reach,
+};
 
 /// The world settings' walk rules, the reference server's values (`synthetic-content/world.toml`).
 const RULES: WalkRules = WalkRules {
@@ -206,4 +209,124 @@ fn a_push_stops_before_a_wall_or_the_edge() {
     assert_eq!(pushed_to(at(4, 4), at(4, 4), 3, open), None);
     let stuck = |cell: CellPos| cell != at(10, 13);
     assert_eq!(pushed_to(at(10, 10), at(10, 12), 3, stuck), None, "it cannot move");
+}
+
+// The walk budget (`docs/spec/world/movement.md` §2.7).
+
+fn budget(speed: u8) -> WalkBudget {
+    WalkBudget::new(WalkTolerance::new(RULES, speed, false), speed, RULES.cell_ms_at_speed_1)
+}
+
+/// A walk of `cells` straight cells at `speed`, in ms (the reference server's length).
+fn cells_ms(cells: u16, speed: u8) -> u64 {
+    walk_duration_ms(ORIGIN, offset(cells, 0), speed, RULES.cell_ms_at_speed_1)
+}
+
+/// Feeds the budget walks of `cells` cells arriving at `times` (ms, in order); how many were accepted before the first
+/// refusal, and the time it came at.
+fn chain(speed: u8, cells: u16, times: impl IntoIterator<Item = u64>) -> (usize, Option<u64>) {
+    let budget = budget(speed);
+    let mut owed = 0;
+    let mut accepted = 0;
+    for now in times {
+        match budget.charge(now, owed, cells_ms(cells, speed)) {
+            Some(end) => {
+                owed = end;
+                accepted += 1;
+            }
+            None => return (accepted, Some(now)),
+        }
+    }
+    (accepted, None)
+}
+
+/// The longest straight walk the tolerance allows at `speed`, in whole cells.
+fn longest(speed: u8) -> u16 {
+    (WalkTolerance::new(RULES, speed, false).tenths() / 10) as u16
+}
+
+#[test]
+fn the_allowance_is_two_tolerance_lengths_and_the_burst() {
+    // Speed 14: 10.6 cells × 2500 / 14 = 1892 ms each.
+    assert_eq!(budget(14).allowance_ms(), 2 * 1892 + WALK_BURST_MS);
+    // A walk is charged its length shortened by the rate slack: 1785 ms × 100 / 120.
+    assert_eq!(WALK_RATE_SLACK_PERCENT, 20);
+    assert_eq!(WalkBudget::charge_ms(1785), 1487);
+    // A walk is charged from the end of what is owed, or from now when that is past.
+    assert_eq!(budget(14).charge(1000, 0, 1200), Some(2000));
+    assert_eq!(budget(14).charge(1000, 1500, 1200), Some(2500));
+    // Exactly the allowance ahead is accepted, a millisecond more is not.
+    let allowance = budget(14).allowance_ms();
+    assert_eq!(budget(14).charge(0, allowance - 1000, 1200), Some(allowance));
+    assert_eq!(budget(14).charge(0, allowance - 999, 1200), None);
+}
+
+#[test]
+fn honest_chains_pass_at_every_speed_and_cadence() {
+    // A client walks a long way in walks of `cells` cells, each lasting what the reference server says, and sends
+    // the next one when it has walked `sent_at` percent of the current one (0: as it starts it, 100: as it arrives):
+    // walk k arrives at (k - 1 + sent_at) × length, the first at 0. Two hundred walks, none refused.
+    for speed in 10..=59 {
+        for cells in [1, 2, 5, longest(speed)] {
+            let length = cells_ms(cells, speed);
+            for sent_at in [0, 50, 100] {
+                let times = (0..200u64).map(|k| {
+                    if k == 0 {
+                        0
+                    } else {
+                        (k - 1) * length + length * sent_at / 100
+                    }
+                });
+                assert_eq!(
+                    chain(speed, cells, times),
+                    (200, None),
+                    "speed {speed}, {cells} cells, sent {sent_at} % in"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn honest_chains_pass_a_network_stall() {
+    // The client sends each walk as it starts the one before (the most ahead it is), and the network holds every
+    // walk of one second (from 10 s to 11 s) back to its end: they all arrive at once.
+    for speed in 10..=59 {
+        for cells in [1, 3, longest(speed)] {
+            let length = cells_ms(cells, speed);
+            let times = (0..100u64).map(|k| {
+                let sent = k.saturating_sub(1) * length;
+                if (10_000..11_000).contains(&sent) { 11_000 } else { sent }
+            });
+            assert_eq!(chain(speed, cells, times), (100, None), "speed {speed}, {cells} cells");
+        }
+    }
+}
+
+#[test]
+fn short_walks_in_a_row_gain_nothing() {
+    // The exploit: one-cell walks every 10 ms, each within the tolerance of the last. At speed 14 one cell lasts
+    // 178 ms (148 charged): the budget runs out after about allowance / 138 ms of them.
+    let (accepted, refused_at) = chain(14, 1, (0..1000).map(|k| k * 10));
+    assert!(refused_at.is_some());
+    let covered = accepted as u64;
+    // What the speed allows at its fastest rate in the time they took, plus the allowance once.
+    let allowed = (refused_at.unwrap() + budget(14).allowance_ms()) / WalkBudget::charge_ms(178);
+    assert!(covered <= allowed + 1, "{covered} cells, {allowed} allowed");
+    assert!(covered < 40, "{covered} cells in {} ms", refused_at.unwrap());
+}
+
+#[test]
+fn walking_faster_than_the_rate_slack_runs_out_and_slower_never_does() {
+    // Ten-cell walks at speed 14 (1785 ms each), sent every 1400 ms: 27 % fast, refused after a while; every 1500 ms
+    // (19 % fast) forever.
+    let (_, refused) = chain(14, 10, (0..500).map(|k| k * 1400));
+    assert!(refused.is_some_and(|at| at < 60_000), "{refused:?}");
+    assert_eq!(chain(14, 10, (0..500).map(|k| k * 1500)), (500, None));
+}
+
+#[test]
+fn the_way_round_a_wall_may_be_half_again_the_tolerance() {
+    assert_eq!(walk_path_limit(WalkTolerance::new(RULES, 14, false)), 159);
+    assert_eq!(walk_path_limit(WalkTolerance::new(RULES, 13, false)), 153);
 }

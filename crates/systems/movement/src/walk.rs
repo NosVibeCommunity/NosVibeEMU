@@ -4,10 +4,11 @@
 
 use content::CellPos;
 use content::effects::StateFlag;
+use game_api::path::Reach;
 use game_api::{Audience, Ctx, GameTime, Location, PacketError, Player, PlayerKey, Walk};
 use packets::entity::EntityRef;
 use packets::movement::{Condition, Moved, Teleported, Walk as WalkRequest};
-use rules::position::{WalkTolerance, expected_cell, walk_duration_ms};
+use rules::position::{WalkBudget, WalkTolerance, expected_cell, walk_duration_ms, walk_path_limit};
 use rules::stats::StateSet;
 
 /// How long after sitting down or standing up the server measures a walk from where it expects the client along the
@@ -17,11 +18,13 @@ use rules::stats::StateSet;
 /// second is not past; `movement.md` §2.3, accepted by the owner on 2026-12-04).
 pub const REST_WINDOW_MS: u64 = 1000;
 
-/// `walk`: checks the target cell and the distance, then moves the player or puts it back.
+/// `walk`: checks the target cell, the distance, the movement budget and the way, then moves the player or puts it
+/// back.
 ///
 /// In order: a speed that is not the player's is answered with `cond` (and the walk goes on); a target cell that is
-/// not walkable, or that lies beyond the tolerance from where the server expects the client, is refused with `cond`
-/// to the walker and `tp` on its cell to the map; otherwise the player moves there (marked for saving), the rest of
+/// not walkable, that lies beyond the tolerance from where the server expects the client, that the player's movement
+/// budget cannot pay for (`movement.md` §2.7) or that no way short enough reaches (§2.8: through a wall) is refused
+/// with `cond` to the walker and `tp` on its cell to the map; otherwise the player moves there (marked for saving), the rest of
 /// the map gets `mv` (unless the walker is invisible), and the walker gets `cond`.
 ///
 /// # Errors
@@ -39,6 +42,7 @@ pub fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
     let trading = walker.trade().is_some();
     let states = walker.stats.sheet.states();
     let from = expected_start(walker, at.cell, now);
+    let owed_until = owed_until(walker, at.cell, now);
     // The check value of the line is not read (`movement.md` §2.1): the reference server ignores it.
 
     let me = EntityRef::player(character);
@@ -55,13 +59,36 @@ pub fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
     // handler refuses while the player is in an exchange). Shops and the other holds come with their systems (open
     // question 2).
     let held = trading || states.contains(StateFlag::CannotMove);
-    if held || !walkable || !WalkTolerance::new(rules, speed, false).allows(from, target) {
+    let tolerance = WalkTolerance::new(rules, speed, false);
+    let duration = walk_duration_ms(from, target, speed, rules.cell_ms_at_speed_1);
+    // The movement budget (`movement.md` §2.7): the walks since the budget started may run at most its allowance
+    // ahead of the clock, so short walks in a row cover no more than the speed allows.
+    let owed = WalkBudget::new(tolerance, speed, rules.cell_ms_at_speed_1).charge(
+        now.as_millis(),
+        owed_until.as_millis(),
+        duration,
+    );
+    let fits = !held && walkable && tolerance.allows(from, target) && owed.is_some();
+    // Last, as the dearest: a way from where the client is expected to the target, at most 1.5 × the tolerance long
+    // (√2, rounded up), so a walk does not cross a wall (`movement.md` §2.8). Searched from the player's cell when
+    // the expected cell lies off the grid.
+    let start = if view.grid(at.map).is_some_and(|grid| grid.cell(from).is_some()) {
+        from
+    } else {
+        at.cell
+    };
+    let limit = walk_path_limit(tolerance);
+    let reached = fits
+        && !matches!(
+            ctx.walkable_within::<crate::Reads>(at.map, start, target, limit),
+            Reach::Unreachable
+        );
+    let Some(owed_until) = owed.filter(|_| reached) else {
         refuse(ctx, player, me, at, speed, invisible, states);
         return Ok(());
-    }
+    };
 
     ctx.move_player(player, target).map_err(|_| PacketError::NotNow)?;
-    let duration = walk_duration_ms(from, target, speed, rules.cell_ms_at_speed_1);
     if let Some(row) = ctx.player_mut(player) {
         row.last_walk = Some(Walk {
             from,
@@ -69,6 +96,8 @@ pub fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
             at: now,
             until: now.plus_millis(duration),
         });
+        // At most the allowance ahead of now: a few seconds.
+        row.walk_owed_ms = u32::try_from(owed_until.saturating_sub(now.as_millis())).unwrap_or(u32::MAX);
     }
     if !invisible {
         let moved = Moved {
@@ -99,6 +128,18 @@ pub fn expected_start(player: &Player, cell: CellPos, now: GameTime) -> CellPos 
             walk.until.millis_since(walk.at),
         ),
         _ => cell,
+    }
+}
+
+/// Until when the player owes walking time when a walk arrives at `now` (`movement.md` §2.7): what its last accepted
+/// walk left when the player still stands on that walk's target, else nothing (`now`): a budget starts again when
+/// nothing was walked on this map yet, and when something moved the player since (a push or a pull: the engine and
+/// the systems that move a player otherwise forget its last walk).
+#[must_use]
+pub fn owed_until(player: &Player, cell: CellPos, now: GameTime) -> GameTime {
+    match player.last_walk {
+        Some(walk) if walk.to == cell => walk.at.plus_millis(u64::from(player.walk_owed_ms)),
+        _ => now,
     }
 }
 

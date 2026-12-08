@@ -238,6 +238,8 @@ pub struct PlayerState {
     pub flags: PlayerFlags,
     /// The last walk the server accepted.
     pub last_walk: Option<Walk>,
+    /// How long after the last walk was accepted the player owes walking time (`world::Player::walk_owed_ms`).
+    pub walk_owed_ms: u32,
     /// When it last sat down or stood up.
     pub rested_at: Option<GameTime>,
     /// When it last entered a map.
@@ -515,6 +517,7 @@ impl Shard {
                 direction: player.direction,
                 flags: player.flags,
                 last_walk: player.last_walk,
+                walk_owed_ms: player.walk_owed_ms,
                 rested_at: player.rested_at(),
                 map_changed_at: player.map_changed_at(),
                 progress: player.progress().clone(),
@@ -696,6 +699,7 @@ impl Shard {
                 });
             }
             player.last_walk = saved.last_walk;
+            player.walk_owed_ms = saved.walk_owed_ms;
             player.set_rested_at(saved.rested_at);
             *player.fight = saved.fight.clone();
             let key = state.world.insert_player(player)?;

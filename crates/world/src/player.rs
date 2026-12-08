@@ -286,6 +286,11 @@ pub struct Player {
     pub flags: PlayerFlags,
     /// The last walk the server accepted.
     pub last_walk: Option<Walk>,
+    /// How long after its last walk was accepted (`last_walk.at`) the player still owes walking time: the walks
+    /// accepted since its walk budget started, each charged its length back to back (`rules::position::WalkBudget`,
+    /// `docs/spec/world/movement.md` §2.7). Read only with `last_walk`, so whatever forgets the last walk (a map join,
+    /// a teleport, a revive) starts the budget again. Four bytes, in the row's padding.
+    pub walk_owed_ms: u32,
     /// When it last sat down or stood up (`rest`), as its milliseconds plus one; `None` until it does
     /// ([`Player::rested_at`]: eight bytes, not sixteen, so the row keeps its budget with the companions' pointer).
     pub(crate) rested: Option<NonZeroU64>,
@@ -352,6 +357,7 @@ impl Player {
             direction: START_DIRECTION,
             flags: PlayerFlags::default(),
             last_walk: None,
+            walk_owed_ms: 0,
             rested: None,
             items: Box::new(items),
             stats: Box::default(),

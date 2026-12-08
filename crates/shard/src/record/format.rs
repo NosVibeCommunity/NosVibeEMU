@@ -316,13 +316,14 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     match p.last_walk {
         Some(walk) => write!(
             out,
-            "{},{},{},{},{},{}",
+            "{},{},{},{},{},{},{}",
             walk.from.x,
             walk.from.y,
             walk.to.x,
             walk.to.y,
             walk.at.as_millis(),
-            walk.until.as_millis()
+            walk.until.as_millis(),
+            p.walk_owed_ms
         )?,
         None => out.push('-'),
     }
@@ -2423,6 +2424,7 @@ fn read_pending(f: &Fields<'_>) -> Result<PendingEvent, FormatError> {
 
 fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, FormatError> {
     let (character, name, appearance, levels) = f.character("character")?;
+    let mut walk_owed_ms = 0;
     let last_walk = match f.raw("last_walk")? {
         "-" => None,
         raw => {
@@ -2433,13 +2435,18 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
                 .map_err(|_| f.error(FormatErrorKind::BadValue("last_walk")))?;
             let cell =
                 |x: u64, y: u64| -> Option<CellPos> { Some(CellPos::new(x.try_into().ok()?, y.try_into().ok()?)) };
-            let walk = match n.as_slice() {
-                &[fx, fy, tx, ty, at, until] => cell(fx, fy).zip(cell(tx, ty)).map(|(from, to)| Walk {
-                    from,
-                    to,
-                    at: GameTime::from_millis(at),
-                    until: GameTime::from_millis(until),
-                }),
+            // A recording made before the walk budget has six numbers: it owes until the walk ends.
+            let walk = match *n.as_slice() {
+                [fx, fy, tx, ty, at, until] | [fx, fy, tx, ty, at, until, _] => {
+                    let owed = n.get(6).copied().unwrap_or_else(|| until.saturating_sub(at));
+                    walk_owed_ms = u32::try_from(owed).map_err(|_| f.error(FormatErrorKind::BadValue("last_walk")))?;
+                    cell(fx, fy).zip(cell(tx, ty)).map(|(from, to)| Walk {
+                        from,
+                        to,
+                        at: GameTime::from_millis(at),
+                        until: GameTime::from_millis(until),
+                    })
+                }
                 _ => None,
             };
             Some(walk.ok_or_else(|| f.error(FormatErrorKind::BadValue("last_walk")))?)
@@ -2501,6 +2508,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
             invisible: f.flag("invisible")?,
         },
         last_walk,
+        walk_owed_ms,
         rested_at: f.optional("rested_at")?.map(GameTime::from_millis),
         map_changed_at: f.time("map_changed_at")?,
         save,
