@@ -27,8 +27,9 @@ data/
   from data/client/; do not edit (edit data/importer/ or the importer).`): `items/`, `cards/`, `skills/`,
   `monsters/`, `drops/monsters/`, `bcards.toml`, `dialogs.toml` (client `dat/`, §2–9, §18); `texts/` (client `lang/`,
   §8; text files carry no header: their format has no comments); `grids/` (client `maps/`, the bytes as they are;
-  binary, no header); `maps/maps.toml` (one map per grid, its `name_id` from `MapIDData.dat`, then
-  `data/importer/maps.toml` merged over it by `id`, key by key; a row there for a map without a grid adds it);
+  binary, no header); `maps/maps.toml` (one map per grid, its `name_id` from `MapIDData.dat`, its `music` and flags
+  from the capture (below), then `data/importer/maps.toml` merged over it by `id`, key by key; a row there for a map
+  without a grid adds it);
   `portals/portals.toml`, `spawns/`, `shops/`, `recipes.toml` (the capture with the rules of
   `data/importer/capture/`: [`capture.md`](capture.md)).
 - **Hand-written** (the repository's own, edited by hand; no importer writes them, §10): `content.toml`, `world.toml`,
@@ -39,6 +40,13 @@ data/
 - **A map's `name_id`** (*client*, checked on all 779 maps of the old content): the text of the first
   `MapIDData.dat` row `<from> <to> <?> <fourth> zts<n>e` whose range holds the map; 0 when that row's fourth column
   is -1 or no row holds it. What the third and fourth columns mean otherwise is an open question (§14).
+- **A map's `music`** (*capture*): the track the capture's `at <character> <map> <x> <y> <dir> <_> <music> …` packets
+  gave the map most often (the lowest of equals); the maps given several are listed in the report (one today: 2628,
+  113 once and 115 four times). A map the capture never entered keeps 0. An override wins. Today 267 of 777 maps.
+- **A map's flags** (*capture; hand-written*): `base` on every map, except the instances: the maps the capture's
+  exclude list leaves out (`data/importer/capture/exclude.toml`: minilands, raid and dungeon maps, the Spire's floors;
+  22 with a grid today). Positions are not saved on them ([`../world/maps.md`](../world/maps.md) §3); nothing in the
+  hand-written content places anything there.
 
 `importer build` (no argument: the repository's `data/`) reads every input and generates every file in memory: first
 the client's (§2–9, the grids, the maps), then the capture's, whose rows are checked against the content just
@@ -51,9 +59,11 @@ is assembled beside the content, checked again (`content::load`), and put in pla
 languages' six text files and `packet.txt` included), an override or capture rule that is not one writes nothing. The
 output depends only on the inputs: maps, IDs and files in number order, keys in a fixed order, no time or randomness,
 so two runs give the same bytes. It prints the client import's report, then the capture's (counts, rows excluded,
-strays, refusals, overrides used). `importer build --check` writes nothing and lists each generated file that
-`differs`, is `missing` or is `extra` (a file in a generated folder the build does not write); exit code 1 when there
-is one. `cargo xtask check` runs it (about 5 s in a debug build, measured 2026-12-08). *Ours.*
+strays, refusals, overrides used, per map what was written). `importer build --check` writes nothing and lists each
+generated file that `differs`, is `missing` or is `extra` (a file in a generated folder the build does not write; the
+hand-written content is read without the generated folders, so a stray file there, even one the loader would refuse
+such as `texts/xx/`, is reported and the build removes it); exit code 1 when there is one. `cargo xtask check` runs it
+(about 5 s in a debug build, measured 2026-12-08). *Ours.*
 
 **Regenerating from a new client build:**
 
@@ -403,8 +413,8 @@ imported since format 4: §17.) *Source:* reference server (its item, skill and 
 6. **`MapIDData.dat`'s third and fourth columns** (§0): the rule for `name_id` reproduces every map of the old
    content, but what the columns mean (the fourth is -1 on 107 rows) is not known; maps no row holds (310 of 777) have
    text 0.
-7. **Map music** (§0): every generated map has `music = 0`; the client's files do not say which music a map plays (the
-   capture's `at` packets may: a source for an override in `data/importer/maps.toml`).
+7. **Map music** (§0): 510 maps the capture never entered have `music = 0`; the client's files do not say which music
+   a map plays. An override in `data/importer/maps.toml` sets one.
 
 ## 15. Placements and map drops
 
