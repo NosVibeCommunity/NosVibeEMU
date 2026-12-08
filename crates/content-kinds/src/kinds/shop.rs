@@ -1,7 +1,7 @@
 //! The `shop` kind: what NPCs sell (`shops/<map>.toml`, one file per map, keyed by the NPC placement like
 //! `spawns/`; decisions D135 and D136 of plan phase 7). An item shop lists items by tab, a skill shop
-//! skills by tab. Server data the client does not hold: converted once from the reference data (D69's rule), then
-//! ours. Each file is checked alone when it is read; the placements, items and skills it names are checked with the
+//! skills by tab. Server data the client does not hold: generated from the capture (`docs/spec/content/capture.md`
+//! §5). Each file is checked alone when it is read; the placements, items and skills it names are checked with the
 //! whole candidate.
 
 use crate::problem::{Location, Problem, Reason};
@@ -31,14 +31,14 @@ pub struct ShopDoc {
     pub npc: u32,
     /// The shop's name, shown on its sign.
     pub name: String,
-    /// The menu kind the client opens (`shop 2 <id> 1 <menu> …`; 1 a skill shop in the reference data).
+    /// The menu kind the client opens (`shop 2 <id> 1 <menu> …`; 1 a skill shop).
     #[serde(default)]
     pub menu: u8,
     /// The sign's look (the client's `shoptype.dat`).
     #[serde(default)]
     pub sign: u8,
-    /// Its tabs, each items or skills; every tab of a shop is of one kind. None: a sign only (the reference data's
-    /// "bet shop" and others: the NPC shows its name and sign, `shopping` finds nothing).
+    /// Its tabs, each items or skills; every tab of a shop is of one kind. None: a sign only (a "bet shop" and
+    /// others: the NPC shows its name and sign, `shopping` finds nothing).
     #[serde(default)]
     pub tab: Vec<ShopTabDoc>,
 }

@@ -1,0 +1,153 @@
+# Tattoo designs (docs/spec/content/format.md §2): server-side data the client does not hold. Hand-written.
+
+[change]
+crystals = [9583, 9578]
+protection = 5815
+random_scrolls = [9585, 9580]
+remover = 5799
+scrolls = [9584, 9579]
+
+[learn]
+gold = 20000
+materials = [
+    { amount = 20, item = 2416 },
+    { amount = 15, item = 2411 },
+    { amount = 20, item = 2408 },
+    { amount = 15, item = 2460 },
+    { amount = 10, item = 2406 },
+]
+most = 2
+
+[[step]]
+downgrade = 0
+fail = 2500
+gold = 30000
+materials = [
+    { amount = 17, item = 2411 },
+    { amount = 7, item = 2416 },
+    { amount = 6, item = 2408 },
+]
+upgrade = 0
+
+[[step]]
+downgrade = 1000
+fail = 3000
+gold = 67000
+materials = [
+    { amount = 19, item = 2411 },
+    { amount = 10, item = 2416 },
+    { amount = 7, item = 2408 },
+]
+upgrade = 1
+
+[[step]]
+downgrade = 1500
+fail = 3500
+gold = 140000
+materials = [
+    { amount = 21, item = 2411 },
+    { amount = 13, item = 2416 },
+    { amount = 8, item = 2408 },
+]
+upgrade = 2
+
+[[step]]
+downgrade = 2500
+fail = 4000
+gold = 230000
+materials = [
+    { amount = 25, item = 2411 },
+    { amount = 16, item = 2416 },
+    { amount = 9, item = 2408 },
+    { amount = 15, item = 2410 },
+]
+upgrade = 3
+
+[[step]]
+downgrade = 3000
+fail = 5000
+gold = 380000
+materials = [
+    { amount = 30, item = 2411 },
+    { amount = 20, item = 2416 },
+    { amount = 10, item = 2408 },
+    { amount = 20, item = 2410 },
+]
+upgrade = 4
+
+[[step]]
+downgrade = 3500
+fail = 5500
+gold = 540000
+materials = [
+    { amount = 35, item = 2411 },
+    { amount = 25, item = 2416 },
+    { amount = 12, item = 2408 },
+    { amount = 25, item = 2410 },
+    { amount = 3, item = 2474 },
+]
+upgrade = 5
+
+[[step]]
+downgrade = 5000
+fail = 4500
+gold = 770000
+materials = [
+    { amount = 60, item = 2411 },
+    { amount = 30, item = 2416 },
+    { amount = 20, item = 2408 },
+    { amount = 20, item = 2410 },
+    { amount = 4, item = 2474 },
+]
+upgrade = 6
+
+[[step]]
+downgrade = 7000
+fail = 2800
+gold = 960000
+materials = [
+    { amount = 80, item = 2411 },
+    { amount = 40, item = 2416 },
+    { amount = 30, item = 2408 },
+    { amount = 25, item = 2410 },
+    { amount = 3, item = 2412 },
+]
+upgrade = 7
+
+[[step]]
+downgrade = 9000
+fail = 900
+gold = 1200000
+materials = [
+    { amount = 100, item = 2411 },
+    { amount = 80, item = 2416 },
+    { amount = 40, item = 2408 },
+    { amount = 40, item = 2410 },
+    { amount = 4, item = 2412 },
+]
+upgrade = 8
+
+[[tattoo]]
+cast = 40
+item = 5790
+skills = [671, 686, 687, 688, 689, 690, 691, 692]
+
+[[tattoo]]
+cast = 43
+item = 5791
+skills = [709, 710, 711, 712, 713, 714, 715, 716]
+
+[[tattoo]]
+cast = 41
+item = 5792
+skills = [693, 694, 695, 696, 697, 698, 699, 700]
+
+[[tattoo]]
+cast = 42
+item = 5793
+skills = [701, 702, 703, 704, 705, 706, 707, 708]
+
+[[tattoo]]
+cast = 44
+item = 9764
+skills = [755]

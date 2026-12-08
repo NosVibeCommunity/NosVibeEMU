@@ -3,7 +3,7 @@
 //! (and `attack.level` / `defence.level`, 3.5 and 9.5); the lead is computed per hit.
 //!
 //! Source: the owner's damage research §4.1, step 2: +1 to +10 as both reference servers and the findings have them;
-//! +11, +12, +13 from the official game (220 %, 245 %, 300 %), which wins over the reference data
+//! +11, +12, +13 from the official game (220 %, 245 %, 300 %), which wins over the reference servers
 //! (plan phase 4, Sources): +11 read in the official client's item window (owner, 2026-12-06: "+220%"),
 //! below the 225 % of the Act 10 patch notes; +12 and +13 from the patch notes.
 

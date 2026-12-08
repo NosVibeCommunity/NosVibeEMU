@@ -1,5 +1,5 @@
 # Synthetic progression tables and constants (docs/spec/content/format.md §2, `progression.toml`): invented values of
-# the same shape as the real ones, which live in the content repository only. Small tables: level 10, job level 10
+# the same shape as the real ones, which live in `data/`. Small tables: level 10, job level 10
 # (adventurers 5), hero level 3.
 
 [experience]

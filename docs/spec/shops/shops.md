@@ -121,7 +121,7 @@ shops.rs` (every packet's layout), `crates/rules/tests/items.rs` (the reputation
 6. **Miniland shops** (menu kind 4 of the reference) list nothing and sell or buy nothing (only menus 0, 1 and 5
    are shops here: `listing::MENUS` and `family::FAMILY_MENU`): no source system exists. The **family shop** (menu
    5) is §10.
-7. **The wire tab of each service.** The real shops' tabs (`shops/<map>.toml`, converted from the reference data:
+7. **The wire tab of each service.** The real shops' tabs (`shops/<map>.toml`, from the capture:
    weapons 10, armour 11, other gear 12, everything else 0, a skill shop's class tab 1) are what the client sends;
    no source here maps a `shoptype.dat` service to its tab, so the check is the shop's own tabs, not the sign's
    services.

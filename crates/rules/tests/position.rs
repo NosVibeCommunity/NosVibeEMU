@@ -7,7 +7,7 @@ use rules::position::{
     walk_duration_ms, walk_path_limit, within_reach,
 };
 
-/// The world settings' walk rules, the reference server's values (`synthetic-content/world.toml`).
+/// The world settings' walk rules, the game data's values (`synthetic-content/world.toml`, `data/world.toml`).
 const RULES: WalkRules = WalkRules {
     base_distance: 5,
     distance_per_10_speed: 4,

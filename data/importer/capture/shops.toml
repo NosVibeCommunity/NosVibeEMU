@@ -1,0 +1,92 @@
+# Shop names in English where the client's English texts have none for the captured French name, and the listings
+# the capture never shows (docs/spec/content/capture.md §5, §7), by the NPC's ID in the capture.
+
+[names]
+1001 = "Arena Accessories"
+1892 = "Armor Shop"
+1893 = "Skill Teacher"
+1894 = "NosVille Information"
+1898 = "Bet shop"
+1900 = "Teleporter"
+1901 = "Wandering Sam"
+1903 = "Ranking"
+1971 = "Strange Group"
+2711 = "SP Stone"
+2897 = "SP Stone"
+3368 = "SP Stone"
+3958 = "Super Sale Store"
+3959 = "Luxury Goods"
+3961 = "Clang Construction"
+3962 = "Pick-Up Shop"
+3963 = "Warp Tower"
+4248 = "SP Stone"
+5821 = "SP Stone"
+7206 = "NosCamp Training"
+8207 = "Cold Ice Store"
+8208 = "Go to Port Alveus"
+8214 = "Cold Ice Store"
+8215 = "Go to Port Alveus"
+8892 = "Ticket Booth"
+8893 = "Power of Protection"
+8895 = "Warp Tower"
+8896 = "Mortaz-Transport"
+8898 = "Powerful Weapon Store"
+8899 = "Heavy Duty Armor Store"
+8900 = "Noel's Miscellaneous Store"
+8902 = "Alice's Beauty Shop"
+8903 = "Hot Bakery"
+8904 = "North Mate Land"
+8905 = "Port Alveus Technology Service"
+8906 = "Port Alveus Public Service Center"
+8968 = "Ocean Palace"
+9243 = "Crossing to Mourice"
+9411 = "Teleport"
+9412 = "Go back to Alveus"
+9413 = "Desert Market"
+9414 = "Armory"
+9771 = "Crossing to Mourice"
+9821 = "Warp Tower"
+9822 = "Desert Market"
+10541 = "Heroes of Fire"
+10544 = "Warp Tower"
+10545 = "Archaeologist"
+10547 = "Copper Merchant"
+10548 = "Silver Merchant"
+10549 = "Gold Merchant"
+10550 = "Desert Market"
+10551 = "Weapon Shop"
+10553 = "Merchant"
+10555 = "Fortune-Teller"
+10624 = "Dead Priest"
+11419 = "Medical Center"
+11420 = "Material transformation"
+12907 = "Medical Center"
+13107 = "Captain Jack"
+14115 = "Cuarry Bank"
+14116 = "Cuarry Bank"
+14751 = "Rainbow Shop"
+14753 = "Celestial Spire Guard"
+14754 = "Tattooist"
+14755 = "Equipment Shop"
+14756 = "Grocery"
+14758 = "Alchemy Shop"
+14759 = "Rune Forge"
+
+# The family shops: the family managers (sign 48: Salim in NosVille, 1904, and on map 189, 10556; Olorun Village's,
+# 14760 on map 2628) sell the family upgrades, the client's items 9679-9697 (`family_upgrade`,
+# docs/spec/content/import.md §19) at their own price, in the family shop's menu 5 (docs/spec/shops/shops.md §10). The
+# capture shows their signs but never their listings.
+[[shop]]
+npc = 1904
+menu = 5
+tab = [{ tab = 0, items = [9679, 9680, 9681, 9682, 9683, 9684, 9685, 9686, 9687, 9688, 9689, 9690, 9691, 9692, 9693, 9694, 9695, 9696, 9697] }]
+
+[[shop]]
+npc = 10556
+menu = 5
+tab = [{ tab = 0, items = [9679, 9680, 9681, 9682, 9683, 9684, 9685, 9686, 9687, 9688, 9689, 9690, 9691, 9692, 9693, 9694, 9695, 9696, 9697] }]
+
+[[shop]]
+npc = 14760
+menu = 5
+tab = [{ tab = 0, items = [9679, 9680, 9681, 9682, 9683, 9684, 9685, 9686, 9687, 9688, 9689, 9690, 9691, 9692, 9693, 9694, 9695, 9696, 9697] }]

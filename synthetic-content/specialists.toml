@@ -1,5 +1,5 @@
 # Synthetic specialist rules and tables (docs/spec/content/format.md §2, `specialists.toml`): invented values of the
-# same shape as the real ones, which live in the content repository only. Small tables: card level 10.
+# same shape as the real ones, which live in `data/`. Small tables: card level 10.
 
 # Council P7B U11: the soul revival stone.
 revival = [1261]
@@ -66,8 +66,8 @@ cards = [21]
 design = 2
 cards = [4, 21]
 
-# Format 5: the card upgrade, perfection, the upgrade buffs, the blessing and the wings looks (invented values of the
-# reference data's shape; rates in parts of 10,000).
+# Format 5: the card upgrade, perfection, the upgrade buffs, the blessing and the wings looks (invented values;
+# rates in parts of 10,000).
 [[card_group]]
 name = "first"
 cards = [50, 1051]

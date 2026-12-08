@@ -8,7 +8,7 @@ kind's effective level (§5), what a level gives on the sheet (§6).
 
 | Rule | Source |
 |---|---|
-| `Progress::points: PointPool { normal, additional, refilled_day }`; the normal pool at most `max_normal`, the additional at most `max_additional` (`specialists.toml` `[points]`: 10,000 and 1,000,000) | plan D109; reference data |
+| `Progress::points: PointPool { normal, additional, refilled_day }`; the normal pool at most `max_normal`, the additional at most `max_additional` (`specialists.toml` `[points]`: 10,000 and 1,000,000) | plan D109; hand-written |
 | Saved in `characters.extra` (version 4): `sp_points`, `sp_additional_points`, `sp_refilled_day` (written from the world now) | plan, "Persistence" |
 | A new character's pool: the normal pool full (10,000), never refilled (`refilled_day` 0); its first refill sets it to `max_normal`, so a new character never holds more than the content allows | reference server: new character values; ours (council PR #16: a smaller `max_normal`) |
 | `sp <additional> <max additional> <normal> <max normal>`: at world entry (slot "specialist points", after the refill), on every change shown (transforming, the drain's start and stop, `sp.points`, a refill), every `show_interval_ms` (5 s) while draining (the drain's ticks counted from the last `sp`, back to 0 at each, so any interval works) | ref: specialist point packet and the drain |

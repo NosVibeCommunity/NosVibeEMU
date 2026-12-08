@@ -52,7 +52,7 @@ choice made here, with its reason).
 
 | Rule | Source |
 |---|---|
-| A main weapon, secondary weapon or armour (its definition's slot); the content's row for its upgrade in `[[upgrade]]`, or `[[upgrade_heroic]]` for a heroic item. No row: refused (the reference data's rows stop below +10: **NPC upgrades stop at +10**; +11 to +13 stay `$item`'s until the official table is content rows) | reference; plan D146 (the heroic table read, not the reference's loaded-and-unread one); owner question 1's recommendation |
+| A main weapon, secondary weapon or armour (its definition's slot); the content's row for its upgrade in `[[upgrade]]`, or `[[upgrade_heroic]]` for a heroic item. No row: refused (the content's rows stop below +10: **NPC upgrades stop at +10**; +11 to +13 stay `$item`'s until the official table is content rows) | reference; plan D146 (the heroic table read, not the reference's loaded-and-unread one); owner question 1's recommendation |
 | A **fixed** item (`Lines::fixed`) only with the reinforcement amulet (`[protection] reinforcement_amulet`) worn; refused otherwise: the yellow line "You can't gamble with fixed level items." (the reference's text for both), `shop_end 1`, the guri | reference |
 | Cost: the row's gold and materials; `20` adds the protection scroll (`[protection] scroll`), `43` the gold scroll, which leaves `percent` % (rounded down) of the gold and of its listed materials (`gold_scroll.materials`: the cella), the rest whole. Missing: "Not enough gold." or "Not enough items - <n>x <item>." in the chat in yellow, the guri | reference (gold and cella halved; the gem not) |
 | Spent before the roll: the cost; with a scroll, `shop_end 2` when none is left, else `shop_end 0`; on a fixed item, one charge of the amulet ([§3.1](#31-amulet-charges)) | reference |
@@ -87,7 +87,7 @@ conversion's and perfume's refusals (*ours*: the reference answers those silentl
 
 | Rule | Source |
 |---|---|
-| Two different items of the equipment pocket, both gloves or both boots; the content's `[[sum]]` row for their upgrades' sum (the reference data stops below 6). Refused otherwise: "These items can't be combined." in yellow and the guri | reference; plan D146 (every refusal answered, *ours* text) |
+| Two different items of the equipment pocket, both gloves or both boots; the content's `[[sum]]` row for their upgrades' sum (the content's rows stop below 6). Refused otherwise: "These items can't be combined." in yellow and the guri | reference; plan D146 (every refusal answered, *ours* text) |
 | Cost: the row's gold and materials (river sand) | reference |
 | Roll: the row's `success`; forced `success` succeeds, anything else fails | reference |
 | **Success:** the left item's upgrade becomes left + right + 1; its `Lines::resistances` gain the right item's definition resistances and what sums fused into it; the right item is destroyed; `pdti 10 <left vnum> 1 <left slot> <upgrade> 0`; "Combination successful!" green and in the middle; `eff 3005` | reference (its `pdti` names the right slot: *ours* the left, the item that stays) |
@@ -140,7 +140,7 @@ graph (`systems/upgrades`, `96e679c`, with `Audience::ShardExcept` in `world`).
    `npctalk.dat`) has no `n_run 2`, `10` or `12` button: the upgrade, rarity, jewellery, sum and card windows open as
    service tabs of the NPC's shop sign (`shoptype.dat`, `SERVICE_RUNS`, council P7A N1). **The partner conversion
    window (`wopen 0`) has no real route** (council P7B U6, not fixed): no `npctalk.dat` button sends `n_run 12 0` (the
-   full content's dialogs have no `n_run 12` at all, nor does the reference data's `npctalk.dat`), no `shoptype.dat`
+   full content's dialogs have no `n_run 12` at all), no `shoptype.dat`
    service is a conversion (its list names 5 partner equipment and 19 pets/partners, both shop tabs; 28 and 31
    "weapon and armour combination" are not mapped to any window by any source), no item opens it, and the reference
    sends `wopen 0` only from its generic `n_run 12 <window>` handler, which no real dialog reaches. Until the live

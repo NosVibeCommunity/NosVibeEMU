@@ -2,9 +2,9 @@
 //! from outside and through MCP (`memory`, `metrics`), with the swarm. Nightly, optimised, through `xtask mem` and
 //! `xtask bench`; ignored otherwise (they start processes and take seconds).
 //!
-//! Every measurement runs on the synthetic content, so its numbers compare across machines and nights. When
-//! `NOSVIBE_FULL_CONTENT` names a checkout of the content repository (the nightly runner's), `memory` also starts the
-//! server on it and gates its start time and idle resident size under keys of their own (`full_content_*`; D26), the
+//! Every measurement runs on the synthetic content, so its numbers compare across machines and nights. `memory` also
+//! starts the server on the full game data (the repository's `data/`, or the folder `NOSVIBE_FULL_CONTENT` names) and
+//! gates its start time and idle resident size under keys of their own (`full_content_*`; D26), the
 //! full content's load from files, its texts' heap bytes, a one-portal and a one-item reload of it (`content_*`, D53;
 //! `item_reload_one_ms` with 100 bots wearing the item, D71). `step` then measures the step
 //! under repeated reloads with the same swarm. Decision D33: these are regression alarms, not targets.
@@ -27,18 +27,13 @@ const TOKEN: &str = "budget-test-token-0123456789abcdef01234";
 /// Bots of the measurements (plan §11: 100).
 const BOTS: usize = 100;
 
-/// The variable that names a checkout of the full content (`xtask::measure::FULL_CONTENT_ENV`).
-const FULL_CONTENT_ENV: &str = "NOSVIBE_FULL_CONTENT";
-
 fn synthetic_content() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content")
 }
 
-/// The full content's checkout, when the machine has one.
-fn full_content() -> Option<PathBuf> {
-    std::env::var_os(FULL_CONTENT_ENV)
-        .filter(|dir| !dir.is_empty())
-        .map(PathBuf::from)
+/// The full game data (`data/`, or the folder `NOSVIBE_FULL_CONTENT` names).
+fn full_content() -> PathBuf {
+    testkit::harness::full_content_dir()
 }
 
 /// A running server binary with MCP.
@@ -376,7 +371,8 @@ impl ContentCopy {
     fn new(from: &std::path::Path) -> Self {
         let to = std::env::temp_dir().join(format!("nosvibe-budgets-content-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&to);
-        copy_tree(from, &to);
+        // The client's files and the importer's inputs (data/client/, data/importer/) are no content: not copied.
+        copy_tree(from, &to, &["client", "importer"]);
         Self(to)
     }
 }
@@ -387,15 +383,17 @@ impl Drop for ContentCopy {
     }
 }
 
-fn copy_tree(from: &std::path::Path, to: &std::path::Path) {
+/// Copies the folder `from` to `to`, but its hidden entries and the folders of `skip` at its top.
+fn copy_tree(from: &std::path::Path, to: &std::path::Path, skip: &[&str]) {
     std::fs::create_dir_all(to).unwrap();
     for entry in std::fs::read_dir(from).unwrap() {
         let entry = entry.unwrap();
-        if entry.file_name().to_string_lossy().starts_with('.') {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        if name.starts_with('.') || skip.contains(&name.as_str()) {
             continue;
         }
         if entry.file_type().unwrap().is_dir() {
-            copy_tree(&entry.path(), &to.join(entry.file_name()));
+            copy_tree(&entry.path(), &to.join(entry.file_name()), &[]);
         } else {
             std::fs::copy(entry.path(), to.join(entry.file_name())).unwrap();
         }
@@ -511,9 +509,10 @@ fn memory() {
     report("extra_channel_heap_bytes", ((three_heap - idle_heap) / 2.0).round());
     drop(three);
 
-    // The full content (every map and grid), when the machine has a checkout: its start (content loaded and checked,
-    // its digest computed) and its idle resident size, against budgets of their own.
-    if let Some(full) = full_content() {
+    // The full content (every map and grid): its start (content loaded and checked, its digest computed) and its idle
+    // resident size, against budgets of their own.
+    {
+        let full = full_content();
         let copy = ContentCopy::new(&full);
         let full = copy.0.clone();
         let server = Live::start(&runtime, &url, &full, 1, "full");

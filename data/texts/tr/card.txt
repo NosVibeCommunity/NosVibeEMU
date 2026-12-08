@@ -1,0 +1,4196 @@
+1	Genel efektler
+2	Büyülü efektler
+3	Zehir serisi
+4	Hastalık serisi
+5	Yeniden dolum serisi
+6	İyi
+7	Tarafsız
+8	Kötü
+9	Süre : %1f saniye
+10	Her %d saniyede,
+11	%d%% olasılığı ile
+12	%.1f saniye sonra yan etkiler
+13	Serbest bırakıldığında  %d%% ihtimal  ile [%s] oluşturur.
+14	(Kullanıcı seviyesi/ %d)
+15	(Kullanıcı seviyesi* %d)
+16	Doldurmak
+17	Bir sonraki saldırı için gerekli enerji tamamen doldu.
+18	Az kanama
+19	Hafif  bir şekilde yaralanıldı
+20	Zehir-Diken
+21	Zehir-Diken tarafından zehirlenmiş
+22	Aşk ıstırabı
+23	Kendini derin bir şekilde hüzünlü hissediyorsun
+24	Öfke
+25	Saldırı öfke tarafından yönlendiriliyor
+26	Gazap
+27	Saldırılar üzerine odaklanır ve rakibe sadece ölümcül hasarlar verir.
+28	Cinnet
+29	Hız üzerine konsantre iken çok hızlı saldırıyor.
+30	Baygınlık
+31	Şimdilik baygınlık.Saldırıya rağmen bilinçsiz olduğun için hiçbir şey hissedemiyorsun.
+32	Moral bozulması
+33	Rakibin gücü karşısında moral bozulması
+34	Zamk
+35	Vücudu deler  ve saldırıyı durdurur.
+36	Ağır zamk
+37	Vücuda yapışır ve hareket etmeyi engeller.
+38	Korku
+39	Ciddi bir korkuya yol açar ve dövüşün bütün eğlencesini kaçırır.
+40	Savaş çığlığı
+41	Savaşmaya olan ihtiyacın verdiği ilham ile saldırı gücü yükselir.
+42	Moral çağrısı
+43	Güven duygusu ve yüksek moralle ilham alarak
+44	Sarhoş homurtu
+45	Alkollü bir içecek yüzünden kendini sersemlemiş hissediyor
+46	PvP-Durumu
+47	Herhangi bir zamanda diğer oyuncular ile dostane bir karşılaşma yapılabilir.
+48	Saldırı seviyesi aşağı
+49	Saldırı seviyen geri çevrildiğinden saldırıda ceza alıyorsun
+50	Kan laneti
+51	Kan üzerine yemin et ve cesaretlen
+52	Bastırılmış
+53	Tamamen depresyonda  ve   savaşma  iradesini kaybetmek üzere.
+54	Yaralanmış Bacak
+55	Ayaklarından veya kanatlarından yaralı, bu yüzden  hareketleri yavaşlar.
+56	Kanama
+57	Hafif bir şekilde yaralandı.İyileştirilmez ise ciddi bir durum haline dönüşebilir.
+58	Paralize eden zehir
+59	Kasları paralize eder
+60	Savunmayı etkisizleştiren zehir
+61	Acı hissediyor, çok zayıf saldırılarda bile kolayca yaralanır.
+62	Sersemletici zehir
+63	Çok sık sersemlemiş hisseder.
+64	Ölümcül zehir
+65	Bir kaç saniyeliğine şok olur ve vücut yavaş hareket etmeye başlar.
+66	Hareket etmek imkansız
+67	Çok ağır yaralı ve artık hareket edemiyor
+68	Ayaz
+69	Rakip dondurulur ve hareket edemez hale gelir.
+70	Acele
+71	Acele hareket eder
+72	Vücut ağırlığını azaltır ,bu sayede hızlı hareket edilebilir.
+73	Şahin ayini
+74	İnanılmaz bir görüş açısı verir ,bu sayede efektif saldırıları mümkün kılar
+75	Dondurucu kalkan
+76	Dondurucu kalkan bedenini buzla kaplayarak uzaktan gelen saldırıları engeller.
+77	Dinlendirici aura
+78	Vücut etrafında sıcak bir enerji yayılır ve dinlendirir.
+79	Koruyucunun ışığı
+80	Vücut etrafına koruyucu hafif bir ışık yayılır
+81	Uyku
+82	Hemen derin bir uykuya dalar ancak hasar alındığında uyanır.
+83	Körlük
+84	Bir kaç saniyeliğine görüş alanını etkisiz kılar
+85	Zehirli ok ucu
+86	Düşmanı zehirlemek için ok ucuna zehirli bir madde ekler
+87	Zehirli hançer
+88	Düşmanları zehirlemek için hançer üzerine zehirli bir madde ekler
+89	Ciddi kanama
+90	YP değerini azaltan ciddi bir yaralanma
+91	Yetersizlik
+92	Saldırı ve savunmayı engeller.
+93	Yeniden canlandırmanın yan etkileri
+94	Geliştirilmiş saldırı gücü
+95	Geliştirilmiş savunma
+96	Geliştirilmiş yakın mesafe  savunma
+97	Geliştirilmiş uzak mesafe savunma
+98	Büyü savunmasını güçlendirir.
+99	Sınırsız büyü enerjisi
+100	Güçlü enerji
+101	Hareketlenmeyi geliştir.
+102	Yenilmezliğin kalkanı
+103	Fokurdayan Zehir
+104	Saldırıyı etkisiz kılar.Zehir etkisiz hale getirilene kadar uyuşmuş olabilir.
+105	Küçük-el
+106	Eli ufaltır ve saldırı gücünü azaltır
+107	Hapşırmanın yan etkileri vardır
+108	Kuluck Kuluck Kin için zayıf bir an , belki de saldırmak için iyi bir fırsat ?
+109	Güçlü diken zehiri
+110	Güçlü bir Zehir-Diken tarafından zehirlendi
+111	DOOM'un karanlığı
+112	Karanlık zayıfladıkça  ölümcül saldırının etkisi artar
+113	Ölümün eli
+114	Öldürücü zehir
+115	Görev için bekleme süresi
+116	Bekleme süresi dolduktan sonra görevi tekrar yapabilirsin.
+117	Şimdi büyülü bir eşyayı kullanma zamanı
+118	Büyülü eşyaların yaşam süresi hakkında sana  bilgi verir.Eğer yaşam süresi dolmuş ise eşya kaybolur.
+119	Sadık
+120	-4 seviye durumunda  %80 ihtimal ile kanamayı durdur.
+121	Yanmak
+122	Ateş saldırılarında zayıflar ve  devamlı yaşam gücünü azaltır
+123	Ölümcül yanma
+124	Ölümcül bayılma
+125	Hareketsizleştirildi.Hareket etmek veya herhangi bir eşyayı kullanmak mümkün değil.
+126	Ateş kutsaması
+127	Ateş gücü elde edilir ve ateş direnci yükselir
+128	Savunma gücünü zayıflatma
+129	Savunma seviyesi düşer ve savunma gücü azalır
+130	Kalkanı yok et
+131	Bütün savunma gücü bir kaç saniyeliğine kaybedilir.
+132	Şok
+133	Çok sarsılmış bir haldeyken saldırın yarıda kesildi
+134	Çelik gibi deri
+135	Kısa süreliğine savunma gücünü iyileştirir.
+136	Moral yükselimi
+137	Morali yükseltir
+138	Kaç!!!
+139	Uzağa kaç!!!
+140	Kartal gözü
+141	Başarılı bir saldırı yapabilmek için büyük bir olasılık verir.
+142	Rüzgar koşucusu
+143	Hızlı hareket etmeye izin verir
+144	Şimşek Patlaması
+145	Saldırıyı bir süreliğine durdurur
+146	Hızlı
+147	Tekrar süresini azaltır
+148	İnme
+149	Büyü uygulama süresini ve hareket etme hızını yavaşlatır.
+150	Saldırı gücünü emme
+151	Başkalarının saldırısını emip kendisinikini doldurur
+152	Keskin ağız
+153	Silahın kenarını keskinleştirir!!
+154	Kesme
+155	BP azaltır ve savunma gücünü yarıya kadar indirir
+156	Ölümcül kanama
+157	YP azaltır ve ölümcül saldırıları kullanım dışı bırakır
+158	Smog
+159	İsabet oranını düşürür.
+160	Zihinsel zehir
+161	BP kullanımı kadar hasar verir
+162	Sığınak
+163	Düşmandan saklanmak
+164	Güçlendirici zehir
+165	Bütün dirençleri azaltır ve bütün ölümcül saldırıları alır.
+166	Büyünün ışığı
+167	Hem isabet oranı hem de gölge elementinin YP değeri azalır.
+168	Büyü enerjisi kalkanı
+169	BP hasarın bir kısmının yerine geçer
+170	Kutsal silah
+171	Gölge direncini yükseltir ve ışık gücü ekler
+172	Karanlığı kapat
+173	Karanlık enerji akımını keser
+174	Kutsama
+175	Savunma ve direnci artırır.
+176	Kritik İsabet
+177	Konsantre olarak ölümcül isabet oranı yükselir
+178	Depar
+179	Anında hızlı hareket etmeye imkan tanır
+180	Sevgilinin kutsaması
+181	Büyü enerjisi gideri azaldı
+182	Tecrübe yükseltmek
+183	Kısa bir süre için tecrübe puanlarını yükseltir
+184	Saldırı gücü yükseldi
+185	Saldırı gücünü kısa bir süre için yükseltir
+186	Mükemmel koruma
+187	Kısa bir süre için saldırı alamazsın & saldıramazsın
+188	Umutsuzluk
+189	Umutsuzluk içerisindeki savaşlar
+190	Zaptetme
+191	Zaptedildiğine bu kadar şaşırdın mı?
+192	Kısa süreli bayılma
+193	çok kısa süreli bayılma
+194	Zayıf nokta açığa çıkarmak
+195	Zayıf noktaları açığa çıkarır ve ölümcül saldırıları tanır
+196	Uyuşma
+197	Vücudu hareket edemeyecek şekilde paralize eder
+198	Oksitlenme
+199	Kıyafetleri ve silahları güçlü bir asit ile  yakar & eritir
+200	Zombi enfeksiyonu
+201	Aptal zombi olur , saçma ve komik gürültüler çıkartır.Aşırı derecede bulaşıcı
+202	Zombi bağışıklığı
+203	Zombi enfeksiyonuna karşı bağışıklı
+204	Cennetin şarkısı
+205	Çok hoş bir şarkı tarafından ilgisi dağıtılır ve savaşma isteğini kaybeder.
+206	Şans domuzcuğunun kutsamı
+207	Tecrübeyi %10 yükseltir
+208	Yeni Yıl Kutsaması
+209	Saldırı ve savunma gücünü 10% yükseltir
+210	Sevgililer günü kutsaması
+211	Hıçkırmak & ağlamak
+212	Gözyaşları ile hıçkırıyor
+213	Beyaz günün kutsaması
+214	Gürültü yapmamak
+215	Koruyucu parşömeni kullan
+216	Teçhizatı geliştirir ve o anki az bulunurluk seviyesini korur
+217	Sis zehir
+218	Sis bütün hareketleri durdurur.
+219	Tatlı bölme
+220	Sezonluk organizasyonlar için.Tecrübe puanları 30% yükselir.
+221	Gökkuşağı enerjisi
+222	Gökkuşağı savaşı galibiyetinden elde edilen güç. UP'ni azaltmaz!
+223	Gökkuşağı enerjisi
+224	Zırh yükselimi
+225	Enerji yükselimi
+226	Belirli bir süre için maksium YP/BP yükseldi.
+227	Tecrübe seviyesinin 20% artışı
+228	Altair ve Wega'nın kutsaması
+229	Ancelloan'ın kutsaması
+230	Alınan tecrübe puanını %100 yükseltir.
+231	Koruyucu melek kutsamaları
+232	NosMate'nin tecrübe puanı %100 yükselir.
+233	Elektrik şoku
+234	Elektrik şoku tarafından felç edildin ve hareket edemiyorsun.
+235	Şiddetli elektrik şoku
+236	Şiddetli bir elektrik şoku tarafından felç edildin ve hareket edemiyorsun.
+237	Taş kesilme
+238	Taş kesilme sebebi yüzünden kaba etin biraz uyuşmuş hissediliyor.
+239	Güve zehiri
+240	Güve zehiri yüzünden yavaşladın ve ölümcül hasar aldın.
+241	Veba
+242	Veba yüzünden bitkiler ciddi bir şekilde hasar almışlar, ancak bu zombi aşısı ile engellenebilir.
+243	Kan emmek
+244	Düşmanın YP değerini emmeye  ve hasar vermeye imkan sağlar.
+245	Zihin kontrolü
+246	Zihnin bir başkasının kontrolü altında ve bu ciddi bir şekilde hasar yaratıyor.
+247	Sevgilinin büyüsü
+248	Üretim puanlarında %20 azalım
+249	Veba  bitki örtüsüne ciddi hasarlar verdi.
+250	Peri yükseltici güçlendirici büyüsü
+251	Perinin  elementi ekstradan 30 yükselir
+253	Bütün element yeteneklerini  ve tempoyu 10 dakika yükseltir
+254	Titreme Nöbeti
+255	Vücudun soğuktan dolayı neredeyse donduğu için hareket hızın oldukça yavaşladı.
+256	Suyun kutsaması
+257	Su elementi ekler ve su direncini yükseltir
+258	Dondurucu
+259	Ölümcül bir vuruş tarafından isabet aldığın  ve vücudun soğuktan uyuştuğu için herhangi bir saldırı girişiminde bulunamazsın.
+260	Yükseltici açık
+261	Yükseltici kullanıldığı zaman hızlanırsın.
+262	Zehirli gaz
+263	Savunman düştü ve hiç bir yetenek uygulayamazsın.
+264	Savunma duası
+265	Partnerin savunma seviyesini ve maksimum YP/BP değerini yükseltir
+266	Saldırı duası
+267	Saldırı seviyesini yükseltir ve morali güçlendirir.
+268	1.üçlü yükleme
+269	Kutsal element sayesinde bir süre için saldırı gücünü yükseltir.
+270	2. üçlü yükleme
+271	3. üçlü yükleme
+272	2. Zehirli gaz
+273	Herhangi bir yetenek uygulanamaz.
+274	Donmuş kalkan
+275	Kendini koruma ve 'donmak' büyüsünü düşmanların üzerinde kullan.
+276	Kutsal nefes
+277	Işık gücü içerisinde olmayan bütün düşmanların gücünü azaltmak.
+278	Sınırlı bir süre için savunma güçlerini yükseltmek.
+279	Hasarı tamamen engeller.
+280	Airwaves
+281	Ruh taşı kutsaması
+282	Bir uzman kartı taşıdığında uzman kartının tecrübe kazanımı ekstradan %50 yükselir.
+283	Düşük seviyeler için uzmanlık koruma parşömenini kullan.
+284	Oyuncu tarafından kullanıldığında 0~9 seviyesindeki  uzmanlık kartı geliştirilebilir.
+285	Yüksek seviyeler için uzmanlık koruma parşömenini kullan.
+286	Oyuncu tarafından kullanıldığında 10~14 seviyesindeki  uzmanlık kartı  geliştirilebilir.
+287	Berserker
+288	Saldırı ve yürüme hızını yükseltir , savunmayı azaltır.
+289	Zırh parçalamak
+290	Düşmanın defansif  zırhına zarar vererek savunmasını azaltır.
+291	Kartalın ruhu
+292	İçindeki kartalın ruhunu uyandırır.
+293	Temel parlama
+294	Ormanın ruhunun ışık direncini yükseltir
+295	Kurt ruhu
+296	İçindeki ay ışığı kurdunun ruhunu açığa çıkartır.
+297	Elementlerin kayıbı
+298	Kötü etkilere ve ormanın zarar görmesine yol açar.
+299	Ayı Ruhu
+300	İçindeki ayı ruhunu ortaya çıkartır.
+301	Ruhani muhafız
+302	Bir put silahşörün etrafını onu bir süre korumak için sarmalar.
+303	Karanlık güç
+304	Karanlık element bir put tarafından yükseltildi.i
+305	Saplantı
+306	Düşmanın ruhunu bir put kontrol ediyor.
+307	Kötülük İksiri
+308	Düşmanının vücudunu yanlış bir tanrı, bir put ele geçiriyor.
+309	Rekiyem
+310	Putların şarkısı düşmanı korkudan titretiyor.
+311	Yaşam ve ölüm
+312	Belirli bir zamanda saldırı ve savunma güçlerini %10 oranına kadar yükseltir.
+313	Yeni yılın kutsaması
+314	Savaş ve meslekten kazanılan tecrübeyi belirli bir süre için %10 yükseltir.
+315	Sağlığın, savaşın maliyetini büyük oranda arttırıyor
+316	Soğuk algınlığı
+317	Kötü soğuğa yakalandın ve vücudunun kontrolünü kaybettin.
+318	Salgın hastalık
+319	Oldukça sersemlediğin için düşmanlarının saldırılarını savuşturamıyorsun.
+320	1 Yeni yıl hediyesi
+321	YP ve BP değerlerin 1 saatliğine %10 yükseldi.
+322	Yeniden canlandırma
+323	Yeniden canlandırmanın zayıflatıcı etkisi olmadan
+324	Beyaz günün kutsaması
+325	PvP esnasında yenilmez
+326	Düşman tarafından saldırıldığın sürede, 5 saniyeliğine YP değeri azalmaz.
+327	Düşman yeteneklerini kutsal ışık sayesinde azaltır.
+328	PvP de saldırı gücünü yükseltir.
+329	Eğer oyuncu PvP de ise  saldırı gücü bir saatliğine %50 yükselir.Sadece Glacernon için geçerli.
+330	PvP de savunmayı yükseltir
+331	Oyuncu PvP de ise savunması bir saatliğine %50 yükselir.Sadece Glacernon içinde.
+332	Pvp de dirençleri yükseltir
+333	Eğer oyuncu Pvp de ise bir saat boyunca dirençler %20 oranında yükselir.Sadece Glacernon için geçerli.
+334	Blok sonrası saldıran donar
+335	Oyuncunun  svy./%d
+336	Oyuncunun Svy.*%d
+337	Seviye/%d
+338	Seviye*%d
+339	Doğanın korunması
+340	Direnç özelliklerinin kuvvetlendirilmesi
+341	Direnç özelliklerinin yükseltilmesi
+342	Hafif zehirli diken
+343	Tehlikeli zehirli diken
+344	İnceltilmiş ölüm zehiri
+345	Ciddi ölümcül zehir
+346	Hafif ölüm gazı
+347	Sinir gazı
+348	Güçlü sinir gazı
+349	Ölümcül sinir gazı
+350	Hafif soğuk
+351	Kötü soğuk
+352	Ölümcül soğuk
+353	Hafif yanma
+354	Şiddetli yanma
+355	Hafif baygınlık
+356	Ölümcül baygınlık
+357	Savunma silahına zarar ver
+358	Savunma silahının parçalanması
+359	Silahı güçsüzleştir
+360	Silah bozmak
+361	Silah parçalamak
+362	Silah yoketmek
+363	Hareket etme hafif bir şekilde engellendi
+364	Hareket etmeyi engellemek
+365	Hareket etmeyi ciddi şekilde engellemek
+366	Hareket etmeyi aşırı şekilde engellemek
+367	Hafif umutsuzluk
+368	Ciddi umutsuzluk
+369	Ölümcül umutsuzluk
+370	Hafif korku
+371	Ciddi korku
+372	Ölümcül korku
+373	Hafif dehşet
+374	Dehşet
+375	Ciddi dehşet
+376	Ölümcül dehşet
+377	Hafif yetersizlik
+378	Güçlü yetersizlik
+379	Ciddi yetersizlik
+380	Dirençlerin hafif şekilde zayıflatılması
+381	Direnç zayıflatma
+382	Dirençlerin güçlü şekilde zayıflatılması
+383	Ciddi şekilde dirençlerin zayıflatılması
+384	Saldırı özelliklerinin hafif şekilde zayıflatılması
+385	Saldırı özelliklerinin zayıflatılması
+386	Saldırı özelliklerinin güçlü şekilde zayıflatılması
+387	Saldırı özelliklerinin ciddi şekilde zayıflatılması
+388	Hafif Don
+389	Tehlikeli Don
+390	Ciddi korku
+391	Hafif taşlaştırma
+392	Güçlü taşlaştırma
+393	Ciddi taşlaştırma
+394	Sertlik
+395	Vücudumu kontrol edemiyorum
+396	Büyülü bariyer
+397	Hafif baş döndürücü zehir
+398	Kuvvetli baş döndürücü zehir
+399	Öldürücü baş döndüren zehir
+400	Kutsal ışık ile olan saldırılarda  ışık direnci azalır.
+401	Saldırılamaz
+402	Siyah çukulata çubuğu
+403	Saldırı gücü 30 dakikalığına %10 yükseldi.
+404	Beyaz çukulata çubuğu
+405	Savunma gücü 30 dakikalığına %10 yükseldi.
+406	Yıldız
+407	50 dakikalığına alınan tecrübe puanı oranı %10 yükseldi.
+408	Kuvvetli saldırı özelliğinin zayıflaması
+409	Ciddi saldırı özelliğinin zayıflaması
+410	Boğa Çalıkuyruk Öfkesi
+411	Boğa Tori öfkelendi ve saldırı gücü arttı.
+412	Savunma Arttırma
+413	Bir süreliğine savunma gücünü arttırır.
+414	Kritik isabet şansını yükseltir.
+415	Belirli bir süre boyunca Kritik isabet şansını yükseltir.
+416	Büyü saldırısını Maksimum'a çıkartır.
+417	Büyü saldırını belirli bir süre boyunca Maksimum'a çıkartır.
+418	Elektrikli Gölgeler
+419	Savunma gücünü arttırır.
+420	Yakın mesafe dövüş savunmanı arttırır.
+421	Kritik vuruşun verdiği hasarı belirli bir süre boyunca arttırır.
+422	Premium Madalya (10 gün)
+423	Süre boyunca etkilerinden faydalanabilirsin.
+424	Premium Madalya (30 gün)
+425	Premium Madalya (1 gün)
+426	Kaybeden'in nefesi
+427	Saldırı/Savunma Lv.'li 0 olur.
+428	Saldırı/Savunma Lv.'li 0 olur ve hareket hızı 2 azalır.
+429	Saldırı/savunma seviyesi 0 olur ve isabet oranı 20 düşer.
+430	Buz zinciri
+431	Hareket hızı 3 azalır.
+432	Mana Taşınması
+433	Mana'nı kullanarak Defans gücünü arttırıp, Aldığın hasarı %30 azaltabilirsin.
+434	Kutsama süresi boyunca 10 dakikalığına elde ettiğin dövüş ve meslek seviyesi tecrübe puanların %30 artar.
+437	Arkadaşınla beraberken iki katı exp. kazanımı. Eğer arkadaşın oyundan çıkarsa, bu kutsama etkisini kaybeder.
+439	Kelvinas'ın Laneti
+440	Kelvinas'ın Laneti. Hareket hızın azalır.
+441	Mana Çekişi
+442	Düşmanının Mana'sını çal.
+443	Kritik Kör Noktası
+444	Zayıf noktan düşmana maruz kalır.
+445	Elektrik şokuna maruz kaldığın için hareket edemezsin.
+446	Yaşam enerjinden ödün vererek Saldırı gücün yükselir.
+447	Komutanın Laneti
+448	Komutanın Laneti. 60 saniye boyunca Saldırı ve Savunma gücün azalır.
+449	Patlama Şoku
+450	Hareket hızı azalır ve Saldırıları savuşturma imkansızlaşır.
+451	Seçkin Komutanın Laneti
+452	Seçkin Komutanın Laneti. 120 saniye boyunca Saldırı ve Savunma oranların azalır.
+453	Kazandığın tecrübe puanları %100 oranında artar. Ancelloan'ın kutsaması bu süre zarfında kullanılabilir.
+454	Kazandığın tecrübe puanları %50 oranında artar. Ancelloan'ın kutsaması bu süre zarfında kullanılabilir.
+455	Kazandığın tecrübe puanları %20 oranında artar. Ancelloan'ın kutsaması bu süre boyunca kullanılabilir.
+456	Komutanın Hiddeti
+457	Komutan kızgın.
+458	Koruma Kutsaması
+459	Koruma Kutsaması Komutanın savunma gücünü arttırır.
+460	Büyük Komutanın Laneti. 90 saniye boyunca Saldırı ve Defans gücün azalır.
+462	YP/BP'yi 3200 saniye boyunca %10 yükseltir.
+464	Küçük Sevgililer Günü Tebrikleri
+465	Saldırı ve Defans gücün %5 artar.
+466	Sevgililer Günü Tebrikleri
+467	Büyük Sevgililer Günü Tebrikleri
+468	Saldırı ve Defans gücün %20 artar
+469	Küçük Beyaz Gün Tebrikleri
+470	Büyük Beyaz Gün Tebrikleri
+475	Düğün
+476	Alınan tecrübe puanları %5 yükselir.
+477	Fantom Kutsaması
+478	Saldırı Gücü yükseldi. Bütün Saldırı Güçleri +%100
+479	Fantom Bedduası
+480	Saldırı gücünü düşürür. Tüm saldırılar -%100
+481	Bekçi Köpeği Hırlaması
+482	Bekçi Köpeği Havlaması
+483	Fantom Öfkesi
+484	Balkabağı Bedduası
+485	Karanlıktan gelen saldırıların artması, saldırıya geçmeni kısa bir süre için engelliyor.
+486	Refakatçı Ekibinin Bedduası
+487	Refakatçi Ekibin bedduası yüzünden YP kaybediyorsun.
+495	Savunma gücü ve hedef isabeti yükselir. Sana verilen hasarın %30'u YP'n yerine BP'nden kesilir.
+496	Mucizevi Şifa
+497	Savunmayı yükseltmek için bedeni çelikleştirir.
+501	Devasa Yeni Yıl Kutsaması
+502	Mutlu Yıllar
+503	Bu yıl çok şanslı olacaksın.
+506	Şaşkın
+507	NosMate'in şok geçirdiği için 30 dakika boyunca şaşkına dönmüş olacak.
+508	Oldukça Şaşkın
+509	NosMate'in şok geçirdiği için 50 dakika boyunca şaşkına dönmüş olacak.
+512	Speed Booster
+513	Hızın, kısa süreliğine en yüksek düzeye çıkarılacak.
+514	Gökkuşağı savaşını kazanırsan Glacernon'da ihtiyaç duyacağın bu gücü elde edeceksin.
+515	Kurşun yarası
+516	Kurşunla ağır yaralandın.
+517	Rom fıçısına saklan
+518	Düşman saldırısına karşı koruma arıyorsun.
+519	Yanan Kılıç'ın Sıcaklığı
+520	Sıcaklık, yaşam enerjinin aralıksız olarak azalmasına neden olur.
+521	Buzçiçeği Yağı
+522	Donuk buzçiçeği yağı sayesinde aşırı sıcaklığa dayanılır.
+523	Kertosun Kutsaması
+524	Kertosun kutsaması sayesinde saldırı gücün artar.
+525	Yanık
+526	Yakın saldırıdan hasar alman seni büyük tehlikeye sokar.
+527	Örümcek Ağı
+528	Örümcek ağına takılıp düşmanının eline düşersin.
+529	Görme yetisinin yaralanması
+530	Işıma nedeniyle geçici bir görme kaybı.
+531	Kor sıcaklık kalkanı
+532	Kor sıcaklık kalkanı seni daha dirençli yapar.
+533	Lav patlaması
+534	Lav ateşinin sıcaklığı rakibe büyük hasar verir.
+535	Büyük lav patlaması
+536	Lav ateşinin sıcaklığı rakibe büyük hasar verir.
+537	Alev Zehri
+538	Alev zehriyle zehirlendiğin için gitgide YP kaybedersin.
+539	Feniksin ateşli nefesi
+540	Feniksin ateşli nefesi mücadele ruhunu kaybetmene neden olur.
+541	Dağlayan damga
+542	Dağlayan damga, hareket etmeni ve birine saldırmanı engeller.
+543	Kırmızı alevin laneti
+544	Kırmızı alevin laneti, alev aurasına karşı olan direncini azaltır. Kritik darbe alma olasılığını artırır.
+546	Patlama sonrası sarsıntısı nedeniyle bilinç kararması yaşa.
+547	Hassas bölgede yaralanma
+548	Hayati tehlike arz eden hassas bölgede yaralandı
+549	Öfkeli Rudolf Çalıkuyruk
+550	Rudolf Çalıkuyruk sinirlendi ve saldırı gücü arttı.
+551	Centurio'nun Savaş Çığlığı
+552	Centurio'nun Savaş Çığlığı sayesinde rakib her daim kritik isabet alır.
+553	Bağ
+554	Şiddetli Sarsıntı
+555	Keskin asit yardımıyla zırh ve silahlara zarar verir.
+556	Bağlıyken hareket edemezsin.
+557	Artırılmış tecrübe kazanımı
+558	Bir saatliğine tecrübe kazanımını (aile üyeleri için %20, diğer oyuncular için %10) artırır.
+559	Artırılmış altın kazanımı
+560	Bir saatliğine altın kazanımını (aile üyeleri için %20, diğer oyuncular için %10) artırır.
+561	"Büyük Dayanıklılık" Etkisi
+562	Bir saatliğine "Büyük Dayanıklılık" etkisi verir. Normal bir durumdaymışsın gibi bu süre boyunca nesne ve tecrübe alabilirsin.
+565	Karşı saldırı şansı
+566	Bir kerelik, ölümcül bir karşı saldırı olanağı.
+567	Yere serilme
+568	Rakip bilinç kararması yaşadığında ya da saldırıya uğradığında yere serilme kalkar. "Uygula" yeteneği kombinasyonuyla rakip %30 hasar alır.
+569	Aşırı gergin durum
+570	Aşırı gergin durum rakibin aşırı provokasyonu nedeniyle irade kaybı nedeniyle meydana gelir ve ek hasar oluşturabilir.
+571	Büyülü Düşünce
+572	Büyülü düşünce rakibin tüm etkilerini belirli bir ihtimalle geri yansıtır. Sadece bir debuff oluşturan yetenekler geri yansıtılamaz.
+573	Gergin durum
+574	Aşırı gergin durum rakibin aşırı provokasyonu nedeniyle irade kaybı nedeniyle meydana gelir.
+575	Kan basıncı
+576	Saldırı gücü ve hareket hızı kan isteği nedeniyle yükselmiş durumda.
+577	Mağlubun İniltisi
+578	Mağlubun iniltisi seni bir yenilgi karşısında cesaretlini kırar. "Uygulama" yeteneği kombinasyonuyla %70 oranında ek bir hasar alırsın.
+579	Kitle sevinci
+580	Kitle sevincinde düşmanın yenilgisinin sevinci savaşma ruhunu güçlendirir.
+581	Patlamanın güçlenmesi
+582	Patlamanın güçlenmesiyle isabet oranı ve saldırı mesafesi yükselir.
+583	Zafer çığlığı
+584	Zafer çığlığı savaşta güçlü bir zafer isteğini gösterir.
+585	Birinci şok dalgası
+586	Rakip güçlü bir gök gürültüsüyle şoka girer.
+587	Magma kalkan
+588	Magma kalkanı rakibin saldırı gücünü emer ve BP yükler.
+589	Zehirli Volkan Gazı
+590	Zehirli volkan gazı rakibe hasar verir.
+591	Volkan gücü
+592	Volkan gücü Vulkano'nun tüm yeteneklerini maksimum hale getirir.
+593	Lav Bataklığı
+594	Lav Bataklığı saldırı yeteneğini zayıflatır.
+595	Lav Dökümü
+596	Lav dökümü, sertleşen lavla birlikte rakibin düşük bir ihtimalle donmasını sağlar.
+597	Büyük Lav Dökümü
+598	Büyük lav dökümü, sertleşen lavla birlikte rakibin belirli bir ihtimalle donmasını sağlar.
+599	Kaynayan Lav Dökümü
+600	Kaynayan lav dökümü, sertleşen lavla birlikte rakibin büyük bir ihtimalle donmasını sağlar.
+601	Alevli Lav Dökümü
+602	Yanan lav dökümü rakibin hızla donmasını sağlar.
+603	Lav Donuğu
+604	Rakip bu durumda lav donuklarına karşı hiçbir şey yapamaz.
+605	Bacaklardan asılma
+606	Rakip patlama şok dalgasıyla bacaklarından sürüklenir.
+607	Büyük patlama şoku dalgası
+608	Büyük patlama şoku dalgası her şeyi beraberinde sürükler.
+609	Turbo yükleyici
+610	Turbo yükleyici topun geliştirmesi sayesinde performans yeteneğini artırır.
+611	Yükleme engeli
+612	Topun başarısı hatalı düzenleme nedeniyle kösteklenir.
+613	Magma Panzeri
+614	Magma panzeri zırhı kaplar ve çok yüksek bir savunma gücü sağlar.
+615	İkinci şok dalgası
+616	Üçüncü şok dalgası
+617	Ejderha korkusu
+618	Ejderha karşısındaki büyük korku sayesinde donma.
+619	Kötü yükleme nedeniyle şok
+620	Kötü yükleme nedeniyle şok durumuna uğratır.
+621	Süren şok dalgası
+622	Daha uzun süren bir şok durumuna uğratır.
+623	Rakip bilinç kararmasına veya saldırıya uğradığı an yere serilme kaldırılır. "Uygulama" yeteneği kombinasyonuyla rakibe %20 ekstra hasar verilir.
+624	Vücudun performans yeteneği kan arzusuyla yükselir.
+625	Mağlubun hıçkırığı yenilgide cesaretini kırar. "Uygulama" yeteneği kombinasyonuyla %20 ekstra hasar alırsın.
+626	Yanan lav dökümü rakibin çok büyük ihtimalle donmasını sağlar.
+627	Silahla savunma
+628	Rakibin saldırısına karşı kendini topla savun.
+629	Harlı Cehennem Ateşi
+630	Rakip cehennem ateşiyle zayıflar ve HPsi sürekli düşer.
+631	Fena Kanama
+632	Baykuş Kutsaması
+633	Su direnci ile saldırı gücü artar.
+634	Cadılar Bayramı Kutsaması
+635	Cadılar Bayramı Kutsaması, EXP'ni %10 artırır.
+636	Kan emen Drakula
+637	Rakibinin YP'sini emmeni ve kendi yaşam gücünün artmasını sağlar.
+638	Rudi'nin Kutsaması
+639	Yenileme eşyasının etkinliğini artırır ve düşük seviyeli canavarlara karşı saldırı gücünü artırır.
+640	Melodi Çiçeğinin Kutsaması
+641	Bu kutsamayı melodi çiçeği görevini tamamladıktan sonra alırsın.
+642	Melodi Çiçeği Ateşi
+643	Rudi'nin Kalkanı
+644	Rudi'nin görünmez kalkanı bir anlık koruma sağlar.
+645	Nezaket Gösterisi
+646	Oyuncu arkadaşının hasarını kendi üstüne alıyorsun.
+648	Meditasyonla ruhunu kurtarıyorsun.
+652	Bu durum iç yaralanmaya neden oluyor.
+655	Sarsıcı Travma
+656	Kılıç darbesiyle meydana gelen bir şok durumu.
+657	Enerji Eksikliği
+658	Belli bir olasılıkla kötü efekti engeller.
+659	Şiddetli Enerji Eksikliği
+660	Kritik Enerji Eksikliği
+661	Kundalini Sendromü
+662	Bu durum bedensel ve ruhsal enerjini epey azaltır.
+663	Travma
+664	Şiddetli Travma
+665	Kritik Travma
+666	Feda Olma Ruhu
+667	Su Kabarcığı
+668	Su kabarcığı seni içine alır ve saldırılardan korur.
+669	Sirenlerin Şarkısı
+670	Sirenlerin şarkısı kendini kontrol edemeyecek hale getiriyor.
+671	Küçük Şelale
+672	Şelale, hareket hızını azaltır.
+673	Şelale
+674	Büyük Şelale
+675	Küçük Elektroşok
+676	Elektroşok kısa süreliğine tamamen felç eder.
+677	Elektroşok
+678	Büyük Elektroşok
+679	Su Basıncı
+680	Yüksek su basıncı, kısa süreliğine tamamen felce uğratır.
+681	Okyanus Kutsaması
+682	Kutsal denizin kutsaması, rakipten gelecek hasardan korur.
+683	Vikingli'nin öfkesi (F)
+684	Vikingli'nin öfkesi patlıyor.
+685	Vikingli'nin öfkesi (E)
+686	Vikingli'nin Öfkesi (D)
+687	Vikingli'nin öfkesi (C)
+688	Vikingli'nin öfkesi (B)
+689	Vikingli'nin öfkesi (A)
+690	Vikingli'nin öfkesi (S)
+691	Kötü çocuğun darbesi (F)
+692	Cesaret ve yiğitlikle rakibini aldat.
+693	Kötü çocuğun darbesi (E)
+694	Kötü çocuğun darbesi (D)
+695	Kötü çocuğun darbesi (C)
+696	Kötü çocuğun darbesi (B)
+697	Kötü çocuğun darbesi (A)
+698	Kötü çocuğun darbesi (S)
+699	Anne sevgisi (F)
+700	Anne sevgisi güçlü bir koruma içgüdüsü uyandırır.
+701	Anne sevgisi (E)
+702	Anne sevgisi (D)
+703	Anne sevgisi (C)
+704	Anne sevgisi (B)
+705	Anne sevgisi (A)
+706	Anne sevgisi (S)
+707	Annenin bilgeliği (F)
+708	Kadınlar güçlüdür ama anneler daha güçlüdür.
+709	Annenin bilgeliği (E)
+710	Annenin bilgeliği (D)
+711	Annenin bilgeliği (C)
+712	Annenin bilgeliği (B)
+713	Annenin bilgeliği (A)
+714	Annenin bilgeliği (S)
+715	Ağır kanama (F)
+716	Ağır kanama (E)
+717	Ağır kanama (D)
+718	Ağır kanama (C)
+719	Ağır kanama (B)
+720	Ağır kanama (A)
+721	Ağır kanama (S)
+722	Freya'nın ilanı (F)
+723	Freya'nın ilanı (E)
+724	Freya'nın ilanı (D)
+725	Freya'nın ilanı (C)
+726	Freya'nın ilanı (B)
+727	Freya'nın ilanı (A)
+728	Freya'nın ilanı (S)
+729	Çok isabetli Vikingli vuruşu (F)
+730	Çok isabetli Vikingli vuruşu (E)
+731	Çok isabetli Vikingli vuruşu (D)
+732	Çok isabetli Vikingli vuruşu (C)
+733	Çok isabetli Vikingli vuruşu (B)
+734	Çok isabetli Vikingli vuruşu (A)
+735	Çok isabetli Vikingli vuruşu (S)
+736	Leona'nın Kutsaması
+737	Leona'nın kutsaması etkili bir saldırıya olanak sağlar.
+738	Leonanın Spesiyalitesi
+739	Leonanın spesiyalitesi sana daha etkili bir saldırı sağlar.
+740	Su elementi ve saldırı gücüne karşı dayanıklılığın yükseldi.
+741	Fluffy Bally Kutsaması
+742	Savaş yeteneği, Fluffy Bally kutsaması sayesinde artar.
+743	Engelli
+744	Rakibin saldırı gücü kısıtlanır.
+746	Aydınlatıcı Ruh
+747	Ölçülülüğün Ruhu
+748	Zihinsel Güç
+749	İç Yaralanma - 1. derece
+750	İç Yaralanma - 2. derece
+751	İç Yaralanma - 3. derece
+752	Enerji eksikliği durumunda hiçbir şey yapılamaz.
+753	Mobil Tuzak
+754	Mobil tuzağa yakalandığında kısa bir süre hareket edemezsin.
+755	Körlük
+756	Sis nedeniyle isabet oranı düşer ve büyü saldırısının kullanım süresi azalır.
+757	Pusu
+758	Pusuya yat ve saldıracak anı bekle.
+759	Pusudan baskın
+760	Rakibe doğrudan pusudan saldır.
+761	Hayati Güç
+762	Ormanın enerjisiyle hayati gücüne güç kat.
+763	Pusu - 1. pozisyon
+764	Sessiz sedasız ve aniden saldırıp isabet etmeni sağlar.
+765	Pusu - 2. pozisyon
+766	Pusucu - 1. pozisyon
+767	Pusucu saldırısı için uygun bir pozisyon bul. Pusudan da yapılabilir.
+768	Pusucu - 2. pozisyon
+769	Kafaya İsabet
+770	Çok etkili vuruşa maruz kalan hedef şoka girer.
+771	Pusu - 1. hazırlık
+772	Çok etkili bir pusu saldırısına hazırlık
+773	Pusu - 2. hazırlık
+774	Ebedi Buz
+775	Ebedi buzda tutsak oldun ve geçici olarak hiçbir şey yapamazsın.
+776	Şiddetli Bağırma
+777	Şiddetli bağırma kısa süreliğine halsizliğe neden olur.
+778	Mandra Uyuşması
+779	Mandra uyuşmasıyla sinirler geçici olarak kontrol edilemez hale girer.
+780	Hafif Mandra Zehri
+781	Mandra zehri vücuttaki sinirleri bayağı yıpratır.
+782	Mandra Zehri
+783	Ağır Mandra Zehri
+784	Ölümcül Mandra Zehri
+785	Hızlı Geri Çekilme
+786	Bedenine yapılan saldırıdan hızlıca geri çekilerek kurtulma.
+787	Pusucunun çapraz ateşinde
+788	Pusucu saldırısından büyük hasara uğrama.
+789	Kartal Gözü
+790	Kartal gözü, çok uzakta olan bir rakibe tam isabetli bir saldırı yapılmasına olanak sağlar.
+791	Canavarın Bağırması
+792	Bağırma, canavarın saldırı gücüne güç katar.
+793	Canvarın Çılgınlığı
+794	Glacerus çılgına döner.
+795	Alınan hasarın bir kısmı bir oyuncu arkadaşa aktarılır.
+796	Bir oyuncu arkadaşın hasarını üstlenirsin, onun yerine savunma gücün artar.
+797	Tilkinin Kutsaması
+798	Tilkinin kutsaması, ateş elementine karşı direnci artırır.
+799	Sirenlerin Şarkısı (PvP)
+800	1. Dönem: Takım Arenasının Dirilişi
+801	Diriliş/ 1. Dönem sırasında hayatta kalma yetisi belirli bir süreliğine artırıldı.
+802	2. Dönem: Takım Arenasının Dirilişi
+803	Diriliş/ 2. Dönem sırasında saldırı gücü belirli bir süreliğine artırıldı.
+804	3. Dönem: Takım Arenasının Dirilişi
+805	Diriliş/ 3. Dönem sırasında hayatta kalma yetisi, saldırı gücü ve hareket hızı belirli bir süreliğine artırıldı.
+806	Zayıf Birleştirme
+807	Güçlü Birleştirme
+808	Takım arenası saldırı gücü artırıldı.
+809	Takım arenası savunma gücü artırıldı.
+810	Takım arenası enerjisi artırıldı.
+811	Takım arenası hareket hızı artırıldı.
+812	Keskin Görüş
+813	Keskin görüş, saklanmış bir karakteri kısa süreliğine deliğinden çıkarır.
+814	Takımdaki herkes aynı sınıfa aitse, birleştirme zayıf demektir.
+815	Takımdaki herkes değişik sınıflara aitse, birleştirme güçlü demektir.
+816	Hareket hızı kısa süreliğine artırıldı.
+817	Su Bombası
+819	Navy Kutsaması
+820	Savunma gücünü ve suya karşı direnmeyi artırır.
+821	Erenia'nın Kutsaması
+822	Erenia'nın kutsaması, seni %50 ihtimalle tüm kötü etkilere karşı dayanıklı kılıyor.
+823	Zenas'ın Kutsaması
+824	Zenas'ın kutsaması, alınan hasarı bloke ediyor. Ama sen ne saldırabilirsin ne de hareket edebilirsin.
+825	Astral Enerji
+826	Astral enerji, BP miktarını çabucak doldurmanı sağlar.
+827	Kamuflaj Beresi
+828	Başkalarının seni tanıyamayacağı harika bir kamuflajın var.
+829	İntikam
+830	Bir dakika boyunca yıldırım hızında hareket edebilirsin.
+832	Su bombası, saldırı gücünü ve suya karşı direnmeyi azaltır.
+835	Perinin tecrübe puanlarında artış
+836	Perinin tecrübe puanı miktarını artırır.
+837	Sis
+838	Sisli
+841	Titan Kanadı
+842	Titan Güçlendirmesi
+843	Karanlığın Yürüyüşü (F)
+844	Gölge elementinin gücünü artırır.
+845	Karanlığın Yürüyüşü (E)
+846	Karanlığın Yürüyüşü (D)
+847	Karanlığın Yürüyüşü (C)
+848	Karanlığın Yürüyüşü (B)
+849	Karanlığın Yürüyüşü (A)
+850	Karanlığın Yürüyüşü (S)
+851	Büyülenme (F)
+852	Cezbedici bir durum gerçekleştirir.
+853	Büyülenme (E)
+854	Büyülenme (D)
+855	Büyülenme (C)
+856	Büyülenme (B)
+857	Büyülenme (A)
+858	Büyülenme (S)
+859	Karanlığın Gücü (F)
+860	Mutlak imha gücünü açığa çıkarır.
+861	Karanlığın Gücü (E)
+862	Karanlığın Gücü (D)
+863	Karanlığın Gücü (C)
+864	Karanlığın Gücü (B)
+865	Karanlığın Gücü (A)
+866	Karanlığın Gücü (S)
+867	Cazibe (F)
+868	Rakibin cazibesine kapıldın.
+869	Cazibe (E)
+870	Cazibe (D)
+871	Cazibe (C)
+872	Cazibe (B)
+873	Cazibe (A)
+874	Cazibe (S)
+875	Hainlik (F)
+876	Rakibin işini yıldırım hızında bitirir.
+877	Hainlik (E)
+878	Hainlik (D)
+879	Hainlik (C)
+880	Hainlik (B)
+881	Hainlik (A)
+882	Hainlik (S)
+883	Çizilmiş (F)
+884	Ketum bir durumda.
+885	Çizilmiş (E)
+886	Çizilmiş (D)
+887	Çizilmiş (C)
+888	Çizilmiş (B)
+889	Çizilmiş (A)
+890	Çizilmiş (S)
+891	Alev Dansı (F)
+892	Rakibin direncini zayıflatır.
+893	Alev Dansı (E)
+894	Alev Dansı (D)
+895	Alev Dansı (C)
+896	Alev Dansı (B)
+897	Alev Dansı (A)
+898	Alev Dansı (S)
+899	Sihirli Tabanca
+900	Işık elementi güçlenir ve YP dolar.
+901	Kovboy Kutsaması
+902	Işık elementine karşı direnci yükseltir.
+903	Truva Atı
+904	Birden fazla düşmana saldırmak için bir tuva atı çağırır.
+905	Ninja Kutsaması
+906	Gölge elementine karşı direnci artırır.
+907	Başmelek Kanatları
+908	Başşeytan Kanatları
+909	Hafif Çarpılma
+910	Doğuştan Yetenekli
+911	Çarpılma
+912	Güçlü Çarpılma
+913	Şiddetli Çarpılma
+914	Kargaşa
+915	Zihni yok edilerek rakibe zarar verilir.
+916	Karanlığın Zırhı
+917	Tehlike anında kısa süreliğine kaçılmasını sağlar.
+918	Hafif Karanlık Enerji
+919	Bedenin içine işleyen karanlık enerji zarar verir.
+920	Karanlık Enerji
+921	Güçlü Karanlık Enerji
+922	Lanetin Elleri
+923	Lanetin elleri büyük zarara uğratır.
+924	İllüzyon
+925	İllüzyon, korku verir ve yanılgıya uğratır.
+926	Düşünce Emilimi
+927	Kısa süreli bir oto hipnoz yapılarak düşünce emilimi sağlanabilir.
+928	Güçlü Zaman Boşluğu
+929	Zaman hissini kontrol ederek rakibi oyalamayı sağlar.
+930	Zaman Boşluğu
+931	Hafif Zaman Boşluğu
+932	Güçlü Çarkıfelek
+933	Rakibin zaman hissini bozarak pozitif efekt kazandırır.
+934	Çarkıfelek
+935	Hafif Çarkıfelek
+936	Namlu Dönüştürücü
+937	Namlu dönüştürücü, şifa sağlayan objelerin etkisini azaltır.
+938	Ruh Emilimi
+939	Ruh emilimi, çıkarılan ruhların emilmesini sağlar.
+940	Ölüm İşareti
+941	Bu ölüm işaretini taşıyan ve [ruh ayrılmasına] maruz kalana ekstra zarar verir.
+942	Ruh Azadı
+943	Ruh azadı, emilmiş ruhları azat eder ve becerinin soğuma süresini azaltır.
+944	Güçlü Ruh Azadı
+945	Mutlak Zırh
+946	Mutlak zırh savunmayı artırır ve istem dışı olan harekete karşı koymayı sağlar.
+947	Hiddetin Zayıf Ruhu
+948	Hiddetin ruhundan meydana gelen öfke, gücü artırır.
+949	Hiddetin Ruhu
+950	Hiddetin Güçlü Ruhu
+951	Saplantı
+952	Saplantı, etki süresi boyunca zarara uğratır, sonrasında da etkiyi ilk hedefe en yakın rakibe aktarır.
+953	İntikam Ruhlarının Sarkacı
+954	Kısa süreliğine savunma becerilerini artırır.
+955	Güçlü Saplantı
+956	Konakçıya dönüşür ve etki süresi boyunca zarara uğrar. Konakçının üzerindeki etki biter bitmez yakınındaki rakibe geçer.
+957	Konakçıdan etki geçer. Etki süresi boyunca aralıksız olarak zarara uğrar.
+958	Sarakael'in Işığı
+959	Sarakel'in gücü sağlamda.
+960	Alevli Ateş Kanatlar
+961	Donmuş Buz Kanatlar
+963	Kızılderili Kutsaması
+964	Ateş elementine karşı dayanıklılığı yükseltir ve alınan kritik hasarı düşürür.
+965	Kızılderili Kan Birliği
+966	Ateş elementinin gücünü yükseltir ve yakındaki birden fazla rakibi ısıtır.
+967	Tilkicik'in Cazibesi
+968	Tilkicik'in Cazibesi ile tamamen teslim olmuş ve sakinleşmiş.
+969	Kırmızı Küçük Şişe
+970	Bu filigranlı cam şişede benzersiz özel efektler saklı.
+971	Baştan çıkarıcı (F)
+972	Tilkicik, Şirin & Çekici sayesinde herkesi baştan çıkarıyor.
+973	Baştan çıkarıcı (E)
+974	Baştan çıkarıcı (D)
+975	Baştan çıkarıcı (C)
+976	Baştan çıkarıcı (B)
+977	Baştan çıkarıcı (A)
+978	Baştan çıkarıcı (S)
+979	Yumuşacık Kuyruk (F)
+980	Hafif mi hafif dokuz yumuşacık kuyruk.
+981	Yumuşacık Kuyruk (E)
+982	Yumuşacık Kuyruk (D)
+983	Yumuşacık Kuyruk (C)
+984	Yumuşacık Kuyruk (B)
+985	Yumuşacık Kuyruk (A)
+986	Yumuşacık Kuyruk (S)
+987	Şiddetli Uğultu (F)
+988	Tilkicik'in şiddetli ve kulakları çınlatan tilki uğuldaması.
+989	Şiddetli Uğultu (E)
+990	Şiddetli Uğultu (D)
+991	Şiddetli Uğultu (C)
+992	Şiddetli Uğultu (B)
+993	Şiddetli Uğultu (A)
+994	Şiddetli Uğultu (S)
+995	Odin'in Kutsaması
+996	Su elementine karşı dayanıklılığı artırır, becerilerin soğuma süresini azaltır ve belli aralıklarla BP yeniler.
+997	Odin'in Öfkesi
+998	Kötü etkilere ve saldırı hasarına karşı dayanıklılığı artırır.
+999	Kaplan'ın Egemenliği
+1000	Kaplan ayağa kalkar.
+1001	Hareket hızını azaltır.
+1002	Susam Yağı
+1003	Eski Susam Yağı
+1004	Çıldırma
+1005	Baş döndürücü.
+1006	Yoğun Kan Kaybı (F)
+1007	Yoğun kan kaybı başladı.
+1008	Yoğun Kan Kaybı (E)
+1009	Yoğun Kan Kaybı (D)
+1010	Yoğun Kan Kaybı (C)
+1011	Yoğun Kan Kaybı (B)
+1012	Yoğun Kan Kaybı (A)
+1013	Yoğun Kan Kaybı (S)
+1014	Çılgın Fırtına (F)
+1015	Kaplan'ın çılgın fırtınası yüksek seviyeli canavarları ya da karakterleri etkilemez.
+1016	Çılgın Fırtına (E)
+1017	Çılgın Fırtına (D)
+1018	Çılgın Fırtına (C)
+1019	Çılgın Fırtına (B)
+1020	Çılgın Fırtına (A)
+1021	Çılgın Fırtına (S)
+1022	Kaplan'ın Egemenliği (F)
+1023	Kaplan ayağa kalkar.
+1024	Kaplan'ın Egemenliği (E)
+1025	Kaplan'ın Egemenliği (D)
+1026	Kaplan'ın Egemenliği (C)
+1027	Kaplan'ın Egemenliği (B)
+1028	Kaplan'ın Egemenliği (A)
+1029	Kaplan'ın Egemenliği (S)
+1030	Becerikli El
+1031	Etki süresi boyunca her saldırıda kritik bir isabet sağlar.
+1033	Kırmızı fasulye çorbası.
+1034	Benim definem, senin definen
+1035	Cheongbi ve Hongbi birlikte daha güçlü.
+1036	Şeytan Kutsaması
+1037	Eksik kutsama alır.
+1038	Dikenli Çalı
+1039	Laurena'nın lanetli büyüsü, dikenler sayesinde hareketsiz hale getirir.
+1040	Lanetin Kokusu (Kurt)
+1041	Laurena'nın lanetli büyüsü, hedefi bir kurda dönüştürür.
+1042	Lanetin Kokusu (Sıçan)
+1043	Laurena'nın lanetli büyüsü, hedefi bir sıçana dönüştürür.
+1044	Boynuz Kulübü (F)
+1045	Dikkat, çok kötü acıtır!
+1046	Boynuz Kulübü (E)
+1047	Boynuz Kulübü (D)
+1048	Boynuz Kulübü (C)
+1049	Boynuz Kulübü (B)
+1050	Boynuz Kulübü (A)
+1051	Boynuz Kulübü (S)
+1052	Şeytancığın Klonu (F)
+1053	Şeytancığın saldırgan bir klonunu çağırır.
+1054	Şeytancığın Klonu (E)
+1055	Şeytancığın Klonu (D)
+1056	Şeytancığın Klonu (C)
+1057	Şeytancığın Klonu (B)
+1058	Şeytancığın Klonu (A)
+1059	Şeytancığın Klonu (S)
+1060	Şeytancığın Şapkası (F)
+1061	Şeytancığın buhar olup uçma kabiliyetini kullanır.
+1062	Şeytancığın Şapkası (E)
+1063	Şeytancığın Şapkası (D)
+1064	Şeytancığın Şapkası (C)
+1065	Şeytancığın Şapkası (B)
+1066	Şeytancığın Şapkası (A)
+1067	Şeytancığın Şapkası (S)
+1068	Parlayan Kader (F)
+1069	Düşmanı parlayan bir ışıkla cezalandırır.
+1070	Parlayan Kader (E)
+1071	Parlayan Kader (D)
+1072	Parlayan Kader (C)
+1073	Parlayan Kader (B)
+1074	Parlayan Kader (A)
+1075	Parlayan Kader (S)
+1076	Işık İşareti (F)
+1077	Pırıl pırıl parlayan bir işaret.
+1078	Işık İşareti (E)
+1079	Işık İşareti (D)
+1080	Işık İşareti (C)
+1081	Işık İşareti (B)
+1082	Işık İşareti (A)
+1083	Işık İşareti (S)
+1084	Tanrı Adına (F)
+1085	Rakibi tanrının gücüyle zayıflatır.
+1086	Tanrı Adına (E)
+1087	Tanrı Adına (D)
+1088	Tanrı Adına (C)
+1089	Tanrı Adına (B)
+1090	Tanrı Adına (A)
+1091	Tanrı Adına (S)
+1092	Temizlik Enerjisi
+1093	Tozun etkisi moralsizliği giderir.
+1094	Moralsizlik
+1095	Cadı Laurena'nın gücü, yaşam gücünü emer.
+1096	Lanetin Kokusu (Çalıkuyruk)
+1097	Laurena'nın lanetli gücü, hedefi bir çalıkuyruğuna dönüştürür.
+1098	Sihirli Kelepçe
+1099	Düşman saldırıların elemente bağlı becerilerini kullanma imkanı sağlar.
+1100	Alev
+1101	Ateşin Enerjisi
+1102	Buz
+1103	Suyun Enerjisi
+1104	Ayla
+1105	Işığın Enerjisi
+1106	Elementsiz
+1107	Nötr Enerji
+1108	Karanlık
+1109	Sollama Şeridi 1
+1110	Saldırıda efekt kaldırılır ve ek saldırı hasarı oluşturulur.
+1111	Sollama Şeridi 2
+1112	Sollama Şeridi 3
+1113	Sihirli Söz
+1114	Sihir Kitabı
+1115	Yeteneği belli bir süre maksimuma çıkarır.
+1116	Parlayan Toz
+1117	Parlayan tozla boyanmış. Kutsal patlamayla ek hasar alır.
+1118	Günlük
+1119	Işınlanacak yeri kaydeder.
+1120	Aydınlanma
+1121	Tanrı Kutsaması
+1122	Namlu Ağzı
+1123	Yara nedeniyle yavaşladı.
+1124	Azabın Hükmü
+1125	Azabın gücü hareketi kısıtlar.
+1126	Hüküm
+1127	Saldırıyı belli bir süre engelleyemez.
+1128	Kutsal Emanet
+1129	Yenilemeyi büyük miktarda azaltır.
+1130	Ateşleme
+1131	Kutsal güç kılıcı sarar ve saldırı hasarını artırır.
+1132	Geri Tepme
+1133	Kutsal güç savunmayı artırmak için bedeni sarar.
+1134	Yıkım
+1135	Azabın enerjisini yoğunlaştırır ve dönüş sayesinde ek hasar oluşturur.
+1136	Karanlık Koşu
+1137	Koşu enerjisi maksimuma çıkarılır.
+1138	Işık Darbesi (F)
+1139	Şiddetli bir ışık darbesi verir.
+1140	Işık Darbesi (E)
+1141	Işık Darbesi (D)
+1142	Işık Darbesi (C)
+1143	Işık Darbesi (B)
+1144	Işık Darbesi (A)
+1145	Işık Darbesi (S)
+1146	Dikenli Çalı (F)
+1147	Dikenleriyle hareketsiz kılar.
+1148	Dikenli Çalı (E)
+1149	Dikenli Çalı (D)
+1150	Dikenli Çalı (C)
+1151	Dikenli Çalı (B)
+1152	Dikenli Çalı (A)
+1153	Dikenli Çalı (S)
+1154	Kokunun Laneti (F)
+1155	Lanetin kokusuyla zayıf düşürüldü.
+1156	Kokunun Laneti (E)
+1157	Kokunun Laneti (D)
+1158	Kokunun Laneti (C)
+1159	Kokunun Laneti (B)
+1160	Kokunun Laneti (A)
+1161	Kokunun Laneti (S)
+1162	Dikenli çalı nedeniyle hareket edemiyor.
+1163	Kokunun laneti nedeniyle zayıf düştün.
+1164	Cadı Kutsaması
+1165	Laurena'ndan cadı kutsaması alır.
+1166	Savaş İlanı
+1167	Düşmanını kibirli bir eylemle kışkırt.
+1168	Gaddarlık
+1169	Çok kızgın ve öfkeli.
+1170	Cehennem Alevi (F)
+1171	Cehennem Alevi
+1172	Cehennem Alevi (E)
+1173	Cehennem Alevi (D)
+1174	Cehennem Alevi (C)
+1175	Cehennem Alevi (B)
+1176	Cehennem Alevi (A)
+1177	Cehennem Alevi (S)
+1178	Bardağı Taşıran Damla
+1179	Bardağı Taşıran Damla
+1180	Bardağı Taşıran Damla (E)
+1181	Bardağı Taşıran Damla (D)
+1182	Bardağı Taşıran Damla (C)
+1183	Bardağı Taşıran Damla (B)
+1184	Bardağı Taşıran Damla (A)
+1185	Bardağı Taşıran Damla (S)
+1186	Sihir Kavı (F)
+1187	Güçlü sihir kavı kullanımı sayesinde hasarı azaltır.
+1188	Sihir Kavı (E)
+1189	Sihir Kavı (D)
+1190	Sihir Kavı (C)
+1191	Sihir Kavı (B)
+1192	Sihir Kavı (A)
+1193	Sihir Kavı (S)
+1194	Karanlığın Anlaşması
+1195	Karanlığın anlaşması daha hızlı saldırı yapmaya olanak sağlar.
+1196	Hergelenin Gölgesi
+1197	Düşmanı ölümcül bir saldırıyla alt etmene olanak sağlar.
+1198	Çevik Ayaklar
+1199	Fiziksel saldırılardan sıyrılma becerisini maksimuma çıkarır.
+1200	Kutsal Kalkan
+1201	Rakip saldırılardan tanrısal güç ile korun.
+1202	Seni belli bir ihtimal oranında tesadüfi bir süre boyunca gizli tutar, böylece düşmanların seni bulamaz.
+1203	Kıvır
+1204	Atik, çevik ve hışımla saldırır.
+1205	Kıpırdak Ot
+1206	Ot cildi kaşındırır.
+1207	Havuç Zehri
+1208	Lola'nın havuç zehri çok etkilidir.
+1209	Korkudan kramp
+1210	Zamansızlık
+1211	Çok uzun zamandır yaşayan Kaplumbağa'nın bir yeteneği.
+1212	Havuç Aşkı
+1213	Tavşanları dev bir havuçla kendine çeker. Bu büyük sebze yok olduğundaysa kaybolur.
+1214	Kıpırdak Ot (F)
+1215	Kıpırdak Ot (E)
+1216	Kıpırdak Ot (D)
+1217	Kıpırdak Ot (C)
+1218	Kıpırdak Ot (B)
+1219	Kıpırdak Ot (A)
+1220	Kıpırdak Ot (S)
+1221	Havuç Zehri (F)
+1222	Havuç Zehri (E)
+1223	Havuç Zehri (D)
+1224	Havuç Zehri (C)
+1225	Havuç Zehri (B)
+1226	Havuç Zehri (A)
+1227	Havuç Zehri (S)
+1228	Kıvır (F)
+1229	Kıvır (E)
+1230	Kıvır (D)
+1231	Kıvır (C)
+1232	Kıvır (B)
+1233	Kıvır (A)
+1234	Kıvır (S)
+1235	Nişan al (F)
+1236	Hedef belirlemesi nedeniyle tehlikede.
+1237	Nişan al (E)
+1238	Nişan al (D)
+1239	Nişan al (C)
+1240	Nişan al (B)
+1241	Nişan al (A)
+1242	Nişan al (S)
+1243	Düğüm (F)
+1244	Hareket özgürlüğü saldırı nedeniyle geçici olarak kısıtlandı.
+1245	Düğüm (E)
+1246	Düğüm (D)
+1247	Düğüm (C)
+1248	Düğüm (B)
+1249	Düğüm (A)
+1250	Düğüm (S)
+1251	Destek Ateşi (F)
+1252	Etkili ateş gücüyle destekler.
+1253	Destek Ateşi (E)
+1254	Destek Ateşi (D)
+1255	Destek Ateşi (C)
+1256	Destek Ateşi (B)
+1257	Destek Ateşi (A)
+1258	Destek Ateşi (S)
+1259	Ancelloanın Duası
+1260	Ancelloan'ın kudretiyle kutsanmış.
+1261	Ancelloan'ın Ortaya Çıkışı
+1263	Altın Kanatlar
+1264	Oniks Kanatları
+1265	Mutlak Sıfır (F)
+1266	BP hızla düşer.
+1267	Mutlak Sıfır (E)
+1268	Mutlak Sıfır (D)
+1269	Mutlak Sıfır (C)
+1270	Mutlak Sıfır (B)
+1271	Mutlak Sıfır (A)
+1272	Mutlak Sıfır (S)
+1273	Atış Balonu (F)
+1274	YP hızla düşer.
+1275	Atış Balonu (E)
+1276	Atış Balonu (D)
+1277	Atış Balonu (C)
+1278	Atış Balonu (B)
+1279	Atış Balonu (A)
+1280	Atış Balonu (S)
+1281	YP hızla düşer. Kritik isabet sonucu büyük hasar alır.
+1282	Şimşek Soğutma (F)
+1283	Aniden soğuktan katılma sonucu büyü kullanılamaz.
+1284	Şimşek Soğutma (E)
+1285	Aniden soğuktan katılma sonucu yetenek kullanılamaz.
+1286	Şimşek Soğutma (D)
+1287	Şimşek Soğutma (C)
+1288	Şimşek Soğutma (B)
+1289	Şimşek Soğutma (A)
+1290	Şimşek Soğutma (S)
+1291	Aniden soğuktan katılma sonucu yetenek kullanılamaz. Tüm dirençler azalır.
+1292	Buz Sisi (F)
+1293	Kötü görüş mesafesinden dolayı rakibi bulmak zorlaşır.
+1294	Buz Sisi (E)
+1295	Buz Sisi (D)
+1296	Buz Sisi (C)
+1297	Buz Sisi (B)
+1298	Buz Sisi (A)
+1299	Buz Sisi (S)
+1300	Buz Isırığı (F)
+1301	Bu buz gibi soğuğu önlemenin yolu yok.
+1302	Buz Isırığı (E)
+1303	Buz Isırığı (D)
+1304	Buz Isırığı (C)
+1305	Buz Isırığı (B)
+1306	Buz Isırığı (A)
+1307	Buz Isırığı (S)
+1308	Buz Örtüsü (F)
+1309	Rakibin iyi efektini çalmak için ince bir buz tabakası oluşturur.
+1310	Buz Örtüsü (E)
+1311	Buz Örtüsü (D)
+1312	Buz Örtüsü (C)
+1313	Buz Örtüsü (B)
+1314	Buz Örtüsü (A)
+1315	Buz Örtüsü (S)
+1316	Kesik (F)
+1317	Derin ve fena bir yara. İyileştirmesi zor.
+1318	Kesik (E)
+1319	Kesik (D)
+1320	Kesik (C)
+1321	Kesik (B)
+1322	Kesik (A)
+1323	Kesik (S)
+1324	Yağma (F)
+1325	Hazine kazanmak için rakibi halleder.
+1326	Yağma (E)
+1327	Yağma (D)
+1328	Yağma (C)
+1329	Yağma (B)
+1330	Yağma (A)
+1331	Yağma (S)
+1332	Donuk Ruh (F)
+1333	Hayalet geminin dehşetinden şoklanmış durumda.
+1334	Donuk Ruh (E)
+1335	Donuk Ruh (D)
+1336	Donuk Ruh (C)
+1337	Donuk Ruh (B)
+1338	Donuk Ruh (A)
+1339	Donuk Ruh (S)
+1340	Öfke Modu
+1341	Öfke ölçeği ağzına kadar dolu.
+1342	Sulugöz
+1343	Unutkan Erenia
+1344	Kibirli Zenas
+1345	Boynuzum nerede?
+1346	Unutkan Erenia boynuzu daha önce kullandığını unuttu.
+1347	Ayakkabılarımı bana geri ver!
+1348	Kendi ayakkabasını attığı için üzgün.
+1349	El Yapımı Boynuz
+1350	Erenia'nın Merhameti
+1351	Lüks Ayakkabı
+1352	Zenas'ın Merhameti
+1353	Acıdan Kıvranma
+1354	Ancelloan'ın Kutsaması
+1355	Ancelloan'un Merhameti
+1356	Şövalyeyi kurtardığın için Ancelloan'ın merhametini elde ettin.
+1357	Şövalyenin Feryadı
+1358	Şövalyenin garazıyla yaşıyor.
+1359	Erenia'nın Laneti
+1360	Erenia'nın Laneti
+1361	Zenas'ın Laneti
+1362	Zenas'ın Laneti
+1363	Ancelloan'ın Koruyucusu
+1364	Ancelloan'ın Laneti
+1365	Ancelloan'ın laneti inanılmaz şiddetli.
+1366	Zenas'ın Kızgınlığı
+1367	Zenas çok kızgın ve sinirli.
+1368	Öfke Modu
+1369	Öfke ölçeği ağzına kadar dolu.
+1370	Dolap Çevirme
+1371	Göz açıp kapayıncaya kadar kayboldu.
+1376	Beyin Kanaması (F)
+1377	Pelüş ayıcıkla çarpışma sonucunda baş dönmesi oluştu.
+1378	Beyin Kanaması (E)
+1379	Beyin Kanaması (D)
+1380	Beyin Kanaması (C)
+1381	Beyin Kanaması (B)
+1382	Beyin Kanaması (A)
+1383	Beyin Kanaması (S)
+1384	Kukla Ustası (F)
+1385	Kuklacıların gücüyle dönüştürüldü.
+1386	Kukla Ustası (E)
+1387	Kukla Ustası (D)
+1388	Kukla Ustası (C)
+1389	Kukla Ustası (B)
+1390	Kukla Ustası (A)
+1391	Kukla Ustası (S)
+1392	Gigantizm (F)
+1393	Devasa pelüş ayıcık sahibininruhundan beslenir.
+1394	Gigantizm (E)
+1395	Gigantizm (D)
+1396	Gigantizm (C)
+1397	Gigantizm (B)
+1398	Gigantizm (A)
+1399	Gigantizm (S)
+1400	Rus Ruleti (F)
+1401	Ölüm oyunu.
+1402	Rus Ruleti (E)
+1403	Rus Ruleti (D)
+1404	Rus Ruleti (C)
+1405	Rus Ruleti (B)
+1406	Rus Ruleti (A)
+1407	Rus Ruleti (S)
+1408	Soytarı'nın Büyüsü (F)
+1409	Sirk Fantomu'nun bir eşek şakası.
+1410	Soytarı'nın Büyüsü (E)
+1411	Soytarı'nın Büyüsü (D)
+1412	Soytarı'nın Büyüsü (C)
+1413	Soytarı'nın Büyüsü (B)
+1414	Soytarı'nın Büyüsü (A)
+1415	Soytarı'nın Büyüsü (S)
+1416	Şaşırtmaca (F)
+1417	Şaşırtmaca ile bilinci kaybetmek.
+1418	Şaşırtmaca (E)
+1419	Şaşırtmaca (D)
+1420	Şaşırtmaca (C)
+1421	Şaşırtmaca (B)
+1422	Şaşırtmaca (A)
+1423	Şaşırtmaca (S)
+1424	Megamandra (F)
+1425	Rakibe saldırmak için bir megamandra çağırır.
+1426	Megamandra (E)
+1427	Megamandra (D)
+1428	Megamandra (C)
+1429	Megamandra (B)
+1430	Megamandra (A)
+1431	Megamandra (S)
+1432	Kök Hapishane (F)
+1433	Kök kelepçeler yüzünden hareketi engeller.
+1434	Kök Hapishane (E)
+1435	Kök Hapishane (D)
+1436	Kök Hapishane (C)
+1437	Kök Hapishane (B)
+1438	Kök Hapishane (A)
+1439	Kök Hapishanesi (S)
+1440	Yer Değişikliği (F)
+1441	Hedefle kısa süreliğine yer değiştirir.
+1442	Yer Değişikliği (E)
+1443	Yer Değişikliği (D)
+1444	Yer Değişikliği (C)
+1445	Yer Değişikliği (B)
+1446	Yer Değişikliği (A)
+1447	Yer Değişikliği (S)
+1448	Kılıç İzi (F)
+1449	Bilinmeyen bir darbeyle kritik kanamaya yol açılır.
+1450	Kılıç İzi (E)
+1451	Kılıç İzi (D)
+1452	Kılıç İzi (C)
+1453	Kılıç İzi (B)
+1454	Kılıç İzi (A)
+1455	Kılıç İzi (S)
+1456	Fiyasko (F)
+1457	Ağır hasar seni tehlikeye sokar.
+1458	Fiyasko (E)
+1459	Fiyasko (D)
+1460	Fiyasko (C)
+1461	Fiyasko (B)
+1462	Fiyasko (A)
+1463	Fiyasko (S)
+1464	Çiçek Reflektörü (F)
+1465	Hasar aldığında kısmen yansıtılır. Sadece debuff veren yetenekler yansıtılmaz.
+1466	Çiçek Reflektörü (E)
+1467	Çiçek Reflektörü (D)
+1468	Çiçek Reflektörü (C)
+1469	Çiçek Reflektörü (B)
+1470	Çiçek Reflektörü (A)
+1471	Çiçek Reflektörü (S)
+1472	Prensescik Venüs (F)
+1473	Partnerin Efektler Serisi
+1474	Prensescik Venüs (E)
+1475	Prensescik Venüs (D)
+1476	Prensescik Venüs (C)
+1477	Prenses Venüs (B)
+1478	Prensescik Venüs (A)
+1479	Prensescik Venüs (S)
+1480	Kremin Egosu (Ana Silah)
+1481	Kendi egosu olan bir silah. Bunu başka bir Krem silahıyla birleştirdiğinde...
+1482	Kremin Egosu (İkincil Silah)
+1483	Ölüm Meleği Azrail
+1484	Fernon'un kanatları tarafından emildi.
+1485	Seli Lusha esansı
+1486	Işıldayan ağaç esansı.
+1487	Rumial›ın Alacakaranlığı
+1488	Sabağı çağıran, parıldayan bir mücevher.
+1489	Lorten›in Akşam Alacakaranlığı
+1490	Geceyi ilan eden bir gölge.
+1491	Shares'in Savaş Narası
+1492	Cesur Share'nin enerjisi.
+1493	Glacernon'un Yankısı
+1494	Gümüş Ruhlu Glacernon'un Yankısı
+1495	Mukraju'nun Zihin Gücü
+1496	Büyücü Mukraju'nun büyük bilgisi.
+1497	Yaratıcı Ancelloan
+1498	Her şeyin başlamasını sağlayan Ancelloan.
+1499	Yok Edici Fernon
+1500	Her şeyin sonunu getiren Fernon.
+1501	Tanrıların İradesi
+1502	Kritik hasara neden olma olasılığını çok yükselir.
+1503	Tanrıların Otoritesi
+1504	Tüm saldırıları yansıtır.
+1505	Kremin Aydınlık Enerjisi
+1506	Kremin enerjisini hissedebiliyorsun.
+1507	Ceza
+1508	Ölüm meleğinin ruhu iyileştirmek için kullandığı büyü. Fernon artık enerjiyi çekerek bunu kullanabilir.
+1509	Kremin Gölge Elementi
+1510	Kremin Kudretli Uyuşturucu Darbesi
+1511	Tanrıçanın Gülümsemesi
+1512	YP'yi hızla yeniler.
+1513	Tanrıçanın Öfkesi
+1514	YP'yi hızla düşürür.
+1515	Tanrıçanın Laneti
+1516	Çeşitli lanetler meydana getirir.
+1517	Tanrıçanın Kıskançlığı
+1518	Hasar yansıtır.
+1519	Yaratıcı Ancelloan
+1520	PvP savunmasını çok yükseltir.
+1521	Yok Edici Fernon
+1522	PvP hasarını çok yükseltir.
+1523	Glacernon Buzu
+1524	Hareket hızını çok düşürür.
+1525	Glacernon Laneti
+1526	Kısa bir süreliğine saldırı yapılamaz.
+1527	Leo'nun Kutsaması
+1528	Harika Sahil Aurası
+1529	Peri Kanadı
+1531	Fafnir'in Laneti
+1532	Bu arsız ve zalim ejderhanın gücünden kork!
+1533	Odin'in Kutsaması
+1534	Odin'in gücünü hisset!
+1535	Vikingli'nin Çağrısı
+1536	Kaba kuvvet kullanarak düşmanlarının iradesini kır.
+1537	Savaşçı'nın İradesi
+1538	Ayağa kalk, Savaşçı!
+1539	İntikam Meleği'nin Kutsaması
+1540	İntikam Meleği'nin kutsamasını al.
+1541	Ruh Bekçisi
+1542	İntikam Meleği ölenlerin ruhunu Walhalla'ya taşır.
+1543	Tabiat Ana'nın kutsaması
+1544	Tabiatın kutsaması seni canlandırsın.
+1545	Rüzgar basıncı
+1546	Güçlü bir rüzgar karşısında herkes duramaz.
+1547	Yapışkan tükürük
+1548	Bu tükürük Japon yapıştırıcısından beter.
+1549	Tuzak
+1550	Hareket hızını düşürür. Hedefi bedensel bir saldırıyla vurmayı zorlaştırır.
+1551	Gelişmiş Engelleme
+1552	Kullanım süresi boyunca kötü efektleri engeller.
+1553	Korsan Kutsaması
+1554	Yoldaşın varken bilinmeyen bir eşya alabilirsin.
+1555	Amiral Kutsaması
+1556	Daha fazla kahramanlık deneyimi ve şöhret kazanırsın.
+1557	Hortlak Büyüsü
+1558	Hortlak büyüsüyle karanlık gücü artırır.
+1559	Güçlü Hortlak Büyüsü
+1560	Hortlak büyüsüyle karanlık gücü çok artırır.
+1561	Ejderhanın Yaşam Gücü
+1562	Vücudu ejderhanın yaşam gücüyle yeniler.
+1563	Güçlü Ejderhanın Yaşam Gücü
+1564	Vücudu ejderhanın yaşam gücüyle vücudu hızla yeniler.
+1565	Tam Koruma
+1566	Bütün hasarları engeller.
+1567	Yasak Sihir
+1568	Bütün irade gücü emildiğinde bir ölümsüz yaratır.
+1569	Hayaletin Darbesi (F)
+1570	Hayaletin darbesini öğrenirsin.
+1571	Hayaletin Darbesi (E)
+1572	Hayaletin Darbesi (D)
+1573	Hayaletin Darbesi (C)
+1574	Hayaletin Darbesi (B)
+1575	Hayaletin Darbesi (A)
+1576	Hayaletin Darbesi (S)
+1577	Karanlık Azaltma (F)
+1578	Güçlü gölge büyüsü yoluyla bir patlamaya yol açar.
+1579	Karanlık Azaltma (E)
+1580	Karanlık Azaltma (D)
+1581	Karanlık Azaltma (C)
+1582	Karanlık Azaltma (B)
+1583	Karanlık Azaltma (A)
+1584	Karanlık Azaltma (S)
+1585	Viking Gururu (F)
+1586	Viking gururunu artırır.
+1587	Viking Gururu (E)
+1588	Viking Gururu (D)
+1589	Viking Gururu (C)
+1590	Viking Gururu (B)
+1591	Viking Gururu (A)
+1592	Viking Gururu (S)
+1593	Kemik Savaşçı Ragnar'ın Yoldaşı (F)
+1594	Kemik Savaşçı Ragnar'ın Yoldaşı (E)
+1595	Kemik Savaşçı Ragnar'ın Yoldaşı (D)
+1596	Kemik Savaşçı Ragnar'ın Yoldaşı (C)
+1597	Kemik Savaşçı Ragnar'ın Yoldaşı (B)
+1598	Kemik Savaşçı Ragnar'ın Yoldaşı (A)
+1599	Kemik Savaşçı Ragnar'ın Yoldaşı (S)
+1600	Başarıya aç
+1601	Başarı şansı seni kanatlandırır.
+1602	Yaşama gücü
+1603	Bu küçük şeytancığı yakalamak çok zor.
+1604	Esin
+1605	Gizli bir beceriyle görünmez şeyler keşfedilebilir.
+1606	10. yıl dönümü güçlendiricisi
+1607	Hayaller ülkesine bilet
+1608	Kimsenin karşı koyamayacağı büyülü bir uyku.
+1609	Sihirli küp [Sinsilik]
+1610	Gerekli sihirli bilgilere sahip olmasan da fark edilmeden hareket edebilirsin.
+1611	Sihirli küp [Direnç]
+1612	Gerekli sihirli bilgilere sahip olmasan da kötü efektlere karşı koyabilirsin.
+1613	Sihirli küp [Hareket hızı]
+1614	Gerekli sihirli bilgilere sahip olmasan da hareket hızın artar.
+1615	Sihirli küp [Baygınlık]
+1616	Gerekli sihirli bilgilere sahip olmasan da bir baygınlık oluşturabilirsin.
+1617	Omuz darbesi (F)
+1618	Rakiplerini omuz darbesiyle yere indir.
+1619	Omuz darbesi (E)
+1620	Omuz darbesi (D)
+1621	Omuz darbesi (C)
+1622	Omuz darbesi (B)
+1623	Omuz darbesi (A)
+1624	Omuz darbesi (S)
+1625	Sertlik (F)
+1626	Artık ölümden korkmana gerek yok.
+1627	Sertlik (E)
+1628	Sertlik (D)
+1629	Sertlik (C)
+1630	Sertlik (B)
+1631	Sertlik (A)
+1632	Sertlik (S)
+1633	Elektrostatik deşarj (F)
+1634	Rakiplerini güçlü bir deşarj ile dondurur.
+1635	Elektrostatik deşarj (E)
+1636	Elektrostatik deşarj (D)
+1637	Elektrostatik deşarj (C)
+1638	Elektrostatik deşarj (B)
+1639	Elektrostatik deşarj (A)
+1640	Elektrostatik deşarj (S)
+1641	Mega Titan Kanatlar
+1642	Titan Dönüşümü
+1643	Mega titan kanatların özel yeteneği
+1644	Mega Titan Güçlendirici.  UP kartının geliştirme değeri +15 ise titan dönüşümünün gerçekleşme şansı bulunur.
+1645	Büyük Yeni Yıl Kutsaması
+1646	Tecrübe puanını 30 dakikalığına %30 yükseltir.
+1647	Yeni Yıl Kutsaması
+1648	Tecrübe puanını 30 dakikalığına %10 yükseltir.
+1649	Gölge Gezgini
+1650	Hızla gizlice hareket edebilirsin. Efekt üzerinden indiğinde sona erer.
+1651	Ters el engellemesi
+1652	Rakip saldırıları engeller.
+1653	Çelik deri
+1654	Tüm saldırıyı rakibe geri yansıtır.
+1655	Güçlü vücut
+1656	Saldırı gücünü enerji kullanımıyla yükseltir.
+1657	Çevik vücut
+1658	Enerji kullanımıyla daha hızlı hareket eder.
+1659	Pusu pozisyonu
+1660	Beceriyi soğuma süresiz 3 kez kullanabilir.
+1661	Melekler korosu
+1662	Meleklerin büyüleyici sesleri çınlar.
+1663	Cennet kapısı
+1664	Ruh bedenden ayrılır ve cennet kapısı belirir.
+1665	Ben bir şampiyonum.
+1666	Bir şampiyonun gururunu temsil eder.
+1667	Hayalet
+1668	Tükenmez bir enerjiye sahipsin.
+1669	Gelinin laneti
+1670	Artık nadiren olumlu efektler alırsın.
+1671	Dönüşüm
+1672	Dövüş tarzını değiştirir.
+1673	Haetae enerjisi
+1674	Bedensel yetenekleri geliştirir.
+1675	Ejderha enerjisi
+1676	Alevli saldırıları geliştirir
+1677	Canavar hızı
+1678	Hızla koşmayı sağlar.
+1679	Sıcaklık parıltısı
+1680	Rakip saldırıları sıcaklık dalgasıyla engeller.
+1681	Son alev
+1682	Muhteşem bir havai fişek patlatır.
+1683	Tart Hapendam dövüş tekniği
+1684	Makineli tüfek
+1685	Güçlü bir makineli tüfek.
+1686	Rüzgar kanatlar
+1687	Ateş Şeytan kutsaması
+1688	Mühürlü mahfazada bulunan canavarlara %10 ekstra hasar, Ölüler Ülkesi'ndeki canavarlara %5 ekstra hasar
+1689	11. yıl dönümü güçlendiricisi
+1690	Retina Hasarı (F)
+1691	Retina hasarı görüş alanını daraltır ve yara almayı sağlar.
+1692	Retina Hasarı (E)
+1693	Retina Hasarı (D)
+1694	Retina Hasarı (C)
+1695	Retina Hasarı (B)
+1696	Retina Hasarı (A)
+1697	Retina Hasarı (S)
+1698	Pençe Yarası (F)
+1699	Bir kedinin pençeleri derin yaralar açar.
+1700	Pençe Yarası (E)
+1701	Pençe Yarası (D)
+1702	Pençe Yarası (C)
+1703	Pençe Yarası (B)
+1704	Pençe Yarası (A)
+1705	Pençe Yarası (S)
+1706	Kalp Atışı (F)
+1707	Çok heyecanlıyım! Kendimi çok daha iyi hissediyorum!
+1708	Kalp Atışı (E)
+1709	Kalp Atışı (D)
+1710	Kalp Atışı (C)
+1711	Kalp Atışı (B)
+1712	Kalp Atışı (A)
+1713	Kalp Atışı (S)
+1714	Sihir Çırağı Yuna'nın Yoldaşı (F)
+1715	Sihir Çırağı Yuna'nın Yoldaşı (E)
+1716	Sihir Çırağı Yuna'nın Yoldaşı (D)
+1717	Sihir Çırağı Yuna'nın Yoldaşı (C)
+1718	Sihir Çırağı Yuna'nın Yoldaşı (B)
+1719	Sihir Çırağı Yuna'nın Yoldaşı (A)
+1720	Sihir Çırağı Yuna'nın Yoldaşı (S)
+3204	G?B?bokie Cien
+3205	Maluje na ziemi g?B?boki g?B?boki cie?D, który atakuje przeciwn
+3206	Malarstwo Mroku
+3207	Precyzyjnymi poci?gni?ciami p?dzla daje ci si?B? energii m
+19951	Sıyrılma adımı
+19952	Becerilerden bir sıyrılma adımıyla kurtuluyorsun ve aydınlanmaya bir parça daha yaklaşıyorsun.
+19953	Aydınlanma
+19954	Aydınlanma etkinken bir güçlendirici becerisi kullandığında ekstra efektler alırsın.
+19955	Ay ışığı serumu
+19956	Dolunay becerileri kullanabilmeni sağlar.
+19957	Ayın izleri
+19958	Ayın izlerini taşırken kendini Mistik Sanatlar'ın gücünden koru.
+19959	Dolunayın izleri
+19960	Saldırı imkanı etkinken ay tutulmasını kullanıyorsan rakibin ayın izleri yerine dolunayın izlerini alır.
+19961	Lotus tuzağı
+19962	Esir rakipler hareket edemez.
+19963	Direniş
+19964	Rakip bir saldırı sırasında direnişi kullanırsan saldırı imkanı efektini alırsın.
+19965	İç kanama
+19966	İç kanamayla yeteneklerin ve sihirlerin kullanılması çok zorlaşır.
+19967	Tüy gibi hafif
+19968	Vücudun bir tüy gibi hafifler, böylece daha hızlı hareket edersin ve daha zor vurulursun.
+19969	Çiçek duruşu
+19970	Lotus çiçeği becerileri kullanabilirsin.
+19971	Hilal gölgesi
+19972	Ayın gölgesinde saklanırsın.
+19973	Ay ışığı gücüyle bağlı
+19974	Rakibin ay ışığı gücüyle bağlandığında hareket edemez.
+19975	Dolunay gücüyle bağlı
+19976	Rakibin dolunay gücüyle bağlandığında hareket edemez.
+19977	Çiçek mayınları
+19978	Hareketsizlik. YP ve BP düşürülür.
+19979	Lotus çiçeği laneti
+19980	Hareketsizlik. YP ve BP çok düşürülür.
+19981	Saldırı imkanı
+19982	Bir saldırı becerisi kullandıktan sonra yeniden saldırabilirsin.
+19983	Ay ışığına dalmış
+19984	Aydınlanma etkinken bir ay ışığı serumu kullandığında bu efekti alırsın.
+19985	Lotus çiçekleriyle sarılı
+19986	Aydınlanma etkinken bir çiçek duruşunu kullandığında bu efekti alırsın.
+19987	Göz kamaştırıcı
+19988	Kırmızı burun birden ışıldar.
+19989	Kırmızı burun büyüsü
+19990	Şifalı kırmızı burun büyüsü YP yeniler.
+19991	Berserker coşkusu
+19992	Kutup Ayısı Tıs'a dönüş.
+19993	Ağırlık (F)
+19994	Of, kendimi çok güçsüz hissediyorum.
+19995	Ağırlık (E)
+19996	Ağırlık (D)
+19997	Ağırlık (C)
+19998	Ağırlık (B)
+19999	Ağırlık (A)
+20000	Ağırlık (S)
+20001	Okçuluk Şampiyonası (F)
+20002	Usta bir okçu ol!
+20003	Okçuluk Şampiyonası (E)
+20004	Okçuluk Şampiyonası (D)
+20005	Okçuluk Şampiyonası (C)
+20006	Okçuluk Şampiyonası (B)
+20007	Okçuluk Şampiyonası (A)
+20008	Okçuluk Şampiyonası (S)
+20009	Kalp Sancısı (F)
+20010	Yenileyemiyorum, kalbimin gücü kalmadı.
+20011	Kalp Sancısı (E)
+20012	Kalp Sancısı (D)
+20013	Kalp Sancısı (C)
+20014	Kalp Sancısı (B)
+20015	Kalp Sancısı (A)
+20016	Kalp Sancısı (S)
+20017	Amora'nın Yoldaşı (F)
+20018	Amora'nın Yoldaşı (E)
+20019	Amora'nın Yoldaşı (D)
+20020	Amora'nın Yoldaşı (C)
+20021	Amora'nın Yoldaşı (B)
+20022	Amora'nın Yoldaşı (A)
+20023	Amora'nın Yoldaşı (S)
+20024	Saldırı ve savunma gücünü yükseltir.
+20025	Dikkat dağıtma
+20026	Para toplamayla o kadar meşgulüm ki savaşa hiç odaklanamıyorum.
+20027	Uğurlu tılsım!
+20028	Şans Çalıkuyruğu yeteneğiyle uğur getirir.
+20029	Süper uğurlu tılsım
+20030	Süper Şans Çalıkuyruğu yeteneğiyle süper uğur getirir.
+20031	Düğün güçlendiricisi
+20032	Aşkın gücü...
+20033	Konfeti yağmuru
+20034	Misafirlere verilen değerin güçlendiricisi.
+20035	Çılgın yumurta bombası
+20036	Bombaya saldırarak onu hareket ettirebilirsin. Çılgın Paskalya tavşanına hasar verirsen %100 olasılıkla [baygınlık] geçirir.
+20037	Yumurtacık'a dönüştür
+20038	Herkes için "eğlence vakti"! (1. Seviye)
+20039	Bu efekt çılgın Paskalya tavşanının yakınında aynı anda 3 çılgın yumurta bombası patlarsa gerçekleşir.
+20040	Herkes için "eğlence vakti"! (2. Seviye)
+20041	Bu efekt çılgın Paskalya tavşanının yakınında aynı anda 4 çılgın yumurta bombası patlarsa gerçekleşir.
+20042	Herkes için "eğlence vakti"! (3. Seviye)
+20043	Bu efekt çılgın Paskalya tavşanının yakınında aynı anda 5 çılgın yumurta bombası patlarsa gerçekleşir.
+20044	Tavşana enerji verir.
+20045	Altın yün zırh
+20046	Altın yünden korur.
+20047	Şaşkın ruh (F)
+20048	Hedef tuhaf davranıyor çünkü ruhu şaşkın durumda.
+20049	Şaşkın ruh (E)
+20050	Şaşkın ruh (D)
+20051	Şaşkın ruh (C)
+20052	Şaşkın ruh (B)
+20053	Şaşkın ruh (A)
+20054	Şaşkın ruh (S)
+20055	Artırılmış irade gücü (F)
+20056	Artırılmış irade gücü (E)
+20057	Artırılmış irade gücü (D)
+20058	Artırılmış irade gücü (C)
+20059	Artırılmış irade gücü (B)
+20060	Artırılmış irade gücü (A)
+20061	Artırılmış irade gücü (S)
+20062	Bulantı (F)
+20063	Bulantı (E)
+20064	Bulantı (D)
+20065	Bulantı (C)
+20066	Bulantı (B)
+20067	Bulantı (A)
+20068	Bulantı (S)
+20069	Evcil hayvanın şok geçirdiği için 10 dakika boyunca şaşkın olacak.
+20070	Evcil hayvanın büyük şok geçirdiği için 20 dakika boyunca şaşkın olacak.
+20071	Zıpla
+20072	Yere serili
+20073	Rakip hareket edemez ve kendini savunamaz.
+20074	Nakavtlanmış
+20075	Rakip hareket edemez ve savaşamaz. Nakavtlanmış rakiplere karşı kritik isabet şansı yükselir.
+20076	Kutsal enerji
+20077	Tüm elementler yükselir ve bedenin tüm kötü efektlerden kurtulur.
+20078	Blokla
+20079	Rakip saldırıları engelleyebilirsin. Blokla başarılı olursa daha fazla Mut puanı alırsın.
+20080	Sarsılmaz ruh
+20081	Meditasyon ruhla beden uyumlu hale gelir.
+20082	Ölümün gölgesi
+20083	Rakip ölüme yakın. [Ölümün gölgesi] etkinken yenilmezse [ölümden kıl payı kurtulmuş] efektini alır.
+20084	Mutlak aura (1. seviye)
+20086	Mutlak aura (2. seviye)
+20088	Mutlak aura (3. seviye)
+20090	Mutlak dövüş tarzı
+20091	Mut puanıyla Mut becerileri kullanabilirsin.
+20092	Savaş meditasyonu
+20093	Bedenin meditasyon yardımıyla arınır ve güçlenir.
+20094	Ölümcül yara
+20095	Saldırı gücü, direnç, hız ve YP düşer.
+20096	Ölümden kıl payı kurtulmuş
+20097	Ölümden kurtulduğun için yaşama isteğin güçlenir.
+20098	Güçlü ilham
+20099	Bu ilham rakibi kısa süreliğine dövüşemez hale getirir. Efekt sona erdiğinde [ölümcül yara] etkisini alma şansına sahip olur.
+20100	Bu etki, sen bir nihai beceri kullandıktan sonra işler.
+20101	Bu etki, sen iki nihai beceri kullandıktan sonra işler.
+20102	Bu etki, sen üç nihai beceri kullandıktan sonra işler.
+20103	Sınırsız büyülü güç
+20104	İçinden akan sınırsız büyülü güç, BP'ni sürekli yeniler.
+20105	Teşvik et
+20106	Eşek Piñata'ya sporlar vererek hareket hızını yükseltirsin.
+20107	Gökkuşağı kutsaması
+20108	PvP saldırı gücü Gökkuşağı savaşı sırasında %10 daha yüksektir. Hareket hızı Gökkuşağı savaşı sırasında 2 yüksektir.
+20109	Lanetli Alev (F)
+20110	Lanetli Alev (E)
+20111	Lanetli Alev (D)
+20112	Lanetli Alev (C)
+20113	Lanetli Alev (B)
+20114	Lanetli Alev (A)
+20115	Lanetli Alev (S)
+20116	Korlu Zırh (F)
+20117	Korlu Zırh (E)
+20118	Korlu Zırh (D)
+20119	Korlu Zırh (C)
+20120	Korlu Zırh (B)
+20121	Korlu Zırh (A)
+20122	Korlu Zırh (S)
+20123	Eriyen Zırh (F)
+20124	Eriyen Zırh (E)
+20125	Eriyen Zırh (D)
+20126	Eriyen Zırh (C)
+20127	Eriyen Zırh (B)
+20128	Eriyen Zırh (A)
+20129	Eriyen Zırh (S)
+20130	Alevli Zırh (F)
+20131	Alevli Zırh (E)
+20132	Alevli Zırh (D)
+20133	Alevli Zırh (C)
+20134	Alevli Zırh (B)
+20135	Alevli Zırh (A)
+20136	Alevli Zırh (S)
+20137	Tek Kanat Perti Eşliğinde (F)
+20138	Tek Kanat Perti Eşliğinde (E)
+20139	Tek Kanat Perti Eşliğinde (D)
+20140	Tek Kanat Perti Eşliğinde (C)
+20141	Tek Kanat Perti Eşliğinde (B)
+20142	Tek Kanat Perti Eşliğinde (A)
+20143	Tek Kanat Perti Eşliğinde (S)
+20144	Lezzetli ton balığı
+20145	Dövüşe en iyi şekilde hazırlanmak için su samurunun lezzetli ton balığını mideye indir.
+20146	Donmuş ton balığı
+20147	Taş gibi ve buz gibi soğuk.
+20148	Su samurunun kutsaması
+20149	Saldırı ve savunmaları yükseltir.
+20150	Dövüşe hazır
+20151	Su samuru darbe indirmeyi sabırsızlıkla bekliyor.
+20152	12. yıl dönümü güçlendiricisi
+20153	Zayıf kam emişi
+20154	Kan kaybı nedeniyle vücut zayıf düşer.
+20155	Yarasa sürüsü
+20156	Bir tehlike karşısında yarasa sürüsüne dönüş.
+20157	Gecenin dehşeti
+20158	Kurbanın karanlıktaki dehşeti hissediyor.
+20159	Kelepçele
+20160	Rakibin kelepçeleniyor.
+20161	Çarpışma
+20162	Rakip saldırıları geri yansıtır.
+20163	Yer çekimi gücüne karşı
+20164	Havada süzülüyorsun. Paniğe kapılma olasılığın var.
+20165	Şeytani güçler
+20166	Şeytani güçler alıyorsun.
+20168	Kalp krizi
+20169	Rakip sana saldıramaz.
+20170	Takla
+20171	Rakibi cereyan çarpar.
+20172	Şimşek kanatlar
+20173	Bu güçlendiriciyi şimşek kanatlarla elde edersin.
+20174	Bu hüküm adamın kalemini kırar.
+20175	Bu hüküm adamın kalemini kırar.
+20176	Püsküllü tüyler
+20177	Alpakanın püsküllü tüyleri seni korur.
+20178	Zehirli duman
+20179	Bu duman ormanı zehirledi.
+20180	Zehirlenme
+20181	Tehlikeli bölgelerde zehirlenebilirsin.
+20182	Hafif zehirlenme
+20183	Hafif bir zehirlenme. Dikkat, onu bulaştırabilirsin. Zehre karşı direnç kazanmak için bağışıklık sistemini güçlendir.
+20184	Bağışıklık sistemini güçlendir
+20185	Vücudunu güçlendirir ve Carno'nun zehrine karşı dayanıklı hale getirir.
+20186	Ölümcül yaralanma
+20187	Carno'nun diş ve pençeleri derin yaralar açar.
+20188	Beden bombası
+20189	Belli bir süre sonra patlar ve sana ve yakınındaki müttefiklerine 4000 hasar verir.
+20190	Tıka basa tok
+20191	Belial yuttuğu ruhlarla güçlenir.
+20192	Ruh zayıflatması
+20193	Belial ruhunu zayıflatır.
+20194	Sürpriz dönüş
+20195	Belial saldırılarını yansıtır ve böylece müttefiklerine hasar verir.
+20196	Dikenli post
+20197	Seni koruyan bir güçlendirici sağlar.
+20198	Dikenli post +1
+20199	Dikenli post +2
+20200	Dikenli post +3
+20201	Dikenli post +4
+20202	Dikenli post +5
+20203	Dikenli post +6
+20204	Dikenli post +7
+20205	Dikenli post +8
+20206	Dikenli post +9
+20207	Kanlı intikam
+20208	Kanlı intikam +1
+20209	Kanlı intikam +2
+20210	Kanlı intikam +3
+20211	Kanlı intikam +4
+20212	Kanlı intikam +5
+20213	Kanlı intikam +6
+20214	Kanlı intikam +7
+20215	Kanlı intikam +8
+20216	Kanlı intikam +9
+20217	Öldürücü isabet
+20218	Öldürücü isabet +1
+20219	Öldürücü isabet +2
+20220	Öldürücü isabet +3
+20221	Öldürücü isabet +4
+20222	Öldürücü isabet +5
+20223	Öldürücü isabet +6
+20224	Öldürücü isabet +7
+20225	Öldürücü isabet +8
+20226	Öldürücü isabet +9
+20227	Sinir zehri
+20228	Sinir zehri +1
+20229	Sinir zehri +2
+20230	Sinir zehri +3
+20231	Sinir zehri +4
+20232	Sinir zehri +5
+20233	Sinir zehri +6
+20234	Sinir zehri +7
+20235	Sinir zehri +8
+20236	Sinir zehri +9
+20237	Kıyametin gücü (1. basamak)
+20238	Kıyametin gücü (2. basamak)
+20239	Kıyametin gücü (3. basamak)
+20240	Kıyametin gücü (4. basamak)
+20241	Kıyametin gücü (5. basamak)
+20242	Yansıtmanın gücü (1. basamak)
+20243	Yansıtmanın gücü (2. basamak)
+20244	Yansıtmanın gücü (3. basamak)
+20245	Yansıtmanın gücü (4. basamak)
+20246	Yansıtmanın gücü (5. basamak)
+20247	Kurdun gücü (1. basamak)
+20248	Kurdun gücü (2. basamak)
+20249	Kurdun gücü (3. basamak)
+20250	Kurdun gücü (4. basamak)
+20251	Kurdun gücü (5. basamak)
+20252	Geri tepiş gücü (1. basamak)
+20253	Geri tepiş gücü (2. basamak)
+20254	Geri tepiş gücü (3. basamak)
+20255	Geri tepiş gücü (4. basamak)
+20256	Geri tepiş gücü (5. basamak)
+20257	Patlamanın gücü (1. basamak)
+20258	Patlamanın gücü (2. basamak)
+20259	Patlamanın gücü (3. basamak)
+20260	Patlamanın gücü (4. basamak)
+20261	Patlamanın gücü (5. basamak)
+20262	Yayılmanın gücü (1. basamak)
+20263	Yayılmanın gücü (2. basamak)
+20264	Yayılmanın gücü (3. basamak)
+20265	Yayılmanın gücü (4. basamak)
+20266	Yayılmanın gücü (5. basamak)
+20267	Şimşeğin gücü (1. basamak)
+20268	Şimşeğin gücü (2. basamak)
+20269	Şimşeğin gücü (3. basamak)
+20270	Şimşeğin gücü (4. basamak)
+20271	Şimşeğin gücü (5. basamak)
+20272	Lanetin gücü (1. basamak)
+20273	Lanetin gücü (2. basamak)
+20274	Lanetin gücü (3. basamak)
+20275	Lanetin gücü (4. basamak)
+20276	Lanetin gücü (5. basamak)
+20277	Ayının gücü (1. basamak)
+20278	Ayının gücü (2. basamak)
+20279	Ayının gücü (3. basamak)
+20280	Ayının gücü (4. basamak)
+20281	Ayının gücü (5. basamak)
+20282	Soğuğun gücü (1. basamak)
+20283	Soğuğun gücü (2. basamak)
+20284	Soğuğun gücü (3. basamak)
+20285	Soğuğun gücü (4. basamak)
+20286	Soğuğun gücü (5. basamak)
+20287	Yılan Loa'nın zehri çok güçlüdür.
+20288	Yılan Loa'nın laneti
+20289	Hasar Yılan Loa'nın lanetiyle yükselir.
+20290	Canavarlar Kralı'nın güçlendirilmiş tüyleri
+20291	Canavarlar Kralı'nın tüyleri sertleşir.
+20292	Canavarlar Kralı'nın tüyleri
+20293	Canavarlar Kralı'nın tüyleri çok sıra dışı.
+20294	Canavarlar Kralı'nın laneti
+20295	Canavarlar Kralı seni odak noktası yapıyor.
+20296	Hafif ve soğuk hava akımı
+20297	Soğuğun gücü seni dondurur.
+20298	Güçlü ve soğuk hava akımı
+20299	Soğuğun gücü seni üşütür.
+20300	İblis tanrısının laneti
+20301	Belial'in laneti seni ağırlaştırır.
+20302	Lanetli ok
+20303	Hasar lanetli okla yükselir.
+20304	Hayaletler Kralı'nın zehri
+20305	Büyü hasarı Hayaletler Kralı'nın zehri ile yükselir.
+20306	Canavarlar Kralı tarafından yaralanmış
+20307	Canavarlar Kralı'nın açtığı yaralar genelde öldürücüdür.
+20308	Boynuzun laneti
+20309	Canavarlar Kralı'nın boynuzu seni lanetler.
+20310	Lanetli kılıç
+20311	Belial'in kılıcı seni lanetler.
+20312	Elementlerin zayıflaması
+20313	Hayaletler Kralı'nın ateşi uzak mesafe savunmasını ve tüm elementleri zayıflatır.
+20314	Ayının laneti
+20315	Ayı Loa seni lanetliyor.
+20316	Sağlıklı yosun.
+20317	Yosun püresi gözler için çok faydalıdır.
+20318	Deriyi daha dayanıklı hale getirir ve tüylerin arasında dikenler çıkarır.
+20319	Çökmek
+20320	Saldırı gücünü düşürerek savunmayı güçlendirir.
+20321	Çökmek +1
+20322	Çökmek +2
+20323	Çökmek +3
+20324	Çökmek +4
+20325	Çökmek +5
+20326	Çökmek +6
+20327	Çökmek +7
+20328	Çökmek +8
+20329	Çökmek +9
+20330	Uyumlu post
+20331	Zırh hasar türüne uyum sağlar.
+20332	Uyumlu post +1
+20333	Uyumlu post +2
+20334	Uyumlu post +3
+20335	Uyumlu post +4
+20336	Uyumlu post +5
+20337	Uyumlu post +6
+20338	Uyumlu post +7
+20339	Uyumlu post +8
+20340	Uyumlu post +9
+20341	Ayının dayanıklılığı
+20342	Ayı Loa'nın kutsaması sana daha fazla dayanıklılık sağlar.
+20343	Ayının dayanıklılığı +1
+20344	Ayının dayanıklılığı +2
+20345	Ayının dayanıklılığı +3
+20346	Ayının dayanıklılığı +4
+20347	Ayının dayanıklılığı +5
+20348	Ayının dayanıklılığı +6
+20349	Ayının dayanıklılığı +7
+20350	Ayının dayanıklılığı +8
+20351	Ayının dayanıklılığı +9
+20352	Kalın post
+20353	Direnci ve zırhı artırır.
+20354	Kalın post +1
+20355	Kalın post +2
+20356	Kalın post +3
+20357	Kalın post +4
+20358	Kalın post +5
+20359	Kalın post +6
+20360	Kalın post +7
+20361	Kalın post +8
+20362	Kalın post +9
+20363	Kutsanmış post
+20364	Ayı Loa'nın kutsal postu seni kötü efektlerden korur.
+20365	Kutsanmış post +1
+20366	Kutsanmış post +2
+20367	Kutsanmış post +3
+20368	Kutsanmış post +4
+20369	Kutsanmış post +5
+20370	Kutsanmış post +6
+20371	Kutsanmış post +7
+20372	Kutsanmış post +8
+20373	Kutsanmış post +9
+20374	Hızlı savunma
+20375	Zırhı hızla güçlendirir.
+20376	Hızlı savunma +1
+20377	Hızlı savunma +2
+20378	Hızlı savunma +3
+20379	Hızlı savunma +4
+20380	Hızlı savunma +5
+20381	Hızlı savunma +6
+20382	Hızlı savunma +7
+20383	Hızlı savunma +8
+20384	Hızlı savunma +9
+20385	Ayı darbesi
+20386	Doğayla uyumlu şekilde yaşamayı bilenler Ayı Loa'nın gücünü kazanmasını bilir.
+20387	Ayı darbesi +1
+20388	Ayı darbesi +2
+20389	Ayı darbesi +3
+20390	Ayı darbesi +4
+20391	Ayı darbesi +5
+20392	Ayı darbesi +6
+20393	Ayı darbesi +7
+20394	Ayı darbesi +8
+20395	Ayı darbesi +9
+20396	Elementlerin kutsaması
+20397	Tüm elementler güçlenir.
+20398	Elementlerin kutsaması +1
+20399	Elementlerin kutsaması +2
+20400	Elementlerin kutsaması +3
+20401	Elementlerin kutsaması +4
+20402	Elementlerin kutsaması +5
+20403	Elementlerin kutsaması +6
+20404	Elementlerin kutsaması +7
+20405	Elementlerin kutsaması +8
+20406	Elementlerin kutsaması +9
+20407	Saldırı konumu
+20408	Savunma gücünü düşürerek saldırı gücünü artırır.
+20409	Saldırı konumu +1
+20410	Saldırı konumu +2
+20411	Saldırı konumu +3
+20412	Saldırı konumu +4
+20413	Saldırı konumu +5
+20414	Saldırı konumu +6
+20415	Saldırı konumu +7
+20416	Saldırı konumu +8
+20417	Saldırı konumu +9
+20418	Aslan pençesi
+20419	Aslan pençeleri derin yaralar açar.
+20420	Aslan pençesi +1
+20421	Aslan pençesi +2
+20422	Aslan pençesi +3
+20423	Aslan pençesi +4
+20424	Aslan pençesi +5
+20425	Aslan pençesi +6
+20426	Aslan pençesi +7
+20427	Aslan pençesi +8
+20428	Aslan pençesi +9
+20429	Güçlendirilmiş saldırı
+20430	Silahların gücünü artırır.
+20431	Güçlendirilmiş saldırı +1
+20432	Güçlendirilmiş saldırı +2
+20433	Güçlendirilmiş saldırı +3
+20434	Güçlendirilmiş saldırı +4
+20435	Güçlendirilmiş saldırı +5
+20436	Güçlendirilmiş saldırı +6
+20437	Güçlendirilmiş saldırı +7
+20438	Güçlendirilmiş saldırı +8
+20439	Güçlendirilmiş saldırı +9
+20440	Keskin pençeler
+20441	Güçlendirilmiş saldırılar ekstra hasar verir.
+20442	Keskin pençeler +1
+20443	Keskin pençeler +2
+20444	Keskin pençeler +3
+20445	Keskin pençeler +4
+20446	Keskin pençeler +5
+20447	Keskin pençeler +6
+20448	Keskin pençeler +7
+20449	Keskin pençeler +8
+20450	Keskin pençeler +9
+20451	Güçlendiren şifa
+20452	Becerilerin soğuma süresinin sıfırlanması şansını verir.
+20453	Güçlendiren şifa +1
+20454	Güçlendiren şifa +2
+20455	Güçlendiren şifa +3
+20456	Güçlendiren şifa +4
+20457	Güçlendiren şifa +5
+20458	Güçlendiren şifa +6
+20459	Güçlendiren şifa +7
+20460	Güçlendiren şifa +8
+20461	Güçlendiren şifa +9
+20462	Zayıflıktan faydalan
+20463	Rakiplerin zırhını deler.
+20464	Zayıflıktan faydalan +1
+20465	Zayıflıktan faydalan +2
+20466	Zayıflıktan faydalan +3
+20467	Zayıflıktan faydalan +4
+20468	Zayıflıktan faydalan +5
+20469	Zayıflıktan faydalan +6
+20470	Zayıflıktan faydalan +7
+20471	Zayıflıktan faydalan +8
+20472	Zayıflıktan faydalan +9
+20473	Aslan darbesi
+20474	Doğayla uyumlu şekilde yaşamayı bilenler Aslan Loa'nın gücünü kazanmasını bilir.
+20475	Aslan darbesi +1
+20476	Aslan darbesi +2
+20477	Aslan darbesi +3
+20478	Aslan darbesi +4
+20479	Aslan darbesi +5
+20480	Aslan darbesi +6
+20481	Aslan darbesi +7
+20482	Aslan darbesi +8
+20483	Aslan darbesi +9
+20484	Rüzgar gibi atik
+20485	Hareket hızını ve kaçınma değerini yükseltir.
+20486	Rüzgar gibi atik +1
+20487	Rüzgar gibi atik +2
+20488	Rüzgar gibi atik +3
+20489	Rüzgar gibi atik +4
+20490	Rüzgar gibi atik +5
+20491	Rüzgar gibi atik +6
+20492	Rüzgar gibi atik +7
+20493	Rüzgar gibi atik +8
+20494	Rüzgar gibi atik +9
+20495	Delici bakışlar
+20496	Rakibin zayıf yönlerini tespit eder.
+20497	Delici bakışlar +1
+20498	Delici bakışlar +2
+20499	Delici bakışlar +3
+20500	Delici bakışlar +4
+20501	Delici bakışlar +5
+20502	Delici bakışlar +6
+20503	Delici bakışlar +7
+20504	Delici bakışlar +8
+20505	Delici bakışlar +9
+20506	Yüksek uçuş
+20507	Zayıf noktalarını ustaca gizlersin.
+20508	Yüksek uçuş +1
+20509	Yüksek uçuş +2
+20510	Yüksek uçuş +3
+20511	Yüksek uçuş +4
+20512	Yüksek uçuş +5
+20513	Yüksek uçuş +6
+20514	Yüksek uçuş +7
+20515	Yüksek uçuş +8
+20516	Yüksek uçuş +9
+20517	Kartal gözler
+20518	Saldırılarının isabetini artırır.
+20519	Kartal gözler +1
+20520	Kartal gözler +2
+20521	Kartal gözler +3
+20522	Kartal gözler +4
+20523	Kartal gözler +5
+20524	Kartal gözler +6
+20525	Kartal gözler +7
+20526	Kartal gözler +8
+20527	Kartal gözler +9
+20528	Göze göz
+20529	Hasarı rakibe yansıtır.
+20530	Göze göz +1
+20531	Göze göz +2
+20532	Göze göz +3
+20533	Göze göz +4
+20534	Göze göz +5
+20535	Göze göz +6
+20536	Göze göz +7
+20537	Göze göz +8
+20538	Göze göz +9
+20539	Hayatta kalma içgüdüsü
+20540	Tehlike durumunda hünerlerin yükselir.
+20541	Hayatta kalma içgüdüsü +1
+20542	Hayatta kalma içgüdüsü +2
+20543	Hayatta kalma içgüdüsü +3
+20544	Hayatta kalma içgüdüsü +4
+20545	Hayatta kalma içgüdüsü +5
+20546	Hayatta kalma içgüdüsü +6
+20547	Hayatta kalma içgüdüsü +7
+20548	Hayatta kalma içgüdüsü +8
+20549	Hayatta kalma içgüdüsü +9
+20550	Büyüyen tecrübe
+20551	Artan tecrübeyle rakibin zayıf noktalarını fark etmek sana daha kolay gelecek.
+20552	Büyüyen tecrübe +1
+20553	Büyüyen tecrübe +2
+20554	Büyüyen tecrübe +3
+20555	Büyüyen tecrübe +4
+20556	Büyüyen tecrübe +5
+20557	Büyüyen tecrübe +6
+20558	Büyüyen tecrübe +7
+20559	Büyüyen tecrübe +8
+20560	Büyüyen tecrübe +9
+20561	Kartal pençesi
+20562	Doğayla uyumlu şekilde yaşamayı bilenler Kartal Loa'nın gücünü kazanmasını bilir.
+20563	Kartal pençesi +1
+20564	Kartal pençesi +2
+20565	Kartal pençesi +3
+20566	Kartal pençesi +4
+20567	Kartal pençesi +5
+20568	Kartal pençesi +6
+20569	Kartal pençesi +7
+20570	Kartal pençesi +8
+20571	Kartal pençesi +9
+20572	Yılan zehri
+20573	Zehirle güçlenen bir saldırı.
+20574	Yılan zehri +1
+20575	Yılan zehri +2
+20576	Yılan zehri +3
+20577	Yılan zehri +4
+20578	Yılan zehri +5
+20579	Yılan zehri +6
+20580	Yılan zehri +7
+20581	Yılan zehri +8
+20582	Yılan zehri +9
+20583	Saldırı büyüsü
+20584	Saldırı gücün büyü savunmasıyla artar.
+20585	Saldırı büyüsü +1
+20586	Saldırı büyüsü +2
+20587	Saldırı büyüsü +3
+20588	Saldırı büyüsü +4
+20589	Saldırı büyüsü +5
+20590	Saldırı büyüsü +6
+20591	Saldırı büyüsü +7
+20592	Saldırı büyüsü +8
+20593	Saldırı büyüsü +9
+20594	Saldırı en iyi savunmadır
+20595	Aldığın hasar YP'nden değil BP'nden kesilir.
+20596	Saldırı en iyi savunmadır +1
+20597	Saldırı en iyi savunmadır +2
+20598	Saldırı en iyi savunmadır +3
+20599	Saldırı en iyi savunmadır +4
+20600	Saldırı en iyi savunmadır +5
+20601	Saldırı en iyi savunmadır +6
+20602	Saldırı en iyi savunmadır +7
+20603	Saldırı en iyi savunmadır +8
+20604	Saldırı en iyi savunmadır +9
+20605	Lanet
+20606	İntikam yemini edip rakibi lanetliyorsun.
+20607	Lanet +1
+20608	Lanet +2
+20609	Lanet +3
+20610	Lanet +4
+20611	Lanet +5
+20612	Lanet +6
+20613	Lanet +7
+20614	Lanet +8
+20615	Lanet +9
+20616	Elementer kalkanı
+20617	Alınan element hasarı düşer.
+20618	Elementer kalkanı +1
+20619	Elementer kalkanı +2
+20620	Elementer kalkanı +3
+20621	Elementer kalkanı +4
+20622	Elementer kalkanı +5
+20623	Elementer kalkanı +6
+20624	Elementer kalkanı +7
+20625	Elementer kalkanı +8
+20626	Elementer kalkanı +9
+20627	Büyülü zırh
+20628	Hasar mucizevi büyüyle düşer.
+20629	Büyülü zırh +1
+20630	Büyülü zırh +2
+20631	Büyülü zırh +3
+20632	Büyülü zırh +4
+20633	Büyülü zırh +5
+20634	Büyülü zırh +6
+20635	Büyülü zırh +7
+20636	Büyülü zırh +8
+20637	Büyülü zırh +9
+20638	Lanetin gücü
+20639	Kötü efektlere maruz kaldığında elementlerin güçlendirilir.
+20640	Lanetin gücü +1
+20641	Lanetin gücü +2
+20642	Lanetin gücü +3
+20643	Lanetin gücü +4
+20644	Lanetin gücü +5
+20645	Lanetin gücü +6
+20646	Lanetin gücü +7
+20647	Lanetin gücü +8
+20648	Lanetin gücü +9
+20649	Yılan ısırığı
+20650	Doğayla uyumlu şekilde yaşamayı bilenler Yılan Loa'nın gücünü kazanmasını bilir.
+20651	Yılan ısırığı +1
+20652	Yılan ısırığı +2
+20653	Yılan ısırığı +3
+20654	Yılan ısırığı +4
+20655	Yılan ısırığı +5
+20656	Yılan ısırığı +6
+20657	Yılan ısırığı +7
+20658	Yılan ısırığı +8
+20659	Yılan ısırığı +9
+20660	Kıyametin gücüyle yakarsın.
+20661	Yansıtmanın gücüyle hasarı yansıtırsın.
+20662	Elementler kurdun gücüyle zayıflatılır.
+20663	Saldırılarını geri tepiş gücüyle güçlendirir.
+20664	Ateş direnci patlamanın gücüyle düşer.
+20665	Atikliğin gücü (1. basamak)
+20666	Atikliğin gücüyle daha hızlı hareket edersin.
+20667	Atikliğin gücü (2. basamak)
+20668	Atikliğin gücü (3. basamak)
+20669	Atikliğin gücü (4. basamak)
+20670	Atikliğin gücü (5. basamak)
+20671	Şimşeğin gücü elektrik çarpmasıyla ışık direncini düşürür.
+20672	Lanetin gücü seni ağırlaştırır.
+20673	Savunma ayının gücüyle düşer.
+20674	Çevrendeki rakiplere soğuğun gücüyle hasar verir.
+20675	Ork kahramanların enerjisi
+20676	Ork kahramanların gücüne sahip olup canavarlara daha fazla hasar verirsin.
+20677	Boğanın Yeni Yıl Kutsaması
+20678	Groggy
+20679	Büyük bir mermiyle vuruldun. Duyuların sersemleşti.
+20680	Farecik Vik'in kutsaması
+20681	Saldırı ve savunmaları yükseltir.
+20682	Kahraman Koruması
+20683	Öldüğünde kahraman deneyimi kaybetmezsin.
+20684	Kaplumbağa zırhı
+20685	Baş dönmesi
+20686	Kaplumbağa üzerinde ilerlemekten başın döndüğü için kısa süreliğine kıpırdanamazsın.
+20687	Mükemmel görme yetisi
+20688	Ayaz Kurdunun mükemmel görme yetisi sayesinde rakiplerinin zayıf noktalarını keşfedip bu zayıf noktalarına odaklanarak saldırabilirsin.
+20689	Bu güçlendiriciyi Kaplumbikopter sayesinde alırsın.
+20690	Dikenli zırh
+20691	Bu zırhın aurası saldıranlara hasar verir.
+20692	Geliştirilmiş dikenli zırh
+20693	Bu zırhın güçlü aurası saldıranlara hasar verir.
+20694	Mükemmel dikenli zırh
+20695	Bu zırhın güçlü aurası saldıranlara hasar verir.
+20696	Geliştirilmiş çelik koruyucu
+20697	Güçlü ama ağır bir çelik koruyucu
+20698	Kendi kendini iyileştirme
+20699	Yaraların kapanır.
+20700	Kaçış
+20701	Sadece sıyrılmaya odaklanırsın.
+20702	Ölümsüzlerin sulandırılmış kanı
+20703	Ölümsüz bir iblisin kanı sana biraz yeni enerji verir.
+20704	Ölümsüzlerin kanı
+20705	Ölümsüz bir iblisin kanı sana yeni enerji verir.
+20706	Ölümsüzlerin konsantre kanı
+20707	Ölümsüz bir iblisin kanı sana büyük miktarda yeni enerji verir.
+20708	Körlüğün laneti
+20709	Kötü güçler seni körleştirir.
+20710	Yaşlanmanın laneti
+20711	Paimon'un lanetinden vücudun yaşlanır. Saldırı gücün ve her türlü savunma düşer.
+20712	Hayaletler Kralı'nın zayıf kutsaması
+20713	Elementlerin ve element dirençlerin yükselir.
+20714	Canavarlar Kralı'nın savaşçı ruhu
+20715	Canavarlar Kralı'nın savaşçı ruhu saldırı gücünü yükseltir ve uzak saldırı imkanı sağlar.
+20716	Baykuş Ayısı ağlaması
+20717	Baykuş Ayısı ağlaması moralini yükseltir ve yakın saldırıyı güçlendirir.
+20718	Karanlık Elfin emri
+20719	Karanlık Elf seni destekler ve uzak saldırıyı güçlendirir.
+20720	Yosun muhallebisi enerjisi
+20721	Yosun muhallebisi enerjisi büyü saldırılarını ve savunmanı yükseltir.
+20722	Küçük mızraklı ölüm kutsaması
+20723	Kapatılmış gök çatlağı
+20724	Paimon bir süre boyunca kölelerini çağıramaz. Ancak saldırı gücü yükselir.
+20725	Korkunç oyun
+20726	Saldırı ve her türlü savunma gücünü yükseltir.
+20727	Buz kafesi
+20728	Kafeste bulunduğun sürece hareket edemezsin.
+20729	Koruyucu
+20730	NosMatelerin hasardan korunur.
+20731	Ruh koruması
+20732	'Ruh koruması' etkinken YP kaybetmezsin.
+20733	Canavarın kalbi
+20734	Canavarın kalbi saldırıyı ve her türlü savunmayı güçlendirir.
+20735	Çalıkuyruk kutsaması
+20737	Kedi kutsaması
+20739	Işık kutsaması
+20741	Karanlık kutsaması
+20743	Su kutsaması
+20745	Ateş kutsaması
+20747	Kılıç Savaşçısı kutsaması
+20748	Yakın saldırılar güçlenir.
+20749	Büyücü kutsaması
+20750	Büyülü saldırılar güçlenir.
+20751	Okçu kutsaması
+20752	Uzak saldırılar güçlenir.
+20753	Ninja kutsaması
+20755	Evrim kutsaması
+20757	Gök kuşağı kutsaması
+20759	Robot kutsaması
+20760	Kritik isabet şansını yükseltir.
+20761	Korsan kutsaması
+20762	Kritik hasarı artırır.
+20763	Korku kutsaması
+20765	Soğuk kutsaması
+20767	Kurt kutsaması
+20769	Jelly kutsaması
+20771	Gök Kulesi kutsaması
+20773	Canavar kutsaması
+20775	Hayalet kutsaması
+20778	Hayaletler Kralı kutsaması
+20780	Canavarlar Kralı kutsaması
+20782	Paimon'un gölge enerjisi
+20783	Paimon'un gölgesinin gücü seni deler ve seçkin bir gölge şövalyesi çağırır.
+20784	Paimon'un gölge enerjisi +1
+20785	Paimon'un gölge enerjisi +2
+20786	Paimon'un gölge enerjisi +3
+20787	Paimon'un gölge enerjisi +4
+20788	Paimon'un gölge enerjisi +5
+20789	Paimon'un gölge enerjisi +6
+20790	Paimon'un gölge enerjisi +7
+20791	Paimon'un gölge enerjisi +8
+20792	Paimon'un gölge enerjisi +9
+20793	Kıyametin gücü (6. basamak)
+20794	Yansıtmanın gücü (6. basamak)
+20795	Kurdun gücü (6. basamak)
+20796	Geri tepiş gücü (6. basamak)
+20797	Patlamanın gücü (6. basamak)
+20798	Atikliğin gücü (6. basamak)
+20799	Şimşeğin gücü (6. basamak)
+20800	Lanetin gücü (6. basamak)
+20801	Ayının gücü (6. basamak)
+20802	Soğuğun gücü (6. basamak)
+20803	Gizemli şifa
+20804	Etkin NosMatelerinin maksimum YP'sini ve savunmasını yükseltir.
+20805	Etkin NosMatelerinin maksimum BP'sini ve saldırı gücünü yükseltir.
+20806	Senin ve etkin NosMatelerinin maksimum YP'sini ve savunmasını yükseltir.
+20807	Senin ve etkin NosMatelerinin maksimum BP'sini ve saldırı gücünü yükseltir.
+20808	Bir canavar yenildiğinde NosMatelerinin YP'si yenilenir.
+20809	Savaş gücün ateşin gücüyle yükselir.
+20810	Bir canavar yendiğinde [gizemli şifa] etkisine girersin.
+20811	NosMatelerinden biri yenildiğinde YP'n yenilenir.
+20812	NosMatelerinden biri yenildiğinde hem senin hem de NosMatelerinin YP'si yenilenir.
+20813	Bir canavar yendiğinde [korkunç oyun] etkisine girersin.
+20814	Yenildiğinde yakındaki tüm rakipler [buz kafesi] etkisine girer.
+20815	NosMatelerin bir canavar yendiğinde saldırı gücün yükselir.
+20816	NosMatelerin bir canavar yendiğinde savunmaların yükselir.
+20817	Bir canavar yendiğinde tüm NosMatelerinde YP yenilenir.
+20818	Bir canavar yendiğinde tüm NosMatelerin saldırı gücü yükselir.
+20819	Bir canavar yendiğinde tüm NosMatelerin savunması yükselir.
+20820	Yenildiğinde yakındaki tüm NosMateler [yenilmezlik] etkisine girer.
+20821	Savunma yaptığında belli bir olasılıkla Hayaletler Kralı illüzyonu meydana gelir. Bu etki sona erdiğinde [ruh koruması] etkisi altına girersin.
+20822	Savunma yaptığında belli bir olasılıkla Canavarlar Kralı illüzyonu meydana gelir. Bu etki sona erdiğinde [canavarın kalbi] etkisi altına girersin.
+20823	Soğuk ayaklar
+20824	Soğuk hareket hızını düşürür.
+20825	1. birliği çağır
+20826	Gök Kulesi'nde 1. birliği çağırır.
+20827	2. birliği çağır
+20828	Gök Kulesi'nde 2. birliği çağırır.
+20829	3. birliği çağır
+20830	Gök Kulesi'nde 3. birliği çağırır.
+20831	4. birliği çağır
+20832	Gök Kulesi'nde 4. birliği çağırır.
+20833	5. birliği çağır
+20834	Gök Kulesi'nde 5. birliği çağırır.
+20835	Kötü efektleri engeller ve Ölüler Ülkesi'ndeki canavarlara karşı hasarı yükseltir.
+20836	Orman hayaletleri şifası
+20837	Orman hayaletleri enerjileriyle yaralarını iyileştirir.
+20838	Şimşeğin gücü elektrik çarpmasıyla ışık elementini düşürür. Bir süre saldıramazsın.
+20839	Savunma gücü ve seviyesi ayının gücüyle düşer.
+20840	Hayaletler Kralı'nın bir illüzyonunu çağırır. Bu etki sona erdiğinde [ruh koruması] etkisi altına girersin.
+20841	Canavarlar Kralı'nın bir illüzyonunu çağırır. Bu etki sona erdiğinde [canavarın kalbi] etkisi altına girersin.
+20842	Savaş gücün ateşin gücüyle yükselir.
+20843	Bir canavar yendiğinde [gizemli şifa] etkisine girersin.
+20844	Bir canavar yendiğinde [korkunç oyun] etkisine girersin.
+20845	Ölümsüzlük
+20846	Kısa süreliğine YP kaybetmezsin.
+20847	Patlayıcı uzmanı
+20848	Yerde bir bomba çağırır. 5 alan içerisindeki rakipler hasar ve [baygınlık] durumunu alır.
+20849	Elektroşok
+20850	Elektrik enerjisi vücudunu korur. Rakipler sana saldırdıklarında elektroşok alırlar.
+20851	Çevik ve alımlı
+20852	Becerilerin soğuma süresini düşürür ve hareket hızını yükseltir.
+20853	Ölümsüzlerin kanı
+20854	Ölümsüzlerin kanı sayesinde kısa süreliğine YP kaybetmezsin.
+20855	Görünmez olursun ve YP ile BP yenilersin.
+20856	Bir canavar yendiğinde bir süre görünmez olup YP ve BP yenilersin.
+20857	Gök Kulesi'ndeki tüm NosMatelerin sıyrılma değeri ve savunması yükselir.
+20858	Gök Kulesi'ndeki tüm NosMatelerin isabet oranı ve saldırı gücü yükselir.
+20859	Gök Kulesi'nde senin ve NosMate'lerinin YP ve BP'si yenilenir ve savunmalarınız yükselir.
+20860	NosMatelerinin saldırı gücü artar. Her canavar yendiğinde saldırı gücün artar.
+20861	NosMatelerinin saldırı gücü artar. Her canavar yendiğinde savunman artar.
+20862	Karanlık korkusu
+20863	Gölge kutsamasının gücü canavarları ürkütür ve kaçırır.
+20864	Canavarlar Kralı avatarı kutsaması
+20865	Sana Canavarlar Kralı avatarından sağlanan efekt.
+20866	Hayaletler Kralı avatarı kutsaması
+20867	Sana Hayaletler Kralı avatarından sağlanan efekt.
+20868	Gök Kulesi'nin enerjisi
+20869	Kule NosMate'ne büyük güç sağlar.
+20870	Gölge kalkanı
+20871	Çağırılan gölgenin enerjisi efendisi Paimon'u korur.
+20872	Kötülerin artırılmış gücü
+20873	Gök çatlağı açılırken ortaya çıkan kötü enerji şimdi kuledeki canavarları güçlendiriyor.
+20874	Hayat kalkanı
+20875	Temiz kesik (F)
+20876	Temiz kesik (E)
+20877	Temiz kesik (D)
+20878	Temiz kesik (C)
+20879	Temiz kesik (B)
+20880	Temiz kesik (A)
+20881	Temiz kesik (S)
+20882	Salgın savurucu (F)
+20883	Salgın savurucu (E)
+20884	Salgın savurucu (D)
+20885	Salgın savurucu (C)
+20886	Salgın savurucu (B)
+20887	Salgın savurucu (A)
+20888	Salgın savurucu (S)
+20889	Hayaletler salgını (F)
+20890	Hayaletler salgını (E)
+20891	Hayaletler salgını (D)
+20892	Hayaletler salgını (C)
+20893	Hayaletler salgını (B)
+20894	Hayaletler salgını (A)
+20895	Hayaletler salgını (S)
+20896	Firavunun laneti (F)
+20897	Firavunun laneti (E)
+20898	Firavunun laneti (D)
+20899	Firavunun laneti (C)
+20900	Firavunun laneti (B)
+20901	Firavunun laneti (A)
+20902	Firavunun laneti (S)
+20903	Achenaton eşliğinde (F)
+20904	Achenaton eşliğinde (E)
+20905	Achenaton eşliğinde (D)
+20906	Achenaton eşliğinde (C)
+20907	Achenaton eşliğinde (B)
+20908	Achenaton eşliğinde (A)
+20909	Achenaton eşliğinde (S)
+20910	Hedef salgına kapılır ve onu yakındaki rakiplere bulaştırır.
+20911	Artırılmış güç
+20912	NosMatelerin ekip çalışması güçlendiricisiyle kuvvetlenir.
+20913	Hedef salgına kapılır ve onu %50 ihtimalle yakındaki rakiplere bulaştırır.
+20915	Kılıç Kanat
+20916	Bu güçlendiriciyi kılıç kanat sayesinde alırsın.
+20917	Bıçaklı Kalkan
+20918	Uçan bıçaklar etrafını sarar ve saldıranlara hasar verir.
+20919	13. yıl dönümü güçlendiricisi
+20920	Altın pasta muhallebisi kutsaması
+20921	Büyülü pasta
+20922	Bu sevimli kerata yaralarını iyileştirir ve savunmanı yükseltir
+20923	Pasta muhallebisi kutsaması
+20924	Kale duvarı
+20925	Şövalye Geko'nun özel savunma yeteneği.
+20926	Şövalye Geko'nun kutsaması
+20927	Misina bakımı
+20928	Balık Loa kutsaması
+20929	Yemle avlama
+20930	Gizli yerde balık tutma
+20931	Balık tutma yerine ışınlanma
+20932	Balık tutma
+20933	Bir balığın yemi tutmasını bekliyorum.
+20934	Bununla misinanı tamir edip onu daha dayanıklı hale getirebilirsin.
+20935	Balıkçı Loa'nın kutsaması alınan tecrübe puanlarını yükseltir.
+20936	Oltayı attığında yem harcanmaz. Bu efekt olta atıldıktan sonra sona erer.
+20937	Saldırgan canavarlar seni göremez, bu sayede rahatça balık tutabilirsin.
+20938	Daha önce belirlediğin balık tutma yerine ışınlanırsın.
+20939	Canavarlar seni göremez, rahatça balık tutabilirsin.
+20940	Oltayı attığında yem harcanmaz. Bu efektin soğuma süresi kısaltılamaz.
+20941	Kristal kanatlar
+20942	Kristal kanat efekti
+20943	Boğa Gücü
+20944	Boğanın devasa vücudu, alınan hasarı azaltır.
+20945	Yii-hau!
+20946	Öfkeli bir rodeo boğasının önüne çıkmak pek akıl karı olmaz!
+20947	Fırtınaaa
+20948	Kasırga benzeri sert rüzgar savunmanı zayıflatıyor.
+20949	Büyülü Baykuş Kutsaması
+20950	Büyülü Baykuş saldırı gücünü ve element direncini artırır.
+20951	Gece Gölgesi Zehirli Oku
+20952	Gece Hamsteri'nin oku, YP ve hareket hızını azaltır.
+20953	Kara Diken Zehirli Oku
+20954	Kemirgen Gazabı'nın kuvvetli zehirli oku savunmayı, YP ve BP'yi azaltır.
+20955	Yemek Hazırlığı
+20956	Pişirmek istediğin yemeği hazırlıyorsun. Bu, daha fazla aşçılık tecrübesi toplamana yardım eder.
+20957	Gizli Baharat
+20958	Yemeğe gizli baharatını ekliyorsun. Lezzetli yemekler hazırlamana yardım eder.
+20959	Bıçağı bile
+20960	Şef bıçağını keskinleştiriyorsun. Ek kesilmiş malzemeler veya yemekler elde etme şansı verir.
+20961	Doğal Baharatlar
+20962	Baharat olmadan bir yemek pişirmeye çalışıyorsun. Baharat kullanmaya ihtiyaç duymama şansı verir.
+20963	Bulantı
+20964	Yenmeyecek kadar kötü bir yemek yediğin için miden bulanıyor. Şimdi yemek yiyemezsin.
+20965	Tokluk Etkisi I
+20966	Yemeklerin hazzıyla aldığın güçlendirici.
+20967	Tokluk Etkisi II
+20968	Yemeklerin hazzıyla aldığın kuvvetli güçlendirici.
+20969	Tokluk Etkisi III
+20970	Yemeklerin hazzıyla aldığın çok kuvvetli güçlendirici.
+20971	Savunma Besini
+20972	Yemekteki besinlerle savunma gücü artar.
+20973	Saldırı Besini
+20974	Yemekteki besinlerle saldırı gücü artar.
+20975	Devasa Yayın Balığının Enerjisi
+20976	Devasa yayın balığının gücü bu yemeğin içinde.
+20977	Çeviklik Besini
+20978	Kaçınma değeri yemekteki besinlerle artar.
+20979	Sertlik Besini
+20980	Kritik isabetten doğan hasar yemekteki besinlerle azalır.
+20981	Yaşama Gücü Besini
+20982	Kritik isabetten doğan hasar yemekteki besinlerle artar.
+20983	Ahtapot Enerjisi
+20984	Ahtapotun gücü bu yemeğin içinde.
+20985	Megalodon Enerjisi
+20986	Megalodonun gücü bu yemeğin içinde.
+20987	Element Besini
+20988	Kendini güçlü hissediyorsun ve toksun.
+20989	Direnç Besini
+20990	Kurbağa Balığının Enerjisi
+20991	Kurbağa balığının gücü bu yemeğin içinde.
+20992	Kara Timsahın Enerjisi
+20993	Nehrin zorba hakiminin ve kara timsahın güçleri bu yemeğin içinde.
+20994	Lav Enerjisi
+20995	Lav zorbasının gücü bu yemeğin içinde.
+20996	Çikolata Renkli Köpek Balığının Enerjisi
+20997	Çikolata renkli köpek balığının enerjisi bu yemeğin içinde.
+20998	Frigo Enerjisi
+20999	Frigonun gücü bu yemeğin içinde.
+21000	Ejderhanın Zayıf Enerjisi
+21001	Ejderhanın gücünün küçük bir dokunuşu bu yemeğin içinde. Ateşle aran iyi.
+21002	Kolekant Enerjisi
+21003	Kolakantın gücü bu yemeğin içinde.
+21004	Tokluk I
+21005	Tokluk II
+21006	Tokluğun enerjisini hissediyorsun.
+21007	Tokluk III
+21008	Tokluğun kuvvetli enerjisini hissediyorsun.
+21009	Şef bıçağını keskinleştiriyorsun. Ek kesilmiş malzeme veya yemek elde etme şansı verir.
+21010	Tokluktan gelen dinlenme (zayıf)
+21011	Garip yemeğin etkisiyle vücudun kendini yeniler.
+21012	Tokluktan gelen bağışıklık
+21013	Beli bir olasılıkla [tokluktan gelen bağışıklıkla] kötü efektlere karşı koyabilirsin.
+21014	Görme keskinliği besini
+21015	Keskin gözlerin sayesinde gizlenmiş karakterleri görebilirsin.
+21016	Beyin gücü besini
+21017	Artık biraz daha zekisin ve bu sayede daha fazla tecrübe ediniyorsun.
+21018	Tokluktan gelen dinlenme (orta)
+21019	Ahtapotun gücünü edinirsin. Bu etki, Gök Kulesi veya Onur Arenası'na girdiğinde kaybolur.
+21020	Tokluktan gelen ağrı dindirme
+21021	Doymuş bir karın ağrılarını dindirmeye yardımcı olur.
+21022	Tokluktan gelen protein tamamlama
+21023	Sana ait YP belli bir değerin altına düştüğünde bir sürü protein sayesinde saldırı gücün artar.
+21024	Beyin gücü besini (kuvvetli)
+21025	Nehir zorbasının gücünü edinirsin. Bu etki, Gök Kulesi veya Onur Arenası'na girdiğinde biter.
+21026	Lav canavar balığının gücünü edinirsin. Bu etki, Gök Kulesi veya Onur Arenası'na girdiğinde biter.
+21027	Görme keskinliği besini (zayıf)
+21028	Tokluktan gelen dinlenme
+21029	Tokluktan gelen protein tamamlama (zayıf)
+21030	Uyuşturucu
+21031	Çiçek Kanatlar
+21032	Bu güçlendiriciyi çiçek kanatlar sayesinde alırsın.
+21033	Çiçek Zehri
+21034	Çiçek kanatlardan kaynaklanan güçlü zehir.
+21035	Zayıf Ölüm İşareti
+21036	Bu işareti taşıyan herkes ekstra hasara ve [Ruh Ayrılması] etkisine maruz kalır.
+21037	Yavaşlatma
+21038	Ateş madenindeki patlama seni yavaşlatır.
+21039	Konsantre Ruhların Gücü
+21040	Rakibin ruhunu emerek güçlenirsin. Bir saldırı becerisi kullandığın anda, kaybolur.
+21041	Besindeki ağrıyı dindiren, uyuşturucu madde
+21042	Ayı Loa'nın Enerjisi
+21043	Ateş elementin ve saldırı gücün Ayı Loa'nın enerjisiyle yükselir.
+21044	Koruyucu Alev
+21045	Kutsal alevler seni korur.
+21046	Alev Kökü
+21047	Alev kökleri yerden çıkar ve ayakları sarar.
+21048	Kahverengi Ayı Postu
+21049	Cildin bir ayının postu kadar sertleşir.
+21050	İyileştirici Alev
+21051	Kutsal bir alev seni iyileştirir ve kötü efektlerden seni korur.
+21052	Alev Zırhı
+21053	Çevrendeki rakipleri yakar.
+21054	Ayının Savaş İlanı
+21055	Çevrendeki arkadaşların alması gereken hasarı onların yerine sen alırsın.
+21056	Gerginlik
+21057	Büyük bir kahverengi ayıdan korkan hedef, gergin hisseder.
+21058	Arındırıcı Alev
+21059	Saf bir alev, tüm kötü efektlerini yakar.
+21060	Ağır Yanıklar
+21061	Ağır yanıkların seni yavaşlatır.
+21062	Emici Alev
+21063	Çok sıcak bir alev, tüm saldırıları yakar.
+21064	Kırmızı Leoparın Enerjisi
+21065	Süratli kırmızı leoparın enerjisini edinirsin. Etki, sadece leopar halinde işler.
+21066	Kahverengi Ayının Enerjisi
+21067	Kahverengi ayının enerjisini edinirsin. Etki, ayı ve leopar halinde işler.
+21068	Ciddi Yaralanma
+21069	Büyük bir baltayla hedefte derin bir yara açarsın.
+21070	Saf Suyun Enerjisi
+21071	Saf su, savunmanı ve su elementini kuvvetlendirir.
+21072	Şelale Koruması
+21073	Şelalenin enerjisi, seni kötü efektlerden korur.
+21074	Suyun Enerjisi
+21075	Şelalenin kuvvetli enerjisi, hareket hızını, saldırı gücünü ve öfke çubuğunu yükseltir.
+21076	Şelale Vuruşu
+21077	Çok yüksekten düşüyormuş gibi duran su, hedefi vurur.
+21078	Ölüm Darbesi
+21079	Ölümcül bir silahtan derin bir yara.
+21080	Kör Edici Işık
+21081	Parlak güneş ışığı, seni geçici bir süreliğine kör eder.
+21082	Kendini eskisi gibi savunamazsın.
+21083	Doğal İyileşme
+21084	Doğa yaralarını sürekli iyileştirir. Güneş Kurdun yenilmişse, tekrar canlanır.
+21085	Yeniden Kazanılmış Yaşama Gücü
+21086	İyileştikten sonra enerji dolup taşarsın.
+21087	Yaralayıcı Işık
+21088	Güneş ışığı yara açar. Işık elementinin ve Güneş Kurdunun hasarı yükselir.
+21089	Güneş Lekesi Patlamasının Sonuçları
+21090	Bir güneş lekesi patlaması nedeniyle ışık direnci azalır ve Güneş Kurdunun hasarı artar.
+21091	Vahşi Doğa Koruması
+21092	Mızraktaki dizginlenmemiş runik enerjisi seni korur.
+21093	Kutsal Ağ
+21094	Etrafın ışık ağıyla çevrilir.
+21095	Güneşin Gücü
+21096	Mızrağın güneş enerjisi seni daha da güçlendirir.
+21097	Zehirli Yılan Laneti
+21098	Yılanın zehri, hedefi korkunç bir şekilde lanetler.
+21099	Vudu Rahibinin Laneti
+21100	Vudu Rahibi var olan lanetleri güçlendirebilir.
+21101	Örümceğin Laneti
+21102	Ruh Örümceği'nin lanetini hedefe yerleştirir.
+21103	Ruha Dönüşüm
+21104	Yaşayanların dünyasının ruh üzerinde hiçbir etkisi yoktur.
+21105	Katı Vücut
+21106	Ruh sana yapıştığı için bedenin kaskatı kesilir ve hareketsiz kalır.
+21107	Kinci Ruh
+21108	Kinci ruh seni korur.
+21109	Vudu Bebeği
+21110	Ruhun, vudu bebeğiyle uyumlu. Bu, sürekli ağrıya yol açıyor.
+21111	Vudu Bebeğinin Öfkesi
+21112	Vudu bebeği öfkeli.
+21113	Su Adam'ın Laneti
+21114	Hedefi bir su adama dönüştürür. Eğer hasar alırsa, eski haline geri döner.
+21115	Ölüm Laneti
+21116	Ölümle sonuçlanan kuvvetli bir lanet. Alınan gölge saldırı hasarı artar.
+21117	Kızgın
+21118	Biraz kızgınsın.
+21119	Öfkelisin.
+21120	Öfke Patlaması
+21121	Sinirden gözün dönmüş.
+21122	Hiddet
+21123	Öfkeni zamandan başka hiçbir şey yatıştıramaz. Etki sona erdiğinde, öfke çubuğu sıfırlanır.
+21124	Mızraktaki dizginlenmemiş runik enerjisi seni korur. Ancak NosMate'n ve Güneş Kurdu'n bu güçlendiriciden ek YP almaz.
+21125	Şelalenin Derin Kini
+21126	Şelalenin Öfkesi
+21127	Şelalenin Taşkınlığı
+21128	Şelalenin Kızgınlığı
+21129	Gölge Zırhı
+21130	Karanlık enerji Paimon'u sarar ve onu korur. Alev Druidi'nin hayaleti yenildiğinde, kaybolur.
+21131	Gölge Üzerindeki Güç
+21132	Paimon'u güçlendiren büyü efekti. Vudu Rahibi'nin hayaleti yenildiğinde, kaybolur.
+21133	Ork Kahramanlarının Gücü
+21134	Paimon tarafından serbest bırakılan Ork kahramanlarının enerjisi onu zayıflatır.
+21135	Kötünün zayıflatılmış gücü.
+21136	Paimon'un uşaklarının çağrılması daha uzun sürer.
+21137	Kükreme bedenini güçlendirir.
+21138	Huzur
+21139	Şelalenin şıkırtısı, savaşçının öfkesini yatıştırır.
+21140	Ruh Kalkanı
+21141	Kinci ruh seni korur. BP hasarın bir kısmının yerine geçer.
+21142	Rakibin ruhunu emerek güç kazanırsın. Bu etki, bir saldırı becerisi kullandığında veya başka bir bölgeye gittiğinde sonlanır.
+21143	Doğa yaralarını sürekli iyileştirir. Güneş Kurdu yenilmişse, tekrar canlanır. Ancak NosMate'n ve Güneş Kurdu'n bu güçlendiriciden ek YP almaz.
+21144	Çevik ve alımlı
+21145	Rakip saldırılarından ustaca kaçınıyorsun.
+21146	Velutzi'nin Kutsaması
+21147	Yavrudino Velutzi tarafından sana sağlanan etki.
+21148	Uysal kraliçe arının kutsaması
+21149	Uysal kraliçe arının sana sağladığı efekt.
+21150	14. Yıl Dönümü Güçlendiricisi
+21151	Yumuşacık Kanguru Kesesi
+21152	Yumuşacık kanguru kesesinde kendini emin ellerde hissedersin.
+21153	Kaldır yumrukları!
+21154	Kanguru, yumruklarını koruyucu şekilde senin önünde tutuyor.
+21155	Zayıf Hayat Kalkanı
+21156	Hafifçe zayıflatılmış etkiye sahip hayat kalkanı.
+21157	Tıbbi tarif
+21158	Lütfen doktorun önerdiği şekilde kullanın.
+21159	Ejderha Kutsaması
+21160	Bir Ejderhanın kutsamasını aldın.
+21161	Ateş Ejderhası Kutsaması
+21162	Bir Ateş Ejderhasının kutsamasını aldın.
+21163	Buz Ejderhası Kutsaması
+21164	Bir Buz Ejderhasının kutsamasını aldın.
+21165	Ay Işığı Ejderhası Kutsaması
+21166	Bir Ay Işığı Ejderhasının kutsamasını aldın.
+21167	Gök Ejderhası Kutsaması
+21168	Bir Gök Ejderhasının kutsamasını aldın.
+21169	Ateş Nefesi
+21170	Ateş Ejderhasının alevleri hedefi kavurur.
+21171	Buz Nefesi
+21172	Buz Ejderhasının soğuk nefesi hedefi dondurur.
+21173	Ay Gölgesi
+21174	Ay Işığı Ejderhasının gölgesi hedefi zayıflatır.
+21175	Göksel Işık
+21176	Gök Ejderhasının ışığı hedefi kör eder.
+21177	Ejderha Darbesi
+21178	Ejderha pullarını bile delip geçebilecek bir darbenin etkileri sana acı çektiriyor.
+21179	Ejderha Oku
+21180	Ejderha kemiklerinden yapılmış keskin bir ok senin kanını akıtıyor.
+21181	Ejderha Laneti
+21182	Bir Ejderha ruhundan doğmuş korkunç bir lanet sana musallat oluyor.
+21183	Soğuk Isırması
+21184	Soğuk ateş vücudunu felç eder.
+21185	Ejderha Kristali Enerjisi
+21186	Ejderha kristalinin kuvvetli enerjisi seni kuvvetten düşürür.
+21187	Ejderha Kemiği Parçası
+21188	Ejderha kemiği parçalarının sebep olduğu yaralar seni zayıf düşürüyor.
+21189	Don Nefesi
+21190	Buz Ejderhasının dondurucu nefesi seni felç eder.
+21191	Ejderha Pulu Kalkanı
+21192	Zırhın daha da dirençli.
+21193	Hızlılık
+21194	Zırhın enerjisi seni çevikleştirir.
+21195	Buz Ejderhasının Büyülü Gücü
+21196	Buz Ejderhasının büyüsü seni korur.
+21197	Ejderha Kıvraklığı
+21198	Zırhın Ejderha büyüsü seni daha becerikli yapar.
+21199	Korkunç Varlık
+21200	Ejderhanın ezici gücü nedeniyle zar zor hareket edebiliyorsun.
+21201	Hafif Ejderha Zehri
+21202	Valehir'in zehri damarlarında dolaşıyor. Etkilerinden kurtulmak için zehir direnci iksirini kullan. Valehir'in rakiplerinden biri bu debufftan mustarip olursa, Valehir güçlendirici alır [Çürüme Gücü].
+21203	Ölümsüz Ejderhanın Vebası
+21204	Valehir'in güçlü zehri duyularını köreltir.
+21205	Korku Sisi
+21206	Kalın bir sis seni ürpertir. Zombi Ejderhasının enerjisini kullanırsan, ortadan kaybolur.
+21207	Çürüme Gücü
+21208	Kurbanlarından biri [Hafif Ejderha Zehri] debuffundan mustarip olursa, Çürüme Gücü Valehir'i güçlendirir.
+21209	Sis Kalkanı
+21210	Kalın sis Valehir'i yaralanmaz yapar.
+21211	Donmuş Kale Duvarı
+21214	Zayıf Buz Zincirleri
+21215	Vücudun, Alzanor'un buz büyüsüyle buz zincirlere vuruldu.
+21216	Sert Soğuk
+21217	Alzanor'un gücü kelimenin tam anlamıyla damarlarındaki kanı donduruyor.
+21218	İliklerine kadar ıslak
+21219	Buz eridiği ve sen de iliklerine kadar donduğun için tüm güç vücudundan çekiliyor.
+21220	Güçsüz
+21221	Alzanor tüm don büyüsünü tüketti ve bu nedenle zayıf ve savunmasız.
+21222	Don Saptırıcı
+21223	Alzanor'un buz büyüsünü emer. Alzanor'un saldırı hasarını engeller.
+21225	Gölge Ateşi
+21226	Asgobas'ın ateşten nefesi ve gölgesi seni kavurur.
+21227	Büyü Geri Dönüşümü
+21228	Asgobas havaya yükselir ve kendini güçlendirmek için orada taze büyü emer.
+21229	Parazit Ejderha Ev Sahibi
+21230	İçinde Asgobas'ın bir yumurtası var.
+21231	Ejderha Paraziti
+21232	Alzanor vücudunu buza gömer ve kendini iyileştirir.
+21233	Alzanor'un tüm Buz Golemleri yenildiğinde bu etki sona erer.
+21234	Ağırlığı nedeniyle hareket edemiyorsun.
+21235	Ejderha Lordu'nun laneti
+21236	Ejderha Lordu Asgobas sana lanet okumuş. Ejderha Lordunun Öfkesi ile karşılaştığında kaldırılır.
+21237	Ejderha Lordu'nun Zayıf Laneti
+21238	Ejderha Lordu Asgobas sana lanet okumuş.
+21239	Ejderha Lordu'nun Zayıf Büyüsü
+21240	Asgobas, onun büyüsüyle güçlenir.
+21241	Ejderha Lordu'nun Büyüsü
+21242	Ejderha Lordu'nun Kuvvetli Büyüsü
+21243	Ejderha Lordu'nun Nihai Büyüsü
+21244	Ölümsüz Ejderhanın Büyüsü
+21245	Ölümsüz Ejderhanın Büyüsü Asgobas'ı güçlendiriyor. Bu etki yalnızca büyülü ölümsüz ejderha yakındayken çalışır.
+21246	Bu Ateş Ejderhasının enerjisidir.
+21247	Bu Buz Ejderhasının enerjisidir.
+21248	Kaplanın yeni yıl kutsaması
+21249	Ay kanatlar
+21250	Ay kanatlar efekti
+21251	Ay gücü
+21252	Ayın ve yıldızların güçlerini alıyorsun.
+21253	Büyülü Beyaz Yeni Yıl Kaplanı enerjisi
+21254	Büyülü Beyaz Yeni Yıl Kaplanı kutsamasının gücünü elde edersin
+21255	Büyülü Beyaz Yeni Yıl Kaplanı kutsaması
+21256	Sana Büyülü Beyaz Yeni Yıl Kaplanı tarafından sağlanan efekt.
+21257	Ejderha Lordu’nun BP yenilemesi
+21258	Ejderha Lordu sürekli BP yeniler.
+21259	Sinir güçlendirici
+21260	Okaliptüs yaprakları seni rahatlatır.
+21261	Okaliptüs zehri
+21262	Sinirlerini yatıştırır.
+21263	Koala ayısının kutsaması
+21264	Uykuya hazır
+21265	Koala rakiplerini uyutmak için okaliptüs yaprakları kullanır.
+21266	Küçük evcil kar topu kutsaması
+21267	Alev laneti
+21268	Güçlü alev laneti
+21269	Kudretli alev laneti
+21270	Kan nakli (1. basamak)
+21271	Kan nakli (2. basamak)
+21272	Kan nakli (3. basamak)
+21273	Kan nakli (4. basamak)
+21274	Kan nakli (5. basamak)
+21275	Kan nakli (6. basamak)
+21276	Alelacele hareket
+21277	Rakip düşünerek hareket edemez.
+21278	Kar fırtınası
+21279	Dönüşümün gücü (4. basamak)
+21280	Dönüşümün gücü (6. basamak)
+21281	Yılmazlığın gücü (1. basamak)
+21282	Yılmazlığın gücü (2. basamak)
+21283	Yılmazlığın gücü (3. basamak)
+21284	Yılmazlığın gücü (4. basamak)
+21285	Yılmazlığın gücü (5. basamak)
+21286	Yılmazlığın gücü (6. basamak)
+21287	İçgüdünün gücü (1. basamak)
+21288	İçgüdünün gücü (2. basamak)
+21289	İçgüdünün gücü (3. basamak)
+21290	İçgüdünün gücü (4. basamak)
+21291	İçgüdünün gücü (5. basamak)
+21292	İçgüdünün gücü (6. basamak)
+21293	Şifanın gücü (1. basamak)
+21294	Şifanın gücü (2. basamak)
+21295	Şifanın gücü (3. basamak)
+21296	Şifanın gücü (4. basamak)
+21297	Şifanın gücü (5. basamak)
+21298	Şifanın gücü (6. basamak)
+21299	Arındıran zırhın gücü (1. basamak)
+21300	Arındıran zırhın gücü (2. basamak)
+21301	Arındıran zırhın gücü (3. basamak)
+21302	Arındıran zırhın gücü (4. basamak)
+21303	Arındıran zırhın gücü (5. basamak)
+21304	Arındıran zırhın gücü (6. basamak)
+21305	Yenilemenin gücü (1. basamak)
+21306	Yenilemenin gücü (2. basamak)
+21307	Yenilemenin gücü (3. basamak)
+21308	Yenilemenin gücü (4. basamak)
+21309	Yenilemenin gücü (5. basamak)
+21310	Yenilemenin gücü (6. basamak)
+21311	Alev çemberinin gücü (1. basamak)
+21312	Alev çemberinin gücü (2. basamak)
+21313	Alev çemberinin gücü (3. basamak)
+21314	Alev çemberinin gücü (4. basamak)
+21315	Alev çemberinin gücü (5. basamak)
+21316	Alev çemberinin gücü (6. basamak)
+21317	Arınmanın gücü (1. basamak)
+21318	Arınmanın gücü (2. basamak)
+21319	Arınmanın gücü (3. basamak)
+21320	Arınmanın gücü (4. basamak)
+21321	Arınmanın gücü (5. basamak)
+21322	Arınmanın gücü (6. basamak)
+21323	Lanet direncinin gücü (1. basamak)
+21324	Lanet direncinin gücü (2. basamak)
+21325	Lanet direncinin gücü (3. basamak)
+21326	Lanet direncinin gücü (4. basamak)
+21327	Lanet direncinin gücü (5. basamak)
+21328	Lanet direncinin gücü (6. basamak)
+21329	Vampir lanetinin gücü (1. basamak)
+21330	Vampir lanetinin gücü (2. basamak)
+21331	Vampir lanetinin gücü (3. basamak)
+21332	Vampir lanetinin gücü (4. basamak)
+21333	Vampir lanetinin gücü (5. basamak)
+21334	Vampir lanetinin gücü (6. basamak)
+21335	Dönüşümün gücü (1. basamak)
+21336	Dönüşümün gücü (2. basamak)
+21337	Dönüşümün gücü (3. basamak)
+21338	Dönüşümün gücü (5. basamak)
+21339	Sinir zehri (Seviye 2)
+21340	Sinir zehri (Seviye 3)
+21341	Sinir zehri (Seviye 4)
+21342	Tart Hapendam'ın kahramanca dövüş tekniği
+21343	Edinilen kahraman deneyimini %75 artırır.
+21344	Asgobas’ın bilgeliği
+21345	Alınan kahraman seviyesi EXP’sini yükseltir.
+21346	Hayat kutsaması
+21347	Yaşayanların Ülkesi’nin büyülü gücü YP’ni yeniler.
+21348	Hayat bilgeliği
+21349	Yaşayanların Ülkesi yaratıkları sana çok sey öğretebilir.
+21350	Hayat öfkesi
+21351	Yaşayanların Ülkesi’ndeki vahşi yaratıkların öfkesi seni sarıyor.
+21352	Hayatın elementleri
+21353	Yaşayanların Ülkesi’nin büyülü gücü dört elementi güçlendirir.
+21354	Hayat zırhı
+21355	Yaşayanların Ülkesi’nin büyülü gücü seni en sert zırhtan bile daha iyi korur.
+21356	Hayat bilgisi
+21357	Karışıklık
+21358	Sunağın laneti seni zayıflatır.
+21359	Ağırlık
+21360	Gerçek endam
+21361	Sakarlık
+21362	Miskinlik
+21363	Zehirlenme
+21364	Geliştirilmiş yükleme
+21365	Soyluluk Onuru
+21366	Kendini bir soylu gibi yüce görüyorsun.
+21367	Sihirli yumurta kabuğu
+21368	Sihirli yumurta kabuğu sana koruma sağlar.
+21369	Laurena’nın güçlü laneti
+21370	Laurena akındaki karakterleri lanetler. Potansiyellerini tam olarak kullanamazlar.
+21371	Adrenalin
+21372	Damarlarından adrenalin akar ve hareket hızını yükseltir.
+21373	Güç patlaması
+21374	Saldırı gücü bir süreliğine yükseldi.
+21375	Büyük güç patlaması
+21376	Retro kanatlar
+21377	Retro kanatlar efekti
+21378	Sarsılmış
+21379	Patlamalardan meydana gelen bir debuff.
+21380	Büyülü vuruş yarası
+21381	Büyülü vuruşta meydana gelen yara.
+21382	Elementer laneti
+21383	Ormanın bir laneti.
+21384	Büyü enerjisi buz kalkanı
+21385	Donmuş büyülü güç kalkanı.
+21392	Usta Balıkçı’nın enerjisi
+21393	Nadir bir balık tutma şansı daha yüksek.
+21394	Rakun kuşu kutsaması
+21395	Sana evcil rakun kuşundan sağlanan efekt.
+21396	Bambuyla yaralandı
+21397	Bambu yemek YP ve BP yeniler.
+21398	Yavru Panda Kutsaması
+21399	Yavru Panda tarafından sağlanan efekt.
+21400	Caligor'un zırhı
+21401	Caligor’un kalın zırhı alınan hasarı düşürür.
+21402	Besleyici bambu
+21403	15. Yıl Güçlendiricisi
+21404	Buğulanmış (F)
+21405	Buğulanmış (E)
+21406	Buğulanmış (D)
+21407	Buğulanmış (C)
+21408	Buğulanmış (B)
+21409	Buğulanmış (A)
+21410	Buğulanmış (S)
+21411	Nötralize Zırh (F)
+21412	Nötralize Zırh (E)
+21413	Nötralize Zırh (D)
+21414	Nötralize Zırh (C)
+21415	Nötralize Zırh (B)
+21416	Nötralize Zırh (A)
+21417	Nötralize Zırh (S)
+21418	Aşırı ısınmış (F)
+21419	Aşırı ısınmış (E)
+21420	Aşırı ısınmış (D)
+21421	Aşırı ısınmış (C)
+21422	Aşırı ısınmış (B)
+21423	Aşırı ısınmış (A)
+21424	Aşırı ısınmış (S)
+21425	Biraz fazla ısınmış (F)
+21426	Biraz fazla ısınmış (E)
+21427	Biraz fazla ısınmış (D)
+21428	Biraz fazla ısınmış (C)
+21429	Biraz fazla ısınmış (B)
+21430	Biraz fazla ısınmış (A)
+21431	Biraz fazla ısınmış (S)
+21432	Hafif buğulanmış (F)
+21433	Hafif buğulanmış (E)
+21434	Hafif buğulanmış (D)
+21435	Hafif buğulanmış (C)
+21436	Hafif buğulanmış (B)
+21437	Hafif buğulanmış (A)
+21438	Hafif buğulanmış (S)
+21439	Delinmiş Zırh (F)
+21440	Delinmiş Zırh (E)
+21441	Delinmiş Zırh (D)
+21442	Delinmiş Zırh (C)
+21443	Delinmiş Zırh (B)
+21444	Delinmiş Zırh (A)
+21445	Delinmiş Zırh (S)
+21446	Kazan üzerindeki basınç (F)
+21447	Kazan üzerindeki basınç (E)
+21448	Kazan üzerindeki basınç (D)
+21449	Kazan üzerindeki basınç (C)
+21450	Kazan üzerindeki basınç (B)
+21451	Kazan üzerindeki basınç (A)
+21452	Kazan üzerindeki basınç (S)
+21453	Hans İşbitiren (F)
+21454	Hans İşbitiren (E)
+21455	Hans İşbitiren (D)
+21456	Hans İşbitiren (C)
+21457	Hans İşbitiren (B)
+21458	Hans İşbitiren (A)
+21459	Hans İşbitiren (S)
+21460	Soluk-15 eşliğinde (F)
+21461	Soluk-15 eşliğinde (E)
+21462	Soluk-15 eşliğinde (D)
+21463	Soluk-15 eşliğinde (C)
+21464	Soluk-15 eşliğinde (B)
+21465	Soluk-15 eşliğinde (A)
+21466	Soluk-15 eşliğinde (S)
+21467	Soluk prototipi eşliğinde (F)
+21468	Soluk prototipi eşliğinde (E)
+21469	Soluk prototipi eşliğinde (D)
+21470	Soluk prototipi eşliğinde (C)
+21471	Soluk prototipi eşliğinde (B)
+21472	Soluk prototipi eşliğinde (A)
+21473	Soluk prototipi eşliğinde (S)
+21474	Altın Kartal Kanatları
+21475	"Altın Kartal Kanatları" Efekti
+21476	Altın Kartal Kanatları Kutsaması
+21477	Altın Kartal Kanatları Kutsaması seni daha çevik hale getirir.
+21478	Parlayan mızrak
+21479	Mızrağını göz kamaştıracak şekilde parlattın.
+21480	Sivri mızrak
+21481	Mızrağının sivri bir ucu var.
+21482	İğne ucu mızrağı
+21483	Mızrağın hiç bu kadar sivri olmamıştı.
+21484	Önceden ısıtılmış
+21485	Silahın yavaş yavaş ısınıyor.
+21486	Sıcak
+21487	Silahın ısınıyor.
+21488	Akkor
+21489	Silahın cehennem gibi sıcak oluyor.
+21490	Aşırı ısınmış
+21491	Silahının ısısı en yüksek seviyeye ulaştı. Sıcaklığı artıracak hiçbir beceriyi kullanamazsın.
+21492	Büyük yer çekimi alanı
+21493	Yer çekimi küren çok fazla yer çekimi enerjisiyle yüklü.
+21494	Büyük yer çekimi karşıtı alanı
+21495	Yer çekimi küren çok fazla yer çekimi karşıtı enerjisiyle yüklü.
+21496	Yer çekimi dengesi
+21497	Yer çekimi enerjisi ve yer çekimi karşıtı enerji, yer çekimi kürende dengede duruyor.
+21498	Delinmiş Zırh
+21499	Zırhın delindi.
+21500	Delik deşik edilmiş zırh
+21501	Zırhın delik deşik edildi.
+21502	Ağır yaralar
+21503	Bir mızrakla yakalandın.
+21504	Drakonium Kalkanı
+21505	Devasa bir kalkanla vücudunu korur.
+21506	Koruyucu ışık
+21507	Işığın gücüyle korunuyorsun.
+21508	Arındırıcı ışık
+21509	Kutsal ışıkla iyileşiyorsun.
+21510	Yeniden yükle
+21511	Daha kuvvetli el bombalarını yeniden yüklüyorsun.
+21512	Drakonium enerji kalkanı
+21513	Ejderha büyüsünden yapılmış bir enerji kalkanı seni koruyor.
+21514	Yüksek basınç
+21515	Yüksek yer çekimi nedeniyle zar zor hareket edebiliyorsun.
+21516	Enerji dönüşümü
+21517	Silahındaki ısıyı dönüştürerek vücudunu kuvvetlendirir.
+21518	Ejderha nefesiyle yanmış
+21519	Ejderha büyüsü içeren ateş tarafından vuruldun.
+21520	Artırılmış ateş gücü
+21521	Ateş gücün ısıyla kuvvetleniyor.
+21522	Yer çekimi alanı
+21523	Kuvvetli bir yer çekimi alanını etkinleştirir.
+21524	Yer çekimi sonuçları
+21525	Bir yer çekimi alanının içindesin.
+21526	Aşırı yer çekimi
+21527	Yer çekimi küresinin gücünü artırır. Aşırı yüklenmeye yol açabilir.
+21528	Yer çekimi karşıtı alanı
+21529	Aldığın YP hasarının bir kısmını BP ile değiştiren bir yer çekimi karşıtı alanı
+21530	Yer çekimi karşıtından dolayı yansıma
+21531	Yer çekimi karşıtı tüm saldırıları yansıtıyor.
+21532	Tepki veren yer çekimi karşıtı alanı
+21533	Yer çekimi karşıtı alanı rakip saldırılarına otomatik olarak tepki veriyor.
+21534	Ağırlıksızlık
+21535	Ağırlıksızlığın sonuçlarını iyi biliyorsun.
+21536	Sakarlık
+21537	Ağırlıksızlığın etkilerini iyi bilmediğinden beceriksizce hareket ediyorsun.
+21538	Kuvvetli yer çekiminin sonuçları
+21539	Kuvvetli bir yer çekimi alanının içindesin.
+21540	Depoyu doldur
+21541	Büyülü gücü robotik kollar için yakıta dönüştürür.
+21542	Büyü yükle
+21543	Yeniden yüklemeyi durdurur ve bir süreliğine ejderha büyüsünü yükler.
+21544	Yer sarsıntısı
+21545	Ön engelleme
+21546	Rakip saldırıları devasa Drakonium kollarıyla engellenir.
+21547	Büyü bariyeri
+21548	Robotik kolların büyülü enerjisi rakip saldırılarından korur.
+21549	Parçalanmış vücut
+21550	Sert bir darbeyle kemiklerin paramparça oldu.
+21551	Sinirli saldırı
+21552	Hedefe durmaksızın saldırılıyor.
+21553	Büyülü şok
+21554	Güçlü ejderha büyüsü vücudunun üzerinde yıkıcı bir etkiye sahip.
+21555	İyileştirilmiş büyü bariyeri
+21556	Yakıt fazlası
+21557	Performansı iyileştirmek için yeterli yakıt var.
+21558	İyileştirilmiş yakıt fazlası
+21559	Aşırı yüklenmiş yer çekimi alanı
+21560	Çok fazla yer çekimi enerjisine sahipsin.
+21561	Aşırı yüklenmiş yer çekimi karşıt alanı
+21562	Çok fazla yer çekimi karşıtı enerjisine sahipsin.
+21563	Performansı iyileştirmek için yeterli yakıt var. Yakıt harcandığında, bu etki [Yakıt fazlası] ile değiştirilir.
+21564	Kadim buz ejderhasının koruması
+21565	Mavi bölgeye yönelmelisin.
+21566	Kadim ateş ejderhasının koruması
+21567	Kırmızı bölgeye yönelmelisin.
+21568	Kadim güneş ejderhasının koruması
+21569	Sarı bölgeye yönelmelisin.
+21570	Kadim ay ejderhasının koruması
+21571	Siyah bölgeye yönelmelisin.
+21572	Drakonium ayna kalkanı
+21573	Yalnızca kısa bir süre dayanan, çok kuvvetli ek bir Drakonium kalkanı.
+21574	Ancelloan'ın gizemli gücü
+21575	Ancelloan'ın gizemli gücü senin içine doluyor.
+21576	Yer sallandığından zar zor hareket edebiliyorsun.
+21577	Hediyelerle dolup taşıyor
+21578	Hediye miktarı seni yavaşlatıyor.
+21579	Zencefilli kurabiye adamının dövüş tarzı
+21580	Zencefilli kurabiye adamının dövüş duruşunu üstleniyorsun.
+21581	Zencefilli kurabiye adamının nişancılığı
+21582	Zencefilli kurabiye adamının nişancılığına sahipsin.
+21583	Zencefilli kurabiye adamının sihir gücü
+21584	Zencefilli kurabiye adamının sihir gücüne sahipsin.
+21585	Tavşanın yeni yıl kutsaması
+21586	Mürekkep zırhı
+21587	Kara mürekkepten büyülü bir zırh seni korur.
+21588	Gölge yarası
+21589	Karanlık gölgenin enerjisi derin bir yaraya yol açar.
+21590	Kara leke tavşanının kutsaması
+21591	Gölge enerjisi
+21592	Gölge enerjisi seni kaplıyor.
+21593	Tatlı çikolata
+21594	Tatlı çikolata sana enerji artışı verir.
+21595	Bilinmeyen mantar hastalığı
+21596	Altın mantar kutsaması
+21597	İsabet oranı ve YP düşürülür.
+21598	Kutsal enerji bedenini güçlendirir.
+21599	Ölüm pusuya yatmış.
+21600	Ölümle yarış
+21601	Kimse ölümden kaçamaz.
+21602	Kutsal güçlendirme
+21603	Kutsal güç senin içinden akıyor.
+21604	Kutsal totemin gücü
+21605	Kutsal totemin ışığı silahlarını güçlendirir.
+21606	Göz kamaştıran ışık
+21607	Işık kötüye hasar verir.
+21608	Zayıf kutsal güç
+21609	Kutsal ışığın gücü artar.
+21610	Uyanmış kutsal güç
+21611	Serbest bırakılan kutsal güç
+21612	Uykulu
+21613	Üstüne yorgunluk çöktüğünden kendini savunamazsın.
+21614	Kutsal totem
+21615	Haç şeklinde bir totem
+21616	Kutsal zırh
+21617	Kutsal bir kalkan seni korur.
+21618	Bilinmeyen bir mantar hastalığı.
+21619	Geliştirilmiş Ejderha Nefesi
+21620	Güçlü ejderha ateşi silahını kuvvetlendirir.
+21621	Zayıf Aydınlanma
+21622	Zayıf Tanrı Kutsaması
+21623	İllüzyon (PvP)
+21624	Zayıf karanlık çürüme
+21625	Karanlık Enerji ruhu çürütür.
+21626	Karanlık çürüme
+21627	Tehditkar hareketler
+21628	Evcil hayvan dövüşmeye hazırlanıyor.
+21629	Tehditkar hareketler 1
+21630	Tehditkar hareketler 2
+21631	Tehditkar hareketler 3
+21632	Baygınlık geçiriyorsun ve hiçbir şey yapamıyorsun.
+21633	Baygınlık 1
+21634	Baygınlık 3
+21635	Baygınlık 5
+21636	Savunuculuk
+21637	Evcil hayvan savunma pozisyonu alıyor.
+21638	Savunuculuk 1
+21639	Savunuculuk 2
+21640	Savunuculuk 3
+21641	İlk Yardım
+21642	Vücudun yenileniyor.
+21643	Tehditkar hareketler 4
+21644	Tehditkar hareketler 5
+21645	Tehditkar hareketler 6
+21646	Savunuculuk 4
+21647	Savunuculuk 5
+21648	Savunuculuk 6
+21649	İlk Yardım 1
+21650	İlk Yardım 2
+21651	İlk Yardım 3
+21652	İlk Yardım 4
+21653	İlk Yardım 5
+21654	İlk Yardım 6
+21655	Geliştirilmiş esans çıkar
+21656	Bu gelişmiş beceri sayesinde bir esanstan daha fazlasını alabilirsin.
+21657	Kırbaç şaklaması
+21658	Kırbacını şaklatıyorsun.
+21659	Ağaç kanatları
+21660	Ağaç kanatları efekti
+21661	Tabiat ananın dalı
+21662	Tabiat ananın gücü içine doluyor.
+21663	Tabiat ananın laneti
+21664	Tabiat ana seni lanetledi.
+21665	Özel Zehir (F)
+21666	Zehirlendin.
+21667	Özel Zehir (E)
+21668	Özel Zehir (D)
+21669	Özel Zehir (C)
+21670	Özel Zehir (B)
+21671	Özel Zehir (A)
+21672	Özel Zehir (S)
+21673	Saran Sarmaşıklar (F)
+21674	Sarmaşıklar yüzünden kıpırdayamıyorsun.
+21675	Saran Sarmaşıklar (E)
+21676	Saran Sarmaşıklar (D)
+21677	Saran Sarmaşıklar (C)
+21678	Saran Sarmaşıklar (B)
+21679	Saran Sarmaşıklar (A)
+21680	Saran Sarmaşıklar (S)
+21681	Boğan Sarmaşıklar (F)
+21682	Sarmaşıklar nefesini kesiyor.
+21683	Boğan Sarmaşıklar (E)
+21684	Boğan Sarmaşıklar (D)
+21685	Boğan Sarmaşıklar (C)
+21686	Boğan Sarmaşıklar (B)
+21687	Boğan Sarmaşıklar (A)
+21688	Boğan Sarmaşıklar (S)
+21689	Ölümcül Tohumlar (F)
+21690	Asalak tohumlar vücuduna yayılıyor.
+21691	Ölümcül Tohumlar (E)
+21692	Ölümcül Tohumlar (D)
+21693	Ölümcül Tohumlar (C)
+21694	Ölümcül Tohumlar (B)
+21695	Ölümcül Tohumlar (A)
+21696	Ölümcül Tohumlar (S)
+21697	Güçlendirici Sarmaşıklar
+21698	Sarmaşıklar rakiplerin gücünü çalar.
+21699	Orman Elfi Okçusu Forga eşliğinde (F)
+21700	Orman Elfi Okçusu Forga eşliğinde (E)
+21701	Orman Elfi Okçusu Forga eşliğinde (D)
+21702	Orman Elfi Okçusu Forga eşliğinde (C)
+21703	Orman Elfi Okçusu Forga eşliğinde (B)
+21704	Orman Elfi Okçusu Forga eşliğinde (A)
+21705	Orman Elfi Okçusu Forga eşliğinde (S)
+21706	Ağır yaralısın ve kan kaybediyorsun.
+21707	Takipçi balığının kutsaması
+21708	Elektrik şoku seni felç etti.
+21709	Deniz anasının kutsaması
+21710	Foton emilimi
+21711	Büyümenin sonuçları
+21712	Kirlenmiş yara
+21713	Kirlenmiş yara nedeniyle zar zor hareket edebiliyorsun.
+21714	Pis su
+21715	Pis sudan zehirlendin.
+21716	Dolanan sarmaşıklar
+21717	Kirlitus'un sarmaşıkları sana dolanıyor.
+21718	Pis sudan hapishane
+21719	Yenilmez beden
+21720	Silahı geliştir
+21721	Zırh plakasını geliştir
+21722	Jeneratörü geliştir
+21723	Üstün kalkan modülü
+21724	Acil durum tamiratı
+21725	Silahı güçlendir
+21726	Zırhı güçlendir
+21727	Hızlı hareket
+21728	Kalkan modülü
+21729	Acil durum iyileşmesi
+21730	Açılmış yara
+21731	Patlama hasarı
+21732	Hedef ele geçirildi!
+21733	Elektrik şoku!
+21734	Güçlü elektrik şoku!
+21735	Hareket tetikleyicili bomba
+21738	16. yıl dönümünün güçlendiricisi
+21739	Yumuşak ve kabarık
+21740	16. yıl dönümü için küçük çikolatalı pastanın bereketi
+21741	16. yıl dönümü için küçük gökkuşağı pastasının bereketi
+21742	Küçük pasta partisi
+21743	Küçük pasta hayranı
+21744	Kardan adam kafasının kutsaması
+21745	Kardan adam kafasının kutsaması.
+21746	Kuvvetli Ot Temizleyicisi
+21747	Sarmaşıklara karşı son derece etkili.
+21748	Kuvvetli Ot Temizleyicisi
+21749	Zırh Yarığı
+21750	Dönen bir bıçak zırhı yarar.
+21751	Güçlü Delici
+21752	Hızlı bir ok hedefi deler.
+21753	Metabolik Bozukluk
+21754	Metabolizma yavaş çalışır ve garip şeyler yapar.
+21755	Elektroşoklandı
+21756	Kuvvetli bir elektrik şokuna yakalandı.
+21757	Zayıf Nokta İsabeti
+21758	Hassas bir arbalet atışıyla vuruldu.
+21759	Buhar Şoku
+21760	Bir buhar bıçağı tarafından şoklandı.
+21761	Zihin Şoku
+21762	Beyindeki enerji akışı durduruldu.
+21763	Hidrolik Eklem
+21764	Bir hidrolik makinenin gücüyle çalışır.
+21765	Eziyete Katlanma
+21766	Haydutlar acı çekmeye alışkındır.
+21767	Buhar Kutsaması
+21768	Buharın gücüyle kutsandı.
+21769	Mekanik Savunma
+21770	Bir makinenin hareketini anımsatan mekanik dövüş sanatı.
+21771	Buhar Çılgınlığı Kanatları
+21772	Şanzımanda pas
+21773	Paslı şanzıman yalnızca sınırlı bir ölçüde çalışır.
+21774	Tıkırında!
+21775	Bu kayıyor!
+21776	Mükemmel kalkan
+21777	Bu kuvvetli kalkan saldırı sırasındaki her türlü hasarı engeller. Tüm modüller silindiğinde kaybolur.
+21778	Ejderhanın yeni yıl kutsaması
+21779	Balçık kertenkelesi kutsaması
+21780	Çiçek Gölgesi
+21781	Rakibe saldıran çiçek illüzyonu.
+21782	Sıra dışı taç
+21783	Eşsiz bir taç.
+21784	Devasa zırh
+21785	Ejderha Savaşçısı Miezalot için oldukça devasa bir zırh.
+21786	Ejderha korkusu
+21787	Zırhın ejderha enerjisi korkuyu tetikler.
+21788	Ejderha Savaşçısı Miezalot'un bereketi
+21789	Silah geliştirme
+21790	Tam Devasa Arma daha kuvvetli hale geldi.
+21791	Silah geliştirme başarısızlığı
+21792	Tam Devasa Arma daha zayıf hale geldi.
+21793	Jeneratör geliştirme başarısızlığı
+21794	Yenilmezliğin kalkanı
+21795	Kuvvetli bir elektromanyetik alandan bir kalkan yaratır.
+21796	Kendi kendine tamir modu
+21797	Kendi başına kendini tamire başlar.
+21798	Pozitif yük
+21799	Kuvvetli elektromanyetik kalkanı delmek için elektromanyetik darbeye (artı kutup kutusuna) git.
+21800	Negatif yük
+21801	Kuvvetli elektromanyetik kalkanı delmek için elektromanyetik darbeye (eksi kutup kutusuna) git.
+21802	Aşınmış
+21803	Zırh, çıkarılmış mineral gibi aşınmış.
+21804	Enjeksiyon modu
+21805	Mineraller sayesinde silah daha güçlü hale getirilebilir.
+21806	Roket ateşi
+21807	Bir roketin alevi her şeyi yakar.
+21808	Şarj koruması
+21809	Şarj olurken savunma artar.
+21810	Ayırıcı yarası
+21811	Etrafa saçılan ayırıcılar yaraya sebep olur.
+21812	Sürücü güçlendirme
+21813	Mineraller sayesinde sürücü daha güçlenir.
+21814	Geliştirilmiş sürücü güçlendirme
+21815	Mükemmel sürücü güçlendirme
+21816	Döner savunma
+21817	Düşman saldırılarını dönen çekiçle savuşturur.
+21818	Geliştirilmiş döner savunma
+21819	Bozulma şoku
+21820	Kuvvetli bir saldırıyla bir şok tetiklenir.
+21821	Hareket etmek zorlaşır.
+21822	Geliştirilmiş sinir gazı
+21823	Gaz patlayıcı şarj modu
+21824	Silah, gaz patlayıcı şarjıyla geliştirilir.
+21825	Gaz toksikozu
+21826	Özel gazla zehirler.
+21827	Geliştirilmiş gaz toksikozu
+21828	Sis gazı
+21829	Sis gibi yoğun bir gaz.
+21830	Bulanık gaz
+21831	Yoğun sis gibi bulanık gaz.
+21832	Sinir sistemi geliştirmesi
+21833	Bu gaz seni daha hızlı yapar.
+21834	Organ hasarı
+21835	Delici bir mermi organlara zarar verir.
+21836	Zehirli gaz
+21837	Öldürücü gazla zehirler.
+21838	Napalm yağı
+21839	Napalm yağının başlattığı yangınları söndürmek zordur.
+21840	Yanan napalm
+21841	Kuvvetli yanma
+21842	Ölümcül yanıklara sebep olur.
+21843	Ateş gücü modu
+21844	Büyülü bir ateş topu sayesinde silah daha güçlü hale getirilebilir.
+21845	Alev püskürtme
+21846	Yakıt deposundan alevler çıkar.
+21847	Kuvvetli alev püskürtme
+21848	Alev bariyeri
+21849	Aşırı sıcak alevlerden oluşan kalkan yakındaki rakipleri eritebilir.
+21850	Kuvvetli alev bariyeri
+21851	Geri tepme
+21852	Tekrar alev alır.
+21853	Kuvvetli geri tepme
+21854	Alev şoku
+21855	Büyük bir yangınla bir şoka sebep olur.
+21856	Yüksek gerilim şoku
+21857	Bir elektrikli yüksek gerilim şokundan dolayı hareket etmek zor.
+21858	Manyetik alan
+21859	Manyetik alandan oluşan bir kalkan hasarı azaltır.
+21860	Elektrik nüfuzu
+21861	Yüksek akım vücuda nüfuz eder.
+21862	Güçlü elektrik nüfuzu
+21863	Elektrik bariyeri
+21864	Sıcak elektrikten oluşan bir kalkan rakip saldırılarını engelleyebilir.
+21865	Geliştirilmiş elektrik bariyeri
+21866	Batarya güçlendirici
+21867	Yedek batarya sayesinde silah daha güçlü hale getirilebilir.
+21868	Saldırı güçlendirici
+21869	Yedek batarya sayesinde silah daha güçlü hale getirilir.
+21870	Küçük elektrik bonusu
+21871	Yedek bataryayla daha çok elektriğin olur.
+21872	Elektrik bonusu
+21873	Büyük elektrik bonusu
+21874	Aşırı gerilim şoku
+21875	Aşırı gerilim kaynaklı şok.
+21876	Ejderha Gözü
+21877	Sanki bir ejderha sana bakıyormuş gibi görünür.
+21878	Testere Dişi Şoku
+21879	Hedefe bir testere dişi isabet eder.
+21880	Mecha Alev Kanatları
+21881	Mecha Alevleri
+21882	Mecha alevleri hedefi yakıyor.
+21883	Alev Hız Aşırtması
+21884	Alev hız aşırtması gücüyle saldırıları kuvvetlendirir.
+21888	Isı ışını
+21889	Muazzam bir ısı hedefin vücuduna nüfuz eder.
+21890	Sislendirme
+21891	Hedefin görüşü gazla engellenir.
+21892	Sinir sistemi güçlendirmesi
+21893	Sana daha çabuk yardım etmek için gazı emer.
+21894	Nihai sinir sistemi geliştirmesi
+21895	Kömürleşmiş
+21896	Hedef ateşle kömüre çevrilir.
+21897	Statik elektrik
+21898	Hedef elektrik şokuna maruz kalır.
+21899	Kan emme (F)
+21900	Kan emdikçe Marie güçlenir.
+21901	Kan emme (E)
+21902	Kan emme (D)
+21903	Kan emme (C)
+21904	Kan emme (B)
+21905	Kan emme (A)
+21906	Kan emme (S)
+21907	Kansızlık (F)
+21908	Çok az kana sahip olduğu için hedefin vücudu zayıflar.
+21909	Kansızlık (E)
+21910	Kansızlık (D)
+21911	Kansızlık (C)
+21912	Kansızlık (B)
+21913	Kansızlık (A)
+21914	Kansızlık (S)
+21915	Kan korkusu (F)
+21916	Kandan korktuğu için hedef hareket edemez.
+21917	Kan korkusu (E)
+21918	Kan korkusu (D)
+21919	Kan korkusu (C)
+21920	Kan korkusu (B)
+21921	Kan korkusu (A)
+21922	Kan korkusu (S)
+21923	Hemofili (F)
+21924	Bu hastalık ani kanamalara sebep olur.
+21925	Hemofili (E)
+21926	Hemofili (D)
+21927	Hemofili (C)
+21928	Hemofili (B)
+21929	Hemofili (A)
+21930	Hemofili (S)
+21931	Vampir Leydi Marie'nin yoldaşı (F)
+21932	Vampir Leydi Marie'nin yoldaşı (E)
+21933	Vampir Leydi Marie'nin yoldaşı (D)
+21934	Vampir Leydi Marie'nin yoldaşı (C)
+21935	Vampir Leydi Marie'nin yoldaşı (B)
+21936	Vampir Leydi Marie'nin yoldaşı (A)
+21937	Vampir Leydi Marie'nin yoldaşı (S)
+21938	Ölümcül kan korkusu
+21939	Kana susamışlık
+21940	Organ hasarı (PvP)
+21941	Yaz meyveleri!
+21942	Yaz meyveleri bizi güçlendirir ve tazeler!
+21943	Cuby Anne'nin kutsaması (Mini)
+21944	Ginseng'in kutsaması (Mini)
+21945	Kara Castra'nın kutsaması (Mini)
+21946	Siyah dev örümceğin kutsaması (Mini)
+21947	Dev Slade'in kutsaması (Mini)
+21948	İbrahim'in kutsaması (Mini)
+21949	Valakus'un kutsaması (Mini)
+21950	Grenigas'ın kutsaması (Mini)
+21951	Drako'nun kutsaması (Mini)
+21952	Glacerus'un kutsaması (Mini)
+21953	Kertos'un kutsaması (Mini)
+21954	Zenas'ın kutsaması (Mini)
+21955	Erenia'nın kutsaması (Mini)
+21956	Kirollas'ın kutsaması (Mini)
+21957	Carno'nun kutsaması (Mini)
+21958	Belial'in kutsaması (Mini)
+21959	Paimon'un kutsaması (Mini)
+21960	Yeniden Dirilmiş Paimon'un kutsaması (Mini)
+21961	Valehir'in kutsaması (Mini)
+21962	Alzanor'un kutsaması (Mini)
+21963	Asgobas'ın kutsaması (Mini)
+21964	17. yıl dönümünün güçlendiricisi
+21965	Şimşek deparı
+21966	Buharlı motosiklet çok daha hızlı gidiyor.
+21967	Buhar güçlendirici
+21968	Motosikletin buhar motoru tam hızda çalışıyor.
+21969	Baştan çıkarılmaya karşı koy
+21970	Erenia'nın Laneti'ne karşı bağışıklığın var.
+21971	Cadı Saati
+21972	Masum Mini Hayalet enerjisi alırsın.
+21973	Buzul Tanrısı'nın Nihai Kutsaması
+21974	Glacernon'un Hükümdarı Buzul Tanrısı'nın gücüne erişirsin.
+21975	Buzul Tanrısı'nın Nihai Merhameti
+21976	Buzul Tanrısı'nın Kuvvetli Kutsaması
+21977	Buzul Tanrısı'nın Kuvvetli Merhameti
+21978	Buzul Tanrısı'nın Kutsaması
+21979	Buzul Tanrısı'nın Merhameti
+21980	Buzul Tanrısı'nın Zayıf Kutsaması
+21981	Buzul Tanrısı'nın Zayıf Merhameti
+21982	Noel Ağacı Kanatları
+21983	Noel Ağacı Kanatları Etkisi
+21984	Isıtan Noel Büyüsü
+21985	Noel ağacına bakmak yüreğini sımsıcak yapıyor.
+21986	Şenlikli Işıltı
+21987	Noel Ağacı Kanatlarının ışıkları o kadar parlak ki insan gözlerini kapatmak zorunda kalıyor.
+21988	Noel Misyonunda
+21989	Uslu çocuklara hediye teslimatı.
+21990	İyi paketlenmiş
+21991	Bu ren geyiği güvenli bir teslimat yapılması için yardımcı olur!
+21992	Bol hediyeli
+21993	Hediyelerin paketi yırtılarak açıldı.
+21994	Yaramazlık yapılmış
+21995	Yaramaz çocuklara bir hediye.
+21996	Bay Noel Mırlaması'nın Kutsaması
+21997	Bay Noel Mırlaması'nın sana sağladığı efekt.
+21998	Mavi yılanın yeni yıl kutsaması
+21999	Yılanın pürüzsüzlüğü
+22000	Yılanlar pürüzsüz şekilde hareket eder.
+22001	Kalın toz tabakası
+22002	Kalın toz tabakası görüşü engelliyor.
+22003	Mavi yılanın kutsaması
+22004	Mavi yeni yıl yılanının sana sağladığı efekt.
+22005	Kamuflaj Alanı
+22006	Dikkatleri üzerine çekmediğin sürece canavarlara karşı güvende olursun.
+22007	Strobo Kalkanı
+22008	Strobo Kalkanı seni korur ve rakiplerinin dikkatini kendi üzerine çeker!
+22009	Saldırı yapıldığında saldırı gücü artar.
+22010	Savunucu'nun İradesi
+22011	Tüm saldırılara rağmen iradeni güçlü tutuyorsun.
+22012	Göz korkutma
+22013	Tehditlerin rakipleri korkutuyor.
+22014	Demirden Öfke
+22015	Öfke seni kamçılıyor.
+22016	Firavun'un kutsaması
+22017	Firavun tarafından kutsanmış.
+22018	Gece Gözü Kanatları
+22019	Gece Gözü Kanatları Etkisi
+22020	İllüzyon & Kandırma
+22021	Gece Gözü kanatlarındaki esrarengiz bir toz, rakipleri felç eder.
+22022	Gecenin Gözü
+22023	Gece Gözü kanatlarındaki esrarengiz bir toz, bir illüzyon yaratır.
+22024	Kavun tuzağı
+22025	Minilonopus'un Kutsaması
+22026	Mini Muzazor'un Kutsaması
+22027	Mini Krelmacık'ın Kutsaması
+22028	Mini Pitadraya'nın Kutsaması
+22029	Sürü Çağrısı (F)
+22030	Morali düzeltir.
+22031	Sürü Çağrısı (E)
+22032	Sürü Çağrısı (D)
+22033	Sürü Çağrısı (C)
+22034	Sürü Çağrısı (B)
+22035	Sürü Çağrısı (A)
+22036	Sürü Çağrısı (S)
+22037	Beklenmedik İğne (F)
+22038	Beklenmedik bir iğneyle şok olmuş.
+22039	Beklenmedik İğne (E)
+22040	Beklenmedik İğne (D)
+22041	Beklenmedik İğne (C)
+22042	Beklenmedik İğne (B)
+22043	Beklenmedik İğne (A)
+22044	Beklenmedik İğne (S)
+22045	Kitin Kalkanı (F)
+22046	Saldırılara karşı koruma sağlar.
+22047	Kitin Kalkanı (E)
+22048	Kitin Kalkanı (D)
+22049	Kitin Kalkanı (C)
+22050	Kitin Kalkanı (B)
+22051	Kitin Kalkanı (A)
+22052	Kitin Kalkanı (S)
+22053	Korku Salan Vızıltı (F)
+22054	Öfkeli bir yaban arısı şövalyesinin vızıltısından korkmuş.
+22055	Korku Salan Vızıltı (E)
+22056	Korku Salan Vızıltı (D)
+22057	Korku Salan Vızıltı (C)
+22058	Korku Salan Vızıltı (B)
+22059	Korku Salan Vızıltı (A)
+22060	Korku Salan Vızıltı (S)
+22061	Yaban arısı şövalyesi Feraspa'nın eşliğinde (F)
+22062	Yaban arısı şövalyesi Feraspa'nın eşliğinde (E)
+22063	Yaban arısı şövalyesi Feraspa'nın eşliğinde (D)
+22064	Yaban arısı şövalyesi Feraspa'nın eşliğinde (C)
+22065	Yaban arısı şövalyesi Feraspa'nın eşliğinde (B)
+22066	Yaban arısı şövalyesi Feraspa'nın eşliğinde (A)
+22067	Yaban arısı şövalyesi Feraspa'nın eşliğinde (S)
+22068	Karpuzoth'un Gücü
+22069	Lord Karpuzoth, Muzazor Reks, Büyük Krelma ve Pitadraya'ya daha fazla hasar verir.
+22070	Uzman kartlarının mükemmellik seviyesini yükseltmedeki başarı şansını %10 artırır.
+22071	Saatte bir özel bir eşya alabilirsin.
+22072	Beyin donması
+22073	Bir kerede çok fazla buz gibi dondurma!
+22074	Buz gibi soğuk dövüş tarzı
+22075	Kremamsı yapısına rağmen rakiplerin midesine oturur.
+22076	Buz gibi soğuk isabet
+22077	Aerodinamik için uçuş uçuş hafiflik, yıkıcı etki için bol kalori ve tarz için renkli süsleme şekerleri.
+22078	Buz gibi soğuk sihir gücü
+22079	Buz gibi soğuk, şeker gibi tatlı ve inanılmaz lezzetli: Eksi derecelerde büyü!
+22080	Artırılmış Aile Kahramanı TP
+22081	1 saatliğine kahraman tecrübesini aile üyeleri için %20 ve diğer herkes için %10 artırır.
+22082	Artırılmış Ekstra Akın Kutusu Şansı
+22083	1 saatliğine tüm akınlardaki ek akın kutusu şansını %25 artırır.
+22084	Artırılmış Aile Altın Kazanımı
+22085	Aile üyelerinin altın kazanımını 1 saatliğine %%10 artırır.
+22086	Artırılmış Eşya Düşürme Şansı
+22087	Avlanan bir canavar bir eşya düşürdüğünde, %%15 olasılıkla aynı eşyayı tekrar düşürür.
+22088	Kirlitzi'nin Kutsaması
+22089	Alacakaranlık Ejderhası'nın Kutsaması
+22090	Yeşim Kanat'ın Kutsaması
+22091	Mekanik Arkadaş'ın Kutsaması
+22092	Yeşim Kanat'ın İyileştirilmiş Kutsaması
+22093	Kirlitzi'nin İyileştirilmiş Kutsaması
+22094	Alacakaranlık Ejderhası'nın İyileştirilmiş Kutsaması
+22095	Mekanik Arkadaş'ın İyileştirilmiş Kutsaması
+22096	Bilinmeyen Enerji
+22097	Bilinmeyen bir kaynağın enerjisi NosMate'lerin saldırı ve savunma gücünü yükseltir.
+22098	18. Yıl dönümünün güçlendiricisi
+22099	Partiyi Coşturan Kanatlar
+22100	Partiyi Coşturan Kanatlar'ın etkisi
+22101	Parti Kıvılcımı Kanatları
+22102	Parti Kıvılcımı Kanatları'nın etkisi
+22103	Dikkat, sıcak!
+22104	Hava fişekle yandı.
+22105	Parti havası
+22106	Havai Fişek mutlu eder!
+22107	Gölge Aldatıcısı
+22108	Gözüne gölgeler mi görünüyor? Aldanma! Gölgeyi yayan, başka bir boyutta bulunuyor ve ona saldırılamaz.
+22109	Boyutsal Kalkan
+22110	Boyutsal güçten yaratılan bu kalkan, gelen saldırıları başka bir boyuta gönderir.
+22111	Boyutsal Çarpma
+22112	Aşırı derecede boyutsal güce maruz kaldıklarından becerilerin zayıfladı.
+22113	Boyutsal Sürgün
+22114	Başka bir boyuta sürgün edildin. Sadece kısa süreliğine. Ama sürgündeyken ne yazık ki olaylara müdahale edemezsin.
+22115	Boyutsal Yanma
+22116	Korlaşan boyutsal güçten kaynaklanan yanma yaşıyorsun.
+22117	Boyutsal Boğaz
+22118	Korlaşan boyutsal gücü emer.
+22119	Nezarun'un Büyü Bariyeri
+22120	Büyülü saldırıların verdiği hasarı düşüren bir bariyer oluşturur.
+22121	Boyutsal Fırtına Dalgası
+22122	Fırtınalı boyutsal sele kapıldığından kontrolü kaybettin.
+22123	Korlaşan Boyutsal Çarpma
+22124	Uzatılmış Boyutsal Sürgün
+22125	Saplantı
+22126	Kötü bir ruh rakiplerinin bedenini ele geçiriyor!
+22127	Hayalet kutsaması
+22128	İyi bir hayalet seni gözetiyor.
+22129	Stiks'in Laneti
+22130	Ölüler diyarından gelen korkunç bir lanet.
+22131	Deniz Ejderhasının Cezası
+22132	Denizlerin erdemli ejderhası Amiral Yi kötülüğü cezalandırır.
+22133	Yakın Geleceğin Hamleleri
+22134	Kahin Merlin bir sonraki hamleleri görebilir.
+22135	Buz Nefesi Şoku
+22136	Dondurucu soğuktaki büyü elektrik şoku verir.
+22137	Stiks'in Suyu
+22138	Ölüler diyarındaki su hiç de sağlıklı sayılmaz.
+22139	Deniz Ejderhasının Pençeleri
+22140	Deniz ejderhasının adil pençeleri kötülüğü zayıflatır.
+22141	Ölümcül Hışıltı
+22142	Göl Koruyucusu, gölü kirleten herkesi lanetler.
+22143	Stiks'in Kutsaması
+22144	Ölüler diyarının nehri, seçilmişlerini kutsar.
+22145	Deniz Ejderhasının Pulları
+22146	Deniz ejderhasının pulları erdemlileri korur.
+22147	Fısıltı Kutsaması
+22148	Göl Koruyucusu, temiz bir kalple gölü savunan herkesi kutsar.
+22149	Buz Yaprağı Koruması
+22150	Trudheim'ın buz gibi soğuğu düşman saldırılarından korur.
+22151	Zodyak Muhafızı'nın Gazabı
+22152	Zodyak Muhafızı'nın gazabı kötücül hayaletleri (ve diğer rakipleri) zayıflatır.
+22153	Zodyak Muhafızı'nın Kutsaması
+22154	Yıldız gök kubbenin gücü içine işler ve seni güçlendirir.
+22155	Deniz Ejderhası'nın Fırtınası
+22156	Bu durulamaz fırtınayı Deniz Ejderhası çağırır.
+22157	Thor'un Gazabı
+22158	Gürlediğinde, Gök Gürüldeten'in korkusunu salar.
+22159	Stiks'in Ayini
+22160	Kutsal Stiks'in gücünü verir.
+22161	Deniz Ejderhası'nın Ayini
+22162	Korkulan Deniz Ejderhası'nın gücünü verir.
+22163	Avalon'un Ayini
+22164	Gizemlerle dolu Hışıltı Gölü'nün gücünü verir.
+22165	Buz Nefesi Gök Gürültüsü'nün Ayini
+22166	Trudheim'ın buz gibi gök gürültüsünün gücünü verir.
+22167	Boyutun Kutsaması
+22168	Boyutsal gücün kutsaması.
+22169	Boyutun Armağanı
+22170	Boyutsal gücün armağanı.
+22171	Boyutun Lütfu
+22172	Boyutsal gücün lütfu.
+22173	Arındırılmış Kötülük (F)
+22174	Boyutun kutsal güçleri içinden akıyor ve tüm kötülükleri arındırıyor.
+22175	Arındırılmış Kötülük (E)
+22176	Arındırılmış Kötülük (D)
+22177	Arındırılmış Kötülük (C)
+22178	Arındırılmış Kötülük (B)
+22179	Arındırılmış Kötülük (A)
+22180	Arındırılmış Kötülük (S)
+22181	Boyutsal Sürgün (F)
+22182	Geçici olarak başka bir boyuta sürgün edildi.
+22183	Boyutsal Sürgün (E)
+22184	Boyutsal Sürgün (D)
+22185	Boyutsal Sürgün (C)
+22186	Boyutsal Sürgün (B)
+22187	Boyutsal Sürgün (A)
+22188	Boyutsal Sürgün (S)
+22189	Boyutun Gücü (F)
+22190	Boyutun kutsal güçleri seni ruhen güçlendirdi.
+22191	Boyutun Gücü (E)
+22192	Boyutun Gücü (D)
+22193	Boyutun Gücü (C)
+22194	Boyutun Gücü (B)
+22195	Boyutun Gücü (A)
+22196	Boyutun Gücü (S)
+22197	Boyutsal Canlanma (F)
+22198	Boyutların kutsal güçleri seni bedenen güçlendirdi.
+22199	Boyutsal Canlanma (E)
+22200	Boyutsal Canlanma (D)
+22201	Boyutsal Canlanma (C)
+22202	Boyutsal Canlanma (B)
+22203	Boyutsal Canlanma (A)
+22204	Boyutsal Canlanma (S)
+22205	Nazik Nezarun'un Aurası (F)
+22206	Nazik Nezarun'un Aurası (E)
+22207	Nazik Nezarun'un Aurası (D)
+22208	Nazik Nezarun'un Aurası (C)
+22209	Nazik Nezarun'un Aurası (B)
+22210	Nazik Nezarun'un Aurası (A)
+22211	Nazik Nezarun'un Aurası (S)
+22212	Usta Balıkçı
+22213	İşte yakaladım seni!!
+22214	Kokmuş balık kokusu
+22215	Lumi'nin son avından yükseliyor.
+22216	Lumi'nin Kutsaması
+22217	Penguen Lumi'nin sana sağladığı efekt.
+22218	Truva'nın Boyutsal Boğazı
+22219	Joseon'un Boyutsal Boğazı
+22220	Trudheim'ın Boyutsal Boğazı
+22221	Britanya'nın Boyutsal Boğazı
+22222	Boyutların Yüksek Sunağı
+22223	Boyutun kutsal güçleri ondan yükseliyor.
+22224	Boyut Hastası
+22225	Başka bir boyut kanalına atladıktan sonra başın dönüyor.
+22226	Alevli Toynak'ın Yeni Yıl Kutsaması
+22227	Nezarun'un laneti
+22228	Nezarun'un kötü bir laneti.
+22229	Nezarun'un boyut bozucu laneti
+22230	Boyut Bozucu Nezarun'un kötü ve güçlü bir laneti.
+22231	Dimensio'nun koruma duvarı
+22232	Doktor Dimensio senin etrafında bir koruma duvarı oluşturur ve sen kısa bir süreliğine yenilmez olursun.
+22233	Atların En İyisi
+22234	Kızıl Tavşan lakaplı efsanevi Chi Tu atların en iyisidir!
+22235	Olağanüstü Dörtnal
+22236	Chi Tu nehir ve dağların üzerinden öyle zahmetsizce dörtnala gider ki sanki göğün kendisini aşacak gibidir.
+22237	Baygınlık tetiklendi. "Uygulama" beceri kombinasyonuyla rakibe %20 ekstra hasar verilir.
+22238	Yoğun ateşten yanmış.
+22239	Hayalet Silahı
+22240	Gölge Büyücüsünün silahlarını güçlendirir.
+22241	Kavurur
+22242	Tüm rakip saldırıları geri yansıtır.
+22243	Karanlık Dua
+22244	Karanlık duan duyuldu ve kuvvetli bir kutsanma sana güç veriyor.
+22245	Runik Kanatlar
+22246	Runik Kanatlar'ın Kutsaması
+22247	Runik Laneti
+22248	Runik Kutsaması
+22249	Runik Laneti gücünü elinden alır.
+22250	Runik Kutsaması seni hızlandırır.
+22251	Boyutsal güç emdin ve daha güçlendin.
+22252	Boyutsal Fobi
+22253	Aşırı boyutsal güce maruz kaldın ve psikolojik yan etkiler yaşıyorsun.
+22254	Styx'in Çarpıtılmış Kutsaması
+22255	Bu kutsama, aşırı boyutsal güç nedeniyle çarpıtıldı.
+22256	Deniz Ejderhası'nın Çarpıtılmış Kutsaması
+22257	Bu kutsama, aşırı boyutsal güç nedeniyle çarpıtıldı.
+22258	Göl Koruyucusu'nun Çarpıtılmış Kutsaması
+22259	Bu kutsama, aşırı boyutsal güç nedeniyle çarpıtıldı.
+22260	Thor'un Çarpıtılmış Kutsaması
+22261	Bu kutsama, aşırı boyutsal güç nedeniyle çarpıtıldı.
+22262	Styx'in Çarpıtılmış Laneti
+22263	Bu lanet, aşırı boyutsal güç nedeniyle çarpıtıldı.
+22264	Deniz Ejderhası'nın Çarpıtılmış Laneti
+22265	Bu lanet, aşırı boyutsal güç nedeniyle çarpıtıldı.
+22266	Göl Koruyucusu'nun Çarpıtılmış Laneti
+22267	Bu lanet, aşırı boyutsal güç nedeniyle çarpıtıldı.
+22268	Thor'un Çarpıtılmış Laneti
+22269	Bu lanet, aşırı boyutsal güç nedeniyle çarpıtıldı.
+22270	Ateş Kalkanı
+22271	Ateş elementine karşı bir direnç geliştirirsin.
+22272	Don kalkanı
+22273	Su elementine karşı bir direnç geliştirirsin.
+22274	Işık Kalkanı
+22275	Işık elementine karşı bir direnç geliştirirsin.
+22276	Gölge kalkanı
+22277	Gölge elementine karşı bir direnç geliştirirsin.
+22278	Boyutsal Güç Hırsızlığı
+22279	Düşük Boyutsal Senkronizasyon
+22280	Az miktarda boyutsal güç toplandı.
+22281	Temel Boyutsal Senkronizasyon
+22282	Diğer boyutla bağlantı kurmak için yeterli miktarda boyutsal güç toplandı.
+22283	Yüksek Boyutsal Senkronizasyon
+22284	Boyutsal güç yeterince dolduruldu. Diğer boyutla bağlantı sabitlendi.
+22285	Sinsi Lanet
+22286	Styx'in laneti yavaş yavaş vücuduna sızar.
+22287	Delici Sis
+22288	Styx'in sisi vücuda nüfuz eder.
+22289	Siyah Sis
+22290	Yoğun siyah sis görüşü engeller.
+22291	Lanetli
+22292	Stiks'in laneti tarafından tamamen ele geçirilmiş.
+22293	Büyüyen Lanet
+22294	Styx'in laneti güçlenir ve mızrağın kuvvetini artırır.
+22295	Sis Kaplı
+22296	Styx'in sisiyle gizlenir.
+22297	Lanetli Sis
+22298	Styx'in sisi ağır bir lanet barındırır.
+22299	Sis Kalkanı
+22300	Styx'in sisi düşmanların saldırısını engeller.
+22301	Toksik Sis
+22302	Styx'in sis vücuduna sızar.
+22303	Unutmanın Delici Sisi
+22304	Styx'in sisi vücuda ve ruha nüfuz eder.
+22305	Parça Sis Laneti
+22306	Styx'in kuvvetli bir laneti.
+22307	Ölüm Darbesi
+22308	Sadece keskin Hwando kılıcının açabileceği bir yara alır.
+22309	Deniz Suyu Yanığı
+22310	Deniz suyu, mevcut yaraları daha da kötüleştirir.
+22311	Deniz Akıntısı
+22312	Kılıçla düşman saldırılarını savuşturur, deniz akıntısındaki ejderha gibi güçlü ve hızlıdır.
+22313	Kule gibi yükselen dalgalar üzerine çöker ve duyularını bulanıklaştırır.
+22314	Ejderhanın Uyanışı
+22315	Deniz ejderhasının gücünü sağlar.
+22316	Ejderha Darbesi
+22317	Deniz ejderhasından okkalı bir darbe alır ve dengesini kaybeder.
+22318	Dalga Çarpması
+22319	Keskin bir dalga çarpması üzerinde kesik yaraları açar.
+22320	Deniz Şemsiyesi
+22321	Büyük dalgalar çağırır ve düşman saldırılarını engeller.
+22322	Deniz Ejderhası'nın Kutsaması
+22323	Deniz Ejderhası, seçtiği iyi insanları kutsar.
+22324	Joseon'un Gururu
+22325	Kendi birliklerini güçlenir çünkü Joseon'un savaş filosu Joseon Krallığı'nın gururudur.
+22326	Deni Bağı
+22327	Güçlü deniz akıntısı hiçbir harekete izin vermez.
+22328	Kutsal Körlük
+22329	Kutsal Işık tarafından kör edilir.
+22330	Kurtarıcı Işık Parıltısı
+22331	Kısa süreliğine Kutsal Işık'tan bir çember çağırır.
+22332	Dindirici Işık
+22333	Kötülük, Kutsal Işık tarafından zayıflatılır.
+22334	Işık Bağı
+22335	Bağlayıcı ışık ışınları vücudunu sarar.
+22336	Kehânet
+22337	Düşmanın hamlelerini önceden tahmin edebilir.
+22338	Gelecek Manipüle Edildi
+22339	Gelecek önceden görüldü. Bir sonraki saldırın etkisiz olacak.
+22340	Çiçek Şemsiyesi
+22341	Kutsal çiçeklerden oluşan bir koruma şemsiyesi. Düşman saldırını emer ve onlardan beslenir.
+22342	Sıcak Çiçek Enerjisi
+22343	Kutsal çiçeklerin iyileştirici gücü vücudunu sarar.
+22344	Kutsal Çiçek Enerjisi
+22345	Kutsal çiçekler vücudu güçlendirir.
+22346	Kutsal Yara
+22347	Kutsal Işık'ın açtığı bir yara alır.
+22348	Excalibur'un Enerjisi
+22349	Excalibur'un büyülü gücü vücutta dolaşır.
+22350	Buz Nefesi
+22351	Buz gibi soğuk bir nefes vücuda nüfuz eder.
+22352	Dengesiz Duruş
+22353	Dengeni kaybettin.
+22354	Dondurucu Elektrik Şoku
+22355	Buz gibi soğuk ve elektrik yüklü.
+22356	Don kalkanı
+22357	Buz nefesinin gücü düşman saldırılarını engeller.
+22358	Şiddetli Buzlanma
+22359	Vücut buzla kaplanmış ve tamamen donmuş durumda.
+22360	Buzlu Şimşek Kasırgası
+22361	Buz gibi soğuk, şimşek saçan bir kasırga yakındaki düşmanları süpürüp geçer ve onları dondurur. Ayrıca elektrik çarpmasına da maruz kalırlar.
+22362	Güçlendirici Buz Nefesi
+22363	Thor'un güçlendirici buz nefesi, Gök Gürüldeten'in tanrısal güçlerinden biri.
+22364	Güçlendirici Gök Gürültüsü
+22365	Thor'un tanrısal gök gürültüsünü güçlendirir.
+22366	Tanrısal Buzlu Elektrik Şoku
+22367	Thor'un buzlu şimşeğiyle vurulur ve elektrik şokuna maruz kalır.
+22368	Thor'un Kutsaması
+22369	Gök Gürüldeten'in kutsaması diğer boyutlarda bile hedefine ulaşır.
+22370	Styx'in Kurtarıcı Kutsaması
+22371	Çarpıtılmış Styx'in kutsaması arındırıldı ve gücü yeniden kurtarıyor.
+22372	Deniz Ejderhası'nın Kurtarıcı Kutsaması
+22373	Çarpıtılmış Deniz Ejderhası'nın kutsaması arındırıldı ve gücü yeniden kurtarıyor.
+22374	Göl Koruyucusu'nun Kurtarıcı Kutsaması
+22375	Çarpıtılmış Göl Koruyucusu'nun kutsaması arındırıldı ve gücü yeniden kurtarıyor.
+22376	Thor'un Kurtarıcı Kutsaması
+22377	Çarpıtılmış Thor'un kutsaması arındırıldı ve gücü yeniden kurtarıyor.
+22378	Artırılmış Peri Saldırı Gücü
+22379	Peri elementin artar.
+22380	Artırılmış Akın Saldırı Gücü
+22381	Akınlardaki tüm saldırı güçleri artar.
+22382	Dr. Dimensio'nun Boyutsal Saptırıcısı
+22383	Silahlı Dr. Dimensio'nun özel bir boyutsal kalkanı. Meteorlardan büyük miktarda hasar alındığında süresi uzar.
+22384	Dr. Dimensio'nun Hafif Yapım Saptırıcısı
+22385	Silahlı Dr. Dimensio'nun özel bir boyutsal kalkanı.
+22386	Ölümcül Sis
+22387	Styx'in bu sisinde kuvvetli bir zehir kol gezer.
+22388	İnce Sis
+22389	Tamamen saldırıya hazırsın.
+22390	Güçlü Deniz Uğultusu
+22391	Uğuldayan denizin sesi sana huzur ve kuvvet verir.
+22392	Beyaz Işıma
+22393	Göz kamaştıran beyaz ışıktan yanar.
+22394	Gelecek manipüle edildi (PvP)
+22395	Yüksek Gerilim
+22396	Tehlikeli derecede yüksek elektrik geriliminden felç olur.
+22397	Çiçek Kesimi (F)
+22398	Bıçak gibi keskin çiçek yaprakları tarafından yaralanır.
+22399	Çiçek Kesimi (E)
+22400	Çiçek Kesimi (D)
+22401	Çiçek Kesimi (C)
+22402	Çiçek Kesimi (B)
+22403	Çiçek Kesimi (A)
+22404	Çiçek Kesimi (S)
+22405	Baş Döndürücü Çiçek (F)
+22406	Bu çiçeğin güçlü kokusu zehirli bir madde barındırır.
+22407	Baş Döndürücü Çiçek (E)
+22408	Baş Döndürücü Çiçek (D)
+22409	Baş Döndürücü Çiçek (C)
+22410	Baş Döndürücü Çiçek (B)
+22411	Baş Döndürücü Çiçek (A)
+22412	Baş Döndürücü Çiçek (S)
+22413	Çiçek Koruması (F)
+22414	Kokulu çiçek enerjisi tarafından korunursun.
+22415	Çiçek Koruması (E)
+22416	Çiçek Koruması (D)
+22417	Çiçek Koruması (C)
+22418	Çiçek Koruması (B)
+22419	Çiçek Koruması (A)
+22420	Çiçek Koruması (S)
+22421	Çiçeklenen Duvar (F)
+22422	Güçlü ve rahatlatıcı çiçek enerjisinden oluşan bir kalkanla vücudunu korur.
+22423	Çiçeklenen Duvar (E)
+22424	Çiçeklenen Duvar (D)
+22425	Çiçeklenen Duvar (C)
+22426	Çiçeklenen Duvar (B)
+22427	Çiçeklenen Duvar (A)
+22428	Çiçeklenen Duvar (S)
+22429	Çiçek Şövalyelerinin Yüce Üstadı Celine'in Aurası (F)
+22430	Çiçek Şövalyelerinin Yüce Üstadı Celine'in Aurası (E)
+22431	Çiçek Şövalyelerinin Yüce Üstadı Celine'in Aurası (D)
+22432	Çiçek Şövalyelerinin Yüce Üstadı Celine'in Aurası (C)
+22433	Çiçek Şövalyelerinin Yüce Üstadı Celine'in Aurası (B)
+22434	Çiçek Şövalyelerinin Yüce Üstadı Celine'in Aurası (A)
+22435	Çiçek Şövalyelerinin Yüce Üstadı Celine'in Aurası (S)
+22436	Çiçek Enerjisi
+22437	Kokulu çiçek yapraklarının enerjisi.
+22438	Çiçek Kutsaması
+22439	Göksel çiçekler seni kutsar.
+22440	Aklını Kaçırmış
+22441	Çalkalanan dalgaların arasında aklını kaçırdın.
+22442	Buzul Soğuğu
+22443	Dikkat Buz Dağı!'nın durdurulamaz buzul soğuğu bir sonraki saldırıya eklenir.
+22444	Zehir Kalkanı
+22445	Saf zehirden yapılmış bir koruma kalkanı.
+22446	Zayıf Lanet
+22447	Bu lanet o kadar zayıftır ki varlığı zar zor fark edilir.
+22448	Uğursuz Yıldız
+22449	Uğursuz bir yıldız kaderinin üzerinde parlar.
+22450	Fata Morgana
+22451	Fata Morgana esrarengiz bir güçle dolu.
+22452	Çöl Yıldızı
+22453	Parlak bir yıldız sana her kum fırtınasında yol gösterir.
+22454	Işık ve gölge elementlerine karşı direncin düşer.
+22455	Sezilmeyen Hareket
+22456	Buddha'nın Sözleri
+22457	Buddha'nın Aurası
+22458	Buz Tutmuş
+22459	Gölge Kılıcı'nın Gücü
+22460	Büyülü Kılıç'ın gücü içine dolar. Gölge elementinin becerilerini kullanabilirsin.
+22461	Rakip göz kamaştırıcı ışık hüzmesinden kör oldu.
+22462	Şimşek Patlaması (PvP)
+22463	Karanlık enerji tarafından bağlandı.
+22464	Ejderha Kemiği Kanatları
+22465	Ejderha Kemiği Kanatları Kutsaması
+22466	Kemik Fırtınası
+22467	Ejderha kemiklerinden oluşan bir fırtına serbest bırakılıyor.
+22468	Ejderha Aurası
+22469	Ejderhanın gücü etrafını sarıyor.
+22470	Çöl Kutsaması
+22471	Çölün sıcak bir kutsamasını sağlar.
+22472	Yıl Dönümü Güçlendirmesi
+22473	Peri Tecrübe Puanı Güçlendirici (Aile)
+22474	Peri tecrübe puanını 1 saat boyunca %100 artırır.
+22475	Akın Markası Güçlendirici (Aile)
+22476	Tüm akınlardaki ek akın markası şansını 1 saat boyunca %25 artırır.
+22477	Mektubun var!
+22478	19. yıl dönümü için bir kutlama mektubu.
+22479	Boyut Ejderhasının Kutsaması
+22480	Boyut Ejderhasının Kutsamasını alırsın.
+22481	Ejderhanın Boyutsal Gücü
+22482	Boyut Ejderhasının Gücü.
+22483	Gök Kulesi Katakompları'nın Gücü
+22484	Gök Kulesi Katakompları'ndaki saldırı gücün bir süreliğine yükseldi.
+22485	Boyutsal Gölge Kanatları
+22486	Boyutsal Gölge Kanatlarının Kutsaması
+22487	Boyutsal Yarılma
+22488	Boyutların bir çatlağından yayılan güçlü enerjiler seni zayıflatır.
+22489	Boyutsal Koruma
+22490	Boyutların gücü içine işler.
+22491	Cadılar Bayramı Laneti
+22492	Arkandan ürkütücü bir kahkaha duyuyorsun.
+22493	Bal Kabağı Savaşçısının Kutsaması
+22494	Bal Kabağı Savaşçısı Pepo'nun kutsamasını alırsın.
+22495	Bal Kabağı Okçusunun Kutsaması
+22496	Bal Kabağı Okçusu Kukur'un kutsamasını alırsın.
+22497	Bal Kabağı Büyücüsünün Kutsaması
+22498	Bal Kabağı Büyücüsü Bita'nın kutsamasını alırsın.
+22499	Bal Kabağı Partnerinin Kutsaması
+22500	Bal kabağı partnerinin sana sağladığı efekt.
+22501	Tanrısal Enerji
+22502	Tanrısal bir kaynaktan enerji alırsın.
+22503	Yüzüne Kar Topu!
+22504	Tam isabetli bir vuruşun ardından yüzü karla kaplanır.
+22505	Sıcacık Sarılmış
+22506	Kar Taneciği'nin yumuşacık atkısına sarılmış ve içi sıcacık.
+22507	Kar Taneciği'nin Kutsaması
+22508	Küçük Yeti Kar Taneciği'nin sana sağladığı efekt.

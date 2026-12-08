@@ -10,7 +10,7 @@ item = 901
 cast = 18
 skills = [702]
 
-# Format 5: learning, upgrading and changing tattoos (invented values of the reference data's shape; parts of 10,000).
+# Format 5: learning, upgrading and changing tattoos (invented values; parts of 10,000).
 [learn]
 most = 2
 gold = 2000

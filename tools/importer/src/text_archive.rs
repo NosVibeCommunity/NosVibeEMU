@@ -15,8 +15,10 @@
 //! A packed payload is a run of rows: a control byte `0xFF` ends a row; a control byte with the high bit set is
 //! followed by `(n + 1) / 2` bytes holding `n` characters of `" -.0123456789"` and the row end, two per byte (high
 //! nibble first; nibble 0 and 15 hold nothing); another control byte `n` is followed by `n` bytes, each XOR `0x33`.
-//! Source: the client reverse engineering notes kept with the reference server (its text archive reader and its
-//! text decoder); checked on the owner's client, whose every packed record decodes to the full length of its payload.
+//! Checked on the owner's client: every packed record decodes to the full length of its payload, and with each row
+//! ended by `\r` ([`TextRecord::unpacked`]) to the very bytes of the client's unpacked files in `data/client/`.
+//!
+//! The importer reads the client's files unpacked (`data/client/`); this reader is only for `importer unpack`.
 
 use core::fmt;
 
@@ -148,35 +150,18 @@ impl TextRecord<'_> {
         self.name.iter().map(|&byte| char::from(byte)).collect()
     }
 
-    /// Its rows, each ending in `\n`: the packed text decoded, or the stored text with its line ends (`\r`, `\n`,
-    /// `\r\n`) made `\n`, up to its first NUL byte, as the client reads an unpacked record.
+    /// Its bytes as the client's unpacked files hold them: packed text decoded with each row ended by `\r`, a stored
+    /// payload as it is (`importer unpack`).
     ///
     /// # Errors
     ///
     /// [`DatError`] when packed text is cut.
-    pub fn rows(&self) -> Result<Vec<u8>, DatError> {
+    pub fn unpacked(&self) -> Result<Vec<u8>, DatError> {
         if self.packed {
-            return decode(self.payload);
+            decode_ending(self.payload, b'\r')
+        } else {
+            Ok(self.payload.to_vec())
         }
-        let text = self
-            .payload
-            .iter()
-            .position(|&byte| byte == 0)
-            .map_or(self.payload, |end| self.payload.get(..end).unwrap_or_default());
-        let mut rows = Vec::with_capacity(text.len() + 1);
-        let mut bytes = text.iter().peekable();
-        while let Some(&byte) = bytes.next() {
-            if byte == b'\r' {
-                rows.push(b'\n');
-                bytes.next_if_eq(&&b'\n');
-            } else {
-                rows.push(byte);
-            }
-        }
-        if rows.last().is_some_and(|&last| last != b'\n') {
-            rows.push(b'\n');
-        }
-        Ok(rows)
     }
 }
 
@@ -186,13 +171,22 @@ impl TextRecord<'_> {
 ///
 /// [`DatError`] when a run is cut.
 pub fn decode(data: &[u8]) -> Result<Vec<u8>, DatError> {
+    decode_ending(data, b'\n')
+}
+
+/// Decodes packed text into rows, each ending in `row_end` (a byte of the text itself is kept as it is).
+///
+/// # Errors
+///
+/// [`DatError`] when a run is cut.
+pub fn decode_ending(data: &[u8], row_end: u8) -> Result<Vec<u8>, DatError> {
     let mut out = Vec::with_capacity(data.len() * 2);
     let mut at = 0;
     while let Some(&control) = data.get(at) {
         let start = at;
         at += 1;
         if control == ROW_END {
-            out.push(b'\n');
+            out.push(row_end);
             continue;
         }
         let count = usize::from(control & 0x7F);
@@ -204,7 +198,11 @@ pub fn decode(data: &[u8]) -> Result<Vec<u8>, DatError> {
         }
         let run = data.get(at..at + count.div_ceil(2)).ok_or(DatError { at: start })?;
         for (index, &pair) in run.iter().enumerate() {
-            let [high, low] = [NIBBLE[usize::from(pair >> 4)], NIBBLE[usize::from(pair & 0x0F)]];
+            let nibble = |at: u8| match NIBBLE[usize::from(at)] {
+                b'\n' => row_end,
+                other => other,
+            };
+            let [high, low] = [nibble(pair >> 4), nibble(pair & 0x0F)];
             if high != 0 {
                 out.push(high);
             }

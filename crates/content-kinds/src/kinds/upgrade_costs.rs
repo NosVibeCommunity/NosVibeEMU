@@ -20,8 +20,8 @@ pub struct ShellRules {
     /// `[apply]`: putting a shell on an item, and erasing it.
     #[serde(default)]
     pub apply: ShellApply,
-    /// `[[upgrade]]`: the shell upgrade, one row per total weight of the item's lines before the attempt (second
-    /// reference server's configuration).
+    /// `[[upgrade]]`: the shell upgrade, one row per total weight of the item's lines before the
+    /// attempt.
     #[serde(default)]
     pub upgrade: Vec<ShellUpgradeStep>,
     /// `[upgrade_modes]`: what each scroll of the shell upgrade changes.

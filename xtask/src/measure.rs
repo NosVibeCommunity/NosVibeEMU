@@ -8,8 +8,9 @@
 //! - `mem --sim`: the deterministic ones, in the simulator (allocations on the hot paths, the size estimators, maps
 //!   idling out); a debug build, seconds.
 //! - `mem`: those, then the live ones against the `server` binary, optimised: start time, idle server, each extra
-//!   channel, idle in-world session (100 bots), and with [`FULL_CONTENT_ENV`] set the full content's start time, idle
-//!   server, load from files, texts' heap bytes, one-portal and one-item reloads. Needs PostgreSQL (`persistence::scratch`).
+//!   channel, idle in-world session (100 bots), and on the full game data (the repository's `data/`, or the folder
+//!   [`FULL_CONTENT_ENV`] names) its start time, idle server, load from files, texts' heap bytes, one-portal and
+//!   one-item reloads. Needs PostgreSQL (`persistence::scratch`).
 //! - `bench`: optimised: the time of one packet through the shard (the bench system's walk-shaped packet,
 //!   movement's own `walk`, and a `wear` with a swap), of one stat sheet rebuild, of the AI's map tick with 200
 //!   monsters chasing 100 players and of one path search at its cap, the shard step p99 with 100 bots walking twice a
@@ -86,7 +87,7 @@ const LIVE_MEMORY: Run = Run {
     ],
 };
 
-/// [`LIVE_MEMORY`] on a machine with the full content's checkout ([`FULL_CONTENT_ENV`]): its gates too.
+/// [`LIVE_MEMORY`] with the full game data (`data/`, or [`FULL_CONTENT_ENV`]): its gates too.
 const LIVE_MEMORY_FULL: Run = Run {
     name: LIVE_MEMORY.name,
     args: LIVE_MEMORY.args,
@@ -180,7 +181,7 @@ pub fn mem(root: &Path, sim_only: bool) -> crate::Result<()> {
     if sim_only {
         run_all(root, &[SIM], &[], "mem-sim")
     } else {
-        let full_content = full_content();
+        let full_content = full_content(root);
         run_all(
             root,
             &[SIM, if full_content { LIVE_MEMORY_FULL } else { LIVE_MEMORY }],
@@ -192,7 +193,7 @@ pub fn mem(root: &Path, sim_only: bool) -> crate::Result<()> {
 
 /// `xtask bench`.
 pub fn bench(root: &Path) -> crate::Result<()> {
-    let full_content = full_content();
+    let full_content = full_content(root);
     run_all(
         root,
         &[DISPATCH, STEP, INSTRUCTIONS],
@@ -201,12 +202,13 @@ pub fn bench(root: &Path) -> crate::Result<()> {
     )
 }
 
-/// The variable that names the full content's checkout for the live measurements (`budgets.md` §2).
+/// The variable that names another full content folder than the repository's `data/` for the measurements
+/// (`budgets.md` §2).
 pub const FULL_CONTENT_ENV: &str = "NOSVIBE_FULL_CONTENT";
 
-/// Whether [`FULL_CONTENT_ENV`] names a checkout.
-fn full_content() -> bool {
-    std::env::var_os(FULL_CONTENT_ENV).is_some_and(|dir| !dir.is_empty())
+/// Whether the full game data is there: [`FULL_CONTENT_ENV`] names a folder, or the repository has `data/`.
+fn full_content(root: &Path) -> bool {
+    std::env::var_os(FULL_CONTENT_ENV).is_some_and(|dir| !dir.is_empty()) || root.join("data/content.toml").is_file()
 }
 
 /// The command whose unmeasured gates [`not_measured`] lists.
@@ -229,8 +231,8 @@ pub fn not_measured(command: Command, full_content: bool) -> Vec<String> {
             if !full_content {
                 gates.push(format!(
                     "full_content_start_ms, full_content_idle_server_rss_bytes, content_load_full_ms, \
-                     content_reload_one_ms, content_text_bytes and item_reload_one_ms: {FULL_CONTENT_ENV} names no \
-                     content checkout on this machine, so only the synthetic content ran (budgets.md §2)"
+                     content_reload_one_ms, content_text_bytes and item_reload_one_ms: the checkout has no data/ and \
+                     {FULL_CONTENT_ENV} names no folder, so only the synthetic content ran (budgets.md §2)"
                 ));
             }
         }

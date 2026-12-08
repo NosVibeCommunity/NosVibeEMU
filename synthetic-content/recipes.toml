@@ -1,5 +1,5 @@
 # Synthetic recipes (`recipes.toml`, format 5): one at the town's NPC 1, one with a producer item (the producer is
-# spent, as in the reference data).
+# spent).
 
 [[recipe]]
 id = 1

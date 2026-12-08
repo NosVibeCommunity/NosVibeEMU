@@ -232,7 +232,7 @@ The lobby asks the world for them (`lobby::WorldGate::starting_items`; the runti
 function, `runtime::fixture::starting_items`, so a starting item is checked as a fixture's is); `persistence::
 StartingValues` holds no items. A content without `start.items` gives none; one the fixture rules refuse gives none
 and logs the reason. *Ref: the base inventory of a new character and the martial artist's creation handler, for the
-values the content repository holds; plan D77 for where they live.* The synthetic content lists invented ones
+values `data/world.toml` holds.* The synthetic content lists invented ones
 (`synthetic-content/world.toml`; tested in `crates/testkit/tests/cases/characters.rs`).
 
 **Fixtures** (`fixture.apply`, `quick_login`, the scenario runner; `docs/spec/toolkit/commands.md` §10): a
@@ -300,7 +300,7 @@ item words (D145, `ead5146`, `c93ac79`).
    item instance; no field here holds it yet. The list sends `0`.
 2. ~~**Upgrade maximum of non-equipment**~~ *Settled by Phase 7* (D146–D149): each upgrade system's table in the
    content says how far an attempt goes (no row: refused). Equipment: the NPC upgrade stops where its table stops
-   (+10 in the reference data); +11 to +13 stay `$item`-only until the official table is content rows (owner question
+   (+10 in the content); +11 to +13 stay `$item`-only until the official table is content rows (owner question
    1 of plan phase 7, no code change).
 3. **Expiry** (`expires_at`): stored and kept; what expires when, and what the client is shown, is Phase 6 (D78).
 4. ~~**Rune lines' second number**~~ *Settled by task 4.5* ([`packets.md`](packets.md) §3.1): `tier` is the line's

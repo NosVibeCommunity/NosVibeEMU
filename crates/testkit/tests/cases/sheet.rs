@@ -7,7 +7,6 @@
 use content::{Content, Lang, ShellGrade};
 use ids::{CellonOptionId, Class, EquipSlot, ItemInstanceId, ItemVnum, Rarity, RuneId, ShellOptionId, SkillVnum};
 use rules::stats::{Holder, StatSheet, explain, window};
-use std::path::PathBuf;
 use std::time::Instant;
 use testkit::harness::synthetic_content;
 use world::items::{
@@ -183,10 +182,10 @@ fn a_sheet_rebuild_allocates_nothing_once_warm() {
     );
 }
 
-/// The full content's checkout, when the machine has one (`xtask::measure::FULL_CONTENT_ENV`).
-fn full_content() -> Option<Content> {
-    let dir = std::env::var_os("NOSVIBE_FULL_CONTENT").filter(|dir| !dir.is_empty())?;
-    Some(content::load(&PathBuf::from(dir)).unwrap_or_else(|e| panic!("the full content: {e}")))
+/// The full game data (`data/`, or the folder `NOSVIBE_FULL_CONTENT` names).
+fn full_content() -> Content {
+    let root = testkit::harness::full_content_dir();
+    content::load(&root).unwrap_or_else(|e| panic!("the full content in {}: {e}", root.display()))
 }
 
 /// The highest-level item of a slot a class may wear at a level (not heroic).
@@ -303,15 +302,12 @@ fn geared(content: &Content, class: Class, level: u8) -> Inventory {
     inventory
 }
 
-/// Nightly, on the full content: the sheets of geared characters of every class at levels 1, 50 and 99 are sane
+/// On the full game data: the sheets of geared characters of every class at levels 1, 50 and 99 are sane
 /// (damage ranges in order, positive defences and maxima, speed within the client's range), stay within the
 /// planned size, and every contribution has a text in English and German.
 #[test]
 fn geared_characters_of_the_full_content_have_sane_sheets() {
-    let Some(content) = full_content() else {
-        println!("NOSVIBE_FULL_CONTENT is not set: the full-content check did not run");
-        return;
-    };
+    let content = full_content();
     let mut sheet = StatSheet::new();
     for class in [
         Class::Adventurer,
@@ -400,14 +396,10 @@ fn sc(sheet: &StatSheet) -> String {
 
 /// Evidence: `docs/spec/world/entry.md` §2, "`sc` before stat sheets" (plan D29): the golden lines of a level-1
 /// character of each class with nothing worn. The formula and the full content's `classes.toml` must give them
-/// unchanged. A fact of the real class constants, which only the content repository holds (the synthetic ones are
-/// invented), so it runs when the machine has the full content.
+/// unchanged. A fact of the real class constants in `data/classes.toml` (the synthetic ones are invented).
 #[test]
 fn the_level_1_table_of_world_entry_comes_out_of_the_full_content() {
-    let Some(content) = full_content() else {
-        println!("NOSVIBE_FULL_CONTENT is not set: the level-1 table was not checked");
-        return;
-    };
+    let content = full_content();
     let expected = [
         (
             Class::Adventurer,

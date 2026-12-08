@@ -1,0 +1,1143 @@
+# The specialist cards' rules and tables (docs/spec/content/format.md §2). Hand-written.
+
+# The soul revival stones (1365 and its copy 9039).
+revival = [1365, 9039]
+
+[blessing]
+card = [
+    { card = 942, element = 0 },
+    { breath = 947, card = 943, element = 1 },
+    { breath = 948, card = 944, element = 2 },
+    { breath = 949, card = 945, element = 3 },
+    { breath = 950, card = 946, element = 4 },
+]
+gem = [
+    { element = 1, item = 9288 },
+    { element = 2, item = 9289 },
+    { element = 3, item = 9290 },
+    { element = 4, item = 9291 },
+]
+upgrade = 20
+
+[bonuses]
+attack = [
+    { damage = 5, level = 1 },
+    { hit_rate = 10, level = 10 },
+    { crit_chance = 2, level = 20 },
+    { damage = 5, hit_rate = 10, level = 30 },
+    { crit_damage = 10, level = 40 },
+    { hp = 200, level = 50, mp = 200 },
+    { hit_rate = 15, level = 60 },
+    { damage = 5, hit_rate = 15, level = 70 },
+    { crit_chance = 3, level = 80 },
+    { crit_damage = 20, level = 90 },
+    { crit_chance = 3, crit_damage = 20, damage = 5, hit_rate = 20, hp = 200, level = 100, mp = 200 },
+    { crit_damage = 30, damage = 10, hit_rate = 20, level = 110 },
+    { hp = 200, level = 115, mp = 200 },
+    { crit_chance = 2, crit_damage = 10, damage = 15, hp = 200, level = 120, mp = 200 },
+]
+defence = [
+    { dodge = 5, level = 10 },
+    { crit_dodge = 2, defence = 1, level = 20 },
+    { hp = 100, level = 30 },
+    { crit_dodge = 2, defence = 1, level = 40 },
+    { dodge = 5, level = 50 },
+    { hp = 200, level = 60 },
+    { crit_dodge = 3, level = 70 },
+    { defence = 1, level = 75, resistances = 2 },
+    { crit_dodge = 3, dodge = 10, level = 80 },
+    { defence = 1, level = 90, resistances = 3 },
+    { hp = 300, level = 95 },
+    { defence = 1, dodge = 20, level = 100, resistances = 5 },
+    { crit_dodge = 4, dodge = 10, level = 110 },
+    { hp = 400, level = 115 },
+    { crit_dodge = 20, level = 120, resistances = 5 },
+]
+element = [
+    { element_rate = 2, level = 1 },
+    { level = 10, mp = 100 },
+    { level = 20, magic_defence = 5 },
+    { element_rate = 2, level = 30, resistances = 2 },
+    { level = 40, mp = 100 },
+    { level = 50, magic_defence = 5 },
+    { element_rate = 2, level = 60, resistances = 3 },
+    { level = 70, mp = 100 },
+    { level = 80, magic_defence = 5 },
+    { element_rate = 2, level = 90, resistances = 4 },
+    { element_rate = 2, level = 100, magic_defence = 5, mp = 200, resistances = 6 },
+    { element_rate = 2, level = 110, magic_defence = 5 },
+    { level = 115, mp = 200 },
+    { element_rate = 2, level = 120, resistances = 5 },
+]
+hp_mp = [
+    { damage = 5, level = 5 },
+    { damage = 5, level = 10 },
+    { damage = 5, level = 15 },
+    { damage = 5, defence = 10, level = 20 },
+    { damage = 5, level = 25 },
+    { damage = 5, level = 30 },
+    { damage = 5, level = 35 },
+    { damage = 5, defence = 15, level = 40 },
+    { damage = 10, level = 45 },
+    { damage = 10, level = 50, resistances = 2 },
+    { damage = 10, level = 55 },
+    { damage = 10, level = 60 },
+    { damage = 10, level = 65 },
+    { damage = 10, defence = 20, level = 70 },
+    { damage = 15, level = 75 },
+    { damage = 15, level = 80 },
+    { crit_dodge = 1, damage = 15, level = 85 },
+    { crit_dodge = 1, level = 86 },
+    { crit_dodge = 1, level = 87 },
+    { crit_dodge = 1, level = 88 },
+    { damage = 15, defence = 25, level = 90 },
+    { dodge = 2, level = 91 },
+    { dodge = 2, level = 92 },
+    { dodge = 2, level = 93 },
+    { dodge = 2, level = 94 },
+    { damage = 20, dodge = 2, level = 95 },
+    { dodge = 2, level = 96 },
+    { dodge = 2, level = 97 },
+    { dodge = 2, level = 98 },
+    { dodge = 2, level = 99 },
+    { crit_dodge = 1, damage = 20, defence = 30, dodge = 2, level = 100, resistances = 3 },
+    { damage = 30, dodge = 4, level = 110 },
+    { defence = 35, level = 115 },
+    { crit_dodge = 2, level = 120, resistances = 2 },
+]
+
+[costs]
+attack = [
+    { base = 0, from = 0, step = 1, up_to = 10 },
+    { base = 10, from = 10, step = 2, up_to = 28 },
+    { base = 19, from = 28, step = 3, up_to = 88 },
+    { base = 39, from = 88, step = 4, up_to = 168 },
+    { base = 59, from = 168, step = 5, up_to = 268 },
+    { base = 79, from = 268, step = 6, up_to = 334 },
+    { base = 90, from = 334, step = 7, up_to = 383 },
+    { base = 97, from = 383, step = 8, up_to = 391 },
+    { base = 98, from = 391, step = 9, up_to = 400 },
+    { base = 99, from = 400, step = 10, up_to = 410 },
+    { base = 100, from = 410, step = 3, up_to = 425 },
+    { base = 105, from = 425, step = 4, up_to = 481 },
+    { base = 119, from = 481, step = 5, up_to = 486 },
+]
+defence = [
+    { base = 0, from = 0, step = 1, up_to = 10 },
+    { base = 10, from = 10, step = 2, up_to = 48 },
+    { base = 29, from = 48, step = 3, up_to = 81 },
+    { base = 40, from = 81, step = 4, up_to = 161 },
+    { base = 60, from = 161, step = 5, up_to = 236 },
+    { base = 75, from = 236, step = 6, up_to = 290 },
+    { base = 84, from = 290, step = 7, up_to = 360 },
+    { base = 97, from = 360, step = 8, up_to = 400 },
+    { base = 99, from = 400, step = 10, up_to = 410 },
+    { base = 100, from = 410, step = 3, up_to = 425 },
+    { base = 105, from = 425, step = 4, up_to = 481 },
+    { base = 119, from = 481, step = 5, up_to = 486 },
+]
+element = [
+    { base = 0, from = 0, step = 1, up_to = 20 },
+    { base = 20, from = 20, step = 2, up_to = 40 },
+    { base = 30, from = 40, step = 3, up_to = 70 },
+    { base = 40, from = 70, step = 4, up_to = 110 },
+    { base = 50, from = 110, step = 5, up_to = 210 },
+    { base = 70, from = 210, step = 6, up_to = 270 },
+    { base = 80, from = 270, step = 7, up_to = 410 },
+    { base = 100, from = 410, step = 3, up_to = 425 },
+    { base = 105, from = 425, step = 4, up_to = 481 },
+    { base = 119, from = 481, step = 5, up_to = 486 },
+]
+hp_mp = [
+    { base = 0, from = 0, step = 1, up_to = 10 },
+    { base = 10, from = 10, step = 2, up_to = 50 },
+    { base = 30, from = 50, step = 3, up_to = 110 },
+    { base = 50, from = 110, step = 4, up_to = 150 },
+    { base = 60, from = 150, step = 5, up_to = 200 },
+    { base = 70, from = 200, step = 6, up_to = 260 },
+    { base = 80, from = 260, step = 7, up_to = 330 },
+    { base = 90, from = 330, step = 8, up_to = 410 },
+    { base = 100, from = 410, step = 3, up_to = 425 },
+    { base = 105, from = 425, step = 4, up_to = 481 },
+    { base = 119, from = 481, step = 5, up_to = 486 },
+]
+
+[effects]
+attack = [
+    { base = 0, from = 0, step = 5, up_to = 10 },
+    { base = 50, from = 10, step = 6, up_to = 20 },
+    { base = 110, from = 20, step = 7, up_to = 30 },
+    { base = 180, from = 30, step = 8, up_to = 40 },
+    { base = 260, from = 40, step = 9, up_to = 50 },
+    { base = 350, from = 50, step = 10, up_to = 60 },
+    { base = 450, from = 60, step = 11, up_to = 70 },
+    { base = 560, from = 70, step = 13, up_to = 80 },
+    { base = 690, from = 80, step = 14, up_to = 90 },
+    { base = 830, from = 90, step = 15, up_to = 94 },
+    { base = 890, from = 94, step = 16, up_to = 95 },
+    { base = 906, from = 95, step = 17, up_to = 97 },
+    { base = 940, from = 97, step = 20, up_to = 100 },
+    { base = 1000, from = 100, step = 15, up_to = 110 },
+    { base = 1150, from = 110, step = 20, up_to = 120 },
+]
+defence = [
+    { base = 0, from = 0, step = 1, up_to = 10 },
+    { base = 10, from = 10, step = 2, up_to = 20 },
+    { base = 30, from = 20, step = 3, up_to = 30 },
+    { base = 60, from = 30, step = 4, up_to = 40 },
+    { base = 100, from = 40, step = 5, up_to = 50 },
+    { base = 150, from = 50, step = 6, up_to = 60 },
+    { base = 210, from = 60, step = 7, up_to = 70 },
+    { base = 280, from = 70, step = 8, up_to = 80 },
+    { base = 360, from = 80, step = 9, up_to = 90 },
+    { base = 450, from = 90, step = 10, up_to = 100 },
+    { base = 660, from = 110, step = 14, up_to = 115 },
+    { base = 730, from = 115, step = 15, up_to = 119 },
+    { base = 790, from = 119, step = 20, up_to = 120 },
+]
+element = [
+    { base = 0, from = 0, step = 1, up_to = 50 },
+    { base = 50, from = 50, step = 2, up_to = 255 },
+]
+hp_mp = [
+    { base = 0, from = 0, step = 1, up_to = 50 },
+    { base = 50, from = 50, step = 2, up_to = 255 },
+]
+
+[experience]
+character_job_from_level = 20
+character_job_percent = 50
+fun = [
+    10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000,
+    10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 10000, 100000,
+    105000, 110000, 115000, 120000, 125000, 130000, 135000, 140000, 145000, 150000,
+    155000, 160000, 165000, 170000, 175000, 180000, 185000, 304000, 312000, 320000,
+    328000, 336000, 344000, 352000, 360000, 368000, 376000, 672000, 686000, 700000,
+    714000, 728000, 742000, 756000, 770000, 784000, 798000, 812000, 826000, 840000,
+    854000, 868000, 882000, 896000, 910000, 924000, 938000, 952000, 966000, 980000,
+    994000, 1008000, 1022000, 1036000, 1050000, 1064000, 1078000, 1092000, 1106000, 1120000,
+    1134000, 1148000, 1162000, 1176000, 1190000, 1204000, 1218000, 1232000, 1246000, 1260000,
+    1274000, 1288000, 1302000, 1316000, 1330000, 1344000, 1358000, 1372000, 1386000,
+]
+low_level = [
+    { times = 10, up_to_level = 9 },
+    { times = 5, up_to_level = 17 },
+]
+max_level = 99
+normal = [
+    15000, 25000, 35000, 45000, 55000, 65000, 75000, 85000, 95000, 105000,
+    115000, 125000, 135000, 145000, 155000, 165000, 175000, 185000, 195000, 23000,
+    38132, 53264, 68396, 83528, 98660, 113792, 128924, 144056, 159188, 174320,
+    189452, 204584, 219716, 234848, 249980, 265112, 280244, 295376, 310508, 325640,
+    363470, 401300, 439130, 476960, 514790, 552620, 590450, 628280, 666110, 703940,
+    741770, 779600, 817430, 855260, 893090, 930920, 968750, 1006580, 1044410, 1082240,
+    1150334, 1218428, 1286522, 1354616, 1422710, 1490804, 1558898, 1626992, 1695086, 1763180,
+    1831274, 1899368, 1967462, 2035556, 2103650, 2171744, 2239838, 2307932, 2376026, 2444120,
+    2572742, 2701364, 2829986, 2958608, 3087230, 3215852, 3344474, 3473096, 3601718, 3730340,
+    3858962, 3987584, 4116206, 4244828, 4373450, 4502072, 4630694, 4759316, 4887938,
+]
+side_job = [
+    15000, 25000, 35000, 45000, 55000, 65000, 75000, 85000, 95000, 105000,
+    115000, 125000, 135000, 145000, 155000, 165000, 175000, 185000, 195000, 205000,
+    215000, 225000, 235000, 245000, 255000, 265000, 275000, 285000, 295000, 305000,
+    315000, 325000, 335000, 345000, 355000, 365000, 375000, 385000, 395000, 405000,
+    415000, 425000, 435000, 445000, 455000, 465000, 475000, 485000, 495000, 505000,
+    515000, 525000, 535000, 545000, 555000, 565000, 575000, 585000, 595000, 605000,
+    615000, 625000, 635000, 645000, 655000, 665000, 675000, 685000, 695000, 705000,
+    715000, 725000, 735000, 745000, 755000, 765000, 775000, 785000, 795000, 805000,
+    815000, 825000, 835000, 845000, 855000, 865000, 875000, 885000, 895000, 905000,
+    915000, 925000, 935000, 945000, 955000, 965000, 975000, 985000, 995000,
+]
+
+[free_points]
+by_upgrade = [0, 5, 10, 15, 20, 28, 36, 46, 56, 68, 80, 95, 110, 128, 148, 173, 188, 203, 218, 233, 249]
+from_level = 20
+level_cap = [
+    { level = 100, up_to_upgrade = 15 },
+    { level = 105, up_to_upgrade = 16 },
+    { level = 110, up_to_upgrade = 17 },
+    { level = 115, up_to_upgrade = 18 },
+    { level = 120, up_to_upgrade = 19 },
+]
+per_level = 3
+
+[perfection_effects]
+attack = 10
+defence = 10
+element = 1
+hp_mp = 100
+resistance = 1
+
+[perfection_weights]
+attack = 4
+dark = 1
+defence = 4
+element = 4
+fire = 1
+hp_mp = 4
+light = 1
+water = 1
+
+[points]
+drain_interval_ms = 1000
+drain_window_ms = 15000
+max_additional = 1000000
+max_normal = 10000
+no_drain_cards = [115]
+show_interval_ms = 5000
+
+[sigil]
+below = 0
+item = 0
+
+[transform]
+after_skill_ms = 2000
+bar_ms = 2000
+cooldown_ms = 10000
+turn_back_after_skill_ms = 3000
+
+[[card_group]]
+cards = [4487, 4488, 4489, 4491, 4492, 4493, 4497, 4498, 4499, 4500, 4501, 4502]
+name = "souls_1"
+
+[[card_group]]
+cards = [
+    900, 901, 902, 903, 904, 905, 906, 907, 908, 909,
+    910, 911, 912, 913, 914, 4416, 4486, 4485, 4437, 4532,
+]
+name = "souls_2"
+
+[[card_group]]
+cards = [4581, 4582, 4583, 4580, 8521, 8522, 8523, 8524, 8712, 8713, 8714, 8715]
+name = "souls_3"
+
+[[card_group]]
+cards = [901, 911, 905, 908, 4486]
+name = "stones_1"
+
+[[card_group]]
+cards = [902, 903, 913, 4485]
+name = "stones_2"
+
+[[card_group]]
+cards = [910, 904, 914, 4532]
+name = "stones_3"
+
+[[card_group]]
+cards = [909, 912, 906, 4437]
+name = "stones_4"
+
+[[card_group]]
+cards = [4500, 4501, 4502]
+name = "stones_5"
+
+[[card_group]]
+cards = [4497, 4498, 4499]
+name = "stones_6"
+
+[[card_group]]
+cards = [4493, 4492, 4491]
+name = "stones_7"
+
+[[card_group]]
+cards = [4489, 4488, 4487]
+name = "stones_8"
+
+[[card_group]]
+cards = [4581, 4582, 4583, 4580]
+name = "stones_9"
+
+[[card_group]]
+cards = [8521, 8522, 8523, 8524]
+name = "stones_10"
+
+[[card_group]]
+cards = [8712, 8713, 8714, 8715]
+name = "stones_11"
+
+[[free_scroll]]
+cards = [907]
+item = 5107
+kind = 35
+
+[[free_scroll]]
+cards = [900]
+item = 5207
+kind = 38
+
+[[free_scroll]]
+cards = [4099]
+item = 5519
+kind = 42
+
+[[perfection]]
+from = 0
+gold = 5000
+points = [1, 1]
+stones = 1
+success = 7000
+to = 9
+
+[[perfection]]
+from = 10
+gold = 5000
+points = [1, 1]
+stones = 1
+success = 5000
+to = 19
+
+[[perfection]]
+from = 20
+gold = 10000
+points = [1, 1]
+stones = 2
+success = 4000
+to = 29
+
+[[perfection]]
+from = 30
+gold = 10000
+points = [1, 1]
+stones = 2
+success = 3000
+to = 39
+
+[[perfection]]
+from = 40
+gold = 20000
+points = [1, 1]
+stones = 3
+success = 2500
+to = 49
+
+[[perfection]]
+from = 50
+gold = 20000
+points = [1, 1]
+stones = 3
+success = 2000
+to = 59
+
+[[perfection]]
+from = 60
+gold = 50000
+points = [2, 2]
+stones = 4
+success = 1500
+to = 69
+
+[[perfection]]
+from = 70
+gold = 50000
+points = [2, 3]
+stones = 4
+success = 1000
+to = 79
+
+[[perfection]]
+from = 80
+gold = 100000
+points = [3, 4]
+stones = 5
+success = 500
+to = 89
+
+[[perfection]]
+from = 90
+gold = 100000
+points = [4, 5]
+stones = 5
+success = 300
+to = 99
+
+[[stones]]
+group = "stones_1"
+item = 2514
+
+[[stones]]
+group = "stones_2"
+item = 2515
+
+[[stones]]
+group = "stones_3"
+item = 2516
+
+[[stones]]
+group = "stones_4"
+item = 2517
+
+[[stones]]
+group = "stones_5"
+item = 2518
+
+[[stones]]
+group = "stones_6"
+item = 2519
+
+[[stones]]
+group = "stones_7"
+item = 2520
+
+[[stones]]
+group = "stones_8"
+item = 2521
+
+[[stones]]
+group = "stones_9"
+item = 2624
+
+[[stones]]
+group = "stones_10"
+item = 2662
+
+[[stones]]
+group = "stones_11"
+item = 13258
+
+[[upgrade]]
+destroy = 0
+gold = 200000
+level = 21
+materials = [
+    { amount = 3, item = 2282 },
+    { amount = 1, item = 1030 },
+]
+scrolls = [9463, 1363]
+souls = [
+    { amount = 2, group = "souls_1", item = 2511 },
+    { amount = 2, group = "souls_2", item = 2283 },
+    { amount = 2, group = "souls_3", item = 2622 },
+]
+success = 8000
+upgrade = 0
+
+[[upgrade]]
+destroy = 0
+gold = 200000
+level = 21
+materials = [
+    { amount = 5, item = 2282 },
+    { amount = 3, item = 1030 },
+]
+scrolls = [9463, 1363]
+souls = [
+    { amount = 4, group = "souls_1", item = 2511 },
+    { amount = 4, group = "souls_2", item = 2283 },
+    { amount = 4, group = "souls_3", item = 2622 },
+]
+success = 7500
+upgrade = 1
+
+[[upgrade]]
+destroy = 500
+gold = 200000
+level = 21
+materials = [
+    { amount = 8, item = 2282 },
+    { amount = 5, item = 1030 },
+]
+scrolls = [9463, 1363]
+souls = [
+    { amount = 6, group = "souls_1", item = 2511 },
+    { amount = 6, group = "souls_2", item = 2283 },
+    { amount = 6, group = "souls_3", item = 2622 },
+]
+success = 7000
+upgrade = 2
+
+[[upgrade]]
+destroy = 1000
+gold = 200000
+level = 21
+materials = [
+    { amount = 10, item = 2282 },
+    { amount = 7, item = 1030 },
+]
+scrolls = [9463, 1363]
+souls = [
+    { amount = 8, group = "souls_1", item = 2511 },
+    { amount = 8, group = "souls_2", item = 2283 },
+    { amount = 8, group = "souls_3", item = 2622 },
+]
+success = 6000
+upgrade = 3
+
+[[upgrade]]
+destroy = 1500
+gold = 200000
+level = 21
+materials = [
+    { amount = 15, item = 2282 },
+    { amount = 10, item = 1030 },
+]
+scrolls = [9463, 1363]
+souls = [
+    { amount = 10, group = "souls_1", item = 2511 },
+    { amount = 10, group = "souls_2", item = 2283 },
+    { amount = 10, group = "souls_3", item = 2622 },
+]
+success = 5000
+upgrade = 4
+
+[[upgrade]]
+destroy = 2000
+gold = 500000
+level = 41
+materials = [
+    { amount = 20, item = 2282 },
+    { amount = 12, item = 1030 },
+]
+scrolls = [9463, 1363]
+souls = [
+    { amount = 1, group = "souls_1", item = 2512 },
+    { amount = 1, group = "souls_2", item = 2284 },
+    { amount = 1, group = "souls_3", item = 2620 },
+]
+success = 4000
+upgrade = 5
+
+[[upgrade]]
+destroy = 2500
+gold = 500000
+level = 41
+materials = [
+    { amount = 25, item = 2282 },
+    { amount = 14, item = 1030 },
+]
+scrolls = [9463, 1363]
+souls = [
+    { amount = 2, group = "souls_1", item = 2512 },
+    { amount = 2, group = "souls_2", item = 2284 },
+    { amount = 2, group = "souls_3", item = 2620 },
+]
+success = 3500
+upgrade = 6
+
+[[upgrade]]
+destroy = 3000
+gold = 500000
+level = 41
+materials = [
+    { amount = 30, item = 2282 },
+    { amount = 16, item = 1030 },
+]
+scrolls = [9463, 1363]
+souls = [
+    { amount = 3, group = "souls_1", item = 2512 },
+    { amount = 3, group = "souls_2", item = 2284 },
+    { amount = 3, group = "souls_3", item = 2620 },
+]
+success = 3000
+upgrade = 7
+
+[[upgrade]]
+destroy = 3500
+gold = 500000
+level = 41
+materials = [
+    { amount = 35, item = 2282 },
+    { amount = 18, item = 1030 },
+]
+scrolls = [9463, 1363]
+souls = [
+    { amount = 4, group = "souls_1", item = 2512 },
+    { amount = 4, group = "souls_2", item = 2284 },
+    { amount = 4, group = "souls_3", item = 2620 },
+]
+success = 2500
+upgrade = 8
+
+[[upgrade]]
+destroy = 4000
+gold = 500000
+level = 41
+materials = [
+    { amount = 40, item = 2282 },
+    { amount = 20, item = 1030 },
+]
+scrolls = [9463, 1363]
+souls = [
+    { amount = 5, group = "souls_1", item = 2512 },
+    { amount = 5, group = "souls_2", item = 2284 },
+    { amount = 5, group = "souls_3", item = 2620 },
+]
+success = 2000
+upgrade = 9
+
+[[upgrade]]
+destroy = 4500
+gold = 1000000
+level = 51
+materials = [
+    { amount = 45, item = 2282 },
+    { amount = 22, item = 1030 },
+]
+scrolls = [9464, 1364]
+souls = [
+    { amount = 1, group = "souls_1", item = 2513 },
+    { amount = 1, group = "souls_2", item = 2285 },
+    { amount = 1, group = "souls_3", item = 2621 },
+]
+success = 1000
+upgrade = 10
+
+[[upgrade]]
+destroy = 5000
+gold = 1000000
+level = 51
+materials = [
+    { amount = 50, item = 2282 },
+    { amount = 24, item = 1030 },
+]
+scrolls = [9464, 1364]
+souls = [
+    { amount = 2, group = "souls_1", item = 2513 },
+    { amount = 2, group = "souls_2", item = 2285 },
+    { amount = 2, group = "souls_3", item = 2621 },
+]
+success = 700
+upgrade = 11
+
+[[upgrade]]
+destroy = 5500
+gold = 1000000
+level = 51
+materials = [
+    { amount = 55, item = 2282 },
+    { amount = 26, item = 1030 },
+]
+scrolls = [9464, 1364]
+souls = [
+    { amount = 3, group = "souls_1", item = 2513 },
+    { amount = 3, group = "souls_2", item = 2285 },
+    { amount = 3, group = "souls_3", item = 2621 },
+]
+success = 500
+upgrade = 12
+
+[[upgrade]]
+destroy = 6000
+gold = 1000000
+level = 51
+materials = [
+    { amount = 60, item = 2282 },
+    { amount = 28, item = 1030 },
+]
+scrolls = [9464, 1364]
+souls = [
+    { amount = 4, group = "souls_1", item = 2513 },
+    { amount = 4, group = "souls_2", item = 2285 },
+    { amount = 4, group = "souls_3", item = 2621 },
+]
+success = 300
+upgrade = 13
+
+[[upgrade]]
+destroy = 7000
+gold = 1000000
+level = 51
+materials = [
+    { amount = 70, item = 2282 },
+    { amount = 30, item = 1030 },
+]
+scrolls = [9464, 1364]
+souls = [
+    { amount = 5, group = "souls_1", item = 2513 },
+    { amount = 5, group = "souls_2", item = 2285 },
+    { amount = 5, group = "souls_3", item = 2621 },
+]
+success = 150
+upgrade = 14
+
+[[upgrade]]
+destroy = 7000
+gold = 1250000
+level = 51
+materials = [
+    { amount = 80, item = 2282 },
+    { amount = 32, item = 1030 },
+]
+scrolls = [9287]
+souls = [
+    { amount = 2, item = 2630 },
+]
+success = 120
+upgrade = 15
+
+[[upgrade]]
+destroy = 7000
+gold = 1500000
+level = 51
+materials = [
+    { amount = 90, item = 2282 },
+    { amount = 34, item = 1030 },
+]
+scrolls = [9287]
+souls = [
+    { amount = 4, item = 2630 },
+]
+success = 100
+upgrade = 16
+
+[[upgrade]]
+destroy = 7500
+gold = 1750000
+level = 51
+materials = [
+    { amount = 100, item = 2282 },
+    { amount = 36, item = 1030 },
+]
+scrolls = [9287]
+souls = [
+    { amount = 6, item = 2630 },
+]
+success = 80
+upgrade = 17
+
+[[upgrade]]
+destroy = 8000
+gold = 2000000
+level = 51
+materials = [
+    { amount = 110, item = 2282 },
+    { amount = 38, item = 1030 },
+]
+scrolls = [9287]
+souls = [
+    { amount = 8, item = 2630 },
+]
+success = 60
+upgrade = 18
+
+[[upgrade]]
+destroy = 8000
+gold = 2250000
+level = 51
+materials = [
+    { amount = 120, item = 2282 },
+    { amount = 40, item = 1030 },
+]
+scrolls = [9287]
+souls = [
+    { amount = 10, item = 2630 },
+]
+success = 40
+upgrade = 19
+
+[[wings]]
+cards = [4002]
+design = 5
+
+[[wings]]
+cards = [387]
+design = 6
+
+[[wings]]
+cards = [395]
+design = 7
+
+[[wings]]
+cards = [396]
+design = 8
+
+[[wings]]
+cards = [397]
+design = 9
+
+[[wings]]
+cards = [398]
+design = 10
+
+[[wings]]
+cards = [410]
+design = 11
+
+[[wings]]
+cards = [411]
+design = 12
+
+[[wings]]
+cards = [444]
+design = 13
+
+[[wings]]
+cards = [663]
+design = 14
+
+[[wings]]
+cards = [686]
+design = 15
+
+[[wings]]
+cards = [755]
+design = 16
+
+[[wings]]
+cards = [838]
+design = 17
+
+[[wings]]
+cards = [851]
+design = 18
+
+[[wings]]
+cards = [926]
+design = 19
+
+[[wings]]
+cards = [985]
+design = 20
+
+[[wings]]
+cards = [1444]
+design = 21
+
+[[wings]]
+cards = [1444]
+design = 22
+
+[[wings]]
+cards = [1444]
+design = 23
+
+[[wings]]
+cards = [1444]
+design = 24
+
+[[wings]]
+cards = [1444]
+design = 25
+
+[[wings]]
+cards = [1444]
+design = 26
+
+[[wings]]
+cards = [1444]
+design = 27
+
+[[wings]]
+cards = [4062]
+design = 28
+
+[[wings]]
+cards = [4121]
+design = 29
+
+[[wings]]
+cards = [4183]
+design = 30
+
+[[wings]]
+cards = [4183]
+design = 31
+
+[[wings]]
+cards = [4183]
+design = 32
+
+[[wings]]
+cards = [4183]
+design = 33
+
+[[wings]]
+cards = [4183]
+design = 34
+
+[[wings]]
+cards = [4183]
+design = 35
+
+[[wings]]
+cards = [4183]
+design = 36
+
+[[wings]]
+cards = [4234]
+design = 128
+
+[[wings]]
+cards = [4252]
+design = 129
+
+[[wings]]
+cards = [4252]
+design = 130
+
+[[wings]]
+cards = [4252]
+design = 131
+
+[[wings]]
+cards = [4252]
+design = 132
+
+[[wings]]
+cards = [4252]
+design = 133
+
+[[wings]]
+cards = [4252]
+design = 134
+
+[[wings]]
+cards = [4252]
+design = 135
+
+[[wings]]
+cards = [4252]
+design = 136
+
+[[wings_item]]
+designs = [1, 20]
+item = 9591
+
+[[wings_item]]
+designs = [21, 26]
+item = 9781
+needs = [21, 27]
+
+[[wings_item]]
+designs = [30, 35]
+item = 13247
+needs = [30, 36]
+
+[[wings_look]]
+design = 1
+look = 1685
+
+[[wings_look]]
+design = 2
+look = 1686
+
+[[wings_look]]
+design = 3
+look = 5087
+
+[[wings_look]]
+design = 4
+look = 5203
+
+[[wings_look]]
+design = 5
+look = 9453
+
+[[wings_look]]
+design = 6
+look = 5372
+
+[[wings_look]]
+design = 7
+look = 5431
+
+[[wings_look]]
+design = 8
+look = 5432
+
+[[wings_look]]
+design = 9
+look = 5498
+
+[[wings_look]]
+design = 10
+look = 5499
+
+[[wings_look]]
+design = 11
+look = 5553
+
+[[wings_look]]
+design = 12
+look = 5560
+
+[[wings_look]]
+design = 13
+look = 5591
+
+[[wings_look]]
+design = 14
+look = 5837
+
+[[wings_look]]
+design = 15
+look = 5702
+
+[[wings_look]]
+design = 16
+look = 5800
+
+[[wings_look]]
+design = 17
+look = 9176
+
+[[wings_look]]
+design = 18
+look = 9212
+
+[[wings_look]]
+design = 19
+look = 9242
+
+[[wings_look]]
+design = 20
+look = 9546
+
+[[wings_look]]
+design = 21
+look = 9445
+
+[[wings_look]]
+design = 22
+look = 9446
+
+[[wings_look]]
+design = 23
+look = 9447
+
+[[wings_look]]
+design = 24
+look = 9448
+
+[[wings_look]]
+design = 25
+look = 9450
+
+[[wings_look]]
+design = 26
+look = 9451
+
+[[wings_look]]
+design = 27
+look = 9599
+
+[[wings_look]]
+design = 28
+look = 9909
+
+[[wings_look]]
+design = 30
+look = 13239
+
+[[wings_look]]
+design = 31
+look = 13240
+
+[[wings_look]]
+design = 32
+look = 13241
+
+[[wings_look]]
+design = 33
+look = 13242
+
+[[wings_look]]
+design = 34
+look = 13243
+
+[[wings_look]]
+design = 35
+look = 13244
+
+[[wings_look]]
+design = 36
+look = 13245

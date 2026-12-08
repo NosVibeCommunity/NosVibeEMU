@@ -1,0 +1,2798 @@
+1	Petit renard
+2	Renard
+3	Grand renard
+4	Renard Dusi fatigué
+5	Renard Dusi
+6	Renard Dusi nerveux
+7	Renardoto heureux
+8	Renardoto
+9	Renardoto furieux
+10	Laineux heureux
+11	Laineux
+12	Laineux furieux
+13	Petit mouflon
+14	Mouflon
+15	Grand mouflon
+16	Bélier fatigué
+17	Bélier
+18	Bélier nerveux
+19	Mandragore heureuse
+20	Mandragore
+21	Mandragore furieuse
+22	Mandragore herbue faible
+23	Mandragore herbue
+24	Mandragore herbue forte
+25	Petit dander
+26	Dander
+27	Grand dander
+28	Dander toxique faible
+29	Dander toxique
+30	Dander toxique fort
+31	Seedle faible
+32	Seedle
+33	Seedle forte
+34	Seedle de feu légère
+35	Seedle de feu
+36	Seedle de feu lourde
+37	Pois mou
+38	Pois
+39	Pois dur
+40	Petit pois sauvage
+41	Pois sauvage
+42	Grand pois sauvage
+43	Pois épineux fainéant
+44	Pois épineux
+45	Pois épineux rapide
+46	Cosse de pois molle
+47	Cosse de pois
+48	Cosse de pois dure
+49	Petite cosse de pois sauvages
+50	Cosse de pois sauvages
+51	Grande cosse de pois sauvages
+52	Cosse de pois épineux fainéante
+53	Cosse de pois épineux
+54	Cosse de pois épineux rapide
+55	Vampie faible
+56	Vampie
+57	Vampie fort
+58	Vampie ardent faible
+59	Vampie ardent
+60	Vampie ardent fort
+61	Vampie diabolique faible
+62	Vampie diabolique
+63	Vampie diabolique fort
+64	Marcheur fatigué
+65	Marcheur
+66	Marcheur nerveux
+67	Marcheur à épines fatigué
+68	Marcheur à épines
+69	Marcheur à épines nerveux
+70	Marcheur de pierre fatigué
+71	Marcheur de pierre
+72	Marcheur de pierre nerveux
+73	Petit diablotin
+74	Diablotin
+75	Grand diablotin
+76	Diablotin cornu heureux
+77	Diablotin cornu
+78	Diablotin cornu furieux
+79	Petit diablotin satanique
+80	Grand diablotin satanique
+81	Diablotin satanique
+82	Jelly rose fatigué
+83	Jelly rose
+84	Jelly rose nerveux
+85	Jelly rouge fatigué
+86	Jelly rouge
+87	Jelly rouge nerveux
+88	Jelly obscur fatigué
+89	Jelly obscur nerveux
+90	Jelly obscur
+91	Gargs faible
+92	Gargs
+93	Gargs fort
+94	Gargs fou
+95	Gargs dingue
+96	Gargs psychotique
+97	Hamster heureux
+98	Hamster
+99	Hamster furieux
+100	Hamster toxique faible
+101	Hamster toxique
+102	Hamster toxique fort
+103	Petit hamster métallique
+104	Hamster métallique
+105	Grand hamster métallique
+106	Mineur heureux
+107	Mineur
+108	Mineur furieux
+109	Mineur expert faible
+110	Mineur expert
+111	Mineur expert fort
+112	Mineur en chef fatigué
+113	Mineur en chef
+114	Mineur en chef nerveux
+115	Épéiste koaren novice
+116	Épéiste koaren
+117	Épéiste koaren d'élite
+118	Tireur koaren novice
+119	Tireur koaren
+120	Tireur d'élite koaren
+121	Combattant koaren novice
+122	Combattant koaren
+123	Guerrier koaren d'élite
+124	NotUse
+125	NotUse
+126	NotUse
+127	NotUse
+128	Diablotin satanique violent
+129	Leurre mandragore
+130	Vampie violent
+131	Marcheur faible
+132	Flamme
+133	Flamme furieuse
+134	Guerpard
+135	Guerpard de l'ombre
+136	Boing
+137	Boing dur
+138	Petit boing fléau d'armes
+139	Boing fléau d'armes
+140	Petit mime
+141	Mime
+142	Grand mime
+143	Mime fléau d'armes
+144	Mime fléau d'armes furieux
+145	Épéiste novice kenko
+146	Épéiste kenko
+147	Épéiste d'élite kenko
+148	Lanceur de javelot novice kenko
+149	Lancier kenko
+150	Lancier d'élite kenko
+151	Brigand novice kenko
+152	Brigand kenko
+153	Brigand d'élite kenko
+154	Lanetan
+155	Dryade de Fernon
+156	Ratufu brun
+157	Ratufu gladiateur
+158	Ratufu destructeur de vermine
+159	Ratufu malade
+160	Ratufu entraîneur fort
+161	Mandragore géante
+162	Mandragore sprinteuse
+163	Araignée soldate
+164	Slade
+165	Prêtre slade
+166	Slade fossilisé
+167	Jelly rouge faible
+168	Jelly invisible
+169	Jelly rose faible
+170	Jelly obscur faible
+171	Roi araignée noir
+172	Boing épineux faible
+173	Boing épineux fort
+174	Boing ovni faible
+175	Boing ovni fort
+176	Ratufu père Noël
+177	Wollet
+178	Cochon porte-bonheur du nouvel an
+179	Petit lézard de terre
+180	Lézard de terre vert géant
+181	Gros pigeon
+182	Raton^volatile^faible
+183	Raton^volatile^fort
+184	Souche à marteau en pierre
+185	Souche au marteau en acier
+186	Souche à hache en pierre
+187	Souche à hache métallique
+188	Zombi des bois fort
+189	Zombi des bois furieux
+190	Âme d'érable
+191	Diable érable
+192	Boing à roue dentée A
+193	Boing à roue dentée B
+194	Loup
+195	Loup violent
+196	Lion-loup
+197	Lion-loup violent
+198	Cochon
+199	Cochon fort
+200	Tortue de montagne
+201	Tortue de roche
+202	Ruche furieuse
+203	Ruche dangereuse
+204	Essaim furieux
+205	Essaim dangereux
+206	Reine des abeilles furieuse
+207	Reine des abeilles dangereuse
+208	Araignée faible
+209	Araignée
+210	Araignée forte
+211	Petite araignée venimeuse
+212	Araignée venimeuse
+213	Grande araignée venimeuse
+214	Roi araignée faible
+215	Roi araignée
+216	Roi araignée fort
+217	Petite guêpe
+218	Guêpe
+219	Grande guêpe
+220	Wiggy wiggler
+221	Wiggler
+222	Wiggler furieux
+223	Petit wiggler
+224	Souffleur malade
+225	Souffleur
+226	Souffleur furieux
+227	Combattant squelettique faible
+228	Combattant squelettique
+229	Combattant squelettique fort
+230	Crâne faible
+231	Golem de lave faible
+232	Golem de lave
+233	Golem de lave fort
+234	Vieille ombre nocturne
+235	Ombre nocturne
+236	Ancienne ombre nocturne
+237	Sorcière obscure faible
+238	Sorcière obscure
+239	Sorcière sanglante
+240	Sorcière sanglante forte
+241	Sorcière funeste faible
+242	Sorcière funeste
+243	Lancier laid
+244	Lancier horrible
+245	Crâne agacé
+246	Crâne maudit
+247	Crâne furieux
+248	Golem de lave furieux
+249	Golem de lave violent
+250	Ombre nocturne triste
+251	Ombre nocturne mélancolique
+252	Souffleur violent
+253	Kukukeen
+254	Sorcière obscure forte
+255	Sorcière funeste forte
+256	Frappeur kenko violent
+257	Marcheur affaibli
+258	Gargs sombre
+259	Archer à tête de mort
+260	Archer à tête de mort ensorcelé
+261	Guerrier à tête de mort
+262	Guerrier à tête de mort ensorcelé
+263	Roi poussière
+264	Roi poussière puissant
+265	Fée algide furieuse
+266	Fée algide violente
+267	Petit jelly rouge
+268	Roi poussière affaibli
+269	Mère Cuby
+270	Cuby
+271	Ginseng
+272	Castra obscur
+273	Slade géant
+274	NotUse
+275	Démon horrible
+276	Araignée noire géante
+277	Ginseng plantule
+278	Pot de ginseng
+279	Grand lézard de terre
+280	Araignée longues pattes
+281	Roi poussière invisible
+282	Garde zombi décharné
+283	Garde zombi traînard
+284	Garde zombi bossu
+285	Garde zombi ignoble
+286	Garde zombi amaigri
+287	Mimi Mentor
+288	Théoman Topp
+289	Calvin Coach
+290	Soraya Style
+291	Eva Energy
+292	Malcolm Mix
+293	Malcolm étonné
+294	Korrkoaren
+295	NotUse
+296	Diablotin épéiste
+297	Soldat de la garde de NosVille
+298	Chevalier de Lord Cuarry
+299	Tireur de la garde de NosVille
+300	Korrkoaren épuisé
+301	Korrkoaren
+302	Kenel
+303	Frappeur kenko
+304	Bob
+305	Tom
+306	Kliff
+307	Princesse Catlotte
+308	Princesse Catrisha
+309	Cenil
+310	Cenil
+311	Carven
+312	Théodor Topp
+313	Titus Trip
+314	Slugg
+315	Manager des mines
+316	Poule
+317	Grande poule
+318	Princesse Catrisha
+319	Garde blessé
+320	Capitaine de la garde de NosVille
+321	Chevalier
+322	Capitaine des chevaliers
+323	Poule furieuse
+324	Maître sorcier
+325	Radal
+326	Sorcière rosépine
+327	Personne mystérieuse
+328	Esprit déambulant
+329	NotUse
+330	NotUse
+331	Lucia
+332	NotUse
+333	Fléau d'armes
+334	Roche tombante
+335	Petite araignée
+336	Kovolt mort
+337	Météorite noire
+338	Parchemin de l'illumination
+339	Pierre de téléportation
+340	Observateur du labo
+341	Ratufu entraîneur
+342	Petit panneau indicateur
+343	Grand panneau indicateur
+344	Portail d'espace-temps
+345	Indication des fées
+346	Gemme d'âme jaune
+347	Gemme d'âme rouge
+348	Gemme d'âme bleue
+349	Gemme d'âme mystérieuse
+350	Mandragore de trou noir
+351	Mandragore anti-buff
+352	Ratufu fort
+353	Ratufu du feu
+354	Ratufu de l'eau
+355	Ratufu de la Lumière
+356	Ratufu de l'Obscurité
+357	Diable des enfers
+358	Poteau d'entraînement
+360	Slade flambant
+361	Sangsue
+362	Taupe
+363	Garde Sam
+364	Garde Jim
+365	Mudog, le manager des mines
+366	Krispo, le manager des mines
+368	Jerico
+369	Garde en chef Ray Ramos
+370	Général des chevaliers de Ramos
+371	Capitaine des chevaliers de Ramos
+372	Espion koaren
+373	Mineur marmonnant
+374	Grondeur
+375	Roi grondeur
+376	Mateur debout
+377	Épée enchantée
+378	Arc enchanté
+379	Fléau d'armes enchanté
+380	Haillon déchiré
+381	Moustique faible
+382	Scorpion obscur
+383	Sauterelle aquatique
+384	Papillon de flamme
+385	Âme d'arbre lumineuse
+386	Âme d'arbre sombre
+387	Âme d'arbre froide
+388	Âme d'arbre chaude
+389	Âme prisonnière
+390	Chien de l'enfer
+391	Servant démon
+392	Chevalier pinto
+393	Herbe odorante
+394	Puits profond
+395	Tablette rouge brisée
+396	Souche d'arbre
+397	Arbre en fleur
+398	Statue kovolt
+399	Pentagramme
+400	Cercle des ténèbres
+401	Arbuste sacré
+402	Autel sacré
+403	Branche magique
+404	Nid de fouineur
+405	Boulon du frisson (porte 1)
+406	Boulon du frisson (porte 2)
+407	Boulon du frisson (porte 3)
+408	Troncs d'arbre
+409	Donneur de quête de niveau 20
+410	Donneur de quête de niveau 21-1
+411	Donneur de quête de niveau 21-2
+412	Donneur de quête de niveau 21-3
+413	Donneur de quête de niveau 21-4
+414	Donneur de quête de niveau 21-5
+415	Donneur de quête de niveau 21-6
+416	Donneur de quête de niveau 22-1
+417	Donneur de quête de niveau 22-2
+418	Donneur de quête de niveau 22-3
+419	Blé
+420	Minerai de fer
+421	Donneur de quête de niveau 25-1
+422	Donneur de quête de niveau 25-2
+423	Donneur de quête de niveau 25-3
+424	Donneur de quête de niveau 25-4
+425	Donneur de quête de niveau 25-5
+426	Donneur de quête de niveau 25-6
+427	Donneur de quête de niveau 25-7
+428	Donneur de quête de niveau 25-8
+429	Donneur de quête de niveau 25-9
+430	Donneur de quête de niveau 25-10
+431	Trace étrange
+432	Capitaine Lance
+434	Œufet
+438	Coq de combat
+439	Roi poulet
+440	Puits mystérieux
+441	Puits énigmatique
+442	Œuf d'oiseau
+443	Nid doré
+444	Puits magique
+445	Puits singulier
+446	Garde
+447	Poussinet caracolant
+448	Poussinet danseur
+449	Poussinet furibond
+450	Mateur volant
+451	Corps de l'âme prisonnière
+452	Porteur du haillon déchiré
+453	Avis de recherche
+454	Chef koaren
+455	Colly
+456	Annie
+457	Doggo
+458	Ver de terre
+459	Monstre terrestre
+460	Grand taupe-criquet
+461	Géant brumeux
+462	Âme de guerrier
+463	Âme d'archer
+464	Bête
+465	Espion kenko
+466	Tortionnaire pinçant
+467	Tortionnaire rouant
+468	Tortionnaire fouettant
+469	Dame diabolique
+470	Statue de l'os brillant mordante
+471	Poste de garde détruit
+472	Sol mou
+473	Sol dur
+474	Cailloutis scintillant
+475	Balai
+476	Tapisserie suspecte
+477	Statue de l'effroi
+478	Nain ninja caracolant
+479	Nain ninja armé
+480	Nain ninja ivre
+481	Ninja
+482	Nonomaru
+483	Esprit amoureux
+484	Namaju
+485	Nain ninja triste
+486	Jajamaru minuscule
+487	Princesse Sakura
+488	Namaju furieux
+489	Seedle violente
+490	Dander fou
+491	Poule violente
+492	Yobby, le mineur expert
+493	Jajamaru
+494	Morceau de météorite
+495	Grande pierre tombale
+496	Petite pierre tombale
+497	Piège Jajamaru
+498	Bâtons de bambou
+499	Tortionnaire de fer
+500	Namaju violent
+501	Moustique fort
+502	Pot Jajamaru
+503	Cristal arc-en-ciel supérieur
+504	Cristal arc-en-ciel intermédiaire
+505	Cristal arc-en-ciel inférieur
+506	Bête maudite
+507	Géant brumeux maudit
+508	Dame diabolique maudite
+509	Sorcière rosépine
+510	Sorcière blanche forte
+511	Statue de l'os brillant
+512	Arbre à fruits
+513	Tableau de score
+514	Pierre rouge
+515	Statue de l'os brillant cassée
+516	Espion kenko, donneur 1
+517	Espion kenko, donneur 2
+518	Espion kenko, donneur 3
+519	Espion kenko, donneur 4
+520	Sorcière blanchépine
+521	Combattant squelettique ressuscité
+522	Faucon à tête de mort
+523	Guerrier funeste
+524	Chevalier infernal
+525	Diable de feu volant
+526	Nouveau PNJ
+527	Fée des herbins
+528	Fée des herbins
+529	Herbin géant
+530	Dragon de feu
+531	Dragon squelettique
+532	Petit herbin
+533	Riz
+534	Portail de la Terre des morts
+535	Ratufu gladiateur
+536	Catrisha
+537	Catlotte
+538	Jack le bûcheron
+539	Rody Chantovent
+540	Rudy Volovent
+541	Éri Flèchedevent
+542	Troupe d'Érikiel
+543	Soty Tientoala
+544	Khanty Noirdestin
+545	Rect Poudre
+546	Recturus Poudrozieux
+547	Huitre^millénaire
+548	Treekun
+549	Sangsue royale
+550	Golem de feu
+551	Basilic
+552	Larve géante
+553	NotUse
+554	Grande méduse
+555	Petite méduse
+556	Spectre d'arbre ancien
+557	Graylander
+558	Sangsue géante
+559	Ange
+560	Mite
+561	Taupe-criquet
+562	Jeune taupe
+563	Maman taupe
+564	Grand chien de l'enfer
+565	Enkidu
+566	Larve
+567	Pâquerette
+568	Iris
+569	Statue de Chrysos
+570	Puits
+571	Grande fleur rouge
+572	Chrysos
+573	Guerrier yak
+574	Mage yak
+575	Jeune taupe
+576	Bombe explosive
+577	Bombe
+578	Sentinelle
+579	Taupe-criquet
+580	Bombe
+581	Mine de feu
+582	Fabian Frost
+583	Daisy Akamur
+584	Seina Reiya
+585	Justin Flamsombre
+586	Whitney Catherine
+587	Gardien démoniaque
+588	Gardien infernal terrible
+589	Gardien infernal cruel
+590	Kartos
+591	Benteruke
+592	Pelicert
+593	Archtheridon Ducdenfer
+594	Echekaruel Mysticaron
+595	Unsichtbarer
+596	Âme ancienne
+597	Gemme d'âme dorée
+598	Puits sacré
+599	Ratufu
+600	Ratufu destructeur de vermine
+601	Kupei Karustier
+602	Arcke
+603	Ange Jabiniel
+604	Ange Israël
+605	Ange Reedwhanel
+606	Gemme d'âme grise
+607	Marchand d'armes
+608	Marchand d'armures
+609	Marchand de biens de production
+610	Chef cuisinier
+611	Créateur de mode
+612	Alchimiste
+613	Jardinier
+614	Tour de téléportation
+615	Panneau airwaves
+616	Père Noël
+617	Bonhomme de neige
+618	Tête de bonhomme de neige
+619	Tête de bonhomme de neige géante
+620	Benito Butler
+621	Rat heureux
+622	Aurélius Roshu
+623	Rudin Glacecœur
+624	Leika Passage
+625	Réfugiée du sceau
+626	NotUse
+627	Cappen
+628	Kangpen
+629	Jackpen
+630	Éclaireur gnoll
+631	Soldat gnoll
+632	NotUse
+633	Yéti
+634	Golem^glacé
+635	Prota
+636	Sorcière-glaçon
+637	Lace
+638	NotUse
+639	Ver de glace
+640	Seigneur Mukraju
+641	Ross Harangue
+642	Petit feu de camp
+643	Grand feu de camp
+644	Ross Harangue
+645	Guerrier mokan
+646	Chasseur mokan
+647	Guerrier molda
+648	Sorcier molda
+649	Maître Morcos
+650	Jjinta
+651	Portail d'invocation pour monstres
+652	Hémil Mélius
+653	Amélia Glacia
+654	Œuf fée
+655	Petit éclaireur gnoll suspect
+656	Éclaireur gnoll suspect
+657	Éclaireur gnoll très suspect
+658	Éclaireur gnoll extrêmement suspect
+659	Œuf fée
+660	Arnold Artisan
+661	Isaac Artisan
+662	Noélia Rosa
+663	Margaret
+664	Alice Bellia
+665	Marvin Magicus
+666	Edward
+667	Guetteur sombre
+668	Chasseur sombre
+669	Prédateur de l'ombre
+670	Ermite sombre
+671	Maître Hatus
+672	Nouveau palefrenier Selvic
+673	Débutant Seloin
+674	Théodor Topp retraité
+675	Théoman Topp retraité
+676	Frank le chercheur
+677	Slugg errant
+678	Capitaine des chevaliers pintos
+679	Mimi Mentor affairée
+680	Eva Energy faignante
+681	Yéti violent
+682	Guerrier molda puissant
+683	Sorcier molda puissant
+684	Phoque blanc
+685	Alfred Érudio
+686	Poussin géant
+687	Mandragore millénaire
+688	Chien gardien de l'enfer
+689	Coq de combat géant
+690	Patate millénaire
+691	Chien de Satan
+692	Guerpard géant
+693	Boing satellite
+694	Démon de racines
+695	Slade baraqué
+696	Roi de l'ombre
+697	Golem slade
+698	Mini Castra
+699	Chevalier de la mort
+700	Grosse sangsue
+701	Ginseng millénaire
+702	Roi basilic
+703	Guerrier géant
+704	Arbre maudit
+705	Crabe royal
+706	Yéti apprivoisé
+707	Fabian Frost
+708	Chien de garde de la Grotte cristalline
+709	Garde de la Grotte cristalline
+710	Prêtre de la Grotte cristalline
+711	Gardien de la Grotte cristalline
+712	NotUse
+713	NotUse
+714	NotUse
+715	Baron Bérios
+716	Chasseur océanique
+717	Gardien océanique
+718	Anémone sentinelle
+719	Poisson poursuiveur
+720	Dame Calvina
+721	Machine à glace
+722	Camp de base des anges
+723	Camp de base des démons
+724	Autel des anges
+725	Autel des démons
+726	Ratufu aquatique
+727	Vagabond 1
+728	Vagabond 2
+729	Renard flamme
+730	Renard météore
+731	Renard magma
+732	Laineux électro
+733	Laineux flash
+734	Laineux choc
+735	Diablotin horrifiant
+736	Diablotin sinistre
+737	Diablotin infâme
+738	Jelly gluante
+739	Jelly carnivore
+740	Jelly magique
+741	Hamster infernal
+742	Hamster patapouf
+743	Hamster titan
+744	Loup funeste
+745	Loup vif
+746	Loup algide
+747	Pégase
+748	Lapin mignon
+749	Sangsue
+750	Yéti géant
+751	Recturus Poudrozieux
+752	Khanty Noirdestin
+753	Poule dressée
+754	Ginseng fort
+755	Basilic fort
+756	Laineux dressé
+757	Mouflon dressé
+758	Bélier dressé
+759	Hamster dressé
+760	Hamster toxique dressé
+761	Hamster métallique dressé
+762	Renard dressé
+763	Renard Dusi dressé
+764	Renard Oto dressé
+765	Jelly rose dressé
+766	Jelly rouge dressé
+767	Jelly obscur dressé
+768	Diablotin dressé
+769	Diablotin cornu dressé
+770	Diablotin satanique dressé
+771	Loup dressé
+772	Loup-Lion dressé
+773	Roi Cappen
+774	Gnoll junior
+775	Ver de glace géant
+776	Prota géant
+777	Enkidu géant
+778	Fée algide géante
+779	Coq de combat violent
+780	Esprit de mandragore
+781	Vampie fort
+782	Guerrier d'élite koaren
+783	Tireur d'élite koaren
+784	Voleur kenko dangereux
+785	Chef des marcheurs de pierre
+786	Guerpard furieux
+787	Gardien des anges
+788	Gardien des démons
+789	Épouvantail vampie
+790	Épouvantail kovolt
+791	Ratufu épouvantail
+792	Épouvantail kenko
+793	Épouvantail de guerpard
+794	Épouvantail catsy
+795	Épouvantail à tête de mort
+796	Entraîneur de NosMates (débutant)
+797	Entraîneur de Nosmates (avancé)
+798	Entraîneur de NosMates (professionnel)
+799	Esprit du sorcier malfaisant
+800	Wiggler furieux
+801	Reine des abeilles invoquée
+802	Wiggler géant
+803	Ver glissant
+804	Grand golem
+805	Boing corne d'acier
+806	Araignée soldate
+807	Monstre de l'Obscurité
+808	Chien de chasse infernal
+809	Slade sérieux
+810	Chevalier squelettique cruel
+811	Tireur squelettique cruel
+812	Gardien gigantesque
+813	Gardien géant
+814	Slade menaçant
+815	Deront, le chevalier sombre
+816	Petite sangsue
+817	Larve venimeuse
+818	Lantess, le guerrier blindé
+819	Méduse de faille
+820	Pontife sombrouillard
+821	Marcheur de pierre géant
+822	Crabe royal
+823	Reine taupe
+824	Chevalier mystique
+825	Mysticaron
+826	Vieux guerpard
+827	Ancien roi de l'ombre
+828	Ancien mini Castra
+829	Démon de racines ancien
+830	Jelly rose géant
+831	Chevalier infernal fort
+832	Graylander fort
+833	Bois à brûler
+834	Bois à brûler
+835	Gemme d'âme de l'épéiste
+836	Gemme d'âme de l'archer
+837	Gemme d'âme de sorcier
+838	Attaque glaciale des anges
+839	Attaque glaciale des démons
+840	Poteau d'entraînement
+841	Poteaux d'entraînement
+842	Boule de cristal de l'épéiste
+843	Boule de cristal de l'archer
+844	Boule de cristal du mage
+845	Voleur kenko géant
+846	Zone de l'épouvantail vampie
+847	Affreux Rodolphe
+848	Ignoble Rodolphe
+849	Bonhomme de neige malfaisant
+850	Super Ratufu de Noël
+851	Diable de feu faible
+852	Ratufu taureau
+853	Ver de glace
+854	Rejeton guerrier des éclaireurs gnolls
+855	Prota acharné
+856	Rejeton des éclaireurs gnolls
+857	Rejeton enkidu
+858	Jackpen invoqué
+859	Kangpen invoqué
+860	Basilic des neiges
+861	Loup des neiges
+862	Renard des neiges
+863	Ratufu samouraï
+867	Inferno
+889	Poisson des sables désertiques
+890	Prota des sables désertiques
+891	Tranchant des sables désertiques
+892	Prédateur des sables désertiques
+893	Rampant des sables désertiques
+894	Rampant épineux des sables désertiques
+895	Embrochant des sables désertiques
+896	Renard des sables désertiques
+897	Cactus des sables désertiques
+898	Mante des sables désertiques
+899	Scorpion des sables désertiques
+900	Basilic des sables désertiques
+901	Moine de la prière
+902	Fantôme de la prière
+903	Prêtre de la prière
+904	Maître de la prière
+905	Commandant Neil
+906	Commandant Melki
+907	Commandant Kerus
+908	Commandant Garton
+909	Samouraï de la troupe d'éclaireurs de Neil
+910	Assassin de la troupe d'éclaireurs de Neil
+911	Chasseur de la troupe d'éclaireurs de Neil
+912	Bombardier de la troupe d'éclaireurs de Neil
+913	Gardien de Neil
+914	Magasinier de Neil
+915	Maître des clés de Neil
+916	Espion de la troupe d'éclaireurs de Neil
+917	Ibrahim
+918	Commandant Shoran
+919	Commandant Shay
+920	Agent de la troupe d'éclaireurs de Neil
+921	Tempête de sable
+922	Fantôme des sables
+923	Géant des sables
+924	Nain des sables
+925	Conservateur des reliques antiques
+926	Fantôme des sables venteux
+927	Gladiateur des sables venteux
+928	Tireur des sables venteux
+929	Mage des sables venteux
+930	Gardien du portail des ruines antiques
+933	Valakus, roi des flammes
+935	Kertos, le chien-démon
+947	Grenigas, le dieu du Feu
+948	Jin Hamadin
+949	Chilton, le gardien du phare
+950	Tom, le garde du port
+951	Président Noah
+952	Hazel
+953	Prêtresse Sherzade
+954	Grand prêtre Eladin
+955	Prêtresse Vera
+956	Riana
+957	Serena
+958	Nephi
+959	Semia
+960	Paul
+961	Delmon Milow
+962	Garde des marchands d'Akamur
+963	Représentant des marchands d'Akamur
+964	Marchand d'Akamur
+965	Habitant
+966	Esprit de chasseur de trésors
+967	Chasseur de trésors mort
+968	Âme d'un prêtre
+969	Prêtre mort
+970	Voleur mort
+971	Chameau
+972	Hamid
+973	Prisonnier Sharif
+974	Rushaldin
+975	Kamil
+976	Michol
+977	Xavier
+978	Velmon
+979	Milice du chaos
+980	Pillard maloren du désert
+981	Bolporti, le tisseur de soie
+982	Habitant de la Zone du chaos
+983	Inspecteur Serges
+984	Voyageur mystérieux
+985	Fantôme de Grenigas
+1086	Irukur
+1192	Cactus des sables fantomatiques
+1193	Renard des sables désertiques
+1194	Renard des sables fantomatiques
+1195	Prisonnier
+1196	Garde d'entrepôt de Neil
+1197	Représentant Mursha
+1198	Figue de cactus
+1199	Boîte aux lettres de Neil
+1200	Prisonnier Humad
+1201	Prêtresse Nora
+1202	Garde Putran
+1203	Devin Nuki
+1204	Assistant Shane
+1205	Coffre abandonné des marchands d'Akamur
+1206	Marchandises détruites
+1207	Marchandises pillées
+1208	PNJ fournisseur de drapeaux
+1209	PNJ, région 1
+1210	PNJ, région 2
+1211	PNJ, région 3
+1212	PNJ, région 4
+1213	PNJ, région 5
+1214	PNJ, région 6
+1215	Quête PNJ
+1216	Breuvage suspect
+1217	Coffre étrange de Kerus
+1218	Coffre étrange de Garton
+1219	Reliques volées de Kerus
+1220	Reliques volées de Garton
+1221	Ratufu boxeur
+1222	Chasseur océanique invoqué
+1223	Gardien océanique invoqué
+1248	Entraîneur de NosMates (débutant)
+1249	Poisson des sables marins
+1250	Prota des sables marins
+1251	Tranchant des sables marins
+1252	Prédateur des sables marins
+1253	Rampant des sables marins
+1254	Rampant épineux des sables marins
+1255	Embrochant des sables marins
+1256	Renard des sables marins
+1257	Cactus des sables marins
+1258	Mante des sables marins
+1259	Scorpion des sables marins
+1260	Basilic des sables marins
+1261	Moine de la prière
+1262	Fantôme de la prière
+1263	Prêtre de la prière
+1264	Maître de la prière
+1265	Commandant Neil
+1266	Commandant Melki
+1267	Commandant Kerus
+1268	Commandant Garton
+1269	Samouraï de la troupe d'éclaireurs de Neil
+1270	Assassin de la troupe d'éclaireurs de Neil
+1271	Chasseur de la troupe d'éclaireurs de Neil
+1272	Bombardier de la troupe d'éclaireurs de Neil
+1273	Gardien de Neil
+1274	Magasinier de Neil
+1275	Maître des clés de Neil
+1276	Espion de la troupe d'éclaireurs de Neil
+1277	Ibrahim
+1278	Commandant Shoran
+1279	Commandant Shay
+1280	Agent de la troupe d'éclaireurs de Neil
+1281	Tempête de sable
+1282	Fantôme des sables
+1283	Géant des sables
+1284	Nain des sables
+1285	Conservateur des reliques antiques
+1286	Fantôme des sables venteux
+1287	Gladiateur des sables venteux
+1288	Tireur des sables venteux
+1289	Mage des sables venteux
+1290	Gardien du portail des ruines antiques
+1291	Magmaros enflammé
+1292	Valaket enflammé
+1293	Valakus, roi des flammes
+1294	Chien de braise
+1295	Kertos, le chien-démon
+1296	Géant enflammé
+1297	Chaîne enflammée
+1298	Sculpteur enflammé
+1299	Katol
+1300	Prédateur enflammé
+1301	Ailes enflammées
+1302	Créature enflammée
+1303	Graal, le grand phénix
+1304	Lame enflammée
+1305	Bouclier enflammé
+1306	Lance enflammée
+1307	Grenigas, le dieu du Feu
+1308	Jin Hamadin
+1309	Chilton, le gardien du phare
+1310	Tom, le garde du port
+1311	Président Noah
+1312	Hazel
+1313	Prêtresse Sherzade
+1314	Grand prêtre Eladin
+1315	Prêtresse Vera
+1316	Riana
+1317	Serena
+1318	Nephi
+1319	Représentante Semia
+1320	Paul
+1321	Delmon Milow
+1322	Garde des marchands d'Akamur
+1323	Représentant des marchands d'Akamur
+1324	Marchand d'Akamur
+1325	Habitant
+1326	Esprit de chasseur de trésors
+1327	Chasseur de trésors mort
+1328	Âme d'un prêtre
+1329	Prêtre mort
+1330	Voleur endormi
+1331	Chameau
+1332	Hamid
+1333	Prisonnier Sharif
+1334	Représentant Rushaldin
+1335	Kamil
+1336	Michol
+1337	Xavier
+1338	Velmon
+1339	Milice du chaos
+1340	Pillard maloren du désert
+1341	Bolporti, le tisseur de soie
+1342	Habitant de la Zone du chaos
+1343	Inspecteur Serges
+1344	Voyageur mystérieux
+1345	Fantôme de Grenigas
+1346	Samouraï d'élite de Neil
+1347	Assassin d'élite de Neil
+1348	Chasseur d'élite de Neil
+1349	Bombardier d'élite de Neil
+1350	Poisson des sables tempétueux
+1351	Prota des sables tempétueux
+1352	Tranchant des sables tempétueux
+1353	Prédateur des sables tempétueux
+1354	Embrochant des sables tempétueux
+1355	Mante des sables tempétueux
+1356	Scorpion des sables tempétueux
+1357	Basilic des sables tempétueux
+1358	Poisson des sables poussiéreux
+1359	Prota des sables poussiéreux
+1360	Tranchant des sables poussiéreux
+1361	Prédateur des sables poussiéreux
+1362	Embrochant des sables poussiéreux
+1363	Mante des sables poussiéreux
+1364	Scorpion des sables poussiéreux
+1365	Basilic des sables poussiéreux
+1366	Prédateur des sables mouvants
+1367	Mante des sables mouvants
+1368	Scorpion des sables mouvants
+1369	Basilic des sables mouvants
+1370	Rampant des sables tempétueux
+1371	Rampant épineux des sables tempétueux
+1372	Cactus des sables poussiéreux
+1373	Rampant des sables poussiéreux
+1374	Rampant épineux des sables poussiéreux
+1375	Cactus des sables poussiéreux
+1376	Cactus des sables mouvants
+1377	Renard des sables tempétueux
+1378	Renard des sables poussiéreux
+1379	Samouraï de la troupe d'éclaireurs de Melki
+1380	Assassin de la troupe d'éclaireurs de Melki
+1381	Chasseur de la troupe d'éclaireurs de Melki
+1382	Bombardier de la troupe d'éclaireurs de Melki
+1383	Espion de la troupe d'éclaireurs de Melki
+1384	Agent de la troupe d'éclaireurs de Melki
+1385	Maître des clés de Melki
+1386	Gardien de Melki
+1387	Samouraï d'élite de Melki
+1388	Assassin d'élite de Melki
+1389	Chasseur d'élite de Melki
+1390	Bombardier d'élite de Melki
+1391	Samouraï de la troupe d'éclaireurs de Shay
+1392	Samouraï de la troupe d'éclaireurs de Kerus
+1393	Assassin de la troupe d'éclaireurs de Kerus
+1394	Chasseur de la troupe d'éclaireurs de Kerus
+1395	Bombardiers de la troupe d'éclaireurs de Kerus
+1396	Espion de la troupe d'éclaireurs de Kerus
+1397	Agent de la troupe d'éclaireurs de Kerus
+1398	Maître des clés de Kerus
+1399	Gardien de Kerus
+1400	Samouraï d'élite de Kerus
+1401	Assassin d'élite de Kerus
+1402	Chasseur d'élite de Kerus
+1403	Bombardier d'élite de Kerus
+1404	Assassin de la troupe d'éclaireurs de Shay
+1405	Samouraï de la troupe d'éclaireurs de Garton
+1406	Assassin de la troupe d'éclaireurs de Garton
+1407	Chasseur de la troupe d'éclaireurs de Garton
+1408	Bombardier de la troupe d'éclaireurs de Garton
+1409	Espion de la troupe d'éclaireurs de Garton
+1410	Agent de la troupe d'éclaireurs de Garton
+1411	Maître des clés de Garton
+1412	Gardien de Garton
+1413	Samouraï d'élite de Garton
+1414	Assassin d'élite de Garton
+1415	Chasseur d'élite de Garton
+1416	Bombardier d'élite de Garton
+1417	Chasseur de la troupe d'éclaireurs de Shay
+1418	Moine des lamentations
+1419	Fantôme des lamentations
+1420	Prêtre des lamentations
+1421	Maître des lamentations
+1422	Moine de l'agitation
+1423	Fantôme de l'agitation
+1424	Prêtre de l'agitation
+1425	Maître de l'agitation
+1426	Moine de l'agonie
+1427	Fantôme de l'agonie
+1428	Prêtre de l'agonie
+1429	Maître de l'agonie
+1430	Tempête des sables désertiques
+1431	Fantôme des sables désertiques
+1432	Géant des sables désertiques
+1433	Nain des sables désertiques
+1434	Tempête des sables poussiéreux
+1435	Fantôme des sables poussiéreux
+1436	Géant des sables poussiéreux
+1437	Nain des sables poussiéreux
+1438	Tempête des sables mouvants
+1439	Fantôme des sables mouvants
+1440	Géant des sables mouvants
+1441	Nain des sables mouvants
+1442	Fantôme des sables volcaniques
+1443	Gladiateur des sables volcaniques
+1444	Tireur des sables volcaniques
+1445	Mage des sables volcaniques
+1446	Fantôme des sables aériens
+1447	Gladiateur des sables aériens
+1448	Tireur des sables aériens
+1449	Mage des sables aériens
+1450	Fantôme des sables arides
+1451	Gladiateur des sables arides
+1452	Tireur des sables arides
+1453	Mage des sables arides
+1454	Bombardier de la troupe d'éclaireurs de Shay
+1455	Samouraï de la troupe d'éclaireurs de Shoran
+1456	Assassin de la troupe d'éclaireurs de Shoran
+1457	Chasseur de la troupe d'éclaireurs de Shoran
+1458	Bombardier de la troupe d'éclaireurs de Shoran
+1459	Patrouille samouraï de Shay
+1460	Patrouille assassine de Shay
+1461	Patrouille chasseuse de Shay
+1462	Patrouille bombardière de Shay
+1463	Patrouille samouraï de Shoran
+1464	Patrouille assassine de Shoran
+1465	Patrouille chasseuse de Shoran
+1466	Patrouille bombardière de Shoran
+1467	Samouraï de transport de Shay
+1468	Assassin de transport de Shay
+1469	Chasseur de transport de Shay
+1470	Bombardier de transport de Shay
+1471	Samouraï de transport de Shoran
+1472	Assassin de transport de Shoran
+1473	Chasseur de transport de Shoran
+1474	Bombardier de transport de Shoran
+1475	Samouraï d'escorte de Shoran
+1476	Assassin d'escorte de Shoran
+1477	Chasseur d'escorte de Shoran
+1478	Bombardier d'escorte de Shoran
+1479	Samouraï d'escorte de Shay
+1480	Assassin d'escorte de Shay
+1481	Chasseur d'escorte de Shay
+1482	Bombardier d'escorte de Shay
+1483	Poisson des sables désertiques
+1484	Prota des sables désertiques
+1485	Tranchant des sables désertiques
+1486	Prédateur des sables désertiques
+1487	Embrochant des sables désertiques
+1488	Mante des sables désertiques
+1489	Scorpion des sables désertiques
+1490	Basilic des sables désertiques
+1491	Poisson des sables fantomatiques
+1492	Prota des sables fantomatiques
+1493	Tranchant des sables fantomatiques
+1494	Prédateur des sables fantomatiques
+1495	Embrochant des sables fantomatiques
+1496	Mante des sables fantomatiques
+1497	Scorpion des sables fantomatiques
+1498	Basilic des sables fantomatiques
+1499	Rampant des sables désertiques
+1500	Rampant épineux des sables désertiques
+1501	Cactus des sables désertiques
+1502	Rampant des sables fantomatiques
+1503	Rampant épineux des sables fantomatiques
+1504	Garde d'entrepôt
+1505	Sac de figues de cactus
+1506	Drapeau d'Akamur détruit
+1507	Premières marchandises
+1508	Deuxièmes marchandises
+1509	Troisièmes marchandises
+1510	Quatrièmes marchandises
+1511	Cinquièmes marchandises
+1512	Sixièmes marchandises
+1513	Coffre des listes de commandements
+1514	Reliques volées de Garton
+1515	Reliques volées
+1516	Coffre de parchemins
+1517	Morceau de relique étrange
+1518	Samouraï de la troupe d'éclaireurs de Shay
+1519	Assassin de la troupe d'éclaireurs de Shay
+1520	Chasseur de la troupe d'éclaireurs de Shay
+1521	Bombardier de la troupe d'éclaireurs de Shay
+1522	Samouraï de la troupe d'éclaireurs de Shoran
+1523	Assassin de la troupe d'éclaireurs de Shoran
+1524	Chasseur de la troupe d'éclaireurs de Shoran
+1525	Bombardier de la troupe d'éclaireurs de Shoran
+1526	Samouraï de la garde de Shoran
+1527	Assassin de la garde de Shoran
+1528	Chasseur de la garde de Shoran
+1529	Bombardier de la garde de Shoran
+1530	Samouraï de la garde de Shay
+1531	Assassin de la garde de Shay
+1532	Chasseur de la garde de Shay
+1533	Bombardier de la garde de Shay
+1534	Maître des clés des voleurs du désert
+1535	Gardien des voleurs du désert
+1536	Reliques brisées
+1537	Relique brisée
+1538	Coffre scellé
+1539	Morceaux de relique brisés
+1540	Morceaux de relique brisés
+1541	Morceaux de relique brisés
+1542	Morceaux de relique brisés
+1543	Première tablette d'écriture
+1544	Deuxième tablette d'écriture
+1545	Troisième tablette d'écriture
+1546	Tablette d'écriture brisée
+1547	Tablette d'écriture brisée
+1548	Tablette d'écriture brisée
+1549	Tablette d'écriture brisée
+1550	Moine mort
+1551	Clerc mort
+1552	Golem des sables poussiéreux
+1553	Golem des sables mouvants
+1554	Golem des sables désertiques
+1555	Coffre à poussière de fées
+1556	Lettre au chef des voleurs du désert
+1557	Journal du voyageur
+1558	Flacon de poison
+1559	Sac de fée en cuir
+1560	Poussière de fées de la terre
+1561	Poussière de fées du vent
+1562	Poussière de fées du sable
+1563	Flacon médicinal
+1564	Coffre des marchands d'Akamur
+1565	Coffre perdu (Camp de Kerus)
+1566	Coffre perdu (Camp de Garton)
+1567	Marchandises perdues (Camp des voleurs du désert)
+1568	Coffre perdu (Centre des voleurs)
+1569	Coffre étrange non découvert
+1570	Roram
+1571	Officier d'approvisionnement Jamal
+1572	Officier d'approvisionnement Aaron
+1573	Coffre de la bande des voleurs
+1574	Coffre aux trésors de l'oubli
+1575	Coffre étrange
+1576	Isalin
+1577	Samouraï d'élite
+1578	Assassin d'élite
+1579	Chasseur d'élite
+1580	Bombardier d'élite
+1581	Commandant du Camp de Neil
+1582	Commandant du Camp de Melki
+1583	Commandant Kerus
+1584	Commandant de Camp de Garton
+1585	Commandant Shoran
+1586	Commandant Shay
+1587	Officier d'approvisionnement Ulman
+1588	Samira
+1589	Elias
+1590	Eldin
+1591	Elly
+1592	Bricoleur
+1593	Scooteur magique (h)
+1594	Scooteur magique (f)
+1595	Tapis magique (h)
+1596	Tapis magique (f)
+1597	Conservateur de la relique antique, 1er observateur
+1598	Conservateur de la relique antique, 2e observateur
+1599	Conservateur de la relique antique, 3e observateur
+1600	Unité de transport endormie
+1601	Patrouille endormie
+1602	Unité d'élite morte
+1603	Chute de pierres
+1604	Habitant du port
+1605	Jack O'Lantern
+1606	Bombe citrouille
+1607	Ratufu courge
+1608	Panneau indicateur d'Halloween
+1609	Jelly rose scellé
+1610	Poussin scellé
+1611	Soldat d'assaut kenko scellé
+1612	Chien de l'enfer scellé
+1613	Coq de combat scellé
+1614	Vampie scellé
+1615	Chien de Satan scellé
+1616	Chevalier infernal scellé
+1617	Gargs scellé
+1618	Boing scellé
+1619	Slade scellé
+1620	Diable de Feu scellé
+1621	Crabe royal scellé
+1622	Sorcière-glaçon scellée
+1623	Bête scellée
+1624	Géant brumeux scellé
+1625	Graylander scellé
+1626	Ginseng scellé
+1627	Roi de l'ombre scellé
+1628	Golem slade scellé
+1634	Tigre blanc magique (h)
+1635	Tigre blanc magique (f)
+1636	Tigre blanc magique (f)
+1638	Nid d'oiseau
+1639	Ratufu footballeur
+1641	Ratufu arbitre
+1642	Chien de garde de la Grotte cristalline
+1643	Garde de la Grotte cristalline
+1644	Prêtre de la Grotte cristalline
+1645	Gardien de la Grotte cristalline
+1646	Fantôme d'émeraude
+1647	Fantôme de saphir
+1648	Fantôme de rubis
+1649	Chien de garde de la Grotte cristalline invoqué
+1650	Garde de la Grotte cristalline invoqué
+1651	Prêtre de la Grotte cristalline invoqué
+1652	Gardien de la Grotte cristalline invoqué
+1653	Fantôme d'ombre
+1654	Fantôme d'ombre
+1655	Fantôme d'ombre
+1656	Rusty Robby
+1657	Cabriolet magique (h)
+1658	Cabriolet magique (f)
+4789	Tige de patate royale
+4790	Tige de grande patate royale
+4791	Patate royale monstrueuse
+4792	Grande patate royale monstrueuse
+4793	Patate pourrie
+4797	Super Ratufu courge
+4798	Sbire de Jack O'Lantern
+4800	Bibi Bazar
+4801	Professeur Asim
+4802	Jelly rouge scellé
+4803	Diablotin cornu scellé
+4804	Diablotin cornu scellé
+4805	Jelly obscur scellé
+4806	Grand diablotin cornu scellé
+4807	Loup scellé
+4808	Cochon scellé
+4809	Tortue de montagne scellée
+4810	Lion-loup scellé
+4811	Yéti scellé
+4812	Super Ratufu père Noël scellé
+4815	Reine poule
+4816	Roi poulet furieux
+4817	Œuf d'oiseau géant
+4818	Œufet géant
+4819	Poussinet caracolant géant
+4820	Poussinet furibond géant
+4821	Chuck Poussin
+4823	Panneau indicateur de Pâques
+4825	Ratufu d'unité spéciale
+4826	Mac Umulonimbus (h)
+4827	Mac Umulonimbus (f)
+4828	Ratufu vert
+4829	Ratufu rouge
+4830	Ratufu noir
+4831	Ratufu bleu
+4832	Ratufu jaune
+4833	Ratufu turquoise
+4834	Ratufu rose
+4835	Directeur^de^l'entrepôt^familial
+4836	Salim
+4837	Magmaros
+4838	Valaket, arachnide du feu
+4839	Géant de flammes
+4840	Chaîne enflammée forte
+4841	Spectre de lave
+4842	Phénix
+4843	Créature flamboyante
+4844	Samouraï de l'équipe d'exploration des voleurs du désert
+4845	Chasseur de l'équipe d'exploration des voleurs du désert
+4846	Bombardier de l'équipe d'exploration des voleurs du désert
+4847	Haut prêtre du dieu du feu
+4848	Ombre de Kertos
+4849	Ombre de Valakus
+4850	Pierre de lave en fusion
+4851	Gardien des reliques
+4852	Ingénieur militaire des marchands d'Amakur
+4853	John, l'aventurier
+4854	Ratufu super samouraï
+4855	Chien de braise agile
+4856	Chien de braise mordant
+4857	Chaîne enflammée
+4858	Ombre de Kertos
+4859	Fantôme de lave
+4860	Chien de braise flou
+4861	Chiot de Kertos
+4862	Magmaros flou
+4863	Valaket floue
+4864	Magmaros fort
+4865	Valaket forte
+4866	Spectre de lave fort
+4867	Œuf d'araignée
+4868	Œuf de Valakus
+4869	Magmaros flamboyant
+4870	Valaket flamboyante
+4871	Géant de flammes
+4872	Protecteur du dieu du feu
+4873	Œuf du phénix
+4874	Pilote de balai magique (h)
+4875	Pilote de balai magique (f)
+4876	Panneau indicateur avec pavillon pirate
+4877	Capitaine Pete O'Peng
+4878	Pirate Kangpen
+4879	Pirate Jackpen
+4880	Pirate Cappen
+4881	Capitaine Jack Panon
+4882	Ratufu pirate (eau)
+4883	Ratufu pirate (feu)
+4884	Ratufu pirate (Lumière)
+4885	Ratufu pirate (Obscurité)
+4886	Mini Jackpen
+4887	Entraîneur animalier des pirates
+4889	Chien de braise
+4890	Graal, le grand phénix
+4891	Lame de chaleur étincelante
+4892	Bouclier de chaleur étincelante
+4893	Lance de chaleur étincelante
+4894	Valoren, le voleur du désert
+4895	Symbole mystérieux
+4896	Tas de sable étincelant
+4897	Fleur de glace
+4898	Sceau
+4899	Sceau brisé
+4900	Esprit tombé
+4901	Protecteur du sceau
+4902	Protecteur du sceau faible
+4903	Fosse de lave
+4904	Yakari plume-blanche (h)
+4905	Yakari plume-blanche (f)
+4906	Chameau magique (h)
+4907	Chamelle magique (f)
+4908	Progéniture de Valakus
+4909	Cristal de vie
+4910	Fontaine de lave
+4911	Alchimiste du feu
+4912	Entraîneur animalier de l'épouvante
+4913	Éric
+4914	Marie
+4915	Nossi le dragon (h)
+4916	Nossi le dragon (f)
+4919	Ratufu centurion
+4920	Ratufu shogun
+4921	Ratufu Rodolphe
+4922	Jeune ratufu Rodolphe
+4923	Entraîneur animalier de Rodolphe
+4924	Jeune ratufu Rodolphe scellé
+4925	Panneau indicateur de Noël
+4926	Fleur^de^glace^(quête^évènementielle)
+4927	Max Poudreuse (h)
+4928	Isa Poudreuse (f)
+4929	Chris Laplanche (h)
+4930	Chiara Laplanche (f)
+4931	VTT « Billy Boneshaker » (h)
+4932	VTT « Billy Boneshaker » (f)
+4933	Rolleurs « Blazing Blades » (h)
+4934	Rolleurs « Blazing Blades » (f)
+4935	Skateboard « Doni Darkslide » (h)
+4936	Skateboard « Doni Darkslide » (f)
+4938	Kertos, le chien-démon fort
+4939	Jelly sautillant
+4940	Grand Jelly sautillant
+4941	Jelly caracolant
+4942	Grand jelly caracolant
+4943	Séraphin
+4944	Œuf mystérieux
+4945	Sac de Pâques
+4946	Jeune jelly sautillant
+4947	Jeune jelly caracolant
+4948	Ratufu foot (DE)
+4949	Ratufu foot (FR)
+4950	Ratufu foot (EN)
+4951	Ratufu foot (IT)
+4952	Ratufu foot (ES)
+4953	Ratufu foot (PL)
+4954	Ratufu foot (RU)
+4955	Ratufu foot (CZ)
+4956	Ratufu foot (TR)
+4957	Kan, le grand magicien
+4958	Sire Draco
+4959	Achille l'enflammé
+4960	Golem d'Achille
+4961	Tireur à tête de mort d'Achille
+4962	Guerrier à tête de mort d'Achille
+4963	Flamme d'Achille
+4964	Roberto Lusso
+4965	Irène Williams
+4966	Harold de Nos
+4967	Géant de flammes de Draco
+4968	Fantôme de lave de Draco
+4970	Mini Kangpen
+4971	Léona
+4972	Darko
+4973	Fibi Givrée
+4974	Rudy Loubard
+4975	Jeune Rudy Loubard
+4976	Âme d'Ægir
+4977	Âme de Freya
+4978	Âme de Barni
+4979	Jeune Rudy Loubard scellé
+4980	Abominable yéti
+4981	Flocon, la fée des neiges
+4982	Lapinou Padbra
+4983	Licorne blanche
+4984	Licorne blanche
+4985	Licorne rose
+4986	Licorne rose
+4987	Licorne noire
+4988	Licorne noire
+4989	Tourbillon géant
+4990	Piège mobile
+4991	Faucon de chasse
+4992	Nuage de vapeur
+4993	Félix Frost
+4994	Enkidu de Glacerus
+4995	Ver de glace de Glacerus
+4996	Glacerus le Rude
+4998	Gemme d'âme glacée
+4999	Zangpo
+5000	Falco
+5001	Élisia
+5002	Fouineur algide
+5003	Soldat de combat algide
+5004	Sorcière-glaçon givrée
+5005	Lion-loup givré
+5006	Laranéya
+5007	Sceau glacial de Glacerus
+5008	Fantôme de la garnison
+5009	Fantôme du garde du corps
+5010	Fantôme du tireur
+5011	Soucoupe volante (h)
+5012	Soucoupe volante (f)
+5013	Marco Poulo (h)
+5014	Marco Poulo (f)
+5015	Mini^Inferno
+5016	Étincelette
+5017	Pyropatte
+5018	Tei Ken
+5019	Victoria
+5020	Steve Stuff
+5021	Ratufu de la Navy
+5022	Aérosurfeur (h)
+5023	Aérosurfeuse (f)
+5024	Collectionneur Akon
+5025	Roi des Ratufus
+5026	Ratufu cowboy
+5028	Clone des ténèbres invoqué
+5031	Ratufu de l'Eau
+5032	Ratufu du Feu
+5033	Minipégase
+5034	Poussin féroce invoqué
+5035	Yéti invoqué
+5036	Minirudy
+5037	Jeep jaune (h)
+5038	Jeep jaune (f)
+5039	Jeep bleue (h)
+5040	Jeep bleue (f)
+5041	Jeep rouge (h)
+5042	Jeep rouge (f)
+5043	Jeep turquoise (h)
+5044	Jeep turquoise (f)
+5045	Jeep noire (h)
+5046	Jeep noire (f)
+5047	Jeep rose fushia (h)
+5048	Jeep rose fushia (f)
+5049	Ratufu ninja
+5050	Mini Ratufu ninja
+5051	Magicien ténébreux
+5052	Chevalier ténébreux
+5053	Archer sinistre
+5054	Loup noir
+5055	Caligor
+5056	Voyageur mystérieux
+5057	Sarakael
+5058	Lilith
+5059	Ratufu indien
+5060	Foxy
+5061	Fils aîné de Mister Park
+5062	Deuxième fils de Mister Park
+5063	Troisième fils de Mister Park
+5064	Renard enragé
+5065	Renard Dusi enragé
+5066	Ratufu viking
+5067	Maru
+5068	Panier de gâteaux de riz
+5069	Corde
+5070	Fratrie terrifiée
+5071	Promeneur
+5072	Hamster-tigre
+5073	Hamster-tigre venimeux
+5074	Patrick Pattedouce
+5075	Sorcière Laurena
+5076	Bête de Laurena
+5077	Morceau de fromage
+5078	Touffe d'herbe
+5079	Diablotin Hongbi
+5080	Diablotin Cheongbi
+5081	Diablotin clone de Hongbi
+5082	Diablotin clone de Cheongbi
+5083	Calebasse
+5084	Hungbu
+5085	Nolbu
+5086	Hirondelle blessée
+5087	Calebasse de Hungbu
+5088	Calebasse de Nolbu
+5089	Clone de Hongbi agressif
+5090	Clone de Cheongbi agressif
+5092	Plante toxique de damnation
+5093	Soldat traumatisé
+5096	Soldat ensorcelé
+5097	Lola Longoreil
+5098	Raphaël
+5099	Lièvre doudou de Lola
+5100	Carotte géante
+5101	Terrier de lièvre
+5102	Maître lièvre de Lola
+5104	Hugo Héro
+5109	Ombre du dragonyx
+5110	Rozhanik
+5111	Esther
+5112	Lazékiel
+5113	Zélote
+5114	Zénas
+5115	Croisé de la 2e escouade
+5116	Chevalier protecteur de Zénas
+5117	Sentinelle royale de Zénas
+5118	Mage protecteur de Zénas
+5119	Prêtre de Zénas
+5120	Talion
+5121	Rément
+5122	Ismatte
+5123	Bacoum
+5124	Erenia
+5125	Zélote d'élite
+5126	Chevalier protecteur d'Erenia
+5127	Sentinelle royale d'Erenia
+5128	Mage protecteur d'Erenia
+5129	Prêtre d'Erenia
+5130	Bacoum d'élite
+5131	Croisé de la 6e escouade
+5132	Commandant des croisés
+5133	Prêtre transformateur
+5134	Prêtre approvisionneur
+5135	Expert de livres de compétences
+5136	Croisé Graham
+5137	Panuel
+5138	Eligoss
+5139	Asael
+5140	Ramel
+5141	Sakiel
+5142	Barak
+5143	Zéphar
+5144	Polneus
+5145	Débutant de la 2e escouade
+5146	Prêtresse Kelly de la 2e escouade
+5147	Prêtresse Molly de la 2e escouade
+5148	Sentinelle Amon
+5149	Archange Lucifer
+5150	Champ magique de Zénas
+5151	Pierre gardienne
+5152	Graham
+5153	Épéiste spectral inconnu
+5154	Archer spectral inconnu
+5155	Sorcier spectral inconnu
+5156	Épéiste spectral de Fernon
+5157	Archer spectral de Fernon
+5158	Sorcier spectral de Fernon
+5159	Croisé blessé
+5160	Croisé fou
+5161	Croisé manipulé
+5162	Épéiste spectral d'élite inconnu
+5163	Archer spectral d'élite inconnu
+5164	Sorcier spectral d'élite inconnu
+5165	Guerrier spectral d'élite de rang inférieur
+5166	Guerrier spectral d'élite de rang supérieur
+5167	Sorcier spectral d'élite de Fernon
+5168	Fernon incomplète
+5169	Alchimiste Felice
+5170	Libel
+5171	Harpago
+5172	Kirel
+5173	Astaroth
+5174	Chercheur d'espace-temps des Croisés
+5175	Kerzena
+5176	Eldin
+5177	Capitaine du vaisseau
+5178	Ranger légendaire
+5179	Pilleur de tombes
+5180	Graham plein d'espoir
+5181	Graham des abysses
+5182	Graham pyro
+5183	Graham nettoyeur
+5184	Petit météore de Fernon
+5185	Grand météore de Fernon
+5186	Lame grise de Fernon
+5187	Lame noire de Fernon
+5188	Lame gauche de Krem brisé
+5189	Lame droite de Krem brisé
+5190	Léo le Lâche
+5191	Statue de la déesse Zénas
+5192	Statue de la déesse Erenia
+5193	Autel du Temple oublié
+5194	Frigg
+5195	Ragnar
+5196	Terrible Fafnir
+5197	Erdimine
+5198	Utegarda
+5199	Fureteur
+5200	Canine de Fafnir
+5201	Petite dent de Fafnir
+5202	Canine cassée de Fafnir
+5203	Petite dent cassée de Fafnir
+5206	Capitaine des voleurs du désert
+5207	Membre de la bande des voleurs
+5208	Voleur d'élite
+5213	Yertirand
+5214	Jennifer
+5215	Araignée du désert
+5216	Géant des sables violent
+5217	Nain des sables violent
+5218	Esprit assoiffé
+5219	Ombre nocturne du désert
+5220	Basilic des sables désertiques violent
+5221	Wiggler du désert violent
+5222	Esprit du désert
+5223	Ancien des Goths
+5224	Fille goth
+5225	Capitaine des pirates
+5226	Alchimiste du désert vagabond
+5227	Armurerie dans le désert
+5228	Garde
+5229	Quartier-maître
+5230	Roi des pirates Lucifélin
+5231	Amiral Œil d'aigle
+5232	Yertirand corrompu
+5233	Dragon squelettique
+5234	Mort-vivant
+5235	Les morts-vivants
+5236	Épéiste à tête de mort
+5237	Mort vagabond
+5238	Impact de Lumière
+5239	Impact de Lumière obscure
+5240	Yertirand étrange
+5241	Soldat en vacances
+5242	Marchand
+5243	Alchimiste d'arrière-cour
+5244	Alchimiste vagabond
+5245	Guerrier squelettique Ragnar
+5246	Dragon squelettique magique (pour les personnages masculins)
+5247	Dragon squelettique magique (pour les personnages féminins)
+5248	Sir Ronron
+5249	Aspirant diabolique Gratte
+5250	Dr Miaou fou
+5251	Dr Miaou
+5252	Sorcière blanche Laurena furieuse
+5253	Coffre mystère du Dr Miaou fou
+5254	Caisse de provisions des Catacombes
+5255	Caisse de provisions des Catacombes étincelante
+5256	Dr Miaou fou
+5257	Employé de la banque Cuarry
+5258	Lapin fripon agile
+5259	Jaguar magique (m)
+5260	Jaguar magique (f)
+5261	Assistant d'équipement
+5263	Esprit^de^la^mariée^Bouhmiaou
+5264	Esprit^du^marié^Bouhmiaou
+5265	Drakenfer
+5266	Mechamiaou
+5267	Mini diable de feu
+5268	Diablotin ailé funeste
+5269	Renne au nez rouge
+5270	Fleur de lotus
+5271	Traîneau magique (h)
+5272	Traîneau magique (f)
+5273	Traîneau avec renne au nez rouge (h)
+5274	Traîneau avec renne au nez rouge (f)
+5275	Arts mystiques
+5276	Arts mystiques (cachée)
+5277	Bori^l'ours^polaire
+5278	Cupidia
+5279	Chris^l'officier^déchu
+5280	Cupidia^sans^ailes
+5281	Épéiste^spectral^suspect
+5282	Ratufu chanceux
+5283	Ratufu superchanceux
+5284	Agneau^jaune
+5285	Mouton^jaune
+5286	Nuage^d'or
+5287	Lapin^de^Pâques^fou
+5288	Bombe^à^œufs^fous
+5289	Bombe d'œufet
+5290	Bombe^à^œufs^pourris
+5291	Jeune^loup^roux
+5292	Loup^roux
+5293	Vieux^loup^roux
+5294	Maître^loup
+5295	Piñatâne magique (h)
+5296	Piñatâne magique (f)
+5297	Pégase^arc-en-ciel
+5298	Petite^sorcière-glaçon
+5299	Loutre
+5300	Fantôme^du^guerrier-démon
+5301	Météore^(Type^I)
+5302	Météore^(Type^II)
+5303	Météore^gelé
+5304	Hydromme
+5305	Sirène
+5306	Hibours
+5307	Pikanya
+5308	Goblin-patate
+5309	Volver^hurlant
+5310	Revenant
+5311	Goule
+5312	Soldat^squelette
+5313	Gobelin^corrompu
+5314	Elfe^noir^corrompu
+5315	Esprit^gardien
+5316	Esprit des bois
+5317	Pudding^de^mousse
+5318	Fée^de^mousse
+5319	Golem^de^roche
+5320	Bête^démoniaque
+5321	Satyre
+5322	Satyre^ailé
+5323	Scorpion^aux^yeux^rouges
+5324	Mommie^pourrie
+5325	Troll^pestiféré
+5326	Troll^guerrier
+5327	Mage^ténébreuse
+5328	Sorcier^de^Bélial
+5329	Sorcière^de^Bélial
+5330	Chevalier ténébreux^de^Bélial
+5331	Kirollas^roi^des^esprits^corrompu
+5332	Carno^roi^des^bêtes^corrompu
+5333	Dieu-démon^Bélial
+5334	Chef^Toufle
+5335	Garde^orc^royal
+5336	Assassin^orc^royal
+5337	Archer^orc^royal
+5338	Épéiste^orc^royal
+5339	Sorcière^orc^royale
+5340	Obélisque de Feu
+5341	Obélisque de Terre
+5342	Carno^roi^des^bêtes^corrompu^(endormi)
+5343	Avatar^de^Carno^roi^des^bêtes
+5344	Avatar^de^Kirollas^roi^des^esprits
+5345	Grand^hydromme
+5346	Obélisque de Lumière
+5347	Taita
+5348	Datius
+5349	Cottari
+5350	Asgot
+5351	Garde orc
+5352	Garde orc
+5353	Lipaga
+5354	Tatika
+5355	Pomme^sucrée
+5356	Vigne^avec^des^baies^des^falaises
+5357	Autel^primitif
+5358	Morceau de bois
+5359	Autel^du^roi^des^esprits
+5360	Coffre^à^poissons^du^pêcheur
+5361	Poupée^requin
+5362	Étrange^statue^de^pierre
+5363	Encensoir^étrange
+5364	Signe^du^mal
+5365	Signe^de^la^fureur
+5366	Signe^de^la^cupidité
+5367	Coffre^d'armes
+5368	Appareil^de^pêche^défectueux
+5369	Chariot^défectueux
+5370	Cadavre^de^Logtas
+5371	Proga
+5372	Perkichan
+5373	Itura
+5374	Taritus
+5375	Rigtas
+5376	Femme de Logtas
+5377	Kantrok
+5378	Kuyantrok
+5379	Martas
+5380	Churigo
+5381	Liatiz
+5382	Thrull
+5383	Citoyen orc
+5384	Citoyenne orc
+5385	Paysan orc
+5386	Paysanne orc
+5387	Logota
+5388	Orc^capturé
+5389	Orc^capturée
+5390	Apprenti^garde^orc
+5391	Apprenti^garde^orc
+5392	Tulito
+5393	Rocha
+5394	Garde^orc^blessé
+5395	Garde^orc^blessée
+5396	Ben^le^marchand
+5397	Chasseur^de^trésors^Orus
+5398	Chasseur^de^trésors^Irus
+5399	Lisuka
+5400	Belliciste^elfe^noir
+5401	Gardien^du^roi^des^esprits
+5402	Bête^démoniaque^du^dragon
+5403	Hibours^du^roi^des^bêtes
+5404	Petit^hydromme
+5405	Hibours^fou
+5406	Grand^scorpion^aux^yeux^rouges
+5407	Messager^du^roi^des^esprits
+5408	Golem^instable
+5409	Pikanya^apprivoisé
+5410	Capitaine^des^chevaliers^ténébreux
+5415	Pommier^sucré
+5416	Golem^endommagé
+5417	Chef^orc^corrompu
+5418	Maître^sorcier^de^Bélial
+5419	Reine-sorcière^de^Bélial
+5420	Chevalier^en^armure^de^Bélial
+5421	Lancier^corrompu^orc
+5422	Archer^corrompu^orc
+5423	Guerrier^corrompu^orc
+5424	Assassin^corrompu^orc
+5425	Sorcier^corrompu^orc
+5426	Pikanya^apprivoisé
+5427	Irukur
+5428	Ratufu taureau du nouvel an
+5429	Souricette^Sournoise
+5430	Dresseur animalier samouraï
+5431	Ratufu épouvantail
+5432	Tortucopter (m)
+5433	Tortucopter (f)
+5434	Loup des neiges
+5435	Loup des glaces
+5436	Loup blizzard
+5437	Gobelin^furieux
+5439	Golem-démon
+5440	Hibours^corrompu
+5441	Mante^furieuse
+5442	Arbre^zombie^corrompu
+5446	Golem^du^Feu^infernal
+5447	Géant^de^sable^furieux
+5448	Destructeur^diabolique
+5449	Géant^de^Feu^furieux
+5452	Guerrier^troll^corrompu
+5461	Chevalier^de^Paimon
+5462	Capitaine^de^l'avant-garde^de^Paimon
+5464	Momie^puante
+5467	Elfe^noire^furieuse
+5469	Archer^crâne^du^Feu^infernal
+5470	Gardien^corrompu
+5471	Sirène^furieuse
+5473	Mage^angélique^furieux
+5474	Mage^de^l'Obscurité^furieuse
+5475	Tireur^de^Paimon
+5476	Mage^de^Paimon
+5478	Reine^sorcière^de^Paimon
+5479	Jelly^obscur^géant
+5480	Ver^de^glace^corrompu
+5481	Crabe^royal^de^l'abîme
+5482	Diablotin^des^flammes
+5484	Satyre^des^flammes
+5485	Sapeur^diabolique
+5486	Chevalier^de^l'Obscurité^d'élite
+5487	Clone^du^roi^des^bêtes
+5488	Loup^roux^démoniaque
+5489	Yéti^furieux
+5490	Yéti^immortel
+5491	Loup^bleu^démoniaque
+5493	Rozhanik^scellé
+5494	Esther^scellé
+5495	Lazekiel^scellé
+5496	Zélote^scellé
+5497	Satyre^de^Paimon
+5498	Berserker^de^Paimon
+5500	Ombre^du^roi^des^bêtes^corrompu
+5503	Capitaine^des^voleurs
+5504	Avatar^du^roi^des^esprits
+5505	Totem^de^Lumière
+5506	Esprit^sylvestre^de^la^Tour^céleste
+5507	Avatar^du^roi^des^bêtes
+5508	Hibours^de^la^Tour^céleste
+5509	Pudding^de^mousse^de^la^Tour^céleste
+5510	Mante^infernale
+5511	Voleur^sournois
+5512	Gardien^géant^de^glace
+5513	Gardien^de^l'aiguille
+5514	Squelette^faible
+5515	Nécromant
+5516	Invocateur^de^momie
+5517	Ensorceleur^de^Paimon
+5518	Pudding^de^mousse^explosif
+5519	Chasseur^de^prime^gobelin
+5520	Revenant^de^la^Tour^céleste
+5521	Bête^infernale^brutale
+5522	Chevalier^de^la^mort
+5523	Archer^orc^furieux
+5524	Satyre^amélioré
+5525	Goule^pourrie
+5526	Maître^mage
+5527	Esprit^sylvestre^furieux
+5528	Maître^nécromant
+5529	Invocateur^de^bombe^ver
+5530	Satyre^diabolique
+5531	Petite^bombe^momie
+5532	Sapeur^bombe^momie
+5533	Esprit^mousse^assassin
+5534	Invocateur^de^monstre
+5535	Sapeur^archer^de^l'Obscurité
+5536	Golem^de^roche^diabolique
+5537	Esprit^de^Destructeur
+5538	Assassin^de^Paimon
+5539	Yéti^amélioré
+5540	Esprit^sylvestre^corrompu
+5541	Ver^harakiri
+5542	Esprit^de^sable^instable
+5543	Esprit^de^sable^géant^instable
+5544	Archer^angélique^corrompu
+5545	Bête^démoniaque
+5546	Bête^infernale^de^Paimon
+5547	Gardien^scellé
+5548	Mysticaron^scellé
+5549	Chevalier^mystique^scellé
+5550	Archange^scellé
+5551	Satyre^ailé^de^Paimon
+5552	Dépendant^au^mana
+5553	Chef^de^troupe^de^Paimon
+5554	Croisé^fou
+5555	Météore^de^Paimon
+5556	Ombre^du^roi^des^esprits^corrompu
+5557	Ombre^de^Bélial
+5558	Lancemort
+5559	Pégase^furieux
+5560	Lamépine^infernale
+5561	Illusion^du^roi^des^esprits
+5562	Illusion^du^roi^des^bêtes
+5563	Soldat^squelette^de^Paimon
+5564	Basilic^infernal
+5565	Prédateur^infernal
+5566	Chasseur^sournois
+5567	Gardien^de^la^tour^de^sable
+5568	Paimon^le^seigneur^maléfique
+5569	Elfe^noire^de^la^Tour^céleste
+5570	Diable^du^Feu^volant^de^Paimon
+5571	Glacerus^de^Paimon
+5572	Castra^obscur^de^Paimon
+5573	Archange^corrompu
+5574	Faille^céleste
+5575	Bombe^artisanale
+5576	Chevalier^de^l'Obscurité^d'élite^amélioré
+5577	Chef^chevalier^de^l'Obscurité^d'élite
+5578	Gâteau^pudding
+5579	Gâteau^pudding^doré
+5580	Paladin^gecko
+5581	Sorcier^hydromme^Arku
+5582	Vilain^diablotin
+5583	Vilain^diablotin^petit
+5584	Vilain^satyre
+5585	Vilain^satyre^ailé
+5586	Satyre^géant
+5587	Golem^de^boue^d'Arku
+5588	Squelette^d'Arku
+5589	Pêcheur^Walter
+5590	Pêcheur^Fredo
+5591	Goule^d'Arku
+5592	Archer^à^tête^de^mort^d'Arku
+5593	Taurodéo (m)
+5594	Taurodéo (f)
+5595	Hurluberlu
+5596	Hamster de l'ombre
+5597	Hamster de la nuit
+5598	Fureur des rongeurs
+5599	Chef^Thierry
+5600	Laitue^géante
+5601	Tomate^géante
+5602	Oignon^géant
+5603	Mangue^géante
+5604	Diablotin^effrayant
+5605	Renard chiroptère
+5606	Arachnâme
+5607	Piège^à^ours
+5608	Pyroléopard
+5609	Loup^solaire
+5610	Esprit^de^Druide^ardent
+5611	Esprit^de^Prêtre^vaudou
+5612	Esprit^de^Hacheur^de^la^chute^d'eau
+5613	Esprit^de^Traqueur^solaire
+5614	Âme^de^Druide^ardent
+5615	Âme^de^Prêtre^vaudou
+5616	Âme^de^Hacheur^de^la^chute^d'eau
+5617	Âme^de^Traqueur^solaire
+5618	Paimon^endormi
+5619	Esprit^de^Prêtre^vaudou
+5620	Esprit^de^Hacheur^de^la^chute^d'eau
+5621	Arachnâme
+5622	Paimon^ressuscité
+5623	Ombre^de^Bélial^(faible)
+5624	Âme^de^Loup^solaire
+5625	Âme^de^loup^solaire
+5626	Âme^de^Druide^ardent
+5627	Âme^de^Traqueur^solaire
+5628	Âme^de^loup^solaire
+5629	Dino^Vorex
+5630	Reine^apprivoizzzée
+5631	Kangourou^du^14e^anniversaire^(h)
+5632	Kangourou^du^14e^anniversaire^(f)
+5633	Kangourou^boxeur^du^14e^anniversaire^(h)
+5634	Kangourou^boxeur^du^14e^anniversaire^(f)
+5635	Bourreau^du^nébulon
+5636	Pilleur^de^tombes^maudit
+5637	Portail^du^Repaire^céleste
+5638	Cristal^draconique
+5639	Souffle^de^dragon
+5640	Alzanor^dragon^givré
+5641	Gardien^draconien
+5642	Draconien
+5643	Bébé^bourdon^dragon
+5644	Aéline
+5645	Maire^Méphisto
+5646	Capitaine^Enrico
+5647	Quartier-maître^Marto
+5648	Président^Alésio
+5649	Émilie^Fruiti
+5650	Guide^Pavio
+5651	Recrue^disparue
+5652	Alchimiste^draconien
+5653	Soldat^drakov
+5654	Bourdon^dragon
+5655	Bourdon^grognon^dragon
+5656	Poigne
+5657	Poigne^obscure
+5658	Dragonnet^azur
+5659	Dragon^azur
+5660	Dragonnet^carmin
+5661	Dragon^carmin
+5662	Dragon-marteau
+5663	Dragon-marteau^géant
+5664	Golem^glacé^antique
+5665	Bonhomme^de^neige
+5666	Bonhomme^de^neige^d'ombregivre
+5667	Cerf^givré
+5668	Cerf^givré^antique
+5669	Fils^d'Alzanor
+5670	Archer^mycète
+5671	Épéiste^mycète
+5672	Magicien^mycète
+5673	Archer^mycète^géant
+5674	Épéiste^mycète^géant
+5675	Magicien^mycète^géant
+5676	Gremlin
+5677	Vilain^Gremlin
+5678	Dragon^harpie
+5679	Pilleur^harpie
+5680	Libellule^charognarde
+5681	Tricératops^malveillant
+5682	Bébé^tricératops
+5683	Tricératops
+5684	Oursequin
+5685	Oursequin^géant
+5686	Lancier^du^repaire^draconique
+5687	Tireur^du^repaire^draconique
+5688	Magicien^du^repaire^draconique
+5689	Œuf^de^dragon
+5690	Dragon^volcanique
+5691	Dragon^volcanique^géant
+5692	Aéline^de^la^Cime^du^Krem
+5693	Poigne^dressée
+5694	Dragon^volcanique^dressé
+5695	Chasseur^de^dragons^décomposé
+5696	Zombie^chasseur^de^dragons
+5697	Main^morte-vivante
+5698	Main^morte-vivante^géante
+5699	Pilleur^de^tombes^dragon
+5700	Capitaine^drakov
+5701	Bémos,^chef^des^drakovs
+5702	Aros,^chef^des^drakovs
+5703	Draconien^étrange
+5704	Dragon^zombie^Valehir
+5705	Seigneur^dragon^Asgobas
+5706	Avatar^d'Alzanor
+5707	Avatar^de^Valehir
+5708	Cerf^chimérique^givré
+5709	Bonhomme^de^neige^givré
+5710	Golem^glacé^d'Alzanor
+5711	Paragivre
+5712	Libellule^charognarde^géante
+5713	Dragon^volcanique^de^l'armée^draconique
+5714	Dragon^azur^de^l'armée^draconique
+5715	Dragon^céleste^de^l'armée^draconique
+5716	Œuf^d'Asgobas
+5717	Rejeton^d'Asgobas
+5718	Main^morte-vivante^géante
+5719	Dragon^harpie^de^l'armée^draconique
+5720	Guerrier^centaure^de^l'armée^draconique
+5721	Tireur^centaure^de^l'armée^draconique
+5722	Mage^centaure^de^l'armée^draconique
+5723	Boule^de^neige
+5724	Dragon^inconnu
+5725	Souffle^lourd^de^dragon
+5726	Recrue^draconienne
+5727	Soldat^draconien
+5728	Épéiste^draconien
+5729	Soldat^draconien
+5730	Épéiste^draconienne
+5731	Soldate^draconienne
+5732	Soldat^draconien^blessé
+5735	Dragon^mort-vivant^magique
+5736	Dragon^givré^magique
+5737	Bébé^dragon^céleste
+5738	Tigre^magique^du^nouvel^an
+5739	Tigre^du^nouvel^an
+5740	Koala^dormeur
+5741	Boule^de^neige^domptée
+5742	Dragon^doré
+5743	Dragon^mort-vivant^sacré
+5744	Asgobas^blessé
+5745	Asgobas^rétabli
+5746	Portail^vers^la^Terre^des^vivants
+5747	Archer^mycète^doré^(expert)
+5748	Épéiste^mycète^doré^(expert)
+5749	Magicien^mycète^rouge^(expert)
+5750	Archer^mycète^doré^géant^(expert)
+5751	Épéiste^mycète^doré^géant^(expert)
+5752	Magicien^mycète^rouge^géant^(expert)
+5753	Griffe^dorée^(expert)
+5754	Griffe^dorée^sacrée^(expert)
+5755	Dragon^harpie^sombre^(expert)
+5756	Cerf^chimérique^des^glaciers^(expert)
+5757	Tireur^centaure^de^l'armée^draconique^dorée^(expert)
+5758	Guerrier^centaure^de^l'armée^draconique^rouge^(expert)
+5759	Dragon^doré^(expert)
+5760	Dragon^mort-vivant^sacré^(expert)
+5761	Archer^mycète^doré
+5762	Épéiste^mycète^doré
+5763	Magicien^mycète^rouge
+5764	Tireur^centaure^de^l'armée^draconique^dorée
+5765	Guerrier^centaure^de^l'armée^draconique^rouge
+5766	Griffe^dorée
+5767	Dragon^harpie^sombre
+5768	Cerf^chimérique^des^glaciers
+5769	Archer^mycète^doré^géant
+5770	Épéiste^mycète^doré^géant
+5771	Magicien^mycète^rouge^géant
+5772	Griffe^dorée^sacrée
+5773	Autel^sacré
+5774	Autel^trompeur
+5776	Carrosse^lapinesque^(h)
+5777	Carrosse^lapinesque^(f)
+5778	Raton^volatile^apprivoisé
+5779	Gardien^faible
+5780	Gardien^fort
+5781	Bébé^panda
+5782	Grenade gravitationnelle
+5783	Brouillard^sans^fin^de^Valehir
+5784	Shania
+5785	Gail
+5786	Aldo
+5787	Shania,^Chevalier^dragon
+5788	Grenadier^Gail
+5789	Aldo,^Hydraupoing
+5790	Aéline,^Gravitas
+5791	Chevalier^dragon^épuisé
+5792	Grenadier^épuisé
+5793	Hydraupoing^épuisé
+5794	Colonne^de^cristal^obscur^suspecte
+5795	Asgobas^faible
+5796	Dragon-marteau^amélioré
+5797	Fils^d'Alzanor^(amélioré)
+5798	Vilain^Gremlin^amélioré
+5799	Tricératops^amélioré
+5800	Bébé^tricératops^amélioré
+5801	Oursequin^amélioré
+5802	Oursequin^amélioré
+5803	Poigne^obscure^améliorée
+5804	Avatar^de^Valehir^(amélioré)
+5805	Dragon^givré^géant^amélioré
+5806	Archer^mycète^amélioré
+5807	Épéiste^mycète^amélioré
+5808	Magicien^mycète^amélioré
+5809	Archer^mycète^géant^amélioré
+5810	Épéiste^mycète^géant^amélioré
+5811	Magicien^mycète^géant^amélioré
+5812	Pilleur^harpie^amélioré
+5813	Gardien^dragon^cramoisi
+5814	Gardien^dragon^céleste
+5815	Gardien^dragon^volcanique
+5816	Rejeton^d'Asgobas^(amélioré)
+5818	Par
+5819	Pur
+5820	Pir
+5821	Lapin^du^Nouvel^An
+5822	Lapin^noir
+5823	Mycète^doré^apprivoisé
+5824	Totem^sacré
+5825	Diablotin^effrayant
+5826	Diablotin^sinistre
+5827	Diablotin^infâme
+5828	Guerpard^géant^cruel
+5829	Protomonstre^faible
+5830	Protomonstre
+5831	Protomonstre^fort
+5832	Dresseuse^animalière^Lucie
+5833	Loup^de^Lucie
+5834	Tigre^blanc^de^Lucie
+5835	Épéiste^à^tête^de^mort^ensorcelé
+5836	Archer^à^tête^de^mort^ensorcelé
+5837	Guerrier^à^tête^de^mort^ensorcelé
+5838	Poisson^poursuiveur^apprivoisé
+5839	Méduse^apprivoisée
+5840	Géant^moussu^Pollutus
+5841	Fragment^de^Pollutus
+5842	Arma^géant
+5845	Mullan^captif
+5846	Soldat^de^garde
+5847	Module^de^puissance^de^feu
+5848	Module^de^résistance
+5849	Module^de^recharge
+5850	Module^de^bouclier
+5851	Module^de^réparation
+5852	Robot^détecteur^de^mouvement
+5853	Ingénieur^Mullan
+5854	Soldat^Mullan
+5855	Carabinier^Mullan
+5856	Porte-bouclier^Mullan
+5857	Robot^de^forage
+5858	Ouvrier^robotisé
+5859	Carabinier^mécanique
+5860	Lance-flamme^mécanique
+5861	Mitrailleur^mécanique
+5862	Artificier^mécanique
+5863	Commandant^de^troupes^mécaniques
+5864	Rat^monstrueux
+5865	Rat^monstrueux^géant
+5866	Bave^osseuse
+5867	Bave^osseuse^géante
+5868	Bébé^lézard^muqueux
+5869	Lézard^muqueux
+5870	Golem^fongique
+5871	Rat^de^cristal
+5872	Bébé^araignée^épineuse
+5873	Araignée^épineuse
+5874	Ver^de^roche
+5875	Ver^de^roche^géant
+5876	Savant^fou
+5877	Ingénieur^fou
+5878	Ingénieur^loyaliste
+5879	Soldat^loyaliste
+5880	Carabinier^loyaliste
+5881	Porte-bouclier^loyaliste
+5882	Carabinier^mécanique^loyaliste
+5883	Lance-flamme^mécanique^loyaliste
+5884	Lance-flamme^mécanique^loyaliste
+5885	Mitrailleur^mécanique^loyaliste
+5886	Commandant^mécanique^loyaliste
+5887	Robot^de^forage^loyaliste
+5888	Ouvrier^robotisé^loyaliste
+5889	Carabinier^mécanique^IA
+5890	Lance-flamme^mécanique^IA
+5891	Artificier^mécanique^IA
+5892	Mitrailleur^mécanique^IA
+5893	Commandant^de^troupes^mécaniques^IA
+5894	Robot^de^forage^IA
+5895	Ver^de^roche^contaminé
+5896	Araignée^épineuse^contaminée
+5897	Golem^fongique^contaminé
+5898	Président^Biaron^à^cheval
+5899	Carabinier^mécanique^loyaliste
+5900	Lance-flamme^mécanique^loyaliste
+5901	Lance-flamme^mécanique^loyaliste
+5902	Mitrailleur^mécanique^loyaliste
+5903	Commandant^mécanique^loyaliste
+5904	Bave^osseuse^des^grottes
+5905	Lézard^muqueux^des^cavernes
+5906	Golem^fongique^des^grottes
+5907	Rat^géant^des^grottes
+5908	Géant^moussu^Pollutus
+5909	Bave^osseuse^du^géant^moussu
+5910	Lézard^muqueux^du^géant^moussu
+5911	Carabinier^mécanique^IA
+5912	Lance-flamme^mécanique^IA
+5913	Artificier^mécanique^IA
+5914	Mitrailleur^mécanique^IA
+5915	Petit^Arma^géant
+5916	Président^Biaron
+5917	Tieclo
+5918	Mullang
+5919	Allos,^l'assistant^IA
+5920	Instructeur^militaire^Mullan
+5921	Gérant^de^centrale^de^Souterville
+5922	Inventeur^de^Souterville
+5923	Ingénieur^de^Souterville
+5924	Cuisinière^de^Souterville
+5925	Manager^familial^de^Souterville
+5926	Gérant^des^cheminots^de^Souterville
+5927	Joailler^de^Souterville
+5928	Gardien^arbalétrier
+5929	Capitaine
+5930	Garde^koaren
+5931	Archer^koaren
+5932	Officier^koaren
+5934	Soldat^rebelle
+5935	Carabinier^rebelle
+5936	Porte-bouclier^rebelle
+5937	Ingénieur^rebelle
+5938	Cupcake^au^chocolat^du^16e^anniversaire
+5939	Cupcake^arc-en-ciel^du^16e^anniversaire
+5940	Arma^géant
+5941	Garde^de^Souterville
+5942	Garde^mécanique^de^Souterville
+5943	Tête^de^bonhomme^de^neige^docile
+5944	Rat^de^cristal^apprivoisé
+5945	Fragment^de^Pollutus
+5946	Gérant^du^NosBazar^de^Souterville
+5947	Habitant^mullan
+5948	Noble^mullan
+5949	Expert^en^équipement^de^Souterville
+5950	Dragon^du^Nouvel^An
+5951	Jeune^lézard^muqueux^apprivoisé
+5952	Guerrier^dragon^Chamouraï
+5953	Archer^Champidor^(vétéran)
+5954	Épéiste^Champidor^(vétéran)
+5955	Sorcier^Champibleu^(vétéran)
+5956	Griffon^(vétéran)
+5957	Dragon^harpie^sombre^(vétéran)
+5958	Guerrier^centaure^de^l'armée^draconique^bleue^(vétéran)
+5959	Dragon^d'obsidienne^(vétéran)
+5960	Asgobas^reconstitué
+5961	Arma^géant^absolu
+5962	Commandant^robotique
+5965	Impulsion^électromagnétique^(pôle+)
+5966	Impulsion^électromagnétique^(pôle-)
+5967	Techron
+5968	Techron^fou
+5969	Enigma
+5970	Boitier^électromagnétique^(pôle+)
+5971	Boitier^électromagnétique^(pôle-)
+5972	Tas^de^fragments^d'espace-temps
+5973	Arma^géant^absolu^(espace-temps)
+5974	Arma^géant^M.P.M.
+5975	Carabinier^mécano-aquatique^IA
+5976	Soldat^mécano-aquatique^IA
+5977	Artificier^mécanique^IA
+5978	Mitrailleur^mécanique^IA
+5979	Intendant^d'insignes^de^raid
+5980	Mère^Cuby^(mini)
+5981	Ginseng^(mini)
+5982	Castra^obscur^(mini)
+5983	Araignée^noire^géante^(mini)
+5984	Slade^géant^(mini)
+5985	Ibrahim^(mini)
+5986	Valakus^(mini)
+5987	Grenigas^(mini)
+5988	Draco^(mini)
+5989	Glacerus^(mini)
+5990	Kertos^(mini)
+5991	Zénas^(mini)
+5992	Érénia^(mini)
+5993	Kirollas^(mini)
+5994	Carno^(mini)
+5995	Bélial^(mini)
+5996	Paimon^(mini)
+5997	Paimon^ressuscité^(mini)
+5998	Valehir^(mini)
+5999	Alzanor^(mini)
+6000	Asgobas^(mini)
+6001	Motard
+6002	Motarde
+6003	Motard^à^vapeur
+6004	Motarde^à^vapeur
+6005	Experte^en^coquillages
+6006	Amarok^givré
+6007	Tornade^(h)
+6008	Tornade^(f)
+6009	Chacha^Noël
+6010	Serpent^bleu^de^Nouvel^An
+6011	Boa^bleu
+6012	Boa^vert
+6013	Exomarcheur^(h)
+6014	Exomarcheur^(f)
+6015	Aide^d'officier^d'approvisionnement
+6016	Sire^Melonoth
+6017	Bananosaure
+6018	Pommard
+6019	Pitaya^nain
+6020	Canon^pastèque
+6021	Boulet^de^canon^pastèque
+6022	Pastéroïde
+6023	Bananosaure^Rex
+6024	Pommard^géant
+6025	Pitamaous
+6026	Pollutus^retravaillé
+6027	Asgobas^exténué
+6028	Bélial^tendu
+6029	Grenigas^fatigué
+6030	Mini^Poultèque
+6031	Mini^Bananosaure
+6032	Mini^Pommard
+6033	Mini^Pitamaous
+6034	Érénia^stressée
+6035	Bananosaure^furieux
+6036	Pommard^pinçant
+6037	Pitaya^nain^effronté
+6038	Docteur^Frox
+6039	Jeune^Bananosaure
+6040	Jeune^Pommard
+6041	Jeune^Pitaya^nain
+6042	Jeune^Bananosaure^Rex
+6043	Jeune^Pommard^géant
+6044	Jeune^Pitamaous
+6045	Jeune^mini^Poultèque
+6046	Kiki
+6047	Koko
+6048	Koukou
+6049	Gardien^des^catacombes^de^la^Tour
+6050	Archer^mycète^des^Catacombes
+6051	Épéiste^mycète^des^Catacombes
+6052	Magicien^mycète^des^Catacombes
+6053	Dragon-marteau^des^Catacombes
+6054	Gremlin^des^Catacombes
+6055	Rat^monstrueux^des^Catacombes
+6056	Araignée^épineuse^des^Catacombes
+6057	Ver^de^roche^géant^des^Catacombes
+6058	Golem^fongique^des^Catacombes
+6059	Bave^osseuse^des^Catacombes
+6060	Zombie^des^Catacombes
+6061	Pilleur^de^tombes^des^Catacombes
+6062	Libellule^des^Catacombes
+6063	Dragon^volcanique^des^Catacombes
+6064	Main^zombie^des^Catacombes
+6065	Robot^mitrailleur^effrayant
+6066	Robot^fusilleur^effrayant
+6067	Robot^lance-flammes^effrayant
+6068	Robot^artilleur^effrayant
+6069	Soldat^mullan^ensorcelé
+6070	Aile^de^jade
+6071	Dragon^pestenoire
+6072	Érable^géant^des^catacombes
+6073	Arma^géant^spectral
+6074	Griffon^des^catacombes
+6075	Archer^ormycète^des^catacombes
+6076	Cerf^spectral^des^catacombes
+6077	Bonhomme^de^neige^des^catacombes
+6078	Bébé^dragon^givré^pestilentiel
+6079	Dragon^igné^pestilentiel
+6080	Dragon^givré^pestilentiel
+6081	Libellule^pestilentielle
+6082	Bave^caverneuse^des^catacombes
+6083	Lézard^muqueux^des^catacombes
+6084	Rat^monstrueux^géant^des^catacombes
+6085	Rat^de^cristal^des^catacombes
+6086	Golem^fongique^spectral
+6087	Pollutzi
+6088	Dragon^crépusculaire
+6089	Aile^de^jade
+6090	Ami^mécanique
+6091	Adorable^Fernon
+6093	Nézarun
+6094	Nézarun^dévastateur
+6099	Guerrier^des^dimensions
+6100	Archer^des^dimensions
+6101	Magicien^des^dimensions
+6102	Général^Hideyoshi
+6103	Sorcier^suspect
+6104	Troyen^suspect
+6105	Titan^de^malachite
+6106	Clone^de^la^Dame^du^lac
+6107	Nidhogg
+6108	Statue^de^Nézarun
+6109	Dimensiolithe
+6110	Portail^de^la^dynastie^Joseon
+6111	Portail^menant^à^Troie
+6112	Portail^menant^à^Thrúdvang
+6113	Portail^menant^à^Brittania
+6114	Portail^menant^à^un^lieu^inconnu
+6115	Commandant^Ellyk
+6116	Lieutenant^Karlis
+6117	Amiral^Yi
+6118	Achille
+6119	Merlin^l'enchanteur
+6120	Docteure^Dimensio
+6121	Flotte^de^guerre^du^dragon^marin
+6122	Archer^du^dragon^marin
+6123	Guerrier^de^bronze^grec
+6124	Archer^grec
+6125	Guerrier^à^la^hache^de^Midgard
+6126	Lanceur^de^hache^de^Midgard
+6127	Thor^le^foudroyeur
+6128	Nivaine^la^fée^de^l'Eau
+6129	Grand^mage^des^dimensions
+6130	Commandant^des^dimensions
+6131	Tireur^d'élite^des^dimensions
+6132	Archimage^des^dimensions
+6133	Jeune^dragon^des^dimensions
+6134	Dragon^des^dimensions
+6135	Ancien^dragon^des^dimensions
+6136	Pilier^dimensionnel^de^Nézarun
+6137	Lancier^ashigaru
+6138	Arquebusier^ashigaru
+6139	Gokenin
+6140	Samouraï
+6141	Mage^du^feu^Onmoyoji
+6142	Mage^ténébreux^Onmoyoji
+6143	Mage^de^l'eau^Onmoyoji
+6144	Mage^de^lumière^Onmoyoji
+6145	Maitre^lancier^ashigaru
+6146	Tireur^d'élite^ashigaru
+6147	Lancier^troyen
+6148	Archer^troyen
+6149	Épéiste^troyen
+6150	Guerrier^de^malachite^troyen
+6151	Javelinier^troyen
+6152	Archer^d'élite^troyen
+6153	Maitre^épéiste^troyen
+6154	Commandant^troyen
+6155	Guerrier^de^Midgard
+6156	Guerrier^géant^de^malachite^troyen
+6157	Porteur^d'hiver^de^Midgard
+6158	Jeune^cerf^draconique
+6159	Guerrier^d'élite^de^Midgard
+6160	Maitre^lanceur^de^hache^de^Midgard
+6161	Porteur^d'apocalypse^de^Midgard
+6162	Cerf^draconique
+6163	Épéiste^anglo-saxon
+6164	Lancier^anglo-saxon
+6165	Archer^anglo-saxon
+6166	Fée^du^Lac^des^murmures
+6167	Épéiste^du^Lac^des^murmures
+6168	Lancier^du^Lac^des^murmures
+6169	Archer^du^Lac^des^murmures
+6170	Esprit^de^la^Dame^du^lac
+6171	Jeune^buffle^des^dimensions
+6172	Ravageur^de^dimensions
+6173	Ravageur^de^dimensions^géant
+6174	Trembleur^dimensionnel
+6175	Terreur^dimensionnelle
+6176	Terreur^dimensionnelle^antique
+6177	Jeune^loup^des^dimensions
+6178	Meurtrier^dimensionnel
+6179	Grand^meurtrier^dimensionnel
+6180	Soldat^d'élite^des^dimensions
+6181	Tireur^d'élite^des^dimensions
+6182	Querelleur^des^dimensions
+6183	Archer^vengeur^des^dimensions
+6184	Haut^mage^des^dimensions
+6185	Haut^dragon^des^dimensions
+6186	Lancier^avide^ashigaru
+6187	Querelleur^ashigaru
+6188	Sorcier^de^feu^onmyoji
+6189	Bourreau^de^Hideyoshi
+6190	Étrangleur^viking^de^Midgard
+6191	Braconnier^à^hache^de^Midgard
+6192	Corrupteur^de^Midgard
+6193	Durathror
+6194	Épéiste^rageur^du^Lac^des^murmures
+6195	Lancier^avide^du^Lac^des^murmures
+6196	Archer^vengeur^du^Lac^des^murmures
+6197	Fantôme^de^la^Dame^du^lac
+6198	Lancier^avide^troyen
+6199	Archer^vengeur^troyen
+6200	Épéiste^rageur^troyen
+6201	Bourreau^géant^troyen
+6202	Reflet^de^Nézarun^dévastateur
+6203	Ombre^de^Nézarun
+6204	Ombre^de^Nézarun^dévastateur
+6205	Lumi
+6206	Sabot^ardent
+6207	Cavalier^de^Tchi^Tu
+6208	Cavalière^de^Tchi^Tu
+6209	Nézarun^anormal
+6210	Docteure^Dimensio^armée
+6211	Canon^laser^spatiotemporel
+6212	Coup^de^canon^spatiotemporel
+6213	Meurtrier^occulte^des^dimensions
+6214	Haut^dragon^occulte^des^dimensions
+6215	Terreur^occulte^des^dimensions
+6216	Ravageur^occulte^des^dimensions
+6217	Météore^enflammé
+6218	Météore^aquatique
+6219	Météore^lumineux
+6220	Météore^obscur
+6221	Achille^corrompu
+6222	Amiral^Yi^corrompu
+6223	Merlin^corrompu
+6224	Thor^corrompu
+6225	Achille^purifié
+6226	Amiral^Yi^purifié
+6227	Merlin^purifié
+6228	Thor^purifié
+6229	Nidhogg^de^Ragnarok
+6230	Guerrier^de^malachite^d'Arès
+6231	Samouraï^de^Hideyoshi
+6232	Esprit^d'Excalibur
+6233	Achille ???
+6234	Amiral^Yi ???
+6235	Merlin ???
+6236	Thor ???
+6237	Docteure^Dimensio^alternative
+6238	Signal^dimensionnel
+6239	Pilier^dimensionnel^du^feu
+6240	Pilier^dimensionnel^de^l'eau
+6241	Pilier^dimensionnel^de^lumière
+6242	Pilier^dimensionnel^d'obscurité
+6243	Ombre^de^l'arquebusier^ashigaru
+6244	Ombre^du^samouraï
+6245	Ombre^du^mage^du^feu^Onmoyoji
+6246	Ombre^du^guerrier^de^Midgard
+6247	Ombre^du^lanceur^de^Midgard
+6248	Ombre^du^cerf^draconique
+6249	Ombre^d'épéiste^du^Lac^des^murmures
+6250	Ombre^d'archer^du^Lac^des^murmures
+6251	Ombre^de^fée^du^Lac^des^murmures
+6252	Ombre^d'épéiste^troyen
+6253	Obscurité^d'archer^troyen
+6254	Ombre^du^guerrier^de^malachite
+6259	Achille^entièrement^purifié
+6260	Amiral^Yi^entièrement^purifié
+6261	Merlin^entièrement^purifié
+6262	Thor^entièrement^purifié
+6263	Achille^entièrement^corrompu
+6264	Amiral^Yi^entièrement^corrompu
+6265	Merlin^entièrement^corrompu
+6266	Thor^entièrement^corrompu
+6267	Bourdon^dragon^apprivoisé
+6268	Jeune^buffle^des^dimensions^dompté
+6269	Dame^Calvina^anormale
+6270	Guerrier^dimensionnel^de^catacombes
+6271	Archer^dimensionnel^des^catacombes
+6272	Sorcier^dimensionnel^des^catacombes
+6273	Guerrier^de^malachite^de^catacombes
+6274	Fée^des^murmures^des^catacombes
+6275	Dragon^dimensionnel^des^catacombes
+6276	Samouraï^des^catacombes
+6277	Ravageur^dimensionnel^de^catacombes
+6278	Terreur^dimensionnelle^de^catacombe
+6279	Meurtrier^dimensionnel^de^catacombe
+6280	Cerf^draconique^des^catacombes
+6281	Aile^dimensionnelle^apprivoisée
+6282	Marchand^de^sceau^de^raid^(évèn.)
+6283	Pépo^le^guerrier^citrouille
+6284	Koukour^l'archer^citrouille
+6285	Brita^la^mage^citrouille
+6286	Marchand^de^NosThunes^(évènement)
+6287	Floconnet

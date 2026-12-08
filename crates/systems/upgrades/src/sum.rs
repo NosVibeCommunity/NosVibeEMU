@@ -16,7 +16,7 @@ use std::fmt::Write as _;
 pub const SOURCE: &str = "upgrade sum";
 
 /// `up_gr 8 <pocket> <slot> <pocket 2> <slot 2>`: two items of the equipment pocket at different slots, both gloves or
-/// both boots, whose upgrades sum to a row of the table (the reference data's rows stop below 6); gold and the row's
+/// both boots, whose upgrades sum to a row of the table (the content's rows stop below 6); gold and the row's
 /// materials. Success (the row's rate): the left one gains the right one's upgrade + 1 and its resistances (the
 /// definition's and what sums fused into it), the right one is destroyed, `pdti 10` with the **left** item's slot
 /// (not the reference's right one: the client shows the item that stays). Failure: both destroyed. Every refusal is

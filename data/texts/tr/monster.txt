@@ -1,0 +1,2798 @@
+1	Küçük Tilki
+2	Tilki
+3	Büyük Tilki
+4	Yorgun Dusi Tilki
+5	Dusi Tilki
+6	Sinirli Dusi Tilkisi
+7	Mutlu Ototilki
+8	Ototilki
+9	Kızgın Ototilki
+10	Mutlu Kuzucuk
+11	Kuzucuk
+12	Kızgın Kuzucuk
+13	Küçük Muflon
+14	Muflon
+15	Büyük Muflon
+16	Yorgun Koç
+17	Koç
+18	Sinirli Koç
+19	Mutlu Mandra
+20	Mandra
+21	Kızgın Mandra
+22	Zayıf Çimen Mandrası
+23	Çimen Mandra
+24	Güçlü Çimen Mandra
+25	Küçük Dander
+26	Dander
+27	Büyük Dander
+28	Zayıf Zehirli Dander
+29	Zehirli Dander
+30	Güçlü Zehirli Dander
+31	Zayıf Tohumcuk
+32	Tohumcuk
+33	Güçlü Tohumcuk
+34	Hafif Ateş Tohumcuk
+35	Ateş Tohumcuk
+36	Ağır Ateş Tohumcuk
+37	Yumuşak Pi
+38	Pi
+39	Sert Pi
+40	Küçük Yabani Pi
+41	Yabani Pi
+42	Büyük Yabani Pi
+43	Tembel Dikenli Pi
+44	Dikenli Pi
+45	Hızlı Dikenli Pi
+46	Yumuşak Bezelye Kabuğu Pi
+47	Bezelye Kabuğu Pi
+48	Sert Bezelye Kabuğu Pi
+49	Küçük Yabani Bezelye Kabuğu Pi
+50	Yabani Bezelye Kabuğu Pi
+51	Büyük Yabani Bezelye Kabuğu Pi
+52	Tembel Dikenli Bezelye Kabuğu
+53	Dikenli Bezelye Kabuğu Pi
+54	Hızlı Dikenli Bezelye Kabuğu Pi
+55	Zayıf Vampircik
+56	Vampircik
+57	Güçlü Vampircik
+58	Zayıf Ateş Vampircik
+59	Ateş Vampircik
+60	Güçlü Ateş Vampircik
+61	Zayıf Şeytan Vampircik
+62	Şeytan Vampircik
+63	Güçlü Şeytan Vampircik
+64	Yorgun Yürüyüşçü
+65	Yürüyüşçü
+66	Sinirli Yürüyüşçü
+67	Yorgun İğneli Yürüyüşçü
+68	İğneli Yürüyüşçü
+69	Sinirli İğneli Yürüyüşçü
+70	Yorgun Taş Yürüyüşçüsü
+71	Taş Yürüyüşçüsü
+72	Heyecanlı Taş Yürüyüşçüsü
+73	Küçük İmp
+74	İmp
+75	Büyük İmp
+76	Mutlu Boynuzlu İmp
+77	Boynuzlu İmp
+78	Kızgın Boynuzlu İmp
+79	Küçük Şeytan İmpi
+80	Büyük Şeytan İmpi
+81	Şeytan İmpi
+82	Yorgun Pembe Jelly
+83	Pembe Jelly
+84	Sinirli Pembe Jelly
+85	Yorgun Kırmızı Jelly
+86	Kırmızı Jelly
+87	Sinirli Kırmızı Jelly
+88	Yorgun Koyu Jelly
+89	Sinirli Koyu Jelly
+90	Koyu Jelly
+91	Zayıf Gargs
+92	Gargs
+93	Güçlü Gargs
+94	Çılgın Gargs
+95	Deli Gargs
+96	Çatlak Gargs
+97	Mutlu Hamster
+98	Hamster
+99	Kızgın Hamster
+100	Zayıf Zehir Hamsteri
+101	Zehir Hamsteri
+102	Güçlü Zehir Hamsteri
+103	Küçük Çelik Hamster
+104	Çelik Hamster
+105	Büyük Çelik Hamster
+106	Mutlu Madenci
+107	Madenci
+108	Sinirli Madenci
+109	Zayıf Uzman Madencisi
+110	Uzman Madenci
+111	Güçlü Uzman Madenci
+112	Yorgun Üst Madenci
+113	Üst Madenci
+114	Sinirli Üst Madenci
+115	Koaren Kılıç Savaşı Öğrencisi
+116	Koaren Kılıç Savaşçısı
+117	Seçkin Koaren Kılıç Savaşçısı
+118	Koaren Okçu Öğrencisi
+119	Koaren Okçusu
+120	Koaren Seçkin Okçusu
+121	Koaren Savaşçı Öğrencisi
+122	Koaren Savaşçısı
+123	Seçkin Koaren Savaşçısı
+124	NotUse
+125	NotUse
+126	NotUse
+127	NotUse
+128	Vahşi Şeytan İmpi
+129	Mandra Tuzağı
+130	Vahşi Vampircik
+131	Zayıf Yürüyüşçü
+132	Alev
+133	Kızgın Alev
+134	Warepard
+135	Gölge Warepard
+136	Boing
+137	Sert Boing
+138	Küçük Gürz Boing
+139	Gürz Boing
+140	Küçük Mimik
+141	Mimik
+142	Büyük Mimik
+143	Gürz Mimiği
+144	Kızgın Gürz Mimiği
+145	Kenko'ların Kılıç Savaşı Öğrencisi
+146	Kenko Kılıç Savaşçısı
+147	Kenko'ların Seçkin Kılıç Savaşçısı
+148	Kenko'ların Mızrak Savaşçısı Öğrencisi
+149	Kenko Mızrak Savaşçısı
+150	Kenko'ların Seçkin Mızrak Savaşçısı
+151	Kenko'ların Haydut Öğrencisi
+152	Kenko Haydutu
+153	Kenko'ların Seçkin Haydutu
+154	Lanetan
+155	Fernon Orman Perisi
+156	Kahverengi Çalıkuyruk
+157	Gladyatör Çalıkuyruk
+158	Haşarat Avcısı Çalıkuyruk
+159	Hasta Çalıkuyruğu
+160	Güçlü Çalıkuyruk Eğitmeni
+161	Dev Mandra
+162	Hızlı Mandra
+163	Örümcek Asker
+164	Slade
+165	Slade Rahip
+166	Taşlaşmış Slade
+167	Zayıf Kırmızı Jelly
+168	Görünmez Jelly
+169	Yorgun Pembe Jelly
+170	Zayıf Koyu Jelly
+171	Siyah Örümcek Kralı
+172	Zayıf Dikenli Boing
+173	Güçlü Dikenli Boing
+174	Zayıf Ufo Boing
+175	Güçlü Ufo Boing
+176	Noel Baba Çalıkuyruk
+177	Wollet
+178	Yeni Yıl Şans Domuzu
+179	Küçük Kertenkele
+180	Yeşil Dev Kertenkele
+181	Tombul Güvercin
+182	Zayıf Rakun Kuşu
+183	Güçlü Rakun Kuşu
+184	Taş Tokmak Kütüğü
+185	Çelik Tokmak Kütüğü
+186	Taş Balta Kütüğü
+187	Çelik Balta Kütüğü
+188	Güçlü Ağaç Zombisi
+189	Kızgın Ağaç Zombisi
+190	Çınar Ruhu
+191	Çınar Şeytanı
+192	Dişli Çark Boing A
+193	Dişli Çark Boing B
+194	Kurt
+195	Vahşi Kurt
+196	Kurt Aslanı
+197	Vahşi Kurt Aslanı
+198	Domuz
+199	Güçlü Domuz
+200	Dağ Kaplumbağası
+201	Kaya Kaplumbağası
+202	Kızgın Arı Kovanı
+203	Tehlikeli Arı Kovanı
+204	Kızgın Arı Sürüsü
+205	Tehlikeli Arı Sürüsü
+206	Kızgın Kraliçe Arı
+207	Tehlikeli Kraliçe Arı
+208	Zayıf Örümcek
+209	Örümcek
+210	Güçlü Örümcek
+211	Küçük Zehirli Örümcek
+212	Zehirli Örümcek
+213	Büyük Zehirli Örümcek
+214	Zayıf Kral Örümcek
+215	Kral Örümcek
+216	Güçlü Kral Örümcek
+217	Küçük Yaban Arısı
+218	Yaban Arısı
+219	Büyük Yaban Arısı
+220	Wiggy Wiggler
+221	Wiggler
+222	Kızgın Wiggler
+223	Küçük Wiggler
+224	Hasta Üfleyen
+225	Üfleyen
+226	Kızgın Üfleyen
+227	Zayıf İskelet Savaşçısı
+228	İskelet Savaşçısı
+229	Güçlü Savaşçı İskelet
+230	Zayıf Kafa Tası
+231	Zayıf Lav Golemi
+232	Lav Golemi
+233	Güçlü Lav Golemi
+234	Yaşlı Gece Gölgesi
+235	Gece Gölgesi
+236	Yaşlı Gece Gölgesi
+237	Zayıf Esmer Cadı
+238	Esmer Cadı
+239	Kan Cadısı
+240	Güçlü Kan Cadısı
+241	Zayıf Ölüm Cadısı
+242	Ölüm Cadısı
+243	Çirkin Mızrak Savaşçısı
+244	Korkunç Mızrak Savaşçısı
+245	Öfkeli Kafa Tası
+246	Lanetlenmiş Kafa Tası
+247	Kızgın Kafa Tası
+248	Kızgın Lav Golemi
+249	Vahşi Lav Golemi
+250	Üzgün Gece Gölgesi
+251	Melankolik Gece Gölgesi
+252	Vahşi Üfleyen
+253	Kukukeen
+254	Güçlü Esmer Cadı
+255	Güçlü Ölüm Cadısı
+256	Güçlü Kenko Döveni
+257	Güçsüz Yürüyüşçü
+258	Kara Gargs
+259	Kurukafa Okçusu
+260	Büyülenmiş Kurukafa Okçusu
+261	Kurukafa Savaşçısı
+262	Büyülenmiş Kurukafa Savaşçısı
+263	Toz Kralı
+264	Kudretli Toz Kralı
+265	Kızgın Buz Perisi
+266	Vahşi Buz Perisi
+267	Küçük Kırmızı Jelly
+268	Güçsüz Toz Kralı
+269	Anne Cuby
+270	Küpçük
+271	Ginseng
+272	Kara Castra
+273	Dev Slade
+274	NotUse
+275	Korkunç İblis
+276	Siyah Dev Örümcek
+277	Ginseng Bitkiciği
+278	Ginseng Saksısı
+279	Büyük Kertenkele
+280	Uzun Bacaklı Örümcek
+281	Görünmeyen Toz Kralı
+282	Cılız Zombi Nöbetçi
+283	Ayak Sürüyen Zombi Nöbetçi
+284	Kabur Zombi Nöbetçi
+285	İğrenç Zombi Nöbetçi
+286	Sıska Zombi Nöbetçi
+287	Danışman Mimi
+288	Teoman Topp
+289	Eğitmen Calvin
+290	Soraya Stil
+291	Eva Enerji
+292	Malcolm Mix
+293	Şaşkın Malcolm
+294	KrrKoaren
+295	NotUse
+296	Kılıç İmp
+297	NosVille Nöbet Yeri Askeri
+298	Lort Cuarry Şövalyesi
+299	NosVille Nöbet Yeri Okçusu
+300	Yorgun Korrkoaren
+301	Krrkoaren
+302	Kenel
+303	Kenko Döven
+304	Bob
+305	Tom
+306	Kliff
+307	Prenses Catlotte
+308	Prenses Catrisha
+309	Cenil
+310	Cenil
+311	Carven
+312	Teodor Topp
+313	Titus Trip
+314	Hımbıl
+315	Maden Yöneticisi
+316	Tavuk
+317	Büyük Tavuk
+318	Prenses Catrisha
+319	Yaralı Nöbetçi
+320	NosVille Muhafızları Yüzbaşısı
+321	Şövalye
+322	Şövalyelerin Yüzbaşısı
+323	Kızgın Tavuk
+324	Usta Cadısı
+325	Radal
+326	Gül Dikeni Cadısı
+327	Gizemli Kişi
+328	Uyurgezer Hayalet
+329	NotUse
+330	NotUse
+331	Lucia
+332	NotUse
+333	Gürz
+334	Düşen Taş
+335	Küçük Örümcek
+336	Ölü Kovolt
+337	Siyah Göktaşı
+338	İlham Parşömeni
+339	Işınlama Taşı
+340	Laboratuar Gözlemcisi
+341	Çalıkuyruk Eğitmeni
+342	Küçük Kılavuz
+343	Büyük Kılavuz
+344	Uzay-Zaman Ana Kapısı
+345	Perilerin İşaretleri
+346	Sarı Ruh Taşı
+347	Kırmızı Ruh Taşı
+348	Mavi Ruh Taşı
+349	Gizemli Ruh Taşı
+350	Baygın Mandra
+351	Anti Güçlendirici Mandra
+352	Güçlü Çalıkuyruk
+353	Ateş Çalıkuyruk
+354	Su Çalıkuyruk
+355	Işık Çalıkuyruk
+356	Gölge Çalıkuyruk
+357	Yeraltı Dünyası Şeytanı
+358	Alıştırma Direği
+360	Ateş Slade
+361	Sülük
+362	Köstebek
+363	Nöbetçi Sam
+364	Nöbetçi Jim
+365	Maden Yöneticisi Mudog
+366	Maden Yöneticisi Krispo
+368	Jerico
+369	Başçavuş Ray Ramos
+370	Ramos Şövalyeleri Generali
+371	Ramos Şövalyeleri Yüzbaşısı
+372	Koaren Ajanı
+373	Mırıldanan Madenci
+374	Gümbürtücü
+375	Gümbürtücü Kralı
+376	Ayakta Dikiz
+377	Sihirli Kılıç
+378	Sihirli Yay
+379	Sihirli Gürz
+380	Yırtık Rahip Kıyafeti
+381	Zayıf Sinek
+382	Koyu Akrep
+383	Su Çekirgesi
+384	Alev Kelebek
+385	Parlak Ağaç Ruhu
+386	Karanlık Ağaç Ruhu
+387	Soğuk Ağaç Ruhu
+388	Sıcak Ağaç Ruhu
+389	Tutsak Ruh
+390	Cehennem Köpeği
+391	İblis Hizmetçisi
+392	Şövalye Pinto
+393	Kokulu Çimen
+394	Derin Kuyu
+395	Kırık Kırmızı Levha
+396	Ağaç Kütüğü
+397	Çiçekli Çalı
+398	Kovolt Heykeli
+399	Beş Köşe Yıldız
+400	Karanlığın Dairesi
+401	Kutsal Çalı
+402	Kutsal Sunak
+403	Büyülü Dal
+404	Böcük Yuvası
+405	Tüyleri Ürperten Vida (Kapı 1)
+406	Tüyler Ürperten Vida (Kapı 2)
+407	Tüyleri Ürperten Vida (Kapı 3)
+408	Ağaç Gövdeleri
+409	Seviye 20 Görevlendiren
+410	Seviye 21-1 Görevlendiren
+411	Seviye 21-2 Görevlendiren
+412	Seviye 21-3 Görevlendiren
+413	Seviye 21-4 Görevlendiren
+414	Seviye 21-5 Görevlendiren
+415	Seviye 21-6 Görevlendiren
+416	Seviye 22-1 Görevlendiren
+417	Seviye 22-2 Görevlendiren
+418	Seviye 22-3 Görevlendiren
+419	Buğday
+420	Demir Cevheri
+421	Seviye 25-1 Görevlendiren
+422	Seviye 25-2 Görevlendiren
+423	Seviye 25-3 Görevlendiren
+424	Seviye 25-4 Görevlendiren
+425	Seviye 25-5 Görevlendiren
+426	Seviye 25-6 Görevlendiren
+427	Seviye 25-7 Görevlendiren
+428	Seviye 25-8 Görevlendiren
+429	Seviye 25-9 Görevlendiren
+430	Seviye 25-10 Görevlendiren
+431	Tuhaf İz
+432	Kaptan Lance
+434	Yumurtacık
+438	Dövüş Horozu
+439	Tavuk Kralı
+440	Gizemli Kuyu
+441	Esrarengiz Kuyu
+442	Kuş Yumurtası
+443	Altın Kuluçka
+444	Büyülü Kuyu
+445	Garip Kuyu
+446	Nöbetçi
+447	Zıplayan Tavukçuk
+448	Dans Eden Tavukçuk
+449	Hiddetli Tavukçuk
+450	Uçan Dikiz
+451	Tutsak Ruh Bedeni
+452	Yırtık Rahip Kıyafeti Ulağı
+453	Aranan Suçlular Listesi
+454	Koaren Reisi
+455	Colly
+456	Anni
+457	Doggo
+458	Toprak Solucanı
+459	Toprak Canavarı
+460	Büyük Cırcırböceği Köstebeği
+461	Sisli Dev
+462	Savaşçı Ruhu
+463	Okçu Ruhu
+464	Mahluk
+465	Kenko Casusu
+466	Çimdikleyen İşkenceci Uşak
+467	Tekerlekli İşkence Uşağı
+468	Kamçılayan İşkenceci Uşak
+469	Şeytan Leydisi
+470	Isırgan Parlak Kemik Heykeli
+471	Yıkılmış Nöbetçi Evi
+472	Yumuşak Yer
+473	Sert Yer
+474	Parlayan Taş
+475	Süpürge
+476	Şüpheli Duvar Kağıdı
+477	Korkunun Heykeli
+478	Zıplayan Cüce Ninja
+479	Silahlı Cüce Ninja
+480	Sarhoş Cüce Ninja
+481	Ninja
+482	Nonomaru
+483	Aşık Hayalet
+484	Namaju
+485	Üzgün Cüce Ninja
+486	Minik Yayamaru
+487	Prenses Sakura
+488	Kızgın Namaju
+489	Vahşi Tohumcuk
+490	Çılgın Dander
+491	Vahşi Tavuk
+492	Yobi Expy Madenci
+493	Jajamaru
+494	Gök Taşı Parçası
+495	Büyük Mezar Taşı
+496	Küçük Mezar Taşı
+497	Jajamaru Tuzağı
+498	Bambu Kamışları
+499	Çelik İşkence Uşağı
+500	Vahşi Namaju
+501	Güçlü Sinek
+502	Jajamaru Çanağı
+503	Büyük Gök Kuşağı Kristali
+504	Orta Boy Gök Kuşağı Kristali
+505	Küçük Gök Kuşağı Kristali
+506	Lanetlenmiş Mahluk
+507	Lanetlenmiş Sisli Devi
+508	Lanetlenmiş Şeytan Leydisi
+509	Gül Dikeni Cadısı
+510	Güçlü Beyaz Cadı
+511	Parlak Kemik Heykeli
+512	Meyve Ağacı
+513	Puan Tahtası
+514	Kırmızı Taş
+515	Yıkık Parlak Kemik Heykeli
+516	1. Casusluk Verici Kenko
+517	2. Casusluk Verici Kenko
+518	3. Casusluk Verici Kenko
+519	4. Casusluk Verici Kenko
+520	Gül Dikeni Beyaz Cadı
+521	Yeniden Dirilmiş İskelet Savaşçısı
+522	Kemik Şahin
+523	Ölüm Savaşçısı
+524	Cehennem Şövalyesi
+525	Uçan Ateş Şeytan
+526	Yeni YZK
+527	Graslin Perisi
+528	Graslin Perisi
+529	Dev Graslin
+530	Ateş Ejderhası
+531	Kemik Ejderhası
+532	Küçük Graslin
+533	Pirinç Bitkisi
+534	Ölülerin Ülkesine Giriş Kapısı
+535	Gladyatör Çalıkuyruk
+536	Catrisha
+537	Catlotte
+538	Jack Lumber
+539	Rody Windsinger
+540	Rudy Steward
+541	Eri Windspear
+542	Erikiel'in Birliği
+543	Soty Bystander
+544	Khanty Darkstaker
+545	Rect Lat
+546	Recturus Lightelusion
+547	Dev Midye
+548	Treekun
+549	Kral Sülük
+550	Ateş Golem
+551	Basilisk
+552	Dev Kurtçuk
+553	NotUse
+554	Büyük Deniz Anası
+555	Küçük Deniz Anası
+556	Yaşlı Ağaç Ruhu
+557	Graylander
+558	Dev Sülük
+559	Melek
+560	Güve
+561	Cırcırböceği Köstebek
+562	Körpe Köstebek
+563	Ana Köstebek
+564	Büyük Cehennem Köpeği
+565	Enkidu
+566	Kurtçuk
+567	Papatya
+568	Kılıç Zambak
+569	Chrysos Heykeli
+570	Kuyu
+571	Büyük Kırmızı Çiçek
+572	Chrysos
+573	Yak Savaşçısı
+574	Yak Büyücü
+575	Körpe Köstebek
+576	Vuruş Bombası
+577	Bomba
+578	Nöbetçi
+579	Cırcırböceği Köstebeği
+580	Bomba
+581	Ateş Madeni
+582	Buz Fabian
+583	Daisy Akamur
+584	Seina Reiya
+585	Justin Darkflame
+586	Whitney Catherine
+587	Şeytani Gardiyan
+588	Korkunç Cehennem Bekçisi
+589	Zalim Cehennem Bekçisi
+590	Kartos
+591	Benteruke
+592	Pelicert
+593	Archtheridon Hellduke
+594	Echekaluel Misticaron
+595	Unsichtbarer
+596	Yaşlı Ruh
+597	Altın Ruh Taşı
+598	Kutsal Kuyu
+599	Çalıkuyruk
+600	Haşarat Avcısı Çalıkuyruk
+601	Kupei Karustier
+602	Arcke
+603	Melek Jabiniel
+604	Melek Azrail
+605	Melek Reedwhanel
+606	Gri Ruh Taşı
+607	Silah Tüccarı
+608	Teçhizat Tüccarı
+609	Üretim Maddeleri Tüccarı
+610	Ahçı
+611	Modacı
+612	Simyacı
+613	Bahçıvan
+614	Işınlanma Kulesi
+615	Airwaves Kalkanı
+616	Noel Baba
+617	Kardan Adam
+618	Kardan Adam Kafası
+619	Büyük Kardan Adam Kafası
+620	Uşak Benito
+621	Mutlu Fare
+622	Aurelius Roshu
+623	Rudin Albisco
+624	Leika Passage
+625	Mühürlü Kaçak
+626	NotUse
+627	Cappen
+628	Kangpen
+629	Jackpen
+630	Casus Gnoll
+631	Gnoll Askeri
+632	NotUse
+633	Kocaayak
+634	Buz^Golemi
+635	Prota
+636	Buz Cadısı
+637	Lace
+638	NotUse
+639	Buz Solucanı
+640	Lort Mukraju
+641	Ross Hisrant
+642	Küçük Kamp Ateşi
+643	Büyük Kamp Ateşi
+644	Ross Hisrant
+645	Mokan Savaşçısı
+646	Mokan Avcısı
+647	Moldas Savaşçısı
+648	Moldas Usta Cadı
+649	Usta Morcos
+650	Jjinta
+651	Canavarların Çağırma Kapısı
+652	Hemil Melius
+653	Amelia Glacia
+654	Yumurtalar Perisi
+655	Küçük Şüpheli Gnoll Casusu
+656	Şüpheli Gnoll Casusu
+657	Çok Şüpheli Gnoll Casusu
+658	Kesin Şüpheli Gnoll Casusu
+659	Yumurta Perisi
+660	Arnold Artisan
+661	Zanaatkar İshak
+662	Noelia Rosa
+663	Margaret
+664	Alice Bellia
+665	Marvin Magicus
+666	Edward
+667	Koyu Nöbetçi Gözü
+668	Koyu Avcı
+669	Gölge Yırtıcısı
+670	Koyu Münzevi
+671	Usta Hatus
+672	Yeni Seyis Selvik
+673	Seloin Acemisi
+674	Emekli Teodor Topp
+675	Emekli Teoman Topp
+676	Araştırmacı Frank
+677	Gezgin Hımbıl
+678	Şövalye Pinto'ların Yüzbaşısı
+679	Çalışan Danışman Mimi
+680	Tembel Eva Enerji
+681	Vahşi Kocaayak
+682	Kuvvetli Moldas Savaşçısı
+683	Kuvvetli Moldas Usta Cadı
+684	Beyaz Fok
+685	Alfred Erudio
+686	Dev Civciv
+687	Bin Yıllık Mandra
+688	Cehennem Nöbetçisi Köpeği
+689	Dev Dövüş Horozu
+690	Bin Yıllık Patates
+691	Şeytanın Köpeği
+692	Dev Warepard
+693	Uydu Boing
+694	Kök İblis
+695	Kaslı Slade
+696	Gölge Kralı
+697	Slade Golem
+698	Mini Castra
+699	Ölüm Şövalyesi
+700	İri Sülük
+701	Bin Yıllık Ginseng
+702	Basilisk Kralı
+703	Dev Savaşçı
+704	Lanetli Ağaç
+705	Kral Yengeç
+706	Uysal Kocaayak
+707	Buz Fabian
+708	Kristal Mağara Bekçi Köpeği
+709	Kristal Mağara Kapı Bekçisi
+710	Kristal Mağara Rahibi
+711	Kristal Mağara Bekçisi
+712	notuse
+713	notuse
+714	notuse
+715	Baron Berios
+716	Okyanus Avcısı
+717	Okyanus Nöbetçisi
+718	Gözcü Mercan
+719	Takipçi Balığı
+720	Leydi Calvinas
+721	Dondurma Makinası
+722	Meleklerin Ana Kampı
+723	Şeytanların Ana Kampı
+724	Melek Sunağı
+725	Şeytanların Sunağı
+726	Akua Çalıkuyruk
+727	Berduş 1
+728	Berduş 2
+729	Ateş Tilkicik
+730	Meteo Tilkicik
+731	Magma Tilkicik
+732	Elektro Kuzucuk
+733	Şimşek Kuzucuk
+734	Şok Kuzucuk
+735	Korkunç İmp
+736	Kara İmp
+737	Hayalet İmp
+738	Yapışkan Jelly
+739	Keskin Diş Jelly
+740	Büyülü Jelly
+741	Cehennem Hamsteri
+742	Büyük Kral Patates Hamsteri
+743	Titan Hamsteri
+744	Fenri
+745	Hızlı
+746	Ayazlı
+747	Pegasus
+748	Tatlı Tavşan
+749	Sülük
+750	Devasa Kocaayak
+751	Recturus Lightelusion
+752	Khanty Darkstaker
+753	Eğitimli Tavuk
+754	Güçlü Ginseng
+755	Güçlü Basilisk
+756	Eğitimli Kuzucuk
+757	Eğitimli Muflon
+758	Eğitimli Koç
+759	Eğitimli Hamster
+760	Eğitimli Zehir Hamsteri
+761	Eğitimli Çelik Hamster
+762	Eğitimli Tilki
+763	Eğitimli Dusi Tilki
+764	Eğitimli Ototilki
+765	Eğitimli Pembe Jelly
+766	Eğitimli Kırmızı Jelly
+767	Eğitimli Koyu Jelly
+768	Eğitimli İmp
+769	Eğitimli Boynuzlu İmp
+770	Eğitimli Şeytan İmpi
+771	Eğitimli Kurt
+772	Eğitimli Kurt Aslanı
+773	Cappen Kralı
+774	Gnoll Yavrusu
+775	Dev Buz Solucanı
+776	Dev Prota
+777	Dev Enkidu
+778	Devasa Buz Perisi
+779	Vahşi Dövüş Horozu
+780	Hayalet Mandra
+781	Güçlü Vampircik
+782	Seçkin Koaren Savaşçısı
+783	Koaren Seçkin Okçusu
+784	Tehlikeli Kenko Haydutu
+785	Taş Yürüyüşçüsü Lideri
+786	Kızgın Warepard
+787	Meleklerin Koruyucusu
+788	İblislerin Koruyucusu
+789	Vampircik Bostan Korkuluğu
+790	Kovolt Bostan Korkuluğu
+791	Bostan Korkuluğu Çalıkuyruk
+792	Kenko Bostan Korkuluğu
+793	Warepard Bostan Korkuluğu
+794	Catsy Bostan Korkuluğu
+795	Kurukafa Bostan Korkuluğu
+796	NosMate Eğitmeni (Acemi)
+797	NosMate Eğitmeni (ileri seviye)
+798	NosMate Eğitmeni (Profesyoneller)
+799	Kötü Büyücü Hayaleti
+800	Kızgın Wiggler
+801	Çağırılan Kraliçe Arı
+802	Dev Wiggler
+803	Yumuşak Solucan
+804	Büyük Golem
+805	Çelik Boynuz Boing
+806	Örümcek Asker
+807	Karanlığın Canavarı
+808	Cehennem Avcı Köpeği
+809	Ciddi Tohumcuk
+810	Acımasız İskelet Şövalye
+811	Acımasız İskelet Okçusu
+812	Heybetli Nöbetçi
+813	Dev Nöbetçi
+814	Tehditkar Slade
+815	Gölge Şövalyesi Deront
+816	Küçük Sülük
+817	Zehirli Kurtçuk
+818	Tank Savaşçısı Lantess
+819	Yarık Deniz Anası
+820	Gölge Sisi Pontiff
+821	Dev Taş Yürüyüşçüsü
+822	Kral Yengeç
+823	Köstebek Kraliçe
+824	Gizemli Şövalye
+825	Mysticaron
+826	Yaşlı Warepard
+827	Antik Gölge Kral
+828	Antik Mini Castra
+829	Yaşlı Kök İblis
+830	Kocaman Pembe Jelly
+831	Güçlü Dev Şövalye
+832	Güçlü Graylander
+833	Ateş Odunu
+834	Ateş Odunu
+835	Kılıç Savaşçısı Ruh Taşı
+836	Okçu Ruh Taşı
+837	Büyücü Ruh Taşı
+838	Meleklerin Buz Saldırısı
+839	İblisin Buz Saldırısı
+840	Alıştırma Direği
+841	Alıştırma Yeri
+842	Kılıç Savaşçısı Kristal Küresi
+843	Okçu Kristal Küresi
+844	Büyücü Kristal Küresi
+845	Dev Kenko Haydutu
+846	Vampircik Bostan Korkuluğu Alanı
+847	Çirkin Rudolf
+848	İğrenç Rudolf
+849	Kötü Kardan Adam
+850	Süper Aziz Çalıkuyruk
+851	Zayıf Ateş Şeytanı
+852	Boğa Çalıkuyruğu
+853	Buz Solucanı
+854	Gözcü Gnoll Yavru Savaşçısı
+855	Öfkeli Prota
+856	Casus Gnoll Yavrusu
+857	Enkidu Yavrusu
+858	Çağırılan Jackpin
+859	Çağırılan Kangpin
+860	Kar Basilisk
+861	Kar Aslanı
+862	Kar Tilkisi
+863	Samuray Çalıkuyruk
+867	İnferno
+889	Çöl Kumu Balığı
+890	Çöl Kumu Protası
+891	Çöl Kumu Keskin Kılçığı
+892	Çöl Kumu Yırtıcısı
+893	Çöl Kumu Sürüngeni
+894	Çöl Kumu Dikenli Sürüngeni
+895	Çöl Kumu Keskin Boynuzu
+896	Çöl Kumu Tilkisi
+897	Çöl Kumu Kaktüsü
+898	Çöl Kumu Mantos'u
+899	Çöl Kumu Akrebi
+900	Çöl Kumu Basiliski
+901	İbadet Keşişi
+902	İbadet Hayaleti
+903	İbadet Rahibi
+904	İbadet Lideri
+905	Komutan Neil
+906	Komutan Melky
+907	Komutan Kerus
+908	Komutan Garton
+909	Neil'in Casus Birliği Samurayı
+910	Neil'in Casus Birliği Suikastçisi
+911	Neil'in Casus Birliği Avcısı
+912	Neil'in Casus Birliği Bombacısı
+913	Neil'in Gardiyanı
+914	Neil'in Depo Yöneticisi
+915	Neil'in Anahtarcısı
+916	Neil'in Casus Birliği Ajanı
+917	İbrahim
+918	Komutan Shoran
+919	Komutan Shay
+920	Neil'in Casus Birliği Gözcüsü
+921	Kum Fırtınası
+922	Kum Hayaleti
+923	Kum Devi
+924	Kum Cücesi
+925	Antik Kalıntılar Yöneticisi
+926	Rüzgar Kumu Hayaleti
+927	Rüzgar Kumu Gladyatörü
+928	Rüzgar Kumu Okçusu
+929	Rüzgar Kumu Büyücüsü
+930	Antik Harabe Bekçisi
+933	Ateş Kralı Valakus
+935	İblis Köpeği Kertos
+947	Ateş Tanrısı Grenigas
+948	Jin Hamadin
+949	Deniz Feneri Gardiyanı Chilton
+950	Liman Bekçisi Tom
+951	Başkan Nuh
+952	Hazel
+953	Rahibe Sarzad
+954	Yüce Rahip Eladen
+955	Rahibe Vera
+956	Riana
+957	Serena
+958	Nephi
+959	Semia
+960	Paul
+961	Delmon Milow
+962	Akamur Tüccarları'nın Muhafızı
+963	Akamur Tüccarı Temsilcisi
+964	Akamur Tüccarı
+965	Vatandaş
+966	Hazine Avcısının Ruhu
+967	Ölü Hazine Avcısı
+968	Rahibin Ruhu
+969	Ölü Rahip
+970	Ölü Haydut
+971	Deve
+972	Hamid
+973	Tutsak Sharif
+974	Rushaldin
+975	Kamil
+976	Michol
+977	Ksaviyer
+978	Velmon
+979	Kaos Militanı
+980	Çöl Yağmacısı Maloren
+981	İpekçi Bolporti
+982	Kaos Bölgesi Sakinleri
+983	Müfettiş Suges
+984	Gizemli Gezgin
+985	Grenigas'ın Hayaleti
+1086	Irukur
+1192	Hayalet Kumu Kaktüsü
+1193	Çöl Kumu Tilkisi
+1194	Hayalet Kumu Tilkisi
+1195	Tutsak
+1196	Neil Kampı Bekçisi
+1197	Temsilci Mursha
+1198	Kaktüs Tohumları
+1199	Neil'in Posta Kutusu
+1200	Tutsak Humad
+1201	Rahibe Nora
+1202	Bekçi Putran
+1203	Falcı Nuki
+1204	Asistan Shane
+1205	Akamur Tüccarları'nın Terkedilmiş Kutusu
+1206	Kırık Ticari Mallar
+1207	Yağmalanmış Ticari Mallar
+1208	Bayrak oluşturan YZK
+1209	YZK - Bölge 1
+1210	YZK - Bölge 2
+1211	YZK - Bölge 3
+1212	YZK - Bölge 4
+1213	YZK - Bölge 5
+1214	YZK - Bölge 6
+1215	Görev YZK'sı
+1216	Şüpheli İksir
+1217	Kerus'un Şüpheli Kutusu
+1218	Garton'un Şüpheli Kutusu
+1219	Kerus'un Çalınan Kalıntıları
+1220	Garton'un Çalınan Kalıntıları
+1221	Boksör Çalıkuyruk
+1222	Çağırılan Okyanus Avcısı
+1223	Çağırılan Okyanus Nöbetçisi
+1248	NosMate Eğitmeni (Acemi)
+1249	Deniz Kumu Balığı
+1250	Deniz Kumu Prota
+1251	Deniz Kumu Keskin Kılçıkları
+1252	Deniz Kumu Yırtıcısı
+1253	Deniz Kumu Sürüngeni
+1254	Deniz Kumu Dikenli Sürüngeni
+1255	Deniz Kumu Keskin Boynuzu
+1256	Deniz Kumu Tilkisi
+1257	Deniz Kumu Kaktüsü
+1258	Deniz Kumu Mantos'u
+1259	Deniz Kumu Akrebi
+1260	Deniz Kumu Basilisk'i
+1261	İbadet Keşişi
+1262	İbadet Hayaleti
+1263	İbadet Rahibi
+1264	İbadet Lideri
+1265	Komutan Neil
+1266	Komutan Melky
+1267	Komutan Kerus
+1268	Komutan Garton
+1269	Neil'in Casus Birliği Samurayı
+1270	Neil'in Casus Birliği Suikastçisi
+1271	Neil'in Casus Birliği Avcısı
+1272	Neil'in Casus Birliği Bombacısı
+1273	Neil'in Gardiyanı
+1274	Neil'in Depo Yöneticisi
+1275	Neil'in Anahtarcısı
+1276	Neil'in Casus Birliği Ajanı
+1277	İbrahim
+1278	Komutan Shoran
+1279	Komutan Shay
+1280	Neil'in Casus Birliği Gözcüsü
+1281	Kum Fırtınası
+1282	Kum Hayaleti
+1283	Kum Devi
+1284	Kum Cücesi
+1285	Antik Kalıntılar Yöneticisi
+1286	Rüzgar Kumu Hayaleti
+1287	Rüzgar Kumu Gladyatörü
+1288	Rüzgar Kumu Okçusu
+1289	Rüzgar Kumu Büyücüsü
+1290	Antik Harabe Bekçisi
+1291	Alevli Magmaros
+1292	Alevli Valaket
+1293	Ateş Kralı Valakus
+1294	Kor Köpeği
+1295	İblis Köpeği Kertos
+1296	Alevli Dev
+1297	Alevli Zincir
+1298	Alevli Heykeltraş
+1299	Katol
+1300	Alevli Yırtıcı
+1301	Alevli Kanatlar
+1302	Alevli Yaratık
+1303	Dev Feniks Gral
+1304	Alevli Kılıç
+1305	Alevli Kalkan
+1306	Alevli Mızrak
+1307	Alev Tanrısı Grenigas
+1308	Jin Hamadin
+1309	Deniz Feneri Gardiyanı Chilton
+1310	Liman Bekçisi Tom
+1311	Başkan Nuh
+1312	Hazel
+1313	Rahibe Sarzad
+1314	Yüce Rahip Eladen
+1315	Rahibe Vera
+1316	Riana
+1317	Serena
+1318	Nephi
+1319	Temsilci Semia
+1320	Paul
+1321	Delmon Milow
+1322	Akamur Tüccarları'nın Muhafızı
+1323	Akamur Tüccarı Temsilcisi
+1324	Akamur Tüccarı
+1325	Vatandaş
+1326	Hazine Avcısının Ruhu
+1327	Ölü Hazine Avcısı
+1328	Rahibin Ruhu
+1329	Ölü Rahip
+1330	Hareketsiz Haydut
+1331	Deve
+1332	Hamid
+1333	Tutsak Sharif
+1334	Temsilci Rushaldin
+1335	Kamil
+1336	Michol
+1337	Ksaviyer
+1338	Velmon
+1339	Kaos Militanı
+1340	Çöl Yağmacısı Maloren
+1341	İpekçi Bolporti
+1342	Kaos Bölgesi Sakinleri
+1343	Müfettiş Suges
+1344	Gizemli Gezgin
+1345	Grenigas'ın Hayaleti
+1346	Neil'in Seçkin Samuray'ı
+1347	Neil'in Seçkin Suikastçisi
+1348	Neil'in Seçkin Avcısı
+1349	Neil'in Seçkin Bombacısı
+1350	Kum Fırtınası Balığı
+1351	Kum Fırtınası Protası
+1352	Kum Fırtınası Keskin Kılçığı
+1353	Kum Fırtınası Yırtıcısı
+1354	Kum Fırtınası Keskin Boynuzu
+1355	Kum Fırtınası Mantos'u
+1356	Kum Fırtınası Akrebi
+1357	Kum Fırtınası Basilisk
+1358	Kuru Kum Balığı
+1359	Kuru Kum Protası
+1360	Kuru Kum Keskin Kılçığı
+1361	Kuru Kum Yırtıcısı
+1362	Kuru Kum Keskin Boynuzu
+1363	Kuru Kum Mantos'u
+1364	Kuru Kum Akrebi
+1365	Kuru Kum Basiliski
+1366	Kara Kum Yırtıcısı
+1367	Kara Kum Mantos'u
+1368	Kara Kum Akrebi
+1369	Kara Kum Basiliski
+1370	Kum Fırtınası Sürüngeni
+1371	Kum Fırtınası Dikenli Sürüngeni
+1372	Kum Fırtınası Kaktüsü
+1373	Kuru Kum Sürüngeni
+1374	Kuru Kum Dikenli Sürüngeni
+1375	Kuru Kum Kaktüsü
+1376	Kara Kum Kaktüsü
+1377	Kum Fırtınası Tilkisi
+1378	Kuru Kum Tilkisi
+1379	Melky'nin Casus Birliği Samurayı
+1380	Melky'nin Casus Birliği Suikastçisi
+1381	Melky'nin Casus Birliği Avcısı
+1382	Melky'nin Casus Birliği Bombacısı
+1383	Melky'nin Casus Birliği Ajanı
+1384	Melky'nin Casus Birliği Gözcüsü
+1385	Melky'nin Anahtarcısı
+1386	Melki'nin Gardiyanı
+1387	Melky'nin Seçkin Samuray'ı
+1388	Melky'nin Seçkin Suikastçisi
+1389	Melky'nin Seçkin Avcısı
+1390	Melky'nin Seçkin Bombacısı
+1391	Shay'ın Casus Birliği Samurayı
+1392	Kerus'un devriye takımının Samurayı
+1393	Kerus'un Casus Birliği Suikastçisi
+1394	Kerus'un Casus Birliği Avcısı
+1395	Kerus'un Casus Birliği Bombacısı
+1396	Kerus'un Casus Birliği Ajanı
+1397	Kerus'un Casus Birliği Gözcüsü
+1398	Kerus'un Anahtarcısı
+1399	Kerus'un Gardiyanı
+1400	Kerus'un Seçkin Samurayı
+1401	Kerus'un Seçkin Suikastçisi
+1402	Kerus'un Seçkin Avcısı
+1403	Kerus'un Seçkin Bombacısı
+1404	Shay'ın Casus Birliği Suikastçisi
+1405	Garton'un Casus Birliği Samurayı
+1406	Garton'un Casus Birliği Suikastçisi
+1407	Garton'un Casus Birliği Avcısı
+1408	Garton'un Casus Birliği Bombacısı
+1409	Garton'un Casus Birliği Ajanı
+1410	Garton'un Casus Birliği Gözcüsü
+1411	Garton'un Anahtarcısı
+1412	Garton'un Gardiyanı
+1413	Garton'un Seçkin Samurayı
+1414	Garton'un Seçkin Suikastçisi
+1415	Garton'un Seçkin Avcısı
+1416	Garton'un Seçkin Bombacısı
+1417	Shay'ın Casus Birliği Avcısı
+1418	Sızlanan Keşiş
+1419	Sızlanan Hayalet
+1420	Sızlanan Rahip
+1421	Sızlanan Lideri
+1422	Huzursuzluk Keşişi
+1423	Huzursuzluk Hayaleti
+1424	Huzursuzluk Rahibi
+1425	Huzursuzluk Lideri
+1426	Agoni Keşişi
+1427	Agoni Hayaleti
+1428	Agoni Rahibi
+1429	Agoni Lideri
+1430	Çöl Kumu Fırtınası
+1431	Çöl Kumu Hayaleti
+1432	Çöl Kumu Devi
+1433	Çöl Kumu Cücesi
+1434	Kuru Kum Fırtınası
+1435	Kuru Kum Hayaleti
+1436	Kuru Kum Devi
+1437	Kuru Kum Cücesi
+1438	Kara Kum Fırtınası
+1439	Kara Kum Hayaleti
+1440	Kara Kum Devi
+1441	Kara Kum Cücesi
+1442	Volkan Kumu Hayaleti
+1443	Volkan Kumu Gladyatörü
+1444	Volkan Kumu Okçusu
+1445	Volkan Kumu Büyücüsü
+1446	Uçan Kum Hayaleti
+1447	Uçan Kum Gladyatörü
+1448	Uçan Kum Okçusu
+1449	Uçan Kum Büyücüsü
+1450	Çorak Kum Hayaleti
+1451	Çorak Kum Gladyatörü
+1452	Çorak Kum Okçusu
+1453	Çorak Kum Büyücüsü
+1454	Shay'ın Casus Birliği Bombacısı
+1455	Shoran'ın Casus Birliği Samurayı
+1456	Shoran'ın Casus Birliği Suikastçisi
+1457	Shoran'ın Casus Birliği Avcısı
+1458	Shoran'ın Casus Birliği Bombacısı
+1459	Shay'ın Devriye Samurayı
+1460	Shay'ın Devriye Suikastçisi
+1461	Shay'ın Devriye Avcısı
+1462	Shay'ın Devriye Bombacısı
+1463	Shoran'ın Devriye Samurayı
+1464	Shoran'ın Devriye Suikastçisi
+1465	Shoran'ın Devriye Avcısı
+1466	Shoran'ın Devriye Bombacısı
+1467	Shay'ın Nakliye Samurayı
+1468	Shay'ın Nakliye Suikastçisi
+1469	Shay'ın Nakliye Avcısı
+1470	Shay'ın Nakliye Bombacısı
+1471	Shoran'ın Nakliye Samurayı
+1472	Shoran'ın Nakliye Suikastçisi
+1473	Shoran'ın Nakliye Avcısı
+1474	Shoran'ın Nakliye Bombacısı
+1475	Shoran'ın Eskort Samurayı
+1476	Shoran'ın Eskort Suikastçisi
+1477	Shoran'ın Eskort Avcısı
+1478	Shoran'ın Eskort Bombacısı
+1479	Shay'ın Eskort Samurayı
+1480	Shay'ın Eskort Suikastçisi
+1481	Shay'ın Eskort Avcısı
+1482	Shay'ın Eskort Bombacısı
+1483	Çöl Kumu Balığı
+1484	Çöl Kumu Protası
+1485	Çöl Kumu Keskin Kılçığı
+1486	Çöl Kumu Yırtıcısı
+1487	Çöl Kumu Keskin Boynuzu
+1488	Çöl Kumu Mantos'u
+1489	Çöl Kumu Akrebi
+1490	Çöl Kumu Basiliski
+1491	Hayalet Kumu Balığı
+1492	Hayalet Kumu Protası
+1493	Hayalet Kumu Keskin Kılçığı
+1494	Hayalet Kumu Yırtıcısı
+1495	Hayalet Kumu Keskin Boynuzu
+1496	Hayalet Kumu Mantos'u
+1497	Hayalet Kumu Akrebi
+1498	Hayalet Kumu Basiliski
+1499	Çöl Kumu Sürüngeni
+1500	Çöl Kumu Dikenli Sürüngeni
+1501	Çöl Kumu Kaktüsü
+1502	Hayalet Kumu Sürüngeni
+1503	Hayalet Kumu Dikenli Sürüngeni
+1504	Kamp Bekçisi
+1505	Kaktüs Tohumu Çuvalı
+1506	Yırtık Akamur Bayrağı
+1507	Birinci Ticari Mallar
+1508	İkinci Ticari Mallar
+1509	Üçüncü Ticari Mallar
+1510	Dördüncü Ticaret Malları
+1511	Beşinci Ticaret Malları
+1512	Altıncı Ticaret Malları
+1513	Komut Listesi Sandığı
+1514	Garton'un Çalınan Kalıntıları
+1515	Çalınan Kalıntılar
+1516	Parşömenli Kutu
+1517	Tuhaf Kalıntı Parçası
+1518	Shay'ın Casus Birliği Samurayı
+1519	Shay'ın Casus Birliği Suikastçisi
+1520	Shay'ın Casus Birliği Avcısı
+1521	Shay'ın Casus Birliği Bombacısı
+1522	Shoran'ın Casus Birliği Samurayı
+1523	Shoran'ın Casus Birliği Suikastçisi
+1524	Shoran'ın Casus Birliği Avcısı
+1525	Shoran'ın Casus Birliği Bombacısı
+1526	Shoran'ın Samuray Muhafızı
+1527	Shoran'ın Suikastçi Muhafızı
+1528	Shoran'ın Avcı Muhafızı
+1529	Shoran'ın Bombacı Muhafızı
+1530	Shay'ın Samuray Muhafızı
+1531	Shay'ın Suikastçi Muhafızı
+1532	Shay'ın Avcı Muhafızı
+1533	Shay'ın Bombacı Muhafızı
+1534	Çöl Haydutları Anahtarcısı
+1535	Çöl Haydutları Gardiyanı
+1536	Kırık Kalıntılar
+1537	Kırık Kalıntı
+1538	Mühürlü Kutu
+1539	Kırık Kalıntı Parçaları
+1540	Kırık Kalıntı Parçaları
+1541	Kırık Kalıntı Parçaları
+1542	Kırık Kalıntı Parçaları
+1543	Birinci Yazıt
+1544	İkinci Yazıt
+1545	Üçüncü Yazıt
+1546	Kırık Yazıt
+1547	Kırık Yazıt
+1548	Kırık Yazıt
+1549	Kırık Yazıt
+1550	Ölü Keşiş
+1551	Ölü Papaz
+1552	Kuru Kum Golemi
+1553	Kara Kum Golemi
+1554	Çöl Kumu Golemi
+1555	Peri Tozu Kutusu
+1556	Çöl Haydutları Liderine Mektup
+1557	Gezginin Günlüğü
+1558	Zehir Şişesi
+1559	Peri'nin Deri Çantası
+1560	Toprak Perisi Tozu
+1561	Rüzgar Perisi Tozu
+1562	Kum Perisi Tozu
+1563	İlaç Şişesi
+1564	Akamur Tüccarları'nın Kutusu
+1565	Kayıp Kutu (Kerus Kampı)
+1566	Kayıp Kutu (Garton'un Kampı)
+1567	Kayıp Mallar (Çöl Haydutu Kampı)
+1568	Kayıp Sandık: (Haydutlar Merkezi)
+1569	Keşfedilmemiş Şüpheli Kutu
+1570	Roram
+1571	Tedarik Subayı Jamal
+1572	Tedarik Subayı Aaron
+1573	Haydut Çetesi Kutusu
+1574	Unutmanın Hazine Kutusu
+1575	Şüpheli Kutu
+1576	İslin
+1577	Seçkin Samuray
+1578	Seçkin Suikastçi
+1579	Seçkin Avcı
+1580	Seçkin Bombacı
+1581	Kamp Komutanı Neil
+1582	Depo Komutanı Melki
+1583	Komutan Kerus
+1584	Kamp Komutanı Garton
+1585	Komutan Shoran
+1586	Komutan Shay
+1587	Tedarik Subayı Ulman
+1588	Samira
+1589	Elias
+1590	Eldin
+1591	Elly
+1592	Tamirci
+1593	Büyülü Scooter (e)
+1594	Büyülü Scooter (d)
+1595	Büyülü Halı (e)
+1596	Büyülü Halı (d)
+1597	Kutsal Emanetlerin 1. Gözlemcisi
+1598	Kutsal Emanetlerin 2. Gözlemcisi
+1599	Kutsal Emanetlerin 3. Gözlemcisi
+1600	Dinlenen Nakliye Birliği
+1601	Dinlenen Devriye
+1602	Ölü Seçkin Birim
+1603	Taş Darbesi
+1604	Liman Vatandaşı
+1605	Jack O'Lantern
+1606	Balkabağı Bombası
+1607	Balkabağı Çalıkuyruk
+1608	Cadılar Bayramı Levhası
+1609	Mühürlenmiş Pembe Jelly
+1610	Mühürlenmiş Civciv
+1611	Kenko'ların Mühürlenmiş Fırtına Askeri
+1612	Mühürlenmiş Cehennem Köpeği
+1613	Mühürlenmiş Dövüş Horozu
+1614	Mühürlenmiş Vampircik
+1615	Şeytanın Mühürlü Köpeği
+1616	Mühürlü Cehennem Şövalyesi
+1617	Mühürlü Gargs
+1618	Mühürlü Boing
+1619	Mühürlü Slade
+1620	Mühürlü Ateş Şeytanı
+1621	Mühürlü Kral Yengeç
+1622	Mühürlü Buz Cadısı
+1623	Mühürlü Mahluk
+1624	Mühürlü Sisli Dev
+1625	Mühürlü Graylander
+1626	Mühürlenmiş Ginseng
+1627	Mühürlü Gölge Kralı
+1628	Mühürlü Slade Golem
+1634	Büyülü Beyaz Kaplan (e)
+1635	Büyülü Beyaz Kaplan (d)
+1636	Büyülü Beyaz Kaplan (d)
+1638	Kuş Yuvası
+1639	Futbol Çalıkuyruğu
+1641	Hakem Çalıkuyruğu
+1642	Kristal Mağara Bekçi Köpeği
+1643	Kristal Mağara Kapı Bekçisi
+1644	Kristal Mağara Rahibi
+1645	Kristal Mağara Bekçisi
+1646	Zümrüt Fantom
+1647	Safir Fantom
+1648	Yakut Fantom
+1649	Çağrılan Kristal Mağara Bekçi Köpeği
+1650	Çağrılan Kristal Mağara Kapı Bekçisi
+1651	Çağrılan Kristal Mağara Rahibi
+1652	Çağrılan Kristal Mağara Bekçisi
+1653	Gölge Fantom
+1654	Gölge Fantom
+1655	Gölge Fantom
+1656	Rusty Robby
+1657	Büyülü Cabrio (e)
+1658	Büyülü Cabrio (d)
+4789	Kral Patates Sapı
+4790	Büyük Kral Patates Sapı
+4791	Kral Patates Canavarı
+4792	Büyük Kral Patates Canavarı
+4793	Çürük Patates
+4797	Süper Balkabağı Çalıkuyruk
+4798	Jack O'Lantern Hizmetkarları
+4800	Bibi Pazarcı
+4801	Profesör Asim
+4802	Mühürlü Kırmızı Jelly
+4803	Mühürlenmiş Küçük Boynuzlu İmp
+4804	Mühürlü Boynuzlu İmp
+4805	Mühürlü Koyu Jelly
+4806	Mühürlü Boynuzlu Büyük İmp
+4807	Mühürlü Kurt
+4808	Mühürlü Domuz
+4809	Mühürlü Dağ Kaplumbağası
+4810	Mühürlü Kurt Aslanı
+4811	Mühürlü Kocaayak
+4812	Mühürlenmiş Süper Aziz Çalıkuyruk
+4815	Tavuk Kraliçesi
+4816	Kızgın Tavuk Kralı
+4817	Dev Kuş Yumurtası
+4818	Dev Yumurtacık
+4819	Dev Zıplayan Tavukçuk
+4820	Hiddetli Dev Tavukçuk
+4821	Piliç Noris
+4823	Paskalya Tabelası
+4825	Özel Çalıkuyruk Timi
+4826	Uçan Yumak (e)
+4827	Uçan Yumak (d)
+4828	Yeşil Çalıkuyruk
+4829	Kırmızı Çalıkuyruk
+4830	Kara Çalıkuyruk
+4831	Mavi Çalıkuyruk
+4832	Sarı Çalıkuyruk
+4833	Turkuvaz Çalıkuyruk
+4834	Tozpembe Çalıkuyruk
+4835	Aile^Deposunun^Yöneticisi
+4836	Salim
+4837	Magmaros
+4838	Ateş Örümceği Valaket
+4839	Alev Devi
+4840	Şiddetli Alevli Zincir
+4841	Lav Hayaleti
+4842	Feniks
+4843	Alevli Yaratık
+4844	Çöl Haydutları Keşif Ekibi Samurayı
+4845	Çöl Haydutları Keşif Ekibi Avcısı
+4846	Çöl Haydutları Keşif Ekibi Bombacısı
+4847	Ateş Tanrısı'nın Yüce Rahibi
+4848	Kertos'un Gölgesi
+4849	Valakus'un Gölgesi
+4850	Şişen Lav Taşı
+4851	Kalıntı Koruyucusu
+4852	Akamur Tüccarları'nın Ordu Mühendisi
+4853	Maceracı John
+4854	Süper Samuray Çalıkuyruk
+4855	Çevik Kor Köpek
+4856	Hırçın Kör Köpek
+4857	Alevli Zincir
+4858	Kertos'un Gölgesi
+4859	Lav Hayaleti
+4860	Hayali Kör Köpek
+4861	Kertos Yavrusu
+4862	Hayali Magmaros
+4863	Hayali Valaket
+4864	Güçlü Magmaros
+4865	Güçlü Valaket
+4866	Güçlü Lav Hayaleti
+4867	Örümceklerin Yumurtası
+4868	Valakus Yumurtası
+4869	Alevli Magmaros
+4870	Alevli Valaket
+4871	Ateşin Devi
+4872	Ateş Tanrısı Koruyucusu
+4873	Feniks Yumurtası
+4874	Borazan Süpürge Pilotu (e)
+4875	Borazan Süpürge Pilotu (d)
+4876	Korsan Bayraklı Kılavuz
+4877	Kaptan Pete O'Peng
+4878	Korsan Kangpen
+4879	Korsan Jackpen
+4880	Korsan Cappen
+4881	Kaptan Jack Panon
+4882	Korsan Çalıkuyruk (Su)
+4883	Korsan Çalıkuyruk (Ateş)
+4884	Korsan Çalıkuyruk (Işık)
+4885	Korsan Çalıkuyruk (Gölge)
+4886	Minik Jackpen
+4887	Korsanların Evcil Hayvan Eğitmeni
+4889	Kor Köpeği
+4890	Dev Feniks Gral
+4891	Dağlayan Sıcaklığın Kılıcı
+4892	Dağlayan Sıcaklığın Kalkanı
+4893	Dağlayan Sıcaklığın Mızrağı
+4894	Çöl Haydudu Valoren
+4895	Esrarengiz Kalıp
+4896	Parlak Kum Yığını
+4897	Buzçiçeği
+4898	Mühür
+4899	Kırık Mühür
+4900	Düşmüş Hayalet
+4901	Mührün Koruyucusu
+4902	Mührün Zayıf Koruyucusu
+4903	Lav Çukuru
+4904	Winnie Beyaztüy (e)
+4905	Winnie Beyaztüy (d)
+4906	Büyülü Deve (e)
+4907	Büyülü Deve (d)
+4908	Valakus Yavrusu
+4909	Yaşam Kristali
+4910	Lav Fıskiyesi
+4911	Alev Simyacısı
+4912	Dehşet Hayvanı Eğitmeni
+4913	Eric
+4914	Mary
+4915	Ejderha Nossi (e)
+4916	Ejderha Nossi (d)
+4919	Centurio Çalıkuyruğu
+4920	Şogun Çalıkuyruğu
+4921	Rudolf Çalıkuyruk
+4922	Yavru Rudolf Çalıkuyruk
+4923	Rudolf'un Ev Hayvanı Eğitmeni
+4924	Mühürlenmiş Yavru Rudolf Çalıkuyruk
+4925	Noel Tabelası
+4926	Buz^Çiçeği^(etkinlik^görevi)
+4927	Buz Eka (e)
+4928	Buz Esa (d)
+4929	Uçuk Kris (e)
+4930	Uçuk Krisi (d)
+4931	"Billy Boneshaker" Bisiklet (e)
+4932	"Billy Boneshaker" Bisiklet (k)
+4933	"Blazing Blades" Pateni (e)
+4934	"Blazing Blades" Pateni (k)
+4935	"Doni Darkslide" Kaykay (e)
+4936	"Doni Darkslide" Kaykay (k)
+4938	Güçlü İblis Köpeği Kertos
+4939	Hoplayan Jelly
+4940	Hoplayan Büyük Jelly
+4941	Zıplayan Jelly
+4942	Zıplayan Büyük Jelly
+4943	Serafim
+4944	Esrarengiz Yumurta
+4945	Paskalya Çuvalı
+4946	Hoplayan Yavru Jelly
+4947	Zıplayan Yavru Jelly
+4948	Futbol Çalıky. (DE)
+4949	Futbol Çalıky. (FR)
+4950	Futbol Çalıky. (EN)
+4951	Futbol Çalıky. (IT)
+4952	Futbol Çalıky. (ES)
+4953	Futbol Çalıky. (PL)
+4954	Futbol Çalıky. (RU)
+4955	Futbol Çalıky. (CZ)
+4956	Futbol Çalıky. (TR)
+4957	Ulu Büyücü Kan
+4958	Lord Drako
+4959	Ateşli Akhilleus
+4960	Akhilleus'un Golemi
+4961	Akhilleus'un Kuru Kafa Okçusu
+4962	Akhilleus'un Kurukafa Savaşçısı
+4963	Akhilleus'un Alevi
+4964	Roberto Lusso
+4965	İrene Williams
+4966	Nos'tan Harald
+4967	Drako'nun Alev Devi
+4968	Drako'nun Lav Hayaleti
+4970	Minik Kangpen
+4971	Leona
+4972	Darko
+4973	Fibi Buzbuz
+4974	Rudi Rabauke
+4975	Genç Rudi Rabauke
+4976	Aegir'in Ruhu
+4977	Freya'nın Ruhu
+4978	Barni'nin Ruhu
+4979	Mühürlü Genç Rudi Rabauke
+4980	Aşağılık Kocaayak
+4981	Kar Perisi, Kar Tanesi
+4982	Fluffy Bally
+4983	Beyaz Tekboynuz
+4984	Beyaz Tekboynuz
+4985	Pembe Tekboynuz
+4986	Pembe Tekboynuz
+4987	Kara Tekboynuz
+4988	Kara Tekboynuz
+4989	Dev Girdap
+4990	Mobil Tuzak
+4991	Av Kartalı
+4992	Sis Bulutu
+4993	Buz Felix
+4994	Glacerus'un Enkidusu
+4995	Glacerus'un Buz Kurtçuğu
+4996	Soğuk Glacerus
+4998	Buzlu Ruh Taşı
+4999	Zangpo
+5000	Falkon
+5001	Elisia
+5002	Soğuk Böcük
+5003	Soğuk Savaş Askeri
+5004	Soğuk Buz Cadısı
+5005	Soğuk Kurt Aslanı
+5006	Laraneya
+5007	Glacerus'un Buz Mührü
+5008	Garnizon Ruhu
+5009	Koruma'nın Ruhu
+5010	Okçu'nun Ruhu
+5011	Acayip UFO (e)
+5012	Acayip UFO (d)
+5013	Marco Piliç (e)
+5014	Marco Piliç (d)
+5015	Mini^İnferno
+5016	Kıvılcık
+5017	Ateş Pati
+5018	Tei Ken
+5019	Victoria
+5020	Steve Stuff
+5021	Navy Çalıkuyruk
+5022	Rüzgar Sörfçüsü (e)
+5023	Rüzgar Sörfçüsü (d)
+5024	Koleksiyoner Akon
+5025	Çalıkuyruk Kralı
+5026	Kovboy Çalıkuyruk
+5028	Çağrılan Karanlık Klon
+5031	Su Çalıkuyruğu
+5032	Ateş Çalıkuyruğu
+5033	Mini Pegasus
+5034	Çağrılan Hiddetli Civciv
+5035	Çağrılan Yeti
+5036	Mini Rudi
+5037	Sarı Cip (e)
+5038	Sarı Cip (d)
+5039	Mavi Cip (e)
+5040	Mavi Cip (d)
+5041	Kırmızı Cip (e)
+5042	Kırmızı Cip (d)
+5043	Çamyeşili Cip (e)
+5044	Çamyeşili Cip (d)
+5045	Siyah Cip (e)
+5046	Siyah Cip (d)
+5047	Pembe Cip (e)
+5048	Pembe Cip (d)
+5049	Ninja Çalıkuyruk
+5050	Mini Ninja Çalıkuyruk
+5051	Karanlık Büyücü
+5052	Karanlık Şövalye
+5053	Karanlık Okçu
+5054	Siyah Kurt
+5055	Caligor
+5056	Gizemli Gezgin
+5057	Sarakael
+5058	Lilith
+5059	Kızılderili Çalıkuyruk
+5060	Tilkicik
+5061	Mister Park'ın İlk Oğlu
+5062	Mister Parkı'ın İkinci Oğlu
+5063	Mister Park'ın Üçüncü Oğlu
+5064	Kuduz Tilki
+5065	Kuduz Dusi Tilkisi
+5066	Viking Çalıkuyruk
+5067	Maru
+5068	Pirinç Pastası Sepeti
+5069	İp
+5070	Korkmuş Kardeşler
+5071	Gezgin
+5072	Kaplan Hamsteri
+5073	Zehirli Kaplan Hamsteri
+5074	Sammy Kadifepati
+5075	Cadı Laurena
+5076	Laurena'nın Canavarı
+5077	Peynir Parçası
+5078	Çim Demeti
+5079	Şeytancık Hongbi
+5080	Şeytancık Cheongbi
+5081	Şeytancık Hongbi Klonu
+5082	Şeytancık Cheongbi Klonu
+5083	Su Kabağı
+5084	Hungbu
+5085	Nolbu
+5086	Yaralı Kırlangıç
+5087	Hungbu'nun Su Kabağı
+5088	Nolbu'nun Su Kabağı
+5089	Saldırgan Hongbi Klonu
+5090	Saldırgan Cheongbi Klonu
+5092	Azabın Zehirli Bitkisi
+5093	Şaşkın Asker
+5096	Sihirlenmiş Asker
+5097	Lola Büyükkulak
+5098	Rafael
+5099	Lola'nın Uyku Tavşancığı
+5100	Dev Havuç
+5101	Tavşan Mağarası
+5102	Lola'nın Usta Tavşancığı
+5104	Hugo Kahraman
+5109	Oniks Ejderhasının Gölgesi
+5110	Rozhanik
+5111	Ester
+5112	Lazekiel
+5113	Zelot
+5114	Zenas
+5115	2.Birliğin Şövalyesi
+5116	Zenas'ın Koruyucu Şövalyesi
+5117	Zenas'ın Kral Bekçisi
+5118	Zenas'ın Koruyucu Büyücüsü
+5119	Zenas'ın Rahibi
+5120	Tallion
+5121	Rement
+5122	Ismatte
+5123	Bacoom
+5124	Erenia
+5125	Elit Zelot
+5126	Erenia'nın Koruyucu Şövalyesi
+5127	Erenia'nın Kral Bekçisi
+5128	Erenia'nın Koruyucu Büyücüsü
+5129	Erenia'nın Rahibi
+5130	Elit Bacoom
+5131	6. Birliğin Şövalyesi
+5132	Şövalye Kumandanı
+5133	Dönüştürme Rahibi
+5134	Bakım Rahibi
+5135	Beceri Kitabı Uzmanı
+5136	Şövalye Graham
+5137	Panuel
+5138	Eligoss
+5139	Asael
+5140	Ramel
+5141	Sakiel
+5142	Barak
+5143	Zepharr
+5144	Polneus
+5145	2. Birliğin Acemisi
+5146	2. Birliğin Rahibi Kelly
+5147	2. Birliğin Rahibi Molly
+5148	Denetimci Amon
+5149	Başmelek Lucifer
+5150	Zenas'ın Büyü Alanı
+5151	Bekçi Taşı
+5152	Graham
+5153	İsimsiz Ruh Kılıç Savaşçısı
+5154	İsimsiz Ruh Okçu
+5155	İsimsiz Ruh Büyücü
+5156	Fernon'un Ruh Kılıç Savaşçısı
+5157	Fernon'un Ruh Okçusu
+5158	Fernon'un Ruh Büyücüsü
+5159	Yaralı Kutsal Şövalye
+5160	Çılgın Kutsal Şövalye
+5161	Kandırılmış Kutsal Şövalye
+5162	İsimsiz Seçkin Ruh Kılıç Savaşçısı
+5163	İsimsiz Seçkin Ruh Okçu
+5164	İsimsiz Seçkin Ruh Büyücü
+5165	Düşük Rütbeli Seçkin Ruh Savaşçı
+5166	Yüksek Rütbeli Seçkin Ruh Savaşçı
+5167	Fernon'un Seçkin Ruh Büyücüsü
+5168	Tamamlanmamış Fernon
+5169	Felice Simyacısı
+5170	Libel
+5171	Harpago
+5172	Kirel
+5173	Astaroth
+5174	Kutsal Şövalyelerin Uzay Zaman Araştırmacısı
+5175	Kerzena
+5176	Eldinen
+5177	Hava Gemisi Kaptanı
+5178	Efsanevi Avcı
+5179	Mezar Soyguncusu
+5180	Umutlu Graham
+5181	Uçurum Graham
+5182	Ateş Graham
+5183	Temizleyici Graham
+5184	Fernon'un Küçük Meteoru
+5185	Fernon'un Büyük Meteoru
+5186	Fernon'un Gri Bıçağı
+5187	Fernon'un Siyah Bıçağı
+5188	Kırık Kremin Sol Bıçağı
+5189	Kırık Kremin Sol Bıçağı
+5190	Korkak Leo
+5191	Tanrıça Zenas Heykeli
+5192	Tanrıça Erenia heykeli
+5193	Tapınak Yeri Sunağı
+5194	Frigg
+5195	Ragnar
+5196	Açgözlü Fafnir
+5197	Erdimiyen
+5198	Utegarda
+5199	Gözcü
+5200	Fafnir'in Köpek Dişi
+5201	Fafnir'in Küçük Dişi
+5202	Fafnir'in Kırık Köpek Dişi
+5203	Fafnir'in Kırık Küçük Dişi
+5206	Çöl Haydutlarının Yüzbaşısı
+5207	Hırsızlık Çetesi Üyesi
+5208	Seçkin Hırsızı
+5213	Yertirand
+5214	Jennifer
+5215	Çöl Örümceği
+5216	Vahşi Kum Devi
+5217	Vahşi Kum Cücesi
+5218	Susamış Hayalet
+5219	Çöl Gece Gölgesi
+5220	Vahşi Çöl Kumu Basiliski
+5221	Vahşi Çöl Wiggleri
+5222	Çöl Hayaleti
+5223	En Yaşlı Got
+5224	Got Kızı
+5225	Korsan Kaptanı
+5226	Gezgin Çöl Simyacısı
+5227	Çöldeki Silah Dükkanı
+5228	Nöbetçi
+5229	Levazım Subayı
+5230	Korsan Kralı Pussifer
+5231	Amiral Kartalgöz
+5232	Bozulmuş Yertirand
+5233	Kemik Ejderha
+5234	Yaşayan Ölü
+5235	Ölümsüzler
+5236	Kurukafa Kılıç Savaşçısı
+5237	Yürüyen Ölü
+5238	Işık Darbesi
+5239	Karanlık Işık Darbesi
+5240	Tuhaf Yertirand
+5241	Tatildeki Asker
+5242	Satıcı
+5243	Arka Bahçe Simyacısı
+5244	Gezgin Simyacı
+5245	Kemik Savaşçı Ragnar
+5246	Büyülü Kemik Ejderha (erkek karakterler için)
+5247	Büyülü Kemik Ejderha (kadın karakterler için)
+5248	Mırmır Bey
+5249	Şeytan Adayı Tırnaklı
+5250	Çılgın Dr. Maunz
+5251	Dr. Maunz
+5252	Öfkeli beyaz cadı Laurena
+5253	Çılgın Dr. Maunz'un bilmece sandığı.
+5254	Katakombun stok sandığı
+5255	Katakombun parlak stok sandığı
+5256	Çılgın Dr. Maunz
+5257	Cuarry Bankası çalışanı
+5258	Çevik Hırsız Tavşancık
+5259	Büyülü Jaguar (e)
+5260	Büyülü Jaguar (d)
+5261	Teçhizat Yardımcısı
+5263	Hayalet Gelin^Buhmiau
+5264	Hayalet Damat^Buhmiau
+5265	Ejderha yumruğu
+5266	Mekanipisi
+5267	Minik Ateş Şeytan
+5268	Kara Kanatlı İmp
+5269	Kırmızı burunlu ren geyiği
+5270	Lotus çiçeği
+5271	Büyülü kızak (e)
+5272	Büyülü kızak (d)
+5273	Kırmızı burunlu ren geyikli kızak (e)
+5274	Kırmızı burunlu ren geyikli kızak (k)
+5275	Mistik Sanatlar
+5276	Mistik Sanatlar (gizlenmiş)
+5277	Kutup^Ayısı^Tıs
+5278	Amora
+5279	Düşen^Subay^Chris
+5280	Kanatsız^Amora
+5281	Şüpheli^Ruh^Kılıç^Savaşçısı
+5282	Şans Çalıkuyruğu
+5283	Süper Şans Çalıkuyruğu
+5284	Sarı^Kuzu
+5285	Sarı^Koyun
+5286	Altın^Bulutu
+5287	Çılgın^Paskalya^Tavşanı
+5288	Çılgın^Yumurta^Bombası
+5289	Yumurtacık^Bombası
+5290	Çürük^Yumurta^Bombası
+5291	Genç^kırmızı^kurt
+5292	Kırmızı^kurt
+5293	Yaşlı^kırmızı^kurt
+5294	Usta^kurt
+5295	Büyülü Eşek Piñata (e)
+5296	Büyülü Eşek Piñata (d)
+5297	Gökkuşağı^Pegasusu
+5298	Küçük^Buz^Cadısı
+5299	Su samuru
+5300	Savaşçı^İblisin^Hayaleti
+5301	Gök^Taşı^(Cins^1)
+5302	Gök^Taşı^(Cins^2)
+5303	Buzlanmış^Gök^Taşı
+5304	Su Adam
+5305	Siren
+5306	Baykuş Ayı
+5307	Pikanya
+5308	Patates Goblini
+5309	Çığırtkan^Yarasa^Kurdu
+5310	Ölümsüz
+5311	Gulyabani
+5312	İskelet^Asker
+5313	Çürük^Goblin
+5314	Çürük^Karanlık^Elf
+5315	Hayalet^Bekçi
+5316	Orman^Hayaleti
+5317	Yosun^Muhallebisi
+5318	Yosun^Perisi
+5319	Kaya^Golemi
+5320	İblisimsi^Canavar
+5321	Satiros
+5322	Kanatlı^Satiros
+5323	Kızıl^Gözlü^Akrep
+5324	Çürümüş^Mumya
+5325	Salgın^Trolü
+5326	Savaşçı^Trol
+5327	Gölge Büyücüsü
+5328	Belial^Büyücüsü
+5329	Belial^Cadısı
+5330	Belial^Gölge^Şövalyesi
+5331	Ahlaksız^Hayaletler^Kral^Kirollas
+5332	Ahlaksız^Canavarlar^Kralı^Carno
+5333	İblislerin^Tanrısı^Belial
+5334	Reis^Toffel
+5335	Kraliyet^Ork^Bekçisi
+5336	Kraliyet^Ork^Suikastçisi
+5337	Kraliyet^Ork^Okçusu
+5338	Kraliyet^Ork^Kılıç^Savaşçısı
+5339	Kraliyet^Ork^Büyücüsü
+5340	Ateş^Dikilitaşı
+5341	Terör^Dikilitaşı
+5342	Ahlaksız^Canavarlar^Kralı^Carno^(hareketsiz)
+5343	Canavarlar^Kralı^Carno^Avatarı
+5344	Hayeletler^Kralı^Kirollas^Avatarı
+5345	Büyük^Su^Adam
+5346	Işık^Dikilitaşı
+5347	Taita
+5348	Datius
+5349	Cottari
+5350	Asgot
+5351	Bekçi^Ork
+5352	Dişi^Bekçi^Ork
+5353	Lipaga
+5354	Tatika
+5355	Tatlı^Elma
+5356	Kayalık^Dutu^Salkımı
+5357	İlkel^Sunak
+5358	Tahta^Parçası
+5359	Hayaletler^Kralının^Sunağı
+5360	Balıkçının^Balık^Sandığı
+5361	Balina^Kuklası
+5362	Tuhaf^Taş^Heykel
+5363	Tuhaf^Fümeleme^Kabı
+5364	Kötünün^İşareti
+5365	Öfkenin^İşareti
+5366	Hırsın^İşareti
+5367	Silah^Depolama^Sandığı
+5368	Bozuk^Olta
+5369	Bozuk^Araba
+5370	Logtas'ın^Ceseti
+5371	Proga
+5372	Perkichan
+5373	İtura
+5374	Taritus
+5375	Rigtas
+5376	Logtas'ın^Karısı
+5377	Kantrok
+5378	Kujantrok
+5379	Martas
+5380	Churigo
+5381	Liatiz
+5382	Thrull
+5383	Vatandaş^Ork
+5384	Dişi^Vatandaş^Ork
+5385	Çiftçi^Ork
+5386	Dişi^Çiftçi^Ork
+5387	Logota
+5388	Kaçırılmış^Ork
+5389	Kaçırılmış^Dişi^Ork
+5390	Stajyer^Bekçi
+5391	Stajyer^Dişi^Bekçi
+5392	Tulito
+5393	Rocha
+5394	Yaralı^Bekçi^Ork
+5395	Yaralı^Dişi^Bekçi^Ork
+5396	Tüccar^Ben
+5397	Define^Avcısı^Orus
+5398	Define^Avcısı^İrus
+5399	Lisuka
+5400	Karanlık^Elf^Savaşçısı
+5401	Hayaletler^Kralının^Bekçisi
+5402	Ejderhanın^İblis^Canavarı
+5403	Canavarlar^Kralının^Baykuş^Ayısı
+5404	Küçük^Su^Adam
+5405	Çılgın^Baykuş^Ayı
+5406	Büyük^Kızıl^Gözlü^Akrep
+5407	Hayaletler^Kralının^Elçisi
+5408	Dengesiz^Golem
+5409	Evcil^Pikanya
+5410	Gölge^Şövalye^Yüzbaşısı
+5415	Tatlı^elma^ağacı
+5416	Hasarlı^Golem
+5417	Yozlaşmış^Ork^Reisi
+5418	Belial'in^Usta^Cadısı
+5419	Belial'in^Kraliçe^Cadısı
+5420	Belial'in^Zırhlı^Şövalyesi
+5421	Yozlaşmış^Mızrak^Taşıyıcısı^Ork
+5422	Yozlaşmış^Okçu^Ork
+5423	Yozlaşmış^Savaşçı^Ork
+5424	Yozlaşmış^Suikastçi^Ork
+5425	Yozlaşmış^Büyücü^Ork
+5426	Evcil^Pikanya
+5427	Irukur
+5428	Yeni Yıl Boğası Çalıkuyruk
+5429	Farecik^Vik
+5430	Samuray Evcil Hayvan Eğitmeni
+5431	Çalıkuyruk Korkuluğu
+5432	Kaplumbikopter (e)
+5433	Kaplumbikopter (d)
+5434	Buz Kurdu
+5435	Ayaz Kurdu
+5436	Kar Fırtınası Kurdu
+5437	Örkeli^Goblin
+5439	İblis^Golem
+5440	Yozlaşmış^Baykuş^Ayısı
+5441	Öfkeli^Mantis
+5442	Yozlaşmış^Zombi^Ağacı
+5446	Cehennem^Ateşi^Golemi
+5447	Öfkeli^Kum^Devi
+5448	Şeytani^İmhacı
+5449	Öfkeli^Ateş^Devi
+5452	Yozlaşmış^Troll^Savaşçısı
+5461	Paimon'un^Şövalyesi
+5462	Paimon'un^Öncü^Yüzbaşısı
+5464	Kokan^Mumya
+5467	Öfkeli^Karanlık^Elf
+5469	Cehennem^Ateşi^Kelle^Okçusu
+5470	Yozlaşmış^Bekçi
+5471	Yozlaşmış^Siren
+5473	Yozlaşmış^Melek^Büyücüsü
+5474	Yozlaşmış^Gölge^Büyücüsü
+5475	Paimon'un^Keskin^Nişancısı
+5476	Paimon'un^Büyücüsü
+5478	Paimon'un^Cadılar^Kraliçesi
+5479	Dev^Koyu^Jelly
+5480	Yozlaşmış^Buz^Kurdu
+5481	Uçurum^Yengeçler^Kralı
+5482	Alev^Şeytancığı
+5484	Alevler^Satirosu
+5485	Şeytani^Kule^Delicisi
+5486	Seçkin^Gölge^Şövalyesi
+5487	Canavarlar^Kralının^Klonu
+5488	Kırmızı^İblis^Kurdu
+5489	Öfkeli^Yeti
+5490	Ölümsüz^Yeti
+5491	Mavi^İblis^Kurdu
+5493	Mühürlü^Rozhanik
+5494	Mühürlü^Ester
+5495	Mühürlü^Lazekiel
+5496	Mühürlü^Zelot
+5497	Paimon'un^Satiri
+5498	Paimon'un^Berserkeri
+5500	Yozlaşmış^Canavarlar^Kralının^Gölgesi
+5503	Yüzbaşı^Haydut
+5504	Hayaletler^Kralının^Avatarı
+5505	Işık^Totemi
+5506	Gök^Kulesi^Orman^Hayaleti
+5507	Canavarlar^Kralının^Avatarı
+5508	Gök^Kulesi^Baykuş^Ayısı
+5509	Gök^Kulesi^Yosun^Muhallebisi
+5510	Cehennem^Mantosu
+5511	Adi^Haydut
+5512	Kum^Devi^Bekçisi
+5513	İğne^Bekçisi
+5514	Zayıf^İskelet
+5515	Nekroman
+5516	Mumya^Çağırıcı
+5517	Paimon'un^Sihir^Çırağı
+5518	Patlayıcı^Yosun^Muhallebisi
+5519	Goblin^Kelle^Avcısı
+5520	Gök^Kulesi^Ölümsüzü
+5521	Acımasız^Cehennem^Canavarı
+5522	Ölüm^Şövalyesi
+5523	Öfkeli^Ork^Okçusu
+5524	Geliştirilmiş^Satir
+5525	Çürümüş^Gulyabani
+5526	Usta^Büyücü
+5527	Öfkeli^Orman^Hayaleti
+5528	Usta^Nekroman
+5529	Bomba^Kurdu^Çağırıcı
+5530	Şeytani^Satir
+5531	Küçük^Bomba^Mumyası
+5532	Kule Delici Bomba Mumyası
+5533	Yosun^Hayaleti^Suikastçisi
+5534	Canavar^Çağırıcı
+5535	Kule^Delici^Gölge^Okçusu
+5536	Şeytani^Kaya^Golemi
+5537	İmhacı^Hayalet
+5538	Paimon'un^Suikastçisi
+5539	Geliştirilmiş^Yeti
+5540	Yozlaşmış^Orman^Hayaleti
+5541	Harakiri^Kurdu
+5542	Durmayan^Kum^Hayaleti
+5543	Durmayan^Dev^Kum^Hayaleti
+5544	Yozlaşmış^Okçu^Melek
+5545	İblisimsi^Canavar
+5546	Paimon'un^Cehennem^Canavarı
+5547	Mühürlü^Bekçi
+5548	Mühürlü^Mistikaron
+5549	Mühürlü^Gizemli^Şövalye
+5550	Mühürlü^Baş^Melek
+5551	Paimon'un^Kanatlı^Satirosu
+5552	Mana^Tiryakisi
+5553	Paimon'un^Ordu^Lideri
+5554	Çılgın^Şövalye
+5555	Paimon'un^Meteoru
+5556	Yozlaşmış^Hayaletler^Kralının^Gölgesi
+5557	Belial'in^Gölgesi
+5558	Mızraklı ölüm
+5559	Öfkeli^Pegasus
+5560	Cehennemin^Keskin^Dikenleri
+5561	Hayaletler^Kralının^İllüzyonu
+5562	Canavarlar^Kralının^İllüzyonu
+5563	Paimon'un^İskelet^Askeri
+5564	Cehennem^Basiliki
+5565	Cehennem^Yırtıcısı
+5566	Adi^Avcı
+5567	Kum^Fırtınası^Bekçisi
+5568	Kötülüğün^Efendisi^Paimon
+5569	Gök^Kulesi^Karanlık^Elfi
+5570	Paimon'un^Uçan^Ateş^Şeytanı
+5571	Paimon'un^Glacerusu
+5572	Paimon'un^Kara^Castrası
+5573	Yozlaşmış^Baş^Melek
+5574	Gök^Çatlağı
+5575	El^yapımı^bomba
+5576	Geliştirilmiş^Seçkin^Gölge^Şövalyesi
+5577	Seçkin^Gölge^Şövalyesi^Lideri
+5578	Pasta^Muhallebisi
+5579	Altın^Pasta^Muhallebisi
+5580	Şövalye Geko
+5581	Su^Adam^Cadısı^Arku
+5582	Kötü^İmp
+5583	Küçük^Kötü^İmp
+5584	Kötü^Satiros
+5585	Kanatlı^Kötü^Satiros
+5586	Dev^Satiros
+5587	Arku'nun^Çamurlu^Golemi
+5588	Arku'nun^İskeleti
+5589	Balıkçı^Walter
+5590	Balıkçı^Winni
+5591	Arku'nun^Gulyabanisi
+5592	Arku'nun^Kurukafa^Okçusu
+5593	Rodeo Boğası (e)
+5594	Rodeo Boğası (d)
+5595	Büyülü Baykuş
+5596	Gölge Hamsteri
+5597	Gece Hamsteri
+5598	Kemirgen Gazabı
+5599	Şef^Aşçı^Terry
+5600	Dev^Marul
+5601	Dev^Domates
+5602	Dev^Soğan
+5603	Dev^Mango
+5604	Korkunç^Şeytancık
+5605	Yarasatilki
+5606	Ruh^Örümceği
+5607	Ayı^Kapanı
+5608	Alev^Leoparı
+5609	Güneş^Kurdu
+5610	Alev^Druidi'nin^Hayaleti
+5611	Vudu^Rahibi'nin^Hayaleti
+5612	"Şelale^Balta^Savaşçısı"nın^Hayaleti
+5613	Güneş^Avcısı'nın^Hayaleti
+5614	Alev^Druidi'nin^Ruhu
+5615	Vudu^Rahibi'nin^Ruhu
+5616	"Şelale^Balta^Savaşçısı"nın^Ruhu
+5617	Güneş^Avcısı'nın^Ruhu
+5618	Dinlenen^Paimon
+5619	Vudu^Rahibi'nin^Hayaleti
+5620	"Şelale^Balta^Savaşçısı"nın^Hayaleti
+5621	Ruh^Örümceği
+5622	Dirilmiş^Paimon
+5623	Belial'in^Gölgesi^(zayıf)
+5624	Güneş^Kurdu'nun^Hayaleti
+5625	Güneş^Kurdu'nun^Ruhu
+5626	Alev^Druidi'nin^Ruhu
+5627	Güneş^Avcısı'nın^Ruhu
+5628	Güneş^Kurdu'nun^Ruhu
+5629	Yavrudino^Velutzi
+5630	Uysal^Kraliçe^Arı
+5631	14.^Yıl^Dönümü^Kangurusu^(e)
+5632	14.^Yıl^Dönümü^Kangurusu^(k)
+5633	14.^Yıl^Dönümünün^Kanguru^Boksörü^(e)
+5634	14.^Yıl^Dönümünün^Kanguru^Boksörü^(k)
+5635	Sis^Ejderhası^İnfazcısı
+5636	Lanetli^Mezar^Soyguncusu
+5637	Gök^Yuvası^Portalı
+5638	Ejderha^Kristali
+5639	Ejderha^Nefesi
+5640	Buz^Ejderhası^Alzanor
+5641	Drakonlu^Bekçi
+5642	Drakonlu
+5643	Yavru^Ejderha^Arısı
+5644	Ain
+5645	Belediye^Başkanı^Sezar
+5646	Yüzbaşı^Enrico
+5647	Levazım^Subayı^Marto
+5648	Başkan^Alesio
+5649	Çiftlik^Sahibesi^Emily
+5650	Nakliye^Denetimcisi^Pavio
+5651	Kayıp^Acemi
+5652	Drakonlu^Simyacı
+5653	Drakov^Askeri
+5654	Ejderha^Arısı
+5655	Kötü^Ejderha^Arısı
+5656	Griffin
+5657	Gölge^Griffini
+5658	Küçük^Mavi^Ejderha
+5659	Mavi^Ejderha
+5660	Küçük^Kırmızı^Ejderha
+5661	Kırmızı^Ejderha
+5662	Çekiç^Kuyruklu^Ejderha
+5663	Dev^Çekiç^Kuyruklu^Ejderha
+5664	Kadim^Buz^Golemi
+5665	Kardan^Adam
+5666	Feci^Soğuk^Kardan^Adam
+5667	Don^Geyiği
+5668	Kadim^Don^Geyiği
+5669	Alzanor'un^Oğlu
+5670	Mantar^Okçusu
+5671	Mantar^Kılıç^Savaşçısı
+5672	Mantar^Büyücüsü
+5673	Dev^Mantar^Okçusu
+5674	Dev^Mantar^Kılıç^Savaşçısı
+5675	Dev^Mantar^Büyücüsü
+5676	Gremlin
+5677	Kötü^Gremlin
+5678	Ejderha^Harpisi
+5679	Harpi^Yağmacısı
+5680	Leşçil^Yusufçuk
+5681	Kötü^Triseratops
+5682	Yavru^Triseratops
+5683	Triseratops
+5684	Köpek^Balığı^Ayısı
+5685	Dev^Köpek^Balığı^Ayısı
+5686	Ejderha^Yuvası^Mızrak^Savaşçısı
+5687	Ejderha^Yuvası^Keskin^Nişancısı
+5688	Ejderha^Yuvası^Büyücüsü
+5689	Ejderha^Yumurtası
+5690	Lav^Ejderhası
+5691	Dev^Lav^Ejderhası
+5692	Ain^(Krem^Zirvesi'nde)
+5693	Eğitimli^Griffin
+5694	Eğitimli^Lav^Ejderhası
+5695	Çürümüş^Ejderha^Avcısı
+5696	Ejderha^Avcısı^Zombi
+5697	Ölümsüz^El
+5698	Şişmiş^Ölümsüz^El
+5699	Ejderha^Mezarı^Soyguncusu
+5700	Drakov^Yüzbaşısı
+5701	Drakovların^Lideri^Bemos
+5702	Drakovların^Lideri^Aros
+5703	Tuhaf^Drakonlu
+5704	Zombi^Ejderhası^Valehir
+5705	Ejderha^Lordu^Asgobas
+5706	Alzanor'un^Avatarı
+5707	Valehir'in^Avatarı
+5708	Donmuş^Hayalet^Geyiği
+5709	Donmuş^Kardan^Adam
+5710	Alzanor'un^Buz^Golemi
+5711	Don^Saptırıcı
+5712	Dev^Leşçil^Yusufçuk
+5713	Ejderha^Ordusunun^Lav^Ejderhası
+5714	Ejderha^Ordusunun^Mavi^Ejderhası
+5715	Ejderha^Ordusunun^Gök^Ejderhası
+5716	Asgobas'ın^Yumurtası
+5717	Asgobas'ın^Çocuğu
+5718	Dev^Ölümsüz^El
+5719	Ejderha^Ordusunun^Ejderha^Harpisi
+5720	Ejderha^Ordusunun^Sentor^Savaşçısı
+5721	Ejderha^Ordusunun^Sentor^Okçusu
+5722	Ejderha^Ordusunun^Sentor^Büyücüsü
+5723	Küçük^Kar^Topu
+5724	Bilinmeyen^Ejderha
+5725	Yoğun^Ejderha^Nefesi
+5726	Drakonlu^Acemi
+5727	Drakonlu^Asker
+5728	Drakonlu^Kılıç^Savaşçısı
+5729	Drakonlu^Asker
+5730	Drakonlu^Kadın^Kılıç^Savaşçısı
+5731	Drakonlu^Kadın^Asker
+5732	Yaralı^Drakonlu^Asker
+5735	Büyülü^Ölümsüz^Ejderha
+5736	Büyülü^Buz^Ejderhası
+5737	Yavru^Gök^Ejderhası
+5738	Büyülü^Beyaz^Yeni^Yıl^Kaplan
+5739	Yeni^Yıl^Kaplanı
+5740	Uykucu^Koala
+5741	Küçük^evcil^kar^topu^kutsaması
+5742	Altın^Ejderha
+5743	Kutsal^ölümsüz^ejderha
+5744	Yaralı^Asgobas
+5745	İyileşen^Asgobas
+5746	Yaşayanlar^Ülkesi’ne^açılan^portal
+5747	Altın^Mantar^Okçusu^(tecrübeli)
+5748	Altın^Mantar^Kılıç^Savaşçısı^(tecrübeli)
+5749	Kırmızı^Mantar^Büyücüsü^(tecrübeli)
+5750	Dev^Altın^Mantar^Okçusu^(tecrübeli)
+5751	Dev^Altın^Mantar^Kılıç^Savaşçısı^(tecrübeli)
+5752	Dev^Kırmızı^Mantar^Büyücüsü^(tecrübeli)
+5753	Altın^Griffon^(tecrübeli)
+5754	Kutsal^Altın^Griffon^(tecrübeli)
+5755	Karanlık^Ejderha^Harpisi^(tecrübeli)
+5756	Buz^Hayalet^Geyiği^(tecrübeli)
+5757	Altın^Ejderha^Ordusunun^Sentor^Okçusu^(tecrübeli)
+5758	Kırmızı^Ejderha^Ordusunun^Sentor^Savaşçısı^(tecrübeli)
+5759	Altın^Ejderha^(tecrübeli)
+5760	Kutsal^Ölümsüz^Ejderha^(tecrübeli)
+5761	Altın^Mantar^Okçusu
+5762	Altın^Mantar^Kılıç^Savaşçısı
+5763	Kırmızı^Mantar^Büyücüsü
+5764	Altın^Ejderha^Ordusunun^Sentor^Okçusu
+5765	Kırmızı^Ejderha^Ordusunun^Sentor^Savaşçısı
+5766	Altın^Griffon
+5767	Karanlık^Ejderha^Harpisi
+5768	Buz^Hayalet^Geyiği
+5769	Dev^Altın^Mantar^Okçusu
+5770	Dev^Altın^Mantar^Kılıç^Savaşçısı
+5771	Dev^Kırmızı^Mantar^Büyücüsü
+5772	Kutsal^Altın^Griffonu
+5773	Kutsal^Sunak
+5774	Aldatıcı^Sunak
+5776	Asil^Tavşancık^Faytonu^(e)
+5777	Asil^Tavşancık^Faytonu^(k)
+5778	Evcil^rakun^kuşu
+5779	Zayıf^Nöbetçi
+5780	Güçlü^Nöbetçi
+5781	Yavru^Panda
+5782	Yer çekimi el bombası
+5783	Valehir'in^bitmeyen^sisi
+5784	Shania
+5785	Gail
+5786	Aldo
+5787	Ejderha^Şövalyesi^Shania
+5788	El^Bombacısı^Gail
+5789	Hidrolik^Yumruk^Aldo
+5790	Yer^Çekmesi^Ain
+5791	Yorgun^Ejderha^Şövalyesi
+5792	Yorgun^El^Bombacısı
+5793	Yorgun^Hidrolik^Yumruk
+5794	Şüpheli^Kara^Kristal^Sütunu
+5795	Zayıf^Asgobas
+5796	Geliştirilmiş^Çekiç^Kuyruklu^Ejderha
+5797	Alzanor'un^Oğlu^(geliştirilmiş)
+5798	Geliştirilmiş^Kötü^Gremlin
+5799	Geliştirilmiş^Triseratops
+5800	Geliştirilmiş^Yavru^Triseratops
+5801	Geliştirilmiş^Köpek^Balığı^Ayısı
+5802	Geliştirilmiş^Dev^Köpek^Balığı^Ayısı
+5803	Geliştirilmiş^Gölge^Griffini
+5804	Valehir'in^Avatarı^(geliştirilmiş)
+5805	Geliştirilmiş^Dev^Buz^Ejderhası
+5806	Geliştirilmiş^Mantar^Okçusu
+5807	Geliştirilmiş^Mantar^Kılıç^Savaşçısı
+5808	Geliştirilmiş^Mantar^Büyücüsü
+5809	Geliştirilmiş^Dev^Mantar^Okçusu
+5810	Geliştirilmiş^Dev^Mantar^Kılıç^Savaşçısı
+5811	Geliştirilmiş^Dev^Mantar^Büyücüsü
+5812	Geliştirilmiş^Harpi^Yağmacısı
+5813	Kırmızı^Ejderha^Muhafızı
+5814	Gök^Ejderhası^Muhafızı
+5815	Lav^Ejderhası^Muhafızı
+5816	Asgobas'ın^Çocuğu^(geliştirilmiş)
+5818	Par
+5819	Pur
+5820	Pir
+5821	Yeni^yıl^tavşanı
+5822	Kara^leke^tavşanı
+5823	Evcil^altın^mantar
+5824	Kutsal^Totem
+5825	Korkunç^Şeytancık
+5826	Kara^İmp
+5827	Hayalet^İmp
+5828	Dev^zalim^Warepard
+5829	Zayıf^eğitim^canavarı
+5830	Eğitim^canavarı
+5831	Güçlü^eğitim^canavarı
+5832	Evcil^Hayvan^Eğitmeni^Lucy
+5833	Lucy'nin^kurdu
+5834	Lucy'nin^beyaz^kaplanı
+5835	Büyülenmiş^Kurukafa^Kılıç^Savaşçısı
+5836	Büyülenmiş^Kurukafa^Okçusu
+5837	Büyülenmiş^Kurukafa^Savaşçısı
+5838	Ehlileştirilmiş^Takipçi^Balığı
+5839	Ehlileştirilmiş^Deniz^Anası
+5840	Bataklık^Devi^Kirlitus
+5841	Kirlitus'un^parçası
+5842	Devasa^Arma
+5845	Tutsak^Mullan
+5846	Nöbetçi^Asker
+5847	Ateş^gücü^modülü
+5848	Direnç^modülü
+5849	Yükleme^modülü
+5850	Kalkan^modülü
+5851	Tamir^modülü
+5852	Hareketi^haber^veren^robot
+5853	Mullan^Mühendisi
+5854	Mullan^Askeri
+5855	Mullan^Av^Tüfeği^Askeri
+5856	Mullan^Kalkan^Taşıyıcısı
+5857	Madencilik^Robotu
+5858	İşçi^Robotu
+5859	Makineli^Tüfek^Askeri
+5860	Alev^Makineli^Asker
+5861	Mitralyöz^Askeri
+5862	Makineli^Roket^Askeri
+5863	Makineli^Birlik^Komutanı
+5864	Canavar^Sıçan
+5865	Devasa^Canavar^Sıçan
+5866	Kemik^Balçığı
+5867	Devasa^Kemik^Balçığı
+5868	Balçık^Kertenkelesi^Bebeği
+5869	Balçık^Kertenkelesi
+5870	Mantar^Golemi
+5871	Kristal^Sıçan
+5872	Dikenli^Örümcek^Yavrusu
+5873	Dikenli^Örümcek
+5874	Kaya^Solucanı
+5875	Devasa^Kaya^Solucanı
+5876	Çılgın^Bilim^Adamı
+5877	Çılgın^Mühendis
+5878	Kraliyet^Mühendisi
+5879	Kraliyet^Askeri
+5880	Kraliyet^Av^Tüfeği^Askeri
+5881	Kraliyet^Kalkan^Taşıyıcısı
+5882	Kraliyet^Makineli^Tüfek^Askeri
+5883	Kraliyet^Alev^Makineli^Askeri
+5884	Kraliyet^Makineli^Roket^Askeri
+5885	Kraliyet^Mitralyöz^Askeri
+5886	Kraliyet^Makineli^Birlik^Komutanı
+5887	Kraliyet^Madencilik^Robotu
+5888	Kraliyet^İşçi^Robotu
+5889	YZ^Makineli^Tüfek^Askeri
+5890	YZ^Alev^Makineli^Asker
+5891	YZ^Makineli^Roket^Askeri
+5892	YZ^Mitralyöz^Askeri
+5893	YZ^Makineli^Birlik^Komutanı
+5894	YZ^Madencilik^Robotu
+5895	Pis^Kaya^Solucanı
+5896	Pis^Dikenli^Örümcek
+5897	Pis^Mantar^Golemi
+5898	Başkan^Biaron^at^sırtında
+5899	Kraliyet^Makineli^Tüfek^Askeri
+5900	Kraliyet^Alev^Makineli^Askeri
+5901	Kraliyet^Makineli^Roket^Askeri
+5902	Kraliyet^Mitralyöz^Askeri
+5903	Kraliyet^Makineli^Birlik^Komutanı
+5904	Mağara^Kemiği^Balçığı
+5905	Mağara^Balçık^Kertenkelesi
+5906	Mağara^Mantar^Golemi
+5907	Devasa^Mağara^Sıçanı
+5908	Bataklık^Devi^Kirlitus
+5909	Bataklık^Devinin^Kemik^Balçığı
+5910	Bataklık^Devinin^Balçık^Kertenkelesi
+5911	YZ^Makineli^Tüfek^Askeri
+5912	YZ^Alev^Makineli^Asker
+5913	YZ^Makineli^Roket^Askeri
+5914	YZ^Mitralyöz^Askeri
+5915	Küçük^Devasa^Arma
+5916	Başkan^Biaron
+5917	Tieclo
+5918	Mullang
+5919	YZ^Asistanı^Allos
+5920	Mullan^Askeri^Eğitmeni
+5921	Yeraltı^Şehri^Santral^Yöneticisi
+5922	Yeraltı^Şehri^Mucidi
+5923	Yeraltı^Şehri^Mühendisi
+5924	Yeraltı^Şehri^Aşçısı
+5925	Yeraltı^Şehri^Aile^Yöneticisi
+5926	Yeraltı^Şehri^Demir^Yolu^Yöneticisi
+5927	Yeraltı^Şehri^Kuyumcusu
+5928	Arbalet^Nöbetçisi
+5929	Yüzbaşı
+5930	Koaren^Muhafızı
+5931	Koaren^Okçusu
+5932	Koaren^Subayı
+5934	İsyancı^Asker
+5935	İsyancı^Av^Tüfeği^Askeri
+5936	İsyancı^Kalkan^Taşıyıcısı
+5937	İsyancı^Mühendis
+5938	16.^yıl^dönümü^için^küçük^çikolatalı^pasta
+5939	16.^yıl^dönümü^için^küçük^gökkuşağı^pastası
+5940	Devasa^Arma
+5941	Yeraltı^Şehri^Muhafızı
+5942	Yeraltı^Şehri^Makine^Muhafızı
+5943	Uysal^Kardan^Adam^Kafası
+5944	Evcilleştirilmiş^Kristal^Sıçan
+5945	Kirlitus'un^Parçası
+5946	Yeraltı^Şehri^NosPazar^Yöneticisi
+5947	Mullan^sakini
+5948	Mullan^soylusu
+5949	Yeraltı^Şehri^Teçhizat^Ustası
+5950	Yeni^Yıl^Ejderhası
+5951	Evcil^balçık^kertenkelesi^yavrusu
+5952	Ejderha^Savaşçısı^Miezalot
+5953	Altın^Mantar^Okçusu^(üstün)
+5954	Altın^Mantar^Kılıç^Savaşçısı^(üst.)
+5955	Mavi^Mantar^Büyücüsü^(üstün)
+5956	Griffin^(üstün)
+5957	Karanlık^Ejderha^Harpisi^(üstün)
+5958	Mavi^Ej.^Ord.^Sentor^Savaşç.^(üst.)
+5959	Obsidiyen^Ejderi^(üstün)
+5960	Yenilenen^Asgobas
+5961	Tam^Devasa^Arma
+5962	YZ^Robot^Komutanı
+5965	Elektromanyetik^Darbe^(Artı^kutup)
+5966	Elektromanyetik^Darbe^(Eksi^kutup)
+5967	Techron
+5968	Çılgın^Techron
+5969	Enigma
+5970	Elektromanyetik^Darbe^Kutusu^(+)
+5971	Elektromanyetik^Darbe^Kutusu^(-)
+5972	Uzay^Zaman^Ayırıcı^Yığını
+5973	Tam^Devasa^Arma^(Uzay^Zaman)
+5974	Devasa^Arma^M.P.M.
+5975	YZ^Su^Makineli^Tüfek^Askeri
+5976	YZ^Su^Makinesi^Askeri
+5977	YZ^Makineli^Roket^Askeri
+5978	YZ^Mitralyöz^Askeri
+5979	Akın^Markası^Yöneticisi
+5980	Cuby^Anne^(Mini)
+5981	Ginseng^(Mini)
+5982	Kara^Castra^(Mini)
+5983	Siyah^Dev^Örümcek^(Mini)
+5984	Dev^Slade^(Mini)
+5985	İbrahim^(Mini)
+5986	Valakus^(Mini)
+5987	Grenigas^(Mini)
+5988	Drako^(Mini)
+5989	Glacerus^(Mini)
+5990	Kertos^(Mini)
+5991	Zenas^(Mini)
+5992	Erenia^(Mini)
+5993	Kirollas^(Mini)
+5994	Carno^(Mini)
+5995	Belial^(Mini)
+5996	Paimon^(Mini)
+5997	Yeniden^Dirilmiş^Paimon^(Mini)
+5998	Valehir^(Mini)
+5999	Alzanor^(Mini)
+6000	Asgobas^(Mini)
+6001	Motosikletçi^erkek
+6002	Motosikletçi^kadın
+6003	Buharlı^motosikletçi^erkek
+6004	Buharlı^motosikletçi^kadın
+6005	Deniz^Kabuğu^Ustası
+6006	Buz^Isırığı^Amarok
+6007	Dasher^(e)
+6008	Dasher^(k)
+6009	Bay^Noel^Mırlaması
+6010	Mavi^yeni^yıl^yılanı
+6011	Mavi^boa^yılanı
+6012	Yeşil^boa^yılanı
+6013	Meka^Adımatar^(e)
+6014	Meka^Adımatar^(k)
+6015	Tedarik^Subayı^Yardımcısı
+6016	Lord^Karpuzoth
+6017	Muzazor
+6018	Krelmacık
+6019	Ejder^meyveciği
+6020	Kavunone
+6021	Kavun^topu
+6022	Kavunator
+6023	Muzazor^Reks
+6024	Büyük^Krelma
+6025	Pitadraya
+6026	Yeniden^Düzenlenen^Kirlitus
+6027	Tatili^gelmiş^Asgobas
+6028	Gergin^Belial
+6029	Yorgun^Grenigas
+6030	Minilonopus
+6031	Mini^Muzazor
+6032	Mini^Krelmacık
+6033	Mini^Pitadraya
+6034	Stresli^Erenia
+6035	Öfkeli^Muzazor
+6036	Çimdikleyen^Krelma
+6037	Haylaz^Ejder^Meyveciği
+6038	Doktor^Froks
+6039	Genç^Muzazor
+6040	Genç^Krelmacık
+6041	Genç^Ejder^meyveciği
+6042	Genç^Muzazor^Reks
+6043	Genç^Büyük^Krelma
+6044	Genç^Pitadraya
+6045	Genç^Minilonopus
+6046	Kiki
+6047	Koko
+6048	Kuku
+6049	Gök^Kulesi^Katakompları^Yöneticisi
+6050	Katakomp^Mantarı^Okçusu
+6051	Katakomp^Mantarı^Kılıç^Savaşçısı
+6052	Katakomp^Mantarı^Büyücüsü
+6053	Katakomp^Çekiç^Kuyruklu^Ejderhası
+6054	Katakomp^Gremlini
+6055	Katakomp^Canavar^Sıçanı
+6056	Katakomp^Dikenli^Örümceği
+6057	Devasa^Katakomp^Kaya^Solucanı
+6058	Katakomp^Mantar^Golemi
+6059	Katakomp^Kemiği^Balçığı
+6060	Katakomp^Zombisi
+6061	Katakomp^Mezar^Soyguncusu
+6062	Katakomp^Yusufçuğu
+6063	Katakomp^Lav^Ejderhası
+6064	Katakomp^Zombisi^Eli
+6065	Korkunç^Mitralyöz^Robotu
+6066	Korkunç^Tüfek^Robotu
+6067	Korkunç^Alev^Fırlatıcı^Robotu
+6068	Korkunç^Roket^Robotu
+6069	Sihirlenmiş^Mullan^Askeri
+6070	Yeşim^Kanat
+6071	Veba^Karası^Ejderhası
+6072	Katakomp^Akçaağaç^Devi
+6073	Ürpertici^Devasa^Arma
+6074	Katakomp^Griffini
+6075	Katakomp^Altın^Mantar^Okçusu
+6076	Katakomp^Hayalet^Geyiği
+6077	Katakomp^Kardan^Adamı
+6078	Yavru^Pestilans^Buz^Ejderhası
+6079	Pestilans^Lav^Ejderhası
+6080	Pestilans^Buz^Ejderhası
+6081	Pestilans^Yusufçuğu
+6082	Katakomp^Mağara^Balçığı
+6083	Katakomp^Balçık^Kertenkelesi
+6084	Katakomp^Devasa^Canavar^Sıçanı
+6085	Katakomp^Kristal^Sıçanı
+6086	Ürpertici^Mantar^Golemi
+6087	Kirlitzi
+6088	Alacakaranlık^Ejderhası
+6089	Yeşim^Kanat
+6090	Mekanik^Arkadaş
+6091	Tatlı^Fernon
+6093	Nezarun
+6094	Parçalayıcı^Nezarun
+6099	Boyutun^Savaşçısı
+6100	Boyutun^Okçusu
+6101	Boyutun^Efsuncusu
+6102	General^Hideyoshi
+6103	Şüpheli^Büyücü
+6104	Şüpheli^Truvalı
+6105	Malakit^Titan
+6106	Göl^Koruyucusu'nun^Klonu
+6107	Nidhöggur
+6108	Nezarun'un^heykeli
+6109	Dimensiolit
+6110	Joseon^Hanedanlığı'na^açılan^portal
+6111	Truva'ya^açılan^portal
+6112	Trudheim'a^açılan^portal
+6113	Britanya'ya^açılan^portal
+6114	Bilinmeyen^bir^yere^açılan^portal
+6115	Komutan^Ellyk
+6116	Teğmen^Karlis
+6117	Amiral^Yi
+6118	Akhilleus
+6119	Ozan^Merlin
+6120	Doktor^Dimensio
+6121	Deniz^Ejderhaları^Savaş^Filosu
+6122	Deniz^Ejderhaları^Okçusu
+6123	Yunan^Bronz^Savaşçısı
+6124	Yunan^Okçusu
+6125	Midgard^Balta^Savaşçısı
+6126	Midgard^Balta^Fırlatıcı
+6127	Gök^Gürüldeten^Thor
+6128	Su^Perisi^Nivaine
+6129	Boyutun^Büyük^Efsuncusu
+6130	Boyutun^Komutanı
+6131	Boyutun^Nişancı^Ustası
+6132	Boyutun^Başbüyücüsü
+6133	Büyük^Ejderha^Yavrusu
+6134	Boyutun^Ejderhası
+6135	Boyutun^Kadim^Ejderhası
+6136	Nezarun'un^Boyutsal^Sütunu
+6137	Ashigaru^Mızrak^Fırlatıcı
+6138	Ashigaru^Arkebüzcüsü
+6139	Gokenin
+6140	Samuray
+6141	Onmyoji^Ateş^Büyücüsü
+6142	Onmyoji^Gölge^Büyücüsü
+6143	Onmyoji^Su^Büyücüsü
+6144	Onmyoji^Işık^Büyücüsü
+6145	Ashigaru^Mızrak^Ustası
+6146	Ashigaru^Nişancı^Ustası
+6147	Truvalı^Mızrak^Fırlatıcı
+6148	Truvalı^Okçu
+6149	Truvalı^Kılıç^Savaşçısı
+6150	Truvalı^Malakit^Savaşçısı
+6151	Truvalı^Mızrak^Nişancısı
+6152	Truvalı^Keskin^Okçu
+6153	Truvalı^Kılıç^Ustası
+6154	Truvalı^Kumandan
+6155	Midgard^Savaşçısı
+6156	Truvalı^Malakit^Dev^Savaşçı
+6157	Midgard^Kış^Getiren
+6158	Genç^Geyik^Ejderhası
+6159	Midgard^Elit^Savaşçısı
+6160	Midgard^Balta^Fırlatma^Ustası
+6161	Midgard^Kıyamet^Getiren
+6162	Geyik^Ejderhası
+6163	Anglosakson^Kılıç^Savaşçısı
+6164	Anglosakson^Mızrak^Fırlatıcı
+6165	Anglosakson^Okçu
+6166	Hışıltı^Gölü^Perisi
+6167	Hışıltı^Gölü^Kılıç^Savaşçısı
+6168	Hışıltı^Gölü^Mızrak^Fırlatıcı
+6169	Hışıltı^Gölü^Okçusu
+6170	Göl^Koruyucusu'nun^Ruhu
+6171	Boyutun^Bufalo^Yavrusu
+6172	Boyut^Yiyici
+6173	Dev^Boyut^Yiyici
+6174	Boyut^Titreten
+6175	Boyut^Dehşeti
+6176	Antik^Boyut^Dehşeti
+6177	Boyutun^Kurt^Yavrusu
+6178	Boyut^Pusucusu
+6179	Büyük^Boyut^Pusucusu
+6180	Boyutun^Elit^Askeri
+6181	Boyutun^Keskin^Nişancısı
+6182	Boyutun^Kavgacısı
+6183	Boyutun^Okçu^İntikamcısı
+6184	Boyutun^Yüksek^Efsuncusu
+6185	Boyutun^Yüksek^Ejderhası
+6186	Ashigaru^Mızrak^Yiyen
+6187	Ashigaru^Ateş^Öfkesi
+6188	Onmyoji^Ateş^Efsuncusu
+6189	Hideyoshi'nin^Celladı
+6190	Midgard^Viking^Boğazlayıcısı
+6191	Midgard^Balta^Vahşisi
+6192	Midgard^Yozlaştırıcısı
+6193	Durathror
+6194	Hışıltı^Gölü^Kılıç^Öfkesi
+6195	Hışıltı^Gölü^Mızrak^Yiyeni
+6196	Hışıltı^Gölü^Okçu^İntikamcısı
+6197	Göl^Koruyucusu'nun^Hayaleti
+6198	Truvalı^Mızrak^Yiyen
+6199	Truvalı^Okçu^İntikamcısı
+6200	Truvalı^Kılıç^Öfkesi
+6201	Truvalı^Savaş^Devi^Celladı
+6202	Parçalayıcı^Nezarun'un^Yansıması
+6203	Nezarun'un^Gölgesi
+6204	Parçalayıcı^Nezarun'un^Gölgesi
+6205	Lumi
+6206	Alevli^Toynak
+6207	Chi^Tu'nun^Binicisi
+6208	Chi^Tu'nun^Binicisi
+6209	Anormal^Nezarun
+6210	Silahlı^Dr.^Dimensio
+6211	Uzay^Zaman^Lazer^Topu
+6212	Uzay^Zaman^Top^Ateşi
+6213	Esrarengiz^Boyut^Pusucusu
+6214	Boyutun^Esrarengiz^Yüce^Ejderhası
+6215	Esrarengiz^Boyut^Dehşeti
+6216	Esrarengiz^Boyut^Yiyici
+6217	Ateş^Meteoru
+6218	Su^Meteoru
+6219	Işık^Meteoru
+6220	Karanlık^Meteor
+6221	Çarpıtılmış^Akhilleus
+6222	Çarpıtılmış^Amiral^Yi
+6223	Çarpıtılmış^Merlin
+6224	Çarpıtılmış^Thor
+6225	Arındırılmış^Akhilleus
+6226	Arındırılmış^Amiral^Yi
+6227	Arındırılmış^Merlin
+6228	Arındırılmış^Thor
+6229	Tanrı^Alacakaranlığının^Nidhöggur'u
+6230	Ares'in^Malakit^Savaşçısı
+6231	Hideyoshi'nin^Samurayı
+6232	Excalibur'un^Ruhu
+6233	Akhilleus???
+6234	Amiral^Yi???
+6235	Merlin???
+6236	Thor???
+6237	Diğer^boyutun^Dr.^Dimensio'su
+6238	Boyut^Sinyali
+6239	Ateşin^Boyut^Sütunu
+6240	Suyun^Boyut^Sütunu
+6241	Işığın^Boyut^Sütunu
+6242	Karanlığın^Boyut^Sütunu
+6243	Ashigaru^Arkebüzcüsünün^Gölgesi
+6244	Samurayın^Gölgesi
+6245	Onmyoji^Ateş^Büyücüsünün^Gölgesi
+6246	Midgard^Savaşçısının^Gölgesi
+6247	Midgard^Balta^Fırlatıcısı^Gölgesi
+6248	Geyik^Ejderhasının^Gölgesi
+6249	Hışıltı^Gölü^Kılıç^Savaşçı^Gölgesi
+6250	Hışıltı^Gölü^Okçusunun^Gölgesi
+6251	Hışıltı^Gölü^Perisinin^Gölgesi
+6252	Truva^Kılıç^Savaşçısının^Gölgesi
+6253	Truva^Okçusunun^Gölgesi
+6254	Malakit^Savaşçısının^Gölgesi
+6259	Tamamen^Arındırılmış^Akhilleus
+6260	Tamamen^Arındırılmış^Amiral^Yi
+6261	Tamamen^Arındırılmış^Merlin
+6262	Tamamen^Arındırılmış^Thor
+6263	Tamamen^Çarpıtılmış^Akhilleus
+6264	Tamamen^Çarpıtılmış^Amiral^Yi
+6265	Tamamen^Çarpıtılmış^Merlin
+6266	Tamamen^Çarpıtılmış^Thor
+6267	Ehlileştirilmiş^Ejderha^Arısı
+6268	Boyutun^Ehli^Bufalo^Yavrusu
+6269	Anormal^Leydi^Calvinas
+6270	Katakomp^Boyutu^Savaşçısı
+6271	Katakomp^Boyutu^Nişancısı
+6272	Katakomp^Boyutu^Efsuncusu
+6273	Katakomp^Malakit^Savaşçısı
+6274	Hışıltı^Gölü^Katakomp^Perisi
+6275	Katakomp^Boyutu^Ejderhası
+6276	Katakomp^Samurayı
+6277	Katakomp^Boyut^Yiyicisi
+6278	Katakomp^Boyut^Dehşeti
+6279	Katakomp^Boyut^Pusucusu
+6280	Katakomp^Geyik^Ejderhası
+6281	Uysal^Boyut^Kanadı
+6282	Akın^Mührü^Satıcısı^(Etkinlik)
+6283	Bal^Kabağı^Savaşçısı^Pepo
+6284	Bal^Kabağı^Okçusu^Kukur
+6285	Bal^Kabağı^Büyücüsü^Bita
+6286	NosDolar^Tüccarı^(Etkinlik)
+6287	Kar^Taneciği

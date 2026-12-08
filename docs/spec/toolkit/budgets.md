@@ -83,17 +83,18 @@ movement (task 2.13).
 | `content_commit_step_ns` (a shard's commit step, 100 bots) | — | 4000 (2000 and 4000 again) | 10000 | the reports' `shard_steps`, the longest (§8) | nightly (`xtask bench`) |
 | `reload_step_p99_ns` (100 bots walking, a reload every 2 s) | 2000000 | 196607 (147455, 131071 again) | 294910 | `metrics` after the swarm's second phase (§8) | nightly (`xtask bench`) |
 
-**Monsters on the full content** (task 5.2; `every_map_of_the_full_content_with_its_monsters`, run by `xtask mem` when
-`NOSVIBE_FULL_CONTENT` is set, reported, not gated): every map with placements opened at once with all of them, the
+**Monsters on the full content** (task 5.2; `every_map_of_the_full_content_with_its_monsters`, on `data/` (or the folder
+`NOSVIBE_FULL_CONTENT` names), in every `xtask check` and `xtask mem`, reported, not gated): every map with placements opened at once with all of them, the
 worst case of the maps a server keeps warm (a server opens a map at its first visitor and drops it after the idle
-time, D82). 2026-12-06: 214 maps, 14,578 monsters and 1,175 NPCs of 936 kinds hold 2,668,272 bytes in the world
-(`full_maps_heap_bytes`): 169 bytes per monster or NPC with its client ID and spatial index entries and its share of
-the 936 sheets (`full_maps_bytes_per_entity`), 12,468 bytes per map on average, 58,976 for the largest
-(`full_maps_largest_map_bytes`). The plan's own `full_maps_rss_bytes` (the live server's resident size after every
+time, D82). 2026-12-08, the placements from the capture: 216 maps, 11,478 monsters and 1,206 NPCs of 913 kinds hold
+3,264,808 bytes in the world (`full_maps_heap_bytes`): 257 bytes per monster or NPC with its client ID and spatial
+index entries and its share of the 913 sheets (`full_maps_bytes_per_entity`), 15,114 bytes per map on average, 86,840
+for the largest (`full_maps_largest_map_bytes`). (2026-12-06, on the earlier placements: 214 maps, 14,578 monsters and
+1,175 NPCs of 936 kinds, 2,668,272 bytes, 169 per entity, 58,976 for the largest map.) The plan's own `full_maps_rss_bytes` (the live server's resident size after every
 map was opened and idled out) is not measured yet: the live swarm with monsters (task 5.3, §7) runs on the synthetic
 content.
 
-**The AI on the full content** (task 5.3; `bench_ai_tick` with `NOSVIBE_FULL_CONTENT`, reported, not gated): the busiest
+**The AI on the full content** (task 5.3; `bench_ai_tick` on `data/`, reported, not gated): the busiest
 map by hostile placements (260: 438 monsters on 350 × 401 cells) with 100 players on its hostile placements' cells,
 walking back and forth: 382 monsters engaged, the tick's p99 63–75 µs (`ai_tick_full_content_ns`). The path scratch
 for that grid is 842 KB per shard once a monster there searched.
@@ -161,17 +162,15 @@ the stats system rebuilds the 100 sheets and sends their windows before the shar
   *Plan.*
 - **Not measured, said**: each of `xtask mem` and `xtask bench` ends with the gates of the plan's table it did not
   measure on this machine and why (`budgets: NOT MEASURED: …`), also written to
-  `target/budgets/not-measured-<command>.txt`, which the nightly workflow shows as warnings. Today: on a machine
-  without a content checkout, the full-content gates (the walking budgets are measured since batch B). A missing
+  `target/budgets/not-measured-<command>.txt`, which the nightly workflow shows as warnings. Today: in a checkout
+  without `data/` (and no `NOSVIBE_FULL_CONTENT`), the full-content gates (the walking budgets are measured since batch B). A missing
   gate is never a silent pass, and neither is a missing budget: `xtask mem` and `xtask bench` refuse to run when a
   measurement they require has none in `xtask/budgets.json` (council K12). *Here.*
 - Each measuring test writes its numbers, one file each, to the folder `NOSVIBE_MEASUREMENTS` names; `xtask` sets it
   to `target/budgets/<run>/`, prints every number (with "reported only" for those without a budget: step count,
   swarm actions, enter p99…), and fails when a budgeted number is over or missing. *Here.*
-- **The full content** (D26; plan §13.2: full content only on the self-hosted runner). The content repository's
-  `dev` is checked out read-only at `/srv/nosvibe/content` on the agent machine (refreshed hourly, readable by the
-  runner's user; owner, 2026-12-04), and the nightly workflow sets `NOSVIBE_FULL_CONTENT` to it. With it set,
-  `xtask mem`'s live test starts the server once more on it, after the synthetic measurements, and gates its start
+- **The full content** (D26): the repository's `data/` (`NOSVIBE_FULL_CONTENT` names another folder when set and not
+  empty; its `client/` and `importer/` are not copied). `xtask mem`'s live test starts the server once more on it, after the synthetic measurements, and gates its start
   time and idle resident size under keys of their own (`full_content_*`); every other measurement stays on the
   synthetic content, so its numbers compare across nights and machines. The full content's grid bytes and allocator
   bytes are reported beside them. First measurement 2026-12-04: 779 grids (11.5 MB of cells), 103 ms to start,
@@ -389,7 +388,7 @@ next visitors: a one-time cost, not per map). *Plan: "bots warm 20 maps, leave, 
   definition kind counts its own nested heap (`HeapBytes` in `content::chunk`), the upgrade tables theirs, so the
   numbers are what the version holds, not a guess per row. First measured 2026-12-05: 16327 bytes of 70740; budget
   × 1.5 (D33). *Plan (D71); here for the place.*
-- **`content_load_full_ms`** (`crates/server/tests/cases/budgets.rs::memory`, with `NOSVIBE_FULL_CONTENT`):
+- **`content_load_full_ms`** (`crates/server/tests/cases/budgets.rs::memory`, on `data/`):
   `content::load` of the full content (read, parse, validate, digest: `prepare` from the empty version) in the test's
   process, the median of three. Not read from the server's start, which migrates and binds as well
   (`full_content_start_ms` is that). *Plan (D53); here for the place.*

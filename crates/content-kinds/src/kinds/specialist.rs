@@ -1,8 +1,7 @@
 //! The `specialists` kind: the rules and tables of player specialist cards (`specialists.toml`; decisions D109–D114
 //! and D125 of plan phase 6): the transformation's timings, the character's point pools and their drain,
 //! the free points by card level and upgrade, the four point kinds' cost tables, what each level of a kind gives,
-//! the card experience tables and the wings' buffs. Not in the client: converted once from the reference server's
-//! code and data (D69's rule: then ours). The rules that read them live in the systems (specialists, stats, rewards);
+//! the card experience tables and the wings' buffs. Not in the client: hand-written server data. The rules that read them live in the systems (specialists, stats, rewards);
 //! each value's meaning is in `docs/spec/content/format.md` §2.
 
 use crate::kinds::card_upgrade::{
@@ -205,8 +204,8 @@ impl<T> ByPointKind<T> {
 
 /// One row of a tiered table, for inputs up to `up_to` (rows in rising order; the first row holding the input
 /// counts): a cost table turns points into a level, `base + (points − from) / step` (rounded down); an effect table
-/// turns a level into a value, `base + (level − from) × step`. `from` is written: the reference tables do not always
-/// start a row where the previous one ended.
+/// turns a level into a value, `base + (level − from) × step`. `from` is written: the hand-written tables do not
+/// always start a row where the previous one ended.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Tier {

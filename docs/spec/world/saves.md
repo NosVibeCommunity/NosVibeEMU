@@ -40,7 +40,8 @@ settles open questions 1 and 2 of [`../content/format.md`](../content/format.md)
 | `retain` | 8 | versions kept, the current one included (what `content.rollback` can go back to); 1 to 64 | plan D43 |
 | `log` | `content-changes.jsonl` | the change log's file (JSON lines); a relative path is read from the configuration file's folder | plan D44 |
 
-`crates/server/dev.toml` points `content` at the repository's `synthetic-content/` and sets `seed = 1`; it watches the
+`crates/server/dev.toml` points `content` at the repository's game data (`data/`) and sets `seed = 1`
+(`dev-synthetic.toml`: the same on `synthetic-content/`, for the scenarios' live mode); it watches the
 folder and writes the change log to `target/content-changes.jsonl`. The scratch server of the live rung does not watch:
 its scenarios change the content by command, and a watcher's reload would run between their steps (council P3B). The two lobby
 settings of task 2.2 got their keys too: `timeouts.leave_seconds` (30) and `limits.inbound_bytes` (32768),

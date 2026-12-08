@@ -63,18 +63,20 @@ The client stores the grids in one archive, `NostaleData/NStcData.NOS`, an `NT D
   record outside the file (a negative offset included: offsets are signed, all arithmetic on them is checked), a zlib
   stream that is broken or that does not unpack to its recorded size.
 
-`importer maps <NStcData.NOS> <content-dir>` refuses an archive larger than 256 MiB before reading it into memory
-(`cli::MAX_ARCHIVE`; the client's own is a few MiB; portal files and drawings are capped at 16 MiB, `cli::MAX_TEXT`), then
-writes each entry that is a valid grid and whose ID is a map number
-(`0..=65535`) to `<content-dir>/grids/<id>.bin`, unchanged, and lists the others (not a map number, unreadable record,
-not a grid). An entry whose ID is not a map number is listed without its record being read. Each grid is written as
-soon as it is unpacked, so at most one entry's bytes are held at a time; unpacking the entries may read and write at
-most 1 GiB in all (`maps::MAX_TOTAL_UNPACKING`), past which the import stops with an error (ours: bounds memory, time
-and disk on a hostile file). Each entry is charged every time it is unpacked (many rows may point at one record),
-*before* it is unpacked and whatever comes of it: the stored bytes it reads (a large stream may unpack to almost
-nothing) plus the most it writes, its stored size when stored as is, else the unpacked size its header gives (an
-unpacking stops one byte past that size, so a stream that unpacks too far costs its share as well). The user runs it
-on their own client; no client file is in this repository.
+`importer unpack <NStcData.NOS> <dir>` refuses an archive larger than 256 MiB before reading it into memory
+(`cli::MAX_ARCHIVE`; the client's own is a few MiB), then writes each entry to `<dir>/<id>`, unpacked and unchanged,
+named by its number (with the optional prefix; a name that is no file name is refused before anything is written). Each
+entry is written as soon as it is unpacked, so at most one entry's bytes are held at a time; unpacking the entries may
+read and write at most 1 GiB in all (`unpack::MAX_TOTAL_UNPACKING`), past which it stops with an error (ours: bounds
+memory, time and disk on a hostile file). Each entry is charged every time it is unpacked (many rows may point at one
+record), *before* it is unpacked and whatever comes of it: the stored bytes it reads (a large stream may unpack to
+almost nothing) plus the most it writes, its stored size when stored as is, else the unpacked size its header gives (an
+unpacking stops one byte past that size, so a stream that unpacks too far costs its share as well).
+
+The grids of the client this repository serves are unpacked so into `data/client/maps/` and committed there, byte for
+byte. `importer build` writes each file there whose name is a map number (`0..=65535`, no leading zero) and that is a
+valid grid to `data/grids/<id>.bin`, unchanged, and lists the others (not a map number, not a grid); every map of
+`data/maps/maps.toml` is one of those grids ([`../content/import.md`](../content/import.md) §0).
 
 ## 3. Maps and client maps
 
@@ -93,6 +95,8 @@ What the client is told (the packets are in [`packets.md`](packets.md) when task
 
 Flags of Phase 2: `base`, a permanent map of the world (as opposed to an instance). The position of a character is
 saved only on a base map (*reference server: walk handler, which keeps the saved position only on a base map*). The
+importer marks every map `base` but the instances of the capture's exclude list (minilands, raids, dungeons:
+[`../content/import.md`](../content/import.md) §0). The
 reference server has many more flags (acts, factions, PvP, raid, ...); each comes with the phase that reads it.
 
 ### On a reload
@@ -116,9 +120,8 @@ A map's two parts change differently ([`../content/reload.md`](../content/reload
 
 The client has no portal data: a portal is a cell of a map leading to a cell of a map (or a random walkable cell of
 it), with a type the client draws it by and a disabled mark, all sent in `gp` (*reference server: portal object,
-map instance portal loading, `gp` generation*). Where the content's portals come from is decision D21 (owner):
-converted once from the reference server's files by `importer portals`, then ours and edited by hand
-([`../content/format.md`](../content/format.md) §6).
+map instance portal loading, `gp` generation*). The content's portals are generated from the capture by
+`importer build` ([`../content/capture.md`](../content/capture.md) §3).
 
 Rules the content checks now, for the portal system of task 2.8:
 

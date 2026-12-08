@@ -1,6 +1,6 @@
 //! The `class` kind: per class, the constants of the base-stat formula (`classes.toml`; decision D63). Not in the
-//! client: the reference server's values (its battle entity algorithms: per class, the growth of the attack, hit rate
-//! and defence by kind, the values added to each, and the HP and MP modifiers). The formula itself is
+//! client: hand-written (per class, the growth of the attack, hit rate and defence by kind, the values added to each,
+//! and the HP and MP modifiers). The formula itself is
 //! `rules::stats::base` (task 4.6); base speed stays in `world.toml`.
 
 use crate::kinds::names::{Name, Named};

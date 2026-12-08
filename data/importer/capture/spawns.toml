@@ -1,0 +1,7 @@
+# Placement defaults and fixes (docs/spec/content/capture.md §4). `[[monster]]` and `[[npc]]` set fields of the
+# capture's placement of that map and in-game ID, or add one it lacks (vnum, x and y then required); `[[remove]]`
+# leaves one out (kind, map, id).
+
+[defaults]
+# The delay written with an NPC's effect: the capture shows the effect (`eff 2`), not how often it repeats.
+effect_delay = 4750

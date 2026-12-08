@@ -4,7 +4,7 @@ use crate::kinds::world::{
     BaseSpeedDoc, EconomyDoc, MapsDoc, PlaceDoc, PortalRulesDoc, SavesDoc, StartDoc, TaxDoc, WalkDoc, WorldDoc,
 };
 
-/// World settings with the reference server's values (`docs/spec/content/format.md`, "world"), and both the start
+/// World settings with the official values (`docs/spec/content/format.md`, "world"), and both the start
 /// point (radius 0) and the safe place on `cell` of `map`.
 #[must_use]
 pub fn world_doc(map: u16, cell: (u16, u16)) -> WorldDoc {
@@ -45,7 +45,7 @@ pub fn world_doc(map: u16, cell: (u16, u16)) -> WorldDoc {
     }
 }
 
-/// The economy settings with the reference server's values (`docs/spec/content/format.md`, "world").
+/// The economy settings with the official values (`docs/spec/content/format.md`, "world").
 #[must_use]
 pub fn economy_doc() -> EconomyDoc {
     EconomyDoc {
