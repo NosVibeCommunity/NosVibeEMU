@@ -305,7 +305,32 @@ name = "Ranking"
 [[shop]]
 npc = 1904
 name = "Family Manager"
+menu = 5
 sign = 48
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 9679 },
+    { item = 9680 },
+    { item = 9681 },
+    { item = 9682 },
+    { item = 9683 },
+    { item = 9684 },
+    { item = 9685 },
+    { item = 9686 },
+    { item = 9687 },
+    { item = 9688 },
+    { item = 9689 },
+    { item = 9690 },
+    { item = 9691 },
+    { item = 9692 },
+    { item = 9693 },
+    { item = 9694 },
+    { item = 9695 },
+    { item = 9696 },
+    { item = 9697 },
+]
 
 [[shop]]
 npc = 1971

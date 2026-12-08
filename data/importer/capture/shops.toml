@@ -1,5 +1,5 @@
-# Shop names in English where the client's English texts have none for the captured French name
-# (docs/spec/content/capture.md §5), by the NPC's ID in the capture.
+# Shop names in English where the client's English texts have none for the captured French name, and the listings
+# the capture never shows (docs/spec/content/capture.md §5, §7), by the NPC's ID in the capture.
 
 [names]
 1001 = "Arena Accessories"
@@ -71,3 +71,16 @@
 14756 = "Grocery"
 14758 = "Alchemy Shop"
 14759 = "Rune Forge"
+
+# The family shops: Salim (the family manager, sign 48) sells the family upgrades, the client's items 9679-9697
+# (`family_upgrade`, docs/spec/content/import.md §19) at their own price, in the family shop's menu 5
+# (docs/spec/shops/shops.md §10). The capture shows his sign but never his listing.
+[[shop]]
+npc = 1904
+menu = 5
+tab = [{ tab = 0, items = [9679, 9680, 9681, 9682, 9683, 9684, 9685, 9686, 9687, 9688, 9689, 9690, 9691, 9692, 9693, 9694, 9695, 9696, 9697] }]
+
+[[shop]]
+npc = 10556
+menu = 5
+tab = [{ tab = 0, items = [9679, 9680, 9681, 9682, 9683, 9684, 9685, 9686, 9687, 9688, 9689, 9690, 9691, 9692, 9693, 9694, 9695, 9696, 9697] }]
