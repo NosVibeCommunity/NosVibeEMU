@@ -1,9 +1,10 @@
-//! A game master's commands on how a character looks (`docs/spec/world/visibility.md` §6,
+//! A game master's commands on how a character looks (`docs/spec/world/visibility.md` §5,
 //! `docs/plan/commands.md` C.2): its gender (`player.gender`, `$sex`), hair colour and style (`player.hair_color`,
 //! `player.hair_style`), size (`player.size`), camera zoom (`player.zoom`), and an effect played on it
 //! (`effect.play`, `$eff`).
 //!
-//! The gender and hair are the character's appearance; the size and zoom are game master overrides (D175: not saved,
+//! The gender and hair are the character's appearance (the hair style saved; the gender and hair colour not yet:
+//! `visibility.md` §6, question 5); the size and zoom are game master overrides (D175: not saved,
 //! kept across map changes, gone when the player leaves the world), read where the packets are written: the size by
 //! `in` and `c_mode` ([`crate::character::shown_size`]), the zoom at each map join ([`on_joined`]).
 
@@ -61,8 +62,7 @@ const EFFECT_USAGE: &str = "effect.play <effect> [<player>]";
 pub const GENDER: CommandSpec = CommandSpec {
     name: "player.gender",
     aliases: &["sex", "gender"],
-    summary: "Changes a player's gender (the other one without a value); saved with the character. Refused while \
-              transformed.",
+    summary: "Changes a player's gender (the other one without a value). Refused while transformed.",
     params: const {
         &[
             Param::optional(
@@ -260,9 +260,8 @@ fn gender(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
         Gender::Male => Gender::Female,
         Gender::Female => Gender::Male,
     });
+    // Not saved yet: the save snapshot carries the class and hair style only (`visibility.md` §6, question 5).
     p.appearance.gender = now;
-    // The appearance is saved with the character's snapshot (`saves.md`): a progress change sends the next one.
-    p.progress_mut();
     show_gender(ctx, key);
     Ok(format!(
         "{{\"player\":\"{}\",\"gender\":\"{}\"}}",
@@ -335,8 +334,8 @@ fn hair_color(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Comman
         return Err(CommandError::Usage(HAIR_COLOR_USAGE));
     }
     let p = ctx.player_mut(key).ok_or(CommandError::NotFound("player"))?;
+    // Not saved yet, as the gender (`visibility.md` §6, question 5).
     p.appearance.hair_color = HairColor::new(color);
-    p.progress_mut();
     show_look(ctx, key);
     Ok(format!("{{\"player\":\"{}\",\"color\":{color}}}", name_of(ctx, key)))
 }
@@ -359,6 +358,7 @@ fn hair_style(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Comman
         return Err(CommandError::Refused("an adventurer wears hair style 0 or 1"));
     }
     p.appearance.hair_style = HairStyle::new(style);
+    // Saved with the snapshot's class and hair style (`saves.md`): a progress change sends the next save.
     p.progress_mut();
     show_look(ctx, key);
     Ok(format!("{{\"player\":\"{}\",\"style\":{style}}}", name_of(ctx, key)))
@@ -376,7 +376,7 @@ fn show_look(ctx: &mut Ctx<'_>, key: PlayerKey) {
 /// later see it in its `in`, the player itself in its `c_mode` at each join.
 ///
 /// Source: reference server, its `size` command (the entity's size, `char_sc` to the map; any byte, unchecked); the
-/// player entity's normal size 100 (`visibility.md` §6). Not saved, kept across maps (D175). 0 is refused (ours).
+/// player entity's normal size 100 (`visibility.md` §5). Not saved, kept across maps (D175). 0 is refused (ours).
 fn size(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
     let key = target(ctx, &call, SIZE_USAGE)?;
     let word = call

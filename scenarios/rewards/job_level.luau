@@ -1,4 +1,4 @@
--- `player.job_level` (`$jlvl`; docs/spec/rewards/experience.md §8): the job level 1 to the content's highest (an
+-- `player.job_level` (`$jlvl`; docs/spec/rewards/experience.md §5): the job level 1 to the content's highest (an
 -- adventurer's own: 5 in the synthetic tables, 10 for the others), its experience 0, `lev`, the job level-up effect
 -- (8) to the map. The learned skills stay (the reference's reset is not copied).
 local k = quick_login("keeper")

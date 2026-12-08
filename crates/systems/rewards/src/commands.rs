@@ -1,6 +1,6 @@
 //! The rewards system's commands (`docs/spec/toolkit/commands.md`; plan, "GM commands"): `player.level` (`$level`),
 //! `player.xp` (`$xp`), `player.hero_level` (`$hlvl`) and `player.job_level` (`$jlvl`)
-//! (`docs/spec/rewards/experience.md` §8).
+//! (`docs/spec/rewards/experience.md` §5).
 
 use crate::Reads;
 use crate::experience::{self, Experience, Gains};

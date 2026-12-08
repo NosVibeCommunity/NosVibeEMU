@@ -1,4 +1,4 @@
--- `player.size` (`$size`) and `player.zoom` (`$zoom`): game master overrides (D175, docs/spec/world/visibility.md §6).
+-- `player.size` (`$size`) and `player.zoom` (`$zoom`): game master overrides (D175, docs/spec/world/visibility.md §5).
 -- The size: `char_sc` to the map, in `in` for a player arriving later and in `c_mode`; the zoom: `guri 15` to the
 -- player. Both kept across a map change (the join's `c_mode`, `char_sc` and `guri 15`), back to normal with `off`.
 local k = quick_login("keeper")

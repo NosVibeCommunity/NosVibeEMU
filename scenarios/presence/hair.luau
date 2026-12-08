@@ -1,4 +1,4 @@
--- `player.hair_color` (`$haircolor`) and `player.hair_style` (`$hairstyle`; docs/spec/world/visibility.md §6): the
+-- `player.hair_color` (`$haircolor`) and `player.hair_style` (`$hairstyle`; docs/spec/world/visibility.md §5): the
 -- new look in `eq` to the map. The colour 0 to 127 (the reference's palette); the style one of the reference's (0 to
 -- 4, 10 to 15), an adventurer's 0 or 1.
 local k = quick_login("keeper")

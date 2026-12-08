@@ -1,5 +1,5 @@
 //! `player.speed` (`$speed`): a game master's walking speed for a player, instead of its sheet's (decision D175,
-//! `docs/spec/stats/api.md` §8).
+//! `docs/spec/stats/api.md` §7a).
 //!
 //! The speed is a game master override ([`game_api::GmOverrides`]): not saved, kept across map changes, gone when
 //! the player leaves the world. The sheet's rebuild makes the player's speed the override when one is set

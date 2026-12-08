@@ -1,4 +1,4 @@
--- `player.hero_level` (`$hlvl`; docs/spec/rewards/experience.md §8): the hero level 0 to the content's highest (3 in
+-- `player.hero_level` (`$hlvl`; docs/spec/rewards/experience.md §5): the hero level 0 to the content's highest (3 in
 -- the synthetic tables), its experience 0, full HP and MP, `lev`; no message, no effect (the reference's `hlevel`).
 local k = quick_login("keeper")
 local a = quick_login("ada")

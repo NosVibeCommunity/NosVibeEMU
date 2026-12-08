@@ -1,4 +1,4 @@
--- `player.gender` (`$sex`; docs/spec/world/visibility.md §6): toggled without a value, set with one. The player gets
+-- `player.gender` (`$sex`; docs/spec/world/visibility.md §5): toggled without a value, set with one. The player gets
 -- the message, `eq` and `p_sex`; the others of its map its `in` again; the map `c_mode` and the transformation's
 -- effect (196).
 local k = quick_login("keeper")

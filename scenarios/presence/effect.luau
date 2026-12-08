@@ -1,4 +1,4 @@
--- `effect.play` (`$eff`; docs/spec/world/visibility.md §6): `eff 1 <id> <effect>` to the player's map; to the game
+-- `effect.play` (`$eff`; docs/spec/world/visibility.md §5): `eff 1 <id> <effect>` to the player's map; to the game
 -- master alone while it is invisible.
 local k = quick_login("keeper")
 local a = quick_login("ada")

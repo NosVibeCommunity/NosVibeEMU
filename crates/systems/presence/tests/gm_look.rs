@@ -1,4 +1,4 @@
-//! The values a game master's look commands take (`docs/spec/world/visibility.md` §6): the gender words, the size and
+//! The values a game master's look commands take (`docs/spec/world/visibility.md` §5): the gender words, the size and
 //! zoom words (1 to 255, `off`), the hair styles of the reference server's enum (an adventurer's at most 1).
 
 use ids::{Class, Gender};

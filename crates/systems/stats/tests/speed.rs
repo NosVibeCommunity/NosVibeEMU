@@ -1,4 +1,4 @@
-//! `player.speed`'s values (`docs/spec/stats/api.md` §8): 1 to 59 as the reference server's `speed` takes, `off` or
+//! `player.speed`'s values (`docs/spec/stats/api.md` §7a): 1 to 59 as the reference server's `speed` takes, `off` or
 //! nothing to go back to the sheet's.
 
 use game_api::CommandError;

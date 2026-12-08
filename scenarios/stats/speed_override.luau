@@ -1,4 +1,4 @@
--- A game master's speed (`player.speed`, `$speed`; D175, docs/spec/stats/api.md §8): set, it stands for the sheet's
+-- A game master's speed (`player.speed`, `$speed`; D175, docs/spec/stats/api.md §7a): set, it stands for the sheet's
 -- speed: `cond` to the player, its walks checked at it, the others see it in `mv`; kept across a map change (the join's
 -- `cond`), the reconciler content with it; `$speed` alone (or `off`) gives the sheet's back. 1 to 59; a player may not.
 local k = quick_login("keeper")
