@@ -936,10 +936,18 @@ async fn transform(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
         drain(shared, bot).await.map_err(|e| e.to_string())?;
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
-    bot.client.send("sl 1").await.map_err(|e| format!("sl 1: {e}"))?;
-    // The transformation's packets (`ski` among them) come in the next step.
-    tokio::time::sleep(Duration::from_millis(200)).await;
-    drain(shared, bot).await.map_err(|e| e.to_string())
+    // `sl 1` too early for the server's clock is dropped silently and the bar goes on (`transformation.md` §2, row
+    // 10): again until the form shows (`c_mode`), at most 4 times.
+    for _ in 0..4 {
+        bot.client.send("sl 1").await.map_err(|e| format!("sl 1: {e}"))?;
+        // The transformation's packets (`c_mode`, `ski` among them) come in the next step.
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        drain(shared, bot).await.map_err(|e| e.to_string())?;
+        if bot.morph > 0 {
+            break;
+        }
+    }
+    Ok(())
 }
 
 /// Puts a bot next to its boss; `false` when there is none yet or the teleport failed.
