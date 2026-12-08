@@ -4,6 +4,7 @@ mod cases {
     mod admin;
     mod args;
     mod budgets;
+    mod commands;
     mod config;
     mod isolation;
     mod live;
