@@ -62,9 +62,10 @@ fn fits(kind: ParamKind, value: &str) -> bool {
         ParamKind::NumberOr(words) => value.parse::<i64>().is_ok() || words.contains(&value),
         ParamKind::Pairs => {
             is_word(value)
-                && value
-                    .split(',')
-                    .all(|pair| pair.split_once(':').is_some_and(|(n, v)| !n.is_empty() && !v.is_empty()))
+                && value.split(',').all(|pair| {
+                    pair.split_once(':')
+                        .is_some_and(|(n, v)| !n.is_empty() && !v.is_empty())
+                })
         }
         ParamKind::Text | ParamKind::Json => true,
     }
@@ -261,7 +262,9 @@ pub fn input_schema(params: &[Param]) -> Value {
             ParamKind::NumberOr(words) => {
                 json!({ "anyOf": [{ "type": "integer" }, { "type": "string", "enum": words }] })
             }
-            ParamKind::Pairs => json!({ "type": "string", "pattern": "^[^,:=^\\s]+:[^,=^\\s]+(,[^,:=^\\s]+:[^,=^\\s]+)*$" }),
+            ParamKind::Pairs => {
+                json!({ "type": "string", "pattern": "^[^,:=^\\s]+:[^,=^\\s]+(,[^,:=^\\s]+:[^,=^\\s]+)*$" })
+            }
             ParamKind::Json => json!({}),
         };
         if let Value::Object(schema) = &mut schema {

@@ -197,7 +197,10 @@ fn a_number_or_word_and_pairs_pass_a_name_on_to_the_player() {
     assert_eq!(line("off Alice").as_deref(), Ok("speed=off player=Alice"));
     assert_eq!(line("20").as_deref(), Ok("speed=20 player=Keeper"));
     assert_eq!(line("").as_deref(), Ok("player=Keeper"));
-    assert_eq!(line("speed=fast"), Err(ArgError::Invalid("speed", "a whole number or one of its words")));
+    assert_eq!(
+        line("speed=fast"),
+        Err(ArgError::Invalid("speed", "a whole number or one of its words"))
+    );
     // `$shell main random Alice`: not pairs, so the player.
     const SHELL: &[Param] = &[
         Param::optional("lines", ParamKind::Pairs, ""),
@@ -215,8 +218,14 @@ fn a_number_or_word_and_pairs_pass_a_name_on_to_the_player() {
         schema["properties"]["speed"]["anyOf"],
         json!([{ "type": "integer" }, { "type": "string", "enum": ["off"] }])
     );
-    assert_eq!(from_json(SPEED, &object(json!({ "speed": 20, "player": "A" }))).as_deref(), Ok("speed=20 player=A"));
-    assert_eq!(from_json(SPEED, &object(json!({ "speed": "off", "player": "A" }))).as_deref(), Ok("speed=off player=A"));
+    assert_eq!(
+        from_json(SPEED, &object(json!({ "speed": 20, "player": "A" }))).as_deref(),
+        Ok("speed=20 player=A")
+    );
+    assert_eq!(
+        from_json(SPEED, &object(json!({ "speed": "off", "player": "A" }))).as_deref(),
+        Ok("speed=off player=A")
+    );
     assert!(from_json(SPEED, &object(json!({ "speed": "fast", "player": "A" }))).is_err());
     assert_eq!(input_schema(SHELL)["properties"]["lines"]["type"], "string");
 }
