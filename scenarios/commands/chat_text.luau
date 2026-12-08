@@ -6,8 +6,16 @@ ada:received()
 
 keeper:send("$online")
 assert_eq(keeper:expect("say").message, "2 online:", "a list's head")
-assert_eq(keeper:expect("say").message, "Ada lv 1 adventurer, ch 1, map 1 (12, 6)")
-assert_eq(keeper:expect("say").message, "Keeper lv 1 adventurer, ch 1, map 1 (10, 6)")
+-- One line per player, in the order of their characters' numbers: on a live server that order depends on which
+-- scenario created each character first, so the two lines are compared as a set.
+local first, second = keeper:expect("say").message, keeper:expect("say").message
+if first > second then
+    first, second = second, first
+end
+assert_eq({ first, second }, {
+    "Ada lv 1 adventurer, ch 1, map 1 (12, 6)",
+    "Keeper lv 1 adventurer, ch 1, map 1 (10, 6)",
+}, "a list's lines")
 
 keeper:send("$tp 11 6")
 keeper:expect("tp")
