@@ -118,6 +118,36 @@ fn a_recording_keeps_the_open_window_and_the_potion_wait() {
     replay(&read, content).unwrap();
 }
 
+/// Council R1-4: a recording started while a player has game master overrides (D175) keeps them: the replay's sheet
+/// rebuild keeps the overridden speed (no `cond` the recording did not send) and its kill is refused in god mode, as
+/// recorded. A recording made before the field was written reads as none.
+#[test]
+fn a_recording_keeps_the_game_master_overrides() {
+    use testkit::sim::CommandCaller;
+    let content: Arc<Content> = synthetic_content();
+    let mut sim = Simulator::with_game(Arc::clone(&content), SimConfig::default()).unwrap();
+    sim.store_mut().insert(character(1, 1, 12, 6));
+    sim.enter(login(1)).unwrap();
+    let command =
+        |sim: &mut Simulator, name: &str, args: &str| sim.command(CH1, name, args, CommandCaller::Operator).unwrap();
+    command(&mut sim, "player.speed", "speed=40 player=Hero1").unwrap();
+    command(&mut sim, "player.godmode", "state=on player=Hero1").unwrap();
+    sim.start_recording(CH1).unwrap().unwrap();
+    command(&mut sim, "player.level", "level=3 player=Hero1").unwrap();
+    assert!(command(&mut sim, "player.kill", "player=Hero1").is_err(), "god mode");
+    let recording = sim.stop_recording(CH1).unwrap().unwrap();
+    let gm = recording.snapshot.players.first().unwrap().gm;
+    assert_eq!((gm.speed, gm.god_mode), (Some(40), true));
+    let text = recording.to_text();
+    assert!(text.contains(" gm=40,-,-,1"), "{text}");
+    let read = Recording::from_text(&text).unwrap();
+    assert_eq!(read.snapshot.players.first().unwrap().gm, gm);
+    replay(&read, Arc::clone(&content)).unwrap();
+    // Without the field (a recording of the format's earlier writers): no override.
+    let old = Recording::from_text(&text.replace(" gm=40,-,-,1", "")).unwrap();
+    assert!(old.snapshot.players.first().unwrap().gm.is_empty());
+}
+
 /// A recording started on a shard whose tables have holes (a player left, an instance wound down) replays the same
 /// keys: a new player takes the freed slot, a new instance the freed slot at its next generation, and the replies
 /// that name them, the table walks (`players.list`, the shutdown's saves) and the broadcasts match.

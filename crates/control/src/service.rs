@@ -2,8 +2,10 @@
 //! arguments into the keyed form, run it on the shards or the host, and join the answers.
 
 use crate::args::{ArgError, from_json, from_line, usage};
+use crate::chat;
 use crate::command::{Caller, Command, Commands, HostCall, Mode, PlayerCaller, Run};
 use crate::dispatch::{Dispatch, DispatchError, JoinError, join};
+use crate::help;
 use game_api::CommandError;
 use serde_json::{Map, Value};
 use std::fmt;
@@ -51,16 +53,25 @@ impl From<JoinError> for CallError {
     }
 }
 
-/// What a `$` line produced for the player.
+/// What a `$` line produced for the player: its chat lines, rendered and cut by `control` ([`chat`]); the world
+/// writes each in a `say` (`runtime::answer_packets`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameAnswer {
     /// Nothing: the player may not run the command (the reference server's command handler answers a failed role
     /// check with nothing, so a player does not learn which commands exist).
     Silent,
-    /// The answer (green in the chat).
-    Done(String),
+    /// The answer, in its command's chat form (green in the chat).
+    Done(Vec<String>),
     /// Why it failed (red in the chat).
-    Failed(String),
+    Failed(Vec<String>),
+}
+
+impl GameAnswer {
+    /// A failure whose text is cut into chat lines ([`chat::error`]).
+    #[must_use]
+    pub fn failed(text: &str) -> Self {
+        Self::Failed(chat::error(text))
+    }
 }
 
 /// The command front ends' shared core: the commands, the way to the shards, the mode.
@@ -107,13 +118,21 @@ impl Control {
         self.run(command, Caller::Operator, args).await
     }
 
-    /// Runs a `$` line of a player: `$<name> <words>` (`packets::chat::CommandLine`'s text). A player below the
-    /// command's role gets nothing; an unknown command an error (as the reference server's command handler does).
+    /// Runs a `$` line of a player: `$<name> <words>` (`packets::chat::CommandLine`'s text), the name without regard
+    /// to case (decision D173). A player below the command's role gets nothing (as the reference server's command
+    /// handler); the errors read as decision D180 writes them, red, `<typed>` being the name as the player typed it:
+    ///
+    /// - an unknown command (a development command in production included): `Unknown command $<typed>. $help lists
+    ///   yours.`;
+    /// - arguments that do not fit: `<typed>: <reason>`, then `Usage: $<typed> <parameters>`;
+    /// - the command's error: `<typed>: <message>` (a handler's usage error: `<typed>: wrong arguments`, then its
+    ///   usage with `$<typed>`);
+    /// - a shard busy or gone: `<typed>: busy, try again`.
     pub async fn game_line(&self, caller: PlayerCaller, line: &str) -> GameAnswer {
         let line = line.strip_prefix('$').unwrap_or(line);
-        let (name, words) = line.split_once([' ', '^']).unwrap_or((line, ""));
-        let Some(command) = self.commands.get(name) else {
-            return GameAnswer::Failed(format!("{}: {}", name, CallError::Unknown));
+        let (typed, words) = line.split_once([' ', '^']).unwrap_or((line, ""));
+        let Some(command) = self.commands.get(typed) else {
+            return GameAnswer::failed(&format!("Unknown command ${typed}. $help lists yours."));
         };
         if caller.role < command.access.role {
             return GameAnswer::Silent;
@@ -121,13 +140,24 @@ impl Control {
         let args = match from_line(command.params, words, Some(&caller.name)) {
             Ok(args) => args,
             Err(error) => {
-                let error = CallError::Args(error, usage(command.name, command.params));
-                return GameAnswer::Failed(format!("{}: {error}", command.name));
+                return GameAnswer::failed(&format!(
+                    "{typed}: {error}\nUsage: ${} {}",
+                    typed.to_ascii_lowercase(),
+                    help::params_usage(command.params)
+                ));
             }
         };
+        if matches!(command.run, Run::Help) {
+            let args = game_api::Args::new(&args);
+            let page = args.number::<usize>("page").unwrap_or(Some(1));
+            return match help::chat(&self.commands, caller.role, typed, args.get("topic"), page) {
+                Ok(lines) => GameAnswer::Done(lines),
+                Err(lines) => GameAnswer::Failed(lines),
+            };
+        }
         match self.run(command, Caller::Player(caller), args).await {
-            Ok(answer) => GameAnswer::Done(answer),
-            Err(error) => GameAnswer::Failed(format!("{}: {error}", command.name)),
+            Ok(answer) => GameAnswer::Done(chat::render(command, &answer)),
+            Err(error) => GameAnswer::failed(&game_error(command, typed, &error)),
         }
     }
 
@@ -140,7 +170,26 @@ impl Control {
                 let answers = self.dispatch.every_shard(command.name, &args, &caller).await;
                 join(*reach, answers).map_err(CallError::from)
             }
+            Run::Help => {
+                let args = game_api::Args::new(&args);
+                let page = args.number::<usize>("page").unwrap_or(Some(1));
+                help::listing(&self.commands, args.get("topic"), page).map_err(CallError::Command)
+            }
         }
+    }
+}
+
+/// The red text of a command's error in the chat (D180): `<typed>: <message>`; a handler's usage error as `<typed>:
+/// wrong arguments` and its usage with `$<typed>` for the command's name.
+fn game_error(command: &Command, typed: &str, error: &CallError) -> String {
+    let typed_lower = typed.to_ascii_lowercase();
+    match error {
+        CallError::Command(CommandError::Usage(usage)) => {
+            let rest = usage.strip_prefix(command.name).map_or(*usage, str::trim_start);
+            format!("{typed}: wrong arguments\nUsage: ${typed_lower} {rest}")
+        }
+        CallError::Unavailable(_) => format!("{typed}: busy, try again"),
+        error => format!("{typed}: {error}"),
     }
 }
 

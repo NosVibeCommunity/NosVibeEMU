@@ -132,10 +132,18 @@ fn the_file_reads_back_as_written() {
         args: "a=1 b=two words\ntext=more\r\u{1}".into(),
         caller: CommandCaller::Session(SessionId::new(9)),
     });
+    // A player of another shard, by its role (council R1-2).
+    h.handle(Inbound::Command {
+        id: shard::CommandId(5),
+        name: "players.count".into(),
+        args: "".into(),
+        caller: CommandCaller::OnBehalf(Role::TrialGameMaster),
+    });
     h.advance_to(10);
     h.exit(9);
     let recording = stop(&mut h);
     let text = recording.to_text();
+    assert!(text.contains(" caller=on_behalf:trial-gm "), "{text}");
     assert!(text.starts_with(&format!("{MAGIC} {FORMAT_VERSION}\n")), "{text}");
     assert!(text.ends_with("end truncated=0\n"));
     let read = Recording::from_text(&text).unwrap();

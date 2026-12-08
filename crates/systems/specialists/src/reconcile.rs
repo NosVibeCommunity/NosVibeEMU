@@ -95,7 +95,8 @@ fn run(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
                 let Some(p) = ctx.player(player) else {
                     continue;
                 };
-                let packet: CharacterMode = mode(p, morph);
+                let size = ctx.world().gm_overrides().size(player).unwrap_or(SIZE);
+                let packet: CharacterMode = mode(p, morph, size);
                 if let Some(audience) = crate::points::audience(p, player) {
                     ctx.broadcast(audience, &packet);
                 }
@@ -105,8 +106,9 @@ fn run(ctx: &mut Ctx<'_>, instance: MapInstanceId) {
     }
 }
 
-/// `c_mode` of a transformed player with `morph`: presence's form, built here for the reconciler's one packet.
-fn mode(player: &Player, morph: u16) -> CharacterMode {
+/// `c_mode` of a transformed player with `morph` at `size`: presence's form, built here for the reconciler's one
+/// packet.
+fn mode(player: &Player, morph: u16, size: u8) -> CharacterMode {
     let card = player.items().worn_in(EquipSlot::Specialist);
     CharacterMode {
         entity: packets::entity::EntityRef::player(player.character()),
@@ -114,12 +116,13 @@ fn mode(player: &Player, morph: u16) -> CharacterMode {
         morph_upgrade: card.map_or(0, |card| card.upgrade),
         morph_upgrade_2: card.map_or(0, |card| card.specialist().shown_wings()),
         arena_winner: 0,
-        size: SIZE,
+        size,
         wings_morph: 0,
     }
 }
 
-/// The size a character is drawn at (presence's default: reference server, the player entity's default size).
+/// The size a character is drawn at unless a game master's `player.size` is set (presence's default: reference
+/// server, the player entity's default size).
 const SIZE: u8 = 100;
 
 /// Checks every transformed player of the shard: its card still transforms, with the morph it keeps.

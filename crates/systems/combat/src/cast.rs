@@ -747,6 +747,11 @@ pub(crate) fn enemies_around(
     found
 }
 
+/// Whether `target` is a player in a game master's god mode (`player.godmode`, D175).
+fn god_mode(ctx: &Ctx<'_>, target: Entity) -> bool {
+    matches!(target, Entity::Player(key) if ctx.world().gm_overrides().god_mode(key))
+}
+
 /// One hit of `attacker` on `target`: the pipeline, the damage path's first half, `su` to the instance, the trace,
 /// then the damage path's second half (a death after the `su`). How it landed; `None` when it did not run (a side
 /// was gone or dead).
@@ -787,7 +792,12 @@ pub fn deliver(
         unknown_9: shown.dash.map_or(0, |cell| i32::from(cell.y)),
         alive: !taken.killed,
         hp_percent: taken.percent(),
-        damage: u32::try_from(outcome.damage.max(0)).unwrap_or(0),
+        // A player in god mode takes nothing: the hit is shown with no damage (D175).
+        damage: if god_mode(ctx, target) {
+            0
+        } else {
+            u32::try_from(outcome.damage.max(0)).unwrap_or(0)
+        },
         mode: spot.mode(&outcome),
         reflection: false,
         hp: Some(taken.hp),

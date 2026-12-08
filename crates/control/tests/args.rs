@@ -113,13 +113,31 @@ fn a_game_line_places_words_by_kind_and_leaves_the_caller_as_the_player() {
 fn a_game_line_gives_free_text_the_rest_of_the_line_as_typed() {
     let keyed = from_line(INJECT_PARAMS, "Alice in say  hi x=1", Some("Gm")).unwrap();
     assert_eq!(keyed, "player=Alice direction=in\nline=say  hi x=1");
-    let keyed = from_line(INJECT_PARAMS, "direction=out line=say a b", Some("Gm")).unwrap();
+    let keyed = from_line(INJECT_PARAMS, "Gm direction=out line=say a b", Some("Gm")).unwrap();
     assert_eq!(keyed, "player=Gm direction=out\nline=say a b");
     // A choice that is not one.
     assert_eq!(
         from_line(INJECT_PARAMS, "Alice sideways x", None),
         Err(ArgError::Invalid("direction", "one of its choices"))
     );
+}
+
+/// Council R1-7: only an optional player stands for the caller left out; a required one (`$kick <player>`) names
+/// someone else, and left out it is missing, never the caller (`$kick` alone kicked the game master).
+#[test]
+fn a_required_player_left_out_is_missing_not_the_caller() {
+    let kick = [Param::required("player", ParamKind::Player, "who")];
+    assert_eq!(from_line(&kick, "", Some("Gm")), Err(ArgError::Missing("player")));
+    assert_eq!(from_line(&kick, "Alice", Some("Gm")).as_deref(), Ok("player=Alice"));
+    assert_eq!(
+        from_line(INJECT_PARAMS, "direction=out line=say a b", Some("Gm")),
+        Err(ArgError::Missing("player"))
+    );
+    let speed = [
+        Param::required("speed", ParamKind::Integer, "how fast"),
+        Param::optional("player", ParamKind::Player, "who (in game: yourself)"),
+    ];
+    assert_eq!(from_line(&speed, "40", Some("Gm")).as_deref(), Ok("speed=40 player=Gm"));
 }
 
 #[test]
@@ -165,4 +183,58 @@ fn the_schema_and_the_usage_follow_the_parameters() {
         usage("player.teleport", TELEPORT_PARAMS),
         "player.teleport <map> [x] [y] [player]"
     );
+}
+
+#[test]
+fn a_number_or_word_and_pairs_pass_a_name_on_to_the_player() {
+    // `$speed Alice` (PR #23 review): a word that is neither a number nor `off` is not the speed but the player.
+    const SPEED: &[Param] = &[
+        Param::optional("speed", ParamKind::NumberOr(&["off"]), ""),
+        Param::optional("player", ParamKind::Player, ""),
+    ];
+    let line = |words: &str| from_line(SPEED, words, Some("Keeper"));
+    assert_eq!(line("Alice").as_deref(), Ok("player=Alice"));
+    assert_eq!(line("off Alice").as_deref(), Ok("speed=off player=Alice"));
+    assert_eq!(line("20").as_deref(), Ok("speed=20 player=Keeper"));
+    assert_eq!(line("").as_deref(), Ok("player=Keeper"));
+    assert_eq!(
+        line("speed=fast"),
+        Err(ArgError::Invalid("speed", "a whole number or one of its words"))
+    );
+    // `$shell main random Alice`: not pairs, so the player.
+    const SHELL: &[Param] = &[
+        Param::optional("lines", ParamKind::Pairs, ""),
+        Param::optional("player", ParamKind::Player, ""),
+    ];
+    let line = |words: &str| from_line(SHELL, words, Some("Keeper"));
+    assert_eq!(line("Alice").as_deref(), Ok("player=Alice"));
+    assert_eq!(line("hp:5,def:3 Alice").as_deref(), Ok("lines=hp:5,def:3 player=Alice"));
+    for bad in ["lines=hp", "lines=hp:5,", "lines=:5"] {
+        assert!(line(bad).is_err(), "{bad}");
+    }
+    // Over MCP: a number or the words; the pairs' pattern.
+    let schema = input_schema(SPEED);
+    assert_eq!(
+        schema["properties"]["speed"]["anyOf"],
+        json!([
+            { "type": "integer" },
+            { "type": "string", "pattern": "^-?[0-9]+$" },
+            { "type": "string", "enum": ["off"] },
+        ])
+    );
+    // A number as a string, as the parser takes it (and the schema says).
+    assert_eq!(
+        from_json(SPEED, &object(json!({ "speed": "25", "player": "A" }))).as_deref(),
+        Ok("speed=25 player=A")
+    );
+    assert_eq!(
+        from_json(SPEED, &object(json!({ "speed": 20, "player": "A" }))).as_deref(),
+        Ok("speed=20 player=A")
+    );
+    assert_eq!(
+        from_json(SPEED, &object(json!({ "speed": "off", "player": "A" }))).as_deref(),
+        Ok("speed=off player=A")
+    );
+    assert!(from_json(SPEED, &object(json!({ "speed": "fast", "player": "A" }))).is_err());
+    assert_eq!(input_schema(SHELL)["properties"]["lines"]["type"], "string");
 }

@@ -27,6 +27,7 @@
 
 use crate::world::{ExitCompletion, LinkId, SessionHandle, WorldExit, WorldGate};
 use ids::{AccountId, ChannelId, CharacterId};
+use net::Outbox;
 use persistence::LoginName;
 use proto::Region;
 use proto::channel::SessionKey;
@@ -174,6 +175,9 @@ pub struct Session {
     /// The number of its latest entry into the world (0 before the first): a [`SessionHandle`] is bound to the entry
     /// it was made for, as the ticket survives a channel move.
     entry: u64,
+    /// Ended from outside ([`Sessions::end_account`], a ban): its connection is closing; it enters the world no more and
+    /// is granted no channel move.
+    ended: bool,
 }
 
 impl Session {
@@ -327,6 +331,9 @@ struct Inner {
     entered: u64,
     /// Accounts kept out while something outside the lobby changes them ([`AccountHold`]).
     held: HashSet<AccountId>,
+    /// The output queue of each session on a channel ([`Sessions::watch`]), with its issuance: what
+    /// [`Sessions::end_account`] closes to end the connection. Gone when the connection ends.
+    outboxes: HashMap<AccountId, (Ticket, Outbox)>,
 }
 
 impl Sessions {
@@ -396,6 +403,7 @@ impl Sessions {
                 region: login.region,
                 state: SessionState::Issued { expires: login.expires },
                 entry: 0,
+                ended: false,
             },
         );
         Ok(ticket)
@@ -613,7 +621,7 @@ impl Sessions {
             return false;
         };
         match session.state {
-            SessionState::ChoosingCharacter { channel } if session.ticket == ticket => {
+            SessionState::ChoosingCharacter { channel } if session.ticket == ticket && !session.ended => {
                 session.state = SessionState::InWorld {
                     channel,
                     character,
@@ -642,7 +650,7 @@ impl Sessions {
         let session = inner
             .by_account
             .get_mut(&account)
-            .filter(|session| session.ticket == ticket && session.entry == entry)
+            .filter(|session| session.ticket == ticket && session.entry == entry && !session.ended)
             .ok_or(ChannelMoveError::NotInWorld)?;
         let SessionState::InWorld { channel, moving_to, .. } = &mut session.state else {
             return Err(ChannelMoveError::NotInWorld);
@@ -692,6 +700,7 @@ impl Sessions {
             until,
             moving_to,
         };
+        inner.outboxes.remove(&account);
         inner.leave_channel(channel);
         inner.push_leaving(until, account, ticket);
         true
@@ -755,6 +764,7 @@ impl Sessions {
         let channel = session.state.channel();
         inner.by_account.remove(&account);
         inner.by_key.remove(&ticket.key);
+        inner.outboxes.remove(&account);
         if let Some(channel) = channel {
             inner.leave_channel(channel);
         }
@@ -803,6 +813,63 @@ impl Sessions {
                 None => self.leaving_started.notified().await,
             }
         }
+    }
+
+    /// Lets [`Sessions::end_account`] end the connection of the session of `ticket`, just claimed onto a channel, by
+    /// closing `outbox`, its output queue (the connection ends when its output has). Returns `false`, keeping nothing,
+    /// when the session was ended (or is gone) since its claim: the caller ends the connection.
+    pub fn watch(&self, account: AccountId, ticket: Ticket, outbox: &Outbox) -> bool {
+        let mut inner = self.inner();
+        let live = inner
+            .by_account
+            .get(&account)
+            .is_some_and(|session| session.ticket == ticket && !session.ended && session.state.channel().is_some());
+        if live {
+            inner.outboxes.insert(account, (ticket, outbox.clone()));
+        }
+        live
+    }
+
+    /// Ends every session of `account` (a ban, `docs/spec/connection/sessions.md` §7a): a key waiting for its handshake
+    /// stops working, a move waiting on its target channel is forgotten, a session on the character screen or in the
+    /// world has its connection closed (it enters the world no more; in the world it leaves with its final save, as on
+    /// any disconnect, on whatever shard it plays), and a session leaving has its channel move cancelled. Returns
+    /// whether the account had a session that was not already leaving.
+    pub fn end_account(&self, account: AccountId, now: Instant) -> bool {
+        let (ended, outbox) = {
+            let mut inner = self.inner();
+            inner.forget_lapsed(now);
+            let Some(session) = inner.by_account.get_mut(&account) else {
+                return false;
+            };
+            match &mut session.state {
+                SessionState::Issued { .. } | SessionState::Moving { .. } => {
+                    inner.forget(account, now);
+                    (true, None)
+                }
+                SessionState::ChoosingCharacter { .. } => {
+                    session.ended = true;
+                    (true, inner.outboxes.remove(&account))
+                }
+                SessionState::InWorld { moving_to, .. } => {
+                    *moving_to = None;
+                    session.ended = true;
+                    (true, inner.outboxes.remove(&account))
+                }
+                SessionState::Leaving { moving_to, .. } => {
+                    *moving_to = None;
+                    session.ended = true;
+                    (false, None)
+                }
+            }
+        };
+        // Closed outside the lock: what is queued is still sent, then the connection ends with its output.
+        if let Some((_, outbox)) = outbox {
+            outbox.close();
+        }
+        // A target channel waiting for a move goes on, and finds none.
+        self.left.notify_waiters();
+        ended
     }
 
     /// The session of an account, if any.
@@ -941,6 +1008,7 @@ impl Inner {
             return;
         };
         self.by_key.remove(&session.ticket.key);
+        self.outboxes.remove(&account);
         if let SessionState::Leaving { character, until, .. } = session.state
             && now >= until
         {
@@ -994,6 +1062,7 @@ mod tests {
                     moving_to: None,
                 },
                 entry: 1,
+                ended: false,
             },
         );
         inner.push_leaving(until, account, ticket);

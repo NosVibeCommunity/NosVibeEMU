@@ -74,6 +74,16 @@ MP, `lev`. `player.xp <amount> [level|job|hero|card] [<player>]` (`$xp`) gives e
 penalty or multiplier, levelling up as a kill does (`card`: the card it is transformed with, §6); refused for the
 dead. *Plan, "GM commands".*
 
+The reference server's level setters (`../toolkit/commands.md` §7; each answers JSON with the player's name):
+
+| Command | Does | Source |
+|---|---|---|
+| `player.hero_level <level> [<player>]` (`$hlvl`, `$hlevel`, `$herolevel`) | the hero level, 0 to the content's highest (`max_hero_level`; above refused), its experience 0; `LevelChanged` (the sheet: `sc`, `stat`), full HP and MP, `lev`; no `levelup`, message or effect | reference server: its `hlevel` (hero experience 0, full HP and MP, `stat`, `st`, `sc`, `lev`; it takes any byte: ours the content's range); its role a game administrator's, ours a game master's (D174: progress setters) |
+| `player.job_level <level> [<player>]` (`$jlvl`, `$jlevel`, `$joblvl`, `$joblevel`) | the job level, 1 to the content's highest (an adventurer's `max_adventurer_job_level`), its experience 0; `LevelChanged`, `lev`, `eff 1 <id> 8` to the map (to the player alone when invisible) | reference server: its `jlevel` (refuses 0 and an adventurer's above 20; `lev`, effect 8 in range). Not copied: its reset of every learned skill to the class's first ones (the skills are the combat system's, plan mismatch 3); its `in` and `gidx` to the others (neither shows the job level) |
+
+`player.level` (`$level`, `$lvl`) and `player.xp` (`$xp`, `$addxp`) answer the player's name too (`player.xp` also
+the `amount` and `kind` given).
+
 ## 6. A transformed player's card (task 6.3, D112)
 
 | Rule | Source |
@@ -122,7 +132,8 @@ level up, the penalty, a relog keeps all. The card's share: `rules.rs`
 `scenarios/specialists/sheet` (a card level up opening a skill, `lev`). Companions: `tests/companions.rs` (the gain
 and the share), `crates/systems/companions/tests/fight.rs` (a pet's kill, its share and level up, the owner's
 multiplied experience). Groups: `rules.rs` (`a_grouped_kill_splits_the_experience_by_level`), scenario
-`scenarios/groups/sharing` (two members on the instance, a third on another map).
+`scenarios/groups/sharing` (two members on the instance, a third on another map). The level setters:
+`scenarios/rewards/{hero_level,job_level}` (`lev`, the effect, the content's limits, an adventurer's).
 
 ## 8. Open questions
 

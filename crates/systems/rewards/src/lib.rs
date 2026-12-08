@@ -73,6 +73,8 @@ pub fn register(r: &mut Registrar<'_>) {
     r.tick(ground::tick);
 
     commands::register(r);
+    r.command(drops::DROP);
+    r.command(drops::CLEAR);
 }
 
 /// `gold`: the gold the player carries (no bank yet: `0`).

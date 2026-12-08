@@ -89,7 +89,17 @@ pub fn carry(ctx: &mut Ctx<'_>, holder: Entity, target: Entity, movement: Moveme
             }
             moved
         }
-        Entity::Player(key) => ctx.move_player(key, end).is_ok(),
+        Entity::Player(key) => {
+            let moved = ctx.move_player(key, end).is_ok();
+            // Moved by force, as by a teleport: its last walk and the walking time it owed are forgotten, so neither
+            // the walk check's interpolation nor its budget comes back if it lands on that walk's target again
+            // (`docs/spec/world/movement.md` §2.7, council R1-10).
+            if let Some(p) = ctx.player_mut(key).filter(|_| moved) {
+                p.last_walk = None;
+                p.walk_owed_ms = 0;
+            }
+            moved
+        }
         Entity::Mate(key) => ctx.move_mate(key, end).is_ok(),
         Entity::Npc(_) | Entity::Ground(_) => false,
     };

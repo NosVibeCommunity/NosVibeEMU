@@ -267,7 +267,9 @@ end truncated=0
   the same wall-clock time; absent in a recording made before it, and read as `0`.
 - `-` is "none" (`next_tick`, `warm_since`, `last_walk`, `rested_at`, `cell`, an empty free list). A table slot is
   `<slot>#<generation>`; the free lists are in free-list order (the next arrival takes the last). `last_walk` is
-  `from_x,from_y,to_x,to_y,at,until`; `save` is `version,sent,answered,confirmed,dirty`, `saved_at` the place the newest snapshot holds
+  `from_x,from_y,to_x,to_y,at,until,owed_ms` (`owed_ms`: how long after `at` the player owes walking time, the
+  movement budget of `../world/movement.md` §2.7; a recording made before it has six numbers, read as owing until
+  `until`); `save` is `version,sent,answered,confirmed,dirty`, `saved_at` the place the newest snapshot holds
   (`map,x,y`, `-` before entry). Roles: `player`, `moderator`,
   `trial-gm`, `gm`, `admin`. Codepages by number; regions by their wire number.
 - Items (version 6): `item_ids` on the `snapshot` line is the runs the shard holds, `<first>+<count>` each, comma
@@ -294,7 +296,7 @@ end truncated=0
   items), `item_ids` (`runs=…`, a grant of item numbers), `item_block` (`generation=<n> vnums=…`: the items blocked
   before a removing commit's last count; version 7), `item_lift` (`generation=<n>`: that reload's block lifted, it was
   refused or abandoned; version 7), `packets`
-  (with `lines=<n>` lines after it), `exit`, `command` (`caller=operator` or `session:<n>`), `save_done`
+  (with `lines=<n>` lines after it), `exit`, `command` (`caller=operator`, `session:<n>`, or `on_behalf:<role>`: a player of another shard by its role, council R1-2, additive in format 14), `save_done`
   (`session=<n>`, `result=stored:<version>`, `superseded` or `failed`: format 13), `realm` (the realm's answer: `deliver
   to=<all|except:<character>|channel:<n>|characters:<a>,<b>…> text=<escaped>`, `reserved character=<n> op_id=<n>
   <operation>`, `refused character=<n> kind=<kind> why=<busy|taken|failed|absent>`: format 14), `shutdown`. A commit is `content` (`version`, `digest`, `files=<k>` lines
@@ -319,7 +321,11 @@ end truncated=0
   blacklisted characters joined by `,` or `-`; the last speaker's game time in ms or `-`, the speaker cooldown's;
   the family `<id>:<level>:<rank>:<escaped name>` or `-`; the whole field `-` before the realm gave one); the
   `snapshot` line's `next_joint=<n>` (the last joint save's number: the next one follows it). Both are absent from a
-  recording of the format's first writers, and read as none and 0 (review R1-15). A version-13 file is refused (its
+  recording of the format's first writers, and read as none and 0 (review R1-15). The `player` line's
+  `gm=<speed>,<size>,<zoom>,<god 0|1>` (each of the first three a number or `-`), or `gm=-`: the game master overrides
+  set on the player before the recording started (D175), set again on the restored player before anything rebuilds its
+  sheet; absent from an earlier writer's file, read as none (commands council R1-4: a replay's rebuild would otherwise
+  show the sheet's speed, and a hit would land in god mode). A version-13 file is refused (its
   players lack the social state). The joint saves and saves with realm rows the shard asked for are `<` lines, as
   every `Outbound`, and so are the reservations the shard tells the realm it abandons (`Abandoned`). *Plan D153.*
 - **The realm's own recording** (`realm.record.start`, `realm.record.stop`: `realm-<unix ms>.nvrealm` in the same

@@ -50,12 +50,13 @@ mod timer;
 
 pub mod listing;
 pub mod party;
+pub mod search;
 pub mod skills;
 pub mod stash;
 
 pub use command::{
-    Access, Args, BadArg, Caller, CommandCall, CommandError, CommandHandler, CommandSpec, Param, ParamKind, Reach,
-    SettledAnswer, is_command_name,
+    Access, Args, BadArg, Caller, ChatForm, ChatList, CommandCall, CommandError, CommandHandler, CommandSpec, Param,
+    ParamKind, Reach, SettledAnswer, is_command_name,
 };
 pub use ctx::{Busy, Ctx, CtxParts, EntityError, Hold, MoveError, NpcRefused, Outgoing, Queue, QueueMark};
 pub use event::{Event, EventKind};
@@ -80,13 +81,14 @@ pub use world::{
     ATTACKERS, AiState, Aim, Appearance, Attacker, Attackers, Audience, AutoRevive, BAZAAR_THROTTLES, Buff, BuffEffect,
     BuffRecord, CARD_SKILLS, COMPANION_SKILLS, CardSkills, Cast, CharacterStats, ClientId, Companion, CompanionBar,
     CompanionError, CompanionKind, CompanionLive, CompanionRef, Companions, Cooldown, Earned, Effects, Entity,
-    EntityKind, EntityKinds, Fight, ForcedOutcome, GameTime, GoldRefused, GroundItem, GroundKey, HeldAnswer, HitLog,
-    Interaction, Levels, Location, MAX_ADDITIONAL_POINTS, MAX_FORCED, MAX_GOLD, MAX_NORMAL_POINTS, MS_PER_INTERVAL,
-    MapInstance, MapInstanceId, Mate, MateContent, MateFight, MateKey, MateLimits, MateRevival, Medal, Monster,
-    MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, OpenWindow, Player, PlayerFlags,
-    PlayerKey, PointPool, Progress, ProgressRecord, QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role, SavedBuff,
-    Social, Standing, TRACE_HITS, TeamDelay, TimerKey, TradeItem, TradeSide, Transformation, Walk, WindowKind, World,
-    landing_cell, nearest_walkable_cell, random_open_cell, random_walkable_cell,
+    EntityKind, EntityKinds, Fight, ForcedOutcome, GameTime, GmOverride, GmOverrideKind, GmOverrides, GoldRefused,
+    GroundItem, GroundKey, HeldAnswer, HitLog, Interaction, Levels, Location, MAX_ADDITIONAL_POINTS, MAX_FORCED,
+    MAX_GOLD, MAX_NORMAL_POINTS, MS_PER_INTERVAL, MapInstance, MapInstanceId, Mate, MateContent, MateFight, MateKey,
+    MateLimits, MateRevival, Medal, Monster, MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc,
+    NpcKey, OpenWindow, Player, PlayerFlags, PlayerKey, PlayerOverrides, PointPool, Progress, ProgressRecord,
+    QUICK_BARS, QUICK_SLOTS, QuickEntry, Respawn, Rng, Role, SavedBuff, Social, Standing, TRACE_HITS, TeamDelay,
+    TimerKey, TradeItem, TradeSide, Transformation, Walk, WindowKind, World, landing_cell, nearest_walkable_cell,
+    random_open_cell, random_walkable_cell,
 };
 
 /// The shard's social side tables (D157): invitations, groups and the players' social caches, as the social systems

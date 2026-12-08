@@ -4,7 +4,8 @@
 use crate::look::send_look;
 use crate::visibility::{PRESENT_TO_JOINER, player_in};
 use game_api::{
-    Access, Audience, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Registrar, Role,
+    Access, Audience, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach,
+    Registrar, Role,
 };
 use packets::entity::EntityRef;
 use packets::world::EntityOut;
@@ -37,6 +38,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Field("text"),
         handler: invisible,
     });
 }
@@ -86,6 +88,7 @@ fn invisible(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Command
                             at,
                             PRESENT_TO_JOINER,
                             crate::visibility::family_of(world, key),
+                            crate::character::shown_size(world, key),
                         ));
                     }
                 });
@@ -99,7 +102,10 @@ fn invisible(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Command
     }
     let name = ctx.player(key).map_or("", |p| &*p.name);
     // Names hold only letters, digits, `_`, `*` and `-` (`persistence`), nothing JSON escapes.
-    Ok(format!("{{\"player\":\"{name}\",\"invisible\":{now}}}"))
+    let text = if now { "is now invisible" } else { "is visible again" };
+    Ok(format!(
+        "{{\"player\":\"{name}\",\"invisible\":{now},\"text\":\"{name} {text}.\"}}"
+    ))
 }
 
 /// The player of the shard named `name` (names are unique without regard to case: `persistence`).

@@ -76,6 +76,8 @@ fn a_walk_allocates_nothing_after_warm_up() {
             (_, 0..10) => WALK_EAST,
             _ => WALK_BACK,
         };
+        // One walk per player every 200 ms: within its speed, so the walk budget never refuses one.
+        bench.wait(10);
         bench.send(session, &[line]);
     });
     let stats = bench.shard().stats();
@@ -83,6 +85,9 @@ fn a_walk_allocates_nothing_after_warm_up() {
     let world = bench.shard().world();
     let walked = world.players().filter(|(_, player)| player.last_walk.is_some()).count();
     assert_eq!(walked, 10, "every player's walks were accepted");
+    // Within their speed, the players owe at most the last walk (148 ms charged): the budget never came near
+    // refusing one.
+    assert!(world.players().all(|(_, player)| player.walk_owed_ms <= 148));
     check("walk_allocations", per_walk).unwrap();
 }
 
@@ -208,6 +213,28 @@ fn a_player_and_a_crowded_map_fit_their_budgets() {
     let instance = world.instance_bytes(instance).unwrap();
     check("player_entity_bytes", player as f64).unwrap();
     check("map_instance_bytes", instance as f64).unwrap();
+}
+
+/// The game master overrides' side table (D175, `gm_override_bytes`): empty in play, nothing on the player row; a
+/// player with all four overrides set is reported (not gated: only a game master's test subject has an entry).
+#[test]
+fn game_master_overrides_cost_nothing_in_play() {
+    let bench = StepBench::new(synthetic_content(), 100, TOWN, SQUARE).unwrap();
+    let world = bench.shard().world();
+    assert!(world.players().all(|(key, _)| world.gm_override_bytes(key) == Some(0)));
+    let mut world = world::World::new();
+    let key = world
+        .insert_player(plain_player(1, world::Progress::default()))
+        .unwrap();
+    for value in [
+        world::GmOverride::Speed(59),
+        world::GmOverride::Size(50),
+        world::GmOverride::Zoom(3),
+        world::GmOverride::GodMode,
+    ] {
+        world.set_gm_override(key, value).unwrap();
+    }
+    report("gm_override_bytes", world.gm_override_bytes(key).unwrap() as f64);
 }
 
 /// A map nobody visits costs nothing in the world: its grid is the content's, shared.
@@ -379,12 +406,15 @@ fn bench_walk_dispatch() {
             WALK_BACK
         }
     };
+    // One walk per player every 200 ms: within its speed, so the walk budget never refuses one.
     for n in 0..10_000u64 {
+        bench.wait(10);
         bench.send(1 + n % 10, &[line(n)]);
     }
     let rounds = 200_000u64;
     let started = std::time::Instant::now();
     for n in 0..rounds {
+        bench.wait(10);
         bench.send(1 + n % 10, &[line(n)]);
     }
     let per_walk = started.elapsed().as_nanos() as f64 / rounds as f64;
@@ -1093,33 +1123,7 @@ fn a_players_social_state_fits_its_budget() {
                 }),
                 ..world::Social::default()
             });
-            let player = world::Player::new(world::NewPlayer {
-                character: CharacterId::new(n),
-                account: AccountId::new(n),
-                session: world::SessionId::new(n),
-                role: world::Role::Player,
-                channel: ChannelId::new(1),
-                codepage: proto::Codepage::Windows1252,
-                name: format!("P{n}").into(),
-                appearance: world::Appearance {
-                    class: Class::Adventurer,
-                    gender: ids::Gender::Male,
-                    hair_style: ids::HairStyle::new(0),
-                    hair_color: ids::HairColor::new(0),
-                },
-                levels: world::Levels {
-                    level: 1,
-                    job: 1,
-                    hero: 0,
-                },
-                hp: 200,
-                mp: 60,
-                speed: 11,
-                items: world::items::Inventory::new(),
-                progress,
-                companions: world::Companions::default(),
-                save_version: 0,
-            });
+            let player = plain_player(n, progress);
             world.insert_player(player).unwrap()
         })
         .collect();
@@ -1192,4 +1196,35 @@ fn a_bazaar_listing_fits_its_budget() {
     let bazaar = realm::Bazaar::of([listing]);
     let bytes = bazaar.listing_bytes(1_000_000_002).unwrap();
     check("bazaar_bytes_per_listing", bytes as f64).unwrap();
+}
+
+/// Player `n`, an adventurer of level 1 on no map, with `progress`.
+fn plain_player(n: u64, progress: world::Progress) -> world::Player {
+    world::Player::new(world::NewPlayer {
+        character: CharacterId::new(n),
+        account: AccountId::new(n),
+        session: world::SessionId::new(n),
+        role: world::Role::Player,
+        channel: ChannelId::new(1),
+        codepage: proto::Codepage::Windows1252,
+        name: format!("P{n}").into(),
+        appearance: world::Appearance {
+            class: Class::Adventurer,
+            gender: ids::Gender::Male,
+            hair_style: ids::HairStyle::new(0),
+            hair_color: ids::HairColor::new(0),
+        },
+        levels: world::Levels {
+            level: 1,
+            job: 1,
+            hero: 0,
+        },
+        hp: 200,
+        mp: 60,
+        speed: 11,
+        items: world::items::Inventory::new(),
+        progress,
+        companions: world::Companions::default(),
+        save_version: 0,
+    })
 }

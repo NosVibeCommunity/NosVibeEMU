@@ -10,6 +10,7 @@ use crate::runtime::{RuntimeError, Shared};
 use content::Destination;
 use control::{Availability, CommandsBuilder, HostCall, HostFuture, HostSpec};
 use game_api::{Access, Args, CommandError, Param, ParamKind, Role};
+use game_api::{ChatForm, ChatList};
 use ids::MapId;
 use packets::chat::CommandLine;
 use serde_json::{Value, json};
@@ -54,7 +55,12 @@ pub(crate) fn register_host(shared: &Arc<Shared>, commands: &mut CommandsBuilder
             &[],
             read(Role::GameMaster),
             Availability::Always,
-        ),
+        )
+        .with_chat(ChatForm::List(ChatList::new(
+            "#{session} {name} (account {account}) ch {channel}, {state}, save v{save.version}[ (confirmed \
+             v{save.confirmed})][, dirty: {save.dirty:yesno}]",
+            "No session.",
+        ))),
         sessions_list,
     );
     host(
@@ -62,7 +68,7 @@ pub(crate) fn register_host(shared: &Arc<Shared>, commands: &mut CommandsBuilder
         shared,
         spec(
             "map.inspect",
-            &[],
+            &["mapinfo"],
             "One map: its definition (grid size, walkable cells, flags, music, name), its portals, and its open \
          instances on every channel.",
             const { &[Param::required("map", ParamKind::Integer, "the map")] },
@@ -215,6 +221,7 @@ pub(crate) const fn spec(
         params,
         access,
         availability,
+        chat: ChatForm::Generic,
     }
 }
 

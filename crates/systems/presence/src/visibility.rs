@@ -2,7 +2,7 @@
 //! instance (plan D19), and an invisible game master is in no one's view.
 
 use crate::Reads;
-use crate::character::{DEFAULT_SIZE, REPUTATION_ICON, gm_flag};
+use crate::character::{REPUTATION_ICON, gm_flag};
 use crate::look::{fairy, marks};
 use content::View;
 use game_api::World;
@@ -66,7 +66,14 @@ pub fn send_players_present(ctx: &mut Ctx<'_>, joiner: PlayerKey) {
             let effect = if across { ACROSS_THE_LINK } else { PRESENT_TO_JOINER };
             ctx.send_with(joiner, |world, out| {
                 if let Some((player, at)) = visible(world.player(other)) {
-                    out.packet(&player_in(view, player, at, effect, family_of(world, other)));
+                    out.packet(&player_in(
+                        view,
+                        player,
+                        at,
+                        effect,
+                        family_of(world, other),
+                        crate::character::shown_size(world, other),
+                    ));
                 }
             });
             if across && let Some(player) = ctx.player(other).filter(|p| is_seen(p)) {
@@ -99,13 +106,21 @@ pub fn announce_arrival(ctx: &mut Ctx<'_>, event: &Event) {
                 at,
                 JOINER_TO_PRESENT,
                 family_of(world, player),
+                crate::character::shown_size(world, player),
             ));
         }
     });
     if let Some(linked) = ctx.linked_instance::<crate::Reads>(instance) {
         ctx.broadcast_with(Audience::Instance(linked), |world, out| {
             if let Some((joiner, at)) = visible(world.player(player)) {
-                out.packet(&player_in(view, joiner, at, ACROSS_THE_LINK, family_of(world, player)));
+                out.packet(&player_in(
+                    view,
+                    joiner,
+                    at,
+                    ACROSS_THE_LINK,
+                    family_of(world, player),
+                    crate::character::shown_size(world, player),
+                ));
             }
         });
     }
@@ -144,7 +159,14 @@ pub fn draw_across_a_new_link(ctx: &mut Ctx<'_>, event: &Event) {
             };
             ctx.broadcast_with(Audience::Instance(to), |world, out| {
                 if let Some((shown, at)) = visible(world.player(player)) {
-                    out.packet(&player_in(view, shown, at, ACROSS_THE_LINK, family_of(world, player)));
+                    out.packet(&player_in(
+                        view,
+                        shown,
+                        at,
+                        ACROSS_THE_LINK,
+                        family_of(world, player),
+                        crate::character::shown_size(world, player),
+                    ));
                 }
             });
             if let Some(mark) = ctx.player(player).filter(|p| is_seen(p)).map(across_the_link) {
@@ -215,8 +237,9 @@ pub fn family_ref(family: Option<&FamilySummary>) -> Nullable<FamilyRef> {
     }))
 }
 
-/// A player's `in`: how it looks (what it wears, its fairy), where it stands and which way it faces, and its family
-/// (`<family>.-1 <name> … <family level>`, task 8.5).
+/// A player's `in`: how it looks (what it wears, its fairy), where it stands and which way it faces, its family
+/// (`<family>.-1 <name> … <family level>`, task 8.5) and its `size` ([`crate::character::shown_size`]: 100, or a game
+/// master's `player.size`).
 ///
 /// Source: reference server, player `in` generation; the values the world does not hold yet are those of a
 /// character without group or form (plan D29).
@@ -227,6 +250,7 @@ pub fn player_in<'p>(
     at: Location,
     no_entry_effect: bool,
     family: Option<&'p FamilySummary>,
+    size: u8,
 ) -> PlayerIn<'p> {
     let items = player.items();
     let fairy = fairy(view, items);
@@ -275,7 +299,7 @@ pub fn player_in<'p>(
         unknown_33: "0|0|0",
         arena_winner: 0,
         compliment: 0,
-        size: DEFAULT_SIZE,
+        size,
         hero_level: player.levels.hero,
         title: ids::ItemVnum::new(0),
     }

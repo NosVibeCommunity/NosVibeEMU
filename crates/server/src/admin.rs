@@ -5,13 +5,14 @@
 use crate::logs::LogRing;
 use control::http::{HttpConfig, HttpLimits, RunningMcp, Token};
 use control::mcp::Mcp;
-use control::{Availability, CommandsBuilder, Control, Dispatch, HostCall, HostFuture, HostSpec, Mode};
-use game_api::{Access, Args, CommandError, Param, ParamKind, Role as CommandRole};
+use control::{Availability, Caller, CommandsBuilder, Control, Dispatch, HostCall, HostFuture, HostSpec, Mode};
+use game_api::{Access, Args, ChatForm, ChatList, CommandError, Param, ParamKind, Role as CommandRole};
 use ids::{CharacterSlot, Gender, HairColor, HairStyle, MapId};
 use lobby::rules::password_allowed;
 use persistence::{
-    AccountStatus, CharacterName, ClientPasswordDigest, CredentialHasher, LoginName, NewAccount, NewCharacter,
-    Position, ReplaceAccount, ReplaceCharactersError, Repositories, Role, StartingValues, Timestamp,
+    AccountStatus, CharacterAccount, CharacterName, ClientPasswordDigest, CredentialHasher, LoginName, NewAccount,
+    NewBan, NewCharacter, Position, ReplaceAccount, ReplaceCharactersError, Repositories, Role, StartingValues,
+    Timestamp,
 };
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -116,6 +117,7 @@ fn register(commands: &mut CommandsBuilder, state: &Arc<ServerState>) {
                 changes_state: true,
             },
             availability: Availability::Development,
+            chat: ChatForm::Generic,
         },
         fixture_apply,
     );
@@ -144,9 +146,349 @@ fn register(commands: &mut CommandsBuilder, state: &Arc<ServerState>) {
                 changes_state: false,
             },
             availability: Availability::Always,
+            chat: ChatForm::Generic,
         },
         wait_log,
     );
+    register_accounts(commands, state);
+}
+
+/// What `account.ban`'s duration may be.
+const DURATION: &str = "30m, 12h, 7d (minutes, hours, days) or perm";
+
+/// The longest ban a game master gives: 7 days (the reference server's 168 hours; owner question 3 of
+/// `docs/plan/commands.md`).
+const GM_MAX_BAN: Duration = Duration::from_secs(7 * 24 * 3600);
+
+/// The longest timed ban anyone gives (a longer one is `perm`): ten years.
+const MAX_BAN: Duration = Duration::from_secs(3650 * 24 * 3600);
+
+/// The roles a role parameter takes, by name.
+const ROLES: &[&str] = &["player", "moderator", "trial-gm", "gm", "admin"];
+
+/// Registers `account.ban`, `account.unban`, `account.bans` and `account.role` (decision D176): the accounts are the
+/// server's, through the repository.
+fn register_accounts(commands: &mut CommandsBuilder, state: &Arc<ServerState>) {
+    const TARGET: Param = Param::required("player", ParamKind::Player, "a character of the account");
+    let write = |role| Access {
+        role,
+        changes_state: true,
+    };
+    host_call(
+        commands,
+        state,
+        HostSpec {
+            name: "account.ban",
+            aliases: &["ban"],
+            summary: "Bans the account of a player: for 30m, 12h, 7d (a game master up to 7 days) or perm (an \
+                      administrator), with a reason; kicks the player when online. Not an account of your role or \
+                      higher.",
+            params: const {
+                &[
+                    TARGET,
+                    Param::required("duration", ParamKind::Word, DURATION),
+                    Param::required("reason", ParamKind::Text, "why, as the account's history shows it"),
+                ]
+            },
+            access: write(CommandRole::GameMaster),
+            availability: Availability::Always,
+            chat: ChatForm::Template("{player}'s account is banned {length}[ (until {until:utc})]: {reason}."),
+        },
+        account_ban,
+    );
+    host_call(
+        commands,
+        state,
+        HostSpec {
+            name: "account.unban",
+            aliases: &["unban"],
+            summary: "Lifts every ban of a player's account in force or to come, with a reason.",
+            params: const {
+                &[
+                    TARGET,
+                    Param::required("reason", ParamKind::Text, "why, as the account's history shows it"),
+                ]
+            },
+            access: write(CommandRole::GameMaster),
+            availability: Availability::Always,
+            chat: ChatForm::Template("{player}'s account is unbanned ({lifted} bans lifted)."),
+        },
+        account_unban,
+    );
+    host_call(
+        commands,
+        state,
+        HostSpec {
+            name: "account.bans",
+            aliases: &["bans", "penaltyinfo"],
+            summary: "The bans of a player's account, lifted ones included, newest first (at most 20).",
+            params: &[TARGET],
+            access: Access {
+                role: CommandRole::GameMaster,
+                changes_state: false,
+            },
+            availability: Availability::Always,
+            chat: ChatForm::List(
+                ChatList::new(
+                    "{starts:utc}[ to {ends:utc}][ {permanent}]: {reason} (by {issued_by})[, lifted {lifted_at:utc}: \
+                     {lift_reason}]",
+                    "No bans.",
+                )
+                .of("bans")
+                .head("{player}'s bans:"),
+            ),
+        },
+        account_bans,
+    );
+    host_call(
+        commands,
+        state,
+        HostSpec {
+            name: "account.role",
+            aliases: &["setrank"],
+            summary: "Sets the role of a player's account, below your own, from its next login ($kick applies it at \
+                      once).",
+            params: const {
+                &[
+                    TARGET,
+                    Param::required("role", ParamKind::Choice(ROLES), "the new role"),
+                ]
+            },
+            access: write(CommandRole::Administrator),
+            availability: Availability::Always,
+            chat: ChatForm::Template("{player}'s account is now {role} (from the next login)."),
+        },
+        account_role,
+    );
+}
+
+/// Registers a host command whose handler also reads who calls it ([`HostCall::caller`]).
+fn host_call<F, Fut>(commands: &mut CommandsBuilder, state: &Arc<ServerState>, spec: HostSpec, run: F)
+where
+    F: Fn(Arc<ServerState>, HostCall) -> Fut + Send + Sync + 'static,
+    Fut: Future<Output = Result<Value, CommandError>> + Send + 'static,
+{
+    let state = Arc::clone(state);
+    let handler = move |call: HostCall| -> HostFuture {
+        let answer = run(Arc::clone(&state), call);
+        Box::pin(async move { answer.await.map(|value| value.to_string()) })
+    };
+    commands.host(OWNER, spec, Arc::new(handler));
+}
+
+/// Who acts on an account: its role (the operator stands above every role) and the name a ban records.
+struct Actor {
+    role: Option<CommandRole>,
+    name: String,
+}
+
+impl Actor {
+    fn of(caller: &Caller) -> Self {
+        match caller {
+            Caller::Operator => Self {
+                role: None,
+                name: "operator".to_owned(),
+            },
+            Caller::Player(player) => Self {
+                role: Some(player.role),
+                name: player.name.to_string(),
+            },
+        }
+    }
+
+    /// Whether it may act on an account of `role`: only below its own (reference server: a rank at or above one's
+    /// own is refused; D176).
+    fn outranks(&self, role: Role) -> bool {
+        self.role.is_none_or(|own| world_role(role) < own)
+    }
+}
+
+/// The store's role as the commands' role.
+const fn world_role(role: Role) -> CommandRole {
+    match role {
+        Role::Player => CommandRole::Player,
+        Role::Moderator => CommandRole::Moderator,
+        Role::TrialGameMaster => CommandRole::TrialGameMaster,
+        Role::GameMaster => CommandRole::GameMaster,
+        Role::Administrator => CommandRole::Administrator,
+    }
+}
+
+/// The store failed under an account command: logged, and told.
+fn store_failed(error: impl std::fmt::Display) -> CommandError {
+    tracing::warn!(%error, "an account command: the database failed");
+    CommandError::Refused("the database failed; see the log")
+}
+
+/// The account of the character named in `args`, and the character's name as stored.
+async fn target_account(
+    state: &ServerState,
+    args: &Args<'_>,
+    usage: &'static str,
+) -> Result<CharacterAccount, CommandError> {
+    let name = args.required("player").map_err(|_| CommandError::Usage(usage))?;
+    state
+        .repos
+        .accounts
+        .account_of_character(name)
+        .await
+        .map_err(store_failed)?
+        .ok_or(CommandError::NotFound("player"))
+}
+
+/// A ban's length: `<n>m`, `<n>h`, `<n>d` or `perm` (`None`), and how the answer says it.
+fn parse_duration(text: &str) -> Option<(Option<Duration>, String)> {
+    if text.eq_ignore_ascii_case("perm") {
+        return Some((None, "for good".to_owned()));
+    }
+    let unit = text.chars().last()?;
+    let count: u64 = text
+        .get(..text.len() - unit.len_utf8())?
+        .parse()
+        .ok()
+        .filter(|n| *n > 0)?;
+    let (seconds, word) = match unit.to_ascii_lowercase() {
+        'm' => (60, "minute"),
+        'h' => (3600, "hour"),
+        'd' => (86_400, "day"),
+        _ => return None,
+    };
+    let length = Duration::from_secs(count.checked_mul(seconds)?);
+    let plural = if count == 1 { "" } else { "s" };
+    Some((Some(length), format!("for {count} {word}{plural}")))
+}
+
+/// `$ban <player> <duration> <reason>` (D176): the ban written, then every session of the account ended, wherever it is
+/// (the lobby refuses its next login, channel entry and world entry already).
+async fn account_ban(state: Arc<ServerState>, call: HostCall) -> Result<Value, CommandError> {
+    const USAGE: &str = "account.ban <player> <duration> <reason>";
+    let args = Args::new(&call.args);
+    let actor = Actor::of(&call.caller);
+    let target = target_account(&state, &args, USAGE).await?;
+    let duration = args.required("duration").map_err(|_| CommandError::Usage(USAGE))?;
+    let (length, said) = parse_duration(duration).ok_or(CommandError::Refused(
+        "the duration is 30m, 12h, 7d (minutes, hours, days) or perm",
+    ))?;
+    let reason = args.required("reason").map_err(|_| CommandError::Usage(USAGE))?.trim();
+    if reason.is_empty() {
+        return Err(CommandError::Usage(USAGE));
+    }
+    if !actor.outranks(target.role) {
+        return Err(CommandError::Refused(
+            "you may not ban an account of your role or higher",
+        ));
+    }
+    let game_master = actor.role.is_some_and(|role| role < CommandRole::Administrator);
+    match length {
+        None if game_master => return Err(CommandError::Refused("a game master bans for at most 7 days")),
+        Some(length) if game_master && length > GM_MAX_BAN => {
+            return Err(CommandError::Refused("a game master bans for at most 7 days"));
+        }
+        Some(length) if length > MAX_BAN => {
+            return Err(CommandError::Refused("a timed ban lasts at most 3650 days: perm"));
+        }
+        _ => {}
+    }
+    let now = Timestamp::now();
+    let ends_at = length.map(|length| now.saturating_add(length));
+    state
+        .repos
+        .accounts
+        .add_ban(NewBan {
+            account: target.account,
+            reason: reason.to_owned(),
+            issued_by: actor.name.clone(),
+            starts_at: now,
+            ends_at,
+        })
+        .await
+        .map_err(store_failed)?;
+    tracing::info!(account = %target.account, by = %actor.name, ?ends_at, "account banned");
+    // Every session of the account, not only the character named (council R1-1): a key waiting for its handshake, the
+    // character screen, the world on any shard (its connection closes; it leaves with its final save), a channel move.
+    let kicked = state.sessions.end_account(target.account, tokio::time::Instant::now());
+    Ok(json!({
+        "player": target.name,
+        "account": target.account.get(),
+        "length": said,
+        "until": ends_at.map(Timestamp::unix_micros),
+        "reason": reason,
+        "kicked": kicked,
+    }))
+}
+
+/// `$unban <player> <reason>`: every ban of the account in force or to come lifted, with the reason.
+async fn account_unban(state: Arc<ServerState>, call: HostCall) -> Result<Value, CommandError> {
+    const USAGE: &str = "account.unban <player> <reason>";
+    let args = Args::new(&call.args);
+    let actor = Actor::of(&call.caller);
+    let target = target_account(&state, &args, USAGE).await?;
+    let reason = args.required("reason").map_err(|_| CommandError::Usage(USAGE))?.trim();
+    if reason.is_empty() {
+        return Err(CommandError::Usage(USAGE));
+    }
+    if !actor.outranks(target.role) {
+        return Err(CommandError::Refused(
+            "you may not unban an account of your role or higher",
+        ));
+    }
+    let lift = format!("{reason} (by {})", actor.name);
+    let lifted = state
+        .repos
+        .accounts
+        .lift_bans(target.account, &lift, Timestamp::now())
+        .await
+        .map_err(store_failed)?;
+    Ok(json!({ "player": target.name, "account": target.account.get(), "lifted": lifted }))
+}
+
+/// `$bans <player>`: the account's bans, newest first.
+async fn account_bans(state: Arc<ServerState>, call: HostCall) -> Result<Value, CommandError> {
+    let args = Args::new(&call.args);
+    let target = target_account(&state, &args, "account.bans <player>").await?;
+    let bans = state.repos.accounts.bans(target.account).await.map_err(store_failed)?;
+    let bans: Vec<Value> = bans
+        .into_iter()
+        .map(|record| {
+            let (lifted_at, lift_reason) = record
+                .lifted
+                .map_or((None, None), |(at, reason)| (Some(at.unix_micros()), Some(reason)));
+            json!({
+                "starts": record.ban.starts_at.unix_micros(),
+                "ends": record.ban.ends_at.map(Timestamp::unix_micros),
+                "permanent": record.ban.ends_at.is_none().then_some("for good"),
+                "reason": record.ban.reason,
+                "issued_by": record.ban.issued_by,
+                "lifted_at": lifted_at,
+                "lift_reason": lift_reason,
+            })
+        })
+        .collect();
+    Ok(json!({ "player": target.name, "account": target.account.get(), "bans": bans }))
+}
+
+/// `$setrank <player> <role>`: below the caller's own role, on an account below it (reference server: `setrank`); it
+/// applies from the account's next login.
+async fn account_role(state: Arc<ServerState>, call: HostCall) -> Result<Value, CommandError> {
+    const USAGE: &str = "account.role <player> <role>";
+    let args = Args::new(&call.args);
+    let actor = Actor::of(&call.caller);
+    let target = target_account(&state, &args, USAGE).await?;
+    let name = args.required("role").map_err(|_| CommandError::Usage(USAGE))?;
+    let role = parse_role(name).ok_or(CommandError::Usage(USAGE))?;
+    if !actor.outranks(target.role) || !actor.outranks(role) {
+        return Err(CommandError::Refused(
+            "you may only set a role below yours, on an account below yours",
+        ));
+    }
+    state
+        .repos
+        .accounts
+        .set_role(target.account, role)
+        .await
+        .map_err(store_failed)?;
+    tracing::info!(account = %target.account, by = %actor.name, role = name, "account role set");
+    Ok(json!({ "player": target.name, "account": target.account.get(), "role": name }))
 }
 
 /// Registers a host command whose handler is an async function of the server's state and its keyed arguments.

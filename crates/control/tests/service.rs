@@ -131,7 +131,7 @@ fn player(role: Role) -> PlayerCaller {
 fn a_game_line_runs_by_name_or_alias_as_its_caller() {
     let (control, shards) = control(Mode::Production, vec![answers(ok("{\"moved\":true}"))]);
     let answer = block_on(control.game_line(player(Role::GameMaster), "$teleport 1^4 3"));
-    assert_eq!(answer, GameAnswer::Done("{\"moved\":true}".into()));
+    assert_eq!(answer, GameAnswer::Done(vec!["moved: true".into()]));
     let calls = shards.calls.lock().unwrap();
     assert_eq!(calls[0].1, "player.teleport");
     assert_eq!(calls[0].2, "map=1 x=4 y=3 player=Gm");
@@ -143,7 +143,7 @@ fn a_game_line_in_production_may_change_the_world_for_its_role() {
     let (control, _) = control(Mode::Production, vec![answers(ok("{}"))]);
     assert_eq!(
         block_on(control.game_line(player(Role::GameMaster), "$player.teleport 1")),
-        GameAnswer::Done("{}".into())
+        GameAnswer::Done(vec!["Done.".into()])
     );
 }
 
@@ -156,17 +156,20 @@ fn a_player_below_the_role_gets_nothing_and_an_unknown_command_an_error() {
     );
     assert_eq!(
         block_on(control.game_line(player(Role::Player), "$nothing")),
-        GameAnswer::Failed("nothing: no such command".into())
+        GameAnswer::Failed(vec!["Unknown command $nothing. $help lists yours.".into()])
     );
     assert!(shards.calls.lock().unwrap().is_empty());
     // A command for players, here a host one, by its alias; the rest of the line is its text.
     assert_eq!(
         block_on(control.game_line(player(Role::Player), "$e hello  world")),
-        GameAnswer::Done("\"\\ntext=hello  world\"".into())
+        GameAnswer::Done(vec!["text=hello  world".into()])
     );
     assert_eq!(
         block_on(control.game_line(player(Role::GameMaster), "$teleport")),
-        GameAnswer::Failed("player.teleport: `map` is missing; usage: player.teleport <map> [x] [y] [player]".into())
+        GameAnswer::Failed(vec![
+            "teleport: `map` is missing".into(),
+            "Usage: $teleport <map> [x] [y] [player]".into()
+        ])
     );
 }
 
@@ -176,7 +179,7 @@ fn a_command_error_names_the_command() {
     let (control, _) = control(Mode::Development, vec![refused]);
     assert_eq!(
         block_on(control.game_line(player(Role::Administrator), "$teleport 1 Nobody")),
-        GameAnswer::Failed("player.teleport: player not found".into())
+        GameAnswer::Failed(vec!["teleport: player not found".into()])
     );
 }
 

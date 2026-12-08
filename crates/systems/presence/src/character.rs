@@ -7,11 +7,21 @@
 
 use crate::Reads;
 use content::{MapAttributesRef, View};
-use game_api::{Ctx, Location, Player, PlayerKey};
+use game_api::{Ctx, Location, Player, PlayerKey, World};
 use packets::world::{CharacterInfo, ClientMap, MapArrival};
 
 /// The size a character is drawn at unless something changed it (reference server: player entity's default size).
-pub const DEFAULT_SIZE: u8 = 100;
+pub const DEFAULT_SIZE: u8 = packets::world::CharacterScale::PLAYER_NORMAL;
+
+/// The size `player` is drawn at in `in`, `c_mode` and `char_sc`: a game master's `player.size` while set (D175),
+/// else [`DEFAULT_SIZE`].
+///
+/// Source: reference server, the player `in` and `c_mode` generators (both write the player entity's size, 100 by
+/// default, which its `size` command changes).
+#[must_use]
+pub fn shown_size(world: &World, player: PlayerKey) -> u8 {
+    world.gm_overrides().size(player).unwrap_or(DEFAULT_SIZE)
+}
 
 /// The direction `at` always gives (reference server: `at` generation, which never sets it).
 pub const ARRIVAL_DIRECTION: u8 = 2;
@@ -74,7 +84,8 @@ pub const fn rank_name(rank: u8) -> &'static str {
 ///
 /// Source: reference server, `c_mode` generation.
 pub fn send_mode(ctx: &mut Ctx<'_>, player: PlayerKey) {
-    let Some(packet) = ctx.player(player).map(crate::look::mode) else {
+    let size = shown_size(ctx.world(), player);
+    let Some(packet) = ctx.player(player).map(|p| crate::look::mode(p, size)) else {
         return;
     };
     ctx.send(player, &packet);

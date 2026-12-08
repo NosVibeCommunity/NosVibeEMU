@@ -63,12 +63,12 @@
 [    0.000] #1 < say 1 1 10 Parcel has been sent to Ada.
 [    0.000] #2 < parcel 1 1 1 4 0 7001010000 Root 900 5 1
 [    0.000] #2 < say 1 2 12 You got a parcel.
-[    0.000] #1 < say 1 1 12 {"requested":{"to":"Ada","vnum":900,"amount":5}}
+[    0.000] #1 < say 1 1 12 Parcel of 5 × Fern Tattoo Design (900) on its way to Ada.
 [    0.000] #1 > $parcel Ada 12
 [    0.000] #1 < say 1 1 10 Parcel has been sent to Ada.
 [    0.000] #2 < parcel 1 1 2 4 0 7001010000 Root 12 1 0
 [    0.000] #2 < say 1 2 12 You got a parcel.
-[    0.000] #1 < say 1 1 12 {"requested":{"to":"Ada","vnum":12,"amount":1}}
+[    0.000] #1 < say 1 1 12 Parcel of 1 × Linen Tunic (12) on its way to Ada.
 [    0.000] #2 > pcl 2 1
 [    0.000] #2 < parcel 2 1 1
 [    0.000] #2 < ivn 1 0.900.5.0
@@ -79,7 +79,7 @@
 [    0.000] #2 x client left
 [    0.000] #1 > $parcel Ada 901 3
 [    0.000] #1 < say 1 1 10 Parcel has been sent to Ada.
-[    0.000] #1 < say 1 1 12 {"requested":{"to":"Ada","vnum":901,"amount":3}}
+[    0.000] #1 < say 1 1 12 Parcel of 3 × Wave Tattoo Design (901) on its way to Ada.
 [    0.000] #3 < ski 0 200 201
 [    0.000] #3 < exts 0 48 48 48 0
 [    0.000] #3 < sc_p_stc 0 0
@@ -114,4 +114,4 @@
 [    0.000] #3 < say 1 2 12 You have 1 mail(s) in your inbox.
 [    0.000] #1 > $parcel Nobody 900
 [    0.000] #1 < info User not found!
-[    0.000] #1 < say 1 1 12 {"requested":{"to":"Nobody","vnum":900,"amount":1}}
+[    0.000] #1 < say 1 1 12 Parcel of 1 × Fern Tattoo Design (900) on its way to Nobody.

@@ -72,6 +72,18 @@ character deletion handler*):
   *ours; tests: `timestamps_beyond_double_precision_are_exact`, `the_earliest_timestamps_are_stored_by_both_backends`.*
 - At login, a ban in force refuses with "banned"; the channel entry closes the connection. *ref: login handler,
   channel entry handler.*
+- **History** (`AccountRepository::bans`, the game masters' `account.bans`, decision D176): every ban of the account,
+  lifted ones with when and why, newest first by `starts_at`, then the later added; at most `BAN_HISTORY` (20).
+  *ref: `penaltyinfo` lists an account's penalties; here: the number, a chat answer's 20 lines.*
+- **The account of a character** (`AccountRepository::account_of_character`, for `account.ban`, `unban`, `bans`,
+  `role`): the live character with that name without case (as `character_by_name`), its account and the account's
+  role now; a deleted character names nothing. *Here: a game master names the player, not the account; the role
+  lets the command refuse an account of the caller's role or higher in one query.*
+- **Role** (`AccountRepository::set_role`, `account.role`): written at once, read at the account's next login (the
+  session keeps the role it signed in with). An account that does not exist: `UnknownAccount`. *ref: `setrank`; D176.*
+  No migration: `accounts.role` and the ban columns exist since migration 0001. *Tests: the repository suite,
+  `the_ban_history_is_newest_first_with_its_lifts`, `a_role_is_set_on_an_existing_account`,
+  `a_character_names_its_account`, both backends.*
 
 ## Character
 
@@ -200,7 +212,7 @@ write-behind saves, `docs/spec/world/saves.md`).
 
 | Rule | Source |
 |---|---|
-| A snapshot (`CharacterSnapshot`) is the character's ID and every core column that changes in play (levels and their experience, HP, MP, gold, reputation, position) plus `extra`; ID, account, slot, name, gender and hair colour are not written. The class and hair style are written when the snapshot carries them (`CharacterSnapshot::looks`, `None` leaves them): the world's saves always do, since a game master may change the class (`player.class`, which resets an adventurer's hair style). Later phases add their columns to the snapshot | plan §9; ours (renames come with their system); `player.class` (owner's play test, 2026-12-06) |
+| A snapshot (`CharacterSnapshot`) is the character's ID and every core column that changes in play (levels and their experience, HP, MP, gold, reputation, position) plus `extra`; ID, account, slot and name are not written. The class, gender, hair style and hair colour are written when the snapshot carries them (`CharacterSnapshot::looks`, `SavedLooks`; `None` leaves them): the world's saves always do, since a game master may change them (`player.class`, which resets an adventurer's hair style; `player.gender`, `player.hair_style`, `player.hair_color`). Later phases add their columns to the snapshot | plan §9; ours (renames come with their system); `player.class` (owner's play test, 2026-12-06); the gender and hair colour: `docs/plan/commands.md` "Saved changes" (task C.4) |
 | Task 4.4: the snapshot also holds the character's item rows (`items`: every row, or none to leave the rows alone) and item events (`events`, each with its key). The save replaces the rows (deletes those not in the snapshot, upserts the rest) and appends the events, each key once, **in the same transaction as the core columns, after the version check**: a stale save or a save of a deleted character returns before any item write and rolls back, so it writes no row and no event. Items another character owns, or values that do not fit, refuse the whole save (`Unstorable`) | plan phase 4, D67; [`../items/instances.md`](../items/instances.md) §6 |
 | The save is written only when `version` is above the stored `save_version`, which then becomes `version`, in one atomic step; versions may skip numbers | plan §9 ("a save version stops a late periodic save from overwriting a newer transactional one") |
 | A save whose version is the stored one or lower writes nothing and answers `Stale` (the newer save is already stored, so the caller treats its save as done); a new character's version 0 is never above | plan §9 |

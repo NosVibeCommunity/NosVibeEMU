@@ -510,7 +510,9 @@ pub(crate) fn snapshot(
     CharacterSnapshot {
         looks: Some(SavedLooks {
             class: saved.class,
+            gender: saved.gender,
             hair_style: saved.hair_style,
+            hair_color: saved.hair_color,
         }),
         id: character,
         stats,

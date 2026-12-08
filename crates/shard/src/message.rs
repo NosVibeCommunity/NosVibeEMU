@@ -59,6 +59,9 @@ pub enum CommandCaller {
     Session(SessionId),
     /// The operator or an agent (MCP, the CLI).
     Operator,
+    /// A player of another shard, by its role: the front end checked the role against the command's, so it runs for
+    /// the operator here, with that role for a command that acts on someone only below it (`session.kick`).
+    OnBehalf(Role),
 }
 
 /// A content version to switch to, and what changed from the one the shard runs on ([`Inbound::Commit`]).
@@ -223,8 +226,12 @@ pub struct SaveSnapshot {
     pub progress: ProgressRecord,
     /// Its class (a game master may change it: `player.class`).
     pub class: Class,
-    /// Its hair style (a change to adventurer resets it).
+    /// Its gender (a game master's `player.gender`).
+    pub gender: Gender,
+    /// Its hair style (a change to adventurer resets it; a game master's `player.hair_style`).
     pub hair_style: HairStyle,
+    /// Its hair colour (a game master's `player.hair_color`).
+    pub hair_color: HairColor,
 }
 
 /// One character's part of a save: whose, of which session, what, under which version (D156: a joint save has two, a

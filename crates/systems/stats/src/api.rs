@@ -10,8 +10,8 @@ use content::{Lang, View, class_name};
 use effects::{Bucket, Condition, EffectKind, StatId, StateFlag};
 use game_api::items::MateGear;
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, CompanionKind, Ctx, Param, ParamKind, Player, PlayerKey, Reach,
-    Registrar, Role,
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, CompanionKind, Ctx, Param, ParamKind, Player, PlayerKey,
+    Reach, Registrar, Role,
 };
 use ids::EquipSlot;
 use rules::stats::{
@@ -61,6 +61,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: false,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: get,
     });
     r.command(CommandSpec {
@@ -85,6 +86,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: false,
         },
         reach: Reach::Find,
+        chat: ChatForm::Lines,
         handler: show,
     });
     r.command(CommandSpec {
@@ -98,6 +100,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: false,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: |_, _| Ok(schema()),
     });
 }

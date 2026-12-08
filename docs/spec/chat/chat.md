@@ -67,8 +67,10 @@ reason). Texts are the references' English texts, by key, in `messages.rs`.
 
 | Rule | Source |
 |---|---|
-| `chat.mute <player> <minutes>` (1 to a year): `muted_until` = now + minutes, saved (a save requested), the realm's directory told, the player told `You are muted.` in the middle | plan (GM commands table); reference text `MUTE_SHOUTMESSAGE_YOU_ARE_MUTED` |
-| `chat.unmute <player>`: cleared the same way | plan |
+| `chat.mute <player> <minutes> [reason]` (1 to a year): `muted_until` = now + minutes, saved (a save requested), the realm's directory told, the player told `You are muted.` in the middle; a running mute is replaced (a moderator shortens or lengthens it) | plan (GM commands table); reference text `MUTE_SHOUTMESSAGE_YOU_ARE_MUTED`; the reference refuses a muted player (`docs/plan/commands.md` mismatch 8) |
+| `chat.unmute <player> [reason]`: cleared the same way | plan; reference server `unmute <target> <reason>` |
+| Both are a **moderator's** (and above) | `docs/plan/commands.md` owner question 2 (the reference opens them to its controlled game masters) |
+| The `reason` is repeated in the answer (`reason`), not stored (open question 7) | reference server: the reason kept with the account's penalty |
 | Both find the player on its shard (`Reach::Find`); an offline player is not muted (open question 4) | ours |
 
 ## 8. Open questions
@@ -82,3 +84,5 @@ reason). Texts are the references' English texts, by key, in `messages.rs`.
 4. **Muting an offline player**: not done; the mute is set on the player's shard.
 5. **C2** (research): the `guri 4` layouts are read from the references' parser; one live capture should confirm them.
 6. **C5**: rate limits per chat kind besides the speaker's are the network's only.
+7. **A mute's reason** is not stored: the reference keeps it with the account's penalties; ours would join the
+   account's bans (`account_bans`, C.1) if the owner wants mutes in that history.

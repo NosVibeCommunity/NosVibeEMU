@@ -87,3 +87,15 @@ measured 14.6 s and 13.6 s against 14 s, so `clean_sccache_warm` became 22 s (14
 note also reached), and the incremental build after a one-line change in `ids` measured 2.0 s and 2.2 s against 2 s
 (the rebuild now includes the larger `shard` and `testkit`), so `incremental_ids` became 4 s (2.2 × 1.5 = 3.3, rounded
 up). `clean_no_sccache_jobs6` (109 s) and `incremental_system` (4 s) stay.
+
+## Note, 2026-12-08: the runner moved to the VPS
+
+The self-hosted runner now runs on the agent VPS (`nosvibe-vps`, 16 cores; `docs/process/self-hosted-runner.md`); the
+WSL runner is stopped. Its first nightly (`cargo xtask buildtime --check` at `dev` 09eefe38, the end of Phase 8, one
+run) measured: clean build without sccache 63.1 s (budget 109 s), with a warm sccache 5.0 s (22 s), the incremental
+build after a one-line change in a system 4.1 s (4 s) and in `ids` 19.8 s (4 s). The two incremental budgets had not
+been measured since Phase 2 (the WSL runner's nightly stopped at `xtask check` from Phase 6 on), so the growth of
+Phases 3–8 and the change of machine both sit in these numbers. Re-tuned by this decision's rule:
+`incremental_system` 7 s (4.1 × 1.5, rounded up) and `incremental_ids` 30 s (19.8 × 1.5, rounded up). The `ids`
+probe now rebuilds nearly the whole workspace (every crate depends on `ids`), so its 9× growth since Phase 2 is
+expected in kind; *open:* whether its size is, which a later look at the probe's rebuilt crates settles.

@@ -42,7 +42,9 @@ mod time;
 
 pub mod scratch;
 
-pub use account::{Account, AccountStatus, Ban, LoginName, LoginNameError, NewAccount, NewBan, Role};
+pub use account::{
+    Account, AccountStatus, BAN_HISTORY, Ban, BanRecord, LoginName, LoginNameError, NewAccount, NewBan, Role,
+};
 pub use bazaar::{ListingAudit, ListingRow, LoadedListing};
 pub use character::{
     CHARACTER_SLOTS, Character, CharacterExtra, CharacterName, CharacterNameError, CharacterOptions, CharacterSnapshot,
@@ -75,8 +77,8 @@ pub use realm::{
     audit_realm,
 };
 pub use repository::{
-    AccountRepository, CharacterRepository, ItemRepository, RealmRepository, ReplaceAccount, Replaced, RepoFuture,
-    Repositories,
+    AccountRepository, CharacterAccount, CharacterRepository, ItemRepository, RealmRepository, ReplaceAccount,
+    Replaced, RepoFuture, Repositories,
 };
 pub use starting::StartingValues;
 pub use time::Timestamp;

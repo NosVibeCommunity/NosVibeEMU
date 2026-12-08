@@ -31,6 +31,7 @@ world.
 | A player is told its `stat`; it regenerates again later (§6) | reference server: "refresh stat" |
 | A companion's HP are its record's (on its owner); it is hurt now (its regeneration waits) and its owner is told its `pst`. A companion's damage to a monster counts in the monster's record as its owner's (§5): the owner is the dealer for drops, experience and the first damager; `Damaged`'s attacker stays the companion (the monster turns on it) | plan D120 (kill credit); reference server: a mate's damage credited to its owner ([`../companions/combat.md`](../companions/combat.md) §5–6) |
 | At 0 HP the target dies ([`death.md`](death.md)): `Died` after the hit's `su` and `Damaged` | plan D90 |
+| **God mode** (`player.godmode`, `$godmode`: a game master override of the world's side table, D175; not saved, kept across maps, gone when the player leaves the world): the damage path takes nothing from the player, whatever the damage (a hit, a periodic effect); its regeneration is not held back; a hit is still shown, its `su` with damage 0 and the HP unchanged; `Damaged` follows (the monster's attention as for any hit); debuffs and their effects still land; `player.kill` is refused | reference server: its `godmode` toggle (`HasGodMode`: the damage set to 0 in the damage handler; reflections and defence triggers still run); `docs/plan/commands.md` D175 |
 | `DamageRequested { target, attacker, amount }` runs the same path outside a hit (a periodic effect, a reflection); `monster.kill` and `player.kill` use it | plan D90 |
 | `su <caster> <target> <skill> <cooldown> <hit animation> <hit effect> 0 0 <alive> <hp %> <damage> <mode> 0 <hp> <hp max>` to the target's instance: the skill (`0` for a monster's basic attack), its cooldown in tenths, the shown damage (the pipeline's `damage`), the mode (0 hit, 1 miss, 3 crit; 5, 4, 6 in an area; which a target gets: [`skills.md`](skills.md) §5), the HP after the hit and the maximum | reference server: skill hit packet and generator |
 | The audience is the instance (`Audience::Instance`), never a linked map: the packets name monsters by their client IDs, which are the instance's | ours: client IDs are per instance |
@@ -40,6 +41,11 @@ world.
 `HealRequested { target, hp, mp, healer }` (and `player.heal`): HP and MP given to a living player or monster, at
 most up to its maxima; a player is told its `stat`. Nothing for the dead: a revival is not a heal. *Plan D90;
 reference server: a battle entity's heal (clamped, not on the dead).*
+
+`player.hp <hp>` (`$sethp`) and `player.mp <mp>` (`$setmp`) set a living player's HP (1 to its maximum: 0 is a death,
+`player.kill`'s) or MP (0 to its maximum), its regeneration armed, `stat`. *Reference server: its `sethp` (0 refused)
+and `setmp` (the value, `stat`); it takes any number and has a `mates` flag: the range is ours, the companions' pools
+are `mate.level`'s and the heal path's.*
 
 ## 4. Monster attacks
 
@@ -111,3 +117,6 @@ generator; the invisible game master is ours (the reference server answers for i
 6. **A monster's debuff `su`.** The reference server sends the debuff's main target two `su` without damage, mode
    -2 ("no damage, failed") then -1; one (-1) is sent here. To check in the real client whether the first matters.
    A monster's basic attack sends no `ct` here (its skills do); the reference server sends one for both.
+7. **God mode's skill costs.** The reference server's god mode also skips a skill's MP and HP costs (and Buddha's
+   Words' upkeep); here it only stops damage (D175 names the damage path only). Whether a game master testing needs
+   the costs skipped too is the owner's call.

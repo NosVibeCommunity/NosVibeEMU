@@ -63,7 +63,7 @@
 [    0.000] #2 < blinit
 [    0.000] #1 > $channel.move 2
 [    0.000] #2 > $channel.move 2
-[    0.000] #2 < say 1 2 12 {"player":"Keeper","character":2,"channel":2}
+[    0.000] #2 < say 1 2 12 Moving Keeper to channel 2.
 [    0.000] #2 < mz 127.0.0.1 4002 0
 [    0.000] #2 < it 3
 [    0.000] #2 x moved to another channel

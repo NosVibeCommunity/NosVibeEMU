@@ -10,10 +10,17 @@ local b = quick_login("brawler")
 local foe = world.command("monster.spawn", { vnum = 1, player = "Brawler" }).monsters[1].id
 b:received()
 wait(6000)
+-- Its first basic attack (skill 0). Monster 1 casts its skill 1 at a 10 % chance instead: the simulator's seed never
+-- draws it here, but a live server's generator is shared with every script before this one, so a cast may come
+-- first there (the full live run of the commands batch); it is the monster's own and is passed over.
 local hit
 for _, packet in b:received() do
     if packet.header == "su" and packet.words[1] == "3" and hit == nil then
-        hit = packet
+        if packet.words[5] == "0" then
+            hit = packet
+        else
+            assert_eq({ packet.words[2], packet.words[5] }, { tostring(foe), "1" }, "only its skill 1 before")
+        end
     end
 end
 assert_eq(hit ~= nil, true, "the monster hit")

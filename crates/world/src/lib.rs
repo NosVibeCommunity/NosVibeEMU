@@ -20,6 +20,7 @@ mod companions;
 mod effects;
 mod entity;
 mod fight;
+pub mod gm;
 mod ground;
 mod instance;
 mod interaction;
@@ -54,6 +55,7 @@ pub use companions::{
 pub use effects::{Buff, BuffEffect, Effects, MS_PER_INTERVAL};
 pub use entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, MateKey, MonsterKey, NpcKey};
 pub use fight::{Aim, Cast, Cooldown, Fight, HitLog, TRACE_HITS};
+pub use gm::{GmOverride, GmOverrideKind, GmOverrides, PlayerOverrides};
 pub use ground::{GroundItem, NewGroundItem};
 pub use instance::{INLINE_PLAYERS, Lifecycle, MapInstance, MapInstanceId};
 pub use interaction::{

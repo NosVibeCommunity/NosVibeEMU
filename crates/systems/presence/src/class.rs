@@ -7,8 +7,8 @@
 use crate::look::{mode, send_look};
 use crate::visibility::{PRESENT_TO_JOINER, is_seen, mark_across_the_link, player_in};
 use game_api::{
-    Access, Audience, CommandCall, CommandError, CommandSpec, Ctx, Entity, Event, Param, ParamKind, PlayerKey, Reach,
-    Registrar, Role,
+    Access, Audience, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Entity, Event, Param, ParamKind,
+    PlayerKey, Reach, Registrar, Role,
 };
 use ids::{Class, HairStyle};
 use packets::chat::{ChatText, MessageKind, ScreenMessage};
@@ -41,7 +41,7 @@ pub const ADVENTURER_MAX_HAIR: u8 = 1;
 pub fn register(r: &mut Registrar<'_>) {
     r.command(CommandSpec {
         name: "player.class",
-        aliases: &["class"],
+        aliases: &["class", "changeclass"],
         summary: "Changes a player's class: 0 adventurer, 1 swordsman, 2 archer, 3 mage, 4 martial artist (or the \
                   name). Its skills become the new class's base skills, its quick bar is emptied. Refused while \
                   transformed.",
@@ -60,6 +60,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Template("{player}'s class: {class} (was {from})."),
         handler: change_class,
     });
 }
@@ -144,7 +145,7 @@ fn show_class(ctx: &mut Ctx<'_>, key: PlayerKey) {
     };
     let seen_on = p.instance().filter(|_| is_seen(p));
     let me = EntityRef::player(p.character());
-    let form = mode(p);
+    let form = mode(p, crate::character::shown_size(ctx.world(), key));
     let (before, after) = CLASS_EFFECTS;
     let effect = |effect| EntityEffect { entity: me, effect };
     let play = |ctx: &mut Ctx<'_>, effect: &EntityEffect| match seen_on {
@@ -178,6 +179,7 @@ fn show_class(ctx: &mut Ctx<'_>, key: PlayerKey) {
                 at,
                 PRESENT_TO_JOINER,
                 crate::visibility::family_of(world, key),
+                crate::character::shown_size(world, key),
             ));
         }
     });

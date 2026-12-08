@@ -20,6 +20,7 @@ pub mod api;
 pub mod json;
 pub mod monster;
 pub mod reconcile;
+pub mod speed;
 pub mod window;
 
 use content::reload::ContentPart;
@@ -79,4 +80,5 @@ pub fn register(r: &mut Registrar<'_>) {
 
     api::register(r);
     monster::register(r);
+    speed::register(r);
 }

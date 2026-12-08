@@ -4,6 +4,8 @@ mod cases {
     mod admin;
     mod args;
     mod budgets;
+    mod chat_forms;
+    mod commands;
     mod config;
     mod isolation;
     mod live;

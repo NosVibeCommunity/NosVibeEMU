@@ -432,6 +432,20 @@ every placed player's sheet, speed and shown window with a sheet rebuilt from th
 all the live rebuild reads (items, tattoos, learned passive skills, running buffs: `Player::rebuild_into`; council P5B). Details:
 `docs/spec/content/reload.md` §5.
 
+## 7a. A game master's speed (`player.speed`)
+
+`player.speed [<1-59>|off] [<player>]` (`$speed`, role trial-gm; `../toolkit/commands.md` §7; a word that is neither a speed nor `off` is the player, so `$speed Alice` resets Alice's, `scenarios/stats/speed_override.luau`) sets a game master
+override (D175, `world::GmOverrides`): not saved, kept across map changes, gone when the player leaves the world.
+While set, the rebuild (§1) makes the player's speed the override instead of the sheet's, so `cond` (sent at once by
+the command, and at every join), the walk check (a `walk` announcing another speed is answered with `cond` and still checked, and shown, at the
+override: [`../world/movement.md`](../world/movement.md) §2.2 step 1; council R1-14) and the `mv` the others
+see all carry it; the sheet and the window shown (`sc`, `stat`) are unchanged. The checker (§7) expects the override
+while set. Without a value, or `off`, the override goes and the sheet's speed comes back, with `cond`. Answers the
+player, its `speed` and, while overridden, its sheet's (`own`; `null` otherwise). *Reference server: its two `speed`
+commands (1 to 59, refusing 0 and above 59; `cond` to the player; without a value the custom speed off and the stats
+refreshed); on the caller only there, a target is ours; its custom speed is kept on the player until cleared, ours
+until it leaves the world (plan mismatch 5).*
+
 ## 8. Cost
 
 - A rebuild of full gear allocates nothing once warm and takes about 1 µs optimised (`sheet.md` §7); measured by
@@ -449,13 +463,15 @@ stat, nothing for a player); each source changing the window (an item, a shell l
 a tattoo, a cellon line, rarity); reloads of a worn item, a shell option, a tattoo skill and a class constant (only
 the players reached get `sc`; `content.check` clean); speed from an item. The probe: every part's reconciler ran, every
 client's `sc`, `stat` maxima and `cond` speed are its sheet's, and the activity runs the item commands, `stats.get`,
-`stats.show` and `monster.inspect`.
+`stats.show` and `monster.inspect`. `scenarios/stats/speed_override` (§7a: `cond`, the walk at the override, `mv`, a
+map change, the checker clean, `off`, the range, a player refused); `tests/speed.rs` (the values).
 
 ## 10. Contract changes
 
 - `game-api`: `CharacterStats` re-exported; `EngineReads` reads `BaseSpeed` at use (the engine's speed reconciler is
   gone, D70).
-- Commands: `stats.get`, `stats.show` (`$stats`), `stats.schema`, `monster.inspect` (this system); the item commands
+- Commands: `stats.get`, `stats.show` (`$stats`), `stats.schema`, `monster.inspect`, `player.speed` (`$speed`, §7a)
+  (this system); the item commands
   (`docs/spec/items/commands.md`).
 - Dependency edges: `game → system-stats`; `testkit → rules` (normal, was a dev-dependency).
 - `effects`: `StatId::description`, and `description` on every named vocabulary (no change of names).

@@ -122,7 +122,9 @@ fn shutdown_disconnects_and_saves_everyone_then_stops() {
                     items: world::items::ItemsSnapshot::default(),
                     progress: Default::default(),
                     class: ids::Class::Archer,
+                    gender: ids::Gender::Female,
                     hair_style: ids::HairStyle::new(1),
+                    hair_color: ids::HairColor::new(2),
                 },
                 version: 4
             },

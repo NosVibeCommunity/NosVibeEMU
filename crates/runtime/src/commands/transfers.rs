@@ -5,7 +5,8 @@
 
 use game_api::realm::{RealmAnswer, RealmAnswerKind, RealmOp, RealmRequest, RealmWrite, Refusal};
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind, PlayerKey, Reach, Registrar, Role,
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind, PlayerKey, Reach,
+    Registrar, Role,
 };
 use ids::Pocket;
 use packets::chat::{ChatColor, ChatText, Speech};
@@ -37,6 +38,7 @@ pub(crate) fn register(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Template("Gave {amount} × item {vnum} to {to}."),
         handler: item_transfer,
     });
     r.development_command(CommandSpec {
@@ -56,6 +58,7 @@ pub(crate) fn register(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: realm_probe,
     });
     r.realm_answer(RealmAnswerKind::Probe, probe_answered);
@@ -175,7 +178,12 @@ fn item_transfer(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Com
         slot: target,
     });
     ctx.save_joint(from, to);
-    Ok(json!({ "item": id.get(), "ref": reference, "to_slot": target }).to_string())
+    let to_name = ctx.player(to).map(|p| p.name.to_string()).unwrap_or_default();
+    Ok(json!({
+        "item": id.get(), "ref": reference, "to_slot": target, "vnum": vnum.get(), "amount": amount,
+        "to": to_name,
+    })
+    .to_string())
 }
 
 fn realm_probe(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {

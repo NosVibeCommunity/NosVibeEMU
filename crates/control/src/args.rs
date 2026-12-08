@@ -39,6 +39,8 @@ const fn takes(kind: ParamKind) -> &'static str {
         ParamKind::Integer => "a whole number",
         ParamKind::Word => "one word",
         ParamKind::Choice(_) => "one of its choices",
+        ParamKind::NumberOr(_) => "a whole number or one of its words",
+        ParamKind::Pairs => "name:value pairs joined by commas",
         ParamKind::Player => "a character's name",
         ParamKind::Text => "text",
         ParamKind::Json => "a JSON value",
@@ -57,6 +59,14 @@ fn fits(kind: ParamKind, value: &str) -> bool {
         ParamKind::Integer => value.parse::<i64>().is_ok(),
         ParamKind::Word | ParamKind::Player => is_word(value),
         ParamKind::Choice(choices) => choices.contains(&value),
+        ParamKind::NumberOr(words) => value.parse::<i64>().is_ok() || words.contains(&value),
+        ParamKind::Pairs => {
+            is_word(value)
+                && value.split(',').all(|pair| {
+                    pair.split_once(':')
+                        .is_some_and(|(n, v)| !n.is_empty() && !v.is_empty())
+                })
+        }
         ParamKind::Text | ParamKind::Json => true,
     }
 }
@@ -151,7 +161,7 @@ fn json_value(param: &Param, value: &Value) -> Result<String, ArgError> {
 /// The keyed arguments of a `$` line: the words after the command's name, `^` read as a space (the client writes it
 /// for a space). A word `name=value` gives that parameter; any other word goes to the next parameter not given yet
 /// that takes it, passing over optional parameters that do not (`$teleport 1 Alice`: map 1, no cell, the player
-/// Alice). A free text or JSON parameter takes the rest of the line. A player parameter left out is `self_name`, the
+/// Alice; `$speed Alice`: a number-or-word speed does not take `Alice`, so no speed, the player Alice). A free text or JSON parameter takes the rest of the line. An optional player parameter left out is `self_name`, the
 /// caller's own character.
 ///
 /// # Errors
@@ -224,8 +234,11 @@ pub fn from_line(params: &[Param], line: &str, self_name: Option<&str>) -> Resul
         }
     }
     for (param, value) in params.iter().zip(values.iter_mut()) {
+        // Only an optional player stands for the caller: a required one names someone else (`$kick`, `$ban`), and
+        // left out it is a usage error, never the caller (council R1-7).
         if value.is_none()
             && param.kind == ParamKind::Player
+            && !param.required
             && let Some(name) = self_name
         {
             *value = Some(name.to_owned());
@@ -246,6 +259,16 @@ pub fn input_schema(params: &[Param]) -> Value {
             ParamKind::Integer => json!({ "type": "integer" }),
             ParamKind::Word | ParamKind::Player | ParamKind::Text => json!({ "type": "string" }),
             ParamKind::Choice(choices) => json!({ "type": "string", "enum": choices }),
+            ParamKind::NumberOr(words) => {
+                json!({ "anyOf": [
+                    { "type": "integer" },
+                    { "type": "string", "pattern": "^-?[0-9]+$" },
+                    { "type": "string", "enum": words },
+                ] })
+            }
+            ParamKind::Pairs => {
+                json!({ "type": "string", "pattern": "^[^,:=^\\s]+:[^,=^\\s]+(,[^,:=^\\s]+:[^,=^\\s]+)*$" })
+            }
             ParamKind::Json => json!({}),
         };
         if let Value::Object(schema) = &mut schema {

@@ -2,7 +2,9 @@
 
 use crate::Reads;
 use content::Producer;
-use game_api::{Access, CommandCall, CommandError, CommandSpec, Ctx, NpcKey, Param, ParamKind, Reach, Registrar, Role};
+use game_api::{
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, NpcKey, Param, ParamKind, Reach, Registrar, Role,
+};
 use ids::SpawnId;
 use std::fmt::Write as _;
 
@@ -21,6 +23,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: false,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: inspect,
     });
 }

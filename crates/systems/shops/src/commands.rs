@@ -3,7 +3,8 @@
 
 use crate::buy::send_standing;
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Registrar, Role, Standing,
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Registrar, Role,
+    Standing,
 };
 
 /// Registers the commands.
@@ -31,7 +32,7 @@ pub const MAX_DIGNITY: i32 = 200;
 /// Source: plan (`docs/plan/phase-7.md`, "GM commands").
 pub const REPUTATION: CommandSpec = CommandSpec {
     name: "player.reputation",
-    aliases: &["rep"],
+    aliases: &["rep", "reput"],
     summary: "Sets a player's reputation.",
     params: const {
         &[
@@ -41,6 +42,7 @@ pub const REPUTATION: CommandSpec = CommandSpec {
     },
     access: GM,
     reach: Reach::Find,
+    chat: ChatForm::Template("{player}'s reputation: {reputation:n}."),
     handler: set_reputation,
 };
 
@@ -49,7 +51,7 @@ pub const REPUTATION: CommandSpec = CommandSpec {
 /// Source: plan (`docs/plan/phase-7.md`, "GM commands"); the range is the reference server's dignity limits.
 pub const DIGNITY: CommandSpec = CommandSpec {
     name: "player.dignity",
-    aliases: &[],
+    aliases: &["dignity"],
     summary: "Sets a player's dignity (-1000 to 200): the shop tax follows it.",
     params: const {
         &[
@@ -59,6 +61,7 @@ pub const DIGNITY: CommandSpec = CommandSpec {
     },
     access: GM,
     reach: Reach::Find,
+    chat: ChatForm::Template("{player}'s dignity: {dignity:n} (icon {icon})."),
     handler: set_dignity,
 };
 
@@ -74,7 +77,10 @@ fn set_reputation(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Co
     };
     p.progress_mut().set_standing(standing);
     send_standing(ctx, player);
-    Ok(format!("{{\"reputation\":{value}}}"))
+    Ok(format!(
+        "{{\"player\":\"{}\",\"reputation\":{value}}}",
+        name_of(ctx, player)
+    ))
 }
 
 fn set_dignity(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
@@ -93,7 +99,10 @@ fn set_dignity(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Comma
     p.progress_mut().set_standing(standing);
     let icon = p.progress().standing().dignity_icon();
     send_standing(ctx, player);
-    Ok(format!("{{\"dignity\":{value},\"icon\":{icon}}}"))
+    Ok(format!(
+        "{{\"player\":\"{}\",\"dignity\":{value},\"icon\":{icon}}}",
+        name_of(ctx, player)
+    ))
 }
 
 /// The player of the shard named `name`, without case.
@@ -103,4 +112,10 @@ fn target_player(ctx: &Ctx<'_>, name: &str) -> Result<PlayerKey, CommandError> {
         .find(|(_, player)| player.name.eq_ignore_ascii_case(name))
         .map(|(key, _)| key)
         .ok_or(CommandError::NotFound("player"))
+}
+
+/// The player's name, for an answer. Names hold only letters, digits, `_`, `*` and `-` (`persistence`), nothing
+/// JSON escapes.
+fn name_of<'c>(ctx: &'c Ctx<'_>, player: PlayerKey) -> &'c str {
+    ctx.player(player).map_or("", |p| &*p.name)
 }

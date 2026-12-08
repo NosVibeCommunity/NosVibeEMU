@@ -52,12 +52,17 @@ impl Dispatch for Shared {
                     .map(|shard| (shard, player.session, player.line)),
                 Caller::Operator => None,
             };
+            // Every other shard runs a player's command on its behalf: for the operator, with its role (council R1-2).
+            let others = match caller {
+                Caller::Player(player) => CommandCaller::OnBehalf(player.role),
+                Caller::Operator => CommandCaller::Operator,
+            };
             // Sent to every shard first, then awaited: the shards run it side by side.
             let mut pending = Vec::with_capacity(self.hub.shards.len());
             for shard in 0..self.hub.shards.len() {
                 let (caller, line) = match own {
                     Some((own, session, line)) if own == shard => (CommandCaller::Session(session), Some(line)),
-                    _ => (CommandCaller::Operator, None),
+                    _ => (others, None),
                 };
                 let (reply, answer) = oneshot::channel();
                 let envelope = Envelope::Command {

@@ -200,7 +200,7 @@ fn a_game_master_hides_with_its_command_and_shows_again() {
     // Hiding: the game master gets its new look (`eq`, mode 6), the others its `out`.
     assert_eq!(
         run(&mut sim, "state=on player=hero2"),
-        Ok(r#"{"player":"Hero2","invisible":true}"#.to_owned())
+        Ok(r#"{"player":"Hero2","invisible":true,"text":"Hero2 is now invisible."}"#.to_owned())
     );
     assert_eq!(sim.received(a).unwrap(), ["out 1 2"]);
     let look = sim.received(g).unwrap();
@@ -210,14 +210,14 @@ fn a_game_master_hides_with_its_command_and_shows_again() {
     // Asked again, nothing changes and nobody is told.
     assert_eq!(
         run(&mut sim, "state=on player=Hero2"),
-        Ok(r#"{"player":"Hero2","invisible":true}"#.to_owned())
+        Ok(r#"{"player":"Hero2","invisible":true,"text":"Hero2 is now invisible."}"#.to_owned())
     );
     assert!(sim.received(a).unwrap().is_empty() && sim.received(g).unwrap().is_empty());
 
     // Showing (no state: the other): every session of the map gets its `in` with the appearing effect, itself too.
     assert_eq!(
         run(&mut sim, "player=Hero2"),
-        Ok(r#"{"player":"Hero2","invisible":false}"#.to_owned())
+        Ok(r#"{"player":"Hero2","invisible":false,"text":"Hero2 is visible again."}"#.to_owned())
     );
     assert_eq!(sim.received(a).unwrap(), [game_master_in(2, 12, 6, 0)]);
     let shown = sim.received(g).unwrap();
