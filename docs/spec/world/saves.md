@@ -113,9 +113,11 @@ level and the gold (`Earned` on the player's progress) are written to their colu
 `Player::progress_mut` (a level change goes with an experience change), so they are saved like the rest of the
 progress. *Plan D97 ("experience and gold columns written").*
 
-**Class and hair style in saves** (`player.class`). Every snapshot carries the player's class and hair style
-(`SaveSnapshot::class`, `hair_style`), written with the core columns; a takeover enters with the handed-over
-snapshot's. The class change also changes the progress (the skills it resets), so it is saved as progress is. *Ours.*
+**Looks in saves** (`player.class`, `player.gender`, `player.hair_style`, `player.hair_color`). Every snapshot
+carries the player's class, gender, hair style and hair colour (`SaveSnapshot::class`, `gender`, `hair_style`,
+`hair_color`; `persistence::SavedLooks`), written with the core columns; a takeover enters with the handed-over
+snapshot's. Each of these commands marks the progress changed, so it is saved as progress is (the class change also
+resets the skills). *Ours; `docs/plan/commands.md` "Saved changes" for the gender and hair.*
 
 **Items in saves** (task 4.4, [`../items/instances.md`](../items/instances.md) §6). *Ours.*
 

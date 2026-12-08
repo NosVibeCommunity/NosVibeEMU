@@ -17,9 +17,9 @@ use std::time::Duration;
 use testkit::client;
 use testkit::harness::{WorldServer, test_config, test_hasher};
 
-const WAIT: Duration = Duration::from_secs(30);
+pub(super) const WAIT: Duration = Duration::from_secs(30);
 
-fn on_memory<F: Future<Output = ()> + Send + 'static>(case: impl FnOnce(Repositories) -> F) {
+pub(super) fn on_memory<F: Future<Output = ()> + Send + 'static>(case: impl FnOnce(Repositories) -> F) {
     let runtime = tokio::runtime::Builder::new_multi_thread()
         .worker_threads(2)
         .enable_all()
@@ -32,13 +32,13 @@ fn on_memory<F: Future<Output = ()> + Send + 'static>(case: impl FnOnce(Reposito
     });
 }
 
-struct World {
-    server: WorldServer,
-    control: Arc<Control>,
-    repos: Repositories,
+pub(super) struct World {
+    pub(super) server: WorldServer,
+    pub(super) control: Arc<Control>,
+    pub(super) repos: Repositories,
 }
 
-async fn world(repos: Repositories, mode: Mode) -> World {
+pub(super) async fn world(repos: Repositories, mode: Mode) -> World {
     world_with(repos, mode, |_| {}).await
 }
 
@@ -66,14 +66,14 @@ async fn world_with(repos: Repositories, mode: Mode, adjust: impl FnOnce(&mut lo
 }
 
 impl World {
-    async fn call(&self, command: &str, args: Value) -> Result<Value, CallError> {
+    pub(super) async fn call(&self, command: &str, args: Value) -> Result<Value, CallError> {
         let Value::Object(args) = args else { panic!() };
         let answer = self.control.call_json(command, &args).await?;
         Ok(serde_json::from_str(&answer).unwrap())
     }
 }
 
-fn fixture(role: &str, map: u16, x: u16, y: u16) -> Value {
+pub(super) fn fixture(role: &str, map: u16, x: u16, y: u16) -> Value {
     json!({ "fixture": {
         "account": "fixed",
         "password": "secret",
@@ -152,7 +152,7 @@ fn a_fixture_puts_an_account_and_its_character_where_it_says() {
 }
 
 /// Waits until the account has no session in the lobby (its final save is answered).
-async fn signed_out(world: &World, account: ids::AccountId) {
+pub(super) async fn signed_out(world: &World, account: ids::AccountId) {
     let deadline = tokio::time::Instant::now() + WAIT;
     while world.server.server.lobby.sessions().get(account).is_some() {
         assert!(tokio::time::Instant::now() < deadline);

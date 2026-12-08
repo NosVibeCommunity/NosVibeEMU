@@ -12,7 +12,7 @@ ada:expect_none("mz")
 keeper:send("$channel.move 2")
 -- The answer in the chat first, then the move (docs/spec/world/channels.md §1 step 6).
 local answer = keeper:expect("say")
-assert_eq({ answer.color, answer.message }, { 12, '{"player":"Keeper","character":' .. keeper.id .. ',"channel":2}' })
+assert_eq({ answer.color, answer.message }, { 12, "Moving Keeper to channel 2." })
 keeper:expect("mz")
 assert_eq(ada:expect("out").id, keeper.id, "Ada sees the game master go")
 local moved = keeper:follow()

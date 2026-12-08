@@ -58,8 +58,9 @@ use world::{
     CompanionKind, CompanionLive, CompanionRef, Cooldown, Earned, Entity, Fight, ForcedOutcome, GameTime, GoldEvent,
     GroundItem, GroundKey, HeldAnswer, Levels, MapInstanceId, Mate, MateFight, MateKey, MateLimits, MateRevival, Medal,
     Monster, MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, PendingGoldEvent,
-    PlayerFlags, PlayerKey, PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff,
-    SessionId, SlabKey, Social, Standing, TeamDelay, TradeItem, TradeSide, Transformation, Walk, path::Route,
+    PlayerFlags, PlayerKey, PlayerOverrides, PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState,
+    SavedBuff, SessionId, SlabKey, Social, Standing, TeamDelay, TradeItem, TradeSide, Transformation, Walk,
+    path::Route,
 };
 
 /// The first word of a recording file.
@@ -316,13 +317,14 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
     match p.last_walk {
         Some(walk) => write!(
             out,
-            "{},{},{},{},{},{}",
+            "{},{},{},{},{},{},{}",
             walk.from.x,
             walk.from.y,
             walk.to.x,
             walk.to.y,
             walk.at.as_millis(),
-            walk.until.as_millis()
+            walk.until.as_millis(),
+            p.walk_owed_ms
         )?,
         None => out.push('-'),
     }
@@ -423,6 +425,7 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
             .as_ref()
             .map_or_else(|| "-".to_owned(), social_cache_text),
     )?;
+    write!(out, " gm={}", gm_text(&p.gm))?;
     let items = &p.items;
     write!(
         out,
@@ -1354,6 +1357,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
         Inbound::Command { id, name, args, caller } => {
             let caller = match caller {
                 CommandCaller::Operator => "operator".to_owned(),
+                CommandCaller::OnBehalf(role) => format!("on_behalf:{}", role_name(*role)),
                 CommandCaller::Session(session) => format!("session:{}", session.get()),
             };
             write!(out, "command id={} caller={caller} name=", id.0)?;
@@ -2423,6 +2427,7 @@ fn read_pending(f: &Fields<'_>) -> Result<PendingEvent, FormatError> {
 
 fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, FormatError> {
     let (character, name, appearance, levels) = f.character("character")?;
+    let mut walk_owed_ms = 0;
     let last_walk = match f.raw("last_walk")? {
         "-" => None,
         raw => {
@@ -2433,13 +2438,18 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
                 .map_err(|_| f.error(FormatErrorKind::BadValue("last_walk")))?;
             let cell =
                 |x: u64, y: u64| -> Option<CellPos> { Some(CellPos::new(x.try_into().ok()?, y.try_into().ok()?)) };
-            let walk = match n.as_slice() {
-                &[fx, fy, tx, ty, at, until] => cell(fx, fy).zip(cell(tx, ty)).map(|(from, to)| Walk {
-                    from,
-                    to,
-                    at: GameTime::from_millis(at),
-                    until: GameTime::from_millis(until),
-                }),
+            // A recording made before the walk budget has six numbers: it owes until the walk ends.
+            let walk = match *n.as_slice() {
+                [fx, fy, tx, ty, at, until] | [fx, fy, tx, ty, at, until, _] => {
+                    let owed = n.get(6).copied().unwrap_or_else(|| until.saturating_sub(at));
+                    walk_owed_ms = u32::try_from(owed).map_err(|_| f.error(FormatErrorKind::BadValue("last_walk")))?;
+                    cell(fx, fy).zip(cell(tx, ty)).map(|(from, to)| Walk {
+                        from,
+                        to,
+                        at: GameTime::from_millis(at),
+                        until: GameTime::from_millis(until),
+                    })
+                }
                 _ => None,
             };
             Some(walk.ok_or_else(|| f.error(FormatErrorKind::BadValue("last_walk")))?)
@@ -2501,6 +2511,7 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
             invisible: f.flag("invisible")?,
         },
         last_walk,
+        walk_owed_ms,
         rested_at: f.optional("rested_at")?.map(GameTime::from_millis),
         map_changed_at: f.time("map_changed_at")?,
         save,
@@ -2580,7 +2591,54 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         } else {
             None
         },
+        // Absent from a recording made before the game master overrides were recorded (council R1-4): none.
+        gm: if f.has("gm") {
+            f.mapped("gm", gm_of)?
+        } else {
+            PlayerOverrides::default()
+        },
     })
+}
+
+/// A player's game master overrides (format 14, council R1-4): `-` for none, else `<speed>,<size>,<zoom>,<god 0|1>`,
+/// each of the first three a number or `-`.
+fn gm_text(gm: &PlayerOverrides) -> String {
+    if gm.is_empty() {
+        return "-".to_owned();
+    }
+    let number = |value: Option<u8>| value.map_or_else(|| "-".to_owned(), |v| v.to_string());
+    format!(
+        "{},{},{},{}",
+        number(gm.speed),
+        number(gm.size),
+        number(gm.zoom),
+        u8::from(gm.god_mode)
+    )
+}
+
+fn gm_of(text: &str) -> Option<PlayerOverrides> {
+    if text == "-" {
+        return Some(PlayerOverrides::default());
+    }
+    let number = |word: &str| -> Option<Option<u8>> {
+        match word {
+            "-" => Some(None),
+            _ => word.parse().ok().map(Some),
+        }
+    };
+    let mut words = text.split(',');
+    let overrides = PlayerOverrides {
+        speed: number(words.next()?)?,
+        size: number(words.next()?)?,
+        zoom: number(words.next()?)?,
+        god_mode: match words.next()? {
+            "0" => false,
+            "1" => true,
+            _ => return None,
+        },
+    };
+    let empty = overrides.is_empty();
+    (words.next().is_none() && !empty).then_some(overrides)
 }
 
 /// A player's social cache (format 14, review R1-15): `<blacklist>/<last speaker>/<ready 0|1>/<family>`, the
@@ -3035,6 +3093,10 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
             args: f.text("args")?.into_boxed_str(),
             caller: f.mapped("caller", |v| match v {
                 "operator" => Some(CommandCaller::Operator),
+                other if other.starts_with("on_behalf:") => other
+                    .strip_prefix("on_behalf:")
+                    .and_then(role_of)
+                    .map(CommandCaller::OnBehalf),
                 other => Some(CommandCaller::Session(SessionId::new(
                     other.strip_prefix("session:")?.parse().ok()?,
                 ))),

@@ -1,6 +1,7 @@
 //! The game masters' item commands (`docs/spec/items/commands.md`; plan D68): `item.create` (`$item`), `item.shell`
 //! (`$shell`), `item.runes` (`$runes`), `item.cellon` (`$cellon`) and `player.tattoo` (`$tattoo`), instead of the
-//! upgrade systems until Phase 6.
+//! upgrade systems until Phase 6; `player.items` (`$items`); and (`docs/plan/commands.md`, C.3) `item.clear`
+//! (`$clearinv`), `item.remove` (`$removeitem`), `item.fairy` (`$fairylevel`) and `item.search` (`$searchitem`).
 //!
 //! Every command's target is the caller (in game) or `player=<name>`, always the last parameter, so a `$` line's
 //! words fill the others by position. Draws use the shard's generator, so a scenario is deterministic; the answer
@@ -9,17 +10,20 @@
 //! (the stats system rebuilds the sheet), and the client gets the item's line again (`ivn`, or `equip` when worn).
 
 use crate::{Reads, listing};
-use content::{CellonOptionDef, ItemStats, Runes, ShellGrade, ShellKind, View};
+use content::{CellonOptionDef, ItemStats, Lang, Runes, ShellGrade, ShellKind, View};
 use core::fmt::Write as _;
 use game_api::items::{
     Added, CellonLine, ItemEvent, ItemEventKind, ItemInstance, ItemPlace, Lines, MAX_EQUIPMENT_UPGRADE, NoItemId,
     RuneLine, RuneLines, ShellLine, ShellLines, TATTOO_SLOTS, Tattoo,
 };
 use game_api::{
-    Access, Caller, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind, PlayerKey, Reach, Registrar,
-    Rng, Role,
+    Access, Audience, Caller, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind,
+    PlayerKey, Reach, Registrar, Request, Rng, Role, search,
 };
-use ids::{CellonOptionId, EquipSlot, ItemKind, ItemVnum, Pocket, Rarity, ShellOptionId, SkillVnum};
+use ids::{
+    CellonOptionId, EquipSlot, ItemKind, ItemVnum, Pocket, Rarity, ShellOptionId, SkillVnum, TextKey, TextTable,
+};
+use packets::world::FairyLook;
 use rules::items::rarity;
 use rules::items::{runes as rune_rules, shells as shell_rules};
 
@@ -59,6 +63,9 @@ pub fn register(r: &mut Registrar<'_>) {
         },
         access: GAME_MASTER,
         reach: Reach::Find,
+        chat: ChatForm::Template(
+            "Created {added} × {name} ({vnum})[ +{upgrade}][ r{rarity}] for {player}: {pocket} slot {slot}.",
+        ),
         handler: create,
     });
     r.command(CommandSpec {
@@ -80,12 +87,13 @@ pub fn register(r: &mut Registrar<'_>) {
                 ),
                 Param::optional("grade", ParamKind::Choice(GRADES), "c, b, a, s or pvp"),
                 Param::optional("level", ParamKind::Integer, "the shell's level (default the item's)"),
-                Param::optional("lines", ParamKind::Word, "set: option:value,option:value,..."),
+                Param::optional("lines", ParamKind::Pairs, "set: option:value,option:value,..."),
                 PLAYER,
             ]
         },
         access: GAME_MASTER,
         reach: Reach::Find,
+        chat: ChatForm::Field("text"),
         handler: shell,
     });
     r.command(CommandSpec {
@@ -106,6 +114,7 @@ pub fn register(r: &mut Registrar<'_>) {
         },
         access: GAME_MASTER,
         reach: Reach::Find,
+        chat: ChatForm::Field("text"),
         handler: runes,
     });
     r.command(CommandSpec {
@@ -126,6 +135,7 @@ pub fn register(r: &mut Registrar<'_>) {
         },
         access: GAME_MASTER,
         reach: Reach::Find,
+        chat: ChatForm::Field("text"),
         handler: cellon,
     });
     r.command(CommandSpec {
@@ -138,11 +148,12 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: false,
         },
         reach: Reach::Find,
+        chat: ChatForm::Field("text"),
         handler: list,
     });
     r.command(CommandSpec {
         name: "player.tattoo",
-        aliases: &["tattoo"],
+        aliases: &["tattoo", "addtattoo"],
         summary: "Gives a tattoo skill at a level 0 to 9 (a tattoo of the same design is replaced), or clears one \
                   tattoo or both.",
         params: const {
@@ -154,8 +165,13 @@ pub fn register(r: &mut Registrar<'_>) {
         },
         access: GAME_MASTER,
         reach: Reach::Find,
+        chat: ChatForm::Field("text"),
         handler: tattoo,
     });
+    r.command(CLEAR);
+    r.command(REMOVE);
+    r.command(FAIRY);
+    r.command(SEARCH);
 }
 
 /// The target player: every shard but its own answers `NotFound` before anything else (`Reach::Find`).
@@ -306,10 +322,25 @@ fn create(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
     let _ = write!(
         answer,
         ",\"instance\":{},\"vnum\":{},\"amount\":{held},\"pocket\":\"{}\",\"slot\":{slot},\"stacked\":{stacked},\
-         \"values\":{detail}}}",
+         \"values\":{detail},\"added\":{amount},\"name\":",
         instance.get(),
         vnum.get(),
         pocket.name()
+    );
+    search::quote(&mut answer, item_name(ctx.view::<Reads>(), vnum));
+    // The chat's marks: none when 0 (`[ +{upgrade}]` drops).
+    let shown = |value: i64| {
+        if value == 0 {
+            "null".to_owned()
+        } else {
+            value.to_string()
+        }
+    };
+    let _ = write!(
+        answer,
+        ",\"upgrade\":{},\"rarity\":{}}}",
+        shown(i64::from(upgrade)),
+        shown(i64::from(rarity.get()))
     );
     Ok(answer)
 }
@@ -568,12 +599,28 @@ fn shell(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
     }
     detail.push('}');
     if let Some(lines) = lines_mut(ctx, player, place) {
-        lines.shell = shell;
+        lines.shell = shell.clone();
     }
     tidy(ctx, player, place);
     changed(ctx, player, place, "item.shell", call.caller, detail.clone());
+    let mut text = format!("{}'s {place}: ", name_of(ctx, player));
+    match &shell {
+        None => text.push_str("shell cleared."),
+        Some(shell) => {
+            let _ = write!(text, "shell level {}, {} lines.", shell.level, shell.lines.len());
+            for line in &shell.lines {
+                let name = shells.option(line.option).map_or("", |o| o.option.name());
+                let _ = write!(text, "\n{} {name} {}", grade_name(line.grade), line.value);
+            }
+        }
+    }
     let mut answer = player_answer(ctx, player);
-    let _ = write!(answer, ",\"place\":\"{place}\",{}", detail.trim_start_matches('{'));
+    let body = detail
+        .strip_prefix('{')
+        .and_then(|d| d.strip_suffix('}'))
+        .unwrap_or(&detail);
+    let _ = write!(answer, ",\"place\":\"{place}\",{body}");
+    with_text(&mut answer, &text);
     Ok(answer)
 }
 
@@ -635,8 +682,26 @@ fn runes(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
     }
     tidy(ctx, player, place);
     changed(ctx, player, place, "item.runes", call.caller, detail.clone());
+    let mut text = format!("{}'s {place}: ", name_of(ctx, player));
+    if level == 0 {
+        text.push_str("runes cleared.");
+    } else {
+        let _ = write!(text, "runes level {level}, {} lines.", lines.len());
+        for line in &lines {
+            let bcard = table
+                .rune(line.rune)
+                .map(|rune| rune.bcard.to_string())
+                .unwrap_or_default();
+            let _ = write!(text, "\nrune {} ({bcard}) tier {}", line.rune.get(), line.tier);
+        }
+    }
     let mut answer = player_answer(ctx, player);
-    let _ = write!(answer, ",\"place\":\"{place}\",{}", detail.trim_start_matches('{'));
+    let body = detail
+        .strip_prefix('{')
+        .and_then(|d| d.strip_suffix('}'))
+        .unwrap_or(&detail);
+    let _ = write!(answer, ",\"place\":\"{place}\",{body}");
+    with_text(&mut answer, &text);
     Ok(answer)
 }
 
@@ -722,12 +787,22 @@ fn cellon(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
     }
     detail.push_str("]}");
     if let Some(lines) = lines_mut(ctx, player, place) {
-        lines.cellons = cellons;
+        lines.cellons = cellons.clone();
     }
     tidy(ctx, player, place);
     changed(ctx, player, place, "item.cellon", call.caller, detail.clone());
+    let mut text = format!("{}'s {place}: {} cellon lines.", name_of(ctx, player), cellons.len());
+    for line in &cellons {
+        let name = view.cellons().option(line.option).map_or("", |def| def.option.name());
+        let _ = write!(text, "\n{name} {}", line.value);
+    }
     let mut answer = player_answer(ctx, player);
-    let _ = write!(answer, ",\"place\":\"{place}\",{}", detail.trim_start_matches('{'));
+    let body = detail
+        .strip_prefix('{')
+        .and_then(|d| d.strip_suffix('}'))
+        .unwrap_or(&detail);
+    let _ = write!(answer, ",\"place\":\"{place}\",{body}");
+    with_text(&mut answer, &text);
     Ok(answer)
 }
 
@@ -808,6 +883,19 @@ fn tattoo(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
     if next != current {
         ctx.emit(Event::TattooChanged { player });
     }
+    let mut text = format!("{}'s tattoos: ", name_of(ctx, player));
+    for (index, tattoo) in next.iter().enumerate() {
+        if index > 0 {
+            text.push_str(", ");
+        }
+        match tattoo {
+            Some(t) => {
+                let _ = write!(text, "{} ({}) lv {}", skill_name(view, t.skill), t.skill.get(), t.level);
+            }
+            None => text.push_str("none"),
+        }
+    }
+    text.push('.');
     let mut answer = player_answer(ctx, player);
     answer.push_str(",\"tattoos\":[");
     for (index, tattoo) in next.iter().enumerate() {
@@ -816,7 +904,8 @@ fn tattoo(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
         }
         tattoo_json(&mut answer, *tattoo);
     }
-    answer.push_str("]}");
+    answer.push(']');
+    with_text(&mut answer, &text);
     Ok(answer)
 }
 
@@ -835,6 +924,23 @@ fn tattoo_json(out: &mut String, tattoo: Option<Tattoo>) {
 fn list(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
     let player = target(ctx, &call, "player.items [player=<name>]")?;
     let p = ctx.player(player).ok_or(CommandError::NotFound("player"))?;
+    let view = ctx.view::<Reads>();
+    let mut text = format!("{}'s items ({}):", p.name, p.items().len());
+    for (place, item) in p.items().items() {
+        let _ = write!(
+            text,
+            "\n{place}: {} × {} ({})",
+            item.amount,
+            item_name(view, item.vnum),
+            item.vnum.get()
+        );
+        if item.upgrade > 0 {
+            let _ = write!(text, " +{}", item.upgrade);
+        }
+        if item.rarity.get() != 0 {
+            let _ = write!(text, " r{}", item.rarity.get());
+        }
+    }
     let mut answer = player_answer(ctx, player);
     answer.push_str(",\"items\":[");
     for (index, (place, item)) in p.items().items().enumerate() {
@@ -913,6 +1019,391 @@ fn list(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError
         }
         tattoo_json(&mut answer, *tattoo);
     }
-    answer.push_str("]}");
+    answer.push(']');
+    with_text(&mut answer, &text);
     Ok(answer)
+}
+
+/// The player's name, for an answer. Names hold only letters, digits, `_`, `*` and `-` (`persistence`), nothing
+/// JSON escapes.
+fn name_of<'c>(ctx: &'c Ctx<'_>, player: PlayerKey) -> &'c str {
+    ctx.player(player).map_or("", |p| &*p.name)
+}
+
+/// An item's name (`uk`, the language the server writes in), or `""`.
+fn item_name<'v>(view: View<'v, Reads>, vnum: ItemVnum) -> &'v str {
+    view.item_attributes(vnum)
+        .and_then(|attributes| view.text(Lang::Uk, TextKey::new(TextTable::Item, attributes.name)))
+        .unwrap_or("")
+}
+
+/// A skill's name (`uk`), or `""`.
+fn skill_name<'v>(view: View<'v, Reads>, skill: SkillVnum) -> &'v str {
+    view.skill(skill)
+        .and_then(|def| view.text(Lang::Uk, TextKey::new(TextTable::Skill, def.name)))
+        .unwrap_or("")
+}
+
+/// Ends an object answer (without its closing brace) with `,"text":<text>}`: the chat's lines (`ChatForm::Field`).
+fn with_text(answer: &mut String, text: &str) {
+    answer.push_str(",\"text\":");
+    search::quote(answer, text);
+    answer.push('}');
+}
+
+/// Refuses a command that takes items from a player who is trading, or whose earlier answer waits for its save.
+fn free_to_change(ctx: &Ctx<'_>, player: PlayerKey) -> Result<(), CommandError> {
+    if crate::messages::trading(ctx, player) {
+        return Err(CommandError::Refused("the player is trading"));
+    }
+    if ctx.busy(player) {
+        return Err(CommandError::Refused("an earlier answer waits for its save; try again"));
+    }
+    Ok(())
+}
+
+const ADMIN: Access = Access {
+    role: Role::Administrator,
+    changes_state: true,
+};
+
+/// The pockets `item.clear` and `item.remove` name.
+const POCKETS: &[&str] = &["equipment", "main", "etc", "miniland", "specialist", "costume", "all"];
+
+const CLEAR_USAGE: &str = "item.clear [equipment|main|etc|miniland|specialist|costume|all] [yes|no] [player=<name>]";
+
+/// `item.clear [pocket] [worn] [player]`: destroys every item of a pocket (default every pocket) and, with `worn`
+/// (default yes), every worn item; each a `destroyed` item event (source `command item.clear by …`), the emptied slots'
+/// `ivn`, `equip` and [`Event::TakenOff`] per worn slot (the sheet and the look follow); the player saved. A partner's
+/// equipment stays. Refused while the player trades, while its answer waits for a save, and for worn items while
+/// it is transformed (its card is worn).
+///
+/// Source: reference server, its `clearinv` (takes off and deletes everything the caller holds; a game
+/// administrator's); the pocket and worn choices and the target are ours (D174: `admin`).
+pub const CLEAR: CommandSpec = CommandSpec {
+    name: "item.clear",
+    aliases: &["clearinv"],
+    summary: "Destroys every item of a player's pocket (or all) and, unless worn=no, what it wears; saved.",
+    params: const {
+        &[
+            Param::optional("pocket", ParamKind::Choice(POCKETS), "which pocket (default all)"),
+            Param::optional(
+                "worn",
+                ParamKind::Choice(&["yes", "no"]),
+                "the worn items too (default yes)",
+            ),
+            PLAYER,
+        ]
+    },
+    access: ADMIN,
+    reach: Reach::Find,
+    chat: ChatForm::Template("Cleared {items} items from {player}."),
+    handler: clear,
+};
+
+fn clear(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
+    let player = target(ctx, &call, CLEAR_USAGE)?;
+    let args = call.args();
+    let pocket = match args.get("pocket").unwrap_or("all") {
+        "all" => None,
+        name => Some(Pocket::from_name(name).ok_or(CommandError::Usage(CLEAR_USAGE))?),
+    };
+    let worn = args.get("worn") != Some("no");
+    free_to_change(ctx, player)?;
+    let p = ctx.player(player).ok_or(CommandError::NotFound("player"))?;
+    if worn && p.specialist.is_some() {
+        return Err(CommandError::Refused("the player is transformed: turn back first"));
+    }
+    let places: Vec<ItemPlace> = p
+        .items()
+        .items()
+        .map(|(place, _)| place)
+        .filter(|place| match place {
+            ItemPlace::Pocket(at, _) => pocket.is_none_or(|pocket| pocket == *at),
+            ItemPlace::Worn(_) => worn,
+            ItemPlace::Partner { .. } => false,
+        })
+        .collect();
+    let source = source_of(ctx, "item.clear", call.caller);
+    let now = ctx.now();
+    let mut taken_off = Vec::new();
+    let mut removed = 0_usize;
+    for place in places {
+        let Some(items) = ctx.player_mut(player).map(game_api::Player::items_mut) else {
+            break;
+        };
+        let Some(item) = items.remove(place) else {
+            continue;
+        };
+        items.log(ItemEvent {
+            at: now,
+            kind: ItemEventKind::Destroyed,
+            item: Some(item.id),
+            vnum: item.vnum,
+            amount: item.amount,
+            source: source.clone(),
+            detail: None,
+        });
+        removed += 1;
+        match place {
+            ItemPlace::Worn(slot) => taken_off.push(slot),
+            _ => listing::send_slot(ctx, player, place),
+        }
+    }
+    if !taken_off.is_empty() {
+        listing::send_equipment(ctx, player);
+        for slot in taken_off {
+            ctx.emit(Event::TakenOff { player, slot });
+        }
+    }
+    if removed > 0 {
+        ctx.request(Request::Save { player });
+    }
+    Ok(format!(
+        "{{\"player\":\"{}\",\"items\":{removed}}}",
+        name_of(ctx, player)
+    ))
+}
+
+const REMOVE_USAGE: &str = "item.remove <pocket|worn> <slot> [amount] [player=<name>]";
+
+/// `item.remove <pocket> <slot> [amount] [player]`: destroys an item of a pocket slot, or a worn one (`worn` and the
+/// slot's name or code), whole or `amount` of its stack: `destroyed` (whole) or `changed` (part, detail
+/// `{"removed", "amount"}`), the slot's `ivn` (`equip` and [`Event::TakenOff`] for a worn one); saved. Refused while
+/// the player trades or its answer waits for a save, for an amount above the stack, and for any worn item while
+/// transformed.
+///
+/// Source: reference server, its `removeitem <target> <slot> <type> [amount]` and `removeitem-equipped` (one command
+/// here, the pocket first as the client names a slot; a game administrator's).
+pub const REMOVE: CommandSpec = CommandSpec {
+    name: "item.remove",
+    aliases: &["removeitem"],
+    summary: "Destroys an item of a player's pocket slot (or a worn one), whole or part of its stack; saved.",
+    params: const {
+        &[
+            Param::required(
+                "pocket",
+                ParamKind::Choice(&["equipment", "main", "etc", "miniland", "specialist", "costume", "worn"]),
+                "the pocket, or worn",
+            ),
+            Param::required("slot", ParamKind::Word, "the slot: a number, or a worn slot's name"),
+            Param::optional("amount", ParamKind::Integer, "how many (default the whole stack)"),
+            PLAYER,
+        ]
+    },
+    access: ADMIN,
+    reach: Reach::Find,
+    chat: ChatForm::Template("Removed {removed} × {name} ({vnum}) from {player}'s {place}."),
+    handler: remove,
+};
+
+fn remove(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
+    let player = target(ctx, &call, REMOVE_USAGE)?;
+    let args = call.args();
+    let usage = |_| CommandError::Usage(REMOVE_USAGE);
+    let slot = args.required("slot").map_err(usage)?;
+    let place = match args.required("pocket").map_err(usage)? {
+        "worn" => ItemPlace::Worn(
+            slot.parse::<u8>()
+                .ok()
+                .and_then(EquipSlot::from_code)
+                .or_else(|| slot_named(slot))
+                .ok_or(CommandError::Usage(REMOVE_USAGE))?,
+        ),
+        name => ItemPlace::Pocket(
+            Pocket::from_name(name).ok_or(CommandError::Usage(REMOVE_USAGE))?,
+            slot.parse::<u8>().map_err(|_| CommandError::Usage(REMOVE_USAGE))?,
+        ),
+    };
+    free_to_change(ctx, player)?;
+    let p = ctx.player(player).ok_or(CommandError::NotFound("player"))?;
+    // No worn item while transformed, as `item.clear` (`docs/spec/items/commands.md`; council R1-11): the card's
+    // form reads the whole worn set.
+    if matches!(place, ItemPlace::Worn(_)) && p.specialist.is_some() {
+        return Err(CommandError::Refused("the player is transformed: turn back first"));
+    }
+    let item = p.items().get(place).ok_or(CommandError::Refused("no item there"))?;
+    let (id, vnum, held) = (item.id, item.vnum, item.amount);
+    let amount = args.number::<u16>("amount").map_err(usage)?.unwrap_or(held);
+    if amount == 0 || amount > held {
+        return Err(CommandError::Refused("the amount is 0 or above the stack"));
+    }
+    let source = source_of(ctx, "item.remove", call.caller);
+    let now = ctx.now();
+    let items = ctx
+        .player_mut(player)
+        .ok_or(CommandError::NotFound("player"))?
+        .items_mut();
+    let left = held - amount;
+    let event = if left > 0 {
+        if let Some(item) = items.get_mut(place) {
+            item.amount = left;
+        }
+        ItemEvent {
+            at: now,
+            kind: ItemEventKind::Changed,
+            item: Some(id),
+            vnum,
+            amount,
+            source,
+            detail: Some(format!("{{\"removed\":{amount},\"amount\":{left}}}").into()),
+        }
+    } else {
+        items.remove(place);
+        ItemEvent {
+            at: now,
+            kind: ItemEventKind::Destroyed,
+            item: Some(id),
+            vnum,
+            amount,
+            source,
+            detail: None,
+        }
+    };
+    items.log(event);
+    match place {
+        ItemPlace::Worn(slot) => {
+            listing::send_equipment(ctx, player);
+            ctx.emit(Event::TakenOff { player, slot });
+        }
+        _ => listing::send_slot(ctx, player, place),
+    }
+    ctx.request(Request::Save { player });
+    let mut answer = player_answer(ctx, player);
+    let _ = write!(
+        answer,
+        ",\"place\":\"{place}\",\"vnum\":{},\"removed\":{amount},\"left\":{left},\"name\":",
+        vnum.get()
+    );
+    search::quote(&mut answer, item_name(ctx.view::<Reads>(), vnum));
+    answer.push('}');
+    Ok(answer)
+}
+
+const FAIRY_USAGE: &str = "item.fairy <rate> [player=<name>]";
+
+/// `item.fairy <rate> [player]`: the worn fairy's element rate, from its definition's rate to its highest
+/// (`element.max_rate`; its own rate when that is lower): what it gains beyond its definition is kept on the item
+/// (`fairy_rate`, saved with it), an item event `changed`, `equip` again, [`Event::ItemChanged`] (the sheet follows),
+/// and `pairy` to the player's map (to the player alone when the others do not see it).
+///
+/// Source: reference server, its `fairy-level`/`flevel`/`flvl`/`fairylevel` (the worn fairy's rate, `pairy`;
+/// refused without a fairy; it takes any number and sends `pairy` to the caller alone: ours keeps the content's range
+/// and shows the map, which otherwise sees the old rate until the next `in`: open question 3 of
+/// `docs/plan/commands.md`).
+pub const FAIRY: CommandSpec = CommandSpec {
+    name: "item.fairy",
+    aliases: &["fairylevel", "flvl", "flevel"],
+    summary: "Sets the element rate of a player's worn fairy, within its definition's range.",
+    params: const {
+        &[
+            Param::required("rate", ParamKind::Integer, "the rate, in percent"),
+            PLAYER,
+        ]
+    },
+    access: GAME_MASTER,
+    reach: Reach::Find,
+    chat: ChatForm::Template("{player}'s fairy {name}: {rate}%."),
+    handler: fairy,
+};
+
+fn fairy(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
+    let player = target(ctx, &call, FAIRY_USAGE)?;
+    let rate = call
+        .args()
+        .required_number::<u16>("rate")
+        .map_err(|_| CommandError::Usage(FAIRY_USAGE))?;
+    let view = ctx.view::<Reads>();
+    let place = ItemPlace::Worn(EquipSlot::Fairy);
+    let p = ctx.player(player).ok_or(CommandError::NotFound("player"))?;
+    let item = p.items().get(place).ok_or(CommandError::Refused("no fairy is worn"))?;
+    let vnum = item.vnum;
+    let element = view
+        .item(vnum)
+        .and_then(|stats| stats.element)
+        .ok_or(CommandError::Refused("the fairy's definition has no element"))?;
+    let most = element.max_rate.max(element.rate);
+    if !(element.rate..=most).contains(&rate) {
+        return Err(CommandError::Refused("the rate is outside the fairy's range"));
+    }
+    let extra = rate - element.rate;
+    if let Some(lines) = lines_mut(ctx, player, place) {
+        lines.fairy_rate = (extra > 0).then_some(extra);
+    }
+    tidy(ctx, player, place);
+    changed(
+        ctx,
+        player,
+        place,
+        "item.fairy",
+        call.caller,
+        format!("{{\"fairy_rate\":{extra}}}"),
+    );
+    let morph = view
+        .item_attributes(vnum)
+        .map_or(0, |attributes| u16::try_from(attributes.morph).unwrap_or(0));
+    let p = ctx.player(player).ok_or(CommandError::NotFound("player"))?;
+    let packet = FairyLook {
+        kind: 1,
+        character: p.character(),
+        fairy: FAIRY_FLAG,
+        element: element.element as u8,
+        rate,
+        morph,
+    };
+    let audience = match p.instance() {
+        Some(instance) if !p.flags.invisible => Audience::Map(instance),
+        _ => Audience::Player(player),
+    };
+    ctx.broadcast(audience, &packet);
+    let mut answer = player_answer(ctx, player);
+    let _ = write!(
+        answer,
+        ",\"vnum\":{},\"rate\":{rate},\"extra\":{extra},\"name\":",
+        vnum.get()
+    );
+    search::quote(&mut answer, item_name(view, vnum));
+    answer.push('}');
+    Ok(answer)
+}
+
+/// What `pairy` shows of a worn fairy: `4`.
+///
+/// Source: reference server, fairy packet (fairy flag `4`).
+const FAIRY_FLAG: u8 = 4;
+
+const SEARCH_USAGE: &str = "item.search [page] [limit] <text>";
+
+/// `item.search [page] [limit] <text>`: the items whose English name holds the text (without case), or whose number
+/// it is, by number, a page at a time (`game_api::search`, D177).
+///
+/// Source: reference server, its `searchitem`/`findItem`.
+pub const SEARCH: CommandSpec = CommandSpec {
+    name: "item.search",
+    aliases: &["searchitem", "finditem"],
+    summary: "Finds items by a part of their name, or their number.",
+    params: search::PARAMS,
+    access: Access {
+        role: Role::GameMaster,
+        changes_state: false,
+    },
+    reach: Reach::Find,
+    chat: search::CHAT,
+    handler: item_search,
+};
+
+fn item_search(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
+    let query = search::Query::of(&call, SEARCH_USAGE)?;
+    let view = ctx.view::<Reads>();
+    let matches = view
+        .all_item_attributes()
+        .filter_map(|(vnum, attributes)| {
+            let name = view
+                .text(Lang::Uk, TextKey::new(TextTable::Item, attributes.name))
+                .unwrap_or("");
+            let number = u64::from(vnum.get());
+            query.matches(number, name).then_some((number, name))
+        })
+        .collect();
+    Ok(query.answer(matches))
 }

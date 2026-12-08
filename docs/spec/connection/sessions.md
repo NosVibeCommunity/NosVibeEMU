@@ -228,6 +228,33 @@ A recording not written by then is lost and logged as an error (`Stopped::record
 recording is asked for to keep what happened; a stop must not drop it silently.* Source: ours (plan 2.5: stop accepting, end connections, save everyone, stop shards,
 close the database).
 
+## 7a. Kicks and bans
+
+- **Kick** (`$kick <player>`, `session.kick`, decision D176): the player's shard asks for its disconnect
+  (`DisconnectReason::Kicked`); its connection closes after the step's flush and the character leaves the world as
+  on any disconnect, with its final save (§1). The game master's answer leaves with that flush. A player on any
+  channel: the command runs on every shard and the one holding the player answers. Nobody kicks a player of its own
+  role or higher (its role in the world, checked on the player's shard with the caller's role, which every shard is
+  given); the operator (MCP, `server control`) kicks anyone. *ref: `kick` disconnects the session, on any channel,
+  whatever the role; here: through the normal leave, so nothing is lost; the roles as the ban's (owner default,
+  council R1-2).*
+- **Ban** (`$ban <player> <duration> <reason>`, `account.ban`): the ban is written first ([`../characters/data.md`](../characters/data.md)
+  "Ban"), then **every session of the account** ends, not only the character named (`lobby::Sessions::end_account`,
+  council R1-1): a key waiting for its handshake stops working; a session on the character screen or in the world, with
+  any of its characters and on any shard, has its connection closed (its output queue, which the lobby registers at the
+  claim: `Sessions::watch`), so a character in the world leaves with its final save as on any disconnect; a channel
+  move granted, leaving or waiting on its target channel, is cancelled; a session ended so enters the world no more.
+  Its next login is refused (`failc 7`, [`login.md`](login.md)), and so is a channel entry (§3) and a selection on
+  the character screen (`select` checks the ban before `OK`: a session claimed between the handshake's check and the
+  ban). *Here: the reference's `ban` kicks the named character's session; an account playing another character, or on
+  the character screen, would stay.* A game master bans for at most 7 days (any length above zero), an administrator
+  any length or `perm`; nobody bans an account of its own role or higher; the operator (MCP, `server control`) may do
+  all. `$unban` lifts every ban in force or to come, with the reason and the lifter's name; `$bans` lists the history.
+  *ref: `ban` takes at most 168 hours (a game master) and sets no minimum (council R1-13), saves the penalty and kicks;
+  owner question 3 of `docs/plan/commands.md` for the lengths and roles.*
+- **Role** (`$setrank <player> <role>`, `account.role`, administrators): a role below the caller's own, on an account
+  below it; it applies from the account's next login (a `$kick` applies it at once). *ref: `setrank`; D176.*
+
 ## 8. Configuration
 
 `server run --config <file>` (default `server.toml`) reads TOML (decision 0004, point 5).
@@ -342,3 +369,6 @@ list, and that the entry sequence draws the character and the map ([`../world/en
     a cross-channel line (as in the reference server). Login names cannot hold spaces or `^`, so this needs a client
     that sends extra words after the account name (open question 2).
 13. *Settled:* `DAC` is defined in `packets` and listed in [`packets.md`](packets.md) §2.
+14. *Settled:* **Kicking a higher role.** The reference's `kick` checks no role; ours follows the ban's rule: nobody
+    kicks a player of its own role or higher, on any shard; the operator kicks anyone (§7a; owner default of
+    `docs/plan/commands.md` question 3, council R1-2).

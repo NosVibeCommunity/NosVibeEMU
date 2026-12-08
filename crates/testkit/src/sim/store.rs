@@ -460,7 +460,9 @@ impl SimStore {
             items,
             progress,
             class,
+            gender,
             hair_style,
+            hair_color,
         } = snapshot;
         let ItemsSnapshot { items, tattoos, events } = items;
         stored.map = map;
@@ -468,7 +470,9 @@ impl SimStore {
         stored.hp = hp;
         stored.mp = mp;
         stored.class = class;
+        stored.gender = gender;
         stored.hair_style = hair_style;
+        stored.hair_color = hair_color;
         stored.level = levels.level;
         stored.job_level = levels.job;
         stored.hero_level = levels.hero;

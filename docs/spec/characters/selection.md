@@ -122,6 +122,7 @@ seller and no sale's gold is stranded.
 |---|---|---|---|
 | 1 | No character was selected yet on this connection | close | reference server: select handler (the session must still be on the character screen) |
 | 2 | No maintenance, or trial game master and above | close | reference server: select handler |
+| 2a | No ban in force on the account (a failed lookup closes too) | close | ours (council R1-1): a ban written while the account sits on the screen keeps it out of the world; the ban also ends the connection ([`../connection/sessions.md`](../connection/sessions.md) §7a) |
 | 3 | A live character is in the slot | close | reference server: select handler |
 
 Then the server answers `OK` and waits for `game_start`. After `OK`, creation, deletion and other screen packets are
@@ -129,7 +130,8 @@ ignored (ours: the reference server's session has left the screen state).
 
 ## 6. `game_start`: the hand-over
 
-`game_start` after `OK` moves the session to `InWorld` and hands the character to the world: a
+`game_start` after `OK` moves the session to `InWorld` (refused, closing the connection, when a ban ended the session
+meanwhile: [`../connection/sessions.md`](../connection/sessions.md) §7a) and hands the character to the world: a
 `lobby::WorldEntry` (account, role, character as stored at selection, channel, region, the client's output queue)
 through the server's `WorldGate` (reference server: `game_start` raises its character-load event; ours: a typed
 message, plan §3). `game_start` before `OK` is ignored.

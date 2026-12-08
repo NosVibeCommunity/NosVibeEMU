@@ -13,6 +13,8 @@
 //!   each side to the other. Invisible game masters are left out of all.
 //! - [`commands`]: `player.invisible`, a game master hiding from the players of its map and showing again.
 //! - [`class`]: `player.class`, a game master changing a character's class and drawing its new look.
+//! - [`gm_look`]: a game master's commands on a character's look: gender, hair colour and style, size, camera zoom,
+//!   an effect played on it.
 //! - [`options`]: `gop`, the character's options (D158): stored with the client's polarity, synced to the realm,
 //!   confirmed, drawn again by `stat`; the hidden hat in `eq` and `in` ([`look`]).
 //! - [`emote`]: `guri`, owned here: each kind goes to the handler registered for it ([`game_api::Registrar::guri`]);
@@ -25,6 +27,7 @@ pub mod character;
 pub mod class;
 pub mod commands;
 pub mod emote;
+pub mod gm_look;
 pub mod look;
 pub mod options;
 pub mod placement;
@@ -62,6 +65,7 @@ pub fn register(r: &mut Registrar<'_>) {
     r.map_join(MapJoinSlot::Players, visibility::send_players_present);
 
     r.on(EventKind::JoinedMap, visibility::announce_arrival);
+    r.on(EventKind::JoinedMap, gm_look::on_joined);
     r.on(EventKind::LeftMap, visibility::announce_departure);
     r.on(EventKind::Linked, visibility::draw_across_a_new_link);
     r.on(EventKind::Equipped, look::show_change);
@@ -78,4 +82,5 @@ pub fn register(r: &mut Registrar<'_>) {
 
     commands::register(r);
     class::register(r);
+    gm_look::register(r);
 }

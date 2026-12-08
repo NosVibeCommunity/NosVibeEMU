@@ -6,9 +6,16 @@
 use super::host::{host, spec};
 use crate::runtime::Shared;
 use control::{Availability, CommandsBuilder};
-use game_api::{Access, Args, CommandError, Param, ParamKind, Role};
+use game_api::{Access, Args, ChatForm, CommandError, Param, ParamKind, Role};
 use serde_json::{Value, json};
 use std::sync::Arc;
+
+/// How `audit.check` reads in the chat: the counts, then the first mismatch's kind and values when there is one.
+pub(crate) const AUDIT_CHAT: ChatForm = ChatForm::Template(
+    "Audit of {name}: clean {clean:yesno}; {gold:n} gold, {items} items, {gold_events} gold events, {item_events} item \
+     events[; first mismatch: {mismatch.kind}][, item {mismatch.item}][, event {mismatch.key}][, expected \
+     {mismatch.expected}][, balance {mismatch.balance}][, gold {mismatch.gold}].",
+);
 
 /// The most saves one `saves.fail` call fails.
 const MAX_FAILED_SAVES: u32 = 100;
@@ -36,7 +43,8 @@ pub(crate) fn register_economy(shared: &Arc<Shared>, commands: &mut CommandsBuil
                 changes_state: false,
             },
             Availability::Always,
-        ),
+        )
+        .with_chat(AUDIT_CHAT),
         audit_check,
     );
     host(

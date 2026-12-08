@@ -231,7 +231,7 @@ fn the_client_calls_commands_over_a_real_socket() {
         .call("echo", json!({ "text": "a b" }).as_object().unwrap().clone())
         .unwrap();
     assert_eq!((answer.text.as_str(), answer.is_error), ("\"\\ntext=a b\"", false));
-    assert_eq!(client.tools().unwrap().len(), 5);
+    assert_eq!(client.tools().unwrap().len(), 6);
     let wrong = self::client(server.local_addr(), "fedcba9876543210fedcba9876543210");
     assert!(matches!(
         wrong.call("players.list", Map::new()),

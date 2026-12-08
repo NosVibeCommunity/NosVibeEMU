@@ -85,7 +85,7 @@ fn refusal(ctx: &Ctx<'_>, from: PlayerKey, to: PlayerKey) -> Option<&'static str
 /// Source: reference server, the group action handler (requested and invited: the checks, the invitation event's
 /// dialog `#pjoin^3^` / `#pjoin^4^`, `GROUP_INFO_REQUEST`); the deadline is ours (the references keep invitations
 /// forever: research §2.3).
-fn invite(ctx: &mut Ctx<'_>, player: PlayerKey, target: CharacterId) {
+pub(crate) fn invite(ctx: &mut Ctx<'_>, player: PlayerKey, target: CharacterId) {
     let Some(to) = ctx.world().player_by_character(target) else {
         return;
     };

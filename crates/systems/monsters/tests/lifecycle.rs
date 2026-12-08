@@ -134,7 +134,8 @@ fn a_game_masters_monsters_appear_around_the_player_and_never_respawn() {
         .unwrap()
         .unwrap();
     assert!(answer.starts_with("{\"monsters\":[{\"id\":2,"), "{answer}");
-    assert!(answer.ends_with("],\"vnum\":1,\"map\":1}"), "{answer}");
+    assert!(answer.contains("],\"vnum\":1,\"name\":"), "{answer}");
+    assert!(answer.ends_with(",\"player\":\"Hero1\",\"map\":1}"), "{answer}");
     let shown = with(&sim.received(hero).unwrap(), "in 3 1 ");
     assert_eq!(shown.len(), 2);
     assert!(

@@ -23,6 +23,7 @@ mod cases {
     mod headless;
     mod launcher;
     mod login;
+    mod player_commands;
     mod probe;
     mod reload;
     mod replay;

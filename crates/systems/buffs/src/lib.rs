@@ -41,6 +41,7 @@ content::declare_reads!(
         Cards: ReadAtUse,           // a card's group, level, duration, slots, marks, the card on expiry
         Monsters: ReadAtUse,        // a monster's level and element (its overlay, a card's element)
         SpecialistRules: ReadAtUse, // the buffs a transformed card keeps (its wings design, upgrade, blessing)
+        Texts: ReadAtUse,           // a card's name in `buff.apply`'s and `buff.search`'s answers
     }
 );
 

@@ -12,7 +12,9 @@ use content::CellPos;
 use content::{ChangeSet, Content, ContentVersion, Origin};
 use control::{CallError, CommandsBuilder, Control, Mode};
 use game_api::items::NoItemId;
-use game_api::{Access, CommandError, CommandSpec, Param, ParamKind, Reach, Registrar, RegistryBuilder, Role};
+use game_api::{
+    Access, ChatForm, CommandError, CommandSpec, Param, ParamKind, Reach, Registrar, RegistryBuilder, Role,
+};
 use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, ItemInstanceId, ItemVnum, MapId};
 use persistence::{
     Character, CharacterRepository, CharacterSnapshot, CreateCharacterError, IdRun, ItemRepository, NewCharacter,
@@ -110,6 +112,7 @@ fn bomb(r: &mut Registrar<'_>) {
         aliases: &[],
         params: &[],
         reach: Reach::Every,
+        chat: ChatForm::Generic,
         access: Access {
             role: Role::Administrator,
             changes_state: true,
@@ -129,6 +132,7 @@ fn maker(r: &mut Registrar<'_>) {
         aliases: &[],
         params: MAKE_PARAMS,
         reach: Reach::Every,
+        chat: ChatForm::Generic,
         access: Access {
             role: Role::Administrator,
             changes_state: true,

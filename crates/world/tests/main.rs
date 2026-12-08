@@ -4,6 +4,7 @@ mod cells;
 mod economy;
 mod effects;
 mod entities;
+mod gm;
 mod items;
 mod mates;
 mod memory;

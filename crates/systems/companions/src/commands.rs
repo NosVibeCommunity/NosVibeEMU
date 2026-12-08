@@ -3,8 +3,8 @@
 
 use crate::{Reads, look, team};
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Companion, CompanionKind, CompanionRef, Ctx, Event, Param,
-    ParamKind, Player, PlayerKey, Reach, Registrar, Role,
+    Access, ChatForm, ChatList, CommandCall, CommandError, CommandSpec, Companion, CompanionKind, CompanionRef, Ctx,
+    Event, Param, ParamKind, Player, PlayerKey, Reach, Registrar, Role,
 };
 use ids::MonsterVnum;
 
@@ -30,6 +30,10 @@ pub const LIST: CommandSpec = CommandSpec {
         changes_state: false,
     },
     reach: Reach::Find,
+    chat: ChatForm::List(ChatList::new(
+        "{kind} {slot}: monster {vnum} lv {level}, team {in_team:yesno}",
+        "No companion.",
+    )),
     handler: list,
 };
 
@@ -62,7 +66,7 @@ const ADD_USAGE: &str = "mate.add <vnum> [<level>] [pet|partner] [team|kennel] [
 /// exists).
 pub const ADD: CommandSpec = CommandSpec {
     name: "mate.add",
-    aliases: &["mate"],
+    aliases: &["mate", "addmate"],
     summary: "Gives a player a pet or a partner.",
     params: const {
         &[
@@ -82,6 +86,7 @@ pub const ADD: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
+    chat: ChatForm::Template("{player} got {kind} {vnum} lv {level} (slot {slot})."),
     handler: add,
 };
 
@@ -159,6 +164,7 @@ pub const REMOVE: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
+    chat: ChatForm::Template("Removed {player}'s {kind} {slot}."),
     handler: remove,
 };
 
@@ -208,6 +214,7 @@ pub const LEVEL: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
+    chat: ChatForm::Template("{player}'s {kind} {slot} is level {level}."),
     handler: level,
 };
 
@@ -255,7 +262,7 @@ fn kind_of(name: &str) -> Option<CompanionKind> {
     CompanionKind::from_name(name)
 }
 
-/// A companion as JSON: its kind, slot, monster, level, experience, loyalty, HP, MP, team mark and its mate's client
+/// A companion as JSON: its player's name, its kind, slot, monster, level, experience, loyalty, HP, MP, team mark and its mate's client
 /// ID on the map (`null` off it).
 fn answer(ctx: &Ctx<'_>, player: PlayerKey, at: CompanionRef) -> String {
     let world = ctx.world();
@@ -270,8 +277,10 @@ fn answer(ctx: &Ctx<'_>, player: PlayerKey, at: CompanionRef) -> String {
         .mate()
         .and_then(|mate| world.mate(mate))
         .map_or_else(|| "null".to_owned(), |mate| mate.client_id().get().to_string());
+    // Names hold only letters, digits, `_`, `*` and `-` (`persistence`), nothing JSON escapes.
+    let name = world.player(player).map_or("", |p| &*p.name);
     format!(
-        "{{\"kind\":\"{}\",\"slot\":{},\"vnum\":{},\"level\":{},\"xp\":{},\"loyalty\":{},\"hp\":{},\"mp\":{},\
+        "{{\"player\":\"{name}\",\"kind\":\"{}\",\"slot\":{},\"vnum\":{},\"level\":{},\"xp\":{},\"loyalty\":{},\"hp\":{},\"mp\":{},\
          \"in_team\":{},\"mate\":{mate}}}",
         at.kind.name(),
         at.slot,

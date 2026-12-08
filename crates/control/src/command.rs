@@ -3,7 +3,7 @@
 //! which run on the network runtime with the state of their crate (sessions, the clock, the logs, the database).
 
 use crate::args::check_params;
-use game_api::{Access, CommandError, Param, Reach, Registry, is_command_name};
+use game_api::{Access, ChatForm, CommandError, Param, Reach, Registry, is_command_name};
 use ids::ChannelId;
 use std::fmt;
 use std::future::Future;
@@ -86,6 +86,17 @@ pub struct HostSpec {
     pub access: Access,
     /// Where it exists.
     pub availability: Availability,
+    /// How its answer reads in the chat of the `$` line (`game_api::ChatForm`); MCP and the CLI answer the JSON.
+    pub chat: ChatForm,
+}
+
+impl HostSpec {
+    /// The same command, its answer read in the chat as `chat`: what a command declares on a spec that a
+    /// registration helper built with [`ChatForm::Generic`] (`runtime`'s `spec(..).with_chat(..)`).
+    #[must_use]
+    pub const fn with_chat(self, chat: ChatForm) -> Self {
+        Self { chat, ..self }
+    }
 }
 
 /// What runs a command.
@@ -95,6 +106,8 @@ pub enum Run {
     Shard(Reach),
     /// A host command.
     Host(HostHandler),
+    /// `help`, built into `control` (decision D172): it reads the commands themselves ([`crate::help`]).
+    Help,
 }
 
 impl fmt::Debug for Run {
@@ -102,6 +115,7 @@ impl fmt::Debug for Run {
         match self {
             Self::Shard(reach) => f.debug_tuple("Shard").field(reach).finish(),
             Self::Host(_) => f.write_str("Host"),
+            Self::Help => f.write_str("Help"),
         }
     }
 }
@@ -121,6 +135,8 @@ pub struct Command {
     pub params: &'static [Param],
     /// Who may run it.
     pub access: Access,
+    /// How its answer reads in the chat of the `$` line (`crate::chat` renders it).
+    pub chat: ChatForm,
     /// What runs it.
     pub run: Run,
 }
@@ -207,6 +223,7 @@ impl CommandsBuilder {
                 summary: spec.summary,
                 params: spec.params,
                 access: spec.access,
+                chat: spec.chat,
                 run: Run::Shard(spec.reach),
             });
         }
@@ -232,6 +249,7 @@ impl CommandsBuilder {
             summary: spec.summary,
             params: spec.params,
             access: spec.access,
+            chat: spec.chat,
             run: Run::Host(handler),
         });
         self
@@ -264,11 +282,12 @@ impl CommandsBuilder {
         self.commands.push(command);
     }
 
-    /// The commands, sorted by name, or every registration refused.
+    /// The commands, sorted by name, with `help` (decision D172), or every registration refused.
     ///
     /// # Errors
     /// The [`CommandsError`]s, in the order made.
-    pub fn build(self) -> Result<Commands, Vec<CommandsError>> {
+    pub fn build(mut self) -> Result<Commands, Vec<CommandsError>> {
+        self.add(crate::help::command());
         if !self.errors.is_empty() {
             return Err(self.errors);
         }
@@ -282,9 +301,10 @@ impl CommandsBuilder {
 }
 
 impl Command {
-    /// Whether `name` is its name or one of its aliases.
+    /// Whether `name` is its name or one of its aliases, without regard to case (names are lowercase; decision D173:
+    /// `$Speed` is `$speed`).
     fn answers_to(&self, name: &str) -> bool {
-        self.name == name || self.aliases.contains(&name)
+        self.name.eq_ignore_ascii_case(name) || self.aliases.iter().any(|alias| alias.eq_ignore_ascii_case(name))
     }
 }
 
@@ -307,7 +327,7 @@ impl Commands {
         self.commands.iter()
     }
 
-    /// The command with this name or alias.
+    /// The command with this name or alias, without regard to case (decision D173).
     #[must_use]
     pub fn get(&self, name: &str) -> Option<&Command> {
         self.commands.iter().find(|c| c.answers_to(name))

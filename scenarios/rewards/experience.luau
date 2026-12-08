@@ -35,3 +35,10 @@ local again = login("brawler")
 assert_eq(find(again.join, "lev").line, "lev 9 2 2 0 7500 90 0 4 0 0 10000 0", "after a relog")
 local stored = world.player("Brawler")
 assert_eq({ stored.level, stored.level_xp, stored.job_level, stored.job_xp }, { 9, 2, 2, 0 }, "as stored")
+
+-- In game, a name after the amount is the player, not the kind (PR #23 review: `$xp 5 Brawler`).
+local k = quick_login("keeper")
+k:received()
+k:send("$xp 5 Brawler")
+local said = k:expect("say")
+assert_eq({ said.color, string.sub(said.message, 1, 20) }, { 12, "Brawler got 5 level " }, said.message)

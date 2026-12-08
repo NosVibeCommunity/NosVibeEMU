@@ -97,6 +97,7 @@ Ranks (`FamilyAuthority`): head 0, deputy 1, keeper 2, member 3. Titles 0..23. H
 | Salim's `n_run 1602..1605` charge the shop row's price when it has one, else the item's, as his shop's window does; the shop's `buy` lists again and buys nothing under a listing older than the content (D136; R1-9) | reference (`shop item price ?? item price`); plan D136 |
 | A player's `in` shows its family's faction (`3` angel, `4` demon) on a map flagged `faction` (Act 4), never a game master's; `0` elsewhere. `gidx` of an invisible game master reaches itself only (R1-12, R1-13) | reference |
 | Food and teleport upgrades are bought and stored, not applied (their systems are later phases) | ours |
+| `family.cooldown <player>` (`$familycooldown`, administrator): the rejoin cooldown ends: the leave the player's save carries is cleared (saved) and the realm forgets the one it remembers (`FamiliesRequest::ClearCooldown`); answered alike whether there was one (`had_cooldown`: the save's) | reference server: `family-cooldown <target>` (a game administrator's; "Player didn't had family any cooldown." when none: the realm's memory is asked here, not read) |
 
 ## 9. Texts
 

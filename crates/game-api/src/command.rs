@@ -39,6 +39,10 @@ pub enum Caller {
 pub struct CommandCall<'a> {
     /// Who runs it.
     pub caller: Caller,
+    /// The role of the player who called it from the `$` line, on its own shard and on every other one (where the
+    /// caller is [`Caller::Operator`]); `None` for the operator. For the commands that act on another player only up
+    /// to the caller's role (`session.kick`: nobody acts on an equal or higher role, council R1-2).
+    pub role: Option<Role>,
     /// Its keyed arguments (see the module documentation); read them with [`Args`].
     pub args: &'a str,
 }
@@ -110,7 +114,13 @@ pub enum ParamKind {
     Word,
     /// One of these words.
     Choice(&'static [&'static str]),
-    /// A character's name. In game, left out, it is the caller's own.
+    /// A whole number (within `i64`) or one of these words (`off`). Unlike [`Self::Word`], a `$` line's word that is
+    /// neither passes on to the next parameter (`$speed Alice`: no speed, the player Alice).
+    NumberOr(&'static [&'static str]),
+    /// `name:value` pairs joined by `,` (`hp:5,def:3`), one word. A `$` line's word without them passes on to the next
+    /// parameter, as for [`Self::NumberOr`].
+    Pairs,
+    /// A character's name. In game, an optional one left out is the caller's own; a required one must be given.
     Player,
     /// Free text, the rest of the line (the last parameter only).
     Text,
@@ -133,7 +143,7 @@ pub struct Param {
     pub name: &'static str,
     /// What it takes.
     pub kind: ParamKind,
-    /// Whether it must be given (in game, a [`ParamKind::Player`] left out is the caller's own).
+    /// Whether it must be given (in game, an optional [`ParamKind::Player`] left out is the caller's own).
     pub required: bool,
     /// One line on what it is.
     pub summary: &'static str,
@@ -178,8 +188,137 @@ pub struct CommandSpec {
     pub access: Access,
     /// Where it runs.
     pub reach: Reach,
+    /// How its answer reads in the chat of the `$` line ([`ChatForm`]); MCP and the CLI answer the JSON.
+    pub chat: ChatForm,
     /// What runs.
     pub handler: CommandHandler,
+}
+
+/// How a command's answer reads in the in-game chat (decision D171, `docs/spec/toolkit/commands.md` §6). Plain data:
+/// the command declares it, `control` renders it (`control::chat`) for the `$` line only, once the shards' answers
+/// are joined (an [`Reach::Every`] command's answer is then the one array of every shard's elements). MCP and the CLI
+/// answer the JSON unchanged.
+///
+/// Every rendering ends with the chat's cut: lines of at most 120 characters, at most 20 lines, the last saying how
+/// much was left out.
+///
+/// # Templates
+///
+/// [`ChatForm::Template`] and the lines of a [`ChatList`] are templates: text with placeholders.
+///
+/// - `{path}` writes a field of the answer: a key (`{gold}`), or keys through nested objects (`{requested.to}`). A
+///   string is written as it is, a number in full, `true`/`false` as such, an array of scalars comma-joined.
+/// - Over an array (an [`Reach::Every`] answer given to a [`ChatForm::Template`], or a list's `head` and `foot` when
+///   the list is the whole answer), `{count}` is its number of elements and `{sum.<field>}` the sum of that numeric
+///   field over its elements (`Shout sent to {sum.reached:n} players.`).
+/// - A format after `:` (`{path:format}`):
+///   - `n`: a whole number with thousands separated by commas (`1,000`);
+///   - `+n`: the same with its sign always (`+500`, `-20`, `+0`);
+///   - `len`: an array's (or a string's) length (`{monsters:len}`);
+///   - `list`: an array comma-joined (`a, b, c`);
+///   - `onoff`, `yesno`: a boolean as `on`/`off`, `yes`/`no`;
+///   - `utc`: microseconds since the Unix epoch as `2026-12-08 14:00 UTC` (no locale, a fixed civil-date function).
+/// - `[...]` is an optional segment: dropped whole when a field it names is `null` or missing
+///   (`"Teleported {player} to map {map} ({x}, {y})[ on channel {channel}]."`). Segments do not nest.
+/// - `{{`, `}}`, `[[`, `]]` write a literal `{`, `}`, `[`, `]` (`"[[{vnum}]] {name}"` reads `[1] Practice Sword`).
+///
+/// A template that names a field the answer lacks (outside an optional segment), or that does not parse, renders
+/// the [`ChatForm::Generic`] form instead, and `control` logs a warning once per command: a bug, not a crash. Each
+/// command's form has a unit test rendering a recorded answer.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChatForm {
+    /// The generic rendering of any JSON, for tools (metrics, content, packets, fixtures): an object as `key: value`
+    /// pairs joined by `, ` (nested objects flattened as `a.b`, `null` left out, arrays of scalars comma-joined),
+    /// wrapped at 120 characters between pairs; an array as one line per element, each rendered the same way; a
+    /// string as itself.
+    Generic,
+    /// One sentence (or a few lines: a `\n` in the template starts a new line) from the answer's fields; see the
+    /// templates above. `"{player}'s gold: {gold:n} ({delta:+n})."` over `{"player":"Tester","gold":1000,"delta":500}`
+    /// reads `Tester's gold: 1,000 (+500).`
+    Template(&'static str),
+    /// A list: an optional head line, one line per element, an optional foot line; see [`ChatList`].
+    List(ChatList),
+    /// The answer's field of this name, written by the handler for answers with several outcomes (`skill.learn`,
+    /// `buff.apply`, `item.shell`, `audit.check`): a string is one line (a `\n` in it starts another), an array of
+    /// strings one line each. `Field("text")` over `{"text":"Learned Cleave (240).","skill":240}` reads `Learned
+    /// Cleave (240).`
+    Field(&'static str),
+    /// The answer is a JSON array of strings, one line each, already written for the chat by the handler
+    /// (`stats.show`): when cut, the last line is the array's own last line if it starts with `...`, else how many
+    /// lines were left out.
+    Lines,
+}
+
+/// A list's chat form ([`ChatForm::List`]): build it with [`ChatList::new`] and the `const` setters.
+///
+/// The elements are the answer itself when it is an array (an [`Reach::Every`] list joined across the shards), or
+/// the array at [`ChatList::of`] in an object answer (`{"text":"sword","count":3,"matches":[...],"more":0}`). Each
+/// element renders [`ChatList::item`] as a template over that element (`{name}` is the element's `name`). `head` and
+/// `foot` render over the answer: for an array answer, `{count}` and `{sum.<field>}`; for an object, its fields
+/// (`{matches:len}` included). With no element, the chat shows `head` and then `empty`; `foot` only follows elements.
+///
+/// ```
+/// use game_api::{ChatForm, ChatList};
+/// const ONLINE: ChatForm = ChatForm::List(
+///     ChatList::new("{name} lv {level}, ch {channel}, map {map} ({x}, {y})", "Nobody online.").head("{count} online:"),
+/// );
+/// const SEARCH: ChatForm = ChatForm::List(
+///     ChatList::new("[[{vnum}]] {name}", "No match.")
+///         .of("matches")
+///         .head("{count} matches for \"{text}\":")
+///         .foot("[... page={next_page} for more]"),
+/// );
+/// ```
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ChatList {
+    /// The path of the array in an object answer; `None`: the answer is the array.
+    pub of: Option<&'static str>,
+    /// The line before the elements, if any.
+    pub head: Option<&'static str>,
+    /// The line of one element.
+    pub item: &'static str,
+    /// The line instead of the elements when there is none (after `head`, if any).
+    pub empty: &'static str,
+    /// The line after the elements, if any (dropped when its optional segments drop it whole).
+    pub foot: Option<&'static str>,
+}
+
+impl ChatList {
+    /// A list whose answer is the array: `item` per element, `empty` without one; no head, no foot.
+    #[must_use]
+    pub const fn new(item: &'static str, empty: &'static str) -> Self {
+        Self {
+            of: None,
+            head: None,
+            item,
+            empty,
+            foot: None,
+        }
+    }
+
+    /// The array is the field at `path` of an object answer.
+    #[must_use]
+    pub const fn of(self, path: &'static str) -> Self {
+        Self { of: Some(path), ..self }
+    }
+
+    /// With a head line.
+    #[must_use]
+    pub const fn head(self, head: &'static str) -> Self {
+        Self {
+            head: Some(head),
+            ..self
+        }
+    }
+
+    /// With a foot line.
+    #[must_use]
+    pub const fn foot(self, foot: &'static str) -> Self {
+        Self {
+            foot: Some(foot),
+            ..self
+        }
+    }
 }
 
 /// Whether `name` is a well-formed command name or alias: non-empty, lowercase ASCII letters, digits, `.` and `_`,

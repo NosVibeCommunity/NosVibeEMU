@@ -17,7 +17,7 @@ assert_eq(b:expect("ski").line, "ski 0 200 201 700|4 200 204", "forgotten")
 b:send("$tattoo clear")
 -- Its answer comes last (live, it may come after a plain read): waited for, past the earlier commands' answers.
 repeat
-until string.find(b:expect("say").line, "\"tattoos\":[null,null]", 1, true)
+until string.find(b:expect("say").line, "tattoos: none", 1, true)
 
 -- The quick bar: a skill on bar 0 slot 2, moved to slot 5, then removed.
 b:send("qset 1 0 2 1 0")

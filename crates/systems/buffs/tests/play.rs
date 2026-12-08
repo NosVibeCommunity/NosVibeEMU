@@ -16,7 +16,10 @@ fn a_card_lands_on_the_sheet_then_runs_out() {
     let hero = enter(&mut sim, hero(1, 1, 100, TOWN, (12, 6)));
     let before = player(&sim, 1).stats.sheet.total(StatId::AttackFlatAll);
     let answer = command(&mut sim, "buff.apply", "card=4 player=Hero1");
-    assert_eq!(answer, r#"{"card":4,"landing":"landed"}"#);
+    assert_eq!(
+        answer,
+        r#"{"card":4,"name":"Strong Arm","landing":"landed","text":"Strong Arm (4) on Hero1: landed."}"#
+    );
     let lines = sim.received(hero).unwrap();
     assert_eq!(with(&lines, "bf "), ["bf 1 1 0.4.50 1"], "{lines:?}");
     assert_eq!(player(&sim, 1).stats.sheet.total(StatId::AttackFlatAll), before + 10);
@@ -151,7 +154,10 @@ fn a_monster_buff_makes_its_overlay_and_shows_in_st() {
     let mut sim = game();
     let hero = enter(&mut sim, hero(1, 7, 100_000, FIELD, (14, 8)));
     let answer = command(&mut sim, "buff.apply", "card=4 monster=1 player=Hero1");
-    assert_eq!(answer, r#"{"card":4,"landing":"landed"}"#);
+    assert_eq!(
+        answer,
+        r#"{"card":4,"name":"Strong Arm","landing":"landed","text":"Strong Arm (4) on monster 1: landed."}"#
+    );
     let world = sim.shard(0).unwrap().world();
     let (key, _) = world
         .instances()
@@ -254,10 +260,16 @@ fn saved_cards_of_one_group_run_side_by_side() {
     enter(&mut sim, hero(1, 1, 100, TOWN, (12, 6)));
     command(&mut sim, "buff.apply", "card=6 player=Hero1");
     let answer = command(&mut sim, "buff.apply", "card=25 player=Hero1");
-    assert_eq!(answer, r#"{"card":25,"landing":"landed"}"#);
+    assert_eq!(
+        answer,
+        r#"{"card":25,"name":"Vigour II","landing":"landed","text":"Vigour II (25) on Hero1: landed."}"#
+    );
     assert_eq!(cards(&sim, 1), [6, 25]);
     let answer = command(&mut sim, "buff.apply", "card=6 player=Hero1");
-    assert_eq!(answer, r#"{"card":6,"landing":"renewed"}"#);
+    assert_eq!(
+        answer,
+        r#"{"card":6,"name":"Vigour","landing":"renewed","text":"Vigour (6) on Hero1: renewed."}"#
+    );
     let mut running = cards(&sim, 1);
     running.sort_unstable();
     assert_eq!(running, [6, 25]);

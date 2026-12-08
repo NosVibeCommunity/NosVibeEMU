@@ -56,6 +56,7 @@ async fn bots_enter_one_map_and_walk_case(repos: Repositories) {
     // New characters are adventurers (speed 14 in the synthetic content).
     let patrol = Patrol::town(14);
     let before = swarm.report().received;
+    let teleports = swarm.report().teleports;
     swarm
         .act(
             Arc::new(patrol.clone()),
@@ -87,6 +88,9 @@ async fn bots_enter_one_map_and_walk_case(repos: Repositories) {
     assert_eq!(report.lost, 0);
     assert!(report.actions >= 12, "{report:?}");
     assert!(shown(&report), "each walk shown to the map: {report:?}");
+    // Every walk was accepted: a refused one is a `tp` to the whole map (the walk check, its movement budget and its
+    // way search, `docs/spec/world/movement.md` §2).
+    assert_eq!(report.teleports, teleports, "walks were refused: {report:?}");
     server.stop().await;
 }
 

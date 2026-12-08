@@ -1,14 +1,15 @@
-//! The command of the monsters system: `monster.spawn` (`$mob`; `docs/spec/toolkit/commands.md`,
-//! `docs/spec/monsters/entities.md` §8).
+//! The commands of the monsters system: `monster.spawn` (`$mob`; `docs/spec/toolkit/commands.md`,
+//! `docs/spec/monsters/entities.md` §8) and `monster.search` (`$searchmonster`, D177).
 
 use crate::Reads;
 use crate::spawning::bring_unplaced;
-use content::CellPos;
+use content::{CellPos, Lang};
 use core::fmt::Write as _;
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Ctx, Entity, Param, ParamKind, Player, PlayerKey, Reach, Role,
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Entity, Param, ParamKind, Player, PlayerKey, Reach,
+    Role, search,
 };
-use ids::MonsterVnum;
+use ids::{MonsterVnum, TextKey, TextTable};
 
 const SPAWN_USAGE: &str = "monster.spawn <vnum> [<amount>] [<moves> yes|no] [<player>]";
 
@@ -48,6 +49,7 @@ pub const SPAWN: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
+    chat: ChatForm::Template("Spawned {monsters:len} × {name} ({vnum}) around {player}."),
     handler: spawn,
 };
 
@@ -93,7 +95,15 @@ fn spawn(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
         );
         spawned += 1;
     }
-    let _ = write!(answer, "],\"vnum\":{},\"map\":{}}}", vnum.get(), at.map.get());
+    let _ = write!(answer, "],\"vnum\":{},\"name\":", vnum.get());
+    let view = ctx.view::<Reads>();
+    let name = view
+        .monster(vnum)
+        .and_then(|def| view.text(Lang::Uk, TextKey::new(TextTable::Monster, def.name)))
+        .unwrap_or("");
+    search::quote(&mut answer, name);
+    let player = ctx.player(target).map_or("", |p| &*p.name);
+    let _ = write!(answer, ",\"player\":\"{player}\",\"map\":{}}}", at.map.get());
     Ok(answer)
 }
 
@@ -126,4 +136,40 @@ fn by_name(ctx: &Ctx<'_>, name: &str) -> Option<PlayerKey> {
         .players()
         .find(|(_, player)| player.name.eq_ignore_ascii_case(name))
         .map(|(key, _)| key)
+}
+
+const SEARCH_USAGE: &str = "monster.search [page] [limit] <text>";
+
+/// `monster.search [page] [limit] <text>`: the monsters and NPCs whose English name holds the text (without case), or
+/// whose number it is, by number, a page at a time (`game_api::search`, D177).
+///
+/// Source: reference server, its `searchmonster`/`findMonster`/`searchmob`.
+pub const SEARCH: CommandSpec = CommandSpec {
+    name: "monster.search",
+    aliases: &["searchmonster", "findmonster", "searchmob"],
+    summary: "Finds monsters and NPCs by a part of their name, or their number.",
+    params: search::PARAMS,
+    access: Access {
+        role: Role::GameMaster,
+        changes_state: false,
+    },
+    reach: Reach::Find,
+    chat: search::CHAT,
+    handler: monster_search,
+};
+
+fn monster_search(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
+    let query = search::Query::of(&call, SEARCH_USAGE)?;
+    let view = ctx.view::<Reads>();
+    let matches = view
+        .all_monsters()
+        .filter_map(|def| {
+            let name = view
+                .text(Lang::Uk, TextKey::new(TextTable::Monster, def.name))
+                .unwrap_or("");
+            let number = u64::from(def.id.get());
+            query.matches(number, name).then_some((number, name))
+        })
+        .collect();
+    Ok(query.answer(matches))
 }

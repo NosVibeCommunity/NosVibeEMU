@@ -1,0 +1,23 @@
+-- `item.fairy` (`$fairylevel`; docs/spec/items/commands.md §9): the worn fairy's element rate, from its definition's
+-- (30) to its highest (70); `pairy` to the map; kept on the item; refused without a fairy or outside the range.
+local k = quick_login("keeper")
+local a = quick_login("ada")
+k:send("$fairylevel 50")
+assert_eq(k:expect("say").color, 11, "no fairy worn")
+world.create_item("Keeper", 40)
+k:received()
+k:send("wear 0 0")
+k:expect("pairy")
+k:received()
+a:received()
+
+k:send("$fairylevel 50")
+assert_eq(k:expect("pairy").line, "pairy 1 " .. k.id .. " 4 1 50 0", "the new rate")
+assert_eq(a:expect("pairy").line, "pairy 1 " .. k.id .. " 4 1 50 0", "the map sees it")
+assert_eq(k:expect("say").color, 12)
+local answer = world.command("item.fairy", { rate = "70", player = "Keeper" })
+assert_eq({ answer.rate, answer.extra, answer.name }, { 70, 40, "Ember Fairy" })
+local ok = pcall(world.command, "item.fairy", { rate = "71", player = "Keeper" })
+assert_eq(ok, false, "above its highest")
+ok = pcall(world.command, "item.fairy", { rate = "29", player = "Keeper" })
+assert_eq(ok, false, "below its own")

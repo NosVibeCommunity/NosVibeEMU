@@ -21,7 +21,7 @@ fn the_commands_give_level_and_take_companions() {
     assert_eq!(
         answer,
         format!(
-            "{{\"kind\":\"pet\",\"slot\":0,\"vnum\":1,\"level\":3,\"xp\":0,\"loyalty\":1000,\"hp\":91,\"mp\":15,\
+            "{{\"player\":\"Hero1\",\"kind\":\"pet\",\"slot\":0,\"vnum\":1,\"level\":3,\"xp\":0,\"loyalty\":1000,\"hp\":91,\"mp\":15,\
              \"in_team\":true,\"mate\":{pet}}}"
         )
     );

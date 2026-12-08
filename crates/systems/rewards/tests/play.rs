@@ -71,7 +71,10 @@ fn enough_experience_levels_up() {
     let session = fighter(&mut sim, 1, 1);
     sim.received(session).unwrap();
     let answer = command(&mut sim, "player.xp", "amount=130 player=Hero1");
-    assert!(answer.starts_with("{\"level\":2,\"level_xp\":30,"), "{answer}");
+    assert!(
+        answer.starts_with("{\"player\":\"Hero1\",\"amount\":130,\"kind\":\"level\",\"level\":2,\"level_xp\":30,"),
+        "{answer}"
+    );
     let lines = sim.received(session).unwrap();
     assert_eq!(with(&lines, "levelup "), ["levelup 1"], "{lines:?}");
     assert_eq!(
@@ -95,7 +98,7 @@ fn enough_experience_levels_up() {
     );
 
     let answer = command(&mut sim, "player.level", "level=5 job=3 player=Hero1");
-    assert_eq!(answer, "{\"level\":5,\"job\":3}");
+    assert_eq!(answer, "{\"player\":\"Hero1\",\"level\":5,\"job\":3}");
     let lines = sim.received(session).unwrap();
     assert_eq!(
         with(&lines, "lev "),

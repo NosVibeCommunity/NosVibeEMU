@@ -9,7 +9,7 @@
 
 use core::fmt::Write as _;
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Request, Role,
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Request, Role,
 };
 use ids::ChannelId;
 
@@ -22,7 +22,7 @@ const MOVE_USAGE: &str = "channel.move <channel> [<player>]";
 /// Source: reference server, the channel change event; game masters (owner, 2026-12-04: `channels.md` §5).
 pub const MOVE_CHANNEL: CommandSpec = CommandSpec {
     name: "channel.move",
-    aliases: &[],
+    aliases: &["changechannel"],
     summary: "Moves a player to another channel after saving it: the client reconnects there (mz, it).",
     params: const {
         &[
@@ -35,6 +35,7 @@ pub const MOVE_CHANNEL: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
+    chat: ChatForm::Template("Moving {player} to channel {channel}."),
     handler: move_channel,
 };
 

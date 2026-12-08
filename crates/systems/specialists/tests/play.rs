@@ -435,9 +435,12 @@ fn sp_set_changes_the_worn_cards_progress() {
     let mut sim = game();
     let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
     let answer = command(&mut sim, "sp.set", "what=wings value=4 player=Hero1");
-    assert_eq!(answer, "{\"level\":1,\"xp\":0,\"points\":[0,0,0,0],\"wings\":4}");
+    assert_eq!(
+        answer,
+        "{\"player\":\"Hero1\",\"level\":1,\"xp\":0,\"points\":[0,0,0,0],\"wings\":4}"
+    );
     let answer = command(&mut sim, "sp.set", "what=level value=45 player=Hero1");
-    assert!(answer.starts_with("{\"level\":45"), "{answer}");
+    assert!(answer.starts_with("{\"player\":\"Hero1\",\"level\":45"), "{answer}");
     sim.received(one).unwrap();
     transform(&mut sim, one);
     // The wings' design shows in the look.
@@ -602,4 +605,34 @@ fn a_reload_of_the_card_redraws_the_look_or_turns_back() {
     let lines = sim.received(one).unwrap();
     assert_eq!(with(&lines, "c_mode"), ["c_mode 1 1 0 0 0 0 100 0"]);
     assert_eq!(lines.last().map(String::as_str), Some("sd 10"));
+}
+
+/// Council R1-11: while transformed, `item.remove` takes no worn item, not only the card (the card's form reads the
+/// whole worn set; `item.clear` refuses the worn items the same way). Turned back, it does.
+#[test]
+fn transformed_no_worn_item_is_removed_by_command() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(FIRE_CARD), Some(FIRE_FAIRY), TOWN, (5, 5)));
+    transform(&mut sim, one);
+    assert!(player(&sim, 1).specialist.is_some());
+    let caller = testkit::sim::CommandCaller::Operator;
+    for args in [
+        "pocket=worn slot=fairy player=Hero1",
+        "pocket=worn slot=specialist player=Hero1",
+    ] {
+        let answer = sim.command(crate::support::CH1, "item.remove", args, caller).unwrap();
+        assert_eq!(
+            answer,
+            Err(game_api::CommandError::Refused(
+                "the player is transformed: turn back first"
+            )),
+            "{args}"
+        );
+    }
+    let answer = sim
+        .command(crate::support::CH1, "item.clear", "pocket=main player=Hero1", caller)
+        .unwrap();
+    assert!(answer.is_err(), "item.clear with the worn items: {answer:?}");
+    send(&mut sim, one, &["sl 0"]);
+    command(&mut sim, "item.remove", "pocket=worn slot=fairy player=Hero1");
 }

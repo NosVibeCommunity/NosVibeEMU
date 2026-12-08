@@ -204,3 +204,15 @@ impl Ban {
 
 /// A ban to add: the same fields as [`Ban`].
 pub type NewBan = Ban;
+
+/// A ban as the account's history shows it (`account.bans`): the ban, and when and why it was lifted early, if it was.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BanRecord {
+    /// The ban.
+    pub ban: Ban,
+    /// When a staff member lifted it, and why; `None` while it was not lifted.
+    pub lifted: Option<(Timestamp, String)>,
+}
+
+/// The most bans [`crate::AccountRepository::bans`] answers: the newest.
+pub const BAN_HISTORY: usize = 20;

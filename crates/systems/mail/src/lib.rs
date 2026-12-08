@@ -25,6 +25,7 @@ content::declare_reads!(
         SocialRules: ReadAtUse,    // notes: lengths, cooldown, limits, blacklist
         ItemAttributes: ReadAtUse, // a parcel's pocket, a game master's parcel's stack
         ItemStats: ReadAtUse,      // a game master's parcel's item, its upgrade
+        Texts: ReadAtUse,          // a game master's parcel's item name in the answer
     }
 );
 

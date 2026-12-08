@@ -5,7 +5,7 @@
 //! one item event per key), checked under one lock, so every call is atomic. Item numbers count from 1. The shared
 //! test suite holds both backends to the same results.
 
-use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
+use crate::account::{Account, BAN_HISTORY, Ban, BanRecord, LoginName, NewAccount, NewBan, Role};
 use crate::bazaar::{ListingAudit, ListingRow, LoadedListing};
 use crate::character::{Character, CharacterSnapshot, NewCharacter};
 use crate::error::{
@@ -22,8 +22,8 @@ use crate::mail::{NewNote, NoteBox, NoteLimits, SendNoteError, StoredNote, Store
 use crate::mate::StoredMate;
 use crate::realm::{EscrowRow, NamedRelation, RealmAuditData, RealmWrite, RelationRow, TransferEvent};
 use crate::repository::{
-    AccountRepository, CharacterRepository, ItemRepository, RealmRepository, ReplaceAccount, Replaced, RepoFuture,
-    Repositories, check_binding, check_replacements,
+    AccountRepository, CharacterAccount, CharacterRepository, ItemRepository, RealmRepository, ReplaceAccount,
+    Replaced, RepoFuture, Repositories, check_binding, check_replacements,
 };
 use crate::time::Timestamp;
 use ids::{AccountId, CharacterId, CharacterSlot, FamilyId, ItemInstanceId, ItemVnum, MapId};
@@ -275,7 +275,9 @@ impl State {
             stored.save_version = version;
             if let Some(looks) = looks {
                 stored.class = looks.class;
+                stored.gender = looks.gender;
                 stored.hair_style = looks.hair_style;
+                stored.hair_color = looks.hair_color;
             }
         }
         if let Some(items) = items {
@@ -743,6 +745,58 @@ impl AccountRepository for MemoryStore {
             }
         }
         ready(Ok(lifted))
+    }
+
+    fn bans(&self, account: AccountId) -> RepoFuture<'_, Vec<BanRecord>> {
+        let state = self.state();
+        // Newest first: by start, then the later added (the row's number) first.
+        let mut found: Vec<(usize, &StoredBan)> = state
+            .bans
+            .iter()
+            .enumerate()
+            .filter(|(_, b)| b.ban.account == account)
+            .collect();
+        found.sort_by(|(a_index, a), (b_index, b)| b.ban.starts_at.cmp(&a.ban.starts_at).then(b_index.cmp(a_index)));
+        let records = found
+            .into_iter()
+            .take(BAN_HISTORY)
+            .map(|(_, b)| BanRecord {
+                ban: b.ban.clone(),
+                lifted: b.lifted.clone(),
+            })
+            .collect();
+        ready(Ok(records))
+    }
+
+    fn set_role(&self, account: AccountId, role: Role) -> RepoFuture<'_, ()> {
+        let mut state = self.state();
+        let Some(index) = account.get().checked_sub(1).and_then(|i| usize::try_from(i).ok()) else {
+            return ready(Err(RepoError::UnknownAccount));
+        };
+        match state.accounts.get_mut(index) {
+            Some(stored) => {
+                stored.role = role;
+                ready(Ok(()))
+            }
+            None => ready(Err(RepoError::UnknownAccount)),
+        }
+    }
+
+    fn account_of_character<'a>(&'a self, name: &'a str) -> RepoFuture<'a, Option<CharacterAccount>> {
+        let state = self.state();
+        let found = state
+            .live_characters()
+            .find(|c| c.name.as_str().eq_ignore_ascii_case(name))
+            .and_then(|c| {
+                let account = state.account(c.account)?;
+                Some(CharacterAccount {
+                    account: account.id,
+                    role: account.role,
+                    character: c.id,
+                    name: c.name.as_str().to_owned(),
+                })
+            });
+        ready(Ok(found))
     }
 
     fn issue_launcher_token(&self, token: NewLauncherToken) -> RepoFuture<'_, ()> {

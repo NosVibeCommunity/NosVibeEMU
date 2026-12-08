@@ -64,9 +64,9 @@
 [    0.000] #2 > $tp 9 6
 [    0.000] #1 < tp 1 2 9 6 0
 [    0.000] #2 < tp 1 2 9 6 0
-[    0.000] #2 < say 1 2 12 {"changed_map":false,"map":1,"player":"Keeper","x":9,"y":6}
+[    0.000] #2 < say 1 2 12 Teleported Keeper to map 1 (9, 6).
 [    0.000] #2 > $tp 13 7 Ada
 [    0.000] #1 < tp 1 1 13 7 0
 [    0.000] #2 < tp 1 1 13 7 0
-[    0.000] #2 < say 1 2 12 {"changed_map":false,"map":1,"player":"Ada","x":13,"y":7}
+[    0.000] #2 < say 1 2 12 Teleported Ada to map 1 (13, 7).
 [    0.000] #1 > $tp 5 6

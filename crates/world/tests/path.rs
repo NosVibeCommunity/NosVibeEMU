@@ -4,7 +4,7 @@
 use content::{CellPos, Grid};
 use world::GameTime;
 use world::path::{
-    MAX_NODES, PathFinder, ROUTE_STEPS, Route, SEARCHES_PER_TICK, Search, TICK_CELLS, neighbours, octile_cost,
+    MAX_NODES, PathFinder, ROUTE_STEPS, Reach, Route, SEARCHES_PER_TICK, Search, TICK_CELLS, neighbours, octile_cost,
     straight_step, walk,
 };
 
@@ -252,4 +252,75 @@ fn scratch_is_kept_between_searches() {
     assert!(bytes >= 64 * 64);
     found(finder.find(&g, at(63, 0), at(0, 63), MAX_NODES));
     assert_eq!(finder.heap_bytes(), bytes);
+}
+
+// The walk check's wall test (`docs/spec/world/movement.md` §2.8).
+
+/// A wall on column 4 from row 0 to row 7, open below it on rows 8 and 9.
+fn walled() -> Grid {
+    let mut rows = vec!["....#....."; 8];
+    rows.extend(["..........", ".........."]);
+    grid(&rows)
+}
+
+#[test]
+fn a_walk_across_a_wall_is_reachable_only_within_its_way_round() {
+    let g = walled();
+    let mut finder = PathFinder::new();
+    // (3, 1) to (5, 1) is two cells straight; the way round the wall's foot is 6 down, 2 diagonals, 6 up: 148.
+    assert_eq!(finder.walkable_within(&g, at(3, 1), at(5, 1), 147), Reach::Unreachable);
+    assert_eq!(finder.walkable_within(&g, at(3, 1), at(5, 1), 148), Reach::Reached);
+    // Near the foot the way round is short: (3, 6) down a cell, past the corner and up: 10 + 14 + 14 + 10 = 48.
+    assert_eq!(finder.walkable_within(&g, at(3, 6), at(5, 6), 159), Reach::Reached);
+    assert_eq!(finder.walkable_within(&g, at(3, 6), at(5, 6), 47), Reach::Unreachable);
+}
+
+#[test]
+fn a_walk_may_cut_a_corner_but_not_slip_between_two_blocked_cells() {
+    // A corner: (1, 1) is blocked, so (0, 1) → (1, 2)... and (0, 0) → (1, 1) is no step. (1, 0) → (2, 1) cuts the
+    // corner of (1, 1): one cell beside it, (2, 0), is open.
+    let corner = grid(&["...", ".#.", "..."]);
+    let mut finder = PathFinder::new();
+    assert_eq!(finder.walkable_within(&corner, at(1, 0), at(2, 1), 14), Reach::Reached);
+    // Two blocked cells touching at a corner: (0, 1) and (1, 0) are blocked, (0, 0) and (1, 1) open: the diagonal
+    // between them is no step, and there is no other way.
+    let seam = grid(&["#.#", ".#.", "#.#"]);
+    let mut finder = PathFinder::new();
+    assert_eq!(
+        finder.walkable_within(&seam, at(1, 0), at(0, 1), 1000),
+        Reach::Unreachable
+    );
+    let seam = grid(&[".#", "#."]);
+    assert_eq!(
+        finder.walkable_within(&seam, at(0, 0), at(1, 1), 1000),
+        Reach::Unreachable
+    );
+}
+
+#[test]
+fn a_walk_to_a_blocked_cell_or_from_off_the_grid_is_unreachable_and_onto_its_own_cell_reached() {
+    let g = walled();
+    let mut finder = PathFinder::new();
+    assert_eq!(finder.walkable_within(&g, at(3, 1), at(4, 1), 1000), Reach::Unreachable);
+    assert_eq!(
+        finder.walkable_within(&g, at(30, 1), at(3, 1), 1000),
+        Reach::Unreachable
+    );
+    assert_eq!(finder.walkable_within(&g, at(3, 1), at(3, 1), 0), Reach::Reached);
+    // A start on the wall itself (an expected cell rounded onto it) still searches from there.
+    assert_eq!(finder.walkable_within(&g, at(4, 7), at(3, 7), 10), Reach::Reached);
+}
+
+#[test]
+fn a_walk_search_on_an_open_field_expands_only_its_line_and_allocates_once() {
+    let g = grid(&[".........................."; 26]);
+    let mut finder = PathFinder::new();
+    assert_eq!(finder.walkable_within(&g, at(0, 0), at(20, 10), 400), Reach::Reached);
+    let bytes = finder.heap_bytes();
+    for _ in 0..100 {
+        assert_eq!(finder.walkable_within(&g, at(0, 0), at(20, 10), 400), Reach::Reached);
+    }
+    assert_eq!(finder.heap_bytes(), bytes, "the scratch is kept");
+    // The AI's statistics do not count the walk check.
+    assert_eq!(finder.stats().searches, 0);
 }

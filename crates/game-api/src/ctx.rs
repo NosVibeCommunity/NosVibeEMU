@@ -11,11 +11,11 @@ use crate::timer::{Scheduled, SystemTimer, TimerEdits};
 use content::{CellPos, Content, Declared, DialogDef, MapAttributesRef, PinnedView, ReadLog, ReadsNow, View, parts};
 use core::any::TypeId;
 use core::fmt;
-use ids::{MonsterVnum, SpawnId};
+use ids::{MapId, MonsterVnum, SpawnId};
 use proto::Packet;
 use std::collections::VecDeque;
 use std::sync::Arc;
-use world::path::Search;
+use world::path::{self, Search};
 use world::{
     Attacker, Audience, Entity, EntityKinds, ForcedOutcome, GameTime, GoldRefused, GroundItem, GroundKey,
     MapInstanceId, Mate, MateKey, Monster, MonsterKey, MonsterSheet, NewGroundItem, NewMate, NewMonster, NewNpc, Npc,
@@ -904,6 +904,23 @@ impl<'s> Ctx<'s> {
         self.world.search_path(grid, self.now, from, to)
     }
 
+    /// Whether a walker can go from `from` to `to` on the grid of `map` by a way costing at most `max_cost` (10 a
+    /// straight step, 14 a diagonal): the walk check's wall test (`docs/spec/world/movement.md` §2.8,
+    /// [`world::path::PathFinder::walkable_within`]). Not counted in the tick's searches: one per walk, bounded by its
+    /// length. `R` declares `MapGrid`. [`path::Reach::Unreachable`] when the map has no grid.
+    ///
+    /// # Panics
+    /// As [`Ctx::view`].
+    pub fn walkable_within<R>(&mut self, map: MapId, from: CellPos, to: CellPos, max_cost: u32) -> path::Reach
+    where
+        R: Declared + ReadsNow<parts::MapGrid>,
+    {
+        let Some(grid) = self.view::<R>().grid(map) else {
+            return path::Reach::Unreachable;
+        };
+        self.world.walkable_within(grid, from, to, max_cost)
+    }
+
     /// Lists a placement's respawn on `instance`, due at `due` (the monsters system's map tick takes it, D82).
     ///
     /// # Errors
@@ -1151,6 +1168,22 @@ impl<'s> Ctx<'s> {
     /// The shard's social side tables, to change (D157): invitations, groups, the players' social caches.
     pub fn social_mut(&mut self) -> &mut world::social::SocialTables {
         self.world.social_mut()
+    }
+
+    /// Sets a game master override on `player` (D175: a speed, size, zoom or god mode, transient, kept across maps,
+    /// [`world::GmOverrides`]); the previous override of its kind, if any. Refused for a player not in the world. The
+    /// system that owns the override's meaning sends what it changes (the stats system's `cond`, presence's `char_sc`).
+    pub fn set_gm_override(
+        &mut self,
+        player: PlayerKey,
+        value: world::GmOverride,
+    ) -> Result<Option<world::GmOverride>, world::WorldError> {
+        self.world.set_gm_override(player, value)
+    }
+
+    /// Clears `player`'s game master override of `kind`; what it was, if set.
+    pub fn clear_gm_override(&mut self, player: PlayerKey, kind: world::GmOverrideKind) -> Option<world::GmOverride> {
+        self.world.clear_gm_override(player, kind)
     }
 
     /// Runs `timer` `delay_ms` milliseconds from now, under the name of the system whose handler schedules it. If the

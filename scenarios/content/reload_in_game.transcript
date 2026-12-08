@@ -65,14 +65,26 @@
 [    0.000] content.plan {"caller":"operator","diff":{"parts":{"map_attributes":{"changed":[1],"maps":[1]}},"text":"map attributes: changed 1"},"digest":"9717654a9ac59e33","files":[{"bytes":385,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"parts":["map_attributes"],"players":2}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","plan":1,"previous":1,"readers":[{"part":"map_attributes","readers":[{"policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"rewards"},{"policy":"read_at_use","system":"bazaar"},{"policy":"read_at_use","system":"trade"}],"reconcilers":["engine"]}],"result":"planned","saved":[],"version":2,"warnings":[]}
 [    0.000] #2 > $reload plan=1
 [    0.000] #1 > $reload plan=x
-[    0.000] #1 < say 1 1 11 content.apply: `plan` takes a whole number; usage: content.apply [plan] [full]
+[    0.000] #1 < say 1 1 11 reload: `plan` takes a whole number
+[    0.000] #1 < say 1 1 11 Usage: $reload [plan] [full]
 [    0.000] #1 > $reload plan=1
-[    0.000] #1 < say 1 1 12 {"caller":"Root","diff":{"parts":{"map_attributes":{"changed":[1],"maps":[1]}},"text":"map attributes: changed 1"},"dige
-[    0.000] #1 < say 1 1 12 st":"9717654a9ac59e33","files":[{"bytes":385,"path":"maps/maps.toml"}],"impact":[{"instances":[{"channel":1,"map":1,"par
-[    0.000] #1 < say 1 1 12 ts":["map_attributes"],"players":2}],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0
-[    0.000] #1 < say 1 1 12 ,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"map_attributes","readers":[{"
-[    0.000] #1 < say 1 1 12 policy":"reconcile","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"re
-[    0.000] #1 < say 1 1 12 wards"},{"policy":"read_at_use","system":"bazaar"},{"policy":"read_at_use","system":"trade"}],"reconcilers":["engine"]}]
-[    0.000] #1 < say 1 1 12 ,"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"map_attributes","queued":1,"ran":1,"sys
-[    0.000] #1 < say 1 1 12 tem":"engine"}],"runs":[{"part":"map_attributes","system":"engine"}],"shard":0,"stale":0,"state":"settled"}],"version":2
-[    0.000] #1 < say 1 1 12 ,"warnings":[]}
+[    0.000] #1 < say 1 1 12 caller: Root, diff.parts.map_attributes.changed: 1, diff.parts.map_attributes.maps: 1
+[    0.000] #1 < say 1 1 12 diff.text: map attributes: changed 1, digest: 9717654a9ac59e33, origin: apply, previous: 1, result: applied, saved: none
+[    0.000] #1 < say 1 1 12 version: 2, warnings: none
+[    0.000] #1 < say 1 1 12 files (1):
+[    0.000] #1 < say 1 1 12 - bytes: 385, path: maps/maps.toml
+[    0.000] #1 < say 1 1 12 impact (1):
+[    0.000] #1 < say 1 1 12 - on_blocked_cells: none, on_redrawn_maps: none, on_removed_maps: none, pins: none, shard: 0, speed_changes: none
+[    0.000] #1 < say 1 1 12 state: answered
+[    0.000] #1 < say 1 1 12 instances (1):
+[    0.000] #1 < say 1 1 12 - channel: 1, map: 1, parts: map_attributes, players: 2
+[    0.000] #1 < say 1 1 12 readers (1):
+[    0.000] #1 < say 1 1 12 - part: map_attributes, reconcilers: engine
+[    0.000] #1 < say 1 1 12 readers (5):
+[    0.000] #1 < say 1 1 12 - policy: reconcile, system: engine
+[    0.000] #1 < say 1 1 12 - policy: read_at_use, system: presence
+[    0.000] #1 < say 1 1 12 - policy: read_at_use, system: rewards
+[    0.000] #1 < say 1 1 12 - policy: read_at_use, system: bazaar
+[    0.000] #1 < say 1 1 12 - policy: read_at_use, system: trade
+[    0.000] #1 < say 1 1 12 shards (1):
+[    0.000] #1 < say 1 1 12 ... (5 more lines)

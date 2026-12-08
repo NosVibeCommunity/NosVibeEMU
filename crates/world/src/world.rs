@@ -5,6 +5,7 @@ use crate::attackers::Attacker;
 use crate::companions::Companion;
 use crate::effects::Effects;
 use crate::entity::{ClientId, Entity, EntityKind, EntityKinds, GroundKey, Local, MateKey, MonsterKey, NpcKey};
+use crate::gm::{GmOverride, GmOverrideKind, GmOverrides};
 use crate::ground::{GroundItem, NewGroundItem};
 use crate::instance::{MapInstance, MapInstanceId};
 use crate::interaction::HeldAnswer;
@@ -13,7 +14,7 @@ use crate::mates::{Mate, NewMate};
 use crate::monsters::{Monster, NewMonster};
 use crate::npcs::{NewNpc, Npc};
 use crate::output::{Audience, CODEPAGES, Flushed, OUTPUT_LIMIT, OUTPUT_SHRINKS_PER_FLUSH, Output, codepage_index};
-use crate::path::{PathFinder, PathStats, Search};
+use crate::path::{PathFinder, PathStats, Reach, Search};
 use crate::player::{Location, Player, PlayerKey, SaveState, SessionId};
 use crate::population::{PopulationLayout, Respawn};
 use crate::progress::ProgressRecord;
@@ -190,6 +191,8 @@ pub struct World {
     paths: PathFinder,
     /// The social side tables: invitations, groups, each player's social cache (D157).
     social: SocialTables,
+    /// The game master overrides (D175): speed, size, zoom, god mode, of the players that have one.
+    gm: GmOverrides,
 }
 
 impl World {
@@ -242,6 +245,7 @@ impl World {
         self.by_session.remove(&entry.player.session);
         self.by_character.remove(&entry.player.character);
         self.social.drop_player(key, entry.player.character);
+        self.gm.drop_player(key);
         Ok((entry.player, left))
     }
 
@@ -280,6 +284,36 @@ impl World {
     pub fn social_bytes(&self, key: PlayerKey) -> Option<usize> {
         self.player(key)
             .map(|player| size_of::<crate::progress::Social>() + self.social.player_bytes(key, player.character))
+    }
+
+    /// The game master overrides (D175, [`crate::gm`]): what a game master's command set on the players, transient.
+    #[must_use]
+    pub const fn gm_overrides(&self) -> &GmOverrides {
+        &self.gm
+    }
+
+    /// Sets a game master override on a player in the world (D175); the previous override of its kind, if any. Kept
+    /// across map changes; gone when the player leaves the world.
+    ///
+    /// # Errors
+    /// [`WorldError::NoPlayer`].
+    pub fn set_gm_override(&mut self, key: PlayerKey, value: GmOverride) -> Result<Option<GmOverride>, WorldError> {
+        if self.player(key).is_none() {
+            return Err(WorldError::NoPlayer(key));
+        }
+        Ok(self.gm.set(key, value))
+    }
+
+    /// Clears a player's game master override of `kind`; what it was, if set.
+    pub fn clear_gm_override(&mut self, key: PlayerKey, kind: GmOverrideKind) -> Option<GmOverride> {
+        self.gm.clear(key, kind)
+    }
+
+    /// What one player's game master overrides cost, in bytes (`gm_override_bytes`, D175): its entry in the side
+    /// table, 0 without one (every player but a game master's test subject).
+    #[must_use]
+    pub fn gm_override_bytes(&self, key: PlayerKey) -> Option<usize> {
+        self.player(key).map(|_| self.gm.player_bytes(key))
     }
 
     /// The current day number (`docs/spec/specialists/points.md` §3); 0 until the host sent one.
@@ -1423,6 +1457,12 @@ impl World {
         self.paths.search(grid, now, from, to)
     }
 
+    /// Whether a walker can go from `from` to `to` on `grid` within `max_cost` (the walk check's wall test,
+    /// [`crate::path::PathFinder::walkable_within`]), with the shard's path scratch, outside the tick's searches.
+    pub fn walkable_within(&mut self, grid: &Grid, from: CellPos, to: CellPos, max_cost: u32) -> Reach {
+        self.paths.walkable_within(grid, from, to, max_cost)
+    }
+
     /// What the shard's path searches did so far.
     #[must_use]
     pub const fn path_stats(&self) -> PathStats {
@@ -1817,6 +1857,7 @@ impl World {
             + self.packed_by_codepage.iter().map(Vec::capacity).sum::<usize>();
         self.players.heap_bytes()
             + self.social.heap_bytes()
+            + self.gm.heap_bytes()
             + players
             + self.instances.heap_bytes()
             + instances

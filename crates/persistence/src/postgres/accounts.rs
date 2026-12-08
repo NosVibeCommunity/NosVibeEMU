@@ -2,13 +2,13 @@
 
 use super::Database;
 use super::rows::{self, Violation, database, db_id, ts_column, ts_param};
-use crate::account::{Account, AccountStatus, Ban, LoginName, NewAccount, NewBan, Role};
+use crate::account::{Account, AccountStatus, BAN_HISTORY, Ban, BanRecord, LoginName, NewAccount, NewBan, Role};
 use crate::credential::PasswordHash;
 use crate::error::{CreateAccountError, RepoError};
 use crate::launcher::{LauncherCodeDigest, NewLauncherToken};
-use crate::repository::{AccountRepository, RepoFuture};
+use crate::repository::{AccountRepository, CharacterAccount, RepoFuture};
 use crate::time::Timestamp;
-use ids::AccountId;
+use ids::{AccountId, CharacterId};
 use sqlx::Row;
 use sqlx::postgres::PgRow;
 
@@ -188,6 +188,80 @@ impl AccountRepository for Database {
                 .await
                 .map_err(database("lifting bans"))?;
             Ok(done.rows_affected())
+        })
+    }
+
+    fn bans(&self, account: AccountId) -> RepoFuture<'_, Vec<BanRecord>> {
+        Box::pin(async move {
+            const SQL: &str = concat!(
+                "SELECT ",
+                ban_columns!(),
+                ", ",
+                ts_column!("lifted_at"),
+                " AS lifted_at, lift_reason FROM account_bans WHERE account_id = $1 ORDER BY starts_at DESC, id DESC \
+                 LIMIT $2"
+            );
+            let Some(account) = db_id(account.get()) else {
+                return Ok(Vec::new());
+            };
+            let limit = i64::try_from(BAN_HISTORY).unwrap_or(i64::MAX);
+            let rows = sqlx::query(SQL)
+                .bind(account)
+                .bind(limit)
+                .fetch_all(self.pool())
+                .await
+                .map_err(database("reading the bans"))?;
+            rows.iter()
+                .map(|row| {
+                    let lifted_at = rows::optional_timestamp(row, "lifted_at")?;
+                    let reason: Option<String> = row.try_get("lift_reason").map_err(database("reading a row"))?;
+                    Ok(BanRecord {
+                        ban: ban_from_row(row)?,
+                        lifted: lifted_at.zip(reason),
+                    })
+                })
+                .collect()
+        })
+    }
+
+    fn set_role(&self, account: AccountId, role: Role) -> RepoFuture<'_, ()> {
+        Box::pin(async move {
+            const SQL: &str = "UPDATE accounts SET role = $2 WHERE id = $1";
+            let Some(id) = db_id(account.get()) else {
+                return Err(RepoError::UnknownAccount);
+            };
+            let done = sqlx::query(SQL)
+                .bind(id)
+                .bind(role.code())
+                .execute(self.pool())
+                .await
+                .map_err(database("setting a role"))?;
+            if done.rows_affected() == 0 {
+                return Err(RepoError::UnknownAccount);
+            }
+            Ok(())
+        })
+    }
+
+    fn account_of_character<'a>(&'a self, name: &'a str) -> RepoFuture<'a, Option<CharacterAccount>> {
+        Box::pin(async move {
+            const SQL: &str = "SELECT a.id AS account_id, a.role, c.id AS character_id, c.name FROM characters c \
+                               JOIN accounts a ON a.id = c.account_id \
+                               WHERE lower(c.name) = lower($1) AND c.deleted_at IS NULL";
+            let Some(row) = sqlx::query(SQL)
+                .bind(name)
+                .fetch_optional(self.pool())
+                .await
+                .map_err(database("finding a character's account"))?
+            else {
+                return Ok(None);
+            };
+            Ok(Some(CharacterAccount {
+                account: AccountId::new(rows::value::<i64, u64>(&row, "account_id", "accounts.id")?),
+                role: rows::parsed(&row, "role", "accounts.role", Role::from_code)?,
+                character: CharacterId::new(rows::value::<i64, u64>(&row, "character_id", "characters.id")?),
+                name: row.try_get("name").map_err(database("reading a row"))?,
+            }))
         })
     }
 

@@ -787,3 +787,71 @@ fn an_account_is_held_only_without_a_session_and_keeps_logins_out() {
     let later = now + Duration::from_secs(241);
     drop(sessions.hold_account(account, later).unwrap());
 }
+
+/// Council R1-1: a ban ends every session of the account. A session on a channel enters the world no more and is
+/// granted no move; one leaving has its move cancelled; a waiting key or move is forgotten.
+#[test]
+fn ending_an_account_ends_every_state_of_its_session() {
+    let account = AccountId::new(1);
+    let now = Instant::now();
+    // Signed in: the key stops working.
+    let sessions = Arc::new(Sessions::with_bounds(BOUNDS));
+    let ticket = sessions.issue(signed_in(1, now), key(7), now).unwrap();
+    assert!(sessions.end_account(account, now));
+    assert!(sessions.pending(key(7), now).is_none());
+    assert_eq!(
+        sessions.claim(ticket, CHANNEL, 10, false, now),
+        Err(ClaimError::NoSession)
+    );
+
+    // On the character screen: no entry into the world.
+    let ticket = sessions.issue(signed_in(1, now), key(8), now).unwrap();
+    sessions.claim(ticket, CHANNEL, 10, false, now).unwrap();
+    assert!(sessions.end_account(account, now));
+    assert!(!sessions.enter_world(account, ticket, CHARACTER));
+    sessions.release(account, ticket);
+
+    // In the world: no move granted; a move granted before is cancelled when it leaves.
+    let sessions = Arc::new(Sessions::with_bounds(BOUNDS));
+    let (ticket, claimed) = in_world(&sessions, now);
+    sessions.handle(account, ticket).grant_channel_move(OTHER).unwrap();
+    let granted = granted_move(&sessions);
+    assert!(sessions.end_account(account, now));
+    assert!(sessions.handle(account, ticket).grant_channel_move(OTHER).is_err());
+    let world = Exits::default();
+    end_connection(&sessions, &claimed, &world);
+    let (_, done) = world.take();
+    done.complete();
+    assert!(sessions.get(account).is_none(), "no move waits");
+    assert_eq!(
+        sessions.claim_move(granted, OTHER, Instant::now()),
+        Err(ClaimError::NoSession)
+    );
+
+    // Leaving with a move: the move is cancelled, nothing was online.
+    let sessions = Arc::new(Sessions::with_bounds(BOUNDS));
+    let (ticket, claimed) = in_world(&sessions, now);
+    sessions.handle(account, ticket).grant_channel_move(OTHER).unwrap();
+    let world = Exits::default();
+    end_connection(&sessions, &claimed, &world);
+    assert!(!sessions.end_account(account, Instant::now()));
+    let (_, done) = world.take();
+    done.complete();
+    assert!(sessions.get(account).is_none());
+
+    // Moving, waiting on the target channel: forgotten.
+    let sessions = Arc::new(Sessions::with_bounds(BOUNDS));
+    let (ticket, claimed) = in_world(&sessions, now);
+    sessions.handle(account, ticket).grant_channel_move(OTHER).unwrap();
+    let granted = granted_move(&sessions);
+    let world = Exits::default();
+    end_connection(&sessions, &claimed, &world);
+    world.take().1.complete();
+    assert!(sessions.moving(key(7), Instant::now()).is_some());
+    assert!(sessions.end_account(account, Instant::now()));
+    assert_eq!(
+        sessions.claim_move(granted, OTHER, Instant::now()),
+        Err(ClaimError::NoSession)
+    );
+    assert!(!sessions.end_account(account, Instant::now()), "nothing left");
+}

@@ -2,7 +2,8 @@
 //! receives, the tolerance boundaries of each speed class, the expected cell after a rest, saves, invisibility.
 
 use crate::support::{
-    ARCHER, CORRIDOR, MAGE, SWORDSMAN, WATCHER, enter, game, player, position, refused, saves, send, with_probe,
+    ARCHER, CLIMBER, CORRIDOR, MAGE, SWORDSMAN, THICK_CLIMBER, THICK_WALL, WALL, WATCHER, enter, game, player,
+    position, refused, saves, send, with_probe,
 };
 use content::CellPos;
 use ids::CharacterId;
@@ -299,4 +300,162 @@ fn the_same_walks_give_the_same_transcript() {
     assert!(text.contains("< mv 1 2 21 2 14"), "{text}");
     assert!(text.contains("< tp 1 2 21 2 0"), "{text}");
     assert!(text.contains("< rest 1 2 1"), "{text}");
+}
+
+// The movement budget and the wall test (`docs/spec/world/movement.md` §2.7 and §2.8).
+
+/// Sends walks of the swordsman back and forth along the corridor's row 2 (10 cells each, 1785 ms at 14), each one
+/// `lead_ms` before the walk before it ends (0: as it arrives; 1785: as it starts it), `walks` of them. How many were
+/// refused.
+fn corridor_chain(lead_ms: u64, walks: usize) -> usize {
+    let mut sim = game(1);
+    let [walker] = enter(&mut sim, &[SWORDSMAN])[..] else {
+        unreachable!()
+    };
+    let targets = [11, 21, 31, 21, 11, 1];
+    let mut refusals = 0;
+    for (k, x) in targets.iter().cycle().take(walks).enumerate() {
+        if k > 0 {
+            sim.advance(if k == 1 { 1785 - lead_ms } else { 1785 }).unwrap();
+        }
+        send(&mut sim, walker, &walk(*x, 2, 14));
+        let lines = sim.received(walker).unwrap();
+        if lines.len() > 1 {
+            refusals += 1;
+        }
+    }
+    refusals
+}
+
+#[test]
+fn an_honest_client_walking_for_a_long_time_is_never_refused() {
+    // Each walk sent as the last arrives, half way through it, or as it starts it: a hundred walks, 1000 cells.
+    for lead in [0, 892, 1785] {
+        assert_eq!(corridor_chain(lead, 100), 0, "sent {lead} ms ahead");
+    }
+}
+
+#[test]
+fn short_walks_faster_than_the_speed_are_refused_and_the_player_put_back() {
+    // The speed hack: two-cell walks every 50 ms, back and forth between (3, 2) and (5, 2), each within the
+    // tolerance of the last. At 14 one lasts 357 ms, charged 297: the walker owes 247 ms more at each, and the
+    // allowance of 4784 ms runs out at the twentieth, counting the first to (3, 2).
+    let mut sim = game(1);
+    let [walker, watcher] = enter(&mut sim, &[SWORDSMAN, WATCHER])[..] else {
+        unreachable!()
+    };
+    send(&mut sim, walker, &walk(3, 2, 14));
+    sim.received(walker).unwrap();
+    let mut x = 3;
+    let mut refusals = Vec::new();
+    for k in 0..40u64 {
+        sim.advance(50).unwrap();
+        let to = if x == 3 { 5 } else { 3 };
+        send(&mut sim, walker, &walk(to, 2, 14));
+        let lines = sim.received(walker).unwrap();
+        if lines.len() == 1 {
+            x = to;
+        } else {
+            assert_eq!(lines, [cond(SWORDSMAN, 14), tp(SWORDSMAN, x, 2)]);
+            refusals.push(k);
+        }
+    }
+    // Refused from the twentieth on, but for one walk in six or so as the 50 ms pay back what one owes.
+    assert_eq!(refusals.first(), Some(&18), "{refusals:?}");
+    assert!(refusals.len() > 15, "{refusals:?}");
+    assert_eq!(position(&sim, walker), (CORRIDOR, CellPos::new(x, 2)));
+    assert!(sim.received(watcher).unwrap().contains(&tp(SWORDSMAN, x, 2)));
+    // Standing still pays the debt back: after 5 s the walks are accepted again.
+    sim.advance(5000).unwrap();
+    send(&mut sim, walker, &walk(x + 2, 2, 14));
+    assert_eq!(sim.received(walker).unwrap(), [cond(SWORDSMAN, 14)]);
+}
+
+#[test]
+fn sitting_down_and_standing_up_does_not_refill_the_budget() {
+    // Two rests between walks would reset a budget that a rest restarted: they do not.
+    let mut sim = game(1);
+    let [walker] = enter(&mut sim, &[SWORDSMAN])[..] else {
+        unreachable!()
+    };
+    let mut x = 1;
+    let mut refused = false;
+    for _ in 0..12 {
+        sim.advance(20).unwrap();
+        send(&mut sim, walker, "rest 1 1 2");
+        send(&mut sim, walker, "rest 1 1 2");
+        send(&mut sim, walker, &walk(x + 3, 2, 14));
+        if sim.received(walker).unwrap().iter().any(|line| line.starts_with("tp ")) {
+            refused = true;
+            break;
+        }
+        x += 3;
+    }
+    assert!(refused, "reached {x}");
+}
+
+#[test]
+fn a_change_of_map_starts_the_budget_again() {
+    // A walker that spent its budget changes maps (the probe's `go`) and walks at once: accepted.
+    let mut sim = with_probe();
+    let [walker] = enter(&mut sim, &[SWORDSMAN])[..] else {
+        unreachable!()
+    };
+    let mut x = 1;
+    loop {
+        send(&mut sim, walker, &walk(x + 3, 2, 14));
+        if sim.received(walker).unwrap().len() > 1 {
+            break;
+        }
+        x += 3;
+    }
+    send(&mut sim, walker, "go 3 5 2");
+    sim.received(walker).unwrap();
+    assert!(player(&sim, walker).last_walk.is_none());
+    send(&mut sim, walker, &walk(8, 2, 14));
+    assert_eq!(sim.received(walker).unwrap(), [cond(SWORDSMAN, 14)]);
+}
+
+#[test]
+fn a_walk_across_a_wall_is_refused_and_one_around_its_corner_accepted() {
+    let mut sim = crate::support::wall_game();
+    let [climber] = enter(&mut sim, &[CLIMBER])[..] else {
+        unreachable!()
+    };
+    // (10, 2) to (12, 2): two cells, but the way round the wall's foot is 8 down, two diagonals, 8 up: 18.8 cells,
+    // beyond 1.5 × 10.6.
+    send(&mut sim, climber, &walk(12, 2, 14));
+    assert_eq!(sim.received(climber).unwrap(), [cond(CLIMBER, 14), tp(CLIMBER, 10, 2)]);
+    assert_eq!(position(&sim, climber), (WALL, CellPos::new(10, 2)));
+    // Down to (10, 9), then across: one down, round the corner, one up (4.8 cells).
+    sim.advance(2000).unwrap();
+    send(&mut sim, climber, &walk(10, 9, 14));
+    sim.advance(2000).unwrap();
+    send(&mut sim, climber, &walk(12, 9, 14));
+    assert_eq!(sim.received(climber).unwrap(), [cond(CLIMBER, 14), cond(CLIMBER, 14)]);
+    assert_eq!(position(&sim, climber), (WALL, CellPos::new(12, 9)));
+}
+
+/// Council R1-9: after a rest the walk is measured from where the client is expected along its last walk, a straight
+/// line; a walk that went round a thick wall's foot puts that cell deep inside the wall, where no way starts. The walk
+/// is then measured from the player's cell, so the honest walk on is accepted.
+#[test]
+fn after_a_rest_an_expected_cell_inside_a_wall_falls_back_to_the_players_cell() {
+    let mut sim = crate::support::wall_game();
+    let [climber] = enter(&mut sim, &[THICK_CLIMBER])[..] else {
+        unreachable!()
+    };
+    // Round the wall's foot: (9, 4) to (13, 4), 714 ms by the straight line, 8.8 cells by the way.
+    send(&mut sim, climber, &walk(13, 4, 14));
+    assert_eq!(position(&sim, climber), (THICK_WALL, CellPos::new(13, 4)));
+    sim.advance(300).unwrap();
+    send(&mut sim, climber, "rest 1 1 6");
+    send(&mut sim, climber, "rest 1 1 6");
+    sim.advance(50).unwrap();
+    let expected = system_movement::walk::expected_start(player(&sim, climber), CellPos::new(13, 4), sim.now());
+    assert_eq!(expected, CellPos::new(11, 4), "the middle of the wall");
+    sim.received(climber).unwrap();
+    send(&mut sim, climber, &walk(15, 4, 14));
+    assert_eq!(sim.received(climber).unwrap(), [cond(THICK_CLIMBER, 14)]);
+    assert_eq!(position(&sim, climber), (THICK_WALL, CellPos::new(15, 4)));
 }

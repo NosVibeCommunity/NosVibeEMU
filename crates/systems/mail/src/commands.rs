@@ -1,9 +1,12 @@
 //! Mail's command (`docs/spec/toolkit/commands.md`): `mail.parcel` (`$parcel`), a game master's parcel.
 
 use crate::Reads;
+use content::Lang;
 use game_api::realm::{MailRequest, RealmRequest};
-use game_api::{Access, Caller, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, Reach, Registrar, Role};
-use ids::ItemVnum;
+use game_api::{
+    Access, Caller, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, Reach, Registrar, Role,
+};
+use ids::{ItemVnum, TextKey, TextTable};
 use serde_free::json_name;
 
 const USAGE: &str = "mail.parcel <player> <vnum> [amount]";
@@ -12,7 +15,7 @@ const USAGE: &str = "mail.parcel <player> <vnum> [amount]";
 pub fn register(r: &mut Registrar<'_>) {
     r.command(CommandSpec {
         name: "mail.parcel",
-        aliases: &["parcel"],
+        aliases: &["parcel", "gift"],
         summary: "Sends a new item to a character by name, online on any channel or offline, as a parcel from the game \
                   master: the item is made and written in escrow with the game master's save (its `created` and `sent` \
                   events), and the receiver sees it once stored. In game only: the item's events are the game \
@@ -33,6 +36,9 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Template(
+            "Parcel of {requested.amount} × {requested.name} ({requested.vnum}) on its way to {requested.to}.",
+        ),
         handler: parcel,
     });
 }
@@ -77,10 +83,14 @@ fn parcel(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
         vnum: vnum.get(),
         amount,
     }));
+    let name = view
+        .text(Lang::Uk, TextKey::new(TextTable::Item, attributes.name))
+        .unwrap_or("");
     Ok(format!(
-        "{{\"requested\":{{\"to\":\"{}\",\"vnum\":{},\"amount\":{amount}}}}}",
+        "{{\"requested\":{{\"to\":\"{}\",\"vnum\":{},\"amount\":{amount},\"name\":\"{}\"}}}}",
         json_name(to),
-        vnum.get()
+        vnum.get(),
+        json_name(name)
     ))
 }
 

@@ -125,7 +125,32 @@ application (the slots, the ranges per cellon level).*
 slots) with its instance, vnum, amount, rarity, upgrade, rarity bonus and lines, then the tattoos. For scenarios and
 inspection.
 
-## 8. Open questions
+## 8. `item.clear` (`$clearinv`) and `item.remove` (`$removeitem`)
+
+| Rule | Source |
+|---|---|
+| Administrators only | reference server: game administrator commands (D174) |
+| `item.clear [pocket] [worn] [player]`: every item of the pocket (`equipment`, `main`, `etc`, `miniland`, `specialist`, `costume`; default `all`) and, unless `worn=no`, every worn item, destroyed: a `destroyed` item event each (source `command item.clear by <character>`), the emptied slots' `ivn`, `equip` and `TakenOff` for each worn slot (the sheet and the look follow); the player saved. A partner's equipment stays. Answer: the player and `items`, how many | reference server: `clearinv` (takes off and deletes everything; the caller only): the pocket, the worn choice and the target are ours |
+| `item.remove <pocket> <slot> [amount] [player]`: a pocket slot's item, or a worn one (`worn` and the slot's name or code), whole (`destroyed`) or `amount` of it (`changed`, detail `{"removed", "amount"}`, as a use); `ivn`, or `equip` and `TakenOff`; saved. Answer: the player, place, vnum, name, `removed`, `left` | reference server: `removeitem <target> <slot> <type> [amount]` and `removeitem-equipped` (one command here) |
+| Both refuse while the player trades or an earlier answer of its waits for its save, and take no worn item while it is transformed (its card is worn: turn back first), whatever the slot (council R1-11: `item.remove` guarded the card only) | ours (the audit and the trade's escrow stay whole) |
+
+## 9. `item.fairy` (`$fairylevel`, `$flvl`, `$flevel`)
+
+`item.fairy <rate> [player]` (game master): the worn fairy's element rate, from its definition's `element.rate` to its
+`element.max_rate` (its own rate when that is lower); what it gains beyond its definition is kept on the item
+(`fairy_rate`, saved with it: [`instances.md`](instances.md)), an item event `changed` (`{"fairy_rate": n}`), `equip`,
+`ItemChanged` (the sheet follows), and `pairy 1 <id> 4 <element> <rate> <look>` to the player's map (to the player
+alone when an invisible game master). Refused without a fairy worn or outside the range. *Reference server: its
+`fairy-level` (the worn fairy's rate, `pairy` to the caller; any number). Ours: the rate is the one the player sees
+(the definition's plus the item's), within the content's range; `pairy` to the map, which otherwise keeps the old rate
+until the next `in` (open question 6).*
+
+## 10. `item.search` (`$searchitem`, `$finditem`)
+
+Items by a part of their English name or `text=<number>`, paged ([`../toolkit/commands.md`](../toolkit/commands.md)
+§7, `game_api::search`, D177). *Reference server: `searchitem`.*
+
+## 11. Open questions
 
 1. **The caller of a command across shards.** An item event names the calling character; a game master whose
    command reaches a player on another shard is named `operator` there (the other shard does not know the caller).
@@ -135,3 +160,5 @@ inspection.
 4. **The wand rule** reads "a main weapon whose classes are mages only" as a wand; the content has no wand flag.
 5. **Rarity on non-weapons.** Fashion, jewellery and specialist cards take a rarity and roll no bonus (the reference
    server rolls only weapons and armour); shells take one for their draw table.
+6. **`pairy` after `item.fairy`**: to the map here, to the caller alone in the reference server
+   (`docs/plan/commands.md` open question 3); the play test should show whether the client of another player needs it.

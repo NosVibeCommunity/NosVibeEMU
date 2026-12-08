@@ -7,6 +7,7 @@
 //! what is local: a pending invitation on the invited player's shard (`World`'s invitations, with its timeout), the
 //! player's blacklist in its social cache (what the other systems check without asking the realm), and the packets.
 
+pub mod commands;
 pub mod messages;
 pub mod requests;
 
@@ -33,4 +34,6 @@ pub fn register(r: &mut Registrar<'_>) {
     r.packet("bldel", requests::unblock);
     r.packet("btk", requests::talk);
     r.realm_answer(RealmAnswerKind::Friends, requests::answered);
+    r.command(commands::ADD);
+    r.command(commands::BLOCK);
 }

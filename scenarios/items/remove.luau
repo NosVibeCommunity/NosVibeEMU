@@ -1,0 +1,22 @@
+-- `item.remove` (`$removeitem`; docs/spec/items/commands.md §8): part of a stack (`changed`), then the rest
+-- (`destroyed`), then a worn item; the slot's `ivn`; the audit stays clean.
+local r = quick_login("root")
+world.create_item("Root", 1002, 5)
+world.create_item("Root", 1)
+r:received()
+r:send("wear 0 0")
+r:expect("equip")
+r:received()
+
+local answer = world.command("item.remove", { pocket = "etc", slot = "0", amount = "2", player = "Root" })
+assert_eq({ answer.removed, answer.left }, { 2, 3 })
+assert_eq(r:expect("ivn").line, "ivn 2 0.1002.3.0", "three left")
+r:send("$removeitem etc 0")
+assert_eq(r:expect("ivn").line, "ivn 2 0.0.0.0.0", "none left")
+assert_eq(r:expect("say").color, 12)
+answer = world.command("item.remove", { pocket = "worn", slot = "main_weapon", player = "Root" })
+assert_eq(answer.removed, 1)
+r:expect("equip")
+local ok = pcall(world.command, "item.remove", { pocket = "etc", slot = "0", player = "Root" })
+assert_eq(ok, false, "an empty slot")
+assert_eq(world.audit("Root").clean, true, "the audit is clean")
