@@ -167,17 +167,45 @@ pub fn generate(data: &Path) -> Result<Built, Vec<String>> {
             maps::map_id_rows(&rows)
         });
     let overrides = read_optional(&importer.join(MAP_OVERRIDES));
+    // The capture and its rules: the maps' music and instances now, the world's rows once the content is known.
+    let capture = crate::cli::read_at_most(&client.join(CAPTURE_FILE), capture::MAX_CAPTURE)
+        .map(|bytes| capture::parse::read(&String::from_utf8_lossy(&bytes)))
+        .map_err(|error| format!("{}: {error}", client.join(CAPTURE_FILE).display()));
+    let rules = capture::read_rules(&importer.join(capture::RULES_FOLDER));
+    let (capture, rules) = match (capture, rules) {
+        (Ok(capture), Ok(rules)) => (capture, rules),
+        (capture, rules) => {
+            problems.extend(capture.err());
+            problems.extend(rules.err());
+            return Err(problems);
+        }
+    };
+    let (music, conflicts) = maps::music(&capture.music);
     match (map_ids, overrides) {
         (Ok(map_ids), Ok(overrides)) => {
             let numbers: Vec<u16> = grids.keys().copied().collect();
             let header = format!(
                 "{GENERATED}\nEvery map of the client: one per grid of data/client/maps/, its name_id from \
-                 data/client/dat/MapIDData.dat;\nthe rows of data/importer/maps.toml merged over them by id."
+                 data/client/dat/MapIDData.dat, its music from the capture's `at`,\nno flag `base` on an instance \
+                 (data/importer/capture/exclude.toml); the rows of data/importer/maps.toml merged over them by id."
             );
-            match maps::maps_document(&header, &numbers, &map_ids, overrides.as_deref()) {
+            let instance = |map: u16| rules.excluded(map);
+            let captured = maps::FromCapture {
+                music: &music,
+                instance: &instance,
+            };
+            match maps::maps_document(&header, &numbers, &map_ids, &captured, overrides.as_deref()) {
                 Ok(text) => {
                     let count = text.matches("[[map]]").count();
-                    let _ = writeln!(built.report, "maps: {count}");
+                    let _ = writeln!(
+                        built.report,
+                        "maps: {count} ({} with the capture's music, {} instances)",
+                        numbers.iter().filter(|map| music.contains_key(map)).count(),
+                        numbers.iter().filter(|map| rules.excluded(**map)).count()
+                    );
+                    for conflict in &conflicts {
+                        let _ = writeln!(built.report, "  music heard differently: {conflict}");
+                    }
                     built.files.insert(MAPS_FILE.to_owned(), text.into_bytes());
                 }
                 Err(found) => problems.extend(
@@ -216,13 +244,8 @@ pub fn generate(data: &Path) -> Result<Built, Vec<String>> {
     })?;
 
     // The portals, placements, shops and recipes of the capture (`docs/spec/content/capture.md`).
-    let captured = capture::from_folders(
-        &client.join(CAPTURE_FILE),
-        &importer,
-        &client.join(gamedata::LANG_FOLDER),
-        &generated,
-    )
-    .map_err(|problem| vec![problem])?;
+    let names = capture::read_names(&client.join(gamedata::LANG_FOLDER)).map_err(|problem| vec![problem])?;
+    let captured = capture::build(&capture, &rules, &names, &generated);
     drop(generated);
     let _ = write!(built.report, "{captured}");
     built.files.extend(captured.files);
@@ -236,20 +259,57 @@ pub fn generate(data: &Path) -> Result<Built, Vec<String>> {
     Ok(built)
 }
 
-/// The data folder's files `importer build` does not write (the hand-written content), as the server reads them.
+/// Whether a path of the data folder is one `importer build` writes (under [`OWNED`]).
+fn owned(path: &str) -> bool {
+    OWNED.iter().any(|owned| {
+        path.strip_prefix(owned)
+            .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+    })
+}
+
+/// The data folder's files `importer build` does not write (the hand-written content): every file but the client's,
+/// the importer's and those under [`OWNED`] (never read, so a stale or stray generated file is `--check`'s to report
+/// and the build's to remove, not a refusal), hidden ones skipped. Which of them are content is the loader's to say.
 fn hand_written(data: &Path) -> Result<ChangeSet, String> {
-    let folder = content::read_folder(data).map_err(|refused| format!("{}: {refused}", data.display()))?;
-    let mut files = ChangeSet::new();
-    for (path, bytes) in folder.iter() {
-        if let Some(bytes) = bytes
-            && !OWNED.iter().any(|owned| {
-                path.strip_prefix(owned)
-                    .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
-            })
-        {
-            files.write(path, std::sync::Arc::clone(bytes));
+    fn walk(data: &Path, relative: &str, files: &mut ChangeSet) -> Result<(), String> {
+        let folder = data.join(relative);
+        let entries = fs::read_dir(&folder).map_err(|error| format!("{}: {error}", folder.display()))?;
+        let mut found = Vec::new();
+        for entry in entries {
+            let entry = entry.map_err(|error| format!("{}: {error}", folder.display()))?;
+            let name = entry.file_name().to_string_lossy().into_owned();
+            if name.starts_with('.') {
+                continue;
+            }
+            let path = if relative.is_empty() {
+                name
+            } else {
+                format!("{relative}/{name}")
+            };
+            let skipped = relative.is_empty() && (path == CLIENT_FOLDER || path == IMPORTER_FOLDER);
+            if skipped || owned(&path) {
+                continue;
+            }
+            let kind = entry
+                .file_type()
+                .map_err(|error| format!("{}: {error}", entry.path().display()))?;
+            found.push((path, kind.is_dir()));
         }
+        found.sort();
+        for (path, is_dir) in found {
+            if is_dir {
+                walk(data, &path, files)?;
+            } else {
+                let full = data.join(&path);
+                let bytes = crate::cli::read_at_most(&full, crate::cli::MAX_ARCHIVE)
+                    .map_err(|error| format!("{}: {error}", full.display()))?;
+                files.write(path.as_str(), bytes);
+            }
+        }
+        Ok(())
     }
+    let mut files = ChangeSet::new();
+    walk(data, "", &mut files)?;
     Ok(files)
 }
 

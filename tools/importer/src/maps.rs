@@ -53,9 +53,45 @@ pub fn name_id(rows: &[MapIdRow], map: u16) -> u32 {
         .map_or(0, |row| row.text)
 }
 
-/// `maps/maps.toml`: one map per grid of the client (`maps`, in number order), named from `MapIDData.dat`, music 0,
-/// flag `base`; the rows of `overrides` (`data/importer/maps.toml`: `[[map]]` tables with an `id`) merged over them by
-/// ID, key by key (a row of a map without a grid is added).
+/// Each map's music from what the capture's `at` packets gave it (per map, each track and how often): the most
+/// frequent, the lowest of equals; and a line for each map given several.
+#[must_use]
+pub fn music(
+    heard: &std::collections::BTreeMap<u16, std::collections::BTreeMap<u32, usize>>,
+) -> (std::collections::BTreeMap<u16, u32>, Vec<String>) {
+    let mut chosen = std::collections::BTreeMap::new();
+    let mut conflicts = Vec::new();
+    for (map, tracks) in heard {
+        let Some((track, _)) = tracks
+            .iter()
+            .max_by_key(|(track, count)| (**count, std::cmp::Reverse(**track)))
+        else {
+            continue;
+        };
+        chosen.insert(*map, *track);
+        if tracks.len() > 1 {
+            let shown: Vec<String> = tracks
+                .iter()
+                .map(|(track, count)| format!("{track} ({count})"))
+                .collect();
+            conflicts.push(format!("map {map}: {} (kept {track})", shown.join(", ")));
+        }
+    }
+    (chosen, conflicts)
+}
+
+/// What the capture gives the maps: each map's music, and whether a map is an instance (no base map).
+pub struct FromCapture<'a> {
+    /// The music of the maps the capture entered.
+    pub music: &'a std::collections::BTreeMap<u16, u32>,
+    /// Whether a map is an instance (a miniland, a raid or dungeon, the capture's excluded maps).
+    pub instance: &'a dyn Fn(u16) -> bool,
+}
+
+/// `maps/maps.toml`: one map per grid of the client (`maps`, in number order), named from `MapIDData.dat`, its music
+/// the capture's (0 for a map it never entered), flag `base` unless it is an instance; the rows of `overrides`
+/// (`data/importer/maps.toml`: `[[map]]` tables with an `id`) merged over them by ID, key by key (a row of a map
+/// without a grid is added).
 ///
 /// # Errors
 ///
@@ -65,6 +101,7 @@ pub fn maps_document(
     header: &str,
     grids: &[u16],
     map_ids: &[MapIdRow],
+    captured: &FromCapture<'_>,
     overrides: Option<&str>,
 ) -> Result<String, Vec<String>> {
     use toml::{Table, Value};
@@ -75,8 +112,11 @@ pub fn maps_document(
             let mut table = Table::new();
             table.insert("id".into(), Value::Integer(i64::from(map)));
             table.insert("name_id".into(), Value::Integer(i64::from(name_id(map_ids, map))));
-            table.insert("music".into(), Value::Integer(0));
-            table.insert("flags".into(), Value::Array(vec![Value::String("base".into())]));
+            let music = captured.music.get(&map).copied().unwrap_or(0);
+            table.insert("music".into(), Value::Integer(i64::from(music)));
+            if !(captured.instance)(map) {
+                table.insert("flags".into(), Value::Array(vec![Value::String("base".into())]));
+            }
             (map, table)
         })
         .collect();
