@@ -434,7 +434,7 @@ all the live rebuild reads (items, tattoos, learned passive skills, running buff
 
 ## 7a. A game master's speed (`player.speed`)
 
-`player.speed [<1-59>|off] [<player>]` (`$speed`, role trial-gm; `../toolkit/commands.md` §7) sets a game master
+`player.speed [<1-59>|off] [<player>]` (`$speed`, role trial-gm; `../toolkit/commands.md` §7; a word that is neither a speed nor `off` is the player, so `$speed Alice` resets Alice's, `scenarios/stats/speed_override.luau`) sets a game master
 override (D175, `world::GmOverrides`): not saved, kept across map changes, gone when the player leaves the world.
 While set, the rebuild (§1) makes the player's speed the override instead of the sheet's, so `cond` (sent at once by
 the command, and at every join), the walk check (a `walk` announcing another speed is answered with `cond` and still checked, and shown, at the

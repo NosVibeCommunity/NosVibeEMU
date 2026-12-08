@@ -31,7 +31,7 @@ pub const SPEED: CommandSpec = CommandSpec {
               value). Not saved; kept across map changes.",
     params: const {
         &[
-            Param::optional("speed", ParamKind::Word, "1 to 59, or off (default: off)"),
+            Param::optional("speed", ParamKind::NumberOr(&["off"]), "1 to 59, or off (default: off)"),
             Param::optional("player", ParamKind::Player, "who (in game: yourself)"),
         ]
     },

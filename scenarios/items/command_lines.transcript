@@ -84,6 +84,8 @@
 [    0.000] #1 < say 1 1 11 shell: only a weapon or an armour takes a shell
 [    0.000] #1 > $shell hat random
 [    0.000] #1 < say 1 1 11 shell: no item there
+[    0.000] #1 > $shell main random Nobody
+[    0.000] #1 < say 1 1 11 shell: player not found
 [    0.000] #1 > $runes main 3
 [    0.000] #1 < equip 1 0 0.1.1.0.0.3 7.30.0.0.0.0
 [    0.000] #1 < sc 0 0 46 55 36 6 60 1 0 31 31 38 3 0 0 9 19 9 19 9 0 0 0 0

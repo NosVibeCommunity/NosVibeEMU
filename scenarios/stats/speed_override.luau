@@ -32,9 +32,16 @@ local ok, why = pcall(world.command, "player.speed", { speed = "0", player = "Ke
 assert_eq(ok, false, "0 is refused")
 assert(string.find(tostring(why), "usage", 1, true), tostring(why))
 
--- Back to the sheet's: `$speed` alone, then `off` over MCP.
+-- Back to the sheet's: `$speed` alone; `$speed Ada`, a name, resets Ada's (PR #23 review: not a speed `Ada`); then
+-- `off` over MCP.
 k:send("$speed")
 assert_eq(k:expect("cond").speed, 14, "the class's base speed again")
+assert_eq(k:expect("say").message, "Keeper's speed: 14.")
+k:send("$speed Ada")
+assert_eq(a:expect("cond").speed, 14, "Ada's own speed again")
+assert_eq(k:expect("say").message, "Ada's speed: 14.", "the name was the player")
+world.command("player.speed", { speed = "25", player = "Ada" })
+assert_eq(a:expect("cond").speed, 25)
 assert_eq(world.command("player.speed", { speed = "off", player = "Ada" }).own, nil, "no own speed: not overridden")
 assert_eq(a:expect("cond").speed, 14)
 

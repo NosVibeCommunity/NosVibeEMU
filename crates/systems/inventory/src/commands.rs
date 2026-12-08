@@ -87,7 +87,7 @@ pub fn register(r: &mut Registrar<'_>) {
                 ),
                 Param::optional("grade", ParamKind::Choice(GRADES), "c, b, a, s or pvp"),
                 Param::optional("level", ParamKind::Integer, "the shell's level (default the item's)"),
-                Param::optional("lines", ParamKind::Word, "set: option:value,option:value,..."),
+                Param::optional("lines", ParamKind::Pairs, "set: option:value,option:value,..."),
                 PLAYER,
             ]
         },

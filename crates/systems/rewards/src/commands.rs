@@ -105,7 +105,11 @@ pub const XP: CommandSpec = CommandSpec {
     params: const {
         &[
             Param::required("amount", ParamKind::Integer, "how much"),
-            Param::optional("kind", ParamKind::Word, "level (default), job, hero or card"),
+            Param::optional(
+                "kind",
+                ParamKind::Choice(&["level", "job", "hero", "card"]),
+                "level (default), job, hero or card",
+            ),
             Param::optional("player", ParamKind::Player, "who (in game: yourself)"),
         ]
     },

@@ -11,6 +11,11 @@ assert_eq(k:expect("char_sc").line, "char_sc 1 " .. k.id .. " 30", "to itself")
 assert_eq(a:expect("char_sc").line, "char_sc 1 " .. k.id .. " 30", "to the map")
 assert_eq(k:expect("say").color, 12)
 
+-- A name is not a size (PR #23 review): red, with the usage; nothing changes.
+k:send("$size Ada")
+assert_eq(k:expect("say").color, 11, "a size is a number or off")
+a:expect_none("char_sc")
+
 k:send("$zoom 40")
 assert_eq(k:expect("guri").line, "guri 15 40 0 0", "the camera zoom")
 a:expect_none("guri")

@@ -54,6 +54,8 @@ refused("$shell main set c 100 enhanced_damage:500", "a value outside the range"
 refused("$shell main set pvp 100 enhanced_damage:15", "no range at that grade")
 refused("$shell ring random", "not a weapon or armour")
 refused("$shell hat random", "nothing worn there")
+-- A name after the action is the player, not lines (PR #23 review): nobody of that name here.
+refused("$shell main random Nobody", "the player Nobody")
 
 -- Runes: a carving level and its lines; random; cleared; a level above the table's refused.
 local carved = ok("$runes main 3", "carved to 3")

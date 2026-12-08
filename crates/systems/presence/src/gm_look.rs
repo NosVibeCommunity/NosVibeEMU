@@ -121,7 +121,7 @@ pub const SIZE: CommandSpec = CommandSpec {
               size again (`off`). Not saved; kept across map changes.",
     params: const {
         &[
-            Param::required("size", ParamKind::Word, "1 to 255 (100 normal), or off"),
+            Param::required("size", ParamKind::NumberOr(&["off"]), "1 to 255 (100 normal), or off"),
             Param::optional("player", ParamKind::Player, "who (in game: yourself)"),
         ]
     },
@@ -139,7 +139,7 @@ pub const ZOOM: CommandSpec = CommandSpec {
               Not saved; kept across map changes.",
     params: const {
         &[
-            Param::required("zoom", ParamKind::Word, "1 to 255, or off"),
+            Param::required("zoom", ParamKind::NumberOr(&["off"]), "1 to 255, or off"),
             Param::optional("player", ParamKind::Player, "who (in game: yourself)"),
         ]
     },
