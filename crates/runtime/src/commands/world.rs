@@ -367,8 +367,8 @@ fn player_teleport(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, C
 }
 
 /// Puts a player on a cell of the instance it stands on, at once: its last walk forgotten, `tp` to the map (to the
-/// player alone when it is an invisible game master, `visibility.md` §4), and its team mates on the map with it, a
-/// `tp` each (reference server: a game master's teleport on a map takes the team mates along, `commands.md`
+/// player alone when it is an invisible game master, `visibility.md` §4), and its living team mates on the map with
+/// it, a `tp` each (reference server: a game master's teleport on a map takes the team mates along, `commands.md`
 /// mismatch 6).
 fn stand_on(
     ctx: &mut Ctx<'_>,
@@ -387,7 +387,14 @@ fn stand_on(
     let character = player.character();
     let mates: Vec<MateKey> = player
         .companions()
-        .map(|companions| companions.team_members().filter_map(world::Companion::mate).collect())
+        .map(|companions| {
+            // A fallen mate waiting for its saver stays where it fell (its revival places it by its owner).
+            companions
+                .team_members()
+                .filter(|companion| companion.is_alive())
+                .filter_map(world::Companion::mate)
+                .collect()
+        })
         .unwrap_or_default();
     let mut entities = vec![EntityRef::player(character)];
     for mate in mates {

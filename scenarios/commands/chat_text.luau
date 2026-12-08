@@ -14,11 +14,20 @@ keeper:expect("tp")
 local moved = keeper:expect("say")
 assert_eq({ moved.color, moved.message }, { 12, "Teleported Keeper to map 1 (11, 6)." }, "a sentence")
 
+-- The next answer line that starts with `prefix` (a live server may list more instances than this script opened).
+local function line_starting(prefix)
+    local message = keeper:expect("say").message
+    while string.sub(message, 1, #prefix) ~= prefix do
+        message = keeper:expect("say").message
+    end
+    return message
+end
+
 keeper:send("$maps 1")
-assert_eq(string.match(keeper:expect("say").message, "^map 1 ch 1 #.+: 2 players, active$") ~= nil, true, "a map")
+assert_eq(string.match(line_starting("map 1 ch 1 "), "^map 1 ch 1 #.+: 2 players, active$") ~= nil, true, "a map")
 
 keeper:send("$pos Ada")
-assert_eq(keeper:expect("say").message, "Ada: map 1 (12, 6), facing 2, channel 1.")
+assert_eq(line_starting("Ada:"), "Ada: map 1 (12, 6), facing 2, channel 1.")
 
 -- MCP: the JSON, as before.
 local answer = world.command("player.position", { player = "Ada" })
