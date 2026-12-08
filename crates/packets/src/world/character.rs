@@ -1,7 +1,9 @@
-//! The player's own character: who it is (`c_info`), its form (`c_mode`), its levels (`lev`), its points (`stat`)
-//! and its fighting statistics (`sc`).
+//! The player's own character: who it is (`c_info`), its form (`c_mode`), its levels (`lev`), its points (`stat`),
+//! its fighting statistics (`sc`), and what a game master changes of it: its gender (`p_sex`), its size (`char_sc`)
+//! and its camera zoom (`guri 15`).
 //!
-//! Sources: reference server, the `c_info`, `c_mode`, `lev`, `stat` and `sc` packets and their generators.
+//! Sources: reference server, the `c_info`, `c_mode`, `lev`, `stat`, `sc`, `p_sex`, `char_sc` and `guri 15` packets
+//! and their generators.
 
 use ids::{CharacterId, Class, Gender, HairColor, HairStyle};
 use proto::Nullable;
@@ -226,4 +228,68 @@ pub struct Statistics {
     pub light_resistance: i32,
     /// The shadow resistance.
     pub shadow_resistance: i32,
+}
+
+/// `p_sex`, server to client: the player's own gender after a change (`player.gender`); the client redraws its
+/// character window.
+///
+/// Source: reference server, the gender packet (`p_sex <gender>`), sent by its `sex` command after `eq`.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "p_sex")]
+pub struct GenderChanged {
+    /// The gender now.
+    #[packet(as = u8)]
+    pub gender: Gender,
+}
+
+/// `char_sc`, server to client: the size an entity is drawn at (a player's normal size is
+/// [`CharacterScale::PLAYER_NORMAL`], a monster's, NPC's or companion's 10).
+///
+/// Source: reference server, the scale packet (`char_sc <type> <id> <size>`), to the map by its `size` command and to
+/// the joiner at a map join; the player entity's size 100 by default, the other entities' 10.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "char_sc")]
+pub struct CharacterScale {
+    /// The entity.
+    pub entity: EntityRef,
+    /// Its size.
+    pub size: u8,
+}
+
+impl CharacterScale {
+    /// A player's size when nothing changed it (the `size` field of `in` and `c_mode` too).
+    pub const PLAYER_NORMAL: u8 = 100;
+}
+
+/// `guri 15 <zoom> 0 0`, server to client: the camera zoom (`player.zoom`); `0` is the client's own.
+///
+/// Source: reference server, the zoom refresh (guri type 15 with the zoom as argument and two zeros), sent by its
+/// `zoom` command and at every map join.
+#[derive(Packet, Clone, Copy, Debug, PartialEq, Eq)]
+#[packet(header = "guri")]
+pub struct CameraZoom {
+    /// Always [`CameraZoom::KIND`].
+    pub kind: u8,
+    /// The zoom.
+    pub zoom: u8,
+    /// Always `0`; meaning unknown.
+    pub unknown_2: u8,
+    /// Always `0`; meaning unknown.
+    pub unknown_3: u8,
+}
+
+impl CameraZoom {
+    /// The guri type of the zoom.
+    pub const KIND: u8 = 15;
+
+    /// The zoom `zoom`.
+    #[must_use]
+    pub const fn new(zoom: u8) -> Self {
+        Self {
+            kind: Self::KIND,
+            zoom,
+            unknown_2: 0,
+            unknown_3: 0,
+        }
+    }
 }

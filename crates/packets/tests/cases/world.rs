@@ -9,9 +9,9 @@ use std::borrow::Cow;
 use ids::{CharacterId, Class, Gender, HairColor, HairStyle, ItemVnum, MapId, PortalId, PortalType};
 use packets::entity::EntityRef;
 use packets::world::{
-    Appearance, CharacterInfo, CharacterMode, ClientMap, EntityOut, EquipmentList, EquippedItem, EquippedItems,
-    FamilyRef, Invisibility, Levels, MapArrival, MapClear, MapLeft, PaddedUpgradeRarity, PlayerIn, PlayerTag,
-    PortalOnMap, Statistics, UpgradeRarity, Vitals, WornItems,
+    Appearance, CameraZoom, CharacterInfo, CharacterMode, CharacterScale, ClientMap, EntityOut, EquipmentList,
+    EquippedItem, EquippedItems, FamilyRef, GenderChanged, Invisibility, Levels, MapArrival, MapClear, MapLeft,
+    PaddedUpgradeRarity, PlayerIn, PlayerTag, PortalOnMap, Statistics, UpgradeRarity, Vitals, WornItems,
 };
 use proto::{DecodeErrorKind, Nullable, decode_line};
 
@@ -121,6 +121,32 @@ fn c_mode_of_the_player() {
         ..mode
     };
     wire!(morphed, "c_mode 1 42 200 3 4 1 120 7", CharacterMode);
+}
+
+/// The game master's look packets: `p_sex` (the gender code), `char_sc` (entity type, ID, size), `guri 15` (the zoom
+/// and two zeros), as the reference server's gender, scale and zoom generators write them.
+#[test]
+fn p_sex_char_sc_and_zoom() {
+    wire!(GenderChanged { gender: Gender::Female }, "p_sex 1", GenderChanged);
+    wire!(GenderChanged { gender: Gender::Male }, "p_sex 0", GenderChanged);
+    wire!(
+        CharacterScale {
+            entity: EntityRef::player(ALICE),
+            size: CharacterScale::PLAYER_NORMAL,
+        },
+        "char_sc 1 42 100",
+        CharacterScale
+    );
+    wire!(
+        CharacterScale {
+            entity: EntityRef::player(BOB),
+            size: 30,
+        },
+        "char_sc 1 9001 30",
+        CharacterScale
+    );
+    wire!(CameraZoom::new(40), "guri 15 40 0 0", CameraZoom);
+    wire!(CameraZoom::new(0), "guri 15 0 0 0", CameraZoom);
 }
 
 #[test]
