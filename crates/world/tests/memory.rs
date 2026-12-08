@@ -1,4 +1,4 @@
-//! The size estimators against the budgets of plan §11 (`docs/plan/phase-2.md`, "Budgets switched on").
+//! The size estimators against the budgets of plan §11 (plan phase 2, "Budgets switched on").
 
 use crate::support::{CHANNEL, player};
 use content::CellPos;

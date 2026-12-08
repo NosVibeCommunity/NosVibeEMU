@@ -27,7 +27,7 @@ pub enum Show {
 /// On [`Event::InstanceOpened`]: every placement of the instance's map comes to life on its spawn cell, monsters then
 /// NPCs, each in ID order, with the maxima of its kind's sheet. Nobody stands on the instance yet: nothing is sent.
 ///
-/// Source: plan (`docs/plan/phase-5.md`, D82: monsters spawn on the first visitor); reference server, map instance
+/// Source: plan (phase 5, D82: monsters spawn on the first visitor); reference server, map instance
 /// creation (every placement of the map spawns before the first join).
 pub fn populate(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::InstanceOpened { instance } = *event else {
@@ -186,7 +186,7 @@ pub fn take_away(ctx: &mut Ctx<'_>, key: game_api::MonsterKey) -> Option<Monster
 /// placement's own (`respawn`), else its monster's (`ai.respawn_time`), in tenths of a second, read now (a reload of
 /// either is read at the next death).
 ///
-/// Source: plan (`docs/plan/phase-5.md`, "Lifecycle"); reference server, monster respawn (due when the time since its
+/// Source: plan (phase 5, "Lifecycle"); reference server, monster respawn (due when the time since its
 /// death reaches its respawn time, `respawn_time × 100` ms, back on its first cell with full HP and MP).
 pub fn despawn(ctx: &mut Ctx<'_>, event: &Event) {
     let Event::DespawnMonster { monster, respawn } = *event else {

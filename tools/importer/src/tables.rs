@@ -1,5 +1,5 @@
 //! `importer reference-data`, Phase 6: the reference data's specialist and companion lists into `specialists.toml` and
-//! `companions.toml` (decision D125 of `docs/plan/phase-6.md`; `docs/spec/content/import.md` §17). Converted once (D69's
+//! `companions.toml` (decision D125 of plan phase 6; `docs/spec/content/import.md` §17). Converted once (D69's
 //! rule), then ours.
 //!
 //! The two files also hold tables that live in the reference server's code (timings, costs, experience tables, stats
@@ -265,12 +265,12 @@ pub fn convert(files: &dyn crate::reference::Files, content: &Content) -> Result
 }
 
 const SPECIALISTS_HEADER: &str = "The specialist cards' rules and tables (docs/spec/content/format.md §2, D125 of \
-docs/plan/phase-6.md).\nWritten by hand once from the reference server's code ([transform], [points] but the \
+plan phase 6).\nWritten by hand once from the reference server's code ([transform], [points] but the \
 pools, [free_points], [costs],\n[effects], [bonuses], [experience] but max_level: docs/spec/content/import.md §17); \
 the pools, the card level\nand [[wings]] converted once from its data by `importer reference-data`. Ours from then on.";
 
 const COMPANIONS_HEADER: &str = "The partners' and pets' rules and tables (docs/spec/content/format.md §2, D125 of \
-docs/plan/phase-6.md).\nWritten by hand once from the reference server's code ([[stats]], [experience], \
+plan phase 6).\nWritten by hand once from the reference server's code ([[stats]], [experience], \
 [regeneration], [partner_gear],\n[partner_cards] but the rank chances, the revival's delays and percents: \
 docs/spec/content/import.md §17); the\nlimits, the rank chances, the savers, [[partner_card]] and [[pet_buffs]] \
 converted once from its data by\n`importer reference-data`. Ours from then on.";

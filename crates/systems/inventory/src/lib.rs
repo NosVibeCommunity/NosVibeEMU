@@ -37,7 +37,7 @@ use game_api::{MapJoinSlot, Registrar, WorldEntrySlot};
 pub const NAME: &str = "inventory";
 
 content::declare_reads!(
-    /// What the inventory reads, every part at use (`docs/plan/phase-4.md`, the reload table): it keeps nothing
+    /// What the inventory reads, every part at use (plan phase 4, the reload table): it keeps nothing
     /// derived from content. A changed definition shows in the next packet that reads it (`e_info`, the next `inv`);
     /// what the stat sheet derives is the stats system's to reconcile.
     pub struct Reads {

@@ -6,7 +6,7 @@ modes: in the simulator (in process, virtual time, twice, against a golden trans
 (the runner and its binary); scripts, fixtures and transcripts in `scenarios/`. The functions, one by one, are in
 [`scenario-api.md`](scenario-api.md), generated from the runner's registration table.
 
-Sources are named per rule: **plan** (`docs/plan.md` §10.2, `docs/plan/phase-2.md`, its decisions), **commands**
+Sources are named per rule: **plan** (the plan §10.2, plan phase 2, its decisions), **commands**
 ([`commands.md`](commands.md)), **here** (a choice made in this task, with its reason). The world's behaviour a
 scenario checks has its own spec (`docs/spec/world/`); this one is about the tool.
 

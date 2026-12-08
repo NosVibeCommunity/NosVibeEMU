@@ -20,7 +20,7 @@ use rules::stats::MonsterSheet;
 /// death; a dead monster's respawn brings the placement as it is then. One that cannot come to life now keeps a
 /// respawn due ([`bring_or_retry`]).
 ///
-/// Source: plan (`docs/plan/phase-5.md`, "Reload": `Spawns`); the replacement's `out` then `in` as the reference
+/// Source: plan (phase 5, "Reload": `Spawns`); the replacement's `out` then `in` as the reference
 /// server's despawn and spawn send them.
 pub fn reconcile_spawns(ctx: &mut Ctx<'_>, diff: &Diff, instance: MapInstanceId) {
     let Some(map) = ctx.world().instance(instance).map(MapInstance::map) else {
@@ -142,7 +142,7 @@ fn set_moves(ctx: &mut Ctx<'_>, living: Living, moves: bool) {
 /// share of an earlier version's maxima are rescaled (`maxima_version`): one the same commit brought to life (a
 /// placement moved, added or replaced; a respawn or a game master's spawn since the commit) already has the new ones.
 ///
-/// Source: plan (`docs/plan/phase-5.md`, "Reload": `Monsters`).
+/// Source: plan (phase 5, "Reload": `Monsters`).
 pub fn reconcile_monsters(ctx: &mut Ctx<'_>, diff: &Diff, instance: MapInstanceId) {
     let changes = diff.monsters();
     if changes.removed().is_empty() && changes.changed().is_empty() {
@@ -296,7 +296,7 @@ pub fn check_monsters(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
 /// master's never comes back. The others stay. A map the version removed keeps its monsters until its instance winds
 /// down (its players were sent away: nobody sees them).
 ///
-/// Source: here, as the engine's grid reconciler does for players (`docs/plan/phase-3.md`, D41); `tp` as a teleport
+/// Source: here, as the engine's grid reconciler does for players (plan phase 3, D41); `tp` as a teleport
 /// on the map sends it; council P5A for the route, the NPCs' spawn cell and the removal.
 pub fn reconcile_grid(ctx: &mut Ctx<'_>, _: &Diff, instance: MapInstanceId) {
     let Some(map) = ctx.world().instance(instance).map(MapInstance::map) else {

@@ -6,4 +6,4 @@ A game server emulator for the NosTale client, written in Rust from scratch.
 - **Licence:** [MIT](LICENSE).
 - **Contributions:** closed. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
-The plan is in [docs/plan.md](docs/plan.md).
+The plan is in the plan.

@@ -1,6 +1,6 @@
 //! [`Database`]: the PostgreSQL backend.
 //!
-//! Queries are checked at run time, not at compile time (`docs/decisions/0003-runtime-queries.md`): every query of
+//! Queries are checked at run time, not at compile time (decision 0003): every query of
 //! this module runs in the shared test suite against a real database, which catches the same mistakes as `query!`
 //! without its proc macro, offline data and database at build time.
 

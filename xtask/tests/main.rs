@@ -191,7 +191,7 @@ mod affected {
             "clippy.toml",
             "deny.toml",
         ] {
-            assert_eq!(scope(&["docs/plan.md", file]), Scope::Workspace, "{file}");
+            assert_eq!(scope(&["docs/later.md", file]), Scope::Workspace, "{file}");
         }
         assert_eq!(scope(&["rust-toolchain.toml"]), Scope::Workspace);
         assert_eq!(scope(&[".github/workflows/ci.yml"]), Scope::Workspace);
@@ -200,7 +200,7 @@ mod affected {
     #[test]
     fn the_crate_graph_document_is_read_by_the_xtask_tests() {
         assert_eq!(
-            scope(&["docs/architecture/crate-graph.md", "docs/plan.md"]),
+            scope(&["docs/architecture/crate-graph.md", "docs/later.md"]),
             packages(&["xtask"])
         );
         assert_eq!(scope(&["docs/architecture/other.md"]), packages(&[]));
@@ -209,7 +209,7 @@ mod affected {
     #[test]
     fn documentation_alone_needs_nothing() {
         assert_eq!(
-            scope(&["docs/plan.md", "AGENTS.md", "README.md", "LICENSE"]),
+            scope(&["docs/later.md", "AGENTS.md", "README.md", "LICENSE"]),
             packages(&[])
         );
         assert_eq!(scope(&[]), packages(&[]));

@@ -81,7 +81,7 @@ pub enum Event {
         instance: MapInstanceId,
     },
     /// A monster attacks: its AI chose the skill (`None`: its basic attack) and the target in reach. The combat system
-    /// answers it (task 5.6); until then nothing does (`docs/plan/phase-5.md`, "Attack choice").
+    /// answers it (task 5.6); until then nothing does (plan phase 5, "Attack choice").
     MonsterAttacks {
         /// The attacker.
         monster: MonsterKey,

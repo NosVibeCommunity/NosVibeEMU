@@ -27,7 +27,7 @@ pub struct WorldDoc {
     /// `[saves]`: periodic saves.
     pub saves: SavesDoc,
     /// `[economy]`: NPC reach, the gold limit, the shop tax and prices, durable answers (format 5,
-    /// `docs/plan/phase-7.md` D132, D136, D140, D141).
+    /// plan phase 7 D132, D136, D140, D141).
     pub economy: EconomyDoc,
     /// `[[respawn]]`: where the dead of some maps revive, and how (`docs/spec/combat/death.md` §2); the dead of a map
     /// none lists revive at the start point.
@@ -38,7 +38,7 @@ pub struct WorldDoc {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub full_potion: Vec<FullPotion>,
     /// `[[chat_links]]`: the maps whose map chat reaches another map, in a colour (format 6, D160 of
-    /// `docs/plan/phase-8.md`; the chat references hard-code NosVille 1 → Cylloan 228 in colour 30, and back in 31).
+    /// plan phase 8; the chat references hard-code NosVille 1 → Cylloan 228 in colour 30, and back in 31).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub chat_links: Vec<ChatLink>,
 }

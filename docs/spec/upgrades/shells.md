@@ -1,6 +1,6 @@
 # Shells
 
-Task 7.6 (`docs/plan/phase-7.md`, D148): identifying a shell, putting it on a weapon or an armour, erasing it, and the
+Task 7.6 (plan phase 7, D148): identifying a shell, putting it on a weapon or an armour, erasing it, and the
 shell upgrade. Code: `crates/systems/upgrades/src/{shells,shell_upgrade}.rs`, the pure rules in
 `crates/rules/src/items/shells.rs`, the sheet in `crates/rules/src/stats/sources/shell.rs`, `e_info`'s leading value
 in `crates/systems/inventory/src/info.rs`. Data: `upgrades/shells.toml` (`[identify]`, `[apply]`, `[[upgrade]]`,

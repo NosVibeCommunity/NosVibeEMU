@@ -27,7 +27,7 @@ concurrency:
 
 jobs:
   budgets:
-    # The self-hosted runner on the agent machine (docs/process/self-hosted-runner.md): measurements on the same
+    # The self-hosted runner: measurements on the same
     # machine every night, PostgreSQL 18 on port 5433 for the scratch databases of the live tests.
     runs-on: [self-hosted, nosvibe-heavy]
     timeout-minutes: 60
@@ -35,7 +35,7 @@ jobs:
       CARGO_TERM_COLOR: always
       NEXTEST_PROFILE: ci
       # The full content (plan §13.2: only on this runner): the content repository's `dev`, checked out read-only and
-      # refreshed hourly on the machine (docs/process/self-hosted-runner.md). `xtask mem` gates its start time and
+      # refreshed hourly on the machine. `xtask mem` gates its start time and
       # idle RSS under keys of their own; every other measurement stays on the synthetic content.
       NOSVIBE_FULL_CONTENT: /srv/nosvibe/content
     steps:

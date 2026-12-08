@@ -157,7 +157,7 @@ fn register(commands: &mut CommandsBuilder, state: &Arc<ServerState>) {
 const DURATION: &str = "30m, 12h, 7d (minutes, hours, days) or perm";
 
 /// The longest ban a game master gives: 7 days (the reference server's 168 hours; owner question 3 of
-/// `docs/plan/commands.md`).
+/// the commands plan).
 const GM_MAX_BAN: Duration = Duration::from_secs(7 * 24 * 3600);
 
 /// The longest timed ban anyone gives (a longer one is `perm`): ten years.

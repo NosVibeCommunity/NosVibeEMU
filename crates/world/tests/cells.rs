@@ -1,5 +1,5 @@
 //! Cells of a grid: a random position needs room around it, as the reference server's does; the nearest walkable cell
-//! and the landing cell of a player whose grid changed (`docs/plan/phase-3.md`, D41).
+//! and the landing cell of a player whose grid changed (plan phase 3, D41).
 
 use content::{CellPos, Grid};
 use world::{LANDING_RADIUS, Rng, landing_cell, nearest_walkable_cell, random_open_cell};

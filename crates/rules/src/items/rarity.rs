@@ -115,7 +115,7 @@ pub fn roll(stats: &ItemStats, rarity: i8, rng: &mut dyn Draw) -> RarityBonus {
 /// such item is of rarity 1 at least.
 ///
 /// Source: reference server, the NPC shop's purchase (`{ 100, 100, 70, 50, 30, 15, 5, 1 }` against a draw in
-/// `0..100`); owner question 4 of `docs/plan/phase-7.md` (`Assumed`).
+/// `0..100`); owner question 4 of plan phase 7 (`Assumed`).
 pub const REPUTATION_RARITY: [u8; 8] = [100, 100, 70, 50, 30, 15, 5, 1];
 
 /// The rarity of a reputation-priced item bought at a shop: one draw in `0..100`, the highest rarity whose chance

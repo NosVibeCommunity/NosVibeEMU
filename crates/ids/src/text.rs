@@ -6,7 +6,7 @@ use core::fmt;
 /// strings (`NScliData`).
 ///
 /// The client numbers its texts per file (`zts3e` is an item name in one file and a card text in another), so a
-/// key names its table (`docs/plan/phase-4.md`, D59).
+/// key names its table (plan phase 4, D59).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum TextTable {
     /// `_code_<lang>_Item.txt`: item names and descriptions.

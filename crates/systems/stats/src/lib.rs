@@ -30,7 +30,7 @@ use game_api::{EventKind, MapJoinSlot, Registrar};
 pub const NAME: &str = "stats";
 
 content::declare_reads!(
-    /// What the stats system reads (`docs/plan/phase-4.md`, the reload table): every part the sheet derives from is
+    /// What the stats system reads (plan phase 4, the reload table): every part the sheet derives from is
     /// `Reconcile` (the sheet is state kept from them); the texts, cards and monsters only the API and
     /// `monster.inspect` read, at use.
     pub struct Reads {

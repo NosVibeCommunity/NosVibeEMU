@@ -13,12 +13,12 @@
 //! and the simulator share it.
 //!
 //! Kinds: [`MapDef`] (with its [`Grid`]), [`PortalDef`] and [`WorldSettings`] (format 1); the game data of format 2
-//! (`docs/plan/phase-4.md`): [`ItemDef`], [`CardDef`], [`SkillDef`], [`MonsterDef`] (large kinds, read per file into
+//! (plan phase 4): [`ItemDef`], [`CardDef`], [`SkillDef`], [`MonsterDef`] (large kinds, read per file into
 //! chunks: [`ChunkedTable`]), [`Shells`], [`Runes`], [`Cellons`], [`Tattoos`], [`Classes`] and [`Texts`] (every
 //! language and the BCard templates). Definitions carry their effect slots decoded (`effects`). The server data of
-//! format 3 (`docs/plan/phase-5.md`, D80): [`Spawns`] (placements of monsters and NPCs, one file per map),
+//! format 3 (plan phase 5, D80): [`Spawns`] (placements of monsters and NPCs, one file per map),
 //! [`MonsterDrops`] and [`MapDrops`], and [`Progression`] (experience, gold, regeneration, revive, ground items, AI
-//! timings). The server data of format 4 (`docs/plan/phase-6.md`, D125): [`Specialists`] (the specialist cards' rules
+//! timings). The server data of format 4 (plan phase 6, D125): [`Specialists`] (the specialist cards' rules
 //! and tables) and [`Companions`] (the partners' and pets').
 
 mod assemble;

@@ -15,7 +15,7 @@ use content::CellPos;
 
 /// The side of a bucket, in cells.
 ///
-/// Source: plan (`docs/plan/phase-5.md`, D84): a notice range or an area skill (a few cells) reads a handful of
+/// Source: plan (phase 5, D84): a notice range or an area skill (a few cells) reads a handful of
 /// buckets.
 pub const BUCKET: u16 = 8;
 

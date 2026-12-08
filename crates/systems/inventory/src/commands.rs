@@ -1,6 +1,6 @@
 //! The game masters' item commands (`docs/spec/items/commands.md`; plan D68): `item.create` (`$item`), `item.shell`
 //! (`$shell`), `item.runes` (`$runes`), `item.cellon` (`$cellon`) and `player.tattoo` (`$tattoo`), instead of the
-//! upgrade systems until Phase 6; `player.items` (`$items`); and (`docs/plan/commands.md`, C.3) `item.clear`
+//! upgrade systems until Phase 6; `player.items` (`$items`); and (the commands plan, C.3) `item.clear`
 //! (`$clearinv`), `item.remove` (`$removeitem`), `item.fairy` (`$fairylevel`) and `item.search` (`$searchitem`).
 //!
 //! Every command's target is the caller (in game) or `player=<name>`, always the last parameter, so a `$` line's
@@ -1290,7 +1290,7 @@ const FAIRY_USAGE: &str = "item.fairy <rate> [player=<name>]";
 /// Source: reference server, its `fairy-level`/`flevel`/`flvl`/`fairylevel` (the worn fairy's rate, `pairy`;
 /// refused without a fairy; it takes any number and sends `pairy` to the caller alone: ours keeps the content's range
 /// and shows the map, which otherwise sees the old rate until the next `in`: open question 3 of
-/// `docs/plan/commands.md`).
+/// the commands plan).
 pub const FAIRY: CommandSpec = CommandSpec {
     name: "item.fairy",
     aliases: &["fairylevel", "flvl", "flevel"],

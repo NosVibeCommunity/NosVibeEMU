@@ -1,6 +1,6 @@
 # Families
 
-Task 8.5 (`docs/plan/phase-8.md`, D163): the realm holds every family and decides every change of one; the shard
+Task 8.5 (plan phase 8, D163): the realm holds every family and decides every change of one; the shard
 checks what is its own, applies its side of a durable operation and draws the windows. Code: `crates/realm/src/
 families.rs` (the decisions, the warehouse plan) and `family_msg.rs` (the contract), `crates/systems/families` (the
 packets, the `%` commands, the durable operations' shard side, the members' summaries), `crates/packets/src/families/`,

@@ -10,7 +10,7 @@ use core::fmt;
 /// given twice while the instance lives (a monster that respawns gets a new one). Players keep their character IDs;
 /// the entity's visual type (`in 2`, `in 3`, `in 9`) tells the kinds apart.
 ///
-/// Source: plan (`docs/plan/phase-5.md`, D81: from 1); the reference server numbers its map entities from one counter
+/// Source: plan (phase 5, D81: from 1); the reference server numbers its map entities from one counter
 /// per map instance too, from 25001 (`docs/spec/monsters/entities.md`, open question 1).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ClientId(u32);

@@ -1,6 +1,6 @@
 # Notes
 
-Task 8.6 (`docs/plan/phase-8.md`, D165): players' text mail, sent by name to a character on any channel or offline,
+Task 8.6 (plan phase 8, D165): players' text mail, sent by name to a character on any channel or offline,
 listed at every entry, read with the sender's look, deleted by each side for itself. No items travel with a note
 (official NosTale has no player-to-player item mail; parcels are the system's: [`parcels.md`](parcels.md)). Code:
 `crates/packets/src/mail.rs` (`pst`, `post`), `crates/systems/mail/src/notes.rs` (the shard's side), `crates/realm/src/mail.rs`

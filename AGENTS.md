@@ -1,7 +1,7 @@
 # NosVibeEMU: rules for agents
 
 A game server emulator for the NosTale client, written in Rust from scratch: one process, every piece of state owned
-by one thread, all tunable game data live-reloadable. The plan is [`docs/plan.md`](docs/plan.md); it wins over this file.
+by one thread, all tunable game data live-reloadable. The plan is the plan; it wins over this file.
 
 ## 1. Hard rules
 
@@ -10,7 +10,7 @@ by one thread, all tunable game data live-reloadable. The plan is [`docs/plan.md
    against it. Code may be taken from it only when reworked to this repository's architecture and quality bar
    (ownership per shard, typed IDs, data-driven content, no allocations on hot paths, tests, docs): nothing lands
    just because it works there. Never write its name, or any other emulator's name, in this repository. No other
-   emulator is a source (decision D12 in `docs/plan/phase-1.md`).
+   emulator is a source (decision D12 in plan phase 1).
 2. **Short spec alongside the code.** Each system has a short spec in `docs/spec/<system>/`: packets, rules, edge
    cases and open questions, each rule with its source (the reference server, the game, or evidence in `evidence/`).
    The implementation agent writes it with the code; the owner reviews both in the `dev → main` review (D13). Do not

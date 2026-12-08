@@ -4,7 +4,7 @@
 //!
 //! Source: the owner's damage research §4.1, step 2: +1 to +10 as both reference servers and the findings have them;
 //! +11, +12, +13 from the official game (220 %, 245 %, 300 %), which wins over the reference data
-//! (`docs/plan/phase-4.md`, Sources): +11 read in the official client's item window (owner, 2026-12-06: "+220%"),
+//! (plan phase 4, Sources): +11 read in the official client's item window (owner, 2026-12-06: "+220%"),
 //! below the 225 % of the Act 10 patch notes; +12 and +13 from the patch notes.
 
 /// The bonus in percent of an upgrade lead from 0 to 13.

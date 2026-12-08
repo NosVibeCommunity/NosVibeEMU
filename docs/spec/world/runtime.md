@@ -5,7 +5,7 @@ instances, timers, time, randomness, output), `crates/game-api` (what systems se
 `crates/game` (the registry of every system), `crates/testkit/src/sim` (the simulator). The host with real threads and
 the real clock is `runtime` (task 2.5); the entry sequence as the client sees it is `entry.md` (task 2.6).
 
-Sources are named per rule: **plan** (`docs/plan/phase-2.md`, decision number), **reference server** (the working
+Sources are named per rule: **plan** (plan phase 2, decision number), **reference server** (the working
 server the owner provides; handler named in prose), **here** (a choice made in this task, with its reason).
 
 ## 1. Crates
@@ -50,7 +50,7 @@ measures `incremental_system`: a one-line change in the first system crate, or i
   slots (`MapJoinSlot::Mates`, after `players`), leave with it (`LeftMap`), and `World::remove_player` takes any
   left.
   *Plan (phase 5, D81, D82, D84).*
-- **Game master overrides** (D175, `docs/plan/commands.md`; `world::gm`): a speed, a size, a camera zoom and god
+- **Game master overrides** (D175, the commands plan; `world::gm`): a speed, a size, a camera zoom and god
   mode that a game master's command puts on a player, in a side table of the world keyed by `PlayerKey`
   (`World::gm_overrides`), set and cleared per kind (`set_gm_override`, which refuses a key not in the world, and
   `clear_gm_override`); the entry goes with its last override. Never saved; kept across map changes on the shard;
@@ -212,7 +212,7 @@ systems must not stall the shard.*
   map's own instance). A player that stands nowhere is counted as stale. Neither the rejoin nor its fallback to the
   safe place starts the portal cooldown again (the time of the last map change stays): a reload is not the player's
   action (*brain, 2026-12-04*; a teleport and a portal start it). The leave of the instance's last player
-  schedules its wind-down and the join cancels it, so the instance stays active. *Here (`docs/plan/phase-3.md`, D41):
+  schedules its wind-down and the join cancels it, so the instance stays active. *Here (plan phase 3, D41):
   `at` tells the client which map to draw, so a changed grid or client map is drawn only through a map change; the
   map change to one's own map exists (`player.teleport <map> <x> <y>`: reference server, a teleport with a map and a
   cell changes map even to the same map). `player.teleport`'s forms stay the reference server's (a `<map>` without

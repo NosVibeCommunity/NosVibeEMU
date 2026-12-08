@@ -1,4 +1,4 @@
--- Items (docs/spec/items/instances.md §4; docs/plan/phase-4.md, D66 and D67): the item instances characters own,
+-- Items (docs/spec/items/instances.md §4; plan phase 4, D66 and D67): the item instances characters own,
 -- one row each, written inside the character's versioned save, and the append-only log of what happened to them.
 -- The CHECK constraints repeat the invariants of the Rust types.
 

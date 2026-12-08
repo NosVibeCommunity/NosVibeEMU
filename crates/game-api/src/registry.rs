@@ -382,7 +382,7 @@ pub struct Registrar<'b> {
 
 impl Registrar<'_> {
     /// Declares what the system reads: the parts of the content and its own policy for each, as the type `R` made by
-    /// `content::declare_reads!` in the system's crate (plan §7.1; the policy is the reader's: `docs/plan/phase-3.md`
+    /// `content::declare_reads!` in the system's crate (plan §7.1; the policy is the reader's: plan phase 3
     /// D37). [`Ctx::view`] gives views of `R` only, so the system reads nothing else. One declaration per system.
     pub fn reads<R: Declared>(&mut self) {
         let system = self.system;

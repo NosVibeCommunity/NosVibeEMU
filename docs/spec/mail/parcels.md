@@ -1,6 +1,6 @@
 # Parcels
 
-Task 8.6 (`docs/plan/phase-8.md`, D165, D156, D155): items the system sends a character (here a game master's
+Task 8.6 (plan phase 8, D165, D156, D155): items the system sends a character (here a game master's
 `$parcel`; later rewards and events), held in escrow until the receiver claims or deletes them; a claim is stored with
 the receiver's save and the parcel's row in one transaction. Code: `crates/packets/src/mail.rs` (`pcl`, `parcel`),
 `crates/systems/mail/src/{parcels,commands}.rs`, `crates/realm/src/mail.rs` (the parcels online, their numbers, the

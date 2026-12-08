@@ -28,7 +28,7 @@ content::declare_reads!(
     }
 );
 
-/// How long a player waits after a map change before `$unstuck` (owner question 5 of `docs/plan/commands.md`).
+/// How long a player waits after a map change before `$unstuck` (owner question 5 of the commands plan).
 pub const UNSTUCK_COOLDOWN_MS: u64 = 30_000;
 
 /// Registers `players.list`, `player.inspect`, `player.teleport`, `maps.list`, `player.position`, `player.goto`,
@@ -575,7 +575,7 @@ fn session_kick(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Comm
         .map_err(|_| CommandError::Usage("session.kick <player>"))?;
     let key = find_player(ctx, name).ok_or(CommandError::NotFound("player"))?;
     let player = ctx.player(key).ok_or(CommandError::NotFound("player"))?;
-    // Nobody acts on an equal or higher role (owner, `docs/plan/commands.md` question 3; the role the player has in the
+    // Nobody acts on an equal or higher role (owner, the commands plan question 3; the role the player has in the
     // world); the operator may kick anyone, as it may ban anyone (council R1-2).
     if call.role.is_some_and(|own| player.role() >= own) {
         return Err(CommandError::Refused(

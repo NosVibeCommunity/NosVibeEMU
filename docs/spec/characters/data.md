@@ -212,7 +212,7 @@ write-behind saves, `docs/spec/world/saves.md`).
 
 | Rule | Source |
 |---|---|
-| A snapshot (`CharacterSnapshot`) is the character's ID and every core column that changes in play (levels and their experience, HP, MP, gold, reputation, position) plus `extra`; ID, account, slot and name are not written. The class, gender, hair style and hair colour are written when the snapshot carries them (`CharacterSnapshot::looks`, `SavedLooks`; `None` leaves them): the world's saves always do, since a game master may change them (`player.class`, which resets an adventurer's hair style; `player.gender`, `player.hair_style`, `player.hair_color`). Later phases add their columns to the snapshot | plan §9; ours (renames come with their system); `player.class` (owner's play test, 2026-12-06); the gender and hair colour: `docs/plan/commands.md` "Saved changes" (task C.4) |
+| A snapshot (`CharacterSnapshot`) is the character's ID and every core column that changes in play (levels and their experience, HP, MP, gold, reputation, position) plus `extra`; ID, account, slot and name are not written. The class, gender, hair style and hair colour are written when the snapshot carries them (`CharacterSnapshot::looks`, `SavedLooks`; `None` leaves them): the world's saves always do, since a game master may change them (`player.class`, which resets an adventurer's hair style; `player.gender`, `player.hair_style`, `player.hair_color`). Later phases add their columns to the snapshot | plan §9; ours (renames come with their system); `player.class` (owner's play test, 2026-12-06); the gender and hair colour: the commands plan "Saved changes" (task C.4) |
 | Task 4.4: the snapshot also holds the character's item rows (`items`: every row, or none to leave the rows alone) and item events (`events`, each with its key). The save replaces the rows (deletes those not in the snapshot, upserts the rest) and appends the events, each key once, **in the same transaction as the core columns, after the version check**: a stale save or a save of a deleted character returns before any item write and rolls back, so it writes no row and no event. Items another character owns, or values that do not fit, refuse the whole save (`Unstorable`) | plan phase 4, D67; [`../items/instances.md`](../items/instances.md) §6 |
 | The save is written only when `version` is above the stored `save_version`, which then becomes `version`, in one atomic step; versions may skip numbers | plan §9 ("a save version stops a late periodic save from overwriting a newer transactional one") |
 | A save whose version is the stored one or lower writes nothing and answers `Stale` (the newer save is already stored, so the caller treats its save as done); a new character's version 0 is never above | plan §9 |
@@ -243,7 +243,7 @@ Tests: `repositories::*::a_replacement_*`, `a_refused_replacement_changes_nothin
 `CharacterRepository::count_on_maps(maps)` answers how many live characters are saved on each listed map, ascending
 by map, only maps with at least one character (a map listed twice counts once; deleted characters do not count; an
 empty list reads nothing). A content reload's dry run asks it for the maps the change removes: those characters enter
-at the safe place next time (`docs/plan/phase-3.md`, "Removed definitions"). PostgreSQL scans the live characters
+at the safe place next time (plan phase 3, "Removed definitions"). PostgreSQL scans the live characters
 (no index on the map: the question is asked by an operator, rarely). *Here.* The shared suite holds both backends to
 it.
 

@@ -731,7 +731,7 @@ fn changed_links(before: &Content, after: &Content, diff: &Diff) -> Vec<(MapId, 
 /// others keep their cell and walk. A player no longer on the instance joined its map since, on the new version: it
 /// is skipped.
 ///
-/// Source: here (`docs/plan/phase-3.md`, "Every kind and what a reload does to it"); `tp` as a refused walk and a
+/// Source: here (plan phase 3, "Every kind and what a reload does to it"); `tp` as a refused walk and a
 /// teleport on the map send it (`movement.md` §2.6, `portals.md` §3).
 fn reconcile_grid(ctx: &mut Ctx<'_>, _: &Diff, instance: MapInstanceId, players: &[PlayerKey]) -> usize {
     let Some(map) = ctx.world().instance(instance).map(MapInstance::map) else {

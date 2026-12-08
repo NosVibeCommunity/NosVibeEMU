@@ -1,4 +1,4 @@
-//! The combat system's commands (`docs/spec/toolkit/commands.md`; plan, "GM commands"; `docs/plan/commands.md`):
+//! The combat system's commands (`docs/spec/toolkit/commands.md`; plan, "GM commands"; the commands plan):
 //! `skill.learn` (`$skill`), `player.heal` (`$heal`), `player.kill` (`$kill`, `$die`), `mate.kill`, `monster.kill`
 //! (`$butcher`), `combat.trace` (`$trace`), `combat.explain`, `player.godmode` (`$godmode`), `player.hp` (`$sethp`),
 //! `player.mp` (`$setmp`), `skill.reset_cooldowns` (`$sr`) and `skill.search` (`$searchskill`).
@@ -42,7 +42,7 @@ const LEARN_USAGE: &str = "skill.learn <vnum>|all|forget [<vnum>] [<player>]";
 /// one; `ski` is sent again and the sheet rebuilt (`SkillsChanged`). "All" is every player and passive skill whose
 /// class is the player's (a specialist's skills are never learned: they come with its card).
 ///
-/// Source: plan (`docs/plan/phase-5.md`, "GM commands").
+/// Source: plan (phase 5, "GM commands").
 pub const LEARN: CommandSpec = CommandSpec {
     name: "skill.learn",
     aliases: &["skill", "addskill"],
@@ -152,7 +152,7 @@ const HEAL_USAGE: &str = "player.heal [<player>]";
 
 /// `player.heal [<player>]`: full HP and MP through the heal path (refused for the dead: a revival is no heal).
 ///
-/// Source: plan (`docs/plan/phase-5.md`, "GM commands").
+/// Source: plan (phase 5, "GM commands").
 pub const HEAL: CommandSpec = CommandSpec {
     name: "player.heal",
     aliases: &["heal"],
@@ -187,7 +187,7 @@ const DIE_USAGE: &str = "player.kill [<player>]";
 ///
 /// Source: ours (a death on demand, so every revival choice can be tested without a fight); reference server, its
 /// `kill <name>` (a player of the map dies through the hit path; alone, oneself): `$kill` names it (owner question 1
-/// of `docs/plan/commands.md`); its god mode takes nothing from such a hit either.
+/// of the commands plan); its god mode takes nothing from such a hit either.
 pub const DIE: CommandSpec = CommandSpec {
     name: "player.kill",
     aliases: &["kill", "die"],
@@ -271,9 +271,9 @@ pub const MAX_KILL_RADIUS: u16 = 30;
 /// `monster.kill [<radius>] [<player>]`: kills every living monster within `radius` cells of the player (default 1,
 /// at most [`MAX_KILL_RADIUS`]) through the damage path, the player as the dealer (its rewards are the player's).
 ///
-/// Source: plan (`docs/plan/phase-5.md`, "GM commands"); reference server, its `butcher [range]` (the monsters
+/// Source: plan (phase 5, "GM commands"); reference server, its `butcher [range]` (the monsters
 /// around die; its range 0, the default, is the whole map: ours keeps a radius, 1 by default, at most 30), whose name
-/// `$butcher` takes (`$kill` is a player's death, owner question 1 of `docs/plan/commands.md`).
+/// `$butcher` takes (`$kill` is a player's death, owner question 1 of the commands plan).
 pub const KILL: CommandSpec = CommandSpec {
     name: "monster.kill",
     aliases: &["butcher"],
@@ -658,7 +658,7 @@ const GODMODE_USAGE: &str = "player.godmode [on|off] [<player>]";
 /// across maps, gone when the player leaves the world.
 ///
 /// Source: reference server, its `godmode` (a toggle on the caller: no damage taken; also no skill cost, not copied:
-/// open question 6 of `../spec/combat/hits.md`); `docs/plan/commands.md` D175. The reference's is a super game
+/// open question 6 of `../spec/combat/hits.md`); the commands plan D175. The reference's is a super game
 /// master's: ours a game master's (D174).
 pub const GODMODE: CommandSpec = CommandSpec {
     name: "player.godmode",

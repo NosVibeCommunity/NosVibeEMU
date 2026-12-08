@@ -1,4 +1,4 @@
--- The gold log (docs/spec/economy/audit.md; docs/plan/phase-7.md, D140): every change of a character's gold, written
+-- The gold log (docs/spec/economy/audit.md; plan phase 7, D140): every change of a character's gold, written
 -- in the character's versioned save exactly as its item events (carried by every snapshot until the newest is stored,
 -- stored once by its key). Append-only: nothing updates or deletes a row.
 

@@ -25,7 +25,7 @@ serde = { version = "1", default-features = false, features = ["derive", "std"] 
 serde_json = { version = "1", default-features = false, features = ["std"] }
 # SHA-512 of a password typed in the client, which some packets carry in clear text.
 sha2 = { version = "0.11", default-features = false }
-# PostgreSQL with runtime queries (no `macros`: docs/decisions/0003-runtime-queries.md) and embedded migrations.
+# PostgreSQL with runtime queries (no `macros`: decision 0003) and embedded migrations.
 sqlx = { version = "0.9", default-features = false, features = ["postgres", "runtime-tokio", "migrate"] }
 # Password hashing runs on the blocking pool, bounded by a semaphore; scratch databases bound their connection wait.
 tokio = { version = "1", default-features = false, features = ["rt", "sync", "time"] }

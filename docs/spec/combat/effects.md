@@ -1,8 +1,8 @@
 # Combat: effects and the decode table
 
 How raw game data becomes the one effect model: BCards (from items, buff cards, skills, skill upgrades, tattoos,
-monsters and carved runes), shell lines and cellon lines. Code: `crates/effects`. The design is [phase 4](../../plan/phase-4.md)
-("Effects", D60, D61) and [plan](../../plan.md) §8.1; Phase 5 runs the effects (activation, procs, states, specials,
+monsters and carved runes), shell lines and cellon lines. Code: `crates/effects`. The design is phase 4
+("Effects", D60, D61) and plan §8.1; Phase 5 runs the effects (activation, procs, states, specials,
 the damage pipeline).
 
 Sources: **catalogue** (the owner's BCard catalogue, 2026-12-04: research outside the repositories, its section in

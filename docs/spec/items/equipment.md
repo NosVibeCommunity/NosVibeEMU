@@ -1,14 +1,14 @@
 # Items: equipment
 
 Wearing and taking off: the equip rules, `wear` and its bind question, `remove`, what the player and the map are sent,
-and the events the stats system follows. Task 4.5 of `docs/plan/phase-4.md` ("Inventory and equipment"). The packets
+and the events the stats system follows. Task 4.5 of plan phase 4 ("Inventory and equipment"). The packets
 are [`packets.md`](packets.md); the pockets and other moves [`inventory.md`](inventory.md).
 
 Code: `crates/systems/inventory/src/equip.rs` (the rules are one pure function, `equip::check`), the look to others
 `crates/systems/presence/src/look.rs`. Tests: `crates/systems/inventory/tests/rules.rs` (one per rule),
 `handlers.rs`; `scenarios/items/{wear_each_slot,refusals,bind_dialog,take_off_full,others_see}.luau`.
 
-**Sources.** *ref* = the reference server (`AGENTS.md` §1.1), its part named in prose; *plan* = `docs/plan/phase-4.md`
+**Sources.** *ref* = the reference server (`AGENTS.md` §1.1), its part named in prose; *plan* = plan phase 4
 with its decision; *ours* = a choice made here, with its reason.
 
 ## 1. The rules

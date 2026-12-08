@@ -1,6 +1,6 @@
 //! The tests of `game`: the registry of every system builds.
 
-/// Every reader's policy for each part it reads is the one of the policy table (`docs/plan/phase-3.md`, "Views: only
+/// Every reader's policy for each part it reads is the one of the policy table (plan phase 3, "Views: only
 /// the declared parts compile"): the policy is the reader's (D37), `Reconcile` only where the reader keeps derived
 /// state. Parts and policies by name: `game` depends on the systems and `game-api` only.
 #[test]

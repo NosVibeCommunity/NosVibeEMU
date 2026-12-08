@@ -425,7 +425,7 @@ impl From<CharacterOptions> for StoredOptions {
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StoredMedal {
-    /// Its tier (the bazaar's numbers: 1 silver, 2 gold; `docs/plan/phase-8.md`, D167).
+    /// Its tier (the bazaar's numbers: 1 silver, 2 gold; plan phase 8, D167).
     pub tier: u8,
     /// When it ends, in microseconds since the Unix epoch.
     pub until: i64,

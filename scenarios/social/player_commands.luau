@@ -1,4 +1,4 @@
--- A player's own commands (docs/plan/commands.md, owner question 5): `$fl`, `$bl` and `$pinv` by name, through the
+-- A player's own commands (the commands plan, owner question 5): `$fl`, `$bl` and `$pinv` by name, through the
 -- same paths as the client's `fins 1`, `blins` and `pjoin` (docs/spec/social/friends.md, groups.md); nobody of that
 -- name: "User not found!" in the middle of the screen. The answer has no text: the systems' own lines speak, and no
 -- chat line follows them.

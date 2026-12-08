@@ -3,7 +3,7 @@
 What a character's stats are made of and how they are summed: the class and level base, every worn item (its
 definition's numbers and effects, rarity, upgrade, shell, rune and cellon lines, a fairy's element) and the tattoos;
 each contribution kept with its source and text, conditional bonuses apart from always-on ones, procs, states and
-specials listed for Phase 5; the character window's values; the texts. Task 4.6 of `docs/plan/phase-4.md` ("Character
+specials listed for Phase 5; the character window's values; the texts. Task 4.6 of plan phase 4 ("Character
 stats": D62 to D64, D61, D76). The stats system (task 4.7) puts the sheet on `Player`, rebuilds it on events and sends
 `sc`, `stat` and `cond`; the query API is `docs/spec/stats/api.md` (4.7).
 
@@ -12,7 +12,7 @@ gear.rs` (the inventory as the sheet's gear). Tests: `crates/rules/tests/stats/`
 
 **Sources.** *ref* = the reference server (`AGENTS.md` §1.1), named by the part of it in prose; *game* = the official
 game; *catalogue* = the owner's BCard catalogue (outside the repositories), by section; *research* = the owner's damage
-research (outside the repositories) and its decisions of 2026-12-04; *plan* = `docs/plan/phase-4.md` with its decision;
+research (outside the repositories) and its decisions of 2026-12-04; *plan* = plan phase 4 with its decision;
 *ours* = a choice made here, with its reason.
 
 ## 1. The sheet and its API

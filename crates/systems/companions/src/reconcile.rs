@@ -1,4 +1,4 @@
-//! The companions system's reconciler (`docs/spec/content/reload.md` §5; the reload table of `docs/plan/phase-6.md`,
+//! The companions system's reconciler (`docs/spec/content/reload.md` §5; the reload table of plan phase 6,
 //! `Monsters`, D126): a mate shows its companion's monster.
 //!
 //! - its definition removed: the companion goes to the kennel (D67's rule: the record is kept, inert; its window

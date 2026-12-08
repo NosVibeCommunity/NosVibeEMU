@@ -62,7 +62,7 @@ const ADD_USAGE: &str = "mate.add <vnum> [<level>] [pet|partner] [team|kennel] [
 /// sheet exists, task 6.5). It joins the team unless `kennel` is asked, another of its kind is in the team, or its
 /// level is above its owner's; `team` refuses then. Refused past the character's limit of its kind.
 ///
-/// Source: plan (`docs/plan/phase-6.md`, "GM commands"; companions come only from this command until the Miniland
+/// Source: plan (phase 6, "GM commands"; companions come only from this command until the Miniland
 /// exists).
 pub const ADD: CommandSpec = CommandSpec {
     name: "mate.add",
@@ -147,7 +147,7 @@ const REMOVE_USAGE: &str = "mate.remove <pet|partner> <slot> [<player>]";
 /// `mate.remove <pet|partner> <slot> [<player>]`: takes a companion away (off the map first, `out 2`). Refused
 /// while a partner wears equipment (taken off first: task 6.5's rules).
 ///
-/// Source: plan (`docs/plan/phase-6.md`, "GM commands").
+/// Source: plan (phase 6, "GM commands").
 pub const REMOVE: CommandSpec = CommandSpec {
     name: "mate.remove",
     aliases: &[],
@@ -196,7 +196,7 @@ const LEVEL_USAGE: &str = "mate.level <pet|partner> <slot> <level> [<player>]";
 /// `mate.level <pet|partner> <slot> <level> [<player>]`: sets a companion's level (its experience to 0); its window
 /// and the party list again.
 ///
-/// Source: plan (`docs/plan/phase-6.md`, "GM commands").
+/// Source: plan (phase 6, "GM commands").
 pub const LEVEL: CommandSpec = CommandSpec {
     name: "mate.level",
     aliases: &[],

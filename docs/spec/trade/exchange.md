@@ -1,6 +1,6 @@
 # Trade: the two-player exchange
 
-Task 8.7 (`docs/plan/phase-8.md`, D155, D156, D157, D166): two players of one map instance put items and gold into a
+Task 8.7 (plan phase 8, D155, D156, D157, D166): two players of one map instance put items and gold into a
 trade window, confirm, and both sides move at once, stored by one joint save. Code: `crates/systems/trade` (the
 system), `crates/packets/src/trade.rs` (the packets), `crates/systems/inventory/src/info.rs` (`eqinfo 5`), the holds
 in `crates/systems/movement/src/walk.rs`, `crates/systems/inventory`, `crates/systems/npcs/src/run.rs` and

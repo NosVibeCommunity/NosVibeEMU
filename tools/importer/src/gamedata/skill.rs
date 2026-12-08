@@ -17,7 +17,7 @@ pub const FIRST_SPECIALIST_CLASS: u8 = 32;
 
 /// The card level of a specialist skill by its place among its class's skills in file order (the first eleven: places
 /// 0–5 open at once, then 4, 8, 12, 16, 20); server-side data, the reference server's rule (decision D111 of
-/// `docs/plan/phase-6.md`).
+/// plan phase 6).
 const BY_PLACE: [u8; 11] = [0, 0, 0, 0, 0, 0, 4, 8, 12, 16, 20];
 
 /// The specialist skills whose card level is not the order rule's: server-side data, the reference server's overrides

@@ -1,7 +1,7 @@
 # Durable answers and the gold path
 
-Task 7.2 (`docs/plan/phase-7.md`, D140, D141, D143): one way gold changes, and actions whose answer the client sees
-only once the save that holds their outcome is stored. Task 8.2 (`docs/plan/phase-8.md`, D155, D156): actions of two
+Task 7.2 (plan phase 7, D140, D141, D143): one way gold changes, and actions whose answer the client sees
+only once the save that holds their outcome is stored. Task 8.2 (plan phase 8, D155, D156): actions of two
 characters, or of a character and the realm, stored in one write (§6). Code: `crates/world/src/progress.rs` (`Progress::change_gold`,
 gold events), `crates/world/src/interaction.rs` (`Interaction`: the held answer, forced outcomes),
 `crates/world/src/world.rs` (`World::hold`, the release), `crates/game-api/src/ctx.rs` (`Ctx::change_gold`,
@@ -9,7 +9,7 @@ gold events), `crates/world/src/interaction.rs` (`Interaction`: the held answer,
 immediate save, the release, the retry), `crates/runtime/src/saves.rs` (the worker's answer), the commands in
 `crates/systems/rewards/src/economy.rs` and `crates/runtime/src/commands/economy.rs`.
 
-Sources are named per rule: **plan** (`docs/plan/phase-7.md`, the decision), **plan §9** (`docs/plan.md`: "upgrades
+Sources are named per rule: **plan** (plan phase 7, the decision), **plan §9** (the plan: "upgrades
 that can destroy items are durable before the client sees success"), **reference** (the reference server), **ours**
 (a choice made here, with its reason).
 

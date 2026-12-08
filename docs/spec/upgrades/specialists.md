@@ -1,6 +1,6 @@
 # Upgrades: specialist cards (upgrade, perfection, wings, the dragon blessing)
 
-Task 7.7 (`docs/plan/phase-7.md`, D138, D139): the card upgrade +1 to +20 with its scrolls, the free scrolls and the
+Task 7.7 (plan phase 7, D138, D139): the card upgrade +1 to +20 with its scrolls, the free scrolls and the
 sigil; destroyed cards; perfection; the point caps above +15; the +18 to +20 buffs and the +20 blessing; the wings items
 and looks. Code: `crates/systems/upgrades/src/{cards,perfection,wings}.rs`; the sheet's part
 `crates/rules/src/stats/sources/specialist.rs`; the kept buffs `crates/systems/specialists/src/{transform,reconcile}.rs`

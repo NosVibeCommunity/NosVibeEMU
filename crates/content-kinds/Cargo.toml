@@ -10,11 +10,11 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
-# Definitions carry their decoded effects (docs/plan/phase-4.md, D58): the decode table is `effects`'.
+# Definitions carry their decoded effects (plan phase 4, D58): the decode table is `effects`'.
 effects.workspace = true
 ids.workspace = true
 workspace-hack.workspace = true
 
-# Content documents are TOML (decision D20 in docs/plan/phase-2.md), read into typed structs with serde.
+# Content documents are TOML (decision D20 in plan phase 2), read into typed structs with serde.
 serde = { version = "1", default-features = false, features = ["derive", "std"] }
 toml = { version = "1", default-features = false, features = ["display", "parse", "serde", "std"] }

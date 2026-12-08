@@ -3,7 +3,7 @@
 use core::fmt;
 
 /// The number ("vnum") of a skill definition (`Skill.dat`), as the client and the content know it. The client's
-/// skills are numbered 1 to 2,018 (`docs/plan/phase-4.md`, Sources); tattoos are skills too.
+/// skills are numbered 1 to 2,018 (plan phase 4, Sources); tattoos are skills too.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SkillVnum(u16);
 

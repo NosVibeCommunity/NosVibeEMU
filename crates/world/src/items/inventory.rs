@@ -64,7 +64,7 @@ impl fmt::Display for ItemPlace {
     }
 }
 
-/// A tattoo: a tattoo skill at a level, 0 to 9 (`docs/plan/phase-4.md`, "GM commands").
+/// A tattoo: a tattoo skill at a level, 0 to 9 (plan phase 4, "GM commands").
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Tattoo {
     /// The tattoo skill.

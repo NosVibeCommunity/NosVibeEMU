@@ -24,13 +24,13 @@ const SETTLED_CARD: &str = "enter: destroyed card settled";
 /// How long after a failed save of a held answer the engine sends it again, in game milliseconds, when the content
 /// says nothing else: the content's is `world.toml` `[economy] durable_retry_ms` (D141), read at each failure.
 ///
-/// Source: plan (`docs/plan/phase-7.md`, D141: every 10 s).
+/// Source: plan (phase 7, D141: every 10 s).
 pub const DURABLE_RETRY_MS: u64 = 10_000;
 
 /// The chat line a player gets once when the save of its held answer failed (D141): it plays on, busy for the
 /// economy's actions, until the answer is stored and shown.
 ///
-/// Source: plan (`docs/plan/phase-7.md`, D141); our text.
+/// Source: plan (phase 7, D141); our text.
 pub const SAVE_DELAYED: &str = "Saving is delayed; the result shows once it is stored.";
 
 /// A character entering, as [`crate::Inbound::Enter`] gives it.
@@ -326,7 +326,7 @@ impl Shard {
     /// is still walkable, else the nearest walkable cell, else a random position ([`landing_cell`]); the safe place
     /// when its map is gone or has no walkable cell.
     ///
-    /// Source: here (`docs/plan/phase-3.md`, D41): `at` is what tells the client which map to draw, so a map whose
+    /// Source: here (plan phase 3, D41): `at` is what tells the client which map to draw, so a map whose
     /// grid or client map changed is drawn anew only through a map change; the map change to one's own map exists
     /// (`player.teleport <map> <x> <y>`, reference server: a teleport with a map and a cell changes map, even to the
     /// same map). The same instance, not the base one: a player on a staging instance stays apart from the others.

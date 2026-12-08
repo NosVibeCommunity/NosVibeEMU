@@ -9,7 +9,7 @@ const RANDOM_TRIES: u32 = 64;
 /// How far [`landing_cell`] looks for the nearest walkable cell, in steps (a step goes to any of the eight
 /// neighbours), before it draws a random one.
 ///
-/// Source: here (`docs/plan/phase-3.md`, "Every kind and what a reload does to it"): far enough to stay in the same
+/// Source: here (plan phase 3, "Every kind and what a reload does to it"): far enough to stay in the same
 /// part of the map, small enough that the search stays a few thousand cell reads.
 pub const LANDING_RADIUS: u16 = 32;
 
@@ -76,7 +76,7 @@ pub fn first_open_cell(grid: &Grid) -> Option<CellPos> {
 /// of the first ring that has a walkable one, the closest in straight line wins, then the one of the lower row, then
 /// of the lower column. Deterministic, allocation-free, and bounded: at most `(2 * max + 1)²` cells are read.
 ///
-/// Source: here (`docs/plan/phase-3.md`, D41): a player whose cell a reload blocked is put on the nearest walkable
+/// Source: here (plan phase 3, D41): a player whose cell a reload blocked is put on the nearest walkable
 /// cell, not anywhere on the map. Walls are crossed on purpose: a player never walks there, it is put there.
 #[must_use]
 pub fn nearest_walkable_cell(grid: &Grid, from: CellPos, max: u16) -> Option<CellPos> {
@@ -119,7 +119,7 @@ pub fn nearest_walkable_cell(grid: &Grid, from: CellPos, max: u16) -> Option<Cel
 /// cell at most [`LANDING_RADIUS`] steps away ([`nearest_walkable_cell`]), else a random position of the map
 /// ([`random_open_cell`]); `None` when the grid has no walkable cell (the caller then uses the safe place).
 ///
-/// Source: here (`docs/plan/phase-3.md`, D41: the grid reconciler and the map change to a player's own map share it).
+/// Source: here (plan phase 3, D41: the grid reconciler and the map change to a player's own map share it).
 /// `rng` is drawn from only when no cell is near enough.
 ///
 /// Bounded: a grid with no walkable cell answers at once (its count is kept with it, [`Grid::walkable_cells`]), the

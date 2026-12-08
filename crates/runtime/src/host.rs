@@ -1,5 +1,5 @@
 //! A shard thread: runs one [`Shard`] on the real (or manual) clock, feeds it its inbox, and carries out what it asks
-//! (`docs/spec/world/saves.md` §2, the shard loop of `docs/plan/phase-2.md`).
+//! (`docs/spec/world/saves.md` §2, the shard loop of plan phase 2).
 //!
 //! ```text
 //! loop:

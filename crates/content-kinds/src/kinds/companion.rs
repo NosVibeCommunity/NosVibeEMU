@@ -1,5 +1,5 @@
 //! The `companions` kind: the rules and tables of partners and pets (`companions.toml`; decisions D116–D125 of
-//! `docs/plan/phase-6.md`): limits and loyalty, the stats formulas' per-race tables, experience (the owner's
+//! plan phase 6): limits and loyalty, the stats formulas' per-race tables, experience (the owner's
 //! multipliers by the team's state, the companions' shares, their level table), revival and its savers, regeneration,
 //! partner equipment, partner cards (bar, cooldown, learning, agility, ranks, the owner's buffs and the basic attack's
 //! effect) and the pets' owner buffs. Not in the client: converted once from the reference server's code and data

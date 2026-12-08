@@ -35,7 +35,7 @@ use packets::companions::DialogRun;
 pub const NAME: &str = "companions";
 
 content::declare_reads!(
-    /// What the companions system reads (`docs/plan/phase-6.md`, the reload table): a mate shows its companion's
+    /// What the companions system reads (plan phase 6, the reload table): a mate shows its companion's
     /// monster and keeps a stat sheet from it, the companion tables and a partner's items and their lines (task 6.5,
     /// [`game_api::MateContent`]), so those are reconciled; the rest at use.
     pub struct Reads {

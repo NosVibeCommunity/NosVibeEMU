@@ -24,7 +24,7 @@ const USAGE: &str = "buff.apply <card>|clear [<level>] [<monster>|<mate>] [<play
 /// member of that kind standing on its map, cast by the player; `buff.apply clear` ends every buff of the player (or
 /// the monster, or the mate). Answers what became of it, and `text`, the chat's line (the card's name, on whom).
 ///
-/// Source: plan (`docs/plan/phase-5.md`, "GM commands").
+/// Source: plan (phase 5, "GM commands").
 pub const APPLY: CommandSpec = CommandSpec {
     name: "buff.apply",
     aliases: &["buff"],

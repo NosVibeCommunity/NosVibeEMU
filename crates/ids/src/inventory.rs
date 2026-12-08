@@ -259,7 +259,7 @@ codes!(
 
 impl ItemKind {
     /// Whether a character can wear an item of this kind: weapons, armour, fashion, jewellery and specialist cards
-    /// (`docs/plan/phase-4.md`, equip rules; reference server, its wear handler).
+    /// (plan phase 4, equip rules; reference server, its wear handler).
     #[must_use]
     pub const fn is_wearable(self) -> bool {
         matches!(

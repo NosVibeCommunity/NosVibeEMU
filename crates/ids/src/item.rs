@@ -41,7 +41,7 @@ impl fmt::Display for ItemVnum {
 /// An item instance: one item a character owns, as numbered by the database's sequence (`items.id`).
 ///
 /// Unique for audits and never reused, even after the item is destroyed (plan §9). The database hands the numbers out
-/// in blocks (`docs/plan/phase-4.md`, D66), so a shard creates an item with an ID at once; `0` never names an item.
+/// in blocks (plan phase 4, D66), so a shard creates an item with an ID at once; `0` never names an item.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ItemInstanceId(u64);
 

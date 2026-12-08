@@ -1,6 +1,6 @@
 # Rune carving
 
-Task 7.6 (`docs/plan/phase-7.md`, D149): carving runes into a main weapon or an armour, removing them, repairing a
+Task 7.6 (plan phase 7, D149): carving runes into a main weapon or an armour, removing them, repairing a
 ruin, and the solvent. Code: `crates/systems/upgrades/src/runes.rs`, the carving draw in
 `crates/rules/src/items/runes.rs` (shared with `item.runes`, `docs/spec/items/commands.md`). Data:
 `upgrades/runes.toml` (`[carving]`, `[[step]]`, `[scrolls]`, the rune lines and levels).

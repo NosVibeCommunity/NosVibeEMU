@@ -1,4 +1,4 @@
-//! The tables of the game-data kinds of format 2 (`docs/plan/phase-4.md`, "Kinds, files and parts"): items, monsters,
+//! The tables of the game-data kinds of format 2 (plan phase 4, "Kinds, files and parts"): items, monsters,
 //! the upgrade files and the class constants. Each is an `Arc` a version shares with the versions that did not change
 //! it: a large kind's table is its files' chunks (D58), a one-document kind's table is what its file was read as.
 

@@ -1,5 +1,5 @@
 //! The client's NPC dialogs (`npctalk.dat` of `NSgtdData.NOS`) into `dialogs.toml` (format 5, decision D131 of
-//! `docs/plan/phase-7.md`; `docs/spec/content/import.md` §16): per dialog, the server actions its buttons send.
+//! plan phase 7; `docs/spec/content/import.md` §16): per dialog, the server actions its buttons send.
 //!
 //! The file is lines of one letter and a value: `% <id>` starts a dialog, `t`, `s` and `c` are its title, pages and
 //! their text (the client draws them), `b <text>  . <action>` is a button. An action `n_run <kind> <arg> …` or

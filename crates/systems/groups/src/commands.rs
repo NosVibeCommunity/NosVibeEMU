@@ -18,7 +18,7 @@ pub fn register(r: &mut Registrar<'_>) {
 
 /// `group.list`: every group of the shard: its number, share mode and members in join order (the first leads).
 ///
-/// Source: plan (`docs/plan/phase-8.md`, "GM commands & agent toolkit": the scenarios inspect the groups).
+/// Source: plan (phase 8, "GM commands & agent toolkit": the scenarios inspect the groups).
 pub const LIST: CommandSpec = CommandSpec {
     name: "group.list",
     aliases: &["groups"],
@@ -62,7 +62,7 @@ const SHARING_USAGE: &str = "group.sharing by_order|everyone [<player>]";
 /// `group.sharing by_order|everyone [<player>]`: what the player's `gop 8 1` or `gop 8 0` asks (the share mode, the
 /// leader's: [`Event::GroupSharingRequested`]), for a test or a game master before the options' owner sends it.
 ///
-/// Source: plan (`docs/plan/phase-8.md`, D158: the options raise the event, the groups handle it).
+/// Source: plan (phase 8, D158: the options raise the event, the groups handle it).
 pub const SHARING: CommandSpec = CommandSpec {
     name: "group.sharing",
     aliases: &["sharing"],

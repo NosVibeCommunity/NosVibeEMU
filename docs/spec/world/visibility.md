@@ -4,7 +4,7 @@ Which players a player is told of, and when. Code: `crates/systems/presence` (`v
 receives is [`entry.md`](entry.md); the `in`, `out` and `mapout` packets are in [`packets.md`](packets.md).
 
 Sources are named per rule: **reference server** (the working server the owner provides; handler named in prose),
-**plan** (`docs/plan/phase-2.md`, decision number), **here** (a choice made in this task, with its reason).
+**plan** (plan phase 2, decision number), **here** (a choice made in this task, with its reason).
 
 ## 1. The audience is the map instance, and its linked instance
 

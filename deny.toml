@@ -14,7 +14,7 @@ yanked = "deny"
 ignore = []
 
 [licenses]
-# Decision D4 (docs/plan/phase-0.md). cargo-deny rejects every licence not on this list, so GPL, LGPL, AGPL and MPL
+# Decision D4 (plan phase 0). cargo-deny rejects every licence not on this list, so GPL, LGPL, AGPL and MPL
 # (MPL-2.0 was excluded on purpose in D4) are all refused, as are unknown and missing licences.
 allow = [
     "MIT",
@@ -33,7 +33,7 @@ allow = [
 unused-allowed-license = "allow"
 # How sure the licence-text detector must be when a crate ships a licence file instead of an SPDX expression.
 confidence-threshold = 0.93
-# Per-crate exceptions to the list above; each one needs a decision in docs/decisions/.
+# Per-crate exceptions to the list above; each one names why it is allowed.
 exceptions = [
     # libFuzzer's runtime, bundled by the fuzz workspace's only dependency (fuzz/); decision 0005.
     { crate = "libfuzzer-sys", allow = ["NCSA"] },

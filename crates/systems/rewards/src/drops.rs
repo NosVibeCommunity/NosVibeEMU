@@ -338,7 +338,7 @@ const DROP_USAGE: &str = "item.drop <vnum> [amount] [<player>]";
 ///
 /// Source: reference server, its `drop <vnum> <amount>` (a game administrator's: the drop event at the caller's
 /// cell; it checks nothing). The target, the default amount and the stack check are ours; its role a game master's
-/// (D174: `docs/plan/commands.md`).
+/// (D174: the commands plan).
 pub const DROP: CommandSpec = CommandSpec {
     name: "item.drop",
     aliases: &["drop"],

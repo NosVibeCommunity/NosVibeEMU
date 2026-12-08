@@ -25,7 +25,7 @@ pub const HACK: &str = "workspace-hack";
 /// `packets` have no external dependency, and the fuzz workspace builds them without the unified set; `xtask` must not
 /// compile the server's unified dependencies before every build.
 pub const HACK_EXCLUDED: &[&str] = &["ids", "packets", "proto", "proto-derive", "xtask"];
-/// The crate that lists every system (decision D17 in `docs/plan/phase-2.md`): `server` and `testkit` reach the systems
+/// The crate that lists every system (decision D17 in plan phase 2): `server` and `testkit` reach the systems
 /// through it, so a system it does not depend on is in neither the server nor the simulator.
 pub const GAME: &str = "game";
 /// The only crate that may use `sqlx` (database queries only in `persistence`, plan §5.1).
@@ -172,7 +172,7 @@ pub const RELAXED: &[&str] = &[
 ];
 
 /// External (non-workspace) crates a strict crate may use, any dependency kind; each entry comes from a decision.
-/// `world -> smallvec`: the small lists of entities (plan §6; dependency table of `docs/plan/phase-2.md`).
+/// `world -> smallvec`: the small lists of entities (plan §6; dependency table of plan phase 2).
 pub const EXTERNAL_ALLOWED: &[(&str, &[&str])] = &[("world", &["smallvec"])];
 
 /// The only crates with their own `[lints]` table: `[workspace.lints]` entry for entry, with `unsafe_code` at `deny`

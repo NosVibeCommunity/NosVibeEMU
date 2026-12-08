@@ -7,7 +7,7 @@ are in [`packets.md`](packets.md). Who sees whom is [`visibility.md`](visibility
 
 Sources are named per rule: **reference server** (the working server the owner provides; handler named in prose),
 **client notes** (the client reverse engineering notes kept in the reference server's repository), **plan**
-(`docs/plan/phase-2.md`, decision number), **here** (a choice made in this task, with its reason).
+(plan phase 2, decision number), **here** (a choice made in this task, with its reason).
 
 ## 1. Placement
 

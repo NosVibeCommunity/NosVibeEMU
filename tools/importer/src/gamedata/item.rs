@@ -522,7 +522,7 @@ fn xp_table(id: u32) -> XpTable {
 }
 
 /// The card that may be worn with a light or a shadow fairy (the renegade): server-side data, the reference server's
-/// one exception to the fairy element rule (decision D113 of `docs/plan/phase-6.md`).
+/// one exception to the fairy element rule (decision D113 of plan phase 6).
 pub const RENEGADE: u32 = 4489;
 
 fn fairy_elements(id: u32) -> Elements {

@@ -63,7 +63,7 @@ pub struct CardDoc {
     #[serde(default, skip_serializing_if = "is_false")]
     pub kept_on_death: bool,
     /// Survives a specialist change, transforming or turning back (server data: the reference server's buffs kept
-    /// then; decision D114 of `docs/plan/phase-6.md`); every `saved` and `kept_on_death` card does too.
+    /// then; decision D114 of plan phase 6); every `saved` and `kept_on_death` card does too.
     #[serde(default, skip_serializing_if = "is_false")]
     pub kept_on_specialist_change: bool,
     /// The delay before its side effects start, as the client stores it.
