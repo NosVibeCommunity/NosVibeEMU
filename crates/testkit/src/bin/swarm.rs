@@ -848,6 +848,9 @@ async fn setup_bench(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> 
     let args = &shared.args;
     let name = bot.name.clone();
     let kit = KITS[bot.number % KITS.len()];
+    if let Err(e) = revive_first(shared, bot).await {
+        warn(shared, &name, &e);
+    }
     step(
         shared,
         bot,
@@ -936,6 +939,31 @@ async fn setup_bench(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> 
     drain(shared, bot).await.map_err(|e| e.to_string())
 }
 
+/// Waits up to 10 s for a dead bot's revival (the dialog comes 2 s after its death or its arrival, then it answers
+/// `revival 1`).
+async fn wait_alive(shared: &Shared, bot: &mut Bot) -> Result<(), String> {
+    let waiting = Instant::now();
+    while bot.dead && waiting.elapsed() < Duration::from_secs(10) {
+        drain(shared, bot).await.map_err(|e| e.to_string())?;
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    if bot.dead {
+        return Err("dead: no revival within 10 s".into());
+    }
+    Ok(())
+}
+
+/// A character saved dead arrives dead (`death.md` §1): its setup waits for its revival, or the steps the dead may
+/// not take (a transformation) are refused silently.
+async fn revive_first(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
+    let inspect = shared.call("player.inspect", json!({ "player": bot.name })).await?;
+    if inspect["hp"].as_u64() == Some(0) {
+        bot.dead = true;
+        wait_alive(shared, bot).await?;
+    }
+    Ok(())
+}
+
 /// A bot gets a specialist card made at `upgrade` and wears it (`wear`).
 async fn wear_card(shared: &Arc<Shared>, bot: &mut Bot, vnum: u32, upgrade: u32) -> Result<(), String> {
     let made = shared
@@ -956,16 +984,8 @@ async fn wear_card(shared: &Arc<Shared>, bot: &mut Bot, vnum: u32, upgrade: u32)
 
 /// A bot transforms with its worn card: `sl 0`, the bar, `sl 1`.
 async fn transform(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
-    // A character saved dead revives first (the dialog 2 s after its arrival, then `revival 1`); the dead cannot
-    // transform (`transformation.md` §2, row 2).
-    let waiting = Instant::now();
-    while bot.dead && waiting.elapsed() < Duration::from_secs(10) {
-        drain(shared, bot).await.map_err(|e| e.to_string())?;
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    if bot.dead {
-        return Err("dead: no revival within 10 s".into());
-    }
+    // The dead cannot transform (`transformation.md` §2, row 2).
+    wait_alive(shared, bot).await?;
     bot.client.send("sl 0").await.map_err(|e| format!("sl 0: {e}"))?;
     // The bar (2 s by the reference's rule; `specialists.toml`), read meanwhile.
     let bar = Instant::now();
