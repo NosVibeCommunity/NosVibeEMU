@@ -2,8 +2,7 @@
 //! plan phase 6): limits and loyalty, the stats formulas' per-race tables, experience (the owner's
 //! multipliers by the team's state, the companions' shares, their level table), revival and its savers, regeneration,
 //! partner equipment, partner cards (bar, cooldown, learning, agility, ranks, the owner's buffs and the basic attack's
-//! effect) and the pets' owner buffs. Not in the client: converted once from the reference server's code and data
-//! (D69's rule: then ours). The rules that read them live in the systems (companions, stats, combat, rewards); each
+//! effect) and the pets' owner buffs. Not in the client: hand-written server data. The rules that read them live in the systems (companions, stats, combat, rewards); each
 //! value's meaning is in `docs/spec/content/format.md` §2.
 
 use crate::problem::{Location, Problem, Reason};

@@ -17,7 +17,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-/// The direction a monster faces when none is written (the reference data's default).
+/// The direction a monster faces when none is written (ours).
 pub const MONSTER_DIR: u8 = 2;
 /// The highest direction: the client's eight, 0 to 7.
 pub const MAX_DIR: u8 = 7;

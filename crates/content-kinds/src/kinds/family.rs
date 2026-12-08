@@ -1,7 +1,6 @@
 //! The `family rules` kind: founding, members, texts, history, family experience and levels, and what each upgrade
-//! bought from Salim gives (`families.toml`; decisions D163, D168 of plan phase 8). Server data: the levels,
-//! the founding rules and the upgrades' values converted once from the reference data (`importer social-data`), the
-//! rest written by hand from the reference servers' code and the client's texts (D69's rule: then ours). The upgrade
+//! bought from Salim gives (`families.toml`; decisions D163, D168 of plan phase 8). Server data the client does not
+//! hold: hand-written, from the client's texts where they say. The upgrade
 //! items themselves (their price, family level and prerequisite) are the client's `Item.dat` rows
 //! ([`FamilyUpgradeItem`] on an item). Each value's meaning and source is in `docs/spec/content/format.md` §2,
 //! "families".

@@ -6,7 +6,7 @@ and looks. Code: `crates/systems/upgrades/src/{cards,perfection,wings}.rs`; the 
 `crates/rules/src/stats/sources/specialist.rs`; the kept buffs `crates/systems/specialists/src/{transform,reconcile}.rs`
 and `crates/systems/buffs/src/end.rs`. The system's routing, the attempt shape, the rolls and the held answer:
 [`equipment.md`](equipment.md) §2. Content: `specialists.toml` (format 5: [`../content/format.md`](../content/format.md),
-converted once from the reference data; the code's own tables hand-written). A card's values: D145,
+hand-written). A card's values: D145,
 [`../specialists/cards.md`](../specialists/cards.md) §1.
 
 "ref" below is the reference server; every rule is `Assumed` until the owner's play test unless it names the client.
@@ -79,7 +79,7 @@ upgrade item handler (rarity −2 back to 0, the basic points to their maximum);
 
 | Rule | Source |
 |---|---|
-| The steps +15 to +19 are content rows like the others (card level 51, the dragon scroll, the souls of every card: 2630) | ref data (`sp_upgrade_configuration.yaml`); the client's dragon scroll text |
+| The steps +15 to +19 are content rows like the others (card level 51, the dragon scroll, the souls of every card: 2630) | hand-written; the client's dragon scroll text |
 | A kind's effective level is capped by the upgrade's band (`[free_points] level_cap`): 100 to +15, 105, 110, 115, 120 at +16 to +19, the last band reaching +20 (120) | ref (`GetSlMax`) |
 | The free points of +16 to +20 (`by_upgrade`: 188, 203, 218, 233, 249) and the cost and effect rows above level 100 are rows of `[free_points]`, `[costs]`, `[effects]`: no code reads a level of 100 | ref (`SpPointsBasic`, `SlPoint`, the damage, defence, element and HP tiers); [`../specialists/points.md`](../specialists/points.md) |
 | `$item` makes cards up to +20 | plan D138 |

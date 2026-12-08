@@ -1,6 +1,6 @@
 //! The `social rules` kind: chat, groups, friends and blacklist, and notes (`social.toml`; decision D168 of
-//! plan phase 8). Server data the client does not hold: written by hand once from the reference servers'
-//! code and the client's texts (D69's rule: then ours). The rules that read them live in the chat, groups, friends
+//! plan phase 8). Server data the client does not hold: hand-written, from the client's texts where they say. The
+//! rules that read them live in the chat, groups, friends
 //! and mail systems; each value's meaning and source is in `docs/spec/content/format.md` §2, "social".
 //!
 //! When the content has no `social.toml` the rules are [`SocialRules::default`]: the official values this module's

@@ -1,16 +1,13 @@
 # Content: importing the client's data
 
-How `tools/importer` turns the client's files (`data/client/`) into the content format ([`format.md`](format.md)) in
-`data/`, and how the server-side data the client does not hold (upgrades, class constants; placements, map drops,
-progression tables) began. The tests build small inputs themselves (`tools/importer/tests/`, `synthetic-content/`).
+How `tools/importer` turns the client's files (`data/client/`: the data files, the texts, the grids and the capture
+`packet.txt`) into the content format ([`format.md`](format.md)) in `data/`, and which content files are hand-written
+instead. The tests build small inputs themselves (`tools/importer/tests/`, `synthetic-content/`).
 
 Sources: **client** (the client's files in `data/client/`: what they hold is the evidence), **capture**
-(`data/client/packet.txt`, packets of the official server), **reference server** (file and method in prose: its client
-file codecs for what the client's positions mean), **catalogue** (the owner's BCard catalogue, outside the
-repositories), **hand-written** / **ours** (a choice of this repository, with its reason).
-
-Sections 10, 15, 18 (shops, recipes, upgrade tables) and 19 (families, bazaar) describe one-time conversions the
-hand-written files of `data/` began with: their commands are no longer run, and go once the capture reader lands.
+(`data/client/packet.txt`, packets of the official server; [`capture.md`](capture.md)), **reference server** (file and
+method in prose: how its client file codecs read a position, a behaviour source only), **catalogue** (the owner's
+BCard catalogue, outside the repositories), **hand-written** / **ours** (a choice of this repository, with its reason).
 
 ## 0. The game data folder and `importer build`
 
@@ -32,9 +29,9 @@ data/
   §8; text files carry no header: their format has no comments); `grids/` (client `maps/`, the bytes as they are;
   binary, no header); `maps/maps.toml` (one map per grid, its `name_id` from `MapIDData.dat`, then
   `data/importer/maps.toml` merged over it by `id`, key by key; a row there for a map without a grid adds it);
-  `portals/`, `spawns/`, `shops/`, `recipes.toml` (the capture; until its reader lands `build` carries the folder's own
-  files over unchanged, at one marked call site in `importer::build`).
-- **Hand-written** (the repository's own, edited by hand; no importer writes them): `content.toml`, `world.toml`,
+  `portals/portals.toml`, `spawns/`, `shops/`, `recipes.toml` (the capture with the rules of
+  `data/importer/capture/`: [`capture.md`](capture.md)).
+- **Hand-written** (the repository's own, edited by hand; no importer writes them, §10): `content.toml`, `world.toml`,
   `classes.toml`, `formula.toml`, `progression.toml`, `specialists.toml`, `companions.toml`, `social.toml`,
   `families.toml`, `bazaar.toml`, `drops/maps.toml`, `upgrades/*.toml`.
 - The loader reads only the content's own entries (format.md §1): `client/` and `importer/` are never listed, read or
@@ -43,14 +40,20 @@ data/
   `MapIDData.dat` row `<from> <to> <?> <fourth> zts<n>e` whose range holds the map; 0 when that row's fourth column
   is -1 or no row holds it. What the third and fourth columns mean otherwise is an open question (§14).
 
-`importer build` (no argument: the repository's `data/`) reads every input, generates every file in memory and
-compares it with the folder. Nothing changed: nothing is written. Else the result is assembled beside the content,
-checked as the server loads it (`content::load`), and put in place all or nothing (§8, `importer::publish`); a row the
-importer refuses, a client file missing (each of the 8 languages' six text files included) or an override that is not
-one writes nothing. The output depends only on the inputs: maps, IDs and files in number order, keys in a fixed order,
-no time or randomness, so two runs give the same bytes. `importer build --check` writes nothing and lists each
-generated file that `differs`, is `missing` or is `extra` (a file in a generated folder the build does not write);
-exit code 1 when there is one. `cargo xtask check` runs it (about 2–3 s in a debug build, measured 2026-12-08). *Ours.*
+`importer build` (no argument: the repository's `data/`) reads every input and generates every file in memory: first
+the client's (§2–9, the grids, the maps), then the capture's, whose rows are checked against the content just
+generated (the folder's hand-written files with the new items, monsters, maps and grids): a capture row that content
+would refuse is left out and listed in the report, never written ([`capture.md`](capture.md)). The whole result (the
+hand-written files with every generated one) must then load as the server loads it (`content::load_files`), else
+nothing is written and `--check` fails. It is compared with the folder: nothing changed, nothing is written. Else it
+is assembled beside the content, checked again (`content::load`), and put in place all or nothing (§8,
+`importer::publish`); a row of the client's files the importer refuses, a client file missing (each of the 8
+languages' six text files and `packet.txt` included), an override or capture rule that is not one writes nothing. The
+output depends only on the inputs: maps, IDs and files in number order, keys in a fixed order, no time or randomness,
+so two runs give the same bytes. It prints the client import's report, then the capture's (counts, rows excluded,
+strays, refusals, overrides used). `importer build --check` writes nothing and lists each generated file that
+`differs`, is `missing` or is `extra` (a file in a generated folder the build does not write); exit code 1 when there
+is one. `cargo xtask check` runs it (about 3 s in a debug build). *Ours.*
 
 **Regenerating from a new client build:**
 
@@ -76,8 +79,8 @@ exit code 1 when there is one. `cargo xtask check` runs it (about 2–3 s in a d
 
 **Adding a capture:** append the new packets to `data/client/packet.txt` (packets only, one per line, as the
 capture's other lines), run `importer build` and review the diff of `portals/`, `spawns/`, `shops/` and
-`recipes.toml`; a wrong row is corrected in `data/importer/` (its override or exclude list), not in the generated
-file. *(The capture's reader and its inputs in `data/importer/` are specified with it.)*
+`recipes.toml`; a wrong row is corrected in `data/importer/capture/` (its override or exclude list), not in the
+generated file ([`capture.md`](capture.md) §7).
 
 The differences when the content moved here (2026-12-08), all from `data/client/` being a newer client build than the
 one the old content was imported from: grids 1, 129, 145 and 20001 differ (the same sizes; `data/client/maps`' are
@@ -257,7 +260,7 @@ with "keep on logout", a card that is a freeze in the client: left out (`../comb
 
 `ai` values of 0 are left out. *Source:* reference server (its monster codec and adapter; the `ai` names are its
 fields' names in `snake_case`; which ones Phase 5 reads, and their units, are its question: format.md question 11).
-All 20 `ITEM` slots are read: the reference server's loader reads 19 (§13), a slip of its loop, not a rule.
+All 20 `ITEM` slots are read: the reference server's loader reads 19, a slip of its loop, not a rule.
 
 `drops/monsters/` is one of the folders a re-import replaces whole (`gamedata::OWNED`).
 
@@ -302,61 +305,37 @@ Per type's block: `LIST<k>-1` is sub-type `k`'s text, `LIST<k>-2` its negative t
 `DESC`'s `k`-th value its value format. A sub-type without a text row, or outside the client's table, is left out
 (counted). *Source:* reference server (its BCard codec); catalogue §5 (formats 0–8).
 
-## 10. `importer upgrades`: shells, carved runes, cellons, tattoos
+## 10. The hand-written content
 
-Server-side data the client does not hold (D69), converted **once** from the reference server's configuration folder
-into `upgrades/*.toml`, then ours and edited by hand. Each file says so in its header comment.
-
-| Reference file | Becomes |
-|---|---|
-| `shell_option_type_configuration.yaml` | `shells.toml` `[[option]]`: the code from each `- id: <Name> # <code>` line, ranges per grade (`c_range_values`, ... `pvp`) |
-| `shell_categories_config.yaml` | `[[category]]`: `CNormalWeapon` → `c_normal_weapon`, grade C; an option without a range at the category's grade is left out of it |
-| `shell_level_effect_configuration.yaml` | `[[draw]]` per shell type (`FullShellWeapon` → full, weapon), rarity: its lines' categories; `is_random: true` → chance 50 |
-| `carve_rune/carve_rune_{weapon,armor}_bonus_configuration.yaml` | `runes.toml`: `max_bonus_count`/`max_buff_count` → `weapon`/`armor` `{ lines, powers }`; each effect a `[[rune]]` with its six tiers; types 105, 106, 116, 117 are powers; `exception_type` 1 → `wand = false`, 2 → `wand = true` |
-| `carve_rune/carve_rune_{weapon,armor}_upgrade_configuration.yaml` | `[[level]]`: one carving step per upgrade from 1; every third step a power |
-| `cellon_configuration.yaml` | `cellons.toml` `[[option]]`: per cellon type its range at each level, from its first |
-| `tattoo/tattoo_books_configuration.yaml` | `tattoos.toml` `[[tattoo]]`: the pattern item, its skills, the skills' cast number (from the content's `skills/`) |
+The server data the client's files and the capture do not hold is written by hand and owned by the repository:
+`classes.toml`, `formula.toml`, `progression.toml`, `specialists.toml`, `companions.toml`, `social.toml`,
+`families.toml`, `bazaar.toml`, `drops/maps.toml`, `upgrades/*.toml` (shells, carved runes, cellons, tattoos,
+equipment), and `world.toml`. No importer command writes or reads them; they are edited like code, reviewed in pull
+requests, and checked by the loader against the generated content (an item, card, skill or map they name must exist).
+[`format.md`](format.md) §2 gives each file's schema and the rule each value follows. When a client build drops
+something a hand-written file names, `importer build` writes nothing until that file is fixed (§0, step 3).
 
 - **Shell option texts** are the client's constant strings: weapon codes 1–48 are keys 2827–2874, armour codes 51–92
   keys 2875–2916, in code order (client: each text names its option, "Enhanced Damage: %s" for 1, "Increased all
   elemental resistances" for 78). **Cellon option texts:** HP 484, MP 485, HP recovery 486, MP recovery 487, MP cost
   2315, critical damage decrease 2316 (client: the cellon labels and the two templates after the cellon summary).
-- **Rune powers:** a weapon power's first value is its tier (the reference server's chance of the power is the line's
-  tier) and its second the card; an armour power's first is the reference's secondary value (its chance), the second
-  the card (reference server: its rune generation; catalogue: 105.x–106.x and 116.x–117.x "f = chance %; s = card id").
-- Not converted, reported: a rune's `level_multiplier` (105.1, 105.3, 105.4, 105.5, 106.2, 106.4 have one: the
-  client's rune texts carry the scaling), the gold and items each carving step costs (task 4.7 sets prices).
-- The YAML is read by a small reader of its own (`upgrades/yaml.rs`): block mappings and sequences, flow lists of
-  scalars, comments, quoted scalars without escapes; anything else is refused at its line, and nothing is written
-  when a file cannot be read.
-- The four files are written as a re-import is (§8): assembled with the destination's other files in
-  `.import-staging`, loaded and checked, then put in place with the same journal. A reference entry naming a skill or
-  item the destination lacks (a tattoo design's skill or pattern item, a rune power's card) is **refused, not left
-  out**: the command fails with the content's problem (`tattoos.toml tattoo.skills: unknown skill …`) and writes
-  nothing. Leaving it out with a report line would also drop nothing silently, but the conversion runs once (D69) and
-  its files are ours from then on, so an entry left out would be lost for good; an absent skill or item means the
-  destination is not the imported client (`importer game-data` comes first) or the reference entry is wrong, and both
-  are fixed before the run, not after (review of PR #11). *Ours.*
-
-*Source:* reference server (its configuration folder; its shell generation, carving handlers and rune generation for
-what the values mean: format.md §2). Tests: `tests/upgrades.rs`.
+- **Rune powers:** a weapon power's first value is its tier and its second the card; an armour power's first is its
+  chance, the second the card (catalogue: 105.x–106.x and 116.x–117.x "f = chance %; s = card id").
+- The tattoo designs' `cast` numbers are the content's skills' (`skills/`): a design whose skill the client drops is
+  refused by the loader.
 
 ## 11. `classes.toml` and the starting items
 
-Written **by hand once** from the reference server's per-class constants (its battle entity algorithms: per class the
-growth of melee, ranged and magic values in tenths per level, the values added to attack, hit rate, defence and dodge,
-and the HP and MP curve modifiers), with a header comment saying so (D63; owner, 2026-12-04: its data is right). The
-formula itself stays in `rules::stats::base` (task 4.6). No importer command: five short tables.
-
-`world.toml`'s `[[start.items]]` (D77) were written the same way from the reference server's starting inventory
-(`base_inventory.yaml`: items 1, 12, 8 worn, 10 × 2024 and 2081 in etc, for every new character but a martial artist;
-`base_inventory_martial_artist.yaml`: 5826 and 5832 in main, for a martial artist; its character creation handlers
-give one set or the other). Each item is in the client import.
+Hand-written (§10): per class the growth of melee, ranged and magic values in tenths per level, the values added to
+attack, hit rate, defence and dodge, and the HP and MP curve modifiers (D63). The formula itself stays in
+`rules::stats::base` (task 4.6). `world.toml`'s `[[start.items]]` (D77): items 1, 12, 8 worn, 10 × 2024 and 2081 in
+etc for every new character but a martial artist; 5826 and 5832 in main for a martial artist. Each item is in the
+client import.
 
 ## 12. The client, imported (2026-12-05; the same counts from `data/client/` on 2026-12-08)
 
-`importer game-data` on the owner's `NostaleData` (8 languages), then `importer upgrades` on the reference
-configuration, then `classes.toml`; `importer check` accepts the result. Re-imported after the council's fixes
+`importer game-data` on the owner's `NostaleData` (8 languages), with the hand-written files of §10; `importer check`
+accepts the result. Re-imported after the council's fixes
 (2026-12-05): 16 more card rows and 342 monster rows kept (empty-typed slots holding values: X10), miniland sides of 0
 written 1 (X20); nothing else changed. Re-imported for format 3 (2026-12-06, task 5.1): the `ITEM` rows became drop lists
 (§7), 938 monsters with 2,919 drops; 93 monsters keep their `ITEM` row in `unknown` (201 slots of item -1 holding a
@@ -389,20 +368,13 @@ changed.
   one-portal reload takes 10.4 ms and a one-item reload 25.5 ms end to end
   ([`../toolkit/budgets.md`](../toolkit/budgets.md) §1).
 
-## 13. The client against the reference server's content
+## 13. Rules on client rows that are not in the client
 
-The client import was compared with the reference server's own converted content (its `definitions/`), item by item:
-
-- **The client is newer:** items 8919–8931, 13861, 13862 (15), cards 4454–4462 (9), skill 2018 and monster 1750 are
-  only in the client; nothing is only in the reference content.
-- **Agreeing:** the price, name and icon of every item both have; every monster's level, HP, XP and speed; every
-  skill's cast number, MP cost, cooldown and range; every card's level, duration and group.
-- **Not imported, the reference server's own overrides** (in its code, not its data: each is an open question, §14,
-  question 2): items 4101–4105 get a forced equipment slot; amulets 4503 and 4504 forced effect values; the effects and
-  values of special items set by item number; the effect values of upgrade scrolls by item number; fairies' class
-  forced to 15; skill 1316's extra summons; posture skills normalised; monsters' drops read from 19 of the 20 slots;
-  combos read for 4 of the 5 steps. (The specialists' forced elements and the specialist skills' levels by order are
-  imported since format 4: §17.)
+Values a server applies to client rows by item, skill or monster number, not imported (each an open question, §14
+question 2): items 4101–4105 with a forced equipment slot; amulets 4503 and 4504 with forced effect values; the effects
+and values of special items and of upgrade scrolls set by item number; fairies' class forced to 15; skill 1316's extra
+summons; posture skills normalised. (The specialists' forced elements and the specialist skills' levels by order are
+imported since format 4: §17.) *Source:* reference server (its item, skill and monster loaders).
 
 ## 14. Open questions
 
@@ -419,15 +391,13 @@ The client import was compared with the reference server's own converted content
    `level` 5 and `basic` 231 (not exact), `z_desc` 464 (a count other than the keys'); monsters `race[2]` 447,
    `setting[2]` 500 (outside race 8), `etc[1]` 242, `etc[6]` 192, `etc[7]` 14, `petinfo[0–4]` 41/41/40/113/212 (race
    8 others and position 3–4), `weapon[1]` 2,684, `winfo[0]` 864, `ainfo[0]` 3, `zskill[6]` 13, `skill` 333 (a skill
-   kind). The reference server names most of them only by position (`winfo 0`, `etc 6`); a source that settles one
-   gives it a field and a re-import moves it out of `unknown`.
-2. **The reference server's overrides** (§13). Each is a server rule in its code, not data; the system that reads the
-   item, skill or monster (4.5–4.7, Phase 5) decides whether it is right, against the official game.
+   kind). Most are known only by position (`winfo 0`, `etc 6`); a source that settles one gives it a field and a
+   re-import moves it out of `unknown`.
+2. **Rules on client rows by number** (§13). Each is a server rule, not data; the system that reads the item, skill or
+   monster (4.5–4.7, Phase 5) decides whether it is right, against the official game.
 3. *Settled (owner, 2026-12-06; plan phase 5 question 2):* **Monster drops.** The client's 20 drop slots are the
-   monsters' drop lists (`drops/monsters/`, §7); the map drops are the reference data's (§15). The reference data's
-   per-monster lists are compared with the client's in `importer reference-data`'s report, for information: they are
-   the same (§15).
-4. **Rune level multipliers and carving costs** (§10): not converted; task 4.7 and the rune system decide.
+   monsters' drop lists (`drops/monsters/`, §7); the map drops are hand-written (`drops/maps.toml`, §10).
+4. **Rune level multipliers and carving costs** (§10): not in `runes.toml`; task 4.7 and the rune system decide.
 5. **The texts the client lacks** (§12, "Gaps"): 856 item names among them; whether the official client shows a
    fallback for them is not known.
 6. **`MapIDData.dat`'s third and fourth columns** (§0): the rule for `name_id` reproduces every map of the old
@@ -436,130 +406,25 @@ The client import was compared with the reference server's own converted content
 7. **Map music** (§0): every generated map has `music = 0`; the client's files do not say which music a map plays (the
    capture's `at` packets may: a source for an override in `data/importer/maps.toml`).
 
-## 15. `importer reference-data`: placements and map drops
+## 15. Placements and map drops
 
-Server data the client does not hold (D80 of plan phase 5), converted **once**
-from the reference server's content folder, then ours and edited by hand (D69's rule); each file says so in its header
-comment. `spawns/` and `drops/maps.toml` are replaced whole (`reference::OWNED`), with the journal of §8; the monsters'
-drop lists (`drops/monsters/`) are the client's (§7) and not touched.
-
-| Reference file | Becomes |
-|---|---|
-| `systems/map_monster_placement/map_<n>_monsters.yaml` | `spawns/<n>.toml` `[[monster]]`: `map_monster_id` → `id`, `vnum`, `map_x`/`map_y` → `x`/`y`, `position` → `dir` (default 2), `can_move` → `moves` (default true); no respawn of its own |
-| `systems/map_npc_placement/map_<n>_npc.yaml` | `[[npc]]`: `map_npc_id` → `id`, `vnum`, `pos_x`/`pos_y`, `direction_facing` → `dir` (default 0), `can_move` → `moves` (default false), `dialog_id`, `effect_vnum`, `effect_delay` (0 is none) |
-| `systems/global_drops/*.yaml` (or `.yml`) | `drops/maps.toml` `[[drop]]`, numbered from 1 in file order: `item_vnum` → `item`, `chance`, `quantity` → `amount`, `map_ids` → `maps`; `chance_in = 10000` (its kill handler rolls a map drop out of 10,000) |
-| `definitions/monsters/<vnum>.yaml` `drops` | nothing: compared with the client's lists in the report |
-
-- **Every input is required**: the source must be a folder, and each of the four folders above must exist with at least
-  one YAML file; else the command fails (exit 1) naming what is missing, and nothing is written. A mistyped source
-  would otherwise read as no placements and no map drops and empty `spawns/` and `drops/maps.toml` (council P5A).
-  A YAML file is a `.yaml` or a `.yml` file, for the check and for every reader alike (as `importer portals` reads them;
-  PR #13).
-- **Every file has its keys and shapes**, else the command fails naming the file and the key, and nothing is written
-  (PR #13): a placement file is a mapping of `map_id` and its list (`monsters`, `npcs`) only, a map drops file of
-  `drops` only (a misspelled key is refused, not read as a missing list); the list is a non-empty sequence of
-  mappings; each map drop has `item_vnum`, `chance`, `quantity` and a `map_ids` list; a monster definition's `drops`,
-  when written, is a non-empty sequence of mappings (most definitions have none: that is no drops). The reference
-  data has no empty list in these files, so an empty one is a broken source that would replace placements or map
-  drops with less. A placement *row* with a field missing stays a row left out (below): the reference data has 35.
-- The map is the file name's (a `map_id` that differs refuses the file). Files are read in map order.
-- **Checked against the destination**, every row the content would refuse left out and listed with its file, number,
-  vnum and cell: a map the content lacks, a vnum that is no monster of `monsters/`, a cell outside the grid or blocked,
-  a field missing, a direction outside 0–7, `is_disabled: true`; a map drop's maps the content lacks are taken out of
-  its list (a drop left with none, or whose item the content lacks, is left out).
-- **Numbers.** The reference data numbers placements per map: the same `map_monster_id` is on several maps (903
-  placements). The first in map order keeps its number; each later one gets the next number above the highest of its
-  kind, listed (`renumbered`). The IDs are ours from then on (`format.md` §2).
-- **Fields not converted** are counted per key: quest dialogs (Phase 9), `can_attack` (Phase 11), `custom_name`. The
-  shops (`item_shop`, `skill_shop`) are converted since format 5 (§18).
-- The YAML is read by the importer's reader (`upgrades/yaml.rs`, §10), which also takes flow sequences over several
-  lines (the map drops' map lists, with a comment at each line's end) and the empty mapping `{}` (an empty drop slot).
-  Of a monster definition only its `id` and `drops` block are read.
-- **The comparison** (owner question 2, for information): per monster, the reference data's list against the client's
-  (its `unknown.item` row when the import kept it, else its `drops/monsters/` list), empty slots left out on both sides:
-  monsters with a list in both or one only, equal lists, and per drop the same, only in one, another chance, another
-  amount; each differing monster listed.
-
-**Run on the owner's data (2026-12-06):**
-
-| | Converted | Left out |
-|---|---|---|
-| monster placements (14,649 on 176 maps) | 14,578, 903 of them renumbered | a field missing 34 (33 without a vnum), a blocked cell 37 |
-| NPC placements (1,215 on 119 maps) | 1,175 | a map the content lacks 7, a blocked cell 32, a field missing 1 |
-| maps with placements | 214 | |
-| map drops (135) | 134 | an item the content lacks 1 |
-
-Not converted: NPC `item_shop` 87, `quest_dialog_id` 12, `custom_name` 6, `can_attack` 4, `skill_shop` 3. The
-comparison: 938 monsters have a list in both, none in one only, every list equal (2,926 drops the same, none
-differing): the reference data's per-monster lists are the client's own slots; the difference §13 names (19 of the 20
-slots) is in its loader, not its data. *Source:* the reference server's placement and drop objects (field names,
-defaults) and its kill handler (the chance units). Tests: `tests/reference.rs`.
+The monster and NPC placements (`spawns/<map>.toml`), the portals, the shops and the recipes come from the capture
+([`capture.md`](capture.md)); the map drops (`drops/maps.toml`, `chance_in = 10000`) are hand-written (§10).
 
 ## 16. `progression.toml`
 
-Written **by hand once** from the reference server's code and configuration, with a header comment and a comment per
-section naming the source (D69's rule; as `classes.toml`, §11): the experience tables (its character algorithm: level
-1–98, job level 1–98, an adventurer's job level 1–19, hero level 1–59, for the highest levels of
-[`format.md`](format.md) question 17), the penalty and its rules (its experience handler), gold and the drop penalty
-(its kill handler), regeneration per class and by level band (its character algorithm; the timings of plan phase 5),
-the revive choices (its revival configuration), ground items (its map items) and the AI timings (plan phase 5, "AI and
-pathfinding", which task 5.3 checks). Rates are 1 (the official game; the reference server runs its own). No importer
-command: values in code are not a data file to convert, and the tables are short. The synthetic content's file holds
-invented values of the same shape.
+Hand-written (§10): the experience tables (level 1–98, job level 1–98, an adventurer's job level 1–19, hero level
+1–59, for the highest levels of [`format.md`](format.md) question 17), the penalty and its rules, gold and the drop
+penalty, regeneration per class and by level band (the timings of plan phase 5), the revive choices, ground items and
+the AI timings (plan phase 5, "AI and pathfinding", which task 5.3 checks). Rates are 1 (the official game). The
+synthetic content's file holds invented values of the same shape.
 
 ## 17. `specialists.toml` and `companions.toml` (format 4)
 
-Server data the client does not hold (D125 of plan phase 6), converted **once**
-from the reference server (D69's rule), then ours and edited by hand. Each file has two kinds of section:
-
-- **The tables in its code**, written **by hand once** (as `progression.toml`, §16), each value from the method the
-  table below names. No importer command: values in code are not a data file to convert.
-- **The lists in its data**, converted by `importer reference-data` (`tools/importer/src/tables.rs`) into the
-  destination's existing file: it replaces those sections and keeps the hand-written ones (a destination without the
-  file is not written, and the report says so). It was run once into a scratch copy and the two files taken from it
-  (`spawns/` and `drops/maps.toml` were not converted again).
-
-| Section | From | Reference |
-|---|---|---|
-| `specialists.toml` `[transform]` | code | its delay manager (the 2 s bar), its transform handler (refused within 2 s of a skill; turning back within 3 s), its turn-back handler (10 s: owner question 3, the official game waits 30 s) |
-| `[points]` drain and `sp` timings, `no_drain_cards` | code | its character system's point drain (every 1 s while a skill was used within 15 s; `sp` every 5 s; buff 115, the rainbow energy, stops it: the only one) |
-| `[points]` `max_normal`, `max_additional` | data | `game_min_max_configuration.yaml` (`max_sp_base_points`, `max_sp_additional_points`) |
-| `[free_points]` | code | its specialist point algorithm (`(level − 20) × 3` above level 20, the upgrade's bonus +1 … +20; the level cap 100 to +15, then 105 … 120) |
-| `[costs]`, `[effects]` | code | its point-to-level tables per kind and its damage, defence, element and HP/MP getters, row by row (format.md question 20) |
-| `[bonuses]` | code | its specialist stats component (the bonuses at levels per kind) |
-| `[experience]` tables, `low_level`, `character_job_*` | code | its character algorithm's specialist experience (normal, fun, side job: `5,000 + level × 10,000`), its experience extension (×10 to card level 9, ×5 to 17; the character's job experience 0 below card level 20, half from it) |
-| `[experience]` `max_level` | data | `game_min_max_configuration.yaml` `max_sp_level` |
-| `[[wings]]` | data | `sp_wing_info.yaml` (design → buffs, every one permanent) |
-| `companions.toml` `[limits]` `max_level`, `max_loyalty` | data | `game_min_max_configuration.yaml` (`max_mate_level` 110, `max_mate_loyalty` 1,000) |
-| `[limits]` the rest | code | its level-up handler (+100 loyalty), its `ptctl` handler (20 cells) |
-| `[[stats]]` | code | its battle-entity algorithm's per-race tables (HP, MP, attack, hit rate, dodge, defence; the objects' race 8 fixed HP 7 and MP 4) |
-| `[experience]` | code | its character algorithm (the level table to 109, × 0.05 for pets, × 0.2 for partners), its experience extension (the owner's multipliers), its experience handler (the shares) |
-| `[revival]` savers, amounts, `delayed_delay_ms` | data | `game_revival_configuration.yaml` `mate_revival_configuration` |
-| `[revival]` the rest | code | its mate system (instant revival after 1.5 s with full HP and MP), its revive handler (half HP and MP), its death handler |
-| `[regeneration]` | code | its mate system (every 2 s, 1.5 s resting; out of combat 4 s after a hit, 2 s after a skill; +20 standing, +50 resting) |
-| `[partner_gear]` | code | its partner equip handler (the six weapons and six armours; heroic items need level 80) |
-| `[partner_cards]` bars, cooldown, learning, agility, scales, `ranked_buffs_from` | code | its delay manager (5 s), its partner turn-back handler (30 s), its skill-learning handler (level 30, agility 100), its kill bonus handler (+2 within 15 levels, +1 within 30), its rank scales (0.3 … 2.5), its buff handlers (cards from 2,000 ranked) |
-| `[partner_cards]` rank chances | data | `partner_specialist_skill_roll_configuration.yaml` |
-| `[[partner_card]]` | data | `sp_partner.yaml` (`buff_id`) and `partner_specialist_basic_configuration.yaml` (`attack`), by morph |
-| `[[pet_buffs]]` | data | `mates_buffs.yaml` |
-
-- **Every input is required** (the seven files of `systems/` above): a missing file, a key missing or out of range
-  fails the command, nothing written. A wings or pet buff card, a pet or a saver the destination lacks is left out and
-  listed; a wings design or a pet left without a card too; a partner card with neither a buff nor an attack effect is
-  not written.
-- **Not converted:** the partner cards' names (`sp_partner.yaml` `name`, the reference's own keys), the loyalty lost at
-  a companion's death (`loyalty_death_penalization_*`: disabled in the reference's code, D122). The card upgrade
-  tables, the +18 to +20 upgrade buffs and the +20 blessing are format 5's (§18).
-
-**Run on the owner's data (2026-12-06, content `ecd6d5f`):** written: pools 10,000 and 1,000,000, card level 99,
-41 wings designs, mate level 110 and loyalty 1,000, the 7 rank chances, 22 partner cards (buffs and basic-attack
-effects), 40 pets with buffs, the savers 10016, 2089 (pets) and 10050, 2329 (partners), 5 × 1012 delayed. Left out
-(cards, pets the client lacks: the reference's own or newer cards): 62 wings cards, so 42 designs without a card
-(the angel, demon, fire and ice wings 1–4 among them: cards 4514–4521), 4 partner card buffs (4693, 4700, 4707,
-4714), 19 pet buff cards (their 19 pets then without a buff), 7 pets (10000–10006). Not converted: 37 partner card
-names, the loyalty lost at death (2 keys). `game-data` then wrote 227 specialist skills' card levels, 7 xp tables, 7
-kept-on-change cards and the renegade's fairy elements; `importer check` accepts the folder. Keyed by the item `morph`
-(below) no specialist skill is of no card (0 gaps; 30 when 6.1 keyed them by `specialist.morph`).
+Hand-written (§10; D125 of plan phase 6): the transformation's timings, the points and their drain, free points,
+point costs and effects, bonuses, the experience tables and the wings designs; the companions' limits, stats per race,
+experience, revival, regeneration, partner gear and cards, and the pets' owner buffs. [`format.md`](format.md) §2 gives
+each section's rule. The client import writes the fields below on the client's own rows.
 
 **Which morph ties a skill to its card: the item `morph`** (`INDEX` 5; task 6.3, checked on the full content
 2026-12-06). A player card's item `morph` is its `specialist.morph` (`DATA` 12) + 1, and a card's skills have the item
@@ -589,8 +454,9 @@ a card (the angler's, the chef's) are the angler 4562 and 8429's and the chef 45
 
 ## 18. Format 5: dialogs, shops, recipes and the upgrade tables
 
-Task 7.1 of plan phase 7 (D131–D150). Three sources, each converted once (D69's
-rule) and ours from then on but the dialogs, which are the client's and re-imported.
+Task 7.1 of plan phase 7 (D131–D150). The dialogs are the client's (below); the shops and recipes the capture's
+([`capture.md`](capture.md) §5, §6); the upgrade tables (`upgrades/equipment.toml`, `runes.toml`, `cellons.toml`,
+`tattoos.toml`, the card upgrade tables of `specialists.toml`) hand-written (§10).
 
 ### `importer game-data`: `npctalk.dat` → `dialogs.toml`
 
@@ -611,83 +477,11 @@ twice, or a line that is not numbers, fails the import; a file without a sign fa
 them all). The owner's client: 128 signs. *Source:* the client's file (council P7A N1: the dialogs' `shopping <n>`
 names the sign, and the upgrade, rarity, sum, jewellery, specialist and production windows are its service tabs).
 
-### `importer reference-data`: shops and recipes
-
-- **Shops** (`shops.rs`): an NPC placement's `item_shop` or `skill_shop` mapping becomes its `[[shop]]` in
-  `shops/<map>.toml`: `name`, `menu_type` → `menu`, `shop_type` → `sign`, each of `tabs` a `[[shop.tab]]`
-  (`shop_tab_id` → `tab`, 0 when absent; tabs of one number merged), `item_vnum` (and `price`, kept only when written)
-  or `skill_vnum` rows in order. A shop follows its placement: a placement left out (§15) leaves its shop out
-  (listed), a renumbered one takes its shop to its new number. A placement with both keeps the skill shop (none in
-  the reference data). A row whose item or skill the content lacks, or whose price is not above 0, is left out and
-  listed; a tab left empty goes, a shop whose tabs all went too; a shop written without a tab is a sign only and kept.
-  `shops/` is replaced whole (`reference::OWNED`).
-- **Recipes** (`systems/recipes/*.yaml`): `recipes`, each `item_vnum` → `item`, `quantity` → `amount`,
-  `producer_item_vnum` → `producer_item` or `producer_map_npc_id` → `npc`, `items` → `materials`; numbered from 1 in
-  file and list order. A producer NPC is mapped through the conversion's own numbers: a reference number that several
-  placements had (renumbered, §15) is ambiguous and left out, as is one whose placement is not converted; an item or
-  material the content lacks, an amount of 0, or a recipe without materials is left out. Without a recipes folder,
-  `recipes.toml` is kept.
-
-### `importer reference-data`: the upgrade tables (`economy.rs`)
-
-Each upgrade file also holds tables that live in the reference server's code (the scrolls, amulets and protection
-items, the cellon chances, identification and application, free scrolls, the blessing, the wings looks): those are
-**written by hand once** in the destination (`format.md` §2 names each value's source) and kept. The conversion
-replaces only the tables the reference data holds, in a destination file that exists (a missing one is not written and
-the report says so; its hand-written tables come first). A reference file that is absent leaves its part as the
-destination has it (a rune side's steps included). Every item a converted row names must be in the content, else the
-command fails, nothing written. The items the reference's code names for a row are constants of `economy.rs`: the
-cella 1014, the soul gems 1015 (below +5) and 1016, river sand 1027, the feather 2282 and full moon 1030, the limited
-card scrolls 9463 and 9464 (tried before 1363 and 1364), the cellons 1017–1026.
-
-| Reference file (`systems/`) | Becomes |
-|---|---|
-| `upgrade_normal_item_configuration.yaml`, `upgrade_phenomenal_item_configuration.yaml` | `upgrades/equipment.toml` `[[upgrade]]`, `[[upgrade_heroic]]`: `up_fix` → `fixed`, `up_fail` → `fail` (the heroic file's in parts of 1,000, × 10: its +9 row succeeds 1 %, read as parts of 10,000 90 %; council P7B U8), `gold`, `cella` and `gem` → `materials` |
-| `gambling_configuration.yaml` | `[rarity]` `gold` (`gold_price`), `materials` (`cella_used`), `success` (`gambling_success`), `weights` (`gambling_rarities`) |
-| `item_sum_configuration.yaml` | `[[sum]]` (`success_chance` in percent × 100; `river_sand`) |
-| `perfume_configuration.yaml` | `[perfume]` bands (a band without a row is not written: none perfumes there); the heroic bands from its code |
-| `carve_rune/carve_rune_{weapon,armor}_upgrade_configuration.yaml` | `upgrades/runes.toml` `[carving]` (`item_level_minimum`, `needs_hero`, `premium_scroll_chance`, `super_premium_scroll_chance` when written) and `[[step]]` (`upgrade` → `level`, `fail`, `ruin`, `gold`, `required_items`) |
-| `cellon_configuration.yaml` | `upgrades/cellons.toml` `[[cost]]` (`cellon_level`, `price`) |
-| `tattoo/tattoo_add_configuration.yaml`, `tattoo/tattoo_upgrade_configuration.yaml` | `upgrades/tattoos.toml` `[learn]` `gold`, `materials`; `[[step]]` |
-| `sp_upgrade_configuration.yaml` | `specialists.toml` `[[upgrade]]` (`sp_upgrade_range.minimum` → `upgrade`, `sp_level_needed` → `level`, `success_chance`, `destroy_chance`, `gold_needed`, feathers and full moons, `special_items_needed` → `souls` by group, `scroll_vnum` → `scrolls`) and `[[card_group]]` |
-| `sp_perfection_configuration.yaml` | `[[perfection]]` (percents × 100), `[perfection_weights]`, `[[stones]]` and their groups |
-| `sp_upgrade_buff_configuration.yaml` | `[[upgrade_buff]]` (a card the content lacks left out and listed) |
-| second reference server: `shell_upgrade_configuration.yaml`, `shell_option_type_configuration.yaml` | `upgrades/shells.toml` `[[upgrade]]` (`upgrade` → `weight`, `ruin` → `downgrade`), the powerful mode's `success_bonus`, `gold_reduction`, `keep_materials`; each option's `upgrade_bonus` by its code (the comment of its `- id:` line) |
-
-- **Card groups**: one group per distinct `sp_vnums` list, named by role and order (`souls_1`, `stones_3`); the cards
-  the content lacks are left out of a group and listed; a soul row without `sp_vnums` applies to every card.
-- **The second reference server** is the optional third argument (owner question 2 of the phase 7 plan): only its
-  shell upgrade is read. Without it, the shell upgrade is not converted and the report says so.
-- The destination files are rewritten whole in the compact form of §17 (sections, then lists of rows), their header
-  comment kept: the first conversion reorders the hand-written keys alphabetically.
-
-**Run on the owner's data (2026-12-07, content `1570cf5`):** first the hand-written tables (`format.md` §2) and
-`[economy]`, `content.toml` format 5; then `game-data` into a scratch copy (only `dialogs.toml` changed: 4,506
-dialogs, 1,529 with a server action, 2,356 `n_run` and 97 `shopping`, 1,643 page turns not kept, 38 lines commented
-out), then `reference-data` with the second folder into another, and the new and changed files taken (`spawns/` and
-`drops/maps.toml` came out equal to the content's, so the shops' NPC numbers are the content's):
-
-| | Converted | Left out |
-|---|---|---|
-| shops (90 in the reference data) | 87 on 22 maps: 34 item shops, 3 skill shops, 50 signs only; 744 rows (533 items, 211 skills) | 3 on NPCs not placed (maps 2111, 2112 and 2631) |
-| recipes (10) | 10 (5 at NPC 1892, 5 with producer item 1035) | none |
-| equipment | upgrade 10 and heroic 10 rows, rarity success 11 and weights 8, sum 6, perfume 7 bands and 44 heroic | the band of levels 1–24 (no row) |
-| runes, cellons, tattoos | 42 carving steps, 10 cellon costs, 9 tattoo steps, learning's gold and 5 materials | none |
-| specialist cards | 20 upgrade steps, 10 perfection steps, 11 stones, 14 card groups | the upgrade buffs 4516–4518 (not in the client) |
-| shells (second server) | 8 upgrade steps, `upgrade_bonus` on all 80 options | none |
-
-`importer check` accepts the result (`economy: 4506 dialogs; 87 shops (533 item rows, 211 skill rows); 10 recipes;
-upgrade rules: present`); the gap list gains the dialogs placements name that `dialogs.toml` lacks (10: 9, 99, 999,
-20007, 20010, 20011, 20014, 20015, 20016, 20020; the reference data's own numbers, which the client has no dialog
-for: a warning, `format.md` §3). Tests: `tests/gamedata.rs` (dialogs), `tests/reference.rs` (shops, recipes, every
-table, the second folder).
-
 ## 19. Format 6: the family upgrades, families and NosBazaar
 
-Task 8.1 of plan phase 8 (D168). The client holds the family upgrade items;
-the reference data holds the family and NosBazaar configuration, converted once (D69's rule) and ours from then on;
-`social.toml`, `progression.toml` `[groups]` and `world.toml` `[[chat_links]]` hold what only the reference servers'
-code holds, written by hand once (`format.md` §2 names each value's source).
+Task 8.1 of plan phase 8 (D168). The client holds the family upgrade items (below); `families.toml`, `bazaar.toml`,
+`social.toml`, `progression.toml` `[groups]` and `world.toml` `[[chat_links]]` are hand-written (§10; `format.md` §2
+names each value's rule).
 
 ### `importer game-data`: the family upgrades' `DATA`
 
@@ -702,30 +496,3 @@ read their `DATA` as a special item's usage (`usage = { effect = <min level>, va
 The NosMerchant medals (5060–5062, 9066–9068: `INDEX 1 4` and `9 4`) hold nothing the server reads: `DATA` all 0. Their
 days and tier are the reference's item reader's own (effect 1003 gold 30 days for 5060 and 9066, 1004 silver 7 days
 for 5061 and 9067, 1 day for 5062 and 9068): `bazaar.toml` `[[medal]]` writes them.
-
-### `importer social-data`: `families.toml` and `bazaar.toml`
-
-`importer social-data <reference-content-dir> <content-dir>` (`social.rs`) reads two files of the reference data and
-replaces only the values they hold; the rest of each destination file is kept, or, without the file, is the official
-values (`FamilyRulesDoc::default`, `BazaarRulesDoc::default`). Both files must exist with every key, else nothing is
-written; the result must load (`publish::replace`).
-
-| Reference file (`systems/`) | Becomes |
-|---|---|
-| `family_configuration.yaml` | `families.toml` `[create]` `fee` (`creation_price`), `party_size` (`creation_group_members_required`), `name_min_chars`, `name_max_chars`; `members.max_deputies` (`deputy_limit`); `members.rejoin_cooldown_hours` (`time_between_family_rejoin`, a time span `d.hh:mm:ss` of whole hours); `experience.levels` (each level's `experience_range.minimum`, the levels 1, 2, 3, … in order); `[[upgrade]]` (`upgrade_type` → `kind` by the reference's names, `upgrade_level` + 1, `value`) |
-| `bazaar_configuration.yaml` | `bazaar.toml` `without_medal.max_listings` (`maximum_listed_items`), `page_size` (`items_per_index`), `request_throttle_ms` and `list_throttle_ms` (`delay_server_…` and `delay_client_between_requests_in_secs` × 1,000) |
-
-Not converted, listed in the report: `creation_is_group_required` (false there; the client's text requires the party),
-`keeper_limit` (999: no limit), `default_membership_capacity` (20: stored by the references, never the limit, which
-is 50 without an upgrade), `maximum_listed_items_medal` (90: the client's text 11840 says 100). The three reference
-servers' family and bazaar configurations are the same files (research 2 §0): one is read. Written in the compact
-form of §17, keys in alphabetical order.
-
-**Run on the owner's data (2026-12-07, content `e6af0d7`):** `content.toml` format 6 and `progression.toml` `[groups]`
-by hand, `world.toml` `[[chat_links]]` (1 → 228 colour 30, 228 → 1 colour 31) and `social.toml` by hand; then
-`game-data` from the owner's client (only `items/09.toml` changed: the 19 family upgrades gained `family_upgrade` and
-lost a usage and an `unknown.data` row each), then `social-data`: `families.toml` (fee 200,000, party 3, names 3–20,
-2 deputies, 24 h, 20 levels, 19 upgrade levels) and `bazaar.toml` (page 30, throttles 1,000 and 3,000 ms, 30 listings
-without a medal; the rest the official values). `importer check` accepts the result (`social rules: present; family
-rules: present; bazaar rules: present`), the gaps unchanged. Tests: `tests/gamedata.rs` (the family upgrades'
-`DATA`), `tests/social.rs` (the conversion, the kept values, the official values, the refusals).

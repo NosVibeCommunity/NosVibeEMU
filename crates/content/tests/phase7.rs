@@ -109,7 +109,7 @@ fn shop_rows_are_numbered_across_tabs_and_found_by_placement() {
     assert!(teacher.skill(SkillVnum::new(201)).is_none());
     assert!(shops.get(SpawnId::npc(3)).is_none());
     assert!(shops.get(SpawnId::monster(1)).is_none());
-    // A shop without a tab is a sign only (the reference data has 50): accepted, with nothing to sell.
+    // A shop without a tab is a sign only (the capture has many): accepted, with nothing to sell.
     let sign = edited(
         &content,
         "shops/2.toml",

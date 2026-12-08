@@ -1,8 +1,7 @@
 //! The `specialists` kind: the rules and tables of player specialist cards (`specialists.toml`; decisions D109–D114
 //! and D125 of plan phase 6): the transformation's timings, the character's point pools and their drain,
 //! the free points by card level and upgrade, the four point kinds' cost tables, what each level of a kind gives,
-//! the card experience tables and the wings' buffs. Not in the client: converted once from the reference server's
-//! code and data (D69's rule: then ours). The rules that read them live in the systems (specialists, stats, rewards);
+//! the card experience tables and the wings' buffs. Not in the client: hand-written server data. The rules that read them live in the systems (specialists, stats, rewards);
 //! each value's meaning is in `docs/spec/content/format.md` §2.
 
 use crate::kinds::card_upgrade::{

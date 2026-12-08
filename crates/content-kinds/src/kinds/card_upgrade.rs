@@ -1,7 +1,7 @@
 //! The tables format 5 adds to `specialists.toml` (decisions D138, D139 and D150 of plan phase 7): the
 //! card upgrade +1 to +20 with its scrolls, free scrolls and sigil; card groups and the souls and stones they spend;
-//! perfection; the buffs of +18 to +20; the +20 blessing; the wings items and looks. Converted once from the
-//! reference data (D69's rule). The point caps above +15 and the rows above level 100 are rows of the existing
+//! perfection; the buffs of +18 to +20; the +20 blessing; the wings items and looks. Hand-written server data. The
+//! point caps above +15 and the rows above level 100 are rows of the existing
 //! `[free_points]`, `[costs]` and `[effects]` tables. Every rate is in parts of 10,000.
 
 use crate::kinds::cost::{

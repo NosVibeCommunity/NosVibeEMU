@@ -147,12 +147,14 @@ Any other file, key or value is refused with every problem. An override that fin
 
 ## 8. The report
 
-`importer capture` (and `importer build`) prints: what the capture holds and its conflicts, the counts per kind, the
+`importer build` prints, after the client import's report: what the capture holds and its conflicts, the counts per kind, the
 rows of excluded maps per map, the strays, every refused row with its reason, every override used and unused.
-On the official capture against today's grids: 494 portals on 238 maps (460 by the return portal, 8 by an arrival, 26
-by hand), 11,463 monsters and 1,202 NPCs on 216 maps, 104 shops (41 with tabs, 651 item rows, 170 skill rows), 260
-recipes (5 by hand); refused: 61 placements on blocked cells, 2 portals on blocked cells (maps 243/248), 10 portals
-without a destination, 3 shops whose NPC is not placed.
+`importer build` on `data/` (2026-12-08; the content checked against is the one generated from `data/client/` in the
+same run): 494 portals on 238 maps (460 by the return portal, 8 by an arrival, 26 by hand), 11,478 monsters and 1,206
+NPCs on 216 maps, 14 strays left out, 104 shops (41 with tabs, 651 item rows, 170 skill rows), 260 recipes (5 by hand);
+excluded: 1,504 monster, 46 NPC and 60 portal rows; refused: 42 placements on blocked cells (13 monsters, 29 NPCs), a
+portal on a blocked cell and one whose destination is blocked, 10 portals without a destination, 3 shops whose NPC is
+not placed.
 
 ## 9. Open questions
 

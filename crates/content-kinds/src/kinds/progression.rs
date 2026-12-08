@@ -1,7 +1,6 @@
 //! The `progression` kind: the server's tables and constants of progress (`progression.toml`; decisions D85, D98–D100
 //! of plan phase 5): experience tables and their penalty, gold, the drop penalty, rates, regeneration,
-//! revive, ground items and the monsters' AI timings. Not in the client: written once from the reference server's
-//! code and configuration (D69's rule: then ours). The rules that read them live in the systems (rewards, combat,
+//! revive, ground items and the monsters' AI timings. Not in the client: hand-written server data. The rules that read them live in the systems (rewards, combat,
 //! monsters); each value's meaning is in `docs/spec/content/format.md` §2.
 
 use crate::kinds::names::{Name, Named};

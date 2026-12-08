@@ -116,9 +116,8 @@ A map's two parts change differently ([`../content/reload.md`](../content/reload
 
 The client has no portal data: a portal is a cell of a map leading to a cell of a map (or a random walkable cell of
 it), with a type the client draws it by and a disabled mark, all sent in `gp` (*reference server: portal object,
-map instance portal loading, `gp` generation*). Where the content's portals come from is decision D21 (owner):
-converted once from the reference server's files by `importer portals`, then ours and edited by hand
-([`../content/format.md`](../content/format.md) §6).
+map instance portal loading, `gp` generation*). The content's portals are generated from the capture by
+`importer build` ([`../content/capture.md`](../content/capture.md) §3).
 
 Rules the content checks now, for the portal system of task 2.8:
 

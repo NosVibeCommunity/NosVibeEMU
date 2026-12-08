@@ -60,7 +60,7 @@ fn the_views_give_placements_drops_and_progression() {
     let field = view.spawns(MapId::new(2)).unwrap();
     assert_eq!(field.monsters().len(), 3);
     assert_eq!(field.npcs().len(), 1);
-    // The defaults: a monster faces 2 and moves, an NPC faces 0 and stands (the reference data's).
+    // The defaults: a monster faces 2 and moves, an NPC faces 0 and stands (ours).
     let first = &field.monsters()[0];
     assert_eq!(
         (first.id, first.vnum, first.cell, first.dir, first.moves, first.respawn),
