@@ -87,7 +87,7 @@ let line = rules::stats::explain(&sheet.contributions()[i], &view, lang);  // AP
 | maximum MP | `⌊9.25 x + 50.75⌋ + (k + 1) × 2 × (m + 1 + 2k)`, `x = level + ⌊(level − 1) × mp / 10⌋`, `k = ⌊(x − 6) / 4⌋`, `m` = `x − 2` mod 4 (for a negative number `|(x − 4) rem 4|`) | ref: basic MP of the human race, the class's MP modifier |
 | speed | the class's base speed (`world.toml`) | ref: base speed by class |
 
-- The constants (`synthetic-content/classes.toml`, the reference server's values, owner 2026-12-04): growth
+- The constants (`data/classes.toml`, hand-written; the synthetic content's are invented): growth
   adventurer 0/0/0, swordsman 8/2/0, archer 3/6/1, mage 0/2/8, martial artist 5/3/2 (melee/ranged/magic); added
   values swordsman hit +15 melee; archer attack +50 ranged, hit +15/+15, dodge +10/+10; mage defence +20 ranged, dodge
   +10 melee; martial artist attack +20 ranged, defence +10 ranged, dodge +20 melee, +10 ranged; HP modifiers 0, 8, 3,

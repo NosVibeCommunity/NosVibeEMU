@@ -1,5 +1,5 @@
-# Synthetic equipment upgrade rules (`upgrades/equipment.toml`, format 5): small invented tables of the reference
-# data's shape. Rates are parts of 10,000.
+# Synthetic equipment upgrade rules (`upgrades/equipment.toml`, format 5): small invented tables of the game data's
+# shape. Rates are parts of 10,000.
 
 [protection]
 scroll = 1204

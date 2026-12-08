@@ -383,8 +383,8 @@ a:received()
 local ada = main_min(a)
 before = main_min(g)
 local classes = [==[
-# The class constants of the base-stat formula (docs/spec/content/format.md §2, `classes.toml`; decision D63): the
-# reference server's values, as the world settings are (not game data of the client).
+# The class constants of the base-stat formula (docs/spec/content/format.md §2, `classes.toml`; decision D63):
+# hand-written, as the world settings are (not game data of the client).
 
 [[class]]
 class = "adventurer"

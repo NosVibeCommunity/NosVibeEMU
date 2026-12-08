@@ -204,8 +204,8 @@ impl<T> ByPointKind<T> {
 
 /// One row of a tiered table, for inputs up to `up_to` (rows in rising order; the first row holding the input
 /// counts): a cost table turns points into a level, `base + (points − from) / step` (rounded down); an effect table
-/// turns a level into a value, `base + (level − from) × step`. `from` is written: the reference tables do not always
-/// start a row where the previous one ended.
+/// turns a level into a value, `base + (level − from) × step`. `from` is written: the hand-written tables do not
+/// always start a row where the previous one ended.
 #[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct Tier {

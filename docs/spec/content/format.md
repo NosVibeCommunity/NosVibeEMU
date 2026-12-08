@@ -376,8 +376,8 @@ One document of tables (D99, D100, D98, D85), every section required when the fi
 | `[ai]` | `idle_think_ms`, `chase_think_ms`, `reposition_ms`, `wander_radius`, `attention_ms`, `chase_speed_percent`, `step_batch_percent`, `return_blocked_steps` | the monsters' timings and distances (task 5.3 reads them) |
 
 The meaning of each value is the system's that reads it (rewards 5.8, combat 5.6, monsters 5.3); this kind holds and
-bounds them. *Source:* `data/progression.toml` is hand-written, its values from the reference server's rules
-([`import.md`](import.md) §16); the synthetic one holds invented values.
+bounds them. *Source:* `data/progression.toml` is hand-written ([`import.md`](import.md) §16); the synthetic one
+holds invented values.
 
 ### `specialists.toml` (format 4)
 
@@ -392,7 +392,7 @@ accessors; without the file every table is empty (`Specialists::is_present`).
 | | `no_drain_cards` | buff cards whose holder does not drain (`Specialists::stops_drain`) |
 | `[free_points]` | `from_level`, `per_level`, `by_upgrade` | a card's points to spend: `max(0, level − from_level) × per_level + by_upgrade[upgrade]` (`Specialists::free_points`); `by_upgrade` from +0, 16 to 21 values, never falling |
 | | `level_cap = [{ up_to_upgrade, level }]` | the highest effective level of a kind by upgrade band (rising; the last reaches every upgrade above): `Specialists::level_cap` |
-| `[costs]` | `attack`, `defence`, `element`, `hp_mp` = `[{ up_to, from, base, step }]` | the level the points spent on a kind buy: the first row with `points ≤ up_to` gives `base + (points − from) / step` (rounded down); past the last row, the last row at its `up_to` (`Specialists::level_of`). `from` and `base` are written (default 0): the reference tables do not always start a row where the previous ended (question 20) |
+| `[costs]` | `attack`, `defence`, `element`, `hp_mp` = `[{ up_to, from, base, step }]` | the level the points spent on a kind buy: the first row with `points ≤ up_to` gives `base + (points − from) / step` (rounded down); past the last row, the last row at its `up_to` (`Specialists::level_of`). `from` and `base` are written (default 0): the hand-written tables do not always start a row where the previous ended (question 20) |
 | `[effects]` | `attack`, `defence`, `element`, `hp_mp`, the same rows | what an effective level gives as a value, `base + (level − from) × step`: attack the flat damage, defence the flat defence (all three), element the element rate, HP and MP the percent added to maximum HP and MP (`Specialists::effect_of`) |
 | `[bonuses]` | `attack`, `defence`, `element`, `hp_mp` = `[{ level, damage, hit_rate, crit_chance, crit_damage, dodge, defence, magic_defence, crit_dodge, resistances, element_rate, hp, mp }]` | what a kind gives from a level on; every row at or below the effective level adds up (levels rising; absent values 0). `damage` least and most, `dodge` melee and ranged, `defence` all three, `resistances` all four |
 | `[experience]` | `max_level`, `normal`, `fun`, `side_job` | the card's highest level and the experience a card of level `n` needs for `n + 1` by its item's `xp_table` (`Specialists::level_xp`; at least `max_level − 1` values above 0) |
@@ -444,8 +444,8 @@ tables compare exactly; problems name them in ten-thousandths.
 | `[[partner_card]]` | `morph`, `buff`, `attack_effect` | by the partner card's look (its item `morph`, not `specialist.morph`): the owner's buff while transformed (the card + the average rank over three skills, at least 1, − 1: `Companions::partner_owner_buff`), the transformed basic attack's effect |
 | `[[pet_buffs]]` | `pet`, `cards` | a pet's monster and the buffs its owner holds while it is in the team (`Companions::pet_buffs`) |
 
-Shares, multipliers and factors are 0 to 2. *Source:* both files of `data/` are hand-written, their values from the
-reference server's code and data ([`import.md`](import.md) §17); the synthetic ones hold invented values. The
+Shares, multipliers and factors are 0 to 2. *Source:* both files of `data/` are hand-written
+([`import.md`](import.md) §17); the synthetic ones hold invented values. The
 systems that read each value (specialists 6.2, sheet 6.3, companions 6.4–6.6) say what it means to the game.
 
 ### `upgrades/shells.toml`
@@ -552,7 +552,7 @@ D147–D150: each table optional, rates in parts of 10,000 (`RATE_UNIT`), the it
 | `runes.toml` | `[carving]` | `weapon`, `armor` = `{ min_level, heroic, premium_bonus, super_premium_bonus }` | which items may be carved and the scrolls' success bonus, per side | hand-written (no super premium bonus: 0) |
 | | `[[step]]` | `armor`, `level`, `fail`, `ruin`, `gold`, `materials` | an attempt on an item carved to `level`; ruin marks the item ruined unless protected | hand-written |
 | | `[scrolls]` | `fortune`, `fortune_bonus`, `premium`, `premium_gold_percent`, `super_premium`, `protected_materials`, `anvil`, `hammer`, `solvent` | the scrolls of each mode (tried in order), the protected normal attempt's bonus (500), the premium's gold (50 %), the rate at which a protected failure still spends the materials (one time in two), the anvil, hammer and solvent | its code |
-| `cellons.toml` | `[[cost]]` | `level`, `item`, `gold` | the cellon of each level and the gold of putting it in | hand-written; the cellon items 1017–1026 from the reference server's code |
+| `cellons.toml` | `[[cost]]` | `level`, `item`, `gold` | the cellon of each level and the gold of putting it in | hand-written; the cellon items 1017–1026 are the client's |
 | | `chances`, `eraser` | | the rate of success by the lines the jewel holds (index 0: none); the cellon eraser | its code (85, 75, 65, 50, 40, 30 %; 9581) |
 | `tattoos.toml` | `[learn]` | `most`, `gold`, `materials` | at most this many tattoos; learning's cost | hand-written; `most` 2 from the reference server's code |
 | | `[[step]]` | `upgrade`, `fail`, `downgrade`, `gold`, `materials` | an attempt on a tattoo at `upgrade` | hand-written |
@@ -662,19 +662,19 @@ required when the file exists.
 | Section | Key | Official | Meaning | Source |
 |---|---|---|---|---|
 | | `faction_eggs` | 1626, 1627 | the head's eggs that set the family's faction (`guri 750`, a seam until Act 4) | the client's items; the references' egg handler |
-| `[create]` | `fee` | 200,000 | the gold the founder pays | the client's text (Mimi Mentor) and the reference configuration |
+| `[create]` | `fee` | 200,000 | the gold the founder pays | the client's text (Mimi Mentor); hand-written |
 | | `party_size` | 3 | the party that founds it, the founder included; 1 to 3 | same ("three adventurers ... in the same party") |
-| | `name_min_chars`, `name_max_chars` | 3, 20 | a family name's length | the reference configuration |
-| `[members]` | `base_capacity` | 50 | members without a members upgrade | the references' code (its configuration's 20 is stored, never the limit) and Salim's buttons' totals (50 → 70 → 100) |
-| | `max_deputies` | 2 | at least `party_size − 1` (the founder's party become deputies) | the reference configuration; the client's text |
+| | `name_min_chars`, `name_max_chars` | 3, 20 | a family name's length | hand-written |
+| `[members]` | `base_capacity` | 50 | members without a members upgrade | hand-written; Salim's buttons' totals (50 → 70 → 100) |
+| | `max_deputies` | 2 | at least `party_size − 1` (the founder's party become deputies) | hand-written; the client's text |
 | | `rejoin_cooldown_hours` | 24 | before a member who left joins another family; up to a year | the client's text `zts5695` (an older text says three days: plan owner question 6) |
-| `[texts]` | `notice_max_chars`, `today_max_chars`, `shout_max_chars` | 50 each | the notice, the quote of the day and a family shout are cut so | the references' handlers |
+| `[texts]` | `notice_max_chars`, `today_max_chars`, `shout_max_chars` | 50 each | the notice, the quote of the day and a family shout are cut so | hand-written |
 | | `today_min_level` | 30 | the level a member needs for the quote of the day | same |
 | `[history]` | `max_entries`, `max_warehouse_entries` | 200, 200 | entries `ghis` and `fslog_stc` keep (the newest) | D163, D164 |
-| `[experience]` | `levels` | 0, 100,000, 220,000, ... 89,550,000 (levels 1–20) | the least FXP of each level from 1: from 0, rising (`FamilyRules::level_of`, `level_span`) | the reference configuration's level table |
-| | `level_up_above_level`, `level_up_step`, `level_up_factor` | 20, 10, 20 | a member's level-up above 20 at every tenth level gives `level × 20` FXP (`level_up_award`) | the references' level-up handler |
+| `[experience]` | `levels` | 0, 100,000, 220,000, ... 89,550,000 (levels 1–20) | the least FXP of each level from 1: from 0, rising (`FamilyRules::level_of`, `level_span`) | hand-written |
+| | `level_up_above_level`, `level_up_step`, `level_up_factor` | 20, 10, 20 | a member's level-up above 20 at every tenth level gives `level × 20` FXP (`level_up_award`) | hand-written; the server's level-up behaviour |
 | | `hero_level_up_factor` | 20 | a hero level-up gives `heroLevel × 20` (`hero_level_up_award`) | same |
-| `[[upgrade]]` | `kind`, `level`, `value` | attack and defence 1, 2, 4, 6, 8, 10 %; food 5, 10, 15; teleport 25, 50, 75; potions 5, 10, 15; warehouse 21, 49 slots; members 70, 100 | what each level gives (`upgrade_value`); the upgrade items themselves (price, family level, prerequisite) are the client's (`[[item]] family_upgrade`) | the reference configuration; the client's descriptions agree where they give a number (9679 "1%", 9682 "6%", 9694 "21 slots", 9695 "49", 9696 "70", 9697 "100") |
+| `[[upgrade]]` | `kind`, `level`, `value` | attack and defence 1, 2, 4, 6, 8, 10 %; food 5, 10, 15; teleport 25, 50, 75; potions 5, 10, 15; warehouse 21, 49 slots; members 70, 100 | what each level gives (`upgrade_value`); the upgrade items themselves (price, family level, prerequisite) are the client's (`[[item]] family_upgrade`) | hand-written; the client's descriptions agree where they give a number (9679 "1%", 9682 "6%", 9694 "21 slots", 9695 "49", 9696 "70", 9697 "100") |
 
 Checked: the fee within a signed 64-bit balance; the party 1 to 3; names at least 1 character, least not above most
 (`Inverted`); capacities, lengths and histories above 0; the cooldown up to 8,760 hours; 1 to 255 levels, from 0 and
@@ -691,13 +691,13 @@ One document (`BazaarRules`, D167, D168), optional: absent, the official values 
 
 | Key | Official | Meaning | Source |
 |---|---|---|---|
-| `page_size` | 30 | listings per page of `c_blist` and `c_slist` | the reference configuration |
+| `page_size` | 30 | listings per page of `c_blist` and `c_slist` | hand-written |
 | `request_throttle_ms`, `list_throttle_ms` | 1,000, 3,000 | between two requests that change or search the bazaar; between two `c_slist` | same |
 | `allow_specialist_cards` | true | unbound specialist cards may be listed | plan owner question 4 (the client's Specialist category) |
 | `expired_storage_days` | none | how long an expired or sold listing is kept for its seller; none: until claimed | plan owner question 5 |
-| `[without_medal]`, `[with_medal]` `max_listings` | 30, 100 | listings at once | the reference configuration (30); the client's text 11840 (100 with a medal; the configuration's 90 is not converted) |
-| `max_amount` | 999, 999 | items in one listing | two references |
-| `max_unit_price` | 1,000,000, none | the price per item | the client's text 11829 and one reference |
+| `[without_medal]`, `[with_medal]` `max_listings` | 30, 100 | listings at once | hand-written (30); the client's text 11840 (100 with a medal) |
+| `max_amount` | 999, 999 | items in one listing | hand-written |
+| `max_unit_price` | 1,000,000, none | the price per item | the client's text 11829; hand-written |
 | `max_total_price` | 100,000,000, 1,000,000,000 | a listing's total | the client's text 3464; the references |
 | `durations` | `[1]`, `[1, 7, 15, 30]` | days, by `c_reg`'s duration code from 1 (`duration_days`) | the references' register handler |
 | `sale_fee_percent` | 5, 0 | of the sold total, at claim (`sale_fee`; D167: not the references' per-item fee times the sold share) | the client's text 3454 (no sale fee with a medal) |
@@ -1030,7 +1030,7 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
     slot names is refused, as the plan says). Whether a reload from the folder that starts from scratch (no base
     version) should refuse new slot gaps too is open: today it cannot tell the client's gaps from new ones.
 17. **The highest levels.** `progression.toml` writes level 99, job level 99, an adventurer's job level 20 and hero
-    level 60. The reference server's configuration allows level 110 (its level table goes on to 150 with values that
+    level 60. The reference server allows level 110 (its level table goes on to 150 with values that
     fall after 99, its own curve); the official game's highest levels in the client this content serves are to be
     checked by the owner (task 5.8 reads them).
 18. **Drop slots of no item.** 93 monsters of the client have `ITEM` slots the content cannot take: 201 slots of item

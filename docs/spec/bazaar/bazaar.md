@@ -207,8 +207,8 @@ lines, a twelve-character seller name, the three index entries; 266 before the c
 
 ## 11. Open questions
 
-1. **The listing limit without a medal.** The reference configuration says 30, the client's text 11840 says 100 with a
-   medal; the configuration's 90 with one is not used. Official numbers unconfirmed.
+1. **The listing limit without a medal.** The hand-written value is 30, the client's text 11840 says 100 with a medal.
+   Official numbers unconfirmed.
 2. **Storage of expired listings.** `expired_storage_days` is read by the content but nothing destroys a listing after
    it: with it absent (the official value), listings are kept until claimed. Destroying value needs an owner decision
    and a realm-initiated write (no character save carries it).

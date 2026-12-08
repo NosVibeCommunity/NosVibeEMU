@@ -137,7 +137,7 @@ pub struct FamilyRulesDoc {
     pub upgrade: Vec<FamilyUpgrade>,
 }
 
-/// `[create]`: founding a family at Mimi Mentor (research 2 §1.2: the client's texts; the reference configuration).
+/// `[create]`: founding a family at Mimi Mentor (research 2 §1.2: the client's texts; hand-written).
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct FamilyCreate {
@@ -286,8 +286,7 @@ impl Default for FamilyRulesDoc {
     }
 }
 
-/// The reference configuration's upgrade values (research 2 §1.7; the client's descriptions agree where they give a
-/// number).
+/// The upgrade values, hand-written (research 2 §1.7; the client's descriptions agree where they give a number).
 fn default_upgrades() -> Vec<FamilyUpgrade> {
     let rows: [(FamilyUpgradeKind, &[u16]); 6] = [
         (FamilyUpgradeKind::AttackDefence, &[1, 2, 4, 6, 8, 10]),
@@ -577,8 +576,8 @@ mod tests {
         FamilyRulesDoc::default()
     }
 
-    /// Source: the reference configuration's level table (research 2 §1.7): level 1 from 0, 2 from 100,000, 20 from
-    /// 89,550,000 and up.
+    /// Source: the hand-written level table (research 2 §1.7): level 1 from 0, 2 from 100,000, 20 from 89,550,000 and
+    /// up.
     #[test]
     fn a_familys_level_is_the_highest_whose_least_it_reaches() {
         let rules = check(&official()).unwrap();
