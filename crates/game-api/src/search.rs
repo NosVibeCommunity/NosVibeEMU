@@ -34,7 +34,8 @@ pub const CHAT_TEXT: usize = 60;
 pub const CHAT_NAME: usize = 100;
 
 /// The parameters of every search: `[page] [limit] <text>`; the text last, the rest of the line (a name may hold
-/// spaces). A trailing ` page=<n>` in the text is read as the page (the chat's foot tells the player to add it).
+/// spaces). A trailing ` page=<n>` in the text is read as the page (the chat's foot tells the player to add it); in
+/// game it wins over a page given before the text, so the foot's hint works whichever way the line began.
 /// The text is declared optional (a free text comes after the optional parameters) and checked by [`Query::of`].
 pub const PARAMS: &[Param] = &[
     Param::optional("page", ParamKind::Integer, "the page, from 1 (default 1)"),
@@ -84,9 +85,11 @@ impl Query {
         let bad = |_| CommandError::Usage(usage);
         let mut text = args.required("text").map_err(bad)?.trim();
         let mut page = args.number::<usize>("page").map_err(bad)?;
+        // The chat's foot says to add `page=<n>`, also to a line that began with a page (`$searchitem 1 1 tattoo`):
+        // in game the trailing word wins over that page; elsewhere it is read only when no page was given.
         if let Some((before, after)) = text.rsplit_once(' ')
             && let Some(number) = after.strip_prefix("page=")
-            && page.is_none()
+            && (page.is_none() || call.role.is_some())
         {
             page = Some(number.parse::<usize>().map_err(|_| CommandError::Usage(usage))?);
             text = before.trim_end();

@@ -109,6 +109,26 @@ fn a_trailing_page_word_is_the_page() {
 }
 
 #[test]
+fn in_game_a_trailing_page_word_wins_over_a_page_before_the_text() {
+    let in_game = |line: &str| {
+        Query::of(
+            &CommandCall {
+                caller: Caller::Operator,
+                role: Some(game_api::Role::GameMaster),
+                args: line,
+            },
+            USAGE,
+        )
+        .expect("a query")
+    };
+    let q = in_game("page=1 limit=1\ntext=tattoo page=2");
+    assert_eq!((q.text.as_str(), q.page, q.limit), ("tattoo", 2, 1));
+    // Off the game, a page given keeps the text whole.
+    let q = query("page=1\ntext=tattoo page=2");
+    assert_eq!((q.text.as_str(), q.page), ("tattoo page=2", 1));
+}
+
+#[test]
 fn refuses_an_empty_text_page_zero_and_a_limit_out_of_range() {
     for line in ["\ntext=  ", "page=0\ntext=a", "limit=0\ntext=a", "limit=101\ntext=a"] {
         let call = CommandCall {

@@ -18,6 +18,15 @@ assert_eq(world.command("buff.search", { text = "vigour" }).matches[1].name, "Vi
 -- In game: a green answer; a trailing `page=` is the page.
 k:send("$searchitem sword page=1")
 assert_eq(k:expect("say").color, 12)
+k:received()
+-- The foot's hint works when the line began with a page: the trailing `page=` wins.
+k:send("$searchitem 1 1 tattoo")
+assert_eq(k:expect("say").message, "2 matches for \"tattoo\" (page 1 of 2):")
+assert_eq(k:expect("say").message, "[" .. found.matches[1].vnum .. "] Fern Tattoo Design")
+assert_eq(k:expect("say").message, "... 1 more: add page=2")
+k:send("$searchitem 1 1 tattoo page=2")
+assert_eq(k:expect("say").message, "2 matches for \"tattoo\" (page 2 of 2):")
+assert_eq(k:expect("say").message, "[" .. page.matches[1].vnum .. "] Wave Tattoo Design")
 -- A player may not.
 local a = quick_login("ada")
 a:received()

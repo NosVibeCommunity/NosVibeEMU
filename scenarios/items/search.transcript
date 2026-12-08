@@ -35,6 +35,13 @@
 [    0.000] #1 < say 1 1 12 [75] Practice Sword
 [    0.000] #1 < say 1 1 12 [1080] Practice Sword
 [    0.000] #1 < say 1 1 12 [1084] Practice Sword
+[    0.000] #1 > $searchitem 1 1 tattoo
+[    0.000] #1 < say 1 1 12 2 matches for "tattoo" (page 1 of 2):
+[    0.000] #1 < say 1 1 12 [900] Fern Tattoo Design
+[    0.000] #1 < say 1 1 12 ... 1 more: add page=2
+[    0.000] #1 > $searchitem 1 1 tattoo page=2
+[    0.000] #1 < say 1 1 12 2 matches for "tattoo" (page 2 of 2):
+[    0.000] #1 < say 1 1 12 [901] Wave Tattoo Design
 [    0.000] #2 < ski 0 200 201
 [    0.000] #2 < exts 0 48 48 48 0
 [    0.000] #2 < sc_p_stc 0 0
