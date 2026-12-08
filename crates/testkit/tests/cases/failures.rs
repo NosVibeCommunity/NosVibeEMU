@@ -8,9 +8,10 @@ use ids::{AccountId, CharacterId, CharacterSlot};
 use lobby::{ExitCompletion, LinkId, Stopped, WorldEntry, WorldExit, WorldGate, WorldLink, WorldRefused};
 use packets::login::LoginRefusal;
 use persistence::{
-    Account, AccountRepository, Ban, Character, CharacterRepository, CharacterSnapshot, CreateAccountError,
-    CreateCharacterError, LauncherCodeDigest, LoginName, NewAccount, NewBan, NewCharacter, NewLauncherToken,
-    ReplaceAccount, ReplaceCharactersError, Replaced, RepoFuture, Repositories, SaveCharacterError, Timestamp,
+    Account, AccountRepository, Ban, BanRecord, Character, CharacterAccount, CharacterRepository, CharacterSnapshot,
+    CreateAccountError, CreateCharacterError, LauncherCodeDigest, LoginName, NewAccount, NewBan, NewCharacter,
+    NewLauncherToken, ReplaceAccount, ReplaceCharactersError, Replaced, RepoFuture, Repositories, Role,
+    SaveCharacterError, Timestamp,
 };
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -156,6 +157,18 @@ impl AccountRepository for Stalling {
 
     fn lift_bans<'a>(&'a self, account: AccountId, reason: &'a str, now: Timestamp) -> RepoFuture<'a, u64> {
         self.inner.accounts.lift_bans(account, reason, now)
+    }
+
+    fn bans(&self, account: AccountId) -> RepoFuture<'_, Vec<BanRecord>> {
+        self.inner.accounts.bans(account)
+    }
+
+    fn set_role(&self, account: AccountId, role: Role) -> RepoFuture<'_, ()> {
+        self.inner.accounts.set_role(account, role)
+    }
+
+    fn account_of_character<'a>(&'a self, name: &'a str) -> RepoFuture<'a, Option<CharacterAccount>> {
+        self.inner.accounts.account_of_character(name)
     }
 
     fn issue_launcher_token(&self, token: NewLauncherToken) -> RepoFuture<'_, ()> {
