@@ -1,0 +1,48 @@
+# specialists/perfection: the simulator's transcript (`cargo run -p scenario -- run --bless` rewrites it)
+[    0.000] content.overlay {"overlay":[{"bytes":173,"path":"items/09.toml"}]}
+[    0.000] content.apply {"caller":"operator","diff":{"parts":{"item_stats":{"added":[9050],"changed":[],"maps":"all","removed":[]}},"text":"item stats: added 9050; removed none; changed none"},"digest":"57b596e349e27676","files":[{"bytes":173,"path":"items/09.toml"}],"impact":[{"instances":[],"on_blocked_cells":[],"on_redrawn_maps":[],"on_removed_maps":[],"pins":[],"shard":0,"speed_changes":[],"state":"answered"}],"origin":"apply","previous":1,"readers":[{"part":"item_stats","readers":[{"policy":"read_at_use","system":"engine"},{"policy":"read_at_use","system":"presence"},{"policy":"read_at_use","system":"inventory"},{"policy":"reconcile","system":"companions"},{"policy":"reconcile","system":"stats"},{"policy":"read_at_use","system":"shops"},{"policy":"read_at_use","system":"upgrades"},{"policy":"read_at_use","system":"rewards"},{"policy":"reconcile","system":"specialists"},{"policy":"read_at_use","system":"families"},{"policy":"read_at_use","system":"mail"},{"policy":"read_at_use","system":"bazaar"}],"reconcilers":["companions","stats","specialists"]}],"result":"applied","saved":[],"shards":[{"at_ms":0,"faults":0,"items":[{"part":"item_stats","queued":0,"ran":0,"system":"companions"},{"part":"item_stats","queued":0,"ran":0,"system":"stats"},{"part":"item_stats","queued":0,"ran":0,"system":"specialists"}],"runs":[],"shard":0,"stale":0,"state":"settled"}],"version":2,"warnings":[]}
+[    0.000] #1 < ski 0 220 221
+[    0.000] #1 < exts 0 48 48 48 0
+[    0.000] #1 < sc_p_stc 0 0
+[    0.000] #1 < inv 0
+[    0.000] #1 < inv 1
+[    0.000] #1 < inv 2
+[    0.000] #1 < inv 3
+[    0.000] #1 < inv 6
+[    0.000] #1 < inv 7
+[    0.000] #1 < gold 0 0
+[    0.000] #1 < sp 0 5000 1000 1000
+[    0.000] #1 < qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #1 < qslot 1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #1 < c_info Spec - -1 -1 - 1 3 0 0 0 1 0 0 0 0 0 0 0 0
+[    0.000] #1 < c_mode 1 1 0 0 0 0 100 0
+[    0.000] #1 < equip 0 0
+[    0.000] #1 < lev 30 0 1 0 0 60 0 42 0 0 10000 0
+[    0.000] #1 < stat 221 2038 221 510 0 66816
+[    0.000] #1 < at 1 2 2 18 2 2 2 -1
+[    0.000] #1 < cond 1 1 0 0 14
+[    0.000] #1 < eq 1 2 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #1 < c_map 0 1002 1
+[    0.000] #1 < sc 0 0 59 59 59 0 0 1 0 47 47 94 0 0 0 29 47 23 47 19 0 0 0 0
+[    0.000] #1 < pairy 1 1 0 0 0 0
+[    0.000] #1 < gp 1 10 1 -1 3 0
+[    0.000] #1 < gp 30 18 4 -1 4 0
+[    0.000] #1 < in 3 1 1 15 8 2 100 100 0 0 0 -1 1 0 0 - 0 -1 0 0 0 0 0 0 0 0
+[    0.000] #1 < in 3 1 2 20 15 4 100 100 0 0 0 -1 1 0 0 - 0 -1 0 0 0 0 0 0 0 0
+[    0.000] #1 < in 3 1 3 12 3 2 100 100 0 0 0 -1 1 0 0 - 0 -1 0 0 0 0 0 0 0 0
+[    0.000] #1 < in 2 2 4 16 1 0 100 100 7 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #1 < shop 2 4 1 1 2 Synthetic Teacher
+[    0.000] #1 < finit
+[    0.000] #1 < blinit
+[    0.000] #1 < ivn 0 0.9050.0.0.0.0
+[    0.000] #1 > wear 0 0
+[    0.000] #1 < ivn 0 0.0.0.0.0
+[    0.000] #1 < equip 0 0 12.9050.0.0.0.0
+[    0.000] #1 < eq 1 2 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #1 > $perf 12 1 2 3 4 5 6 7 8
+[    0.000] #1 < slinfo 0 9050 1 1 0 0 0 2 0 0 0 0 0 5 0 0 0 0 0 100 303 1 0 0 0 0 0 0 -1 0 0 0 0 0 0 12 1 2 3 4 5 6 7 8 0 0 0 0
+[    0.000] #1 < say 1 1 12 {"player":"Spec","vnum":9050,"count":12,"values":[1,2,3,4,5,6,7,8]}
+[    0.000] #1 < slinfo 0 9050 1 1 0 0 0 2 0 0 0 0 0 5 0 0 0 0 0 100 303 1 0 0 0 0 0 0 -1 0 0 0 0 0 0 100 50 0 0 0 0 0 0 50 0 0 0 0
+[    0.000] #1 > $perf 1 51 0 0 0 0 0 0 0
+[    0.000] #1 < say 1 1 11 sp.perfection: usage: sp.perfection <count> <attack> <defence> <element> <hp_mp> <fire> <water> <light> <shadow> [<playe
+[    0.000] #1 < say 1 1 11 r>]
