@@ -279,7 +279,10 @@ fn help_pages_every_topic_so_every_command_is_reachable() {
         let last = help(&world, Role::Administrator, "$help character 99");
         assert!(last.first().unwrap().contains(" of "), "{last:?}");
         assert!(!last.last().unwrap().starts_with("... "), "{last:?}");
-        let page = world.call("help", json!({ "topic": "character", "page": 2 })).await.unwrap();
+        let page = world
+            .call("help", json!({ "topic": "character", "page": 2 }))
+            .await
+            .unwrap();
         assert_eq!(page["page"], 2);
         assert!(page["pages"].as_u64().unwrap() >= 2);
         assert!(!page["commands"].as_array().unwrap().is_empty());
