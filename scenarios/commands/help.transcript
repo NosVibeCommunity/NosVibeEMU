@@ -148,6 +148,34 @@
 [    0.000] #2 < say 1 2 12 $summon <player> - Brings a player of your channel to your map and cell.
 [    0.000] #2 < say 1 2 12 $teleport [map] [x] [y] [player] - Moves a player: `<map>` to a random cell of the map, `<map> <x> <y>` to that cell ...
 [    0.000] #2 < say 1 2 12 $unstuck - Loads your map again where you stand (30 s after a map change; not while trading).
+[    0.000] #3 > $help character
+[    0.000] #3 < say 1 3 12 Character (23, page 1 of 2):
+[    0.000] #3 < say 1 3 12 $class <class> [player] - Changes a player's class: 0 adventurer, 1 swordsman, 2 archer, 3 mage, 4 martial artist (or...
+[    0.000] #3 < say 1 3 12 $dignity <value> [player] - Sets a player's dignity (-1000 to 200): the shop tax follows it.
+[    0.000] #3 < say 1 3 12 $godmode [state] [player] - Turns a player's god mode on or off (no damage taken; not saved).
+[    0.000] #3 < say 1 3 12 $gold <amount> [player] - Sets a player's gold (or adds +n, takes -n), logged as a gold event.
+[    0.000] #3 < say 1 3 12 $haircolor <color> [player] - Changes a player's hair colour (0 to 127, the client's palette).
+[    0.000] #3 < say 1 3 12 $hairstyle <style> [player] - Changes a player's hair style (0 to 4, 10 to 15; an adventurer 0 or 1); saved with the ...
+[    0.000] #3 < say 1 3 12 $heal [player] - Gives a player its full HP and MP.
+[    0.000] #3 < say 1 3 12 $hlvl <level> [player] - Sets a player's hero level (0 to the highest), its hero experience 0, full HP and MP.
+[    0.000] #3 < say 1 3 12 $inspect <player> - One player in detail: what players.list shows, points, speed, flags, the last walk, the save state.
+[    0.000] #3 < say 1 3 12 $invisible [state] [player] - Makes a game master invisible to the players of its map (`on`), visible again (`off`), ...
+[    0.000] #3 < say 1 3 12 $items [player] - A player's items, pocket by pocket then worn, with their values and lines, and its tattoos.
+[    0.000] #3 < say 1 3 12 $jlvl <level> [player] - Sets a player's job level (1 to the highest; an adventurer's at most its own highest), its j...
+[    0.000] #3 < say 1 3 12 $kill [player] - Kills a player through the damage path (for testing deaths and revivals).
+[    0.000] #3 < say 1 3 12 $level <level> [job] [player] - Sets a player's level and job level.
+[    0.000] #3 < say 1 3 12 $rep <value> [player] - Sets a player's reputation.
+[    0.000] #3 < say 1 3 12 $sethp <hp> [player] - Sets a living player's HP, 1 to its maximum.
+[    0.000] #3 < say 1 3 12 $setmp <mp> [player] - Sets a living player's MP, 0 to its maximum.
+[    0.000] #3 < say 1 3 12 $sex [gender] [player] - Changes a player's gender (the other one without a value).
+[    0.000] #3 < say 1 3 12 ... 5 more: $help character 2
+[    0.000] #3 > $help character 2
+[    0.000] #3 < say 1 3 12 Character (23, page 2 of 2):
+[    0.000] #3 < say 1 3 12 $size <size> [player] - Draws a player bigger or smaller (1 to 255, 100 normal) until it leaves the world, or at its ...
+[    0.000] #3 < say 1 3 12 $speed [speed] [player] - Sets a player's walking speed (1 to 59) until it leaves the world, or back to its own (`off...
+[    0.000] #3 < say 1 3 12 $tattoo <skill> [level] [player] - Gives a tattoo skill at a level 0 to 9 (a tattoo of the same design is replaced), ...
+[    0.000] #3 < say 1 3 12 $xp <amount> [kind] [player] - Gives a player experience, job, hero or specialist card experience.
+[    0.000] #3 < say 1 3 12 $zoom <zoom> [player] - Sets a player's camera zoom (1 to 255) until it leaves the world, or the client's own again (...
 [    0.000] #1 > $help tp
 [    0.000] #1 < say 1 1 11 help: no command tp
 [    0.000] #1 > $help nosuch

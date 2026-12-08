@@ -249,7 +249,7 @@ JSON (a fixture with its password). *Here (council J5, L2).*
 ## 6a. `$help`
 
 `help` is built into `control` (decision D172): it knows the whole set and the caller's role. Role `player`;
-`[topic]` optional (a topic or a command); read-only. *Reference server: `$help` lists the commands the caller passes
+`[topic]` optional (a topic or a command), `[page]` optional (a topic's page, from 1); read-only. *Reference server: `$help` lists the commands the caller passes
 the checks of; here: by topic, and every command, grouped ones included (its `$help` hides them).*
 
 - **Topics** come from the name's first segment, fixed in `control::help::topic`: *World* (`player.teleport`,
@@ -263,9 +263,14 @@ the checks of; here: by topic, and every command, grouped ones included (its `$h
   caller's commands: `World: changechannel, goto, kick, ...`, each command by its first alias (else its name),
   sorted; a topic longer than 120 characters goes on over the next line. Past 20 lines, the last says `... $help
   <topic> for the rest`.
-- `$help <topic>` (without case; a topic wins over a command of the same name, `$help items`): `<Topic> (<n>):`, then
-  one line per command of the topic the caller may run, `$<alias> <usage> - <summary's first sentence>`, cut at 120
-  characters with `...`.
+- `$help <topic> [page]` (without case; a topic wins over a command of the same name, `$help items`): `<Topic> (<n>):`,
+  then one line per command of the topic the caller may run, `$<alias> <usage> - <summary's first sentence>`, cut at
+  120 characters with `...`. 18 commands a page (`control::help::PER_PAGE`: the head, those and a foot fill the 20
+  lines): a topic with more heads each page `<Topic> (<n>, page <p> of <pages>):` and ends every page but the last
+  with `... <m> more: $help <topic> <p+1>`; a page past the last shows the last. Every command of every topic is
+  reachable so (`server`'s `help_pages_every_topic_so_every_command_is_reachable`, `scenarios/commands/help.luau`).
+  *Here: PR #23 review (`$help character` hid `$speed`, `$tattoo`, `$xp`, `$zoom` past the chat's cut).* The page
+  reads only for a topic.
 - `$help <command>` (its name or any alias, without case): `$<typed> <usage>`, the summary, `Also: <the other
   aliases and the dotted name>. Role: <role>.`, then a line per parameter `<name>: <summary>` (a choice's words in
   brackets).
@@ -273,8 +278,9 @@ the checks of; here: by topic, and every command, grouped ones included (its `$h
   one of the caller's commands all answer the same red `help: no command <word>`: a player learns nothing of the
   higher commands.
 - Over MCP and `server control`: JSON for the operator, every command of the mode (or one topic's, or one command):
-  `{"commands": [{"name", "aliases", "role", "usage", "summary", "topic"}]}`; a word that names nothing: the
-  command's error `command not found`.
+  `{"commands": [{"name", "aliases", "role", "usage", "summary", "topic"}]}`; with a topic and a `page`, that page of
+  18 with `"page"` and `"pages"` (without a page, the whole topic); a word that names nothing: the command's error
+  `command not found`.
 
 ## 7. The commands
 
@@ -398,7 +404,7 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `account.unban` (`unban`) | `player` `reason` (text) | gm | W | | every ban of the account in force or to come lifted, the reason recorded with the lifter's name (`<reason> (by <name>)`): `player`, `account`, `lifted` (how many). Not on an account of the caller's role or higher (*here: the ban's rule*). *Reference server: `unban`.* Chat: `{player}'s account is unbanned ({lifted} bans lifted).` |
 | `account.bans` (`bans`, `penaltyinfo`) | `player` | gm | | | the account's bans, newest first, at most 20 ([`../characters/data.md`](../characters/data.md) "Ban"): `starts`, `ends` (microseconds; `null`), `permanent` (`"for good"` or `null`), `reason`, `issued_by`, `lifted_at`, `lift_reason`. *Reference server: `penaltyinfo`.* Chat: `{player}'s bans:`, then `{starts:utc}[ to {ends:utc}][ {permanent}]: {reason} (by {issued_by})[, lifted {lifted_at:utc}: {lift_reason}]` per ban (`No bans.`) |
 | `account.role` (`setrank`) | `player` `role` (`player`, `moderator`, `trial-gm`, `gm`, `admin`) | admin | W | | the account's role set, from its next login: `player`, `account`, `role`. Only a role below the caller's own, on an account below it (the operator: any). *Reference server: `setrank`.* Chat: `{player}'s account is now {role} (from the next login).` |
-| `help` | [`topic`] | player | | | §6a. Built into `control` |
+| `help` | [`topic`] [`page`] | player | | | §6a. Built into `control` |
 
 **Content.** The world's commands declare what they read like any system (`runtime::WorldCommandReads`:
 `player.teleport` reads `MapGrid`, under its own policy, `ReadAtUse`) and read through `ctx.view`. The host's commands

@@ -229,6 +229,64 @@ fn the_account_commands_read_as_sentences_and_lists() {
     });
 }
 
+/// `$help <topic> [page]` (PR #23 review: `$help character` hid what did not fit): for each role and topic, following
+/// each page's last line `... <n> more: $help <topic> <next>` reaches every command of the topic the role may run, each
+/// once, every page within the chat's 20 lines.
+#[test]
+fn help_pages_every_topic_so_every_command_is_reachable() {
+    on_memory(|repos| async move {
+        let world = world(repos, Mode::Production).await;
+        let commands = world.control.commands();
+        let mut paged = false;
+        for role in [
+            Role::Player,
+            Role::Moderator,
+            Role::TrialGameMaster,
+            Role::GameMaster,
+            Role::Administrator,
+        ] {
+            for topic in control::help::TOPICS {
+                let mut wanted: Vec<&str> = commands
+                    .iter()
+                    .filter(|c| c.access.role <= role && control::help::topic(c.name) == topic)
+                    .map(|c| c.aliases.first().copied().unwrap_or(c.name))
+                    .collect();
+                if wanted.is_empty() {
+                    continue;
+                }
+                wanted.sort_unstable();
+                let mut seen: Vec<String> = Vec::new();
+                let mut next = format!("$help {}", topic.to_ascii_lowercase());
+                loop {
+                    let lines = help(&world, role, &next);
+                    assert!(lines.len() <= control::chat::MAX_LINES, "{role:?} {next}: {lines:?}");
+                    let foot = lines.last().filter(|l| l.starts_with("... ")).cloned();
+                    let body = lines.len() - usize::from(foot.is_some());
+                    for line in lines.iter().take(body).skip(1) {
+                        let name = line.trim_start_matches('$').split([' ']).next().unwrap();
+                        seen.push(name.to_owned());
+                    }
+                    let Some(foot) = foot else { break };
+                    paged = true;
+                    next = foot.split_once(": ").unwrap().1.to_owned();
+                    assert!(next.starts_with("$help "), "{foot}");
+                }
+                assert_eq!(seen, wanted, "{role:?} {topic}");
+            }
+        }
+        assert!(paged, "a topic of an administrator's runs over a page");
+        // Past the last page: the last; over MCP the same pages with `page` and `pages`.
+        let last = help(&world, Role::Administrator, "$help character 99");
+        assert!(last.first().unwrap().contains(" of "), "{last:?}");
+        assert!(!last.last().unwrap().starts_with("... "), "{last:?}");
+        let page = world.call("help", json!({ "topic": "character", "page": 2 })).await.unwrap();
+        assert_eq!(page["page"], 2);
+        assert!(page["pages"].as_u64().unwrap() >= 2);
+        assert!(!page["commands"].as_array().unwrap().is_empty());
+        world.server.stop().await;
+    });
+}
+
 fn help(world: &World, role: Role, line: &str) -> Vec<String> {
     match tokio::task::block_in_place(|| {
         tokio::runtime::Handle::current().block_on(world.control.game_line(caller(role, "Gm"), line))

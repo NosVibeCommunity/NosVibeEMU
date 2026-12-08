@@ -1,6 +1,7 @@
 -- `$help` (docs/spec/toolkit/commands.md §6a, decision D172): a player, a game master and an administrator each see
 -- the commands their role allows, by topic; `$help <command>` shows one command's usage, other names and role,
--- `$help <topic>` one topic's commands; a command above the caller's role answers as one that does not exist.
+-- `$help <topic> [page]` one topic's commands a page at a time; a command above the caller's role answers as one that
+-- does not exist.
 local ada = quick_login("ada")
 local keeper = quick_login("keeper")
 local root = quick_login("root")
@@ -60,6 +61,37 @@ keeper:send("$help world")
 assert_eq(string.match(keeper:expect("say").message, "^World %(%d+%):$") ~= nil, true, "the topic's head")
 local listed = keeper:expect("say").message
 assert_eq(string.sub(listed, 1, 1), "$", "then a line per command: its usage and summary")
+keeper:received()
+
+-- A topic longer than a page: 18 commands a page, the last line naming the next page's line, followed to the end.
+root:received()
+local seen = {}
+local line = "$help character"
+local pages = 0
+while line ~= nil do
+    root:send(line)
+    pages += 1
+    local head = root:expect("say").message
+    local total, shown, count = string.match(head, "^Character %((%d+), page (%d+) of (%d+)%):$")
+    assert_eq({ tonumber(shown), total ~= nil }, { pages, true }, head)
+    line = nil
+    while true do
+        local said = root:expect("say").message
+        local next_line = string.match(said, "^%.%.%. %d+ more: (%$help character %d+)$")
+        if next_line ~= nil then
+            line = next_line
+            break
+        end
+        table.insert(seen, string.match(said, "^%$(%S+)"))
+        if #seen == tonumber(total) then
+            break
+        end
+    end
+    if line == nil then
+        assert_eq({ #seen, pages }, { tonumber(total), tonumber(count) }, "every command, on every page")
+    end
+end
+assert_eq({ has(seen, "speed"), has(seen, "zoom") }, { true, true }, "the last ones too")
 
 -- Above the role, unknown, or a topic without one of the caller's commands: the same red line.
 for _, word in { "tp", "nosuch", "accounts" } do

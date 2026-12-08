@@ -148,8 +148,9 @@ impl Control {
             }
         };
         if matches!(command.run, Run::Help) {
-            let word = game_api::Args::new(&args).get("topic");
-            return match help::chat(&self.commands, caller.role, typed, word) {
+            let args = game_api::Args::new(&args);
+            let page = args.number::<usize>("page").unwrap_or(Some(1));
+            return match help::chat(&self.commands, caller.role, typed, args.get("topic"), page) {
                 Ok(lines) => GameAnswer::Done(lines),
                 Err(lines) => GameAnswer::Failed(lines),
             };
@@ -170,8 +171,9 @@ impl Control {
                 join(*reach, answers).map_err(CallError::from)
             }
             Run::Help => {
-                let word = game_api::Args::new(&args).get("topic");
-                help::listing(&self.commands, word).map_err(CallError::Command)
+                let args = game_api::Args::new(&args);
+                let page = args.number::<usize>("page").unwrap_or(Some(1));
+                help::listing(&self.commands, args.get("topic"), page).map_err(CallError::Command)
             }
         }
     }

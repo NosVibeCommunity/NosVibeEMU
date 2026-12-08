@@ -1,8 +1,8 @@
 //! `help` (decision D172, `docs/spec/toolkit/commands.md` §6a): the commands a caller may run, built into `control`
 //! since only it knows the whole set and the caller's role.
 //!
-//! - In game: `$help` lists the caller's commands by topic, `$help <topic>` one topic with usages and summaries,
-//!   `$help <command>` one command. A command above the caller's role answers as one that does not exist, so a player
+//! - In game: `$help` lists the caller's commands by topic, `$help <topic> [page]` one topic with usages and
+//!   summaries, [`PER_PAGE`] a page (the last line names the next page's line), `$help <command>` one command. A command above the caller's role answers as one that does not exist, so a player
 //!   learns nothing of the higher commands (the reference server filters its help by the same checks).
 //! - Over MCP and the CLI: the listing as JSON for the operator, every command of the mode.
 //!
@@ -19,11 +19,17 @@ use world::Role;
 pub const HELP: &str = "help";
 
 /// Its parameters.
-pub const PARAMS: &[Param] = &[Param::optional(
-    "topic",
-    ParamKind::Word,
-    "a topic (world, character, items, ...) or a command",
-)];
+pub const PARAMS: &[Param] = &[
+    Param::optional(
+        "topic",
+        ParamKind::Word,
+        "a topic (world, character, items, ...) or a command",
+    ),
+    Param::optional("page", ParamKind::Integer, "a topic's page, from 1 (default 1)"),
+];
+
+/// A topic's commands per page: its head, these and the foot naming the next page fill the chat's 20 lines.
+pub const PER_PAGE: usize = MAX_LINES - 2;
 
 /// The help command, as `control` adds it to every set.
 pub(crate) const fn command() -> Command {
@@ -31,8 +37,8 @@ pub(crate) const fn command() -> Command {
         name: HELP,
         aliases: &[],
         owner: "control",
-        summary: "The commands you may run, by topic; `$help <topic>` lists one topic, `$help <command>` shows a \
-                  command's usage.",
+        summary: "The commands you may run, by topic; `$help <topic> [page]` lists one topic, `$help <command>` \
+                  shows a command's usage.",
         params: PARAMS,
         access: Access {
             role: Role::Player,
@@ -96,11 +102,12 @@ pub fn params_usage(params: &[Param]) -> String {
     full.trim_start().to_owned()
 }
 
-/// The JSON listing (MCP, the CLI): every command, or one topic's, or one command, for the operator.
+/// The JSON listing (MCP, the CLI): every command, or one topic's, or one command, for the operator. With a `page`, a
+/// topic's listing is that page of [`PER_PAGE`] (past the last: the last), with `page` and `pages`.
 ///
 /// # Errors
 /// [`CommandError::NotFound`] for a word that is neither a topic nor a command.
-pub(crate) fn listing(commands: &Commands, word: Option<&str>) -> Result<String, CommandError> {
+pub(crate) fn listing(commands: &Commands, word: Option<&str>, page: Option<usize>) -> Result<String, CommandError> {
     let entry = |c: &Command| {
         json!({
             "name": c.name,
@@ -114,7 +121,15 @@ pub(crate) fn listing(commands: &Commands, word: Option<&str>) -> Result<String,
     let listed: Vec<Value> = match word {
         None => commands.iter().map(entry).collect(),
         Some(word) => match find_topic(word) {
-            Some(wanted) => commands.iter().filter(|c| topic(c.name) == wanted).map(entry).collect(),
+            Some(wanted) => {
+                let all: Vec<&Command> = commands.iter().filter(|c| topic(c.name) == wanted).collect();
+                if let Some(page) = page {
+                    let (page, pages, on_page) = page_of(&all, page);
+                    let listed: Vec<Value> = on_page.iter().map(|c| entry(c)).collect();
+                    return Ok(json!({ "commands": listed, "page": page, "pages": pages }).to_string());
+                }
+                all.into_iter().map(entry).collect()
+            }
             None => vec![entry(commands.get(word).ok_or(CommandError::NotFound("command"))?)],
         },
     };
@@ -126,13 +141,23 @@ fn find_topic(word: &str) -> Option<&'static str> {
     TOPICS.into_iter().find(|t| t.eq_ignore_ascii_case(word))
 }
 
-/// The chat lines of `$help [word]` for a caller of `role` (`typed`: the name it typed for `help`): `Ok` the answer,
-/// `Err` the red lines of a word that names nothing the caller may run.
+/// Page `page` (from 1; 0 the first, past the last the last) of `listed`: the page shown, the pages, its commands.
+fn page_of<'a, T>(listed: &'a [T], page: usize) -> (usize, usize, &'a [T]) {
+    let pages = listed.len().div_ceil(PER_PAGE).max(1);
+    let page = page.clamp(1, pages);
+    let start = ((page - 1) * PER_PAGE).min(listed.len());
+    let end = (start + PER_PAGE).min(listed.len());
+    (page, pages, listed.get(start..end).unwrap_or_default())
+}
+
+/// The chat lines of `$help [word] [page]` for a caller of `role` (`typed`: the name it typed for `help`): `Ok` the
+/// answer, `Err` the red lines of a word that names nothing the caller may run. The page reads only for a topic.
 pub(crate) fn chat(
     commands: &Commands,
     role: Role,
     typed: &str,
     word: Option<&str>,
+    page: Option<usize>,
 ) -> Result<Vec<String>, Vec<String>> {
     let visible = |c: &&Command| c.access.role <= role;
     let Some(word) = word else {
@@ -146,7 +171,7 @@ pub(crate) fn chat(
             .collect();
         listed.sort_by_key(|c| shown(c));
         if !listed.is_empty() {
-            return Ok(one_topic(wanted, &listed));
+            return Ok(one_topic(wanted, &listed, typed, page.unwrap_or(1)));
         }
     }
     match commands.get(word).filter(|c| c.access.role <= role) {
@@ -185,10 +210,16 @@ fn overview<'a>(visible: impl Iterator<Item = &'a Command>) -> Vec<String> {
     wrapped
 }
 
-/// `$help <topic>`: a head, then one line per command: `$<name> <usage> - <summary>`, cut at the width.
-fn one_topic(wanted: &str, listed: &[&Command]) -> Vec<String> {
-    let mut lines = vec![format!("{wanted} ({}):", listed.len())];
-    for command in listed {
+/// `$help <topic> [page]`: a head, then one line per command of the page: `$<name> <usage> - <summary>`, cut at the
+/// width; on a page before the last, a foot naming the next page's line.
+fn one_topic(wanted: &str, listed: &[&Command], typed: &str, page: usize) -> Vec<String> {
+    let (page, pages, on_page) = page_of(listed, page);
+    let mut lines = vec![if pages == 1 {
+        format!("{wanted} ({}):", listed.len())
+    } else {
+        format!("{wanted} ({}, page {page} of {pages}):", listed.len())
+    }];
+    for command in on_page {
         let usage = params_usage(command.params);
         let mut line = format!("${}", shown(command));
         if !usage.is_empty() {
@@ -198,6 +229,15 @@ fn one_topic(wanted: &str, listed: &[&Command]) -> Vec<String> {
         line.push_str(" - ");
         line.push_str(first_sentence(command.summary));
         lines.push(cut_at(&line, WIDTH));
+    }
+    if page < pages {
+        let more = listed.len() - page * PER_PAGE;
+        lines.push(format!(
+            "... {more} more: ${} {} {}",
+            typed.to_ascii_lowercase(),
+            wanted.to_ascii_lowercase(),
+            page + 1
+        ));
     }
     fit(lines, Vec::new())
 }
