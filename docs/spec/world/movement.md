@@ -74,6 +74,14 @@ The expected cell is `from + (to − from) × elapsed / length` on each axis, ro
 even one (the reference server converts a double to a 16-bit number, which rounds so), on the target once the walk
 is over or when it takes no time.
 
+That straight line is a guess: the client walked its own way (§2.8), round a wall's foot perhaps, so the expected cell
+can lie in the wall. **When the expected cell is not walkable, or no way (§2.8) leads from it to the target, the walk
+is measured from the player's cell instead** (distance, budget and way), as outside the rest window: an honest walk is
+never refused for where the server guessed the client was (*here, council R1-9 of the commands batch; the reference
+server measures from the guess whatever it is, and checks no way*). A walk too far or too fast from the expected cell
+is refused as before, not measured again (the test
+`after_a_rest_an_expected_cell_inside_a_wall_falls_back_to_the_players_cell`).
+
 The first condition reads as if it were reversed, but it is what the reference server does, and the real client works
 with it (*owner, 2026-12-04: the rest window rule of task 2.7 is accepted*): a client sends its next `walk` while still
 on its way, from a cell the server would expect it behind, and measured from the expected cell such walks would be
@@ -177,7 +185,8 @@ rate_slack_percent = 20, burst_ms = 1000          (rules::position::WALK_RATE_SL
   owes), read only with the last walk. **It starts again** (nothing owed) whenever the last walk is forgotten or the
   player no longer stands on its target: a map join (portals, map changes, a revive, `runtime.md` §6), a teleport
   on the map (portals' and the game masters' `tp`), a reload that moves the player off a blocked cell (§7), a push or
-  a pull (the player was moved, so the client's walk was cut short). None of these is the player's to repeat at will.
+  a pull (the player was moved, so the client's walk was cut short: the push forgets the last walk and the time owed
+  at once, so neither comes back when a later push puts the player on that walk's target again; council R1-10). None of these is the player's to repeat at will.
 - **A rest does not start it again.** Sitting down and standing up costs two packets and nothing else: a rest that
   forgave the debt would let `rest`, `rest`, `walk` chains cross a map as before (the test
   `sitting_down_and_standing_up_does_not_refill_the_budget`). The client that sits mid-walk still owes the rest of that
@@ -200,7 +209,7 @@ rate_slack_percent = 20, burst_ms = 1000          (rules::position::WALK_RATE_SL
 length: `rules::position::walk_path_limit`.*
 
 A walk is refused when no way of walkable cells leads from the cell the distance is measured from (§2.3; the player's
-cell when that one lies off the grid) to the target at most **1.5 × the tolerance** long, counted as the path search
+cell when the expected one is not walkable or has no way) to the target at most **1.5 × the tolerance** long, counted as the path search
 counts (10 a straight step, 14 a diagonal, in tenths of a cell).
 
 - **Why a search and not a straight line.** The client walks between the points it sends by its own way, and nothing

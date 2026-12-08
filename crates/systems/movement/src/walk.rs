@@ -41,7 +41,7 @@ pub fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
     let (character, speed, invisible) = (walker.character(), walker.speed, walker.flags.invisible);
     let trading = walker.trade().is_some();
     let states = walker.stats.sheet.states();
-    let from = expected_start(walker, at.cell, now);
+    let expected = expected_start(walker, at.cell, now);
     let owed_until = owed_until(walker, at.cell, now);
     // The check value of the line is not read (`movement.md` §2.1): the reference server ignores it.
 
@@ -60,30 +60,46 @@ pub fn walk(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pack
     // question 2).
     let held = trading || states.contains(StateFlag::CannotMove);
     let tolerance = WalkTolerance::new(rules, speed, false);
-    let duration = walk_duration_ms(from, target, speed, rules.cell_ms_at_speed_1);
-    // The movement budget (`movement.md` §2.7): the walks since the budget started may run at most its allowance
-    // ahead of the clock, so short walks in a row cover no more than the speed allows.
-    let owed = WalkBudget::new(tolerance, speed, rules.cell_ms_at_speed_1).charge(
-        now.as_millis(),
-        owed_until.as_millis(),
-        duration,
-    );
-    let fits = !held && walkable && tolerance.allows(from, target) && owed.is_some();
-    // Last, as the dearest: a way from where the client is expected to the target, at most 1.5 × the tolerance long
-    // (√2, rounded up), so a walk does not cross a wall (`movement.md` §2.8). Searched from the player's cell when
-    // the expected cell lies off the grid.
-    let start = if view.grid(at.map).is_some_and(|grid| grid.cell(from).is_some()) {
-        from
-    } else {
-        at.cell
-    };
+    let budget = WalkBudget::new(tolerance, speed, rules.cell_ms_at_speed_1);
     let limit = walk_path_limit(tolerance);
-    let reached = fits
-        && !matches!(
-            ctx.walkable_within::<crate::Reads>(at.map, start, target, limit),
+    // The cell the walk is measured from: where the client is expected (after a rest, along the last walk), else the
+    // player's cell. The straight line along a walk that went round an obstacle can cross a wall or leave the grid:
+    // from a cell that is not walkable, or with no way from it, the walk is measured from the player's cell instead
+    // (council R1-9), so an honest walk is never refused for where the server guessed the client was.
+    let mut starts = [Some(expected), None];
+    if expected != at.cell {
+        starts[1] = Some(at.cell);
+    }
+    let mut accepted = None;
+    for from in starts.into_iter().flatten() {
+        if held || !walkable {
+            break;
+        }
+        if !view.grid(at.map).is_some_and(|grid| grid.is_walkable(from)) {
+            continue;
+        }
+        let duration = walk_duration_ms(from, target, speed, rules.cell_ms_at_speed_1);
+        // The movement budget (`movement.md` §2.7): the walks since the budget started may run at most its allowance
+        // ahead of the clock, so short walks in a row cover no more than the speed allows.
+        // Too far or too fast from where the client is expected: refused, not measured again from elsewhere.
+        let Some(owed) = budget.charge(now.as_millis(), owed_until.as_millis(), duration) else {
+            break;
+        };
+        if !tolerance.allows(from, target) {
+            break;
+        }
+        // Last, as the dearest: a way from `from` to the target, at most 1.5 × the tolerance long (√2, rounded up),
+        // so a walk does not cross a wall (`movement.md` §2.8).
+        if matches!(
+            ctx.walkable_within::<crate::Reads>(at.map, from, target, limit),
             Reach::Unreachable
-        );
-    let Some(owed_until) = owed.filter(|_| reached) else {
+        ) {
+            continue;
+        }
+        accepted = Some((from, duration, owed));
+        break;
+    }
+    let Some((from, duration, owed_until)) = accepted else {
         refuse(ctx, player, me, at, speed, invisible, states);
         return Ok(());
     };

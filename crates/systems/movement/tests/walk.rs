@@ -2,8 +2,8 @@
 //! receives, the tolerance boundaries of each speed class, the expected cell after a rest, saves, invisibility.
 
 use crate::support::{
-    ARCHER, CLIMBER, CORRIDOR, MAGE, SWORDSMAN, WALL, WATCHER, enter, game, player, position, refused, saves, send,
-    with_probe,
+    ARCHER, CLIMBER, CORRIDOR, MAGE, SWORDSMAN, THICK_CLIMBER, THICK_WALL, WALL, WATCHER, enter, game, player,
+    position, refused, saves, send, with_probe,
 };
 use content::CellPos;
 use ids::CharacterId;
@@ -434,4 +434,28 @@ fn a_walk_across_a_wall_is_refused_and_one_around_its_corner_accepted() {
     send(&mut sim, climber, &walk(12, 9, 14));
     assert_eq!(sim.received(climber).unwrap(), [cond(CLIMBER, 14), cond(CLIMBER, 14)]);
     assert_eq!(position(&sim, climber), (WALL, CellPos::new(12, 9)));
+}
+
+/// Council R1-9: after a rest the walk is measured from where the client is expected along its last walk, a straight
+/// line; a walk that went round a thick wall's foot puts that cell deep inside the wall, where no way starts. The walk
+/// is then measured from the player's cell, so the honest walk on is accepted.
+#[test]
+fn after_a_rest_an_expected_cell_inside_a_wall_falls_back_to_the_players_cell() {
+    let mut sim = crate::support::wall_game();
+    let [climber] = enter(&mut sim, &[THICK_CLIMBER])[..] else {
+        unreachable!()
+    };
+    // Round the wall's foot: (9, 4) to (13, 4), 714 ms by the straight line, 8.8 cells by the way.
+    send(&mut sim, climber, &walk(13, 4, 14));
+    assert_eq!(position(&sim, climber), (THICK_WALL, CellPos::new(13, 4)));
+    sim.advance(300).unwrap();
+    send(&mut sim, climber, "rest 1 1 6");
+    send(&mut sim, climber, "rest 1 1 6");
+    sim.advance(50).unwrap();
+    let expected = system_movement::walk::expected_start(player(&sim, climber), CellPos::new(13, 4), sim.now());
+    assert_eq!(expected, CellPos::new(11, 4), "the middle of the wall");
+    sim.received(climber).unwrap();
+    send(&mut sim, climber, &walk(15, 4, 14));
+    assert_eq!(sim.received(climber).unwrap(), [cond(THICK_CLIMBER, 14)]);
+    assert_eq!(position(&sim, climber), (THICK_WALL, CellPos::new(15, 4)));
 }
