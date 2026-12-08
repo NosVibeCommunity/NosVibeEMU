@@ -358,8 +358,8 @@ fn parse_duration(text: &str) -> Option<(Option<Duration>, String)> {
     Some((Some(length), format!("for {count} {word}{plural}")))
 }
 
-/// `$ban <player> <duration> <reason>` (D176): the ban written, then the player kicked when online on any channel (the
-/// lobby refuses its next login already).
+/// `$ban <player> <duration> <reason>` (D176): the ban written, then every session of the account ended, wherever it is
+/// (the lobby refuses its next login, channel entry and world entry already).
 async fn account_ban(state: Arc<ServerState>, call: HostCall) -> Result<Value, CommandError> {
     const USAGE: &str = "account.ban <player> <duration> <reason>";
     let args = Args::new(&call.args);
@@ -404,7 +404,9 @@ async fn account_ban(state: Arc<ServerState>, call: HostCall) -> Result<Value, C
         .await
         .map_err(store_failed)?;
     tracing::info!(account = %target.account, by = %actor.name, ?ends_at, "account banned");
-    let kicked = kick(&state, &target.name).await;
+    // Every session of the account, not only the character named (council R1-1): a key waiting for its handshake, the
+    // character screen, the world on any shard (its connection closes; it leaves with its final save), a channel move.
+    let kicked = state.sessions.end_account(target.account, tokio::time::Instant::now());
     Ok(json!({
         "player": target.name,
         "account": target.account.get(),
@@ -413,16 +415,6 @@ async fn account_ban(state: Arc<ServerState>, call: HostCall) -> Result<Value, C
         "reason": reason,
         "kicked": kicked,
     }))
-}
-
-/// Kicks the player named `name` when it is online (`session.kick` on every shard): whether it was.
-async fn kick(state: &ServerState, name: &str) -> bool {
-    let args = format!("player={name}");
-    let answers = state
-        .dispatch
-        .every_shard("session.kick", &args, &Caller::Operator)
-        .await;
-    control::join(game_api::Reach::Find, answers).is_ok()
 }
 
 /// `$unban <player> <reason>`: every ban of the account in force or to come lifted, with the reason.

@@ -239,8 +239,15 @@ close the database).
   whatever the role; here: through the normal leave, so nothing is lost; the roles as the ban's (owner default,
   council R1-2).*
 - **Ban** (`$ban <player> <duration> <reason>`, `account.ban`): the ban is written first ([`../characters/data.md`](../characters/data.md)
-  "Ban"), then the player is kicked when online; its next login is refused (`failc 7`, [`login.md`](login.md)) and so
-  is a channel entry (§3). A game master bans for 30 minutes to 7 days, an administrator any length or `perm`;
+  "Ban"), then **every session of the account** ends, not only the character named (`lobby::Sessions::end_account`,
+  council R1-1): a key waiting for its handshake stops working; a session on the character screen or in the world, with
+  any of its characters and on any shard, has its connection closed (its output queue, which the lobby registers at the
+  claim: `Sessions::watch`), so a character in the world leaves with its final save as on any disconnect; a channel
+  move granted, leaving or waiting on its target channel, is cancelled; a session ended so enters the world no more.
+  Its next login is refused (`failc 7`, [`login.md`](login.md)), and so is a channel entry (§3) and a selection on
+  the character screen (`select` checks the ban before `OK`: a session claimed between the handshake's check and the
+  ban). *Here: the reference's `ban` kicks the named character's session; an account playing another character, or on
+  the character screen, would stay.* A game master bans for 30 minutes to 7 days, an administrator any length or `perm`;
   nobody bans an account of its own role or higher; the operator (MCP, `server control`) may do all. `$unban`
   lifts every ban in force or to come, with the reason and the lifter's name; `$bans` lists the history. *ref: `ban`
   takes at most 168 hours (a game master), saves the penalty and kicks; owner question 3 of `docs/plan/commands.md`

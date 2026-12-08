@@ -230,6 +230,13 @@ async fn handshake<'s>(
         .sessions
         .hold(&claimed, &*shared.world)
         .ok_or(Ended::Refused("session not on the channel"))?;
+    // From here a ban ends the connection (`Sessions::end_account`); one written since the checks above ends it now.
+    if !shared
+        .sessions
+        .watch(claimed.account, claimed.ticket, &connection.outbox())
+    {
+        return Err(Ended::Refused("the session was ended (a ban)"));
+    }
     let claim = Claim {
         guard,
         region: claimed.region,
@@ -342,6 +349,13 @@ async fn cross_channel<'s>(
         .sessions
         .hold(&claimed, &*shared.world)
         .ok_or(Ended::Refused("session not on the channel"))?;
+    // From here a ban ends the connection (`Sessions::end_account`); one written since the checks above ends it now.
+    if !shared
+        .sessions
+        .watch(claimed.account, claimed.ticket, &connection.outbox())
+    {
+        return Err(Ended::Refused("the session was ended (a ban)"));
+    }
     let claim = Claim {
         guard,
         region: claimed.region,
@@ -874,6 +888,19 @@ impl Screen<'_> {
             return Err(Ended::Refused("maintenance"));
         }
         let shared = self.shared;
+        // A ban written while the account sat on the character screen keeps it out of the world (council R1-1): the
+        // ban also ends this connection (`Sessions::end_account`); this check covers a session claimed between the
+        // handshake's check and the ban.
+        let banned = self
+            .wait(
+                "ban lookup",
+                shared.repos.accounts.active_ban(self.account.id, Timestamp::now()),
+            )
+            .await?
+            .map_err(|error| storage("ban lookup", &error))?;
+        if banned.is_some() {
+            return Err(Ended::Refused("banned"));
+        }
         let character = self
             .wait(
                 "character lookup",

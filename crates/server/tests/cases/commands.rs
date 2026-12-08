@@ -1,12 +1,13 @@
 //! The commands' chat forms (D171), `$help` on the real command set (D172), and the account commands (D176), on the
 //! real world's runtime and the in-memory store.
 
+use super::admin::WAIT;
 use super::admin::{World, on_memory, world};
 use control::chat::lines;
 use control::{CallError, GameAnswer, Mode, PlayerCaller};
 use game_api::CommandError;
 use ids::ChannelId;
-use persistence::{Repositories, Role as StoredRole, Timestamp};
+use persistence::{NewBan, Repositories, Role as StoredRole, Timestamp};
 use serde_json::{Value, json};
 use world::{Role, SessionId};
 
@@ -346,6 +347,84 @@ fn refused(answer: &GameAnswer, why: &str) {
         GameAnswer::Failed(lines) => assert!(lines.iter().any(|l| l.contains(why)), "{lines:?}"),
         other => panic!("{other:?}"),
     }
+}
+
+/// Council R1-1: a ban ends every session of the account, not only the character named: one playing another of its
+/// characters, one on the character screen, a key waiting for its handshake; and a ban written while the account sits
+/// on the character screen keeps it out of the world at its selection.
+#[test]
+fn a_ban_ends_every_session_of_the_account() {
+    on_memory(|repos: Repositories| async move {
+        let world = world(repos, Mode::Development).await;
+        let fixture = json!({ "fixture": { "account": "target", "password": "secret", "role": "player",
+            "characters": [{ "slot": 0, "name": "Target" }, { "slot": 1, "name": "Alt" }] } });
+        world.call("fixture.apply", fixture).await.unwrap();
+        let lobby = &world.server.server;
+        // In the world with the other character, on any shard: its connection closes.
+        let (mut alt, _) = lobby.enter("target", "secret").await.unwrap();
+        alt.enter_world(1).await.unwrap();
+        alt.wait_for("at", WAIT).await.unwrap();
+        let GameAnswer::Done(_) = line(&world, Role::GameMaster, "$ban Target 1h spam").await else {
+            panic!()
+        };
+        assert!(
+            alt.closed_within(WAIT).await,
+            "the account's other character left the world"
+        );
+        lift(&world, "Target").await;
+
+        // On the character screen: the connection closes.
+        let screen_account = account(&world, "screen", "Screen", "player").await;
+        let (mut screen, _) = lobby.enter("screen", "secret").await.unwrap();
+        let banned = world
+            .call(
+                "account.ban",
+                json!({ "player": "Screen", "duration": "1h", "reason": "test" }),
+            )
+            .await
+            .unwrap();
+        assert_eq!(banned["kicked"], true);
+        assert!(screen.closed_within(WAIT).await, "the character screen closed");
+        super::admin::signed_out(&world, screen_account).await;
+        lift(&world, "Screen").await;
+
+        // Signed in, before the channel: the key stops working.
+        let granted = lobby.login("screen", "secret").await.unwrap().granted().unwrap();
+        world
+            .call(
+                "account.ban",
+                json!({ "player": "Screen", "duration": "1h", "reason": "test" }),
+            )
+            .await
+            .unwrap();
+        assert!(lobby.enter_with(&granted, "screen", "secret", 1).await.is_err());
+        lift(&world, "Screen").await;
+
+        // A ban written behind the lobby's back while on the character screen: the selection refuses the world.
+        let (mut late, _) = lobby.enter("screen", "secret").await.unwrap();
+        world
+            .repos
+            .accounts
+            .add_ban(NewBan {
+                account: screen_account,
+                reason: "direct".into(),
+                issued_by: "test".into(),
+                starts_at: Timestamp::now(),
+                ends_at: None,
+            })
+            .await
+            .unwrap();
+        assert!(late.enter_world(0).await.is_err(), "no OK for a banned account");
+        assert!(late.closed_within(WAIT).await);
+        world.server.stop().await;
+    });
+}
+
+async fn lift(world: &World, player: &str) {
+    world
+        .call("account.unban", json!({ "player": player, "reason": "next case" }))
+        .await
+        .unwrap();
 }
 
 /// D176 and owner question 3: a game master bans for up to 7 days, an administrator for any length; nobody bans an
