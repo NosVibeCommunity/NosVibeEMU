@@ -53,6 +53,7 @@ usage: swarm --token-file <server config> [options]
   --channel <n>           the channel the bots enter (default 1)
   --wave <n>              bots per wave (default 50)
   --per-boss <n>          bots a boss gets before the next boss gets the next ones (default: --wave)
+  --spread <n>            how far around its boss a bot stands and strolls (default 2)
   --mcp-parallel <n>      MCP calls at once (default 4; the server takes [control] max_connections, default 8)
   --every <duration>      time between waves (default 60s)
   --max <n>               bots in all (default: no limit; waves until Ctrl-C)
@@ -101,6 +102,8 @@ struct Args {
     per_boss: Option<usize>,
     /// MCP calls the swarm runs at once.
     mcp_parallel: usize,
+    /// How far around its boss a bot stands and strolls, cells on each axis.
+    spread: u16,
     every: Duration,
     max: Option<usize>,
     duration: Option<Duration>,
@@ -178,7 +181,7 @@ fn parse() -> Result<Args, String> {
     let (mut workers, mut targets, mut channels, mut content) = (4, Vec::new(), Vec::new(), None);
     let (mut seed, mut hero, mut sp_level, mut stroll) = (1, 60, 99, Duration::from_secs(2));
     let mut spawner = "swarmspawn".to_owned();
-    let (mut per_boss, mut mcp_parallel) = (None, 4);
+    let (mut per_boss, mut mcp_parallel, mut spread) = (None, 4, 2u16);
     let mut sp_upgrade_given = false;
     while let Some(flag) = args.next() {
         let mut value = || args.next().ok_or_else(|| format!("{flag} needs a value"));
@@ -192,6 +195,11 @@ fn parse() -> Result<Args, String> {
             "--channel" => channel = u8::try_from(number(value()?)?).map_err(|e| e.to_string())?,
             "--wave" => wave = usize::try_from(number(value()?)?).map_err(|e| e.to_string())?,
             "--per-boss" => per_boss = Some(usize::try_from(number(value()?)?).map_err(|e| e.to_string())?),
+            "--spread" => {
+                spread = u16::try_from(number(value()?)?)
+                    .map_err(|e| e.to_string())?
+                    .clamp(1, 20)
+            }
             "--mcp-parallel" => mcp_parallel = usize::try_from(number(value()?)?).map_err(|e| e.to_string())?.max(1),
             "--every" => every = duration(&value()?)?,
             "--max" => max = Some(usize::try_from(number(value()?)?).map_err(|e| e.to_string())?),
@@ -296,6 +304,7 @@ fn parse() -> Result<Args, String> {
         wave,
         per_boss,
         mcp_parallel,
+        spread,
         every,
         max,
         duration: run_for,
@@ -374,9 +383,6 @@ const SP_POINTS: [u32; 4] = [100, 100, 100, 100];
 
 /// The pools a transformed bot draws from (the content's `[points]` maxima): it stays transformed.
 const SP_POOLS: (u32, u32) = (10_000, 1_000_000);
-
-/// How far around its boss a bot walks (cells on each axis).
-const STROLL_RADIUS: u16 = 2;
 
 /// The monster the bots fight.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -1029,11 +1035,19 @@ async fn approach(shared: &Arc<Shared>, bot: &mut Bot) -> bool {
     };
     // The bot's own cell around the target, then others further out, then the target's own cell: the first walkable.
     let n = bot.number;
+    let spread = shared.args.spread;
+    let content = shared.content.as_ref();
+    let near = |(x, y): (u16, u16)| match content {
+        Some(content) => {
+            fight::nearest_walkable(x, y, 4, |x, y| walkable(Some(content), target.map, x, y)).unwrap_or((x, y))
+        }
+        None => (x, y),
+    };
     let cells = [
+        near(fight::around(target.x, target.y, n, spread)),
+        near(fight::around(target.x, target.y, n + 3, spread)),
         fight::around(target.x, target.y, n, 1),
-        fight::around(target.x, target.y, n + 3, 1),
         fight::around(target.x, target.y, n + 5, 1),
-        fight::around(target.x, target.y, n, 2),
         fight::around(target.x, target.y, n + 7, 2),
         (target.x, target.y),
     ];
@@ -1337,7 +1351,7 @@ async fn fight_loop(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
         };
         // A new target, or too far from it: back next to it (a walk when close, else a teleport).
         let distance = fight::octile(bot.cell, (target.x, target.y));
-        if placed_on != Some(target.id) || bot.map != target.map || distance > 6 {
+        if placed_on != Some(target.id) || bot.map != target.map || distance > u32::from(shared.args.spread) + 4 {
             set_fighting(false, &mut fighting);
             if approach(shared, bot).await {
                 placed_on = Some(target.id);
@@ -1353,9 +1367,9 @@ async fn fight_loop(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
             // The benchmark: a short walk around the boss now and then, never while a cast lands, never before the
             // last walk ended (the movement budget, `movement.md` §2.7, then owes nothing).
             if pacer.ready(now) && !rotation.casting(now) {
-                let step = 3.max(distance + u32::from(STROLL_RADIUS));
+                let step = 3.max(distance + u32::from(shared.args.spread));
                 let (map, from) = (bot.map, bot.cell);
-                let cell = fight::stroll_cell(&mut bot.draws, boss_cell, from, STROLL_RADIUS, step, |x, y| {
+                let cell = fight::stroll_cell(&mut bot.draws, boss_cell, from, shared.args.spread, step, |x, y| {
                     walkable(content, map, x, y)
                 });
                 if let Some((x, y)) = cell {
