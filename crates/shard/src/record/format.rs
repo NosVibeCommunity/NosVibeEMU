@@ -58,8 +58,9 @@ use world::{
     CompanionKind, CompanionLive, CompanionRef, Cooldown, Earned, Entity, Fight, ForcedOutcome, GameTime, GoldEvent,
     GroundItem, GroundKey, HeldAnswer, Levels, MapInstanceId, Mate, MateFight, MateKey, MateLimits, MateRevival, Medal,
     Monster, MonsterCast, MonsterKey, NewGroundItem, NewMate, NewMonster, NewNpc, Npc, NpcKey, PendingGoldEvent,
-    PlayerFlags, PlayerKey, PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState, SavedBuff,
-    SessionId, SlabKey, Social, Standing, TeamDelay, TradeItem, TradeSide, Transformation, Walk, path::Route,
+    PlayerFlags, PlayerKey, PlayerOverrides, PointPool, Progress, ProgressRecord, QuickEntry, Respawn, Role, SaveState,
+    SavedBuff, SessionId, SlabKey, Social, Standing, TeamDelay, TradeItem, TradeSide, Transformation, Walk,
+    path::Route,
 };
 
 /// The first word of a recording file.
@@ -424,6 +425,7 @@ fn write_player(out: &mut String, p: &PlayerState) -> fmt::Result {
             .as_ref()
             .map_or_else(|| "-".to_owned(), social_cache_text),
     )?;
+    write!(out, " gm={}", gm_text(&p.gm))?;
     let items = &p.items;
     write!(
         out,
@@ -2589,7 +2591,54 @@ fn read_player(lines: &mut Lines<'_>, f: &Fields<'_>) -> Result<PlayerState, For
         } else {
             None
         },
+        // Absent from a recording made before the game master overrides were recorded (council R1-4): none.
+        gm: if f.has("gm") {
+            f.mapped("gm", gm_of)?
+        } else {
+            PlayerOverrides::default()
+        },
     })
+}
+
+/// A player's game master overrides (format 14, council R1-4): `-` for none, else `<speed>,<size>,<zoom>,<god 0|1>`,
+/// each of the first three a number or `-`.
+fn gm_text(gm: &PlayerOverrides) -> String {
+    if gm.is_empty() {
+        return "-".to_owned();
+    }
+    let number = |value: Option<u8>| value.map_or_else(|| "-".to_owned(), |v| v.to_string());
+    format!(
+        "{},{},{},{}",
+        number(gm.speed),
+        number(gm.size),
+        number(gm.zoom),
+        u8::from(gm.god_mode)
+    )
+}
+
+fn gm_of(text: &str) -> Option<PlayerOverrides> {
+    if text == "-" {
+        return Some(PlayerOverrides::default());
+    }
+    let number = |word: &str| -> Option<Option<u8>> {
+        match word {
+            "-" => Some(None),
+            _ => word.parse().ok().map(Some),
+        }
+    };
+    let mut words = text.split(',');
+    let overrides = PlayerOverrides {
+        speed: number(words.next()?)?,
+        size: number(words.next()?)?,
+        zoom: number(words.next()?)?,
+        god_mode: match words.next()? {
+            "0" => false,
+            "1" => true,
+            _ => return None,
+        },
+    };
+    let empty = overrides.is_empty();
+    (words.next().is_none() && !empty).then_some(overrides)
 }
 
 /// A player's social cache (format 14, review R1-15): `<blacklist>/<last speaker>/<ready 0|1>/<family>`, the
@@ -3044,9 +3093,10 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
             args: f.text("args")?.into_boxed_str(),
             caller: f.mapped("caller", |v| match v {
                 "operator" => Some(CommandCaller::Operator),
-                other if other.starts_with("on_behalf:") => {
-                    other.strip_prefix("on_behalf:").and_then(role_of).map(CommandCaller::OnBehalf)
-                }
+                other if other.starts_with("on_behalf:") => other
+                    .strip_prefix("on_behalf:")
+                    .and_then(role_of)
+                    .map(CommandCaller::OnBehalf),
                 other => Some(CommandCaller::Session(SessionId::new(
                     other.strip_prefix("session:")?.parse().ok()?,
                 ))),

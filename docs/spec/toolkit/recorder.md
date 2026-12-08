@@ -321,7 +321,11 @@ end truncated=0
   blacklisted characters joined by `,` or `-`; the last speaker's game time in ms or `-`, the speaker cooldown's;
   the family `<id>:<level>:<rank>:<escaped name>` or `-`; the whole field `-` before the realm gave one); the
   `snapshot` line's `next_joint=<n>` (the last joint save's number: the next one follows it). Both are absent from a
-  recording of the format's first writers, and read as none and 0 (review R1-15). A version-13 file is refused (its
+  recording of the format's first writers, and read as none and 0 (review R1-15). The `player` line's
+  `gm=<speed>,<size>,<zoom>,<god 0|1>` (each of the first three a number or `-`), or `gm=-`: the game master overrides
+  set on the player before the recording started (D175), set again on the restored player before anything rebuilds its
+  sheet; absent from an earlier writer's file, read as none (commands council R1-4: a replay's rebuild would otherwise
+  show the sheet's speed, and a hit would land in god mode). A version-13 file is refused (its
   players lack the social state). The joint saves and saves with realm rows the shard asked for are `<` lines, as
   every `Outbound`, and so are the reservations the shard tells the realm it abandons (`Abandoned`). *Plan D153.*
 - **The realm's own recording** (`realm.record.start`, `realm.record.stop`: `realm-<unix ms>.nvrealm` in the same

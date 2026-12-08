@@ -277,6 +277,8 @@ pub struct PlayerState {
     /// Its social cache (format 14, D157): whom it blacklisted, its family, its last speaker; `None` when the realm
     /// gave none yet.
     pub social_cache: Option<world::social::SocialCache>,
+    /// What a game master's commands set on it (D175, council R1-4): speed, size, zoom, god mode; all unset when none.
+    pub gm: world::PlayerOverrides,
 }
 
 /// An open window of a [`PlayerState`] (D133): its NPC by its instance's index in [`Snapshot::instances`] and its
@@ -546,6 +548,7 @@ impl Shard {
                 potion: player.interaction().and_then(world::Interaction::potion),
                 trade: player.trade().cloned(),
                 social_cache: world.social().cache(key).cloned(),
+                gm: world.gm_overrides().of(key),
             })
             .collect();
         // Timers that would fire as no-ops (a player gone, an instance woken since) are left out.
@@ -712,6 +715,12 @@ impl Shard {
             }
             if let Some(cache) = saved.social_cache.clone() {
                 *state.world.social_mut().cache_mut(key) = cache;
+            }
+            // Before anything rebuilds its sheet in the replay (the recorded speed already holds the override).
+            for kind in world::GmOverrideKind::ALL {
+                if let Some(value) = saved.gm.get(kind) {
+                    state.world.set_gm_override(key, value)?;
+                }
             }
             players.push(key);
         }

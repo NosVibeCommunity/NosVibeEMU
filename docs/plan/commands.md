@@ -372,8 +372,9 @@ and `unmute`). Renames of dotted names: **none** (MCP names stay stable for agen
   a `$` answer's text (`items/command_lines.luau`, `combat/trace.luau`, `content/reload_in_game.luau`'s usage line)
   are updated to the new texts.
 - **Determinism**: the template renderer runs in `control` (outside the game crates); `:utc` formats with a fixed
-  civil-date function, no locale. Game master overrides are world state set by commands, so the recorder replays them
-  (no format change unless a new `Request` is added: then a recorder format bump, a contract).
+  civil-date function, no locale. Game master overrides are world state set by commands, so the recorder replays the commands
+  that set them during a recording, and its snapshot keeps those set before it (`gm=` on the `player` line, additive in
+  format 14, read as none when absent: council R1-4, `docs/spec/toolkit/recorder.md`).
 
 ## Tasks and batches (D179)
 
