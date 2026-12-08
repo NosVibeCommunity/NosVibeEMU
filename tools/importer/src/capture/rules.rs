@@ -53,6 +53,8 @@ pub struct PortalFix {
     pub to: Option<(u16, u16)>,
     /// The cell it stands on instead of the capture's.
     pub cell: Option<(u16, u16)>,
+    /// Its type instead of the capture's (a raid exit written as an ordinary way out).
+    pub kind: Option<i8>,
 }
 
 /// A shop listing written by hand (`shops.toml` `[[shop]]`): the menu and the item tabs of a shop whose listing the
@@ -168,7 +170,7 @@ impl Rules {
             file.keys(
                 &at,
                 portal,
-                &["map", "x", "y", "to_map", "leads_to", "to_x", "to_y", "cell"],
+                &["map", "x", "y", "to_map", "leads_to", "to_x", "to_y", "cell", "type"],
             );
             let key = (
                 file.int::<u16>(portal, &at, "map", true),
@@ -207,13 +209,22 @@ impl Rules {
                 file.error(&at, "neither a destination nor a cell".to_owned());
             }
             let leads_to = file.int::<u16>(portal, &at, "leads_to", false);
+            let kind = file.int::<i8>(portal, &at, "type", false);
             if leads_to.is_some() && to.is_none() {
                 file.error(&at, "`leads_to` without `to_x` and `to_y`".to_owned());
             }
             if let (Some(map), Some(x), Some(y), Some(to_map)) = key
                 && self
                     .portals
-                    .insert((map, x, y, to_map), PortalFix { leads_to, to, cell })
+                    .insert(
+                        (map, x, y, to_map),
+                        PortalFix {
+                            leads_to,
+                            to,
+                            cell,
+                            kind,
+                        },
+                    )
                     .is_some()
             {
                 file.error(

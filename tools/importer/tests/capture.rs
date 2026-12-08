@@ -727,6 +727,34 @@ fn a_portal_to_an_excluded_target_leads_where_written_by_hand() {
     );
 }
 
+/// `capture.md` §3: a hand-written row may give the portal's type too, so a raid exit (type 8, refused on a base map)
+/// written as an ordinary way out can be taken.
+#[test]
+fn a_hand_written_portal_may_set_its_type() {
+    let capture = "at 1 1 5 5 2 0 0 1 -1\nc_map 0 1 1\ngp 11 11 4996 8 0 0\n";
+    let fixes = rules(&[
+        ("exclude.toml", "maps = [4996]\n"),
+        (
+            "portals.toml",
+            "[[portal]]\nmap = 1\nx = 11\ny = 11\nto_map = 4996\nleads_to = 2\nto_x = 30\nto_y = 31\ntype = -1\n",
+        ),
+    ]);
+    let built = run(capture, &fixes);
+    let portals = file(&built, capture::PORTALS_FILE);
+    assert!(
+        portals.contains("map = 1\nx = 11\ny = 11\nto_map = 2\nto_x = 30\nto_y = 31\ntype = -1\n"),
+        "{portals}"
+    );
+    assert!(
+        Rules::parse(&[(
+            "portals.toml",
+            "[[portal]]\nmap = 1\nx = 11\ny = 11\nto_map = 4996\nleads_to = 2\nto_x = 30\nto_y = 31\ntype = 300\n"
+        )])
+        .is_err(),
+        "a type out of range"
+    );
+}
+
 /// `capture.md` §3: a crossing whose leave packet (`c_map 0 <map> 0`) names another map than the one the player
 /// walked on is a gap in the capture: not used.
 #[test]

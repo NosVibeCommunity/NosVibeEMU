@@ -739,6 +739,13 @@ fn portals(capture: &Capture, rules: &Rules, known: &dyn Known, built: &mut Buil
             }
             None => (x, y),
         };
+        let kind = match fix.kind {
+            Some(kind) => {
+                built.overrides.push(format!("portals.toml: {shown}: type {kind}"));
+                kind
+            }
+            None => gp.kind,
+        };
         let destination = match (fix.to, derived.get(&key)) {
             (Some(cell), _) => {
                 built
@@ -785,7 +792,7 @@ fn portals(capture: &Capture, rules: &Rules, known: &dyn Known, built: &mut Buil
             ("to_map", i64::from(to)),
             ("to_x", i64::from(to_x)),
             ("to_y", i64::from(to_y)),
-            ("type", i64::from(gp.kind)),
+            ("type", i64::from(kind)),
         ] {
             table.insert(name.to_owned(), toml::Value::Integer(value));
         }

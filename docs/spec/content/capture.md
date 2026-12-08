@@ -83,7 +83,7 @@ Sources: **the capture** (a rule read from its packets), **hand-written** (a fil
   and `to_y` gives the map and cell it leads to; the portal is written with them and its captured type. The arenas'
   exits (2006 (37, 15), 2106 (38, 2): to 4998) and the lobbies' (2536, 2553, 2556, 2587, 2590: to 4996) were their
   maps' only exits; they lead to NosVille (52, 63), the cell the capture shows the player arriving on from both
-  arenas. *Hand-written; the capture (the cell).* (Open question 11.)
+  arenas. The lobbies' exits are captured as raid exits (type 8), which a base map refuses (`docs/spec/world/portals.md`): their rows set `type = -1`, an ordinary portal. *Hand-written; the capture (the cell).* (Open question 11.)
 - `portals.toml` may also give `cell = [x, y]`: the portal stands there instead (the capture's cell is not walkable);
   the return rule then uses that cell. *Hand-written.*
 - Both cells must be walkable cells of maps the content has. *Content rules.*
@@ -179,7 +179,7 @@ or add one the capture lacks (`vnum`, `x`, `y` required); `[[remove]]` (`kind`, 
 | File | Holds |
 |---|---|
 | `exclude.toml` | `from`, `maps`: §2 |
-| `portals.toml` | `[[portal]]` `map x y to_map` and `to_x to_y` and/or `cell`, `leads_to` with `to_x to_y`: §3 (26 destinations, 7 targets, 1 cell) |
+| `portals.toml` | `[[portal]]` `map x y to_map` and `to_x to_y` and/or `cell`, `leads_to` with `to_x to_y`, `type`: §3 (26 destinations, 7 targets, 5 types, 1 cell) |
 | `spawns.toml` | `[defaults] effect_delay = 4750` (the value of every NPC effect delay so far; the capture has none), fixes: §4.4 |
 | `shops.toml` | `[names]`: English names the language files lack (70); `[[shop]]`: listings the capture lacks (3, §5) |
 | `recipes.toml` | item-producer recipes: the 5 of item 1035 |
