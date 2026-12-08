@@ -4,8 +4,8 @@ use std::collections::BTreeSet;
 use std::time::Duration;
 use testkit::fight::{
     Aim, Draws, FightSkill, Place, Rotation, Seen, SkillUse, WalkPacer, around, config_value, draw_buffs,
-    listening_inodes, machine_ticks, octile, parse_places, read_line, rotation_of, ski_skills, source_ip, stat_ticks,
-    status_resident, stroll_cell, target_of, walk_ms,
+    listening_inodes, machine_ticks, nearest_walkable, octile, parse_places, read_line, rotation_of, ski_skills,
+    source_ip, stat_ticks, status_resident, stroll_cell, target_of, walk_ms,
 };
 
 fn ms(value: u64) -> Duration {
@@ -361,4 +361,19 @@ fn the_machine_busy_time_leaves_out_idle_and_iowait() {
     // Busy: user + nice + system + irq + softirq + steal; total adds idle and iowait.
     assert_eq!(machine_ticks(stat), Some((160, 1000)));
     assert_eq!(machine_ticks("intr 1\n"), None);
+}
+
+#[test]
+fn an_unwalkable_place_moves_to_the_nearest_walkable_cell() {
+    // (95, 122) of the owner's list is not walkable on map 1: the boss stands on the nearest cell that is.
+    assert_eq!(nearest_walkable(10, 10, 5, |_, _| true), Some((10, 10)));
+    assert_eq!(nearest_walkable(10, 10, 5, |x, y| (x, y) == (12, 9)), Some((12, 9)));
+    // The first ring that holds one wins over a farther cell found first in row order.
+    assert_eq!(
+        nearest_walkable(10, 10, 5, |x, y| (x, y) == (7, 7) || (x, y) == (11, 11)),
+        Some((11, 11))
+    );
+    assert_eq!(nearest_walkable(10, 10, 2, |x, _| x > 20), None);
+    // At the map's corner the rings stop at 0.
+    assert_eq!(nearest_walkable(0, 0, 3, |x, y| x == 2 && y == 0), Some((2, 0)));
 }

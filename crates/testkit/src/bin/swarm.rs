@@ -1522,6 +1522,10 @@ async fn spawn_boss(shared: &Arc<Shared>, index: usize) -> Result<Target, String
     let player = match boss.place {
         None => args.anchor.clone(),
         Some(place) => {
+            // A place that is not walkable (a typo, a wall): the nearest cell that is, within 10.
+            let content = shared.content.as_deref();
+            let (x, y) = fight::nearest_walkable(place.x, place.y, 10, |x, y| walkable(content, place.map, x, y))
+                .ok_or(format!("no walkable cell within 10 of ({}, {})", place.x, place.y))?;
             let spawner = shared
                 .spawners
                 .lock()
@@ -1530,7 +1534,7 @@ async fn spawn_boss(shared: &Arc<Shared>, index: usize) -> Result<Target, String
                 .find(|(channel, _)| *channel == boss.channel)
                 .map(|(_, name)| name.clone())
                 .ok_or(format!("no spawner on channel {} yet", boss.channel))?;
-            let at = json!({ "map": place.map, "x": place.x, "y": place.y, "player": spawner });
+            let at = json!({ "map": place.map, "x": x, "y": y, "player": spawner });
             shared.call("player.teleport", at).await?;
             spawner
         }

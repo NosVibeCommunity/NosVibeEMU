@@ -636,3 +636,21 @@ impl WalkPacer {
         self.next = now + Duration::from_millis(walk_ms) + pause;
     }
 }
+
+/// The walkable cell nearest to `(x, y)` (the cell itself when walkable), searched ring by ring out to `radius`
+/// cells, each ring row by row; `None` when none is.
+pub fn nearest_walkable(x: u16, y: u16, radius: u16, walkable: impl Fn(u16, u16) -> bool) -> Option<(u16, u16)> {
+    for ring in 0..=radius {
+        let (low_x, low_y) = (x.saturating_sub(ring), y.saturating_sub(ring));
+        let (high_x, high_y) = (x.saturating_add(ring), y.saturating_add(ring));
+        for cy in low_y..=high_y {
+            for cx in low_x..=high_x {
+                let on_ring = cx.abs_diff(x) == ring || cy.abs_diff(y) == ring;
+                if on_ring && walkable(cx, cy) {
+                    return Some((cx, cy));
+                }
+            }
+        }
+    }
+    None
+}
