@@ -19,7 +19,7 @@ use runtime::{Runtime, RuntimeConfig};
 use std::collections::BTreeMap;
 use std::io;
 use std::net::{Ipv4Addr, SocketAddr};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::task::{Wake, Waker};
@@ -440,6 +440,31 @@ pub const ENGLISH: Region = Region::English;
 pub fn synthetic_content() -> Arc<Content> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../synthetic-content");
     Arc::new(content::load(&root).unwrap_or_else(|e| panic!("the synthetic content: {e}")))
+}
+
+/// The variable that names another full content folder than the repository's `data/` (`xtask::measure::FULL_CONTENT_ENV`).
+pub const FULL_CONTENT_ENV: &str = "NOSVIBE_FULL_CONTENT";
+
+/// The full game data: the folder [`FULL_CONTENT_ENV`] names when set and not empty, else the repository's `data/`
+/// (`docs/spec/content/import.md` §0).
+#[must_use]
+pub fn full_content_dir() -> PathBuf {
+    std::env::var_os(FULL_CONTENT_ENV)
+        .filter(|dir| !dir.is_empty())
+        .map_or_else(
+            || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data"),
+            PathBuf::from,
+        )
+}
+
+/// The full game data ([`full_content_dir`]), loaded.
+///
+/// # Panics
+/// When it does not load.
+#[must_use]
+pub fn full_content() -> Arc<Content> {
+    let root = full_content_dir();
+    Arc::new(content::load(&root).unwrap_or_else(|e| panic!("the full content in {}: {e}", root.display())))
 }
 
 /// A lobby handing characters to the real world's runtime: shard threads, the save worker, the clock

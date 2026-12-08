@@ -95,6 +95,27 @@ fn a_directory_loads_as_the_first_version() {
     );
 }
 
+/// The game data folder (`data/`) holds the importer's inputs beside the content: `client/` (the client's files, even
+/// ones named as content files) and `importer/` are never read, so they change neither what loads nor its digest
+/// (`docs/spec/content/import.md` §0).
+#[test]
+fn the_importers_inputs_beside_the_content_are_not_read() {
+    let plain = base("inputs-plain");
+    let with_inputs = base("inputs-beside");
+    with_inputs
+        .write("client/maps/1", "not a grid")
+        .write("client/dat/Item.dat", "not read")
+        .write("client/world.toml", "not = [toml")
+        .write("importer/maps.toml", "[[map]]\nid = 1\nmusic = \"loud\"\n");
+    let files = content::read_folder(with_inputs.root()).unwrap();
+    let paths: Vec<&str> = files.iter().map(|(path, _)| path).collect();
+    assert_eq!(paths, ["content.toml", "grids/1.bin", "maps/one.toml", "world.toml"]);
+    assert_eq!(
+        content::load(plain.root()).unwrap().digest(),
+        content::load(with_inputs.root()).unwrap().digest()
+    );
+}
+
 #[test]
 fn a_document_that_does_not_parse_is_reported_at_its_line() {
     let scratch = base("syntax");

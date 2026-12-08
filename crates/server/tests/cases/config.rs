@@ -9,6 +9,7 @@ use std::path::Path;
 use std::time::Duration;
 
 const DEV: &str = include_str!("../../dev.toml");
+const DEV_SYNTHETIC: &str = include_str!("../../dev-synthetic.toml");
 
 const SMALLEST: &str = r#"
 [server]
@@ -305,13 +306,30 @@ fn a_shard_owns_whole_channels() {
     assert!(matches!(Config::parse(&idle), Err(ConfigError::Syntax(_))));
 }
 
-/// `dev.toml` points at the synthetic content of the repository, read from its own folder.
+/// `dev.toml` points at the game data of the repository (`data/`), `dev-synthetic.toml` at its synthetic content, each
+/// read from its own folder; the two files differ only there.
 #[test]
-fn the_development_file_finds_its_content() {
-    let config = Config::parse(DEV).unwrap();
+fn the_development_files_find_their_content() {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let config = Config::parse(DEV).unwrap();
+    assert_eq!(config.content_path(dir), dir.join("../../data"));
     let content = content::load(&config.content_path(dir)).unwrap();
     assert!(content.map(ids::MapId::new(1)).is_some());
+    let synthetic = Config::parse(DEV_SYNTHETIC).unwrap();
+    assert_eq!(synthetic.content_path(dir), dir.join("../../synthetic-content"));
+    let content = content::load(&synthetic.content_path(dir)).unwrap();
+    assert!(content.map(ids::MapId::new(7)).is_some(), "the synthetic plaza");
+    let settings = |text: &str| -> Vec<String> {
+        text.lines()
+            .filter(|line| !line.starts_with('#') && !line.starts_with("content = "))
+            .map(str::to_owned)
+            .collect()
+    };
+    assert_eq!(
+        settings(DEV),
+        settings(DEV_SYNTHETIC),
+        "dev-synthetic.toml is dev.toml on the synthetic content"
+    );
 }
 
 const TOKEN: &str = "0123456789abcdef0123456789abcdef";

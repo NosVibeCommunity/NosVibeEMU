@@ -6,7 +6,7 @@ use content::probe::{self, Focus, ProbeError};
 use content::reload::ContentPart;
 use content::{CellPos, Content, Touched};
 use ids::{Class, MapId, PortalId};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Every part's mutation applies to `content` and changes that part alone.
 fn every_mutation_changes_its_part(content: &Content) -> Focus {
@@ -110,13 +110,17 @@ fn a_map_with_the_start_or_the_safe_place_cannot_be_removed() {
     assert_eq!(next.content().map(MapId::new(1)).unwrap().linked(), None);
 }
 
-/// The nightly's check on the full content (`NOSVIBE_FULL_CONTENT`, a checkout of the content repository): the
-/// mutations find their place generically.
+/// On the full game data (the repository's `data/`, or the folder `NOSVIBE_FULL_CONTENT` names): the mutations find
+/// their place generically.
 #[test]
-#[ignore = "needs the full content in NOSVIBE_FULL_CONTENT"]
 fn every_mutation_changes_its_part_on_the_full_content() {
-    let folder = std::env::var("NOSVIBE_FULL_CONTENT").expect("NOSVIBE_FULL_CONTENT names the full content");
-    let content = content::load(Path::new(&folder)).unwrap_or_else(|refused| panic!("{refused}"));
+    let folder = std::env::var_os("NOSVIBE_FULL_CONTENT")
+        .filter(|folder| !folder.is_empty())
+        .map_or_else(
+            || Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data"),
+            PathBuf::from,
+        );
+    let content = content::load(&folder).unwrap_or_else(|refused| panic!("{refused}"));
     every_mutation_changes_its_part(&content);
 }
 

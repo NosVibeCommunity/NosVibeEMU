@@ -1,11 +1,9 @@
-//! A kill's experience on the full content (`NOSVIBE_FULL_CONTENT`, nightly): the client's monster file holds offsets
+//! A kill's experience on the full game data (`data/`, or `NOSVIBE_FULL_CONTENT`): the client's monster file holds offsets
 //! on a base of the monster's level (`docs/spec/rewards/experience.md` §2, council P5B), so NosVille's monster 333
 //! (level 1, no offsets) gives experience.
 
 use game_api::ProgressRecord;
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
-use std::path::Path;
-use std::sync::Arc;
 use testkit::sim::{CharacterRecord, CommandCaller, Login, Region, Role, SimConfig, Simulator};
 
 content::declare_reads!(
@@ -15,10 +13,8 @@ content::declare_reads!(
 );
 
 #[test]
-#[ignore = "needs the full content (NOSVIBE_FULL_CONTENT); the nightly runs it"]
 fn a_nosville_monster_gives_experience_on_the_full_content() {
-    let root = std::env::var_os("NOSVIBE_FULL_CONTENT").expect("NOSVIBE_FULL_CONTENT names the full content folder");
-    let content = Arc::new(content::load(Path::new(&root)).unwrap_or_else(|e| panic!("the full content: {e}")));
+    let content = testkit::harness::full_content();
     let start = content.view::<Reads>().world().start();
     let mut sim = Simulator::with_game(content, SimConfig::default()).expect("the game registers");
     let channel = ChannelId::new(1);
