@@ -263,7 +263,9 @@ fn a_character_never_saved_stays_dirty_even_where_it_was_created() {
                 items: world::items::ItemsSnapshot::default(),
                 progress: Default::default(),
                 class: ids::Class::Archer,
+                gender: ids::Gender::Male,
                 hair_style: ids::HairStyle::new(1),
+                hair_color: ids::HairColor::new(0),
             },
             version: 1
         }),

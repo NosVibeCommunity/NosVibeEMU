@@ -223,8 +223,12 @@ pub struct SaveSnapshot {
     pub progress: ProgressRecord,
     /// Its class (a game master may change it: `player.class`).
     pub class: Class,
-    /// Its hair style (a change to adventurer resets it).
+    /// Its gender (a game master's `player.gender`).
+    pub gender: Gender,
+    /// Its hair style (a change to adventurer resets it; a game master's `player.hair_style`).
     pub hair_style: HairStyle,
+    /// Its hair colour (a game master's `player.hair_color`).
+    pub hair_color: HairColor,
 }
 
 /// One character's part of a save: whose, of which session, what, under which version (D156: a joint save has two, a

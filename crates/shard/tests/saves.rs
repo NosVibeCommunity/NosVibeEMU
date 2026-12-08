@@ -133,7 +133,9 @@ fn a_channel_move_saves_first_and_names_the_save_to_wait_for() {
                     items: world::items::ItemsSnapshot::default(),
                     progress: Default::default(),
                     class: ids::Class::Archer,
+                    gender: ids::Gender::Male,
                     hair_style: ids::HairStyle::new(1),
+                    hair_color: ids::HairColor::new(0),
                 },
                 version: 4
             },
