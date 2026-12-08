@@ -952,6 +952,9 @@ impl Families {
                 limits,
                 wall,
             } => self.stash(seen, *character, action, *capacity, *fresh, limits, *wall, decided),
+            FamiliesRequest::ClearCooldown { character } => {
+                self.left.remove(character);
+            }
         }
     }
 

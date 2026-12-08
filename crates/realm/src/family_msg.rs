@@ -824,6 +824,12 @@ pub enum FamiliesRequest {
         /// Now.
         wall: Wall,
     },
+    /// `family.cooldown`: a game master ends a character's rejoin cooldown (the leave the realm remembers is
+    /// forgotten; its shard clears the one its save carries).
+    ClearCooldown {
+        /// The character.
+        character: CharacterId,
+    },
 }
 
 /// A family window's lines ([`FamiliesRequest::Window`]).
@@ -875,6 +881,7 @@ wire_enum!(FamiliesRequest {
     22 => StashOpen { character, capacity },
     23 => Stash { character, action, capacity, fresh, limits, wall },
     24 => Online { character, online, wall },
+    25 => ClearCooldown { character },
 });
 
 impl FamiliesRequest {
@@ -906,7 +913,8 @@ impl FamiliesRequest {
             | Self::Buy { character, .. }
             | Self::StashOpen { character, .. }
             | Self::Stash { character, .. }
-            | Self::Online { character, .. } => *character,
+            | Self::Online { character, .. }
+            | Self::ClearCooldown { character } => *character,
         }
     }
 }
