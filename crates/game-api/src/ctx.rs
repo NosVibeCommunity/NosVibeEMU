@@ -1153,6 +1153,22 @@ impl<'s> Ctx<'s> {
         self.world.social_mut()
     }
 
+    /// Sets a game master override on `player` (D175: a speed, size, zoom or god mode, transient, kept across maps,
+    /// [`world::GmOverrides`]); the previous override of its kind, if any. Refused for a player not in the world. The
+    /// system that owns the override's meaning sends what it changes (the stats system's `cond`, presence's `char_sc`).
+    pub fn set_gm_override(
+        &mut self,
+        player: PlayerKey,
+        value: world::GmOverride,
+    ) -> Result<Option<world::GmOverride>, world::WorldError> {
+        self.world.set_gm_override(player, value)
+    }
+
+    /// Clears `player`'s game master override of `kind`; what it was, if set.
+    pub fn clear_gm_override(&mut self, player: PlayerKey, kind: world::GmOverrideKind) -> Option<world::GmOverride> {
+        self.world.clear_gm_override(player, kind)
+    }
+
     /// Runs `timer` `delay_ms` milliseconds from now, under the name of the system whose handler schedules it. If the
     /// handler panics, the timer is never scheduled.
     pub fn schedule(&mut self, delay_ms: u64, timer: SystemTimer) -> TimerKey {
