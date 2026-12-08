@@ -15,17 +15,21 @@ reason).
 | Owner | Commands | Runs on | Source |
 |---|---|---|---|
 | a system, or `runtime` for the world's | registered in `game-api`'s registry with `Registrar::command` | the shard threads (`Reach`, §3) | plan 2.10: each command in the crate that owns its state |
-| `runtime` (host commands) | `sessions.list`, `map.inspect`, `packets.capture`, `packets.inject`, `packets.mark_joins`, `wait.packet`, `time.freeze`, `time.advance` | the network runtime, with tasks on the shard threads | plan 2.10; here: their state (sessions, captures, the clock) is the host's, outside the shards' worlds |
+| `runtime` (host commands) | `sessions.list`, `map.inspect`, `packets.capture`, `packets.inject`, `packets.mark_joins`, `wait.packet`, `time.freeze`, `time.advance`; `metrics`, `metrics.reset`, `memory`, `record.start`, `record.stop` (below); `realm.status`, `realm.record.start`, `realm.record.stop`; `audit.check`, `audit.realm`, `saves.fail` | the network runtime, with tasks on the shard threads | plan 2.10; here: their state (sessions, captures, the clock) is the host's, outside the shards' worlds |
 | `runtime` (the content service) | `content.status`, `content.plan`, `content.apply`, `content.rollback`, `content.check`, `content.overlay` | the network runtime, with tasks and commits on the shard threads | plan (phase 3, D54): the runtime owns the content service ([`../content/reload.md`](../content/reload.md) §6) |
-| `server` | `fixture.apply`, `wait.log` | the network runtime | plan 2.10; here: the accounts and the log are the server's |
+| `server` | `fixture.apply`, `wait.log`, `account.ban`, `account.unban`, `account.bans`, `account.role` | the network runtime | plan 2.10; here: the accounts and the log are the server's; D176: the server owns the repository (`docs/plan/commands.md`) |
+| `control` | `help` (§6a) | the front end itself | D172: it knows the whole set and the caller's role |
 
-The world's commands (`players.list`, `player.inspect`, `player.teleport`, `maps.list`) are shard commands written
-in `runtime` (`register_world_commands`, registered as `world-commands`); the server adds them to `game`'s systems
+The world's commands (`players.list`, `player.inspect`, `player.teleport`, `maps.list`, `item.transfer`,
+`player.position`, `player.goto`, `player.summon`, `player.unstuck`, `session.kick`, `realm.probe`) are shard commands
+written in `runtime` (`register_world_commands`, registered as `world-commands`); the server adds them to `game`'s systems
 (`game::builder`). *Here: they read every system's players and instances, which no single system owns; `game` may not
 depend on `runtime`.*
 
 `control` gathers them into one set ([`Commands`]) built at start: the shard commands from the registry, then each
-owner's host commands. A name or alias given twice is a start error. *Here.*
+owner's host commands. A name or alias given twice is a start error. *Here.* The whole set has none: `kill` is
+`player.kill`'s and `butcher` `monster.kill`'s (owner question 1 of `docs/plan/commands.md`), `kick` `session.kick`'s;
+`server`'s tests build the set in both modes.
 
 `runtime` also registers `metrics`, `metrics.reset`, `memory` (`budgets.md` §6, §7) and `record.start`, `record.stop`
 (`recorder.md` §5): their state is the host's (the shard threads' step times, the allocator, the recorders). *Task
@@ -36,8 +40,8 @@ owner's host commands. A name or alias given twice is a start error. *Here.*
 owner, the world's commands: portals keep their own move on a map for same-map portals, not a second command. *Here
 (batch B's merge): one command per name.*
 
-Not built yet, and not stubbed: `chat.shout` (task 2.9). It registers in the crate that owns its state, like the
-others. *Plan 2.10.*
+`session.kick` is a world command, not the plan's host command (D176): the shard ends the session through the normal
+leave (`Request::Disconnect`, `DisconnectReason::Kicked`), the same way, wherever the player plays. *Here (task C.1).*
 
 ## 2. A command's declaration
 
@@ -68,7 +72,9 @@ others. *Plan 2.10.*
   page"), and literal brackets are doubled because the searches' item `[<vnum>] <name>` writes them.* Each command's
   form has a unit test rendering a recorded answer with `control::chat::lines`, the strict rendering (a form that
   does not fit is the test's failure; in game it falls back, §6). A system's form is tested where `control` is
-  reachable (`server`'s or `testkit`'s tests: a system may not depend on `control`). *Here (task C.1).*
+  reachable (`server`'s or `testkit`'s tests: a system may not depend on `control`): `server`'s `chat_forms` renders
+  an answer of every command (recorded from the scenarios) and lists the tools, the only commands left `Generic`.
+  *Here (tasks C.1, C.4).*
 - **Names and aliases** are lowercase in declarations; the `$` line finds them without regard to case (`$Speed`,
   `$TP`; decision D173, reference server: its command names are matched without case). A reference name worth
   keeping is an alias of our dotted command (`go`, `online`, `kick`); `-` is not taken. MCP and `server control` keep
@@ -319,13 +325,18 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `player.dignity` (`dignity`) | `value` (−1000 to 200) [`player`] | gm | W | | the dignity set and its icon; `fd` to the player; the shop tax follows it ([`../shops/shops.md`](../shops/shops.md) §7) Chat: `{player}'s dignity: {dignity:n} (icon {icon}).` (the answer gains `player`). |
 | `audit.check` (`audit`) | [`player`] | gm | | | the audit of the stored character ([`../economy/audit.md`](../economy/audit.md) §2). Registered by `runtime` (a store query). Chat: `Audit of {name}: clean {clean:yesno}; {gold:n} gold, {items} items, {gold_events} gold events, {item_events} item events[; first mismatch: {mismatch.kind}][, item …][, event …][, expected …][, balance …][, gold …].` |
 | `saves.fail` | `count` (0 to 100) | admin | W | Dev | the save worker answers the next `count` saves failed without writing (`durability.md` §4). Registered by `runtime` |
+| `audit.realm` (`audit_realm`) | | gm | | | every item transfer between characters paired (`sent` with `received` or an escrow row), the counts and the first mismatch ([`../economy/audit.md`](../economy/audit.md) §3). Registered by `runtime`. Chat: generic (a tool) |
+| `realm.status` (`realm`) | | gm | | | the realm coordinator: directory size, reservations, operations made final, counters, recording ([`../realm/coordinator.md`](../realm/coordinator.md)). Registered by `runtime`. Chat: generic (a tool) |
+| `realm.record.start` | | admin | W | | starts recording the realm coordinator (coordinator.md §8). Chat: generic (a tool) |
+| `realm.record.stop` | | admin | W | | stops it and writes `realm-<ms>.nvrealm` (coordinator.md §8). Chat: generic (a tool) |
+| `realm.probe` | `player` `key` | admin | W | Dev | a probe operation reserved with the realm and saved with the player (D156; coordinator.md). Registered by `runtime`. Chat: generic (a tool) |
 | `player.level` (`level`, `lvl`) | `level` [`job`] [`player`] | gm | W | | the levels set (each from 1 to its highest), the experience towards the next 0; `LevelChanged`, full HP and MP, `lev` ([`../rewards/experience.md`](../rewards/experience.md) §5). Registered by `rewards`, as the next Chat: `{player} is level {level}, job {job}.` (the answer gains `player`). |
 | `player.xp` (`xp`, `addxp`) | `amount` [`kind`: `level`, `job`, `hero`, `card`] [`player`] | gm | W | | experience of one kind given without rate, penalty or multiplier, levelling up as a kill does; the levels and experience after (§5 there) Chat: `{player} got {amount:n} {kind} XP: level {level}, job {job}, hero {hero}.` (the answer gains `player`, `amount`, `kind`). |
 | `player.hero_level` (`hlvl`, `hlevel`, `herolevel`) | `level` [`player`] | gm | W | | the player and `hero`: 0 to the content's highest, its experience 0, full HP and MP, `lev` ([`../rewards/experience.md`](../rewards/experience.md) §5). Registered by `rewards`. Chat: `{player} is hero level {hero}.` |
 | `player.job_level` (`jlvl`, `jlevel`, `joblvl`, `joblevel`) | `level` [`player`] | gm | W | | the player and `job`: 1 to the content's highest (an adventurer's own), its experience 0, `lev`, effect 8 to the map; the learned skills kept (§5 there). Registered by `rewards`. Chat: `{player} is job level {job}.` |
 | `player.speed` (`speed`) | [`speed`: 1 to 59, `off`] [`player`] | trial-gm | W | | the player, `speed` and `own` (the sheet's while overridden, else `null`): a game master override (D175), `cond` at once ([`../stats/api.md`](../stats/api.md) §7a). Registered by `stats`. Chat: `{player}'s speed: {speed}[ (own {own})].` |
-| `player.gender` (`sex`, `gender`) | [`gender`: `male`, `female`] [`player`] | gm | W | | the player and `gender`: toggled without a value; `msg`, `eq`, `p_sex`, `in`, `c_mode`, effect 196 ([`../world/visibility.md`](../world/visibility.md) §5); not saved yet (question 5 there). Registered by `presence`. Chat: `{player} is now {gender}.` |
-| `player.hair_color` (`haircolor`) | `color` (0 to 127) [`player`] | gm | W | | the player and `color`; `eq` to the map (§5 there); not saved yet. Registered by `presence`. Chat: `{player}'s hair colour: {color}.` |
+| `player.gender` (`sex`, `gender`) | [`gender`: `male`, `female`] [`player`] | gm | W | | the player and `gender`: toggled without a value; `msg`, `eq`, `p_sex`, `in`, `c_mode`, effect 196 ([`../world/visibility.md`](../world/visibility.md) §5); saved with the character. Registered by `presence`. Chat: `{player} is now {gender}.` |
+| `player.hair_color` (`haircolor`) | `color` (0 to 127) [`player`] | gm | W | | the player and `color`; `eq` to the map (§5 there); saved with the character. Registered by `presence`. Chat: `{player}'s hair colour: {color}.` |
 | `player.hair_style` (`hairstyle`) | `style` (0 to 4, 10 to 15) [`player`] | gm | W | | the player and `style` (an adventurer's 0 or 1); `eq` to the map; saved (§5 there). Registered by `presence`. Chat: `{player}'s hair style: {style}.` |
 | `player.size` (`size`) | `size` (1 to 255, `off`) [`player`] | gm | W | | the player and `size` (100 normal): a game master override (D175), `char_sc` to the map, in `in` and `c_mode` (§5 there). Registered by `presence`. Chat: `{player}'s size: {size}.` |
 | `player.zoom` (`zoom`) | `zoom` (1 to 255, `off`) [`player`] | gm | W | | the player and `zoom` (0 when cleared): a game master override (D175), `guri 15 <zoom> 0 0` to the player, again at each join (§5 there). Registered by `presence`. Chat: `{player}'s zoom: {zoom}.` |
@@ -356,9 +367,9 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `player.mp` (`setmp`) | `mp` (0 to the maximum) [`player`] | gm | W | | the player, `mp`, `mp_max`; `stat`. Chat: `{player}'s MP: {mp:n}/{mp_max:n}.` |
 | `skill.reset_cooldowns` (`sr`, `resetcd`, `resetcooldown`, `skillreset`) | [`player`] | gm | W | | the player and `skills`, the cooldowns ended, each with its `sr` ([`../combat/skills.md`](../combat/skills.md) §5). Chat: `{player}'s cooldowns reset ({skills} skills).` |
 | `skill.search` (`searchskill`, `findskill`) | [`page`] [`limit`: 1 to 100, default 18] `text` | gm | | | the skills whose English name holds the text without case (or `text=<n>`, the number): `{text, count, page, pages, next_page, more, matches: [{vnum, name}]}` by number (D177; `game_api::search`; a trailing ` page=<n>` in the text is the page). *Reference server: `searchSkill`.* Chat: List: head `{count} matches for "{text}" (page {page} of {pages}):`, item `[{vnum}] {name}`, empty `No match.`, foot `[... {more} more: add page={next_page}]` (every search) |
-| `buff.search` (`searchbuff`, `findbuff`) | as `skill.search` | gm | | | buff cards, as `skill.search`. Registered by `buffs` |
-| `monster.search` (`searchmonster`, `findmonster`, `searchmob`) | as `skill.search` | gm | | | monsters and NPCs, as `skill.search`. Registered by `monsters` |
-| `item.search` (`searchitem`, `finditem`) | as `skill.search` | gm | | | items, as `skill.search`. Registered by `inventory`, as the next three |
+| `buff.search` (`searchbuff`, `findbuff`) | as `skill.search` | gm | | | buff cards, as `skill.search`. Registered by `buffs`. Chat: as `skill.search` |
+| `monster.search` (`searchmonster`, `findmonster`, `searchmob`) | as `skill.search` | gm | | | monsters and NPCs, as `skill.search`. Registered by `monsters`. Chat: as `skill.search` |
+| `item.search` (`searchitem`, `finditem`) | as `skill.search` | gm | | | items, as `skill.search`. Registered by `inventory`, as the next three. Chat: as `skill.search` |
 | `item.clear` (`clearinv`) | [`pocket`: `equipment`, `main`, `etc`, `miniland`, `specialist`, `costume`, `all`] [`worn`: `yes`, `no`] [`player`] | admin | W | | the player and `items` destroyed (`destroyed` item events), worn too unless `worn=no`; saved ([`../items/commands.md`](../items/commands.md) §8). Chat: `Cleared {items} items from {player}.` |
 | `item.remove` (`removeitem`) | `pocket` (or `worn`) `slot` [`amount`] [`player`] | admin | W | | the player, `place`, `vnum`, `name`, `removed`, `left` (§8 there). Chat: `Removed {removed} × {name} ({vnum}) from {player}'s {place}.` |
 | `item.fairy` (`fairylevel`, `flvl`, `flevel`) | `rate` [`player`] | gm | W | | the player, `vnum`, `name`, `rate`, `extra`: the worn fairy's rate within its definition's range, `pairy` to the map (§9 there). Chat: `{player}'s fairy {name}: {rate}%.` |

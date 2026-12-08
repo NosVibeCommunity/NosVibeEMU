@@ -1,7 +1,8 @@
 # Commands: readable answers, `$help`, and the reference server's command set
 
 Detailed plan for polishing the game master command system before the project goes open source. It is not a phase of
-the roadmap: it cuts across systems built in Phases 2–8. Status: **planned**. The owner reviews the finished batch (spec
+the roadmap: it cuts across systems built in Phases 2–8. Status: **built** (tasks C.1–C.3 and their merge, C.4; the
+deviations are noted in the decisions below). The owner reviews the finished batch (spec
 and code together) in the `dev → main` review (D13). Decisions D171–D180 are at the end; the ones marked *brain* are
 proposals for that review. When the owner is away, each owner question takes the brain's recommendation until the owner
 says otherwise.
@@ -267,7 +268,7 @@ form). A `[player]` left out in game is the caller, as today.
 | `hlevel`, `hlvl` (GA) | hero level, hero XP 0, full HP/MP, `stat`, `st`, `sc`, `lev` | `player.hero_level` (`hlvl`, `hlevel`, `herolevel`): `<level> [player]`, 0..content's highest | rewards | gm | — | `{player} is hero level {hero}.` |
 | `jlevel`, `jlvl`, `joblvl`, `joblevel` (GM) | job level, job XP 0, `lev`, `in`, eff 8 (and resets skills: not copied) | `player.job_level` (`jlvl`, `jlevel`, `joblvl`, `joblevel`): `<level> [player]`; adventurer max 20 | rewards | gm | — | `{player} is job level {job}.` |
 | `splevel`, `splvl` (GM) | worn card's level, XP 0, `lev`, `in`, eff 8; refused without a card | `sp.level` (`splvl`, `splevel`): `<level> [player]` (shares `sp.set level`'s code) | specialists | gm | — | `{player}'s {card} is level {level}.` |
-| `sp perf`, `perfection` (GM self, GA target) | the card's perfection values | `sp.perfection` (`perf`, `perfection`): `<values…: 8 numbers> [player]`, each within the content's caps (D139) | specialists | gm | — | `{player}'s {card} perfection: {values:list}.` |
+| `sp perf`, `perfection` (GM self, GA target) | the card's perfection values | `sp.perfection` (`perf`, `perfection`): `<count> <values…: 8 numbers> [player]` (*built*: 9 numbers, the count of perfections done first), each within the content's caps (D139) | specialists | gm | — | `{player}'s {card} perfection: {values:list}.` |
 | `spcd` (SGM) | ends the transform cooldown | `sp.cooldown` (`spcd`): `[player]` | specialists | gm | — | `{player} may transform again.` |
 | `sex` (GM) | toggles gender: `msg 0`, `eq`, `p_sex`, `in`, `c_mode`, eff 196 | `player.gender` (`sex`, `gender`): `[gender: male, female] [player]` (toggles without); saved | presence | gm | packets (`p_sex`) | `{player} is now {gender}.` |
 | `haircolor` (GA) | `eq` to the map | `player.hair_color` (`haircolor`): `<colour> [player]`, `ids::HairColor`'s range; saved | presence | gm | — | `{player}'s hair colour: {color}.` |
@@ -464,9 +465,9 @@ agents compile at once. Task 1's first commit is the contract every other task b
 | D173 | Names | Looked up without case; reference names as aliases (no `-`); no dotted name renamed; `%` stays the families' (settles `commands.md` open question 2). *Brain; reference behaviour for case.* |
 | D174 | Roles of new commands | User → player, Moderator → moderator, BetaGameTester and ControlledGameMaster → trial-gm, GameMaster, SuperGameMaster, CommunityManager → gm, GameAdmin and above → admin; progress setters gm. Existing roles unchanged (owner, 2026-12-04) unless owner question 2. *Brain.* |
 | D175 | Speed, size, zoom, god mode | Transient game master overrides in a `world` side table, not saved, kept across maps, gone at logout; `Player` stays 640 bytes. *Brain.* |
-| D176 | Kicks, bans, roles | `session.kick` in `runtime`; `account.{ban,unban,bans,role}` in `server` over the existing `account_bans` table and three repository methods, no migration; duration words; no ban or role at or above the caller's role. *Brain; reference behaviour.* |
-| D177 | Content searches | One per kind in its owning system, name substring or vnum, `Reach::Find`, paged in the chat, at most 100 over MCP. *Brain; reference behaviour.* |
-| D178 | The command set | The tables above: 39 new commands, 18 aliases, no renames, the rest skipped or later with reasons. *Brain; owner's list (2026-12-08).* |
+| D176 | Kicks, bans, roles | `session.kick` in `runtime` (*built as a world (shard) command*: the shard ends the session through the normal leave, `Request::Disconnect`, wherever the player plays; no host command needed); `account.{ban,unban,bans,role}` in `server` over the existing `account_bans` table and three repository methods, no migration; duration words; no ban or role at or above the caller's role. *Brain; reference behaviour.* |
+| D177 | Content searches | One per kind in its owning system, name substring or vnum, `Reach::Find`, paged in the chat, at most 100 over MCP (*built*: `game_api::search`, pages of 18 by default so the head and the foot fit the chat's 20 lines, `limit` 1 to 100 per page over MCP; a trailing ` page=<n>` in the text is the page). *Brain; reference behaviour.* |
+| D178 | The command set | The tables above: 39 new commands, 18 aliases, no renames, the rest skipped or later with reasons. *Brain; owner's list (2026-12-08).* *Built*: 117 commands in development (every name and alias once: `kill` is `player.kill`'s, `butcher` `monster.kill`'s, `kick` `session.kick`'s); `player.size` takes 1 to 255 with 100 normal (open question 1: the player entity's size is 100); the gender and hair colour are saved (task C.4); 35 tools keep the generic chat form (`server`'s `chat_forms` test lists them). |
 | D179 | How it is cut | One batch `feature/commands-polish`, tasks C.1 (framework, host, accounts), C.2 (character, progression), C.3 (combat, items, searches, social). *Brain.* |
 | D180 | Errors in the chat | Red, `<typed>: <message>`; a usage line `Usage: $<typed> …` after argument errors; `Unknown command $x. $help lists yours.`; silence above the role. *Brain; reference behaviour for usage after a parse failure and for silence.* |
 
