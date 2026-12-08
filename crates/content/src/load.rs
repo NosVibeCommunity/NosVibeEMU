@@ -67,6 +67,17 @@ pub fn load_version(root: &Path, version: ContentVersion) -> Result<Content, Ref
     load_content(files, version)
 }
 
+/// Loads and checks content given as files (every file of a content folder, by path relative to its root, as
+/// [`read_folder`] gives them) as [`ContentVersion::FIRST`]: what [`load`] does once the folder is read. The importer
+/// checks the content it is about to write with it, before writing anything.
+///
+/// # Errors
+///
+/// [`Refused`] with every problem [`crate::prepare`] finds.
+pub fn load_files(files: ChangeSet) -> Result<Content, Refused> {
+    load_content(files, ContentVersion::FIRST)
+}
+
 /// Every file of a content folder but the grids no map uses, as a change set of writes (the folder's whole content):
 /// `content.toml`, `world.toml`, `classes.toml`, `bcards.toml`, every file of `maps/`, `portals/`, `items/`, `cards/`,
 /// `skills/`, `monsters/`, `upgrades/` and of each language folder of `texts/`, the grid files of `grids/` that a map
