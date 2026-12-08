@@ -131,7 +131,7 @@ fn player(role: Role) -> PlayerCaller {
 fn a_game_line_runs_by_name_or_alias_as_its_caller() {
     let (control, shards) = control(Mode::Production, vec![answers(ok("{\"moved\":true}"))]);
     let answer = block_on(control.game_line(player(Role::GameMaster), "$teleport 1^4 3"));
-    assert_eq!(answer, GameAnswer::Done(vec!["{\"moved\":true}".into()]));
+    assert_eq!(answer, GameAnswer::Done(vec!["moved: true".into()]));
     let calls = shards.calls.lock().unwrap();
     assert_eq!(calls[0].1, "player.teleport");
     assert_eq!(calls[0].2, "map=1 x=4 y=3 player=Gm");
@@ -143,7 +143,7 @@ fn a_game_line_in_production_may_change_the_world_for_its_role() {
     let (control, _) = control(Mode::Production, vec![answers(ok("{}"))]);
     assert_eq!(
         block_on(control.game_line(player(Role::GameMaster), "$player.teleport 1")),
-        GameAnswer::Done(vec!["{}".into()])
+        GameAnswer::Done(vec!["Done.".into()])
     );
 }
 
@@ -162,7 +162,7 @@ fn a_player_below_the_role_gets_nothing_and_an_unknown_command_an_error() {
     // A command for players, here a host one, by its alias; the rest of the line is its text.
     assert_eq!(
         block_on(control.game_line(player(Role::Player), "$e hello  world")),
-        GameAnswer::Done(vec!["\"\\ntext=hello  world\"".into()])
+        GameAnswer::Done(vec!["text=hello  world".into()])
     );
     assert_eq!(
         block_on(control.game_line(player(Role::GameMaster), "$teleport")),
