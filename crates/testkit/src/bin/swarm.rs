@@ -84,7 +84,7 @@ the boss benchmark (spec §5):
   --sp-level <n>          the card's level (default 99; --sp-upgrade defaults to 15 here)
   --stroll <duration>     the least pause between two walks around the boss, drawn up to twice it (default 2s);
                           0 for no walks
-  --spawner <prefix>      the accounts that spawn the bosses, one per channel (default swarmspawn: swarmspawn1, …)
+  --spawner <prefix>      the accounts that spawn the bosses, one per boss (default swarmspawn: swarmspawnb1, …)
   --buff <card>           here the pool each bot draws 1 to all of (default 72 138 139 155 153 67 91 89 134 157)
 durations: 500ms, 10s, 2m";
 
@@ -467,8 +467,8 @@ struct Shared {
     bosses: Vec<Boss>,
     /// Bosses seen dying (the boss and the monster's client ID), for the keeper.
     deaths: mpsc::UnboundedSender<(usize, u64)>,
-    /// The spawners' characters by channel (the boss benchmark).
-    spawners: Mutex<Vec<(u8, String)>>,
+    /// The spawners' characters by boss (the boss benchmark): one per boss, standing on its map.
+    spawners: Mutex<Vec<(usize, String)>>,
     /// The content (the boss benchmark).
     content: Option<Arc<Content>>,
     stop: watch::Receiver<bool>,
@@ -1428,57 +1428,84 @@ async fn fight_loop(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
     result
 }
 
-/// A boss spawner of the benchmark: a game master character on `channel`, in god mode and invisible, that the keeper
-/// teleports to a boss's place to spawn it there (`monster.spawn` places around a player). It reads everything and
-/// sends a keep-alive (`pulse`) every 20 s, or the server's idle timeout would close it.
-async fn run_spawner(shared: Arc<Shared>, channel: u8) {
+/// A boss spawner of the benchmark: a game master character per boss, in god mode and invisible, standing on its
+/// boss's map (it joins it before the crowd), that the keeper moves to the boss's place to spawn it there
+/// (`monster.spawn` places around a player). It reads everything, sends a keep-alive (`pulse`) every 20 s (else the
+/// server's idle timeout would close it), and logs in again when its connection ends.
+async fn run_spawner(shared: Arc<Shared>, boss: usize) {
     let args = &shared.args;
-    let account = format!("{}{channel}", args.spawner);
+    let channel = shared.bosses[boss].channel;
+    let account = format!("{}b{}", args.spawner, boss + 1);
     if let Err(e) = create_accounts(args, vec![account.clone()], Role::GameMaster).await {
         eprintln!("# spawner {account}: {e}");
         return;
     }
-    let number = 60_000 + usize::from(channel);
-    let mut bot = match enter(&shared, number, &account, channel, &format!("Spawner{channel}")).await {
-        Ok(bot) => bot,
-        Err(e) => {
-            eprintln!("# spawner {account}: {e}");
+    let number = 60_000 + boss;
+    // A spawner that loses its connection (a map join's burst can overflow its output queue) comes back.
+    while !shared.stopping() {
+        let mut bot = match enter(&shared, number, &account, channel, &format!("Spawner{}", boss + 1)).await {
+            Ok(bot) => bot,
+            Err(e) => {
+                eprintln!("# spawner {account}: {e}");
+                tokio::time::sleep(Duration::from_secs(5)).await;
+                continue;
+            }
+        };
+        for (command, state) in [("player.godmode", "on"), ("player.invisible", "on")] {
+            if let Err(e) = shared
+                .call(command, json!({ "state": state, "player": bot.name }))
+                .await
+            {
+                eprintln!("# spawner {}: {e}", bot.name);
+            }
+        }
+        // Onto its boss's map at once, before the crowd: later spawns there are a move on the map, not a join.
+        if let Some(place) = shared.bosses[boss].place {
+            let content = shared.content.as_deref();
+            if let Some((x, y)) =
+                fight::nearest_walkable(place.x, place.y, 10, |x, y| walkable(content, place.map, x, y))
+            {
+                let at = json!({ "map": place.map, "x": x, "y": y, "player": bot.name });
+                if let Err(e) = shared.call("player.teleport", at).await {
+                    eprintln!("# spawner {}: {e}", bot.name);
+                }
+            }
+        }
+        println!("# spawner {} for boss {} on channel {channel}", bot.name, boss + 1);
+        {
+            let mut spawners = shared.spawners.lock().unwrap_or_else(PoisonError::into_inner);
+            spawners.retain(|(index, _)| *index != boss);
+            spawners.push((boss, bot.name.clone()));
+        }
+        let mut pulse = Instant::now();
+        let mut seconds = 0;
+        while !shared.stopping() {
+            match bot.client.recv_within(Duration::from_millis(200)).await {
+                Ok(_) | Err(ClientError::TimedOut) => {}
+                Err(e) => {
+                    eprintln!("# spawner {}: {e}", bot.name);
+                    break;
+                }
+            }
+            if pulse.elapsed() >= Duration::from_secs(20) {
+                seconds += 20;
+                pulse = Instant::now();
+                if bot.client.send(&format!("pulse {seconds} 0")).await.is_err() {
+                    break;
+                }
+            }
+        }
+        shared
+            .spawners
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .retain(|(index, _)| *index != boss);
+        if shared.stopping() {
+            bot.client.close().await;
             return;
         }
-    };
-    for (command, state) in [("player.godmode", "on"), ("player.invisible", "on")] {
-        if let Err(e) = shared
-            .call(command, json!({ "state": state, "player": bot.name }))
-            .await
-        {
-            eprintln!("# spawner {}: {e}", bot.name);
-        }
+        tokio::time::sleep(Duration::from_secs(2)).await;
     }
-    println!("# spawner {} on channel {channel}", bot.name);
-    shared
-        .spawners
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .push((channel, bot.name.clone()));
-    let mut pulse = Instant::now();
-    let mut seconds = 0;
-    while !shared.stopping() {
-        match bot.client.recv_within(Duration::from_millis(200)).await {
-            Ok(_) | Err(ClientError::TimedOut) => {}
-            Err(e) => {
-                eprintln!("# spawner {}: {e}", bot.name);
-                return;
-            }
-        }
-        if pulse.elapsed() >= Duration::from_secs(20) {
-            seconds += 20;
-            pulse = Instant::now();
-            if bot.client.send(&format!("pulse {seconds} 0")).await.is_err() {
-                return;
-            }
-        }
-    }
-    bot.client.close().await;
 }
 
 /// Keeps the bosses alive: spawns each one that has bots, and again after each death.
@@ -1556,9 +1583,9 @@ async fn spawn_boss(shared: &Arc<Shared>, index: usize) -> Result<Target, String
                 .lock()
                 .unwrap_or_else(PoisonError::into_inner)
                 .iter()
-                .find(|(channel, _)| *channel == boss.channel)
+                .find(|(spawner_of, _)| *spawner_of == index)
                 .map(|(_, name)| name.clone())
-                .ok_or(format!("no spawner on channel {} yet", boss.channel))?;
+                .ok_or(format!("no spawner for boss {} yet", index + 1))?;
             let at = json!({ "map": place.map, "x": x, "y": y, "player": spawner });
             shared.call("player.teleport", at).await?;
             spawner
@@ -1851,8 +1878,8 @@ async fn run(args: Args) -> Result<(), String> {
     }
     let mut spawners = Vec::new();
     if shared.bench() {
-        for &channel in &args.channels {
-            spawners.push(tokio::spawn(run_spawner(Arc::clone(&shared), channel)));
+        for boss in 0..shared.bosses.len() {
+            spawners.push(tokio::spawn(run_spawner(Arc::clone(&shared), boss)));
         }
     }
     let keeper = tokio::spawn(keep_bosses(Arc::clone(&shared), deaths));
