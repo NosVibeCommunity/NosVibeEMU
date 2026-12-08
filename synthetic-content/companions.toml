@@ -1,5 +1,5 @@
 # Synthetic companion rules and tables (docs/spec/content/format.md §2, `companions.toml`): invented values of the
-# same shape as the real ones, which live in the content repository only. Small tables: companion level 10.
+# same shape as the real ones, which live in `data/`. Small tables: companion level 10.
 
 [limits]
 max_level = 10

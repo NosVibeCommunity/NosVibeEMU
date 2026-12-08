@@ -218,7 +218,7 @@ lines, a twelve-character seller name, the three index entries; 266 before the c
    `slinfo` body in the bazaar. Unverified without a capture.
 5. **The constants of `rc_blist`** (the `2|0` after the minutes and the `0` before the body) are copied from the
    reference without a meaning.
-6. **Medal items in the full content.** *Settled (Batch C):* the content repository's medals 5060–5062 and
+6. **Medal items in the full content.** *Settled (Batch C):* `data/`'s medals 5060–5062 and
    9066–9068 carry no use effect (the client's data has none, and a re-import would drop a hand-written one); the
    inventory dispatches an item `[[medal]]` lists by its tier's effect, so the synthetic medal 1272 carries none
    either.

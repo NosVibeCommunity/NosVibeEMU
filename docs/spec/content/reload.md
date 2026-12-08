@@ -675,8 +675,8 @@ a shard that does not settle in time),
 
 The probe's mutations (`content::probe`, D47) change one part each, on the files of a version's source (TOML
 documents edited by key, grid bytes by offset), so applying them also runs prepare; each is accepted and changes
-exactly its part (`crates/content/tests/probe.rs`, on the synthetic content and, ignored, on the full content in
-`NOSVIBE_FULL_CONTENT`).
+exactly its part (`crates/content/tests/probe.rs`, on the synthetic content and on the full content in `data/`, or the folder
+`NOSVIBE_FULL_CONTENT` names).
 
 - **The focus** (`probe::focus`): the first base map, in ID order, with a portal and a walkable 3×3 square that no
   portal stands on or leads to and no world place uses, on any map drawn on the same grid; and the probe players'
@@ -785,8 +785,8 @@ rollback to the version before (the files back: a new version with the first one
 
 Where it runs: `crates/testkit/tests/cases/probe.rs` on the synthetic content (every pull request: rung 1), twice
 with one seed and equal reports, and against two systems it must catch (a declaration never read; a portal
-reconciler that clears the clients' map without drawing it again); on the full content in `NOSVIBE_FULL_CONTENT`
-(ignored; the nightly runs it: `.github/workflows/nightly.yml`).
+reconciler that clears the clients' map without drawing it again); on the full content in `data/`
+(ignored: over a minute in a debug build; the nightly runs it: `.github/workflows/nightly.yml`).
 
 **Live** (rung 3, and rung 2 in the simulator with its golden transcript): `scenarios/content/probe.luau` (task 3.7)
 makes the same kinds of change on the synthetic content as an operator would, through the overlay and
@@ -874,7 +874,7 @@ folder 3.6 ms, reading no file; the first rescan, which reads every file, 59 ms.
 ### The folder's git commit
 
 `content.status` and every line of the change log name the commit the folder is checked out at, read from the
-repository's files, no `git` process (plan, "The content repository": a play-test server runs a checkout of a release
+repository's files, no `git` process (a play-test server runs a checkout of a release
 tag).
 
 | Rule | Source |

@@ -166,7 +166,7 @@ after the slot range, before the length (2). *ref: martial artist creation handl
 
 ### Starting values
 
-Content data (plan §7): `StartingValues` in code for now, with these defaults, loaded from the content repository
+Content data (plan §7): `StartingValues` in code for now, with these defaults, loaded from the content
 later (open question 1).
 
 | Value | Adventurer | Martial artist | Source |
@@ -187,7 +187,7 @@ later (open question 1).
 - **Starting items** (D77) are the content's (`world.toml` `[[start.items]]`, per class; task 4.7), stored as item
   rows at creation, in the creation's transaction, each with a `created` event (`source` `start`). The lobby asks the
   world for them (`WorldGate::starting_items`); `StartingValues` holds none. *ref: base inventory content; martial
-  artist creation handler, for the values the content repository holds.* Their numbers come from the `item_ids`
+  artist creation handler, for the values `data/world.toml` holds.* Their numbers come from the `item_ids`
   sequence. A creation refused for any reason stores no item. Starting items that cannot be placed (the content's
   checks refuse such a version, so a bug) refuse the creation with the taken-name dialog and an error in the log,
   never make a character without its items (council P4B, Y10). Details: [`../items/instances.md`](../items/instances.md)

@@ -71,7 +71,9 @@ of each. *Plan (phase 4, "Kinds, files and parts"; phase 5, "Placement data").*
 - **Texts** are one folder per language, named by the client's language code (`cz`, `de`, `es`, `fr`, `it`, `pl`,
   `tr`, `uk`; `uk` is English), and one file per text table (`item`, `card`, `skill`, `monster`, `bcard`, `client`:
   `ids::TextTable`). *Plan (D59); the client's language archives.*
-- The real content lives in `NosVibeEMU-content` (its rules 1–5); tests use `synthetic-content/` in this repository.
+- The game data lives in this repository's `data/` ([`import.md`](import.md) §0): the content the server loads, beside
+  the client's files (`data/client/`) and the importer's inputs (`data/importer/`), which no load reads. Tests and
+  scenarios use `synthetic-content/`.
 - A folder that cannot be read whole (an entry that cannot be read, a subfolder of `maps/`, `portals/` or `grids/`, a
   name that is not UTF-8) is refused before anything is checked, with every such entry (`reload.md` §1). *Ours.*
 
@@ -80,7 +82,7 @@ of each. *Plan (phase 4, "Kinds, files and parts"; phase 5, "Placement data").*
 `content.toml` names the format the folder is written in: `format = 6`, nothing else. A server reads one format
 (`content::FORMAT`); a folder without `content.toml`, or of another format, is refused with that one problem
 (`Format`), not with the list of field problems another format would cause. A `content.toml` of format 6 with another
-key is a syntax problem. *Plan (phase 3, "The content repository"; D52).*
+key is a syntax problem. *Plan (phase 3; D52).*
 
 | Format | Since | What it added |
 |---|---|---|
@@ -91,8 +93,8 @@ key is a syntax problem. *Plan (phase 3, "The content repository"; D52).*
 | 5 | phase 7 (D150) | `dialogs.toml`, `shops/`, `recipes.toml`, `upgrades/equipment.toml`; `world.toml` `[economy]` (required); the cost and rate tables of `shells.toml`, `runes.toml`, `cellons.toml`, `tattoos.toml` and `specialists.toml`, each shell option's `upgrade_bonus` (all optional, but a format-4 folder lacks `[economy]`) |
 | 6 | phase 8 (D168) | `social.toml`, `families.toml`, `bazaar.toml` (optional: absent, the official values); `progression.toml` `[groups]` (required when the file exists); `world.toml` `[[chat_links]]` and an item's `family_upgrade` (optional; but a format-5 `progression.toml` lacks `[groups]`) |
 
-A change of the format in the emulator bumps the number, and comes with a pull request in the content repository
-(`content/<topic>`) in the same batch, which converts its files and the number.
+A change of the format bumps the number and converts `data/` (its hand-written files, and the importer for the generated
+ones: `importer build`) and `synthetic-content/` in the same pull request.
 
 ## 2. Documents
 
@@ -127,8 +129,8 @@ synthetic content uses.
 | `economy.sell_divisor` | u32 | 20 | an item sells to an NPC for its price / this (rounded down); above 0 (`Zero`) | reference server: its sell handler |
 | `economy.durable_retry_ms` | u32 | 10,000 | after a durable save fails, it is sent again this often (D141); 1 to 3,600,000 (`OutOfRange`) | ours; council P7A N12 |
 | `economy.tax` | list | see below | the shop price by dignity: `[{ dignity, percent }]`; the lowest row whose `dignity` is at or above the character's sets the percent (`Economy::tax_percent`), none 100 %; each percent above 0 (`Zero`) | reference server: its dignity tax (−200: 110 %, −400: 120 %, −600 and −800: 150 %) |
-| `[[chat_links]]` | list | none | map chat said on a map also heard on another, in a colour (format 6, D160): `{ from, to, color }`, one way (the way back is its own row); `WorldSettings::chat_links(map)`. Both maps exist (`UnknownMap`), not the same (`LinkedToItself`), each pair once (`DuplicateName`). The content repository writes NosVille 1 → 228 in colour 30 and 228 → 1 in 31; the synthetic town and its twin the same | the chat references: their map chat handler hard-codes these two maps and colours (the plan: data, not code) |
-| `[[full_potion]]` | list | none | the potions that fill a pool to its maximum: `{ item, hp = false, mp = false }`, besides any `heal` of the item. Each a potion of the content (`Unknown`, `NotForKind`), once (`Duplicate`), filling at least one pool (`Missing`). The content repository lists the reference's: 1242 (HP), 1243 (MP), 1244 and 9129 (both) | reference server: its potion handler (the full potions by number); council P7A N8 (the client's item data has no field for it) |
+| `[[chat_links]]` | list | none | map chat said on a map also heard on another, in a colour (format 6, D160): `{ from, to, color }`, one way (the way back is its own row); `WorldSettings::chat_links(map)`. Both maps exist (`UnknownMap`), not the same (`LinkedToItself`), each pair once (`DuplicateName`). `data/world.toml` writes NosVille 1 → 228 in colour 30 and 228 → 1 in 31; the synthetic town and its twin the same | the chat references: their map chat handler hard-codes these two maps and colours (the plan: data, not code) |
+| `[[full_potion]]` | list | none | the potions that fill a pool to its maximum: `{ item, hp = false, mp = false }`, besides any `heal` of the item. Each a potion of the content (`Unknown`, `NotForKind`), once (`Duplicate`), filling at least one pool (`Missing`). `data/world.toml` lists 1242 (HP), 1243 (MP), 1244 and 9129 (both) | reference server: its potion handler (the full potions by number); council P7A N8 (the client's item data has no field for it) |
 
 `[[start.items]]` is the one optional key (a content without it starts characters empty). Each item must exist
 (`Unknown`), its amount be 1 to the item's stack, 1 for a wearable (`Zero`, `Stack`), a worn one have a slot that no
@@ -371,12 +373,12 @@ One document of tables (D99, D100, D98, D85), every section required when the fi
 | | `[[regeneration.class]]` `class`, `hp`, `mp` | each class's regeneration sitting; every class once |
 | `[revive]` | `dialog_delay_ms`, `forced_delay_ms`, `free_up_to_level`, `item`, `item_amount`, `paid_percent` | the revive choices (owner question 1) |
 | `[ground]` | `lifetime_ms`, `owner_ms`, `per_instance` | items on the ground |
-| `[groups]` (format 6) | `denominator`, `outside_owner_divisor`, `share = [{ members, level, job }]` | how a group's members on the killer's map instance share a kill (D161): a member gets `memberLevel × n / ΣLevels` of it, times `level / denominator` (`job / denominator` for job experience) of the row of `n` members; divided by the divisor when the monster's first damager is outside the group (`Progression::group_share`). Denominator and divisor above 0, a row at least, member counts rising from 2, each share 1 to the denominator. The content repository and the synthetic one: 120, 3, two members 69 and 75, three 52 and 60. *Source:* the reference servers' experience generation (the one reference that keeps the official formula; two disable it: research 1 §2.6) |
+| `[groups]` (format 6) | `denominator`, `outside_owner_divisor`, `share = [{ members, level, job }]` | how a group's members on the killer's map instance share a kill (D161): a member gets `memberLevel × n / ΣLevels` of it, times `level / denominator` (`job / denominator` for job experience) of the row of `n` members; divided by the divisor when the monster's first damager is outside the group (`Progression::group_share`). Denominator and divisor above 0, a row at least, member counts rising from 2, each share 1 to the denominator. `data/` and the synthetic content: 120, 3, two members 69 and 75, three 52 and 60. *Source:* the reference servers' experience generation (the one reference that keeps the official formula; two disable it: research 1 §2.6) |
 | `[ai]` | `idle_think_ms`, `chase_think_ms`, `reposition_ms`, `wander_radius`, `attention_ms`, `chase_speed_percent`, `step_batch_percent`, `return_blocked_steps` | the monsters' timings and distances (task 5.3 reads them) |
 
 The meaning of each value is the system's that reads it (rewards 5.8, combat 5.6, monsters 5.3); this kind holds and
-bounds them. *Source:* the content repository's file was written once by hand from the reference server's code and
-configuration ([`import.md`](import.md) §16); the synthetic one holds invented values.
+bounds them. *Source:* `data/progression.toml` is hand-written, its values from the reference server's code and configuration
+([`import.md`](import.md) §16); the synthetic one holds invented values.
 
 ### `specialists.toml` (format 4)
 
@@ -443,8 +445,8 @@ tables compare exactly; problems name them in ten-thousandths.
 | `[[partner_card]]` | `morph`, `buff`, `attack_effect` | by the partner card's look (its item `morph`, not `specialist.morph`): the owner's buff while transformed (the card + the average rank over three skills, at least 1, − 1: `Companions::partner_owner_buff`), the transformed basic attack's effect |
 | `[[pet_buffs]]` | `pet`, `cards` | a pet's monster and the buffs its owner holds while it is in the team (`Companions::pet_buffs`) |
 
-Shares, multipliers and factors are 0 to 2. *Source:* both files of the content repository were converted once from
-the reference server's code and data ([`import.md`](import.md) §17); the synthetic ones hold invented values. The
+Shares, multipliers and factors are 0 to 2. *Source:* both files of `data/` are hand-written, their values from the
+reference server's code and data ([`import.md`](import.md) §17); the synthetic ones hold invented values. The
 systems that read each value (specialists 6.2, sheet 6.3, companions 6.4–6.6) say what it means to the game.
 
 ### `upgrades/shells.toml`
@@ -930,32 +932,20 @@ What the readers that read at use see after a change:
 
 ## 6. Importer
 
-`tools/importer`, run by the owner on their own files; its tests build small synthetic inputs.
+`tools/importer`; its tests build small synthetic inputs. How the game data is regenerated, and which files of `data/`
+are generated: [`import.md`](import.md) §0.
 
 | Command | Does |
 |---|---|
-| `importer maps <NStcData.NOS> <content-dir>` | writes every grid of the client's archive to `grids/<n>.bin`; skipped entries are listed ([`maps.md`](../world/maps.md) §2) |
-| `importer portals <map_portals-dir> <content-dir>` | converts the reference server's portal folder to `portals/imported.toml` |
-| `importer game-data <NostaleData-dir> <content-dir>` | reads the client's `NSgtdData.NOS`, `NSlangData_<LANG>.NOS` and `NScliData_<LANG>.NOS` and rewrites `items/`, `cards/`, `skills/`, `monsters/`, `texts/` and `bcards.toml` ([`import.md`](import.md) §1–9); prints what it kept in `unknown` and why; writes nothing when a file cannot be read |
-| `importer reference-data <reference-content-dir> <content-dir>` | converts the reference data's monster and NPC placements and map drops into `spawns/` and `drops/maps.toml`, once (D80; [`import.md`](import.md) §15), with a report of what was left out and the comparison of the monsters' drop lists |
-| `importer social-data <reference-content-dir> <content-dir>` | converts the reference data's family and NosBazaar configuration into the values of `families.toml` and `bazaar.toml` it holds, once (D168; [`import.md`](import.md) §19), keeping the rest of each file (or the official values) |
-| `importer upgrades <reference-systems-dir> <content-dir>` | converts the reference server's configuration of shells, carved runes, cellons and tattoo designs into `upgrades/*.toml`, once (D69; [`import.md`](import.md) §10) |
+| `importer build [--check] [<data-dir>]` | regenerates every generated file of `data/` from `data/client/` and `data/importer/` ([`import.md`](import.md) §0); `--check` writes nothing and fails on any difference (`xtask check` runs it) |
+| `importer unpack <archive.NOS> <dir> [<prefix>]` | writes the files of one of the client's packed archives as the client unpacks them ([`import.md`](import.md) §1) |
+| `importer game-data <client-dir> <content-dir>` | reads a client folder's `dat/` and `lang/` and rewrites `items/`, `cards/`, `skills/`, `monsters/`, `drops/monsters/`, `texts/`, `bcards.toml` and `dialogs.toml` ([`import.md`](import.md) §1–9); prints what it kept in `unknown` and why; writes nothing when a file cannot be read. `build` does the same and more |
+| `importer reference-data`, `social-data`, `upgrades`, `portals` | the one-time conversions the hand-written files began with ([`import.md`](import.md) §10, §15, §18, §19, below); no longer run, and removed once the capture reads `data/client/packet.txt` |
 | `importer grid-from-text <drawing.txt> <grid.bin>` | writes the grid of a drawing (synthetic content) |
 | `importer check <content-dir>` | loads and validates a directory, lists every problem; exit code 1 when refused. When accepted it prints the game data's counts, the coverage report and the texts' report (below) |
 | `importer diff <old-dir> <new-dir>` | prints what changed from the first directory to the second: the files written and removed, then the diff per part ([`reload.md`](reload.md) §2), for a content pull request's description; the second directory is prepared against the first, as a reload would; exit code 1 when either is refused |
 
 Exit codes: 0 done, 1 failed (the message says why), 2 a usage error.
-
-How the owner fills `NosVibeEMU-content` from their own client (paths are examples):
-
-```sh
-cargo run -p importer --release -- maps "<game folder>/NostaleData/NStcData.NOS" ../NosVibeEMU-content
-cargo run -p importer --release -- game-data "<game folder>/NostaleData" ../NosVibeEMU-content
-# write maps/*.toml and world.toml by hand; upgrades/*.toml and classes.toml came once from the reference server
-# (import.md §10–11), spawns/ and drops/maps.toml from its data (§15) and progression.toml from its code (§16), and are
-# edited by hand. Then:
-cargo run -p importer --release -- check ../NosVibeEMU-content
-```
 
 What `importer check` prints for an accepted folder (the synthetic content's, three coverage lines left out):
 
@@ -982,8 +972,8 @@ specialists: card level 10, 2 wings designs; 3 cards, 1 skills with a card level
 
 ### `importer portals` (decision D21)
 
-Run once (owner, 2026-12-04): the reference server's portal files are converted into `NosVibeEMU-content`'s portal
-document, which is ours from then on and is edited by hand; the reference files are not converted again.
+Run once (owner, 2026-12-04): the reference server's portal files were converted into the content's portal document,
+hand-written from then on; the command goes once the capture gives the portals ([`import.md`](import.md) §0).
 
 - Reads every `.yaml` and `.yml` file under the folder, subfolders included (*reference server: settings files of
   folder shape*). Keys are `snake_case` (*its settings YAML reader*).

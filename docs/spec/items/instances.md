@@ -232,7 +232,7 @@ The lobby asks the world for them (`lobby::WorldGate::starting_items`; the runti
 function, `runtime::fixture::starting_items`, so a starting item is checked as a fixture's is); `persistence::
 StartingValues` holds no items. A content without `start.items` gives none; one the fixture rules refuse gives none
 and logs the reason. *Ref: the base inventory of a new character and the martial artist's creation handler, for the
-values the content repository holds; plan D77 for where they live.* The synthetic content lists invented ones
+values `data/world.toml` holds.* The synthetic content lists invented ones
 (`synthetic-content/world.toml`; tested in `crates/testkit/tests/cases/characters.rs`).
 
 **Fixtures** (`fixture.apply`, `quick_login`, the scenario runner; `docs/spec/toolkit/commands.md` §10): a
