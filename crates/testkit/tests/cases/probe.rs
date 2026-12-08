@@ -72,12 +72,11 @@ fn the_probe_runs_the_same_twice() {
     assert_eq!(run(&content, 3).unwrap(), run(&content, 3).unwrap());
 }
 
-/// The full content in `NOSVIBE_FULL_CONTENT` (the nightly sets it; `/srv/nosvibe/content` on the build machine).
+/// The full game data (`data/`, or the folder `NOSVIBE_FULL_CONTENT` names).
 #[test]
-#[ignore = "needs the full content (NOSVIBE_FULL_CONTENT); the nightly runs it"]
+#[ignore = "slow: every part of the full game data changed and checked; the nightly runs it"]
 fn the_probe_passes_on_the_full_content() {
-    let root = std::env::var_os("NOSVIBE_FULL_CONTENT").expect("NOSVIBE_FULL_CONTENT names the full content folder");
-    let content = Arc::new(content::load(Path::new(&root)).unwrap_or_else(|e| panic!("the full content: {e}")));
+    let content = testkit::harness::full_content();
     let report = run(&content, 1).unwrap_or_else(|failure| panic!("{failure}"));
     assert_eq!(report.cases.len(), testkit::probe::cases().len());
 }

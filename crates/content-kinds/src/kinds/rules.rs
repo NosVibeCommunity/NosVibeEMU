@@ -1,7 +1,7 @@
 //! The `upgrade rules` kind: the costs, rates and outcomes of the equipment upgrades (`upgrades/equipment.toml`;
 //! decisions D146 and D150 of plan phase 7): the upgrade +1 to +10 (normal and heroic tables), rarity
 //! gambling, the glove and boot sum, partner conversion and perfume, with the protection scrolls and amulets they
-//! read. Server data the client does not hold: converted once from the reference data (D69's rule), then ours. Every
+//! read. Server data the client does not hold: hand-written. Every
 //! rate is in parts of 10,000 ([`RATE_UNIT`]); the rules that read the tables live in `systems/upgrades`.
 
 use crate::kinds::cost::{

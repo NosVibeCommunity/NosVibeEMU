@@ -24,7 +24,7 @@ reason). Texts are the references' English texts, by key, in `messages.rs`.
 |---|---|
 | `say <text>`: dropped when empty, when the player is on no map, when it is an invisible game master; muted: §1 | reference (say handler, in this order) |
 | `say 1 <id> 0 <text>` to the rest of the player's **map instance** (not its visibility link: a linked map hears it through the chat links only, so never twice) | reference (normal chat event) |
-| For each `world.toml` `[[chat_links]]` from the player's map: `say 1 <id> <colour> <text>` to the base instance of the linked map on the same channel (NosVille 1 → Cylloan 228 in 30, back in 31, in the content repository; synthetic: 1 ↔ 5) | reference (hard-coded maps and colours), plan D168 (data) |
+| For each `world.toml` `[[chat_links]]` from the player's map: `say 1 <id> <colour> <text>` to the base instance of the linked map on the same channel (NosVille 1 → Cylloan 228 in 30, back in 31, in `data/`; synthetic: 1 ↔ 5) | reference (hard-coded maps and colours), plan D168 (data) |
 | No blacklist filters map chat | reference; owner question 7 |
 
 ## 3. Whispers (`/Name text`)

@@ -1,7 +1,9 @@
-//! The client's text archives and their packed text (`docs/spec/content/import.md` §1), on archives built here.
+//! The client's text archives and their packed text (`docs/spec/content/import.md` §1), on archives built here, and
+//! the rows of the client's unpacked text files.
 
 use crate::support::text_archive;
-use importer::text_archive::{DatError, TextArchive, TextArchiveError, decode, encode};
+use importer::gamedata::texts::rows;
+use importer::text_archive::{DatError, TextArchive, TextArchiveError, decode, decode_ending, encode};
 
 #[test]
 fn plain_runs_are_xor_0x33_and_0xff_ends_a_row() {
@@ -46,12 +48,19 @@ fn records_are_found_by_name_without_case_and_read_as_rows() {
     assert_eq!(archive.records().len(), 2);
     let item = archive.find("item.DAT").unwrap();
     assert_eq!((item.id, item.packed, item.name()), (1, true, "Item.dat".to_owned()));
-    assert_eq!(item.rows().unwrap(), b"\tVNUM\t1\n");
+    // Unpacked as the client writes its files: each row ended by a carriage return.
+    assert_eq!(item.unpacked().unwrap(), b"\tVNUM\t1\r");
     assert!(archive.find("Card.dat").is_none());
 }
 
+/// A packed run's row-end nibble ends a row as `0xFF` does, in the row end asked for.
 #[test]
-fn an_unpacked_record_is_text_up_to_its_first_nul_with_its_line_ends_made_lf() {
+fn a_packed_row_end_is_the_row_end_asked_for() {
+    assert_eq!(decode_ending(&[0x84, 0x5E, 0x06, 0xFF], b'\r').unwrap(), b"1\r2\r");
+}
+
+#[test]
+fn a_stored_record_is_unpacked_as_it_is_and_read_up_to_its_first_nul_with_its_line_ends_made_lf() {
     let mut bytes = 1_i32.to_le_bytes().to_vec();
     for field in [7_i32, 5] {
         bytes.extend_from_slice(&field.to_le_bytes());
@@ -62,7 +71,11 @@ fn an_unpacked_record_is_text_up_to_its_first_nul_with_its_line_ends_made_lf() {
     bytes.extend_from_slice(&i32::try_from(payload.len()).unwrap().to_le_bytes());
     bytes.extend_from_slice(payload);
     let archive = TextArchive::parse(&bytes).unwrap();
-    assert_eq!(archive.records()[0].rows().unwrap(), b"one\ntwo\nthree\n");
+    let unpacked = archive.records()[0].unpacked().unwrap();
+    assert_eq!(unpacked, payload);
+    // `\r\n` is two row ends: the empty row between them is skipped by every reader.
+    assert_eq!(rows(&unpacked), b"one\n\ntwo\nthree\n");
+    assert_eq!(rows(b"no end"), b"no end\n");
 }
 
 #[test]

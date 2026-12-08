@@ -3,8 +3,8 @@
 # the content is reloaded every 2 s: task 3.7, decision D53), and the instruction counts of one packet and of one
 # `walk` under callgrind (the `benches/` workspace). The budgets of every pull request (allocations per packet, `walk`
 # and `mv`, the simulator's estimators, maps idling out, a retained content version) run in `xtask check` already
-# (nextest). The full content's start time, idle RSS, load from files and one-portal reload run on the runner's
-# read-only content checkout. A gate this
+# (nextest). The full content's start time, idle RSS, load from files and one-portal reload run on the repository's
+# game data (data/). A gate this
 # machine cannot measure is listed by `xtask` in target/budgets/not-measured-<command>.txt and shown here as a warning:
 # never a silent pass. The budgets are regression alarms, not targets (decision D33).
 # A contract file: changes go in their own commit and are listed in the pull request (AGENTS.md §1.4).
@@ -34,10 +34,6 @@ jobs:
     env:
       CARGO_TERM_COLOR: always
       NEXTEST_PROFILE: ci
-      # The full content (plan §13.2: only on this runner): the content repository's `dev`, checked out read-only and
-      # refreshed hourly on the machine. `xtask mem` gates its start time and
-      # idle RSS under keys of their own; every other measurement stays on the synthetic content.
-      NOSVIBE_FULL_CONTENT: /srv/nosvibe/content
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

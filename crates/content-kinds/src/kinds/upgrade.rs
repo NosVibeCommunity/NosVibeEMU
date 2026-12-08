@@ -2,8 +2,7 @@
 //! (`upgrades/runes.toml`), cellon options (`upgrades/cellons.toml`) and tattoo designs (`upgrades/tattoos.toml`)
 //! (`docs/spec/content/format.md` §2).
 //!
-//! Server-side data the client does not hold: converted once from the reference servers' configuration files the owner
-//! provides, then ours and edited by hand (decision D69). Each file is one document, checked alone here and against
+//! Server-side data the client does not hold: hand-written. Each file is one document, checked alone here and against
 //! the items, skills, cards and texts with the whole candidate.
 
 use crate::kinds::effect::{ScaleName, Slot, decode_text, slot};

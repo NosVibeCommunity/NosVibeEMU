@@ -22,9 +22,9 @@ impl SpawnKind {
     }
 }
 
-/// A placement of the content: its kind and its number, unique per kind across every map (the numbers come from the
-/// data it was converted from, which numbers monster and NPC placements separately). It names the point, not the
-/// monster standing on it: a monster that dies and respawns keeps its spawn.
+/// A placement of the content: its kind and its number, unique per kind across every map (the numbers are the
+/// capture's in-game IDs, which number monster and NPC placements separately). It names the point, not the monster
+/// standing on it: a monster that dies and respawns keeps its spawn.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SpawnId {
     kind: SpawnKind,

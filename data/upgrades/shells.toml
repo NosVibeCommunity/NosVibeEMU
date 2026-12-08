@@ -1,0 +1,1252 @@
+# Shell options, categories and draws (docs/spec/content/format.md §2): server-side data the client does not hold. Hand-written.
+
+[apply]
+eraser = 1430
+loss = 5000
+
+[identify]
+levels_per_pearl = 10
+pearl = 1429
+
+[upgrade_items]
+purifier = 13449
+solvent = 13447
+
+[upgrade_modes]
+divine = { always_succeeds = true, scroll = 13590 }
+powerful = { gold_reduction = 5000, keep_materials = 5000, protects = true, scroll = 13589, success_bonus = 300 }
+premium = { protects = true, scroll = 13448 }
+
+[[category]]
+grade = "c"
+name = "c_normal_weapon"
+options = [1, 3, 6, 9, 10, 11, 15, 16, 17, 23]
+
+[[category]]
+grade = "b"
+name = "b_normal_weapon"
+options = [1, 4, 7, 9, 10, 11, 12, 13, 18, 19, 20, 21, 23, 24, 25, 26, 27, 28, 29]
+
+[[category]]
+grade = "a"
+name = "a_normal_weapon"
+options = [1, 5, 8, 12, 13, 18, 19, 20, 21, 24, 25, 26, 27, 28, 29]
+
+[[category]]
+grade = "s"
+name = "s_normal_weapon"
+options = [2, 14, 22, 30]
+
+[[category]]
+grade = "c"
+name = "c_bonus_weapon"
+options = [31]
+
+[[category]]
+grade = "b"
+name = "b_bonus_weapon"
+options = [31, 32]
+
+[[category]]
+grade = "a"
+name = "a_bonus_weapon"
+options = [31, 32, 33]
+
+[[category]]
+grade = "c"
+name = "c_pvp_weapon"
+options = [34, 35, 42, 43]
+
+[[category]]
+grade = "b"
+name = "b_pvp_weapon"
+options = [34, 35, 36, 37, 38, 39, 43]
+
+[[category]]
+grade = "a"
+name = "a_pvp_weapon"
+options = [34, 35, 36, 37, 38, 39, 43]
+
+[[category]]
+grade = "s"
+name = "s_pvp_weapon"
+options = [34, 35, 40]
+
+[[category]]
+grade = "c"
+name = "c_normal_armor"
+options = [51, 52, 53, 55, 58, 62, 65, 66, 68, 70, 73]
+
+[[category]]
+grade = "b"
+name = "b_normal_armor"
+options = [51, 52, 53, 56, 59, 60, 61, 62, 63, 64, 68, 70, 73, 74, 75, 76, 77]
+
+[[category]]
+grade = "a"
+name = "a_normal_armor"
+options = [51, 52, 53, 57, 59, 60, 61, 69, 71, 74, 75, 76, 77]
+
+[[category]]
+grade = "s"
+name = "s_normal_armor"
+options = [54, 67, 72, 78]
+
+[[category]]
+grade = "c"
+name = "c_bonus_armor"
+options = [79, 80]
+
+[[category]]
+grade = "b"
+name = "b_bonus_armor"
+options = [80, 81, 82]
+
+[[category]]
+grade = "a"
+name = "a_bonus_armor"
+options = [81, 82]
+
+[[category]]
+grade = "c"
+name = "c_pvp_armor"
+options = [83]
+
+[[category]]
+grade = "b"
+name = "b_pvp_armor"
+options = [84, 85, 83]
+
+[[category]]
+grade = "a"
+name = "a_pvp_armor"
+options = [83, 84, 85, 86, 88]
+
+[[category]]
+grade = "s"
+name = "s_pvp_armor"
+options = [83, 87]
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon"]
+rarity = 1
+shell = "full"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "c_normal_weapon"]
+rarity = 2
+shell = "full"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "b_normal_weapon"]
+rarity = 3
+shell = "full"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "b_normal_weapon", "b_normal_weapon"]
+rarity = 4
+shell = "full"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "b_normal_weapon", "a_normal_weapon"]
+rarity = 5
+shell = "full"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_normal_weapon"]
+rarity = 6
+shell = "full"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_normal_weapon", "s_normal_weapon"]
+rarity = 7
+shell = "full"
+
+[[draw]]
+armor = false
+lines = [
+    "c_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_normal_weapon", "s_normal_weapon", "s_normal_weapon",
+]
+rarity = 8
+shell = "full"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor"]
+rarity = 1
+shell = "full"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "c_normal_armor"]
+rarity = 2
+shell = "full"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "b_normal_armor"]
+rarity = 3
+shell = "full"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "b_normal_armor", "b_normal_armor"]
+rarity = 4
+shell = "full"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "b_normal_armor", "a_normal_armor"]
+rarity = 5
+shell = "full"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "b_normal_armor", "a_normal_armor", "a_normal_armor"]
+rarity = 6
+shell = "full"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "b_normal_armor", "a_normal_armor", "a_normal_armor", "s_normal_armor"]
+rarity = 7
+shell = "full"
+
+[[draw]]
+armor = true
+lines = [
+    "c_normal_armor", "b_normal_armor", "a_normal_armor", "a_normal_armor", "s_normal_armor", "s_normal_armor",
+]
+rarity = 8
+shell = "full"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "c_bonus_weapon"]
+rarity = 1
+shell = "special"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "c_normal_weapon", "c_bonus_weapon"]
+rarity = 2
+shell = "special"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "b_normal_weapon", "b_bonus_weapon"]
+rarity = 3
+shell = "special"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "b_normal_weapon", "b_normal_weapon", "b_bonus_weapon"]
+rarity = 4
+shell = "special"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_bonus_weapon"]
+rarity = 5
+shell = "special"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_normal_weapon", "a_bonus_weapon"]
+rarity = 6
+shell = "special"
+
+[[draw]]
+armor = false
+lines = [
+    "c_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_normal_weapon", "s_normal_weapon", "a_bonus_weapon",
+]
+rarity = 7
+shell = "special"
+
+[[draw]]
+armor = false
+lines = [
+    "c_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_normal_weapon", "s_normal_weapon", "s_normal_weapon", "a_bonus_weapon",
+]
+rarity = 8
+shell = "special"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "c_bonus_armor"]
+rarity = 1
+shell = "special"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "c_normal_armor", "c_bonus_armor"]
+rarity = 2
+shell = "special"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "b_normal_armor", "b_bonus_armor"]
+rarity = 3
+shell = "special"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "b_normal_armor", "b_normal_armor", "b_bonus_armor"]
+rarity = 4
+shell = "special"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "b_normal_armor", "a_normal_armor", "a_bonus_armor"]
+rarity = 5
+shell = "special"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "b_normal_armor", "a_normal_armor", "a_normal_armor", "a_bonus_armor"]
+rarity = 6
+shell = "special"
+
+[[draw]]
+armor = true
+lines = [
+    "c_normal_armor", "b_normal_armor", "a_normal_armor", "a_normal_armor", "s_normal_armor", "a_bonus_armor",
+]
+rarity = 7
+shell = "special"
+
+[[draw]]
+armor = true
+lines = [
+    "c_normal_armor", "b_normal_armor", "a_normal_armor", "a_normal_armor", "s_normal_armor", "s_normal_armor", "a_bonus_armor",
+]
+rarity = 8
+shell = "special"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "c_pvp_weapon"]
+rarity = 1
+shell = "pvp"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "c_normal_weapon", "c_pvp_weapon"]
+rarity = 2
+shell = "pvp"
+
+[[draw]]
+armor = false
+chances = [100, 100, 50]
+lines = ["c_normal_weapon", "b_normal_weapon", "b_pvp_weapon"]
+rarity = 3
+shell = "pvp"
+
+[[draw]]
+armor = false
+chances = [100, 100, 100, 50, 50]
+lines = ["c_normal_weapon", "b_normal_weapon", "b_normal_weapon", "b_pvp_weapon", "b_pvp_weapon"]
+rarity = 4
+shell = "pvp"
+
+[[draw]]
+armor = false
+chances = [100, 100, 100, 100, 50]
+lines = ["c_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_pvp_weapon", "b_pvp_weapon"]
+rarity = 5
+shell = "pvp"
+
+[[draw]]
+armor = false
+chances = [100, 100, 100, 100, 100, 100, 50]
+lines = [
+    "c_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_normal_weapon", "a_pvp_weapon", "a_pvp_weapon", "b_pvp_weapon",
+]
+rarity = 6
+shell = "pvp"
+
+[[draw]]
+armor = false
+chances = [100, 100, 100, 100, 100, 100, 100, 100, 100, 50]
+lines = [
+    "c_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_normal_weapon", "s_normal_weapon", "s_pvp_weapon", "s_pvp_weapon", "a_pvp_weapon", "a_pvp_weapon", "b_pvp_weapon",
+]
+rarity = 7
+shell = "pvp"
+
+[[draw]]
+armor = false
+chances = [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 50]
+lines = [
+    "c_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_normal_weapon", "s_normal_weapon", "s_normal_weapon", "s_pvp_weapon", "s_pvp_weapon", "a_pvp_weapon", "a_pvp_weapon",
+    "b_pvp_weapon",
+]
+rarity = 8
+shell = "pvp"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "c_pvp_armor"]
+rarity = 1
+shell = "pvp"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "c_normal_armor", "c_pvp_armor"]
+rarity = 2
+shell = "pvp"
+
+[[draw]]
+armor = true
+chances = [100, 100, 50]
+lines = ["c_normal_armor", "b_normal_armor", "b_pvp_armor"]
+rarity = 3
+shell = "pvp"
+
+[[draw]]
+armor = true
+chances = [100, 100, 100, 50, 50]
+lines = ["c_normal_armor", "b_normal_armor", "b_normal_armor", "b_pvp_armor", "b_pvp_armor"]
+rarity = 4
+shell = "pvp"
+
+[[draw]]
+armor = true
+chances = [100, 100, 100, 100, 50]
+lines = ["c_normal_armor", "b_normal_armor", "a_normal_armor", "a_pvp_armor", "b_pvp_armor"]
+rarity = 5
+shell = "pvp"
+
+[[draw]]
+armor = true
+chances = [100, 100, 100, 100, 100, 100, 50]
+lines = [
+    "c_normal_armor", "b_normal_armor", "a_normal_armor", "a_normal_armor", "a_pvp_armor", "a_pvp_armor", "b_pvp_armor",
+]
+rarity = 6
+shell = "pvp"
+
+[[draw]]
+armor = true
+chances = [100, 100, 100, 100, 100, 100, 100, 100, 100, 50]
+lines = [
+    "c_normal_armor", "b_normal_armor", "a_normal_armor", "a_normal_armor", "s_normal_armor", "s_pvp_armor", "s_pvp_armor", "a_pvp_armor", "a_pvp_armor", "b_pvp_armor",
+]
+rarity = 7
+shell = "pvp"
+
+[[draw]]
+armor = true
+chances = [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 50]
+lines = [
+    "c_normal_armor", "b_normal_armor", "a_normal_armor", "a_normal_armor", "s_normal_armor", "s_normal_armor", "s_pvp_armor", "s_pvp_armor", "a_pvp_armor", "a_pvp_armor",
+    "b_pvp_armor",
+]
+rarity = 8
+shell = "pvp"
+
+[[draw]]
+armor = false
+chances = [100, 50, 50]
+lines = ["c_normal_weapon", "c_bonus_weapon", "c_pvp_weapon"]
+rarity = 1
+shell = "perfect"
+
+[[draw]]
+armor = false
+chances = [100, 100, 50, 50]
+lines = ["c_normal_weapon", "c_normal_weapon", "c_bonus_weapon", "c_pvp_weapon"]
+rarity = 2
+shell = "perfect"
+
+[[draw]]
+armor = false
+chances = [100, 100, 100, 50, 50]
+lines = ["c_normal_weapon", "c_normal_weapon", "b_normal_weapon", "b_bonus_weapon", "b_pvp_weapon"]
+rarity = 3
+shell = "perfect"
+
+[[draw]]
+armor = false
+chances = [100, 100, 100, 100, 50, 50, 50]
+lines = [
+    "c_normal_weapon", "c_normal_weapon", "b_normal_weapon", "b_normal_weapon", "b_bonus_weapon", "b_pvp_weapon", "b_pvp_weapon",
+]
+rarity = 4
+shell = "perfect"
+
+[[draw]]
+armor = false
+chances = [100, 100, 100, 100, 100, 50, 50, 50]
+lines = [
+    "c_normal_weapon", "c_normal_weapon", "b_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_bonus_weapon", "a_pvp_weapon", "b_pvp_weapon",
+]
+rarity = 5
+shell = "perfect"
+
+[[draw]]
+armor = false
+chances = [100, 100, 100, 100, 100, 100, 50, 50, 50, 50]
+lines = [
+    "c_normal_weapon", "c_normal_weapon", "b_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_normal_weapon", "a_bonus_weapon", "a_pvp_weapon", "a_pvp_weapon", "b_pvp_weapon",
+]
+rarity = 6
+shell = "perfect"
+
+[[draw]]
+armor = false
+chances = [100, 100, 100, 100, 100, 100, 100, 50, 50, 50, 50]
+lines = [
+    "c_normal_weapon", "c_normal_weapon", "b_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_normal_weapon", "s_normal_weapon", "a_bonus_weapon", "s_pvp_weapon", "s_pvp_weapon",
+    "a_pvp_weapon",
+]
+rarity = 7
+shell = "perfect"
+
+[[draw]]
+armor = false
+chances = [100, 100, 100, 100, 100, 100, 100, 100, 50, 50, 50, 50]
+lines = [
+    "c_normal_weapon", "c_normal_weapon", "b_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_normal_weapon", "s_normal_weapon", "s_normal_weapon", "a_bonus_weapon", "s_pvp_weapon",
+    "s_pvp_weapon", "a_pvp_weapon",
+]
+rarity = 8
+shell = "perfect"
+
+[[draw]]
+armor = true
+chances = [100, 50, 50]
+lines = ["c_normal_armor", "c_bonus_armor", "c_pvp_armor"]
+rarity = 1
+shell = "perfect"
+
+[[draw]]
+armor = true
+chances = [100, 100, 50, 50]
+lines = ["c_normal_armor", "c_normal_armor", "c_bonus_armor", "c_pvp_armor"]
+rarity = 2
+shell = "perfect"
+
+[[draw]]
+armor = true
+chances = [100, 100, 100, 50, 50]
+lines = ["c_normal_armor", "c_normal_armor", "b_normal_armor", "b_bonus_armor", "b_pvp_armor"]
+rarity = 3
+shell = "perfect"
+
+[[draw]]
+armor = true
+chances = [100, 100, 100, 100, 50, 50, 50]
+lines = [
+    "c_normal_armor", "c_normal_armor", "b_normal_armor", "b_normal_armor", "b_bonus_armor", "b_pvp_armor", "b_pvp_armor",
+]
+rarity = 4
+shell = "perfect"
+
+[[draw]]
+armor = true
+chances = [100, 100, 100, 100, 100, 50, 50, 50]
+lines = [
+    "c_normal_armor", "c_normal_armor", "b_normal_armor", "b_normal_armor", "a_normal_armor", "a_bonus_armor", "a_pvp_armor", "b_pvp_armor",
+]
+rarity = 5
+shell = "perfect"
+
+[[draw]]
+armor = true
+chances = [100, 100, 100, 100, 100, 100, 50, 50, 50, 50]
+lines = [
+    "c_normal_armor", "c_normal_armor", "b_normal_armor", "b_normal_armor", "a_normal_armor", "a_normal_armor", "a_bonus_armor", "a_pvp_armor", "a_pvp_armor", "b_pvp_armor",
+]
+rarity = 6
+shell = "perfect"
+
+[[draw]]
+armor = true
+chances = [100, 100, 100, 100, 100, 100, 100, 50, 50, 50, 50]
+lines = [
+    "c_normal_armor", "c_normal_armor", "b_normal_armor", "b_normal_armor", "a_normal_armor", "a_normal_armor", "s_normal_armor", "a_bonus_armor", "s_pvp_armor", "s_pvp_armor",
+    "a_pvp_armor",
+]
+rarity = 7
+shell = "perfect"
+
+[[draw]]
+armor = true
+chances = [100, 100, 100, 100, 100, 100, 100, 100, 50, 50, 50, 50]
+lines = [
+    "c_normal_armor", "c_normal_armor", "b_normal_armor", "b_normal_armor", "a_normal_armor", "a_normal_armor", "s_normal_armor", "s_normal_armor", "a_bonus_armor", "s_pvp_armor",
+    "s_pvp_armor", "a_pvp_armor",
+]
+rarity = 8
+shell = "perfect"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon"]
+rarity = 1
+shell = "half"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "c_normal_weapon"]
+rarity = 2
+shell = "half"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "b_normal_weapon"]
+rarity = 3
+shell = "half"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "b_normal_weapon", "b_normal_weapon"]
+rarity = 4
+shell = "half"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "b_normal_weapon", "a_normal_weapon"]
+rarity = 5
+shell = "half"
+
+[[draw]]
+armor = false
+lines = ["c_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_normal_weapon"]
+rarity = 6
+shell = "half"
+
+[[draw]]
+armor = false
+lines = [
+    "c_normal_weapon", "c_normal_weapon", "b_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_normal_weapon",
+]
+rarity = 7
+shell = "half"
+
+[[draw]]
+armor = false
+lines = [
+    "c_normal_weapon", "c_normal_weapon", "b_normal_weapon", "b_normal_weapon", "a_normal_weapon", "a_normal_weapon",
+]
+rarity = 8
+shell = "half"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor"]
+rarity = 1
+shell = "half"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "c_normal_armor"]
+rarity = 2
+shell = "half"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "b_normal_armor"]
+rarity = 3
+shell = "half"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "b_normal_armor", "b_normal_armor"]
+rarity = 4
+shell = "half"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "b_normal_armor", "a_normal_armor"]
+rarity = 5
+shell = "half"
+
+[[draw]]
+armor = true
+lines = ["c_normal_armor", "b_normal_armor", "a_normal_armor", "a_normal_armor"]
+rarity = 6
+shell = "half"
+
+[[draw]]
+armor = true
+lines = [
+    "c_normal_armor", "c_normal_armor", "b_normal_armor", "b_normal_armor", "a_normal_armor", "a_normal_armor",
+]
+rarity = 7
+shell = "half"
+
+[[draw]]
+armor = true
+lines = [
+    "c_normal_armor", "c_normal_armor", "b_normal_armor", "b_normal_armor", "a_normal_armor", "a_normal_armor",
+]
+rarity = 8
+shell = "half"
+
+[[option]]
+id = 1
+ranges = { a = [155, 220], b = [120, 150], c = [80, 100] }
+text = 2827
+upgrade_bonus = 40
+
+[[option]]
+id = 2
+ranges = { s = [12, 24] }
+text = 2828
+upgrade_bonus = 3
+
+[[option]]
+id = 3
+ranges = { c = [3, 4] }
+text = 2829
+upgrade_bonus = 1
+
+[[option]]
+id = 4
+ranges = { b = [3, 4] }
+text = 2830
+upgrade_bonus = 1
+
+[[option]]
+id = 5
+ranges = { a = [1, 2] }
+text = 2831
+upgrade_bonus = 1
+
+[[option]]
+id = 6
+ranges = { c = [2, 3] }
+text = 2832
+upgrade_bonus = 1
+
+[[option]]
+id = 7
+ranges = { b = [2, 3] }
+text = 2833
+upgrade_bonus = 1
+
+[[option]]
+id = 8
+ranges = { a = [2, 3] }
+text = 2834
+upgrade_bonus = 1
+
+[[option]]
+id = 9
+ranges = { b = [12, 20], c = [8, 10] }
+text = 2835
+upgrade_bonus = 2
+
+[[option]]
+id = 10
+ranges = { b = [12, 20], c = [8, 10] }
+text = 2836
+upgrade_bonus = 4
+
+[[option]]
+id = 11
+ranges = { b = [13, 23], c = [8, 12] }
+text = 2837
+upgrade_bonus = 2
+
+[[option]]
+id = 12
+ranges = { a = [12, 20], b = [8, 10] }
+text = 2838
+upgrade_bonus = 4
+
+[[option]]
+id = 13
+ranges = { a = [12, 20], b = [8, 10] }
+text = 2839
+upgrade_bonus = 4
+
+[[option]]
+id = 14
+ranges = { a = [16, 25], b = [10, 15], s = [40, 60] }
+text = 2840
+upgrade_bonus = 10
+
+[[option]]
+id = 15
+ranges = { c = [6, 11] }
+text = 2841
+upgrade_bonus = 1
+
+[[option]]
+id = 16
+ranges = { c = [38, 50] }
+text = 2842
+upgrade_bonus = 10
+
+[[option]]
+id = 17
+ranges = { c = [1, 1] }
+text = 2843
+upgrade_bonus = 1000
+
+[[option]]
+id = 18
+ranges = { a = [120, 150], b = [80, 110] }
+text = 2844
+upgrade_bonus = 80
+
+[[option]]
+id = 19
+ranges = { a = [120, 150], b = [80, 110] }
+text = 2845
+upgrade_bonus = 80
+
+[[option]]
+id = 20
+ranges = { a = [120, 150], b = [80, 110] }
+text = 2846
+upgrade_bonus = 80
+
+[[option]]
+id = 21
+ranges = { a = [120, 150], b = [80, 110] }
+text = 2847
+upgrade_bonus = 80
+
+[[option]]
+id = 22
+ranges = { s = [200, 250] }
+text = 2848
+upgrade_bonus = 100
+
+[[option]]
+id = 23
+ranges = { b = [20, 23], c = [9, 12] }
+text = 2849
+upgrade_bonus = 2
+
+[[option]]
+id = 24
+ranges = { a = [150, 200], b = [100, 150] }
+text = 2850
+upgrade_bonus = 100
+
+[[option]]
+id = 25
+ranges = { a = [150, 200], b = [100, 150] }
+text = 2851
+upgrade_bonus = 100
+
+[[option]]
+id = 26
+ranges = { a = [15, 18], b = [10, 12] }
+text = 2852
+upgrade_bonus = 1
+
+[[option]]
+id = 27
+ranges = { a = [15, 18], b = [10, 12] }
+text = 2853
+upgrade_bonus = 2
+
+[[option]]
+id = 28
+ranges = { a = [15, 18], b = [10, 12] }
+text = 2854
+upgrade_bonus = 1
+
+[[option]]
+id = 29
+ranges = { a = [15, 18], b = [10, 12] }
+text = 2855
+upgrade_bonus = 1
+
+[[option]]
+id = 30
+ranges = { s = [7, 12] }
+text = 2856
+upgrade_bonus = 1
+
+[[option]]
+id = 31
+ranges = { a = [20, 24], b = [12, 15], c = [7, 10] }
+text = 2857
+upgrade_bonus = 2
+
+[[option]]
+id = 32
+ranges = { a = [10, 15], b = [8, 10] }
+text = 2858
+upgrade_bonus = 4
+
+[[option]]
+id = 33
+ranges = { a = [10, 15], b = [8, 10] }
+text = 2859
+upgrade_bonus = 4
+
+[[option]]
+id = 34
+ranges = { a = [10, 18], b = [8, 12], c = [6, 10], s = [24, 37] }
+text = 2860
+upgrade_bonus = 5
+
+[[option]]
+id = 35
+ranges = { a = [10, 18], b = [10, 15], c = [10, 12], s = [24, 37] }
+text = 2861
+upgrade_bonus = 4
+
+[[option]]
+id = 36
+ranges = { a = [8, 14], b = [5, 8] }
+text = 2862
+upgrade_bonus = 4
+
+[[option]]
+id = 37
+ranges = { a = [8, 14], b = [5, 8] }
+text = 2863
+upgrade_bonus = 4
+
+[[option]]
+id = 38
+ranges = { a = [8, 14], b = [5, 8] }
+text = 2864
+upgrade_bonus = 4
+
+[[option]]
+id = 39
+ranges = { a = [8, 14], b = [5, 8] }
+text = 2865
+upgrade_bonus = 4
+
+[[option]]
+id = 40
+ranges = { s = [13, 18] }
+text = 2866
+upgrade_bonus = 4
+
+[[option]]
+id = 42
+ranges = { c = [50, 60] }
+text = 2868
+upgrade_bonus = 5
+
+[[option]]
+id = 43
+ranges = { a = [40, 50], b = [25, 30], c = [10, 20] }
+text = 2869
+upgrade_bonus = 4
+
+[[option]]
+id = 51
+ranges = { a = [150, 200], b = [70, 120], c = [40, 70] }
+text = 2875
+upgrade_bonus = 100
+
+[[option]]
+id = 52
+ranges = { a = [150, 200], b = [70, 120], c = [40, 70] }
+text = 2876
+upgrade_bonus = 100
+
+[[option]]
+id = 53
+ranges = { a = [150, 200], b = [70, 120], c = [40, 70] }
+text = 2877
+upgrade_bonus = 100
+
+[[option]]
+id = 54
+ranges = { s = [20, 28] }
+text = 2878
+upgrade_bonus = 8
+
+[[option]]
+id = 55
+ranges = { c = [20, 40] }
+text = 2879
+upgrade_bonus = 4
+
+[[option]]
+id = 56
+ranges = { b = [20, 40] }
+text = 2880
+upgrade_bonus = 4
+
+[[option]]
+id = 57
+ranges = { a = [30, 50] }
+text = 2881
+upgrade_bonus = 4
+
+[[option]]
+id = 58
+ranges = { c = [20, 40] }
+text = 2882
+upgrade_bonus = 4
+
+[[option]]
+id = 59
+ranges = { a = [30, 50], b = [20, 40] }
+text = 2883
+upgrade_bonus = 4
+
+[[option]]
+id = 60
+ranges = { a = [40, 60], b = [30, 50] }
+text = 2884
+upgrade_bonus = 4
+
+[[option]]
+id = 61
+ranges = { a = [40, 60], b = [20, 30] }
+text = 2885
+upgrade_bonus = 4
+
+[[option]]
+id = 62
+ranges = { b = [40, 60], c = [30, 50] }
+text = 2886
+upgrade_bonus = 4
+
+[[option]]
+id = 63
+ranges = { b = [40, 60] }
+text = 2887
+upgrade_bonus = 4
+
+[[option]]
+id = 64
+ranges = { b = [40, 60] }
+text = 2888
+upgrade_bonus = 4
+
+[[option]]
+id = 65
+ranges = { c = [30, 60] }
+text = 2889
+upgrade_bonus = 4
+
+[[option]]
+id = 66
+ranges = { c = [30, 60] }
+text = 2890
+upgrade_bonus = 4
+
+[[option]]
+id = 67
+ranges = { s = [30, 40] }
+text = 2891
+upgrade_bonus = 3
+
+[[option]]
+id = 68
+ranges = { b = [81, 100], c = [50, 80] }
+text = 2892
+upgrade_bonus = 80
+
+[[option]]
+id = 69
+ranges = { a = [50, 90] }
+text = 2893
+upgrade_bonus = 80
+
+[[option]]
+id = 70
+ranges = { b = [81, 100], c = [50, 80] }
+text = 2894
+upgrade_bonus = 80
+
+[[option]]
+id = 71
+ranges = { a = [50, 90] }
+text = 2895
+upgrade_bonus = 8
+
+[[option]]
+id = 72
+ranges = { s = [40, 70] }
+text = 2896
+upgrade_bonus = 20
+
+[[option]]
+id = 73
+ranges = { b = [13, 17], c = [7, 10] }
+text = 2897
+upgrade_bonus = 4
+
+[[option]]
+id = 74
+ranges = { a = [10, 20], b = [8, 10] }
+text = 2898
+upgrade_bonus = 4
+
+[[option]]
+id = 75
+ranges = { a = [10, 20], b = [8, 10] }
+text = 2899
+upgrade_bonus = 4
+
+[[option]]
+id = 76
+ranges = { a = [10, 20], b = [8, 10] }
+text = 2900
+upgrade_bonus = 4
+
+[[option]]
+id = 77
+ranges = { a = [10, 20], b = [8, 10] }
+text = 2901
+upgrade_bonus = 4
+
+[[option]]
+id = 78
+ranges = { s = [19, 27] }
+text = 2902
+upgrade_bonus = 4
+
+[[option]]
+id = 79
+ranges = { c = [50, 100] }
+text = 2903
+upgrade_bonus = 20
+
+[[option]]
+id = 80
+ranges = { b = [40, 80], c = [40, 80] }
+text = 2904
+upgrade_bonus = 20
+
+[[option]]
+id = 81
+ranges = { a = [125, 175], b = [50, 100] }
+text = 2905
+upgrade_bonus = 20
+
+[[option]]
+id = 82
+ranges = { a = [50, 70], b = [20, 40] }
+text = 2906
+upgrade_bonus = 20
+
+[[option]]
+id = 83
+ranges = { a = [20, 25], b = [15, 18], c = [10, 12], s = [30, 38] }
+text = 2907
+upgrade_bonus = 10
+
+[[option]]
+id = 84
+ranges = { a = [10, 14], b = [6, 8] }
+text = 2908
+upgrade_bonus = 1
+
+[[option]]
+id = 85
+ranges = { a = [10, 14], b = [6, 8] }
+text = 2909
+upgrade_bonus = 1
+
+[[option]]
+id = 86
+ranges = { a = [10, 14], b = [6, 8] }
+text = 2910
+upgrade_bonus = 1
+
+[[option]]
+id = 87
+ranges = { s = [15, 20] }
+text = 2911
+upgrade_bonus = 1
+
+[[option]]
+id = 88
+ranges = { a = [1, 1], c = [1, 1] }
+text = 2912
+upgrade_bonus = 1000
+
+[[upgrade]]
+downgrade = 0
+fail = 0
+gold = 100000
+materials = [
+    { amount = 10, item = 2723 },
+]
+weight = 0
+
+[[upgrade]]
+downgrade = 1000
+fail = 2000
+gold = 150000
+materials = [
+    { amount = 10, item = 2723 },
+]
+weight = 1
+
+[[upgrade]]
+downgrade = 2500
+fail = 2500
+gold = 200000
+materials = [
+    { amount = 10, item = 2724 },
+    { amount = 1, item = 2727 },
+]
+weight = 2
+
+[[upgrade]]
+downgrade = 3500
+fail = 2500
+gold = 200000
+materials = [
+    { amount = 10, item = 2724 },
+    { amount = 1, item = 2727 },
+]
+weight = 3
+
+[[upgrade]]
+downgrade = 6000
+fail = 2000
+gold = 300000
+materials = [
+    { amount = 5, item = 2725 },
+    { amount = 1, item = 2727 },
+]
+weight = 4
+
+[[upgrade]]
+downgrade = 6500
+fail = 2000
+gold = 300000
+materials = [
+    { amount = 5, item = 2725 },
+    { amount = 1, item = 2727 },
+]
+weight = 5
+
+[[upgrade]]
+downgrade = 7500
+fail = 2000
+gold = 500000
+materials = [
+    { amount = 1, item = 2726 },
+    { amount = 1, item = 2727 },
+]
+weight = 6
+
+[[upgrade]]
+downgrade = 8200
+fail = 1500
+gold = 500000
+materials = [
+    { amount = 1, item = 2726 },
+    { amount = 1, item = 2727 },
+]
+weight = 7

@@ -1,0 +1,3191 @@
+1	Odpočinek
+2	Zvednout
+3	Otevřít shop
+4	Naplánovat bitvu
+5	Kruh času
+6	Nespecifikovaný
+7	[Nízký] Zesílený útok
+8	Minimální a maximální poškození se při útocích zblízka zvyšuje o 3 (každé), obrana v boji zblízka se zvyšuje o 2
+9	Zlepšuje útok a obranu v bojích zblízka
+10	(Středně) zesílený útok
+11	Minimální a maximální poškození při útocích zblízka zvýšené o 9 (každý)
+12	(Vysoce) zesílený útok
+13	[Mistr] Zesílený útok
+14	[Nízké] tempo výcviku
+15	Minimalizuje a maximalizuje poškození pří útocích zdálky o 3 (každý), obrana útoku zdálky zvýšena o 2, rychlost při útoku zblízka o 3 a útoku zdálky o 6, skrčení se při útocích zblízka zvýšeno o 2 a při útocích zdálky vylepšeno o 3.
+16	Zvyšuje míru zásahu a také vyhýbání a rychlost útoků zdálky a obranu zdálky.
+17	[Středně] rychlostní výcvik
+18	Minimální a maximální poškození při útocích zdálky zvýšena o 9 (každé), obrana při boji zdálky zvýšena o 5, rychlost při útocích zblízka zvýšena o 9 a při útocích zdálky o 18, shýbání při útocích zblízka a při útocích zdálky zlepšena o 9 (každé)
+19	Zvyšuje míru zásahu a také vyhýbání a rychlost útoků zdálky a obranu zdálky.
+20	[Vysoko] rychlostní výcvik
+21	[Mistrovský] rychlostní výcvik
+22	[Nízké] zvýšení inteligence
+23	Zvyšuje magickou obranu o 2
+24	Zvyšuje obranu proti magickým útokům
+25	[Střední] zvýšení inteligence
+26	Zvyšuje magickou obranu o 5
+29	[Začátečník] Technika líhnutí
+30	[Střední] technika líhnutí
+31	[Pokročilá] technika líhně
+32	[Expertní] technika líhně
+33	[Nízké] prodloužení života
+34	Zvýší HP dlouhodobě o 50
+35	[Střední] prodloužení života
+36	Zvyšuje dlouhodobě HP o 100
+37	[Vysoké] prodloužení života
+38	[Mistr] Prodloužení života
+39	[Nízký] mentální trénink
+40	Zvyšuje dlouhodobě MP o 50
+41	[Střední] mentální trénink
+42	Zvyšuje dlouhodobě MP o 100
+43	[Vysoký] Mentální trénink
+44	[Mistr] Mentální trénink
+45	[Nízko] efektivní útočná síla
+46	Minimální a maximální poškození bude zvýšeno při útoku zblízka a zdálky o 2 (každé)
+47	[Střední] efektivní útočná síla
+48	Minimální a maximální poškození při útocích zblízka a zdálky se zvyšuje o 4 (každé)
+51	[Nízká] sebeobrana
+52	Zvyšuje obranu v boji zblízka a zdálky o 3
+53	[Střední] sebeobrana
+54	Zvyšuje obranu v boji zblízka, zdálky a magickou obranu o 5
+57	[Nízké] obnovení HP
+58	Zvyšuje obnovení HP o 20
+59	[Střední] obnovení HP
+60	Zvyšuje obnovení HP o 50
+61	[Vysoké] obnovení HP
+62	[Mistrovské] obnovení HP
+63	[Nízké] obnovení MP
+64	Zvyšuje obnovení MP o 20
+65	[Střední] obnovení MP
+66	Zvyšuje obnovení MP o 50
+67	[Vysoké] obnovení MP
+68	[Mistrovské] obnovení MP
+70	Pomalu obnovuje HP a MP
+71	[střední] přírodní léčba
+72	[Mistrovské] přírodní uzdravení
+73	[Začátečník] Znalost zbraní
+74	[střední] Znalost zbraní
+75	[Pokročilí] Znalost zbraní
+76	[Začátečník] nauč se kritický útok
+77	[střední] Nauč se kritický útok
+78	[Pokročilí] nauč se kritický útok
+79	[Začátečník] Rezistence proti jedu
+80	[střední] Rezistence proti jedu
+81	[střední] Rezistence proti jedu
+82	[Začátečník] Rezistence proti nemocem
+83	[střední] Rezistence proti nemocem
+84	[Pokročilí] Rezistence vůči nemocem
+85	[Začátečník] Rezistence proti magii
+86	[střední] Rezistence proti magii
+87	[Pokročilí] Rezistence proti magii
+88	[Začátečník] Všeobecná rezistence
+89	[střední] Všeobecná rezistence
+90	[Pokročilí] Všeobecná rezistence
+91	[Začátečník] Rezistence zdraví
+92	[střední] Rezistence zdraví
+93	[Pokročilí] Rezistence zdraví
+94	[Začátečník] Jóga
+95	[střední] Jóga
+96	[Pokročilí] Jóga
+97	Úder zbraní
+98	Základní výcvik dobrodruha
+99	Střela prakem
+100	Základní výcvik pro dobrodruhy.
+101	Silná rána
+102	Díky silnému úderu způsobíš větší poškození.
+103	Kamenná cílová střela
+104	Přesným výstřelem utrpí tvoji protivníci víc poškození.
+105	Točitý úder
+106	Všichni soupeři v okolí budou napadeni silným rotujícím úderem.
+107	Několikanásobný úder
+108	Napadá útočníky několikanásobnými údery.
+109	Bojový výkřik
+110	Zvyšuje útok a obranu
+111	Morální výkřik
+112	Zvyšuje morálku
+113	Energický úder
+114	Energie se kompletně doplní, aby bylo u dalšího protivníka dosaženo silnějšího útoku.
+115	Zachytit
+116	Energický kolík
+117	Základní magický výcvik dobrodruhů
+118	Ultra super morální schopnost
+119	To je super klamající schopnost
+120	Administrátorská klamající schopnost 2
+121	Rána mečem
+122	Základní výcvik bojovníků s mečem
+123	Střelba z kuše
+124	Základní výcvik bojovníků s mečem
+125	Úder vzteku
+126	Existuje 2% možnost se rozzuřit.
+127	Úder pomsty
+128	Napadne slabé místo protivníka.
+129	Energie meče
+130	Energie meče způsobí škodu okolo stojícím protivníkům.
+131	Základní schopnost světla
+132	Útok hvězd
+133	Pomocí silného úderu rukojeti meče bude protivník v bezvědomí.
+134	Zemská vlna
+135	Prudký úder hromu na zemi, který způsobí vlnu šoku a všem okolo stojícím protivníkům přivodí škody.
+136	Základní schopnost ohně
+137	Náraz větru
+138	Silný náraz větru způsobí všem protivníkům škody.
+139	Dvojitý útok
+140	Dvojitý útok mečem
+141	Dynamická střela
+142	Dynamické střílení z kuše zvyšuje útočnou sílu zdálky
+143	Zesměšňovací střela
+144	Přitahuje protivníkovu pozornost na tebe
+145	Dobití energie
+146	Dobíjí energii pro příští útok
+147	Krvavý spolek
+148	Odečtené HP bude použito pro posílení následujících útoků
+149	Obrana
+150	Na určitou dobu snižuje soupeřovu morálku
+151	Funguje pouze u protivníků, jejichž úroveň není o víc než 3 stupně vyšší než tvoje
+152	Bouřlivý útok
+153	Útočí na protivníka velkou rychlostí
+154	Zastavit krvácení
+155	Zatavuje krvácení do úrovně 3
+156	Pro použití jsou zapotřebí bandáže
+157	Nové schopnosti
+158	Střílení lukem
+159	Základní výcvik lukostřelců.
+160	Bodnutí dýkou
+161	Základní výcvik lukostřelců.
+162	Cílená střela
+163	Způsobuje dodatečné poškození při útocích zdálky a zvyšuje míru zásahu.
+164	Intenzivní střela
+165	Protivník utrpí větší poškození díky silnému útoku zdálky.
+166	Pronikavá střela
+167	Provrtá protivníka a způsobí mu kritické poškození
+168	Zaměření cíle
+169	Díky energickému útoku na nohy protivníka budou jeho nohy pomalejší
+170	Skákající střela
+171	Útok při skoku, který způsobí protivníkovi velké poškození, avšak žádné ztráty
+172	Razantní střela
+173	Tři razantní po sobě jdoucí útoky na protivníka
+174	Déšť šípů
+175	Spustí déšť šípů na protivníka
+176	Smrtící bodnutí
+177	Další bodnutí dýkou, které protivníkovi způsobí smrtelná poranění.
+178	Jedovatá dýka
+179	Spojí dýku se svaly ochromujícím jedem, který oslabí útočné síly protivníka zblízka i z dálky.
+180	K použití je zapotřebí jedovatých rostlin.
+181	Bouřková rána
+182	Díky bouřlivému bodnutí jednoduchou dýkou se stane protivník nepohyblivým.
+183	Smrtící střela
+184	Nabíjí energii pro následující útok zdálky
+185	Rychlost
+186	Zrychluje dočasně postavu
+187	Sokolí oko
+188	Zvyšuje útočnou sílu a míru zásahu dobrodruhů a společníků.
+189	Rituál zbavující jedu
+190	Aby se průvodci nebo přátelé mohli zbavit jedu, je zapotřebí léčivých rostlin.
+191	Jedovatý šíp
+192	Špice šípů budou na krátkou dobu otráveny
+193	Energický kolík
+194	Základní výcvik čaroděje
+195	Magická střela
+196	Základní výcvik čaroděje
+197	Ohnivý kolík
+198	Magický ohnivý útok
+199	Ledový kolík
+200	Magický vodní útok
+201	Magická raketa
+202	Střílí magickými raketami, které u protivníka způsobují velké poškození
+203	Hod kamenem
+204	Nechá na protivníka seshora spadnout obrovský kámen
+205	Ohnivý sloup
+206	Vytvoří ohnivý sloup, kterým budou protivníci napadeni.
+207	Tornádo
+208	Okolní protivníci budou napadeni silným tornádem
+209	Kouzelná střela
+210	Silná magická střela, která zesiluje útok kouzelné zbraně
+211	Explozivní kulka
+212	Protivník utrpí díky explozivní kulce velké poškození
+213	Obnovení magie
+214	Obnovuje magickou energii pro příští útoky, aby bylo způsobeno vyšší poškození.
+215	Ledový štítek
+216	Vytvoří štít, který snižuje poškození při útocích zdálky.
+217	Obnovení HP
+218	Uzdravuje krátkodobě HP jednoho člena skupiny.
+219	Ochrana světla
+220	Vytváří ochranu před stínovými útoky pro všechny členy skupiny
+221	Spánek
+222	Při použití protivník usne a nemůže se hýbat nebo útočit #13#10 Protivník se probudí, jakmile bude napadený
+223	Absorpce HP
+224	Absorbuje protivníkovo HP a přeměňuje ho ve vlastní MP
+225	Oslepnutí
+226	Na pár sekund protivník oslepne #13#10 V této době nejsou možné útoky zdálky
+227	Teleport
+228	Teleportuje tě na místo v určitém rozmezí okolí
+229	Zákeřný úder
+230	Zesílený útok přidáním elementu ohně a ztráty vědomí
+231	Zesílený úder
+232	Zvyšuje útočnou sílu a míru zásahu Švihnutí.
+233	Zesílená střela z praku
+234	Zvyšuje útok a dostřel
+235	Zvýšený útok
+236	Zlepšuje útok praku zdálky
+237	Silný rotující úder způsobí protivníkovi další poškození
+238	Krvácení
+239	Přidává element ohně a způsobuje malá krvácení při použití několikanásobného úderu
+240	Intenzivní energický kolík
+241	Přidává energický kolík a element vody a zvyšuje magický útok
+242	Zesílené bodnutí mečem
+243	Zvyšuje útok zblízka seknutí mečem
+244	Mistrovské seknutí mečem
+245	Seknutí ničící rostliny
+246	Zlepšuje útok zblízka proti rostlinám s vysokou úrovní
+247	Vylepšené střílení z kuše
+248	Zvyšuje útok zdálky při střílení z kuše
+249	Ďábelská střela
+250	Extrémní poškození
+251	Použitím elementu ohně je možné zvýšit poškození na dvojnásobek
+252	V kombinaci s kritickým zásahem způsobuje velké poškození
+253	Spojuje zuřivý úder s elementem ohně
+254	Zesílený zuřivý úder
+255	Zvyšuje útočnou sílu zblízka a míru zásahu Zuřivého úderu.
+256	Mistrovský zuřivý úder
+257	Zvyšuje útok zblízka
+258	Přesná cílená střela
+259	Zvyšuje šanci na kritický zásah u Úderu pomsty.
+260	Útok Kovolta
+261	Útok je soustředěný hlavně na slabiny Kovolta, aby mu byla způsobena smrtelné újma.
+262	Přidává úderu pomsty element vody
+263	Zesílená energie meče
+264	Posiluje energii meče, aby se zvýšil útok zblízka.
+265	Nárůst dosahu
+266	Zvyšuje dosah meče, aby se dosáhlo větší útočné síly.
+267	Perfektní zásah
+268	Díky perfektnímu zásahu hvězdného útoku se zvyšuje pravděpodobnost přivést protivníka do bezvědomí
+269	Silná zemská vlna
+270	Zvyšuje útok zemské vlny
+271	Brutální zemská vlna
+272	Razantní náraz větru
+273	Způsobuje s určitou pravděpodobností protivníkovo bezvědomí
+274	Přidává nárazu větru element vody
+275	Oslabit protivníka
+276	Oslabuje protivníka na určitou dobu po použití dvojitého útoku
+277	Zlepšený dvojitý útok
+278	Zvyšuje útok při dvojitém útoku
+279	Bouřlivá střela
+280	Zvyšuje útok dynamické střely
+281	Přímý zásah
+282	Při použití dynamické střely utrpí protivník vždy poškození
+283	Zesílené nabíjení energie
+284	Zlepšuje útok zblízka při dobíjení energie
+285	Vylepšený krvavý spolek
+286	Zvyšuje pravděpodobnost úspěšně způsobit krvácení
+287	Dosah bouře
+288	Zvyšuje dosah bouřlivého útoku
+289	Přitahující výstřel
+290	Zkusí pomocí zesměšňující střely uvést na tebe protivníkovu pozornost
+291	Vylepšená lukostřelba
+292	Zvyšuje útočnou sílu zdálky při lukostřelbě
+293	Mistrovská lukostřelba
+294	Střela ničící rostliny
+295	Vylepšený útok na vysokoúrovňové rostliny
+296	Zesílené bodnutí dýkou
+297	Zvyšuje útočné bodnutí dýkou
+298	Smrtelné bodnuti dýkou
+299	Zvyšuje pravděpodobnost způsobení kritického bodného zásahu dýkou
+300	Zesílená cílená střela
+301	Posiluje cílenou střelu díky přidání elementu vody
+302	Zvyšuje útok zdálky díky cílené střele
+303	Díky přesné střele na cíl se zvyšuje pravděpodobnost kritického zasažení
+304	Možnost způsobenou škodu zdvojnásobit.
+305	Provrtávající střela
+306	Kritické zásahy provrtávající střely zvyšují poškození
+307	Synchronní útok
+308	Zdvojnásobený útok během provedení skákající střely.
+309	Kovoltův výstřel
+310	Útok proti Kovoltovi zvýšen
+311	Zlepšený razantní výstřel
+312	Zlepšuje útok razantního výstřelu
+313	Zesílený déšť z šípů
+314	Zlepšuje útok deště šípů
+315	Dostřel
+316	Zvýší dostřel deště z šípů
+317	Smrtelné bodnutí způsobí krvácení protivníka.
+318	Zesílené smrtelné bodnutí
+319	Zvýší útok smrtelného bodnutí.
+320	Zesílená bouřková rána
+321	Díky zlepšené bouřkové ráně se zvýší pravděpodobnost protivníka paralyzovat.
+322	Útok se zvýší pomocí smrtelné střely.
+323	Zvyšování tempa
+324	Zrychlení tempa
+325	Zostřené sokolí oko
+326	Během sokolího rituálu se zvýší útok.
+327	Lékařské znalosti
+328	Léčba vysokoúrovňových otrávení
+329	Jed způsobující závratě
+330	Použije jed způsobující závratě na jednoduchou dýku.
+331	Smrtelný jed
+332	Přidej k jednoduché dýce smrtelný jed.
+333	Tlačit
+334	Zatlač tvého nepřítele zpět.
+335	Silný energický kolík
+336	Zvýší magický útok energického kolíku.
+337	Zvýší dostřel energického kolíku.
+338	Začarovaná střela
+339	Zlepší útok kouzelné zbraně.
+340	Magie na zničení rostlin
+341	Ohnivá exploze
+342	Způsobuje ohnivou explozi pomocí ohnivého kolíku.
+343	Mocný ohnivý kolík
+344	Zlepšuje útok ohnivého kolíku.
+345	Mráz
+346	Zmrazí protivníka použitím ledového kolíku.
+347	Ledový blesk
+348	Zesílí útok ledového kolíku
+349	Nadpřirozená raketa
+350	Zvýší útok magické rakety.
+351	Rozšířený rádius
+352	Rozšíří dolet magické rakety.
+353	Enormní ohnivý sloup
+354	Zvýší útok ohnivého sloupu.
+355	Mohutné tornádo
+356	Zvýší útok tornáda
+357	Zlepší obnovení
+358	Zlepší HP obnovení
+359	Odebrání HP
+360	Zvýší úroveň působení HP absorpce
+361	Potácet se
+362	Meteor
+363	Obkličující útok
+364	Obkličující útok 2
+365	Lepkavý sliz
+366	Obklopení ztrátou vědomí
+367	Plive silný lepkavý sliz
+368	Přivolat horníky
+369	Přivolat horníky 2
+370	Přivolat horníky 3
+371	Silný úder okolo sebe (Kenko)
+372	Přehodit přes ruku
+373	Pokousat
+374	Ledová bouře
+375	KuruKoarenova točitá rána
+376	Akuku Kennelův úprk
+377	HuruKenko útok na okolí
+378	Želví útok na okolí
+379	Kletba temné čarodějnice
+380	Povel k útoku krvavé čarodějnice
+381	Povel k útoku od madam
+382	Ruka mrtvé dámy
+383	Kennelův útok
+384	Útok lvího vlka
+385	Útok nízkoúrovňových příšer
+386	Zašpiněný boing
+387	Přivábení pavoučího krále
+388	Útok na okolí pavoučího krále
+389	Kulluk Kinks útok na okolí
+390	Kulluk Kins kýchání
+391	Ohnivá koule prachové smrti
+392	Talent Catlotte
+393	Talent Catrishas 1
+394	Talent Catrishas 2
+395	Silný NPC útok
+396	Talent Catlottes
+397	Uzdravení Ženšena
+398	Plošný útok Ženšena
+399	Osvícení Castry
+400	Přičarovat kouř
+401	Brekot Slade
+402	Střelec kamenů Slade
+403	Použij základní magii
+404	Útok obrovského černého pavouka
+405	Pavučina obrovského černého pavouka
+406	Základní útok Slade
+407	Použít teleportování
+408	Úprk Mandry
+409	Útok železným kladivem
+410	Útok lavinou
+411	Útok pavouků
+412	Atak černých meteoritů
+413	Rychlá střela lukostřelce Smrtihlava
+414	Lukostřelec Smrtihlav - silná střela
+415	Útok kladiva Smrtihlav
+416	Ohnivá bouřka smrtelného prachu
+417	Nešikovný senzační strážník zombie
+418	Quest pozorovatel
+419	Polštářová bitva
+420	Hra s mrtvými těly
+421	Spát
+422	Znuděný
+423	Ležet vodorovně
+424	Cvičení stlaní
+425	Čas na čaj
+426	Hrát na tamburínu
+427	Opřít o tebe
+428	Odpusť mi
+429	Číst knihy
+430	Obouruční útok mečem
+431	Základní útok smělého válečníka.
+432	Trojitý úder
+433	Díky zvýšené útočné síle zblízka utrpí protivník trojnásobné poškození.
+434	Kůže z oceli
+435	Dočasně zvyšuje Tvou obrannou sílu.
+436	Větrná smršť
+437	Moc tvého meče způsobí prudkou větrnou smršť.
+438	Provokace
+439	Přitahuje na tebe pozornost okolních nepřátel.
+440	Ultimativní úder
+441	Několik protivníků v jedné řadě bude probodnuto tvým mečem.
+442	Zastrašení
+443	Zastraší tvé nepřátele zastrašujícím výkřikem.
+444	Čím vyšší je rozdíl úrovní mezi tebou a nepřítelem, tím nižší je působení.
+445	Zlomení ramene
+446	Vrhneš se na svého bezbranného protivníka, abys ho zranil cíleným úderem pancíře tvého levého ramene.
+447	Povzbuzení
+448	Vydáš ze sebe povzbuzující výkřik, abys zlepšil morálku sebe a své skupiny.
+449	Zemský šok
+450	Soustřeďuje energii tvého meče, aby se země třásla a tvoji protivníci utrpěli těžká poškození.
+451	Létající drak
+452	Díky síle a talentu draka využiješ točitý úder tvého meče a způsobíš fatální poškození.
+453	Díky tomu obdržíš mocnou a ničivou sílu.
+454	Úder mečem
+455	Základní útok válečníka Ninja.
+456	Křížové seknutí
+457	Šermuješ mečem dokola a způsobíš protivníkovi vážné poškození.
+458	Energická čepel
+459	Pouhým seknutím tvého mečem můžeš roztít zemi a zničit i vzdálené protivníky.
+460	Útok řetězy
+461	Trojitý útok, který zmate protivníka a tím ho vyřadí z boje.
+462	Ochrana čepele
+463	Abys zvýšil svoji sílu, přeměníš útočnou sílu tvého protivníka na svou vlastní energii.
+464	Bouřlivý úder mečem
+465	Bouřlivý útok mečem na tvé protivníky jim způsobí vážná poranění.
+466	Útok rychlosti světla
+467	Pohyb dopředu s rychlým útokem
+468	Duchovní rozjímání
+469	V hluboké meditaci se zotavíš jak duševně, tak fyzicky a nabudeš nových sil.
+470	Smrtící rána
+471	Soustředit veškerou energii a trefit jedno místo krátkou ranou
+472	Ostrá hrana
+473	Ostří tvůj zrak
+474	Tančící meč
+475	Nech svůj meč letět, aby zabil nepřítele
+476	Sokolí útok
+477	Využívá sokolí přesnost k útoku se zvýšenou mírou zásahu.
+478	Průstřel hlavy
+479	Způsobuje kritické poškození díky cílené střele do hlavy.
+480	Větrný běžec
+481	Na určitou dobu zvýší tvou rychlost.
+482	Úder blesku
+483	Tvůj protivník bude úderem zářivého blesku oslepený a nemůže začít protiútok.
+484	Trojitý šíp
+485	Tato schopnost bude použita pro zranění a poškození několika protivníků jednou střelou.
+486	Zvýšení dosahu
+487	Zvyšuje dosah tvých útoků zdálky.
+488	Spirálovitý blesk
+489	Způsobuje každému protivníkovi, který se s tímto bleskem dostane do styku, fatální poškození.
+490	Blesková exploze
+491	Blesky náhodně udeří  v tvém přímém okolí.
+492	Rychlé zotavení
+493	Snižuje dobu útlumu schopností na určitý čas.
+494	Bouřka
+495	Tak jako bouřka dopadají tvé šípy na nepřítele.
+496	Útok dýkou
+497	Základní útok zabijáka na zakázku
+498	Kritický zásah
+499	Zvyšuje pravděpodobnost způsobení kritického zásahu.
+500	Krvavý zásah
+501	Zlomyslný útok na protivníka, který může způsobit smrtelné krvácení.
+502	Hustá mlha
+503	Vytvoří Hustou mlhu, která snižuje nepřátelům míru zásahu.
+504	Hodit hák na řetězu
+505	Hodí hák řetězu, aby bylo možné stáhnout protivníka na zem před tebe.
+506	Skokem se vyhneš útoku
+507	Pokud se útoku úspěšně vyhneš, může se tvoje energie zase lehce zvýšit
+508	Tomahawk
+509	Ostřílet protivníka kopími
+510	Stín
+511	Díky temnému stínu se můžeš skrytě pohybovat před nepřáteli. Po útoku na protivníka se tento stín rozplyne.
+512	Točité seknutí
+513	Velmi rychlé točité seknutí dýkou, které způsobí tvému protivníkovi hluboké rány.
+514	Smrtelné seknutí
+515	Zesiluje přídavný útok, aby způsobil smrtelné poškození.
+516	Je možné toho během schopnosti stínu efektivně využít.
+517	Bomba
+518	Uskočí a nechá vybouchnout pod nohama protivníka bombu.
+519	Stejná funkce jako potácení
+520	Talent červeného mága
+521	Ničivý požár
+522	Způsobí malý výbuch, který protivníka poškodí
+523	Ohnivý dech
+524	Protivník bude spálen ohnivým dechem
+525	Mana transfúze
+526	Přemění určitou část tvého HP na MP
+527	Ohnivá bouře
+528	Spálí protivníka mohutnou ohnivou bouří
+529	Ohnivé kopí
+530	Zakleje silné ohnivé kopí, aby zničil protivníka
+531	Požehnání ohně
+532	Zlepšuje ohnivou energii a zvyšuje odolnost proti ohni
+533	Ohnivá stěna
+534	Zakleje ohnivou stěnu, která způsobí protivníkovi poškození.
+535	Déšť meteoritů
+536	Na protivníka spadne silný déšť meteoritů
+537	Inferno
+538	Mohutný ohnivý sloup, který způsobí zanikání gravitace.
+539	Zásah meteoritem
+540	Přivolá velký meteorit, který zničí protivníka a všechno okolo
+541	Svatý útok
+542	Svatá ohnivá koule pro napadení nepřátel.
+543	Speciální kouzlo, které nespotřebuje žádné MP
+544	Uzdravení
+545	Uzdraví vybranou postavu
+546	Svaté světlo
+547	Z nebe svítí svaté světlo a poškozuje tvé protivníky
+548	Mana štít
+549	Vytvoří magický štít pro tvou ochranu
+550	Píseň nebe
+551	Tvoji protivníci ztratí na určitou dobu chuť bojovat
+552	Efekt uzdravení
+553	Odstraní všechny škodlivé kletby, které máš na sobě ty a tvoji členové
+554	Přeměna nemrtvých
+555	Nemrtví obdrží kritické poškození
+556	Skupinové uzdravení
+557	Obnoví zase HP tvých společníků
+558	Svatá zbraň
+559	Požehná na určitou dobu tvoji zbraň elementem světla
+560	Požehnání
+562	Svaté kladivo
+563	Z nebe spadne svaté kladivo a způsobí tvým protivníkům velké škody
+564	Láska (Alt + Q)
+565	Pozdrav (Alt + W)
+566	Úsměv (Alt + E)
+567	Zasmání (Alt + R)
+568	Stydění (Alt + T)
+569	Hehe (ALT + Y)
+570	Oooh (Alt + U)
+571	Aaach (Alt + I)
+572	V rozpacích (Alt + O)
+573	Vítězství (Alt + P)
+574	Cože? (Alt + A)
+575	Děláš si ze mě srandu? (Alt + S)
+576	Potřeba (Alt + D)
+577	Stud (Alt + F)
+578	Rozzuřený (Alt + G)
+579	Zaplatím (Alt + H)
+580	Mám tě (Alt + J)
+581	Odrážet (Alt + K)
+582	Slzy (Alt + L)
+583	Pláč (Alt + Z)
+584	Vzlykot (Alt + X)
+585	Vypálit (Alt + C)
+586	nervózní chlapec (Alt + V)
+587	nervózní dívka (Alt + B)
+588	Hmmmm (Alt + N)
+589	Hmmz (Alt + M)
+590	Zklamání (Alt + ,)
+591	Jericoo - točité kopnutí
+592	Upgrade
+594	Minimální a maximální poškození při útocích zblízka se zvyšuje o 18 (každé), obrana v boji zblízka se zvyšuje o 9
+595	Minimální a maximální poškození při útocích zdálky se zvyšuje o 18 (každé), obrana v boji zdálky se zvyšuje o 9, rychlost při útocích zblízka se zvyšuje o 18 a útocích zdálky se zvyšuje o 36, skrčení při útocích zblízka a zdálky se zlepšuje o 18 (každé)
+596	[Vysoké] zvýšení inteligence
+597	Zvyšuje magickou obranu o 10
+598	[Mistrovské] zvýšení inteligence
+599	Zvyšuje dlouhodobě HP o 250
+600	Zvyšuje dlouhodobě MP o 250
+601	[Vysoce] efektivní útočná síla
+602	Minimální a maximální poškození při útocích zblízka a zdálky se zvyšuje o 14 (každé)
+603	[Mistrovská] efektivní útočná síla
+604	[Vysoká] sebeobrana
+605	Zvyšuje obranu v boji zblízka, zdálky, magickou obranu o 12
+606	[Mistrovská] sebeobrana
+607	Zvyšuje obnovení HP o 100
+608	Zvyšuje obnovení MP o 100
+609	Přirozené uzdravení
+610	Se stylovým efektem
+611	Posiluje schopnosti - zvyšuje energii
+612	Lesklá čepel
+613	Tornádo Upgrade 2
+614	Upgrade síly magické kulky
+616	Bouřlivá srážka
+617	Zesílený odpor proti elementu
+618	Náhlý útok
+619	Omamná střela
+620	Výbušná střela
+621	Ohnivý šíp
+622	Lesklý šíp
+623	Zaútočit na slabá místa
+624	Ledová stěna
+625	Spravedlnost světla
+626	Magma zóna
+627	Magický paprsek
+628	Dech poraženého
+629	Skok slepičího krále
+630	Výkřik slepičího krále
+631	Zvyšuje na určitou dobu obranu a odolnost blízkých společníků.
+632	Chrání před kritickými zásahy
+633	Kopat
+634	Brečet
+635	Skákat
+636	Posílit výbušnou magickou bombu
+637	Střední skok slepičího krále
+638	Rychlý skok slepičího krále
+639	Útok bambusovou třtinou
+640	JajaMaru Boss past
+641	Útok Shuriků
+642	Skok Shuriků
+643	Plamenný oheň
+644	Shození bomby
+645	Nahrazení
+646	Stealth Modus
+647	Zaklínání Kamapakuna
+648	Vytvoření
+649	Energie prázdného srdce
+650	Zlepšení výbušné magické bomby 2
+651	Útok Ninja Shuriků
+652	Kopání Namaju
+653	Přivolat Namaja
+654	Útok vybavení
+655	Útok javorových listů
+656	Laserové paprsky
+657	Přivolat duchy
+658	Magické ruce
+659	jedovatá mlha
+660	Sandále
+661	Útok Kovoltových lukostřeleckých duchů
+662	Základní útok JajaMaru. Hází na nepřátele Shurikeny.
+663	Skočí a hází proti nepřátelům Shurikeny.
+664	Ohnivý útok na nepřítele postavených do řad
+665	Vrhne na nepřátele bombu plnou energie a poškodí je
+666	Teleportuje na určité místo a zanechá dřevěné piliny na prvotním místě
+667	Schová Char. Vydrží k dalšímu vlastnímu útoku nebo útoku někým jiným
+668	Jede na prachovém králi Kamapakunu a útočí na okolní protivníky
+669	Zakleje proroctví JajaMaru, útočí a nechá přitom nepřítele zmizet
+670	Tento talent je efektivní pouze pro Namaju
+671	Obnovuje na omezenou dobu energii a škodí Namaju
+672	Úprk příšer
+673	Okamžitý útok válečníka Kovolta
+674	Teleport zlé ženy
+675	jedovatá mlha
+676	Základní útok znovuzrozeného ďábla
+677	Oslepení znovuzrozeného ďábla
+678	Základní útok sokola Smrtihlava
+679	Základní útok Landera
+680	Větrná smršť mrtvého Landera
+681	Mlčení mrtvého Landera
+682	Fantóm teleport mrtvého Landera
+683	Základní útok obrovského rytíře
+684	Zemský šok obrovského rytíře
+685	Výřik obrovského rytíře
+686	Omamný štít obrovského rytíře
+687	Základní útok temného Horna
+688	Ohnivá hvězda temného Horna
+689	Jarní skok
+690	Jarní řev
+691	Střední jarní skok
+692	Rychlý jarní skok
+693	Základní útok ohnivého draka
+694	Základní útok kostěného draka
+695	Elementární útok
+696	Posvátný šíp
+697	Trojitý útok
+698	Modus obležení
+699	Obranný modus
+700	Modlitba pro obnovení
+701	Posvátný kříž
+702	Rostoucí štít
+703	Modlitba za obranu
+704	Modlitba za útok
+705	Koncentrát x
+706	Švihni kovovou rukou
+707	Úder
+708	Nad obličejem
+709	Útok zvukových vln
+710	Adrenalínový úder
+711	Šílený útok
+712	Velké udeření
+713	Rozříznutí tornáda
+714	Zuřivec
+715	Život a smrt
+716	Zlomení pancíře
+717	Palba z pušky
+718	Rychlá střela
+719	Daleká střela
+720	Tempo Booster
+721	Pokladač bomb
+722	Bomba s jedovatým plynem
+723	Odstřel
+724	Podivuhodné uzdravení
+725	Boom střela
+726	Ohnivá mina
+727	Pekelný pád
+728	Hodí bumerang
+729	Hadí útok
+730	Pařát bestie
+731	Duch orla
+732	Elementární světlo
+733	Krouživý let
+734	Vlkův duch
+735	Elementární Down
+736	Břečťan
+737	Duch medvěda
+738	Síla lesa
+739	Ledová koule
+740	Ledový střep
+741	Ledový paprsek
+742	Ledové kopí
+743	Ledový řetěz
+744	Ledový štít
+745	Ledovec
+746	Požehnání vody
+747	Velké kroupy
+748	Zima
+749	Sněhová bouře
+750	Crisos - bublinový útok
+751	Treekun - útok nohama
+752	Posvátný dech
+753	Posvátný element
+754	Zářivý efekt
+755	Koncentrát xx
+756	Zapnout Booster
+757	Zmrzlý řetěz
+758	Výstřel kouzelné zbraně
+759	Kombinovaný výstřel
+760	Magický blesk
+761	Duchovní stráž
+762	Prokletá střela
+763	Temná kletba
+764	Posedlost
+765	Dobíjení ducha
+766	Nápoj ke zlu
+767	Rekviem
+768	Invaze duchů
+769	Útok pařezu
+770	Speciální elektrický útok
+771	Odvolání rostlin
+772	Erikiel kopí modus
+773	Krtčí útok
+774	Baziliškův zkameňující útok
+775	Útok molího prášku
+776	Útočná schopnost skoku zpět
+777	Graylander-útok
+778	Graylander hvězdná schopnost
+779	Crisos - základní útok
+780	Útok krtonožky
+781	Soustřeď moc
+782	Exploze bomby
+783	Exploze bomby 2
+784	Agresivní útok
+785	Exploze pozemních min
+786	Skluznice - základní útok
+787	Kluzký ledovec
+788	Základní útok sedmikrásek
+789	Plynový obal sedmikrásky
+790	Seina - základní útok
+791	Seina - posvátný kříž
+792	Velké rozmáchnutí
+793	Nad obličejem
+794	Brzda obrnění
+795	Základní útok strážců spravedlnosti
+796	Protivníci budou zasaženi posvátným šípem a budou těžce zraněni.
+797	Trojité poškození tohoto útoku zraní tvoje protivníky.
+798	Okolní kreatury budou oslabeny světelnou silou posvátného dechu.
+799	Na určitou dobu zvýší všechny útočné síly.
+800	Tvoje skupina je zahalena do posvátného světla.
+801	Body života budou opět obnoveny.
+802	Explozí vyvolanou duchem světla vznikne velký kříž.
+804	Zvyšuje tělesnou sílu a obranu jak tvou, tak i tvé skupiny.
+805	Zvyšuje úroveň útoku a morálku jak tvou, tak i tvé skupiny.
+806	Tvůj cíl a okolní protivníci budou díky zaklínání koncentrované moci poraženi.
+807	To je základní útok ničitele.
+808	Rychlá střela, která způsobí tvým protivníkům tak velké poškození, že upadnou do bezvědomí.
+809	Změní tvou pušku ve velmi smrtelnou zbraň, která zničí všechny okolní protivníky.
+810	Zrychlí tvé pohyby díky použití silného Boosteru.
+811	Útočí na okolní protivníky pomocí exploze speciální bomby. Po 40 sekundách se bomba sama zneškodní.
+812	Otráví okolní protivníky díky explozi bomby s jedovatým plynem.
+813	Průrazná síla pušky je zvýšena.
+814	Uzdravení všech škodlivých efektů, které ti způsobili tvoji protivníci.
+815	Zaútočí na protivníky a okolí svržením bomby.
+816	Ohnivé miny zaútočí na nepřátele
+817	Nejsilnější bomba bude náhodně odpálena.
+818	To je základní útok Modrého kouzelníka.
+819	Útočí na protivníka kousky ledu
+820	Nechá protivníka zmrznout použitím mocného ledového kouzla
+821	Protivník utrpí poškození díky ledovému kopí
+822	Upevní protivníka na zmrzlý řetěz, aby mu způsobil poškození.
+823	Sníží útok protivníka použitím ochranného ledového štítu
+824	Okolo postavy, která kouzlo použije, vzniknou ledové sloupy
+825	Požehnání vody
+826	Zvyšuje rezistenci vůči elementům vody
+827	Protivníci utrpí poškození seshora padajícími velkými kroupami.
+828	Protivník zmrzne a ztuhne díky studenému průvanu
+829	Ledová sněhová bouře způsobí protivníkům velké škody.
+830	Schopnosti Hellduke
+831	Působením bude obnoveno HP
+832	Tajuplný Aron
+833	monster skill
+834	monster skill
+835	monster skill
+836	monster skill
+837	Mystický rytíř
+838	Maximalizuje obrannou hodnotu díky vytvoření mohutného štítu.
+840	Základní útok sněhuláka
+842	Základní útok Whitney
+843	Proklínající blesk Whitney
+844	Mystický rytířský úder
+845	Coupe - základní útok
+846	Coupe had
+847	Justin - základní útok
+848	Justin - velké rozmáchnutí
+849	To je základní útok zuřivce
+850	Základní útok revírníka.
+851	Základní útok temného kanonýra
+852	To je základní útok zuřivce.
+853	Přemožte protivníka obrovskou zbraní.
+854	Přemoct protivníka a okolí zbraní, která je plná temné energie.
+855	Zvyšuje útočnou sílu tím, že vytahuje zlo z ducha, ale
+856	Snižuje obrannou sílu
+857	Prudce zaútočit na nepřítele a odčerpat mu zlo.
+858	Bij do nepřítele až se z toho zblázní.
+859	Přemož nepřátele a okolí náhodným zlem.
+860	Neutralizuj obranu protivníka použitím obrovské zbraně.
+861	Rozlom zem a nepřítele pomocí zla.
+862	Zvyšuje útočnou sílu snížením vlastního života.
+863	Přemůže okolí náhodně tím, že použije zlo a temné síly.
+864	To je standardní útok revírníka.
+865	Hoď na protivníka 2 bumerangy.
+866	Pořezej protivníky hodem bumerangu.
+867	Můžeš na protivníka cíleně zaútočit tím, že zavoláš zpět orlí duši.
+868	Naplní tě duchem přírody.
+869	Pořež nepřítele tím, že hodíš prudce bumerangem.
+870	Zvyš rychlost pohybu tím, že přivoláš vlčího ducha.
+871	Vysaj z nepřítele ducha přírody.
+872	Hoď na okolní nepřátele několik bumerangů, abys je rozsekal.
+873	Zvyšuje obrannou sílu tím, že zavolá medvědí duši.
+874	Hoď obrovským bumerangem spolu s duchem přírody.
+875	Základní útok temného kanonýra.
+876	Vystřelí opakovaně čarovnou zbraň
+877	Magický blesk způsobuje explozi, která způsobí nepříteli poškození.
+878	Objeví se duchovní strážce, aby chránil postavu před útoky
+879	Odpálí na protivníka prokletou střelu
+880	Pokryje postavu temnou kletbou, která zvyšuje sílu elementu stínu
+881	Protivníka prokleje mocný démon
+882	Odpal opakovaně střely s prokletými duchy
+883	Vyslat temného ducha a vyplnit jím protivníky.
+884	Kvůli rekviem  poškozeného démona utečou ze strachu všichni nepřátelé z okolí a jejich životy vyhasnou.
+885	Divoké ohnivé střely s prokletými duchy.
+886	monster skill
+887	monster skill
+888	monster skill
+889	monster skill
+890	monster skill
+891	monster skill
+892	monster skill
+893	monster skill
+894	monster skill
+895	monster skill
+896	monster skill
+897	monster skill
+898	monster skill
+899	monster skill
+900	monster skill
+901	monster skill
+902	monster skill
+903	monster skill
+904	monster skill
+905	monster skill
+906	monster skill
+907	monster skill
+908	monster skill
+909	monster skill
+910	monster skill
+911	monster skill
+912	monster skill
+913	monster skill
+914	monster skill
+915	monster skill
+916	monster skill
+917	monster skill
+918	monster skill
+919	monster skill
+920	monster skill
+921	monster skill
+922	monster skill
+923	monster skill
+924	monster skill
+925	monster skill
+926	monster skill
+927	monster skill
+928	monster skill
+929	monster skill
+930	monster skill
+931	monster skill
+932	monster skill
+933	monster skill
+934	monster skill
+935	monster skill
+936	monster skill
+937	monster skill
+938	monster skill
+939	monster skill
+940	monster skill
+941	monster skill
+942	monster skill
+943	monster skill
+944	monster skill
+945	monster skill
+946	monster skill
+947	monster skill
+948	monster skill
+949	monster skill
+954	Zvyšuje tělesnou sílu o 5.
+955	Zvyšuje tělesnou sílu o 15.
+956	[Mistrovský] Zesílený útok
+957	Zvyšuje tělesnou sílu o 60.
+958	Zvyšuje rychlost o 5.
+959	Zvyšuje rychlost o 15.
+960	Zvyšuje rychlost o 60.
+961	Zvyšuje magickou obranu o 5.
+962	Zvyšuje magickou obranu o 30.
+963	Zvyšuje magickou obranu o 60.
+964	Zvyšuje maximální HP o 300.
+965	Zvyšuje maximální HP o 1000.
+966	Zvyšuje maximální HP o 3000.
+967	Zvyšuje maximální MP o 300.
+968	Zvyšuje maximální MP o 1000.
+969	Zvyšuje maximální MP o 3000.
+970	[Nízké] Přirozené uzdravení
+971	Specialista na nemrtvé
+972	Zvyšuje útočnou sílu zblízka na nízkoúrovňové nemrtvé.
+973	Jak chytnout
+974	1. Zvol příšeru a zkontroluj, jestli má symbol zajetí.
+975	2. Útoč na příšeru tak dlouho, až bude její HP pod 50% hodnotou.
+976	3. Pro ulovení příšery použij chytací schopnost.
+977	4. Pokud se chycení nepovede, počkej, až se schopnost opět dobije a zkus to znovu.
+978	Zvyšuje útočnou sílu 1. úroveň
+979	Zvyšuje útočnou sílu zblízka při zuřivém úderu
+980	Útočná síla se zvyšuje.
+981	Zvyšuje útočnou sílu zblízka při úderu pomsty a poškození při kritickém zásahu.
+982	Zvyšuje útočnou sílu při zemské vlně.
+983	Zvyšuje útočnou sílu zblízka při nárazu větru.
+984	Zvyšuje útočnou sílu zblízka při dvojitém útoku.
+985	Zvyšuje útočnou sílu zdálky při dynamické střele.
+986	Vytvoří důležitý zásah.
+987	Dožeň svého protivníka.
+988	Po nasbírání energie meče se prudce otoč, abys přivodil okolním protivníkům poškození.
+989	Vystřel šíp, abys protivníka odstrčil.
+990	Střílej šípy během skoku, abys bez potrestání způsobil svým okolním protivníkům poškození.
+991	Odebrání střílení, které umožňuje střílení šípů do okolí 3 polí cíle.
+992	Dýkou způsob kritické poškození.
+993	Přidej na tvoji přídavnou zbraň jed, abys protivníka otrávil.
+994	Přitom co se otáčíš, zaútoč na všechny protivníky v okolí.
+995	Díky překvapivému útoku je pohyb protivníků přerušen.
+996	Sbírat útočnou energii, aby byl možný silnější útok na příští cíl.
+997	Zvyšuje dobrodruhům míru zásahu a způsobené kritické poškození.
+998	Jedovatá špička šípu
+999	Zvyšuje útočnou sílu zdálky cílené rány.
+1000	Zvyšuje útočnou sílu zdálky intenzivní střely.
+1001	Magická bariéra
+1002	Vytvoří štít, aby se s určitou pravděpodobností snížily škody všech možných útoků.
+1003	Ochrana přírody
+1004	Vytvoří záruku, která redukuje všechny škody elementů, a kterou obdrží členové skupiny.
+1005	Zvyšuje útočnou sílu zdálky při prudkém výstřelu.
+1006	Zvyšuje útočnou sílu zdálky při dešti z šípů.
+1007	Posílení
+1008	Zvyšuje útočnou sílu zblízka u bouřkové rány a pravděpodobnost pohyb přerušit.
+1009	Zvyšuje útočnou sílu zblízka při smrtelném bodnutí.
+1010	Exploze
+1011	Přidává s určitou pravděpodobností plamennou explozi k ohnivému kolíku.
+1012	Mráz
+1013	S určitou pravděpodobností zmrazí tvého protivníka díky použití ledového kolíku.
+1014	Zvyšuje magickou útočnou sílu magické rakety.
+1015	Posílení úroveň 1
+1016	Zvyšuje magickou útočnou sílu a element vody tornáda.
+1017	Posílení úroveň 2
+1018	Zvyšuje magickou útočnou sílu hodu kamenem.
+1019	Zvyšuje magickou útočnou sílu magické střely.
+1020	Zvyšuje šanci na kritický zásah a způsobuje dodatečné poškození.
+1021	Zvyšuje útočnou sílu 2. úroveň
+1022	Vybavení vodního elementu úroveň 1
+1023	Magický výstřel zásobit vodním elementem.
+1024	Vystřelí rychle energii meče před tebe.
+1025	Zvýší všechny překážky soustředěním se na tvé tělo.
+1026	Objev se náhle před tvým nepřítelem a zasáhni ho úderem.
+1027	Způsob nepříteli ztrátu vědomí tím, že ho zasáhneš velkou kulkou.
+1028	Vytřel šíp s výbušninou, abys způsobil citelné poškození.
+1029	PvP specializace
+1030	Zvyšuje útočnou sílu zblízka při PvP.
+1031	Vybavení elementu ohně úroveň 1
+1032	Úder zlosti opatřit elementem ohně.
+1033	Vybavení elementu ohně úroveň 2
+1034	Vybavení stínového elementu úroveň 1
+1035	Úderu zlosti přidat element stínu.
+1036	Vybavení stínového elementu úroveň 2
+1037	Zvýší útočnou sílu zblízka lesklého ostří.
+1038	Specializace na nízkoúrovňové příšery
+1039	Zvyšuje útočnou sílu zblízka při útoku na nízkoúrovňové příšery.
+1040	Specializace na zvířata
+1041	Zvyšuje útočnou sílu zblízka při útoku na nízkoúrovňová zvířata.
+1042	Specializace na rostliny
+1043	Zvyšuje útočnou sílu zblízka při útoku na nízkoúrovňové rostliny.
+1044	Zvyšuje útočnou sílu zdálky při útoku na nízkoúrovňové příšery.
+1045	Zvyšuje útočnou sílu zdálky při útoku na nízkoúrovňová zvířata
+1046	Zvyšuje útočnou sílu 3. úroveň
+1047	Zvyšuje útočnou sílu 4. úroveň
+1048	Vybavení elementu ohně
+1049	Změní vlastní element na element ohně.
+1050	Zvyšuje pravděpodobnost ztráty paměti při hvězdném útoku.
+1051	Zesiluje efekt a trvání krvavého spolku.
+1052	Zvyšuje útočnou sílu zblízka během Hbitého útoku a způsobuje Ochrnutí.
+1053	Zatáhni protivníka náhle před sebe, abys odvedl jeho pozornost.
+1054	Zvyšuje útočnou sílu zdálky explozivního výstřelu.
+1055	Zvyšuje útočnou sílu zdálky při útoku na nízkoúrovňové rostliny.
+1056	Zvyšuje útočnou sílu zdálky skákající střely.
+1057	Maximalizuje efekt a trvání sokolího oka.
+1058	Zesiluje jedovatý osten 1. úrovně
+1059	Přidat na dýku jedovatý osten.
+1060	Zesílení jedovatého ostnu 2. úroveň
+1061	Přidej tvému explozivnímu výstřelu element ohně.
+1062	Zvyšuje útočnou sílu zdálky při útoku na nízkoúrovňové nemrtvé.
+1063	Zvyšuje útočnou sílu zdálky v PvP.
+1064	Vystřel ohnivý šíp, abys spálil protivníka.
+1065	Na energický kolík přidat element vody.
+1066	Vybavení elementu vody 2. úroveň
+1067	K magickému výstřelu přidat element ohně.
+1068	Zvyšuje magickou útočnou energii a element ohně ohnivého kolíku.
+1069	Zvyšuje magickou útočnou sílu a element vody ledového kolíku.
+1070	Zvyšuje magickou útočnou sílu a element ohně ohnivého sloupu.
+1071	Střílej magickými šípy nad sebe, abys okolo sebe vytvořil déšť z šípů.
+1072	Zraň nepřítele dýkou na jeho slabém místě, abys mu silně ublížil.
+1073	Ochromující jed
+1074	Otrav špičku šípu ochromujícím jedem, abys snížil protivníkovu sílu.
+1075	Zesílený jed
+1076	Otrav špičku šípu zesíleným jedem, abys stimuloval protivníkovy nervy.
+1077	Zesílený smrtelný jed 1. úroveň
+1078	Otrávit dýku smrtícím jedem.
+1079	Zesílený smrtící jed 2. úroveň
+1080	Způsob protivníkovi silné poškození zakletím ledového vrtáku ze země.
+1081	Spravedlnost nebe
+1082	Zaútoč na protivníka pomocí světla z nebe.
+1083	Spal protivníka tím, že budeš okolo sebe stříkat lávou.
+1084	Vystřel koncentrované kouzlo tvou čarovnou zbraní.
+1085	Vyzařuj auru smrti, aby tví protivníci ztratili odvahu.
+1086	Vytvoří studenější ledový vrták než obvykle, zvyšuje magickou útočnou sílu a pravděpodobnost způsobení zmrznutí.
+1087	Přidej ke spravedlnosti nebe element vody.
+1088	Vytvoří žhavější lávu než obvykle, zvyšuje magickou útočnou sílu a pravděpodobnost kritického spálení.
+1089	Zakletí Calvina
+1090	Základní útok Calvina
+1091	Ztráta vědomí úroveň 1
+1092	Přidat na lesklý šíp kouzlo, aby bylo protivníkovi způsobeno více poškození a ztráta vědomí.
+1093	Zvyšuje útočnou sílu zblízka při útocích na oslabené body a způsobuje protivníkovi vážná krvácení.
+1094	Schopnost animačního efektu bude lesklejší a jeho síla se zvýší.
+1095	K nárazu větru přidat element ohně.
+1096	K nárazu větru přidat element stínu.
+1097	K dynamickému výstřelu přidat element ohně.
+1098	K dynamickému výstřelu přidat element stínu.
+1099	K dvojitému útoku přidat element ohně.
+1100	K dvojitému útoku přidat element stínu.
+1101	Zvyšuje dosah výstřelu
+1102	Zvyšuje dosah výstřelu bouřlivého útoku
+1103	Přidat k zemské vlně element ohně.
+1104	Vybavení elementu stínu
+1105	K zemské vlně přidat element stínu.
+1106	K úderu pomsty přidat element ohně.
+1107	K úderu pomsty přidat element stínu.
+1108	zlikvidovat obranu úroveň 1
+1109	Zaútočí na nechráněné místo protivníka, aby zničil jeho obrannou zbraň.
+1110	Zlikvidovat obranu úroveň 2
+1111	Zlikvidovat obranu úroveň 3
+1112	Útočí rukojetí meče, aby způsobil protivníkovi fatální ztrátu vědomí.
+1113	Přitáhni protivníka neočekávaně před sebe, abys zcela odpoutal jeho pozornost.
+1114	Maximalizuje efekt a délku útisku.
+1115	Mění svůj element v element stínu.
+1116	Zlepšuje energii meče.
+1117	Přidej lesklému ostří element ohně.
+1118	Přidej lesklému ostří element stínu.
+1119	Animační efekt lesklého ostří bude lesklejší a jeho síla se maximalizuje.
+1120	Přidej explozivnímu výstřelu element stínu.
+1121	Animační efekt explozivního výstřelu je lesklejší s maximální silou.
+1122	1. schopnost útok lišky
+1123	2. schopnost útok lišky
+1124	3. Základní útok lišky
+1125	1. Lovecký útok vlka
+1126	2. Lovecký útok vlka
+1127	3. Lovecký útok vlka
+1128	Vybavení elementu vody
+1129	Cílené střele přidat element vody.
+1130	Vybavení elementu světla
+1131	Cílenému výstřelu přidat element světla.
+1132	Zvyšuje míru zásahu.
+1133	Zvyšuje pravděpodobnost zasažení protivníka cíleným výstřelem.
+1134	Zvyšuje šanci na kritický zásah.
+1135	Zvyšuje šanci na kritický zásah u Cílené střely.
+1136	Zlepšení (smrtící rána)
+1137	Maximalizuje šanci na kritický zásah u Cílené střely.
+1138	Intenzivní střele přidat element vody.
+1139	Intenzivní střele přidat element světla.
+1140	Zesílené nárazy 1. úroveň
+1141	Vystřelí šíp, aby odrazil protivníka daleko.
+1142	Zesílené nárazy 2. úroveň
+1143	Zesílené nárazy 3. úroveň
+1144	Maximalizuje útočnou sílu zdálky intenzivního výstřelu.
+1145	Aktivuje efekt Pronikavé střely a maximalizuje její sílu a šanci na kritický zásah.
+1146	Skákavé střele přidat element vody.
+1147	Vybavení elementu světla 1. úroveň
+1148	Skákavé střele přidat element světla.
+1149	Vybavení elementu světla 2. úroveň
+1150	Maximalizuje útočnou sílu skákavé střely.
+1151	Razantnímu výstřelu přidat element světla.
+1152	Razantnímu výstřelu přidat element vody.
+1153	Maximalizuje útočnou sílu zdálky razantního výstřelu.
+1154	Dešti šípů přidat element vody.
+1155	Dešti šípů přidat element světla.
+1156	Maximalizuje útočnou sílu zdálky u deště z šípů.
+1157	Smrtelnému bodnutí přidat element vody.
+1158	Smrtelnému bodnutí přidat element světla.
+1159	Krvácení
+1160	Udělej svému protivníkovi bodnou ránu na kritickém místě, aby z něj krvácel.
+1161	Ztráta vědomí
+1162	Udělej svému protivníkovi bodnou ránu na kritickém místě, aby ztratil vědomí.
+1163	Maximalizuje útočnou sílu zblízka smrtelného bodnutí.
+1164	Bouřkové ráně přidat element vody.
+1165	Bouřkové ráně přidat element světla.
+1166	Maximalizuje útok zblízka Bouřkové rány a zvyšuje šanci na kritický zásah.
+1167	Ztráta vědomí 2. úroveň
+1168	Animační efekt lesklého šípu bude lesklejší a jeho síla bude maximální.
+1169	Aktivuje efekt Zaměření slabých míst a maximalizuje jeho sílu a šanci na kritický zásah.
+1170	Cílená střela na nohy protivníka, zvyšuje útočnou sílu zdálky a pravděpodobnost zranění protivníkovy nohy.
+1171	Maximalizuje útočnou sílu zdálky Zaměření cíle a zvyšuje míru zásahu.
+1172	Energickému kolíku přidat element ohně.
+1173	Magické raketě přidat element vody.
+1174	Magické raketě přidat element ohně.
+1175	Maximalizuje magickou útočnou sílu magické rakety.
+1176	Maximalizuje magickou útočnou sílu hodu kamenem, aby protivník lehce ztratil vědomí.
+1177	Ochrana světla
+1178	Ochrana přírody střeží energii elementu světla.
+1179	Ochrana stínu
+1180	Ochrana přírody střeží energii elementu stínu.
+1181	Animační efekt ledového vrtáku je lesklejší a jeho síla bude maximalizovaná.
+1182	Kouzelné kulce přidat element ohně.
+1183	Kouzelné kulce přidat element vody.
+1184	Maximalizuje magickou útočnou sílu magické kulky.
+1185	Zvyšuje útočnou sílu během zotavování magie.
+1186	Maximalizuje efekt magické bariéry. Prodlužuje délku a sílu absorpce.
+1187	Posílení 3. úroveň
+1188	Obrana zdálky 1. úroveň
+1189	Obrana zdálky 2. úroveň
+1190	Obrana zdálky 3. úroveň
+1191	Magická ochrana 1. úroveň
+1192	Magická ochrana 2. úroveň
+1193	Magická ochrana 3. úroveň
+1194	Zvyšuje rozsah zotavení 2. úroveň
+1195	Zesiluje oslepnutí, aby protivník těžce oslepl.
+1196	Snižuje rychlost pohybu
+1197	Snížená míra zásahu
+1198	Spojuje magickou energii, aby tvůj protivník upadl do spánku.
+1199	Přidej magickému paprsku element ohně.
+1200	Přidej magickému paprsku element vody.
+1201	Zvyšuje útočnou sílu
+1202	Maximalizuje útočnou sílu magického proudu.
+1203	Animační efekt magma zóny bude lesklejší a síla bude maximalizovaná.
+1204	3. Silný útok lišky
+1205	3. Základní útok Wollie
+1206	3. Základní útok Impa
+1207	3. Základní útok Jelly
+1208	3. Základní útok krysy
+1209	Ochrana vody
+1210	Ochrana přírody střeží energii elementu vody.
+1211	Ochrana ohně
+1212	Ochrana přírody střeží energii elementu ohně.
+1213	Animační efekt spravedlnosti nebe bude lesklejší a jeho síla bude maximalizovaná.
+1214	Zlepšit (útočnou sílu)
+1215	Maximalizuje útočnou sílu cílené střely.
+1216	Teleport Ledové paní
+1217	Útok strážce démonů
+1218	Útok strážce andělů
+1219	Ledový útok
+1220	Základní útok tuleně
+1221	Celoplošný útok Mlžného obra
+1222	Základní útok Ďáblovy dámy
+1223	Zakletí Královny krtků
+1224	Tajuplné zotavení Arona
+1225	SE útok na okolí
+1226	SE útok na okolí 2
+1227	Základní útok ducha Mandry
+1228	Základní útok Prokleté bestie
+1229	Data fazolí
+1230	Sníží schopnost nesvětelného elementu protivníků pomocí posvátného světla.
+1231	Posílí tvoji skupinu dobrodruhů a tebe pomocí posvátného světla.
+1286	monster skill
+1287	monster skill
+1288	monster skill
+1289	monster skill
+1290	monster skill
+1291	monster skill
+1292	monster skill
+1293	monster skill
+1294	monster skill
+1295	monster skill
+1296	Kvalifikace k vaření pro skupinu
+1297	Zvýší útočnou sílu energie meče.
+1298	Zvýší útočnou sílu tvou a tvé skupiny na určitou dobu tím, že se tvé HP sníží.
+1299	Zvýší tvou sílu obrany.
+1300	Zvyšuje Tobě a Tvé skupině míru zásahu a šanci na kritický zásah.
+1301	Zvýší útočnou sílu magické střely.
+1302	Zvýší sílu útoku a element ohně explozivní střely.
+1303	Vybavení elementu ohně 3. úroveň
+1304	Zesiluje efekt krvavého spolku.
+1305	Vybavení elementu stínu 3. úroveň
+1306	Zvýší sílu útoku 5. úroveň
+1307	Maximalizuje efekt sokolího oka.
+1308	Vytvoří studenější ledový vrták než obvykle; zvýší magickou útočnou sílu.
+1309	Přidej ke spravedlnosti nebe element ohně.
+1310	Vytvoří žhavější lávu než obvykle, zvýší magickou útočnou sílu.
+1311	Útočná řada Temného poustevníka
+1312	Lesklý šíp opatřit kouzlem, aby se protivníkovi přivodilo více škod, a aby utrpěl krátký výpadek paměti.
+1313	Animační efekt lesklého šípu bude lesklejší a jeho síla se maximalizuje.
+1314	Maximalizuje útočnou sílu zdálky magické střely.
+1315	Vyzařuj auru smrti, abys tvé nepřátele zbavil odvahy a zpomalil jejich rychlost běhu.
+1316	Vyzařuje auru smrti, která snižuje morálku Tvým nepřátelům a snižuje jejich míru zásahu.
+1317	Zvýší magickou útočnou sílu ohnivého kolíku.
+1318	Zvýší magickou útočnou sílu ledového kolíku.
+1319	Zaútočíš tím s tvým mečem jako větrná smršť.
+1320	Tato schopnost sbírá všechny tvé energie, aby zničil tvé okolí krátkým střihem.
+1321	Na určitou dobu zvyšuje Tobě a Tvé skupině šanci na kritický zásah.
+1322	Zvýší rychlost běhu tebe a tvé skupiny.
+1323	Na určitou dobu zvýší škody, pokud zasadíš kritický zásah.
+1324	Zvýší tvoji sílu obrany a sníží zároveň obdržené škody o 30%, zatímco se spotřebují tvé mana.
+1325	Zvýší element ohně a odolnosti ohně od tebe o tebe a tvé skupiny.
+1326	Sníží pravděpodobnost obdržení kritického zásahu.
+1327	Pohybem aury to má vliv na okolí.
+1328	Útočná řada lovce Mokana
+1329	Zakletí Lace
+1330	Exploze úroveň 2
+1331	Mráz úroveň 2
+1332	Zvýší efekt ochrany přírody.
+1333	Vybavení elementu vody 3. úroveň
+1335	monster skill
+1336	Seznam nájezdů
+1337	monster skill
+1338	monster skill
+1339	monster skill
+1340	monster skill
+1341	monster skill
+1342	monster skill
+1343	monster skill
+1344	monster skill
+1345	monster skill
+1346	monster skill
+1347	monster skill
+1348	monster skill
+1349	monster skill
+1350	monster skill
+1351	monster skill
+1352	monster skill
+1353	monster skill
+1354	monster skill
+1355	monster skill
+1356	monster skill
+1357	monster skill
+1358	monster skill
+1359	monster skill
+1360	monster skill
+1361	monster skill
+1362	monster skill
+1363	monster skill
+1364	monster skill
+1365	monster skill
+1366	monster skill
+1367	monster skill
+1368	monster skill
+1369	monster skill
+1370	monster skill
+1371	monster skill
+1372	monster skill
+1373	monster skill
+1374	monster skill
+1375	monster skill
+1376	monster skill
+1377	monster skill
+1378	monster skill
+1379	monster skill
+1380	monster skill
+1381	monster skill
+1382	monster skill
+1383	monster skill
+1384	monster skill
+1385	monster skill
+1386	monster skill
+1387	monster skill
+1388	monster skill
+1389	monster skill
+1390	monster skill
+1391	monster skill
+1392	monster skill
+1393	monster skill
+1394	monster skill
+1395	monster skill
+1396	monster skill
+1397	monster skill
+1398	monster skill
+1399	monster skill
+1400	monster skill
+1401	monster skill
+1402	monster skill
+1403	monster skill
+1404	monster skill
+1405	monster skill
+1406	monster skill
+1407	monster skill
+1408	monster skill
+1409	monster skill
+1410	monster skill
+1411	monster skill
+1412	monster skill
+1413	monster skill
+1414	monster skill
+1415	monster skill
+1416	monster skill
+1417	monster skill
+1418	monster skill
+1419	monster skill
+1420	monster skill
+1421	monster skill
+1422	monster skill
+1423	monster skill
+1424	monster skill
+1425	monster skill
+1426	monster skill
+1427	monster skill
+1428	monster skill
+1429	monster skill
+1430	monster skill
+1431	monster skill
+1432	monster skill
+1433	monster skill
+1434	monster skill
+1435	monster skill
+1436	monster skill
+1437	monster skill
+1438	monster skill
+1439	monster skill
+1440	monster skill
+1441	monster skill
+1442	monster skill
+1443	monster skill
+1444	monster skill
+1445	monster skill
+1446	monster skill
+1447	monster skill
+1448	monster skill
+1449	monster skill
+1450	monster skill
+1451	monster skill
+1452	monster skill
+1453	monster skill
+1454	monster skill
+1455	monster skill
+1456	monster skill
+1457	monster skill
+1458	monster skill
+1459	monster skill
+1460	monster skill
+1461	monster skill
+1462	monster skill
+1463	monster skill
+1464	monster skill
+1465	monster skill
+1466	monster skill
+1467	monster skill
+1468	monster skill
+1469	monster skill
+1470	monster skill
+1471	monster skill
+1472	monster skill
+1473	monster skill
+1474	monster skill
+1475	monster skill
+1476	monster skill
+1477	monster skill
+1478	monster skill
+1479	monster skill
+1480	monster skill
+1481	monster skill
+1482	monster skill
+1483	monster skill
+1484	monster skill
+1485	monster skill
+1486	monster skill
+1487	monster skill
+1488	monster skill
+1489	monster skill
+1490	monster skill
+1491	monster skill
+1492	monster skill
+1493	monster skill
+1494	monster skill
+1495	monster skill
+1496	monster skill
+1497	monster skill
+1498	monster skill
+1499	monster skill
+1500	monster skill
+1501	monster skill
+1502	monster skill
+1503	monster skill
+1504	monster skill
+1505	monster skill
+1506	monster skill
+1507	monster skill
+1508	monster skill
+1509	monster skill
+1510	monster skill
+1511	monster skill
+1512	monster skill
+1513	monster skill
+1514	monster skill
+1515	monster skill
+1516	monster skill
+1517	monster skill
+1518	monster skill
+1519	monster skill
+1520	monster skill
+1521	monster skill
+1522	monster skill
+1523	monster skill
+1524	monster skill
+1525	monster skill
+1526	monster skill
+1527	monster skill
+1528	monster skill
+1529	monster skill
+1530	monster skill
+1531	monster skill
+1532	monster skill
+1533	monster skill
+1534	monster skill
+1535	monster skill
+1536	monster skill
+1537	monster skill
+1538	monster skill
+1539	monster skill
+1540	monster skill
+1541	monster skill
+1542	monster skill
+1543	monster skill
+1544	monster skill
+1545	monster skill
+1546	monster skill
+1547	monster skill
+1548	monster skill
+1549	monster skill
+1550	monster skill
+1551	monster skill
+1552	monster skill
+1553	monster skill
+1554	monster skill
+1555	monster skill
+1556	monster skill
+1557	monster skill
+1558	monster skill
+1559	monster skill
+1560	monster skill
+1561	monster skill
+1562	monster skill
+1563	monster skill
+1564	monster skill
+1565	monster skill
+1566	monster skill
+1567	monster skill
+1568	monster skill
+1569	monster skill
+1570	monster skill
+1571	monster skill
+1572	monster skill
+1573	monster skill
+1574	Upgrade úroveň 2
+1575	PvP specializace úroveň 2
+1576	Tvůj dosah a kritické poškození budou pro letecký útok zvýšeny.
+1577	Rozšíření dosahu
+1578	Zvýšení útočné síly úroveň 3
+1579	Dosah nebeského soudce bude rozšířený.
+1580	monster skill
+1581	monster skill
+1582	monster skill
+1583	monster skill
+1584	monster skill
+1585	monster skill
+1586	monster skill
+1587	monster skill
+1588	Dýňová bomba
+1589	Jack O´Lantern (skok)
+1590	Jack O´Lantern (střední skok)
+1591	Jack O´Lantern (zaklínadlo)
+1592	Jack O´Lantern (zaklínadlo 2)
+1610	Vytváří hustou mlhu, která snižuje nepřítelovu míru zásahu a přesnost.
+1611	Použít úkryt během pohybu. Při zásahu od nepřítele se staneš opět viditelným.
+1615	Svaté světlo snižuje schopnosti všech protivníků.
+1620	Snižuje přijaté poškození o 30 % spotřebou Tvé many.
+1622	NosBazar
+1623	Skok Rozzuřeného Kuřecího krále
+1624	Mocný skok Rozzuřeného Kuřecího krále
+1635	Vystřel z muškety
+1636	Hbitý útok
+1637	Skryj se v bečce rumu
+1638	Zachraň se v bečce rumu
+1639	Dělová koule
+1640	Loď stříli do nepřítele, aby Ti pomohla.
+1641	Pirátský tanec
+1643	Pij rum, yo-ho, yo-ho!
+1645	Požehnání Kertose
+1646	Lávová fontána
+1647	Bouře hněvu
+1649	Útok bouře
+1650	Zuřivost
+1651	Snes vejce
+1652	Spřádej pavoučí síť
+1653	Erupce lávy
+1654	Silná Erupce lávy
+1655	Přivolej (Fénix)
+1656	Přivolej (Vejce)
+1657	Pošli pryč
+1658	Teleport vpřed
+1659	Gigantická Erupce lávy (Boss)
+1660	Štít sálajícího žáru
+1673	Základní útok
+1674	Útok křížem krážem.
+1675	Dvojitá rána
+1676	Obrana štítem a vykrytí mečem.
+1677	Nápor blesku
+1678	Rychlý bodavý útok
+1679	Útok štítem
+1680	Pokud na svého protivníka zaútočíš štítem, existuje 90% pravděpodobnost, že obdrží debuff Sražení.
+1681	Lovecký roh
+1682	Nápor na nepřátelský tábor silným útokem.
+1683	Výsměch
+1684	Pokud se vysměješ protivníkovi, který je ve stavu sražení, přejde do krajně nestabilního stavu. Cíl s tím zároveň obdrží debuff.
+1685	Magické odražení
+1686	Odráží všechny útočné a obranné síly na štít. S úspěšným obranou pomocí štítu, obdrží útočník celou škodu v jediném úderu.
+1687	Ocelový vír
+1688	Zasáhne protivníka pomocí rotujícího štítu. Cíl obdrží s určitou pravděpodobností Sražení.
+1689	Rozbouření krve
+1690	Připrav se na bitvu řevem a touhou po krvi.
+1691	Vyhlášení války
+1692	Konečné útoky na protivníka zasažením hromobití.
+1693	Poprava
+1694	Efektivní útok proti soupeřům, kteří se nacházejí v zorném poli. Pokud je protivník úspěšně popraven, nastane efekt 'Jásot davu'.
+1695	Výstřel z kanónu
+1696	Základní dělostřelecký útok pomocí výstřelu z velké vzdálenosti. Pokud je exploze zesílená, síla útoku se lehce zvýší.
+1697	Časovaný výbuch
+1698	Vystřelí na cíl časově zpožděné dělové koule pod vysokým, středním a nízkým úhlem a všechny koule zasáhnou cíl najednou.
+1699	Přískok kanónem
+1700	Přisunutí se kanónem k protivníkovi.
+1701	Rána kanónem
+1702	Násilná rána kanónem namířená na nepřítele.
+1703	Mířená střela
+1704	Může být vystřelena z veliké vzdálenosti. Pokud je exploze zesílená, útočná síla se prudce zvýší.
+1705	Ruční granát
+1706	Zasáhne všechny nepřátelé v cílové oblasti hozeným granátem.
+1707	Pekelná palba
+1708	Nosná raketa je vystřelena a exploduje nad hlavou protivníka. Cílová oblast je zahalena do moře plamenů. Pokud je exploze zesílená, útočná síla se prudce zvýší.
+1709	Signální raketa
+1710	Signální raketa je umístěna nad protivníka a umožňuje pád ohnivých bomb, tak aby cílová oblast skončila v troskách a popelu. Pokud je exploze zesílená, útočná síla se prudce zvýší.
+1711	Raketové rodeo
+1712	Raketové rodeo přeletí nad zemí, ničí všechny okolní nepřátelé a přenese Tě zpět do výchozího bodu. Pokud je exploze zesílená, útočná síla se prudce zvýší.
+1713	Mistr zbraně
+1714	Maximalizuje schopnosti zbraně.
+1715	Ultimátní kanón
+1716	Uvede nepřítele do stavu strachu a teroru slepým výstřelem do vzduchu. Pokud je exploze zesílená, útočná síla se prudce zvýší.
+1717	Koule magmatu
+1718	Střílí planoucí koule magmatu.
+1719	Sopečná erupce
+1720	Řev vulkánu rozráží zem. Vysoce efektivní, pokud je mág pod vlivem síly vulkánu.
+1721	Sopečný plyn
+1722	Protivník je poraněn mrakem jedovatého sopečného plynu. Vysoce efektivní, pokud je mág pod vlivem síly vulkánu.
+1723	Magma pancíř
+1724	Magma pancíř pokryje Tvou zbroj a poskytuje extremně vysokou sílu obrany.
+1725	Vlna lávy
+1726	Vlna lávy zasáhne Tvého nepřítele a rychle jej znehybní.
+1727	Síla vulkánu
+1728	Síla vulkánu může srazit Tvého soupeře s vysoce zvýšenou šancí.
+1729	Zemětřesení
+1730	Ve spojení s řevem vulkánu, vyvolá kolem Tebe zemětřesení. Vysoce efektivní, pokud je mág pod vlivem síly vulkánu.
+1731	Řev vulkánu
+1732	Řev vulkánu Tě přenese nad hlavu nepřítele, takže můžeš provést cílenou ránu. Vysoce efektivní, pokud je mág pod vlivem síly vulkánu.
+1733	Záplava lávy
+1734	Je vytvořena záplava lávy, která snižuje útočnou sílu protivníka stejně jako jeho rychlost pohybu.
+1735	Magma meč
+1736	Přivolá meč vytvořený z lávy, který zaútočí na nepřítele.
+1737	Bouře popelu
+1738	Bouře popelu je silný útok s mocným větrem a blesky. Vysoce efektivní, pokud je mág pod vlivem síly vulkánu.
+1739	Dračí Dech
+1748	Nápor na nepřátelský tábor silným útokem na cíl a všechny nepřátelé v cílové oblasti.
+1749	Základní ostřelovací útok z velké vzdálenosti.
+1750	Brutální útok sekerou
+1751	Extra přesný výstřel Vikinga
+1752	Železný Viking
+1753	Špinavý šíp
+1754	Nesmrtelnost
+1755	Zlobivý kluk
+1756	Frustrace Freyi
+1757	Slovo Freyi
+1758	Oheň Freyi
+1762	Základní útok kopím
+1763	Základní útok kopím uštědří protivníkovi silný úder z levé a pravé strany.
+1764	Rozdělené moře
+1765	Dovednost dělí moře a protivníka na dvě půlky.
+1766	Cílené bodnutí
+1767	V kopí se koncentruje síla, která pak zadá cílí silný úder.
+1768	Mocný uragán
+1769	Uragán doslova smete protivníka z cesty.
+1770	Sedm bodnutí
+1771	Protivník je sedmkrát rychle napaden.
+1772	Cyklón
+1773	Cyklón srazí protivníka do kolen.
+1774	Obětování
+1775	Magický kruh obětování obklopí vybraného hráče. Obdržíš místo něj poškození. Pokud hráč opustí kruh, efekt zmizí.
+1776	Meditace
+1777	Sedáš si na zem a oddáváš se meditaci. Špatné efekty mizí. Delší meditace naplňuje Tvou duši novou energií. Pokud ale budeš při meditaci vyrušen, může se objevit syndrom Kundalini, který výrazně omezuje Tvou tělesnou i duševní energii.
+1778	Točitý oštěp
+1779	S točitým oštěpem můžeš zasáhnout i vzdálené cíle.
+1780	Slova Buddhy
+1781	S pomocí talismanu je možno vyvolat slova Buddhy. Pokud Ty a členové Tvé skupiny poprvé uslyšíte tato slova, všechny špatné efekty zmizí na 5 sekund s 25% pravděpodobností. Při delším používání se spotřebovává MP.
+1782	Nový začátek
+1783	Díky "Novému začátku" je ukončen chaos ve světě.
+1784	Dračí harpuna
+1785	Schopnost je mimořádně efektivní v kombinaci se "Sedmi bodnutími".
+1786	Dračí kopí
+1787	Dračí kopí pošle protivníka do nebe.
+1788	Hromový trojzubec
+1789	Hromový trojzubec je základní útok a střílí blesky ve tvaru trojzubce.
+1790	Mega bouře
+1791	Tři víry z různých směrů se spojí v mohutný tajfun.
+1792	Veliký trojzubec
+1793	Veliký trojzubec vytváří magnetické pole.
+1794	Požehnání oceánu
+1795	Požehnání oceánu vyvolá u spřátelených hráčů svatou auru.
+1796	Úder blesku
+1797	Úder blesku spálí protivníka a navíc jej zasáhne hrom.
+1798	Čas krmení
+1799	Vypusť svého hladového žraloka. Bude plavat ve směru protivníků, i těch vzdálených a s chutí se do nich zakousne.
+1800	Obří vír
+1801	Obří vír je možno vyvolat na určeném místě. Protivníci se otáčejí dokola a jsou zpomalení.
+1802	Píseň Sirén
+1803	Píseň Sirén uvádí nepřátele do transu a hlubokého spánku.
+1804	Tsunami
+1805	Protivníci jsou odplaveni obrovskou vlnou.
+1806	Vodní bublina
+1807	S pomocí této schopnosti vytvoříš vodní bublinu, která Tě bude chránit před útoky nepřátel.
+1808	Pozor, plejtvák obrovský!
+1809	Plejtvák obrovský padá z nebe na protivníka.
+1810	Dvojitý blesk
+1811	Dvojitý blesk způsobuje protivníkovi popáleniny.
+1812	Základní útok je výstřel z kuše.
+1813	Střemhlavý let sokola
+1814	Sokol od Tebe dostává příkaz k útoku. Tato schopnost s určitou pravděpodobností aktivuje nejvyšší stupeň rotující střely.
+1815	Pohyblivá past
+1816	Nastražíš na protivníka pohyblivou past.
+1817	Vyšpehovat
+1818	Sokol začíná pronásledovat Tebou vybraný cíl.
+1819	Odskok
+1820	Zaútoč na protivníka a rychle odskoč.
+1821	Životní energie
+1822	Zesil svou životní energii s pomocí síly lesa.
+1823	Mlžná střela
+1824	Mlžná střela způsobuje, že protivník zmizí ve smogovém mračnu a jeho vidění je omezeno.
+1825	Prozíravost sokola
+1826	Díky prozíravosti sokola je rozpoznán a napaden nejslabší nepřítel. Poté je tento nepřítel označen hráčem.
+1827	Bleskové nabíjení
+1828	Za pomocí této dovednosti můžeš extrémně rychle nabíjet střely. Také máš velkou šanci na rychlou aktivaci kombinace schopností. Nicméně bleskové nabíjení může být kombinováno pouze pětkrát.
+1829	Přepadení
+1830	Přepadl jsi cíl.
+1831	Sniper
+1832	Zaútoč na nepřítele z velké vzdálenosti a způsob mu kritické poškození, tím že se staneš [Sniperem] střílejícím [Ze zálohy].
+1833	Točitá střela - Úroveň 1
+1834	Vystřelíš z kuše rotující střelu, která zasáhne všechny protivníky v cestě.
+1835	Točitá střela - Úroveň 2
+1836	Vystřelíš z kuše rotující střelu, která zasáhne všechny protivníky v cestě. Po této schopnosti obdržíš efekt, který Tě vhodně připraví na [Přepadení].
+1837	Točitá střela - Nejvyšší úroveň
+1838	Točitá střela na nejvyšší úrovni se rovná smrtelnému zásahu. Protivník má vysokou šanci, že obdrží kritické poškození.
+1840	Špionážní sokol
+1841	V kombinaci se schopností [Vyšpehovat] bude Tvůj nepřítel pronásledován sokolem.
+1842	Lovecký sokol
+1843	V kombinaci se schopností [Vyšpehovat] bude nepřítel pronásledován Tvým sokolem a napadán ze vzduchu.
+1853	Píseň Sirén uvádí nepřátele do transu a hlubokého spánku. Během PvP je doba trvání efektu poloviční.
+1854	Lov ovcí
+1855	Přivolej účastníka číslo 2
+1856	Druhý účastník je přivolán do arény a můžeš s ním bojovat po dobu 30 sekund.
+1857	Přivolej účastníka číslo 3
+1858	Třetí účastník je přivolán do arény a můžeš s ním bojovat po dobu 30 sekund.
+1859	Změň náhled
+1860	Změň pohled ze svého na bojujícího účastníka. Po opětovném použití se pohled změní zpět na starý.
+1861	Přivolej účastníka číslo 1
+1862	První účastník je přivolán do arény a můžeš s ním bojovat po dobu 30 sekund.
+1866	Hod žaludem
+1867	Narušení
+1868	Úder nožem
+1869	Blesk
+1870	Vrhací dýka
+1871	Tanec plamenů
+1872	Bleskový útok
+1873	Vpád temnoty
+1874	Označený
+1875	Fascinace
+1876	Síla temna
+1877	Kouzelná kulka
+1878	Vystřelí temnou magickou kulku.
+1879	Zmatení
+1880	Zničí mysl nepřítele. Zmatení nepřátelé po určitou dobu obdržují poškození.
+1881	Klec smrti
+1882	Uzavře Tvého nepřítele ve tmavém vězení. Nepřítel je vyděšený a nezmůže se na žádnou akci. Jakmile je klec rozbita, způsobí nepříteli poškození.
+1883	Záblesk
+1884	Teleportuje rychle dopředu. Vyvolává krátký buff.
+1885	Prokleté ruce
+1886	Položení Prokletých rukou na nepřítele způsobí poškození.
+1887	Iluze
+1888	Promění uzdravovací efekt nepřítele na debuff. To zahrnuje i léčivé nápoje. Ovládání postavy bude obráceno. Přivádí monstra do stavu strachu a teroru.
+1889	Extrakce many
+1890	Způsobuje poškození a ukradne cíli s určitou pravděpodobností MP.
+1891	Myšlenkový ponor
+1892	Změní příští obdržené poškození na HP. Obnovené HP opět zmizí po 10 sekundách. V případě, že budou spotřebovány všechny zbylé HP, zůstane hráči 1 HP, takže nedojde ke smrti.
+1893	Měnič čepelí
+1894	Mění kouzelné kulky v čepele, které mohou být neustále vystřelovány.
+1895	Ztráta času
+1896	Zvyšuje čas útlumu nepřítelových schopností. Pokud se schopnost podaří, čas útlumu Tvých schopností bude snížen.
+1897	Super Abracadabra
+1898	Nejúžasnější kouzlo zapovězené magie. Uvolňuje veškerou magickou super sílu.
+1907	Teleportuje rychle dopředu. Schopnost může být s určitou pravděpodobností používána neustále.
+1912	Ďábelský výstřel
+1913	Zaútočí na nepřítele základním útokem Lovce démonů.
+1914	Smršť kulek
+1915	Zaměří se na nepřítele a rychle pálí z revolveru.
+1916	Vržení ostří
+1917	Umožňuje zaútočit úderem po výstřelu.
+1918	Déšť mstivé duše
+1919	Vystřelí do nebe mstivé duše. Způsobí poškození každému v cílové oblasti.
+1920	Kyvadlo mstivé duše 1
+1921	Posun kupředu a útok. Může být použito až 3 krát.
+1922	Útok mstivé duše
+1923	Nahradí munici mstivou duší a vystřelí ji na nepřítele. Způsobí těžké poškození a silně protivníka uhodí.
+1924	Duše berserka
+1925	Při poranění se stává silnějším.
+1926	Vyvolávání duchů
+1927	Střílí munici v přímé línii, vyvolá duchy a zaútočí na nepřítele.
+1928	Duševní exploze
+1929	Uvolňuje zdrcující duše. Na krátkou dobu omráčí nepřítele.
+1930	Posedlost
+1931	Duše nepřítele je posedlá. Způsobuje po krátkou dobu poškození. Po skončení je efekt přenesen na nejbližšího nepřítele.
+1932	Duševní meč
+1933	Přivolá duševní meč a zaútočí ve velikém rozsahu. Nepřátelé jsou uvedeni do stavu šoku.
+1934	Kyvadlo mstivé duše 2
+1935	Kyvadlo mstivé duše 3
+1936	Kyvadlo měsíčního stínu
+1937	Stín zaútočí na nepřítele v místě, kde jej překročí.
+1938	Kosa smrti
+1939	Zaútočí na nepřítele ohromnou kosou.
+1940	Sekáč
+1941	Rozseká nepřítele ostrou čepelí na malinkaté kousíčky.
+1942	Krvežíznivec
+1943	Pořeže každého v okolí a absorbuje od něj určité množství HP.
+1944	Smrt přichází
+1945	Přesune se k nepříteli a zblízka zaútočí.
+1946	Úder duše
+1947	Tlačí nepřátele stojící vepředu a vzadu pryč a zpomaluje je.
+1948	Bezmezná zbroj
+1949	Zvyšuje okolním spojencům obranu a odolnost proti vynucenému pohybu. Efekt zmizí poté, co obdržíš určité množství poškození.
+1950	Lapač duší
+1951	Přitáhne nepřátelé na krátkou vzdálenost před postavu. S určitou pravděpodobností se objeví efekt [Absorpce duše].
+1952	Kosa smrti
+1953	Mrští kosou po neříteli a zanechá [Znamení smrti].
+1954	Stín smrti
+1955	S určitou pravděpodobností uvrhne na nepřátelé ve velkém rozmezí [Stín smrti]. Nepřátelům s efektem [Znamení smrti] způsobí dodatečné poškození. Přivádí monstra do stavu strachu a teroru.
+1956	Časový zvrat
+1957	Snižuje čas útlumu schopností o 20%. Pokud byla použita [Absorpce duše], bude čas útlumu schopností snížen o 80%. Duše zmizí.
+1958	Dělič duší
+1959	Vyskočí a sekne nepřítele z aktuální pozice. Způsobuje poškození pouze jednomu nepříteli. Nepřátelům s efektem [Znamení smrti] způsobí dodatečné poškození. Nepřítelovo [Znamení smrti] a Tvůj efekt [Časový zvrat] zmizí.
+1970	Uzavře nepřítele v kovové kleci. Když je klec rozbitá, způsobí poškození.
+1971	Položení Prokletých rukou na nepřítele způsobí poškození.
+1972	Učiní z cíle hostitele a šíří duši k nejlbližším nepřátelům.
+1973	Snižuje čas útlumu schopností o 10%. Pokud byla použita [Absorpce duše], bude čas útlumu schopností snížen o 80%. Duše zmizí.
+1979	Sladká & Roztomilá
+1980	Devět ocasů!
+1981	Pronikavé vytí
+1986	Haiya
+1987	Roztočit
+1988	Tygří síla
+1989	Mečokineze
+1990	Použij kinetickou energii na útok mečem.
+1991	Jednotlivý hod
+1992	Zaútoč na nepřítele hozením meče.
+1993	Výbušnina
+1994	Meč letí na protivníka a vybuchuje.
+1995	Záblesk meče
+1996	Odrazí světlo čepele, oslní nepřítele a způsobí škodlivý efekt při dodatečném poškození.
+1997	Stínový kolík
+1998	Cíl je přichycen ke svému stínu a nemůže se pohnout.
+1999	Zóna úderu
+2000	Meč stojí na zemi a neustále útočí na nepřítele.
+2001	Kolenolam
+2002	Zpomaluje cíl úderem mečem do jeho nohou.
+2003	Vrhač meče
+2004	Během útoku je vrženo mnoho mečů.
+2005	Roztříštěné ostří
+2006	Ostří se řítí směrem k nepříteli, uvolňuje mohutnou explozi a způsobuje nepříteli krvácení.
+2007	Mečochvění
+2008	Přivolá obří meč, který stojí na zemi a útočí.
+2009	9 čepelí
+2010	Přivolá 9 čepelí, které jsou vystřeleny na cíl.
+2024	Tanec ďáblíků
+2025	Klon ďáblíka
+2026	Klobouk ďáblíka
+2027	Světlo soudu
+2028	Znamení světla
+2029	Jméno boží
+2030	Mistrovství meče
+2031	Zaútočí na nepřítele plnou silou meče.
+2032	Létající dýka
+2033	Vržení meče způsobí mnohočetná zranění.
+2034	Bodavá exploze
+2035	Cesta meče je také cestou exploze.
+2036	Meč spravedlnosti
+2037	Meč použije sílu světla a způsobí zranění nepříteli.
+2038	Stínové pouto
+2039	Spoutá nepřítele s použitím stínu.
+2040	Blesková čepel
+2041	Zabodne meč do země a zraní vše okolo.
+2042	Nohy na ramena
+2043	Způsobí zranění v dolní části těla, zpomaluje pohyb.
+2044	Magické okovy
+2045	Absorbuje sílu meče.
+2046	Meteorický výpad
+2047	Vrhne meč na protivníka, která poté vybuchne v explozi světla.
+2048	Božská čepel
+2049	Vyvolá obří meč, který se zanoří do země a způsobí poškození.
+2050	Přízračný oštěp
+2051	Vyvolá devět čepelí působících mnohočetná zranění nepříteli.
+2052	Plamen
+2053	Energie ohně
+2054	Led
+2055	Energie vody
+2056	Světelný kruh
+2057	Energie světla
+2058	Stín
+2059	Energie stínů
+2060	Žádný element
+2061	Světelné kouzlo
+2062	Zapamatuje si kouzlo, aby útočilo na nepřítele.
+2063	Světelný katalyzátor
+2064	Rozsype světélkující prášek a způsobí jeho explozi. Na cíli zanechá značku.
+2065	Útisk
+2066	Obklopí tělo nepřítele, zpomaluje ho a působí poškození.
+2067	Svaté prizma
+2068	Používá k útoku jasně zářící světlo.
+2069	Svatá exploze
+2070	Působí nepříteli poškození svatým světlem. Nepřátelé označení světélkujícím práškem obdrží další poškození.
+2071	Rychlý pruh
+2072	Maximalizuje schopnosti.
+2073	Student knihy kouzel
+2074	Umožňuje nejefektivnější využití kouzel.
+2075	Posvátná mlha
+2076	Pouze svatý kříž ukazuje cestu skrz hustý opar.
+2077	Hromadný teleport
+2078	Teleportuje členy do uložené lokace.
+2079	Meteorický roj
+2080	Vyvolá několik meteorů pršících na nepřítele.
+2081	Osvícení
+2082	Všichni členové obdrží požehnání.
+2083	Záblesk světla
+2084	Trnitý keř
+2085	Pach kletby
+2088	Světlo & Stín
+2089	Útočí silou úsvitu a svatého meče.
+2090	Dva rychlé údery ze svatého meče.
+2091	Rozsudek zatracení
+2092	Stvoří vlnu energie která proniká vším.
+2093	Spravedlnost
+2094	Vyvolá velký svatý meč.
+2095	Dvojitý rozparovač
+2096	Pohyb vpřed a otáčení mečem.
+2097	Útočiště
+2098	Vytvoří zářící bariéru k útoku na nepřítele.
+2099	Vznícení
+2100	Maximalizuje poškození útoku za použití svaté a temné energie.
+2101	Křížová čepel
+2102	Otáčí svatým mečem velkou rychlostí a protíná prostor.
+2103	Znovuvzplanutí
+2104	Maximalizuje obranu za použití svaté a temné energie.
+2105	Korupce
+2106	Děsí nepřátele a způsobuje paniku elementem stínu.
+2107	Konverze
+2108	Boží zbraň. Svatý meč sekající skrze vše.
+2112	Žhnoucí šíp
+2113	Kolosální otřes
+2114	Provokace
+2124	Sekáč
+2125	Bodač
+2126	Zhoupnutí v bocích
+2129	Velký třesk
+2130	Výstřel do nebes.
+2131	Podpůrná palba
+2132	Modlitba Ancelloan
+2133	Staň se silnější na těle i na duchu s energií Ancelloan.
+2134	Pláně Ancelloan
+2135	Utkej se s nepřáteli se silou Ancelloan.
+2136	Zjevení Ancelloan
+2137	Staň se silnější na těle i na duchu s energií Ancelloan. Používá esenci Ancelloan.
+2138	Hněv Ancelloan
+2139	Utkej se s nepřáteli se silou Ancelloan. Nemá účinek proti monstrům. Může být použito pouze po zjevení Ancelloan.
+2143	Mrazivé hroty
+2144	Bublinová bomba
+2145	Bleskový mráz
+2146	Mrazivé pouto
+2147	Plískanice
+2148	Ledový lesk
+2149	Bleskový nářez
+2150	Loď duchů
+2151	Hromová kotva
+2152	[Začátečník] Zesílení útoku v PvP
+2153	Zvyšuje poškození v PvP o 1%.
+2154	[Pokročilý] Zesílení poškození v PvP
+2155	Zvyšuje poškození v PvP o 2%.
+2156	[Zkušený] Zesílení útoku v PvP
+2157	Zvyšuje poškození v PvP o 3%.
+2158	[Expert] Zesílení poškození v PvP
+2159	Zvyšuje poškození v PvP o 5%.
+2160	[Začátečník] Zesílení obrany v PvP
+2161	Zvyšuje obranu v PvP o 5%.
+2162	[Pokročilý] Zesílení obrany v PvP
+2163	Zvyšuje obranu v PvP o 2%.
+2164	[Zkušený] Zesílení obrany v PvP
+2165	Zvyšuje obranu v PvP o 3%.
+2166	[Expert] Zesílení obrany v PvP
+2167	Deník zapomenutého hrdiny D (1)
+2168	Zvyšuje útočnou sílu zblízka o 80.[n]Zvyšuje obranu zblízka o 40.
+2169	Deník zapomenutého hrdiny S (1)
+2170	Zvyšuje útočnou sílu zdálky o 80.[n]Zvyšuje obranu zdálky o 40.[n]Zvyšuje míru zásahu o 160.[n]Zvyšuje vyhýbání o 80.
+2171	Deník zapomenutého hrdiny J (1)
+2172	Zvyšuje magickou útočnou sílu o 80.[n]Zvyšuje magickou obranu o 40.
+2173	Deník zapomenutého hrdiny M (1)
+2174	Zvyšuje maximum HP o 4000.
+2175	Deník neznámého hrdiny (1)
+2176	Zvyšuje maximum MP o 4000.
+2177	Obranná strategie Rytířů Lorda Cuarryho (1)
+2178	Zvyšuje všechny obrany o 30.
+2179	Útočná strategie Rytířů Lorda Cuarryho (1)
+2180	Zvyšuje všechny útočné síly o 30.
+2181	Přízeň víl (1)
+2182	Zvyšuje všechny elementární rezistence o 10.
+2183	Prvotní historie Aurelia Roshu (1)
+2184	Zvyšuje získané zkušenosti o 5 %.
+2185	Deník akamurských kupců (1)
+2186	Zvyšuje získané zlato o 3%.
+2220	Zvyšuje obranu v PvP o 1%.
+2221	Medvídkův úder
+2222	Útok z rozběhu
+2223	Gigantismus
+2224	Temný cirkus
+2225	Kouzelné triky
+2226	Mystifikace
+2227	Bouře blesků
+2228	Způsobuje poškození nepříteli rozpoutáním mnohonásobných silných blesků.
+2229	Megamandra
+2230	Kořeny
+2231	Záměna
+2232	Deštníkový nářez
+2233	Výbuch květů
+2234	Deštníkový štít
+2235	Deník zapomenutého hrdiny D (2)
+2236	Zvyšuje útočnou sílu zblízka o 100.[n]Zvyšuje obranu zblízka o 50.
+2237	Deník zapomenutého hrdiny S (2)
+2238	Zvyšuje útočnou sílu zdálky o 100.[n]Zvyšuje obranu zdálky o 50.[n]Zvyšuje míru zásahu o 200.[n]Zvyšuje vyhýbání o 100.
+2239	Deník zapomenutého hrdiny J (2)
+2240	Zvyšuje magickou útočnou sílu o 100.[n]Zvyšuje magickou obranu o 50.
+2241	Deník zapomenutého hrdiny M (2)
+2242	Zvyšuje maximální HP o 6000.
+2243	Deník neznámého hrdiny (2)
+2244	Zvyšuje maximální MP o 6000.
+2245	Obranná strategie Rytířů Lorda Cuarryho (2)
+2246	Zvyšuje všechny obrany o 50.
+2247	Útočná strategie Rytířů Lorda Cuarryho (2)
+2269	Zvyšuje všechny útočné síly o 50.
+2270	Volání Vikinga
+2271	Vůle válečníka
+2272	Požehnání Anděla odplaty
+2273	Strážce duší
+2278	Volání Vikinga snižuje nenávist Tvých nepřátel.
+2279	Proslulý Viking Ragnar si podmaňuje své nepřátelé pouhou silou vůle.
+2280	Každý, kdo obdrží požehnání Anděla odplaty, nalezne ochranu pod záštitou bohů.
+2281	Je údělem Anděla odplaty očistit duše padlých a odvést je do Valhally.
+2287	Požehnání matky přírody
+2288	Propůjčuje ostatním požehnání přírody.
+2289	Hoření many
+2290	Vikingové, kteří dokáží kontrolovat manu, mohou vyčerpat zásobu many svých nepřátel.
+2297	Můžeš útočit na nepřátelská monstra. Pro použití stiskni A.
+2298	Můžeš útočit na nepřátelské hráče.
+2299	Pro použití stiskni S. Pokud je tělo hráče zmrazeno nepřítelem, musí jej spřátelný hráč rozmrazit do 10 sekund, jinak hráč zemře.
+2300	Past
+2301	Jelikož je Jennifer vynikající střelec, může líčit pasti, které přemohou nepřítele.
+2302	Pokročilá blokáda
+2303	Gótové mají odolnost vůči špatným efektům.
+2305	Spektrální úder
+2306	Stínopád
+2307	Hrdost vikinga
+2322	Hromosvod
+2323	Po studiu nezměrné síly blesků ji byl konečně schopný ovládnout.
+2324	Zakázaná magie
+2325	Yertirand byl frustrovaný limity svých schopností. Chtěl se stát stále více mocným, až se stal závislým na Zakázané magii.
+2327	Zuřivý úder
+2329	Inspirace
+2330	Krvežíznivost
+2331	Reverto
+2332	Kiaaa!
+2333	Jediným zásahem jsi srazil prchající nepřátelé.
+2334	Třesk
+2335	Sraz nepřítele k zemi úderem ramene!
+2336	Lístek do světa snů
+2337	Kouzelný spánek, který nelze ustát.
+2338	Přivolat testovací objekt
+2339	Přivoláš testovací objekt zvýšíš svou rychlost pohybu.
+2340	Nesnesitelná žízeň
+2341	Elektrický šok
+2342	Základní úder
+2343	Základní úder pěstí Mistra boje.
+2344	Zuřivá pěst
+2345	Rozpoutá příval úderů v rychlém sledu.
+2346	Karate úder
+2347	Zaútočí na protivníka mocným úderem.
+2348	Karate blok
+2349	Odráží útoky protivníka.
+2350	Boční kop
+2351	Základní útok nohou Mistra boje.
+2352	Zuřivá stopa
+2353	Rozpoutá příval kopů v rychlém sledu.
+2354	Obloukový kop
+2355	Silný obloukový kop.
+2356	Drtič kotníku
+2357	Prudký kop do spodní části těla nepřítele, který způsobuje špatný efekt.
+2358	Nárazová vlna
+2359	Zasáhne nepřítele mohutnou energetickou vlnou.
+2360	Oživení
+2361	Obnovuje HP z uložené energie.
+2362	Odolné tělo
+2363	Využívá energii ke zvýšení útočné síly.
+2364	Mrštné tělo
+2365	Využívá energii k rychlejšímu pohybu.
+2366	Meditace
+2367	Hromadí za pomocí meditace energii pro příští útok.
+2368	Hbité nohy
+2369	Rychlý pohyb díky fyzickému tréninku.
+2370	Bojová pohotovost
+2371	Skill je možné použít 3 krát bez cooldownu.
+2372	Zesílená rukavice úroveň 1
+2373	Zvyšuje útočnou sílu zblízka během základního útoku.
+2374	Specializace na nízkoúrovňové rostliny
+2375	Zvyšuje útočnou sílu zblízka při útoku na nízkoúrovňové rostliny.
+2376	Výbušná rána
+2377	Využije energii ohně k útoků na nepřítele.
+2378	Zesílené paže
+2379	Zvyšuje míru zásahu a útočnou sílu zblízka Zuřivé pěsti.
+2380	Vylepšená Zuřivá pěst
+2381	Zvyšuje útočnou sílu zblízka Zuřivé pěsti.
+2382	Odhalit slabinu
+2383	Na určitou dobu zvyšuje šanci na kritický zásah odhalením slabých míst nepřítele.
+2384	Zaměřit slabinu
+2385	Zvyšuje míru kritických zásahů zaměřením slabých míst nepřítele.
+2386	Ocelová kůže
+2387	Kompletně odrazí útok nepřítele.
+2388	Zvyšuje útočnou sílu zblízka při útoku na nízkoúrovňové příšery.
+2389	Neskutečný kop
+2390	Zmate nepřítele silným kopnutím a způsobí Ztrátu vědomí.
+2391	Zesílení nohou úroveň 1
+2392	Zvyšuje míru zásahu a útočnou sílu zblízka Zuřivé stopy.
+2393	Vylepšená Zuřivá stopa
+2394	Zvyšuje šanci na kritický zásah u Zuřivé stopy.
+2395	Zvyšuje dosah Obloukového kopu.
+2396	Přidá efekt Ztráta paměti k Drtiči kotníku.
+2397	Přidá efekt Krvácení k Drtiči kotníku.
+2398	Zatlačí nepřátele zpět.
+2399	Neviditelná síla
+2400	Uvolní silnou ránu neviditelné energie.
+2401	Zvyšuje dosah Nárazové vlny.
+2402	Ukládá více energie.
+2403	Zesílená rukavice úroveň 2
+2404	Zesílený Karate úder
+2405	Zvyšuje útočnou sílu Karate úderu.
+2406	Zesílení nohou úroveň 2
+2407	Reaktivace Obloukového kopu
+2408	Zkracuje cooldown schopnosti.
+2409	Specializace na nízkoúrovňové příšery
+2410	Specializace na nízkoúrovňové nemrtvé
+2411	Zvyšuje útočnou sílu zblízka proti nízkoúrovňovým nemrtvým.
+2412	Vylepšené Kritické zásahy úroveň 1
+2413	Zvyšuje šanci na kritický zásah u Nárazové vlny.
+2414	Vylepšené Kritické zásahy úroveň 2
+2415	Vylepšené Kritické zásahy úroveň 3
+2416	Duch
+2417	Kletba nevěsty
+2418	Rána
+2419	Jednoduchá rána bez použití zbraně.
+2420	Pařát bestie
+2421	Útok obrovským pařátem bestie.
+2422	Výpad pařátem
+2423	Prudký rozmach pařátem bestie.
+2424	V zajetí pařátu
+2425	Popadni nepřítele pařátem bestie.
+2426	Energie Haetae
+2427	Poskytuje energii Haetae.
+2428	Skok Haetae
+2429	Prudký skok vzad.
+2430	Mocný útok pařátem bestie.
+2431	Transformace
+2432	Přepni se mezi Dračím postojem a Postojem Haetae.
+2433	Plamenné jojo
+2434	Plamenný útok ve tvaru jojo.
+2435	Drtivý úder
+2436	Rozdrť nepřítele bolestivým úderem kloubů.
+2437	Plamenný švih
+2438	Švih s plamennou stopou.
+2439	Žár
+2440	Ohnivý útok.
+2441	Dračí energie
+2442	Poskytuje dračí energii.
+2443	Dračí skok
+2444	Prudký skok vzad.
+2445	Plamenný kříž
+2446	Zkřiž plameny a utop svého nepřítele v ohni.
+2447	Finální plamen
+2448	Dokonči nepřítele pomocí plamenů.
+2455	Kulomet
+2456	Zvyšuje útočnou sílu zblízka při útoku na nízkoúrovňová zvířata.
+2457	Magický světelný kruh
+2458	Kočičí tlapky
+2459	Milující srdce
+2460	Útok dlaní
+2461	Nárazová vlna
+2462	Bleskurychlý zásah do břicha nepřítele.
+2463	Nohy beze stínu
+2464	Teleportuj se nad nepřítele a sraz ho k zemi.
+2465	Krok stranou
+2466	Vyhnutí útokům krokem stranou.
+2467	Absorpce Měsíčního svitu
+2468	Když použiješ schopnost během aktivního Osvícení, získáš další efekt, který zvyšuje všechny útoky o 20%. Obnovení MP se také zvyšuje o 30.
+2469	Sběr okvětních lístků
+2470	Když použiješ schopnost během aktivního Osvícení, získáš další efekt, který zvyšuje všechny obrany o 20%. S 30% pravděpodobností bude o 20% zvýšeno Tvé poškození.
+2471	Tanec Půlměsíce
+2472	Použití tohoto skillu během aktivní Příležitosti k útoku Ti dá Stín Půlměsíce s pravděpodobností 100%.
+2473	Měsíční řez
+2474	Když použiješ tento skill během aktivní Příležitosti k útoku, ukradneš svému oponentovi 20% MP za úroveň postavy.
+2475	Svázaní Měsíčním svitem
+2476	Použití tohoto skillu během aktivní Příležitosti k útoku zruší všechny špatné efekty do úrovně 4.
+2477	Zatmění Měsíce
+2478	Použití tohoto skillu během aktivní Příležitosti k útoku dá Tvému nepříteli Znamení Úplňku místo Znamení Měsíce s pravděpodobností 100%.
+2479	Lotosový skok
+2480	Použití tohoto skillu během aktivní Příležitosti k útoku resetuje cooldown Lotosového skoku, takže jej můžeš použít znovu.
+2481	Lotosová semínka
+2482	Použití tohoto skillu během aktivní Příležitosti k útoku přivolá dva další Lotosové květy.
+2483	Lotosová nástraha
+2484	Když použiješ tento skill během aktivní Příležitosti k útoku, květy při zmizení explodují a způsobí 10 dodatečného poškození za úroveň postavy.
+2485	Plný květ
+2486	Použití tohoto skillu během aktivní Příležitosti k útoku zvyšuje o 50% šanci, že nepřítel utrpí Lotosovou kletbu. To platí pouze v případě, že nepřítel už tuto kletbu nemá. Pokud je Lotosová kletba aktivní, spustí se opět Okvětní peklo.
+2487	Výdrž
+2488	Když použiješ Výdrž během útoku nepřítele, dostaneš Příležitost k útoku.
+2493	Základní útok dlaní ruky.
+2494	Výpad
+2495	Berserkrovo šílenství
+2496	Srdcový šíp
+2497	Vystřelí šíp se špičkou ve tvaru srdce.
+2498	Trojitý šíp
+2499	Vystřelí tři šípy zároveň.
+2500	Mistr lukostřelec
+2501	Ovládni luk ke zvýšení své útočné síly.
+2502	Základní útok
+2503	Házení kytice
+2504	Žádost o ruku
+2505	Sprška konfet
+2506	Polibek
+2507	Rytmus lásky
+2508	Partnerský tanec
+2509	Postoj na fotku
+2510	Srdce z rukou
+2511	Párový postoj
+2512	Zamilovaný postoj
+2513	Buff je dostupný pouze pro postavy s nasazenou Kartou specialisty Svatební kostým.
+2518	Zkažená vaječná bomba
+2519	Vaječná bomba
+2520	Bláznivá vaječná bomba
+2521	Hodí obří Bláznivou vaječnou bombu na nepřítele.
+2522	Hodí obří Zkaženou vaječnou bombu na nepřítele.
+2523	Nezlomné odhodlání
+2524	Poskytuje efekt, který zesílí odhodlání hráče a jeho NosMátů.
+2525	Kombinace silného úderu a kopnutí.
+2526	Nízký kop
+2527	Prudký nízký kop.
+2528	Kop s výskokem
+2529	Přemet směrem k nepříteli a kop ze vzduchu.
+2530	Zvuková vlna
+2531	Tleskneš rukama a vyšleš zvukovou vlnu na nepřítele.
+2532	Během aktivního Ultimátního postoje se promění na Ultimátní Zvukovou vlnu.
+2533	Vyžaduje 2 000 ultimátních bodů.
+2534	Tornádo kopnutí
+2535	Provedeš tři točitá kopnutí.
+2536	Během aktivního Ultimátního postoje se promění na Ultimátní Tornádo kopnutí.
+2537	Vyžaduje 1 000 ultimátních bodů.
+2538	Zvedák
+2539	Vyskočíš do vzduchu a provedeš útok zespoda.
+2540	Během aktivního Ultimátního postoje se promění na Ultimátní Zvedák.
+2541	Vyžaduje 3 000 ultimátních bodů.
+2542	Blokace
+2543	Soustředíš se na blokování útoků nepřítele.
+2544	Při napadení během blokování získáš 1 000 ultimátních bodů.
+2545	Inspirace
+2546	Vyzařuješ vlny čisté energie, která nabíjí Tvé spojence.
+2547	Ultimátní postoj
+2548	Během tohoto postoje můžeš použít ultimátní skilly.
+2549	Zvuková vlna, Tornádo kopnutí, Zvedák a Trojkombo používají svou ultimátní variantu během tohoto aktivního postoje.
+2550	Vůle hledače pravdy
+2551	Posiluje Tvého ducha díky meditaci.
+2552	Trojkombo
+2553	Provedeš v rychlém sledu Kop s výskokem, Zvukovou vlnu a Zvedák.
+2554	Během aktivního Ultimátního postoje se promění na Ultimátní Trojkombo.
+2555	Ultimátní Zvuková vlna
+2556	Ultimátní Tornádo kopnutí
+2557	Ultimátní Zvedák
+2558	Ultimátní Trojkombo
+2559	Ohnivý útok
+2560	Ohnivé brnění
+2561	Duhový smajlík (Alt + -)
+2562	Pro použití si musíš smajlíka koupit v Duhovém obchodě.
+2563	Sushi párty
+2564	Nalákej své nepřátelé na lahodné sushi.
+2565	Plácnutí
+2566	Tento skill je dostupný 10 sekund po použití Sushi párty.
+2567	Útok drápy
+2568	Zuřivý útok pomocí ostrých drápů.
+2569	Střemhlavý let
+2570	Povzneseš se do vzduchu, zacílíš na protivníka a zaútočíš na něj svými drápy.
+2571	Hejno netopýrů
+2572	Proměníš se v hejno netopýrů pro rychlejší pohyb.
+2573	Stínová bouře
+2574	Točíš se dokola a vyvoláváš netopýry, kteří útočí na nepřátelé okolo Tebe.
+2575	Démonský oheň
+2576	Vystřelíš červený paprsek ze svých očí.
+2577	Dvojitý točitý kop
+2578	Provedeš kop s výskokem a poté nízký kop.
+2579	Obrana křídly
+2580	Odvrátíš útok nepřítele s pomocí svých křídel a částečně odrazíš poškození.
+2581	Krvavé řetězy
+2582	Vystřelíš řetězy krve, které se obtočí okolo Tvého nepřítele.
+2583	Smrt shora
+2584	Útočíš ze vzduchu na nepřátelé na zemi.
+2585	Démonské síly
+2586	Propůjčíš blízkým spojencům démonské síly.
+2587	Luciferův rozsudek
+2588	Povzneseš se do vzduchu a vystřelíš silný paprsek.
+2589	Let Ďábelského válečníka
+2590	Základní útok Carna
+2591	Kousnutí
+2592	Návrat Krále bestií
+2593	Úder křídlem
+2594	V pasti
+2595	Dech smrti
+2596	Ostnatá kůže
+2597	Stínový orb
+2598	Stínová ohnivá koule
+2599	Útok voodoo
+2600	Základní útok Kirollase
+2601	Ohnivá erupce
+2602	Rána odnikud
+2603	Zmrzlý meteor
+2604	Základní útok Beliala
+2605	Peklotřesení
+2606	Prudký sek
+2607	Požírač duše
+2608	Náhlý zvrat
+2609	Volání Boha démonů
+2610	Magické zpevnění
+2611	Poddajná kožešina
+2612	První zásah
+2613	Silná kůže
+2614	Vytrvalost
+2615	Blesková obrana
+2616	Medvědí úder
+2617	Krvavá pomsta
+2618	Útočný postoj
+2619	Lví drápy
+2620	Silný útok
+2621	Ostré drápy
+2622	Osvěžující uzdravení
+2623	Přesný zásah
+2624	Lví zásah
+2625	Smrtící rána
+2626	Smrtící obratnost
+2627	Předpověď
+2628	Příliš pomalu!
+2629	Úhyb a vykrytí
+2630	Instinkt přežití
+2631	Nárůst zkušeností
+2632	Orlí drápy
+2633	Neurotoxin
+2634	Tajemná moudrost
+2635	První zásah
+2636	Prokletí odplaty
+2637	Magická ochrana
+2638	Živoucí bomba
+2639	Kletba proměny
+2640	Hadí uštknutí
+2641	Zmrzlý meteor
+2642	Útok meteoru (Typ I)
+2643	Útok meteoru (Typ II)
+2644	Exploze Nestabilního golema
+2645	Tvá kůže je odolnější a z Tvé kožešiny vyrůstají ostny.
+2646	Přikrčení
+2647	Zvyšuje obrannou sílu na úkor útočné síly.
+2648	Brnění se přizpůsobí typu poškození.
+2649	Medvědí výdrž
+2650	Požehnání medvědího Loa Ti poskytne větší výdrž.
+2651	Zvyšuje odolnost a brnění.
+2652	Požehnaná kožešina
+2653	Svatá kožešina medvědího Loa Tě chrání před špatnými efekty.
+2654	Bleskově zesílí Tvé brnění.
+2655	Ti, kteří vědí, jak žít v souladu s přírodou, si mohou osvojit sílu medvědího Loa.
+2656	Požehnání elementů
+2657	Všechny elementy jsou zvýšeny.
+2658	Zvyšuje útočnou sílu na úkor obrany.
+2659	Lví drápy způsobují hluboké rány.
+2660	Zvyšuje sílu zbraní.
+2661	Silnější útoky způsobují dodatečné poškození.
+2662	Poskytuje šanci na obnovení cooldownu schopností.
+2663	Pronikne brněním nepřítele.
+2664	Ti, kteří vědí, jak žít v souladu s přírodou, si mohou osvojit sílu lvího Loa.
+2665	Rychlý jako vítr
+2666	Zvyšuje rychlost pohybu a vyhýbání.
+2667	Pronikavý pohled
+2668	Určí slabá místa nepřítele.
+2669	Vzestup
+2670	Dovedně skryješ svá slabá místa
+2671	Orlí zrak
+2672	Zvyšuje přesnost Tvých útoků.
+2673	Oko za oko
+2674	Odráží poškození zpět na nepřítele.
+2675	V ohrožení se zvýší Tvá obratnost.
+2676	Jak rostou Tvé zkušenosti, je pro Tebe stále snadnější rozpoznat slabá místa nepřátel.
+2677	Ti, kteří vědí, jak žít v souladu s přírodou, si mohou osvojit sílu orlího Loa.
+2678	Hadí jed
+2679	Útok obohacený jedem
+2680	Tvá útočná síla je zvýšená Tvou magickou obranou.
+2681	Pokud obdržíš poškození, odečte se od Tvého MP místo od Tvého HP.
+2682	Kletba
+2683	Jdeš za pomstou a proklínáš nepřítele.
+2684	Elementární štít
+2685	Elementární poškození se snižuje.
+2686	Magické brnění
+2687	Ohromná magie snižuje poškození.
+2688	Tvé elementy se zvyšuji, pokud jsi zasažen špatnými efekty.
+2689	Ti, kteří vědí, jak žít v souladu s přírodou, si mohou osvojit sílu hadího Loa.
+2690	Svazek Medvědího Loa
+2691	Zvyšuje maximum HP o 7 000.
+2692	Svazek Orlího Loa
+2693	Zvyšuje útočnou sílu zdálky o 120.[n]Zvyšuje obranu zdálky o 60.[n]Zvyšuje míru zásahu o 240.[n]Zvyšuje vyhýbání o 120.
+2694	Svazek Hadího Loa
+2695	Zvyšuje magickou útočnou sílu o 120.[n]Zvyšuje magickou obranu o 60.
+2696	Svazek Lvího Loa
+2697	Zvyšuje útočnou sílu zblízka o 120.[n]Zvyšuje obranu zblízka o 60.
+2698	Svazek Krále Duchů
+2699	Zvyšuje maximum MP o 7 000.
+2717	Ohnivá koule
+2718	Vypálí na nepřátele ohnivou kouli a rozšíří kolem nich oheň.
+2721	Slabé Požehnání Krále Duchů
+2722	Král Duchů dává Tobě a všem okolním NosMátům své požehnání.
+2723	Energie Stínu Paimona
+2724	Síla Paimonova stínu Tebou proniká a vyvolává Elitního Stínového Rytíře.
+2745	Bojový Duch Krále Bestií
+2746	Bojový Duch Krále Bestií posiluje morálku Tvých spojenců.
+2747	Zavytí Sovího Medvěda
+2748	Povel Temného Elfa
+2749	Energie Mechového Slizu
+2757	Přivolání Prvního Oddílu
+2758	Přivolá První Oddíl v Nebeské Věži. Pokud bude mít oddíl Buff Spolupráce, také ho dostaneš.
+2759	Přivolání Druhého Oddílu
+2760	Přivolá Druhý Oddíl v Nebeské Věži. Pokud bude mít oddíl Buff Spolupráce, také ho dostaneš.
+2770	Přivolání Třetího Oddílu
+2771	Přivolá Třetí Oddíl v Nebeské Věži. Pokud bude mít oddíl Buff Spolupráce, také ho dostaneš.
+2772	Přivolání Čtvrtého Oddílu
+2773	Přivolá Čtvrtý Oddíl v Nebeské Věži. Pokud bude mít oddíl Buff Spolupráce, také ho dostaneš.
+2774	Přivolání Pátého Oddílu
+2775	Přivolá Pátý Oddíl v Nebeské Věži. Pokud bude mít oddíl Buff Spolupráce, také ho dostaneš.
+2779	Smrtící Tornádo
+2780	Šepot Anubise
+2781	Spektrální Mor
+2782	Kouzelný Dort
+2783	V tomto sladkém dortu se skrývá něco speciálního.
+2784	Útok Štítem
+2785	Útočí na nepřátele pomocí ostnatého štítu.
+2786	Nahození
+2787	Navíjení
+2788	Rybaření s Návnadou
+2789	Teleport na Rybářské Místo
+2790	Rybaření ve Skrytu
+2791	To je ale Macek!
+2792	Přitažení
+2793	Rybí Taneček
+2794	Kontrola Vlasce
+2795	Nahození (Pro)
+2796	Útočíš rybářským prutem.
+2797	Nahodíš udici.
+2798	Použije návnadu.
+2799	Pokusíš se vytáhnout rybu z vody.
+2800	Použiješ umělou návnadu.
+2801	Efekt skončí po nahození udice.
+2802	Nastavíš si toto rybářské místo jako destinaci pro „Teleport na Rybářské Místo“.
+2803	Pokud použiješ tuto schopnost znova během efektu "Teleport na Rybářské Místo", budeš přenesen na rybářské místo, které sis zvolil.
+2804	Staneš se neviditelným pro monstra.
+2805	Pochlub se svým velkolepým úlovkem.
+2806	Přitáhne cíl k Tobě.
+2807	Požádáš tímto tanečkem Rybí Loa o požehnání.
+2808	Tímto můžeš opravit svůj vlasec a zvýšit jeho výdrž.
+2809	Zvyšuje šanci na chycení větší ryby. S 50% šancí bude chycena větší ryba. Šance na chycení ryby je zvýšená o 5%.
+2810	Použije návnadu.
+2811	Vezme Tě zpátky do města, jakmile si nastavíš toto místo jako svou destinaci.
+2812	Ty i Tví NosMáti budete neviditelní pro monstra. Může být použito pouze na rybářských místech.
+2813	Bible Rybáře
+2814	Zvyšuje všechny útočné síly o 50.[n]Zvyšuje všechny obrany o 50.
+2815	Cooldown této schopnosti nemůže být snížen.
+2817	Obří Zelené Tornádo
+2818	Moudrosova vyvolá silné tornádo.
+2819	S určitou šancí způsobí poškození nepřátelům v blízkosti cíle a omezí jejich pohyb.
+2820	Použij svůj wok k útoku.
+2821	Krájení Ingrediencí
+2822	Připrav si ingredience.
+2823	Pečení
+2824	Připravíš pečené jídlo.
+2825	Dokončení Vaření
+2826	Přestaneš vařit. Vše je o načasování!
+2827	Dušení
+2828	Připravíš dušené jídlo.
+2829	Voil?!
+2830	Hrdě představíš svůj pokrm.
+2831	Příprava na Vaření
+2832	Připravíš si vše, co potřebuješ na vaření. Poskytuje více kuchařských zkušeností.
+2833	Tajné Koření
+2834	Přidáš do svého jídla trochu tajného koření. Pomáhá úspěšně připravit jídlo.
+2835	Restování
+2836	Připravíš složité restované jídlo.
+2837	Naostření Nože
+2838	Naostříš svůj kuchyňský nůž.
+2839	Poskytuje šanci na vytvoření dodatečných nakrájených ingrediencí nebo jídel.
+2840	Zdravé Stravování
+2841	Pokusíš se připravit jídlo bez použití koření.
+2842	S určitou šancí nebude spotřebováno žádné koření.
+2843	Základní Trénink pro Šéfkuchaře
+2844	Zvyšuje všechny útočné síly o 30.[n]Zvyšuje všechny obrany o 30.
+2845	Pokročilý Trénink pro Šéfkuchaře
+2846	Odborný Trénink pro Šéfkuchaře
+2847	Zvyšuje všechny útočné síly o 100.[n]Zvyšuje všechny obrany o 100.
+2848	Existuje malá šance, že se svým ostrým nožem zraníš a utrpíš debuff Krvácení.
+2849	Poskytuje šanci na vytvoření dodatečných nakrájených ingrediencí nebo jídel.
+2850	Mrští kosou po neříteli a zanechá [Slabé Znamení Smrti].
+2851	Ostré Drápy
+2852	Dvakrát udeříš svými drápy.
+2853	Energie Medvědího Loa
+2854	Energie medvěda vylepšuje Tvou útočnou sílu a ohnivý element.
+2855	Ohnivá Stěna
+2856	Poskytuje Ti ochranný ohnivý štít.
+2857	Žhavé Kořeny
+2858	Přivolá hořící kořeny, které polapí blízké nepřátele.
+2859	Plamenný Medvěd
+2860	Měníš se v silného hnědého medvěda.
+2861	Plamenný Leopard
+2862	Měníš se v hbitého červeného leoparda.
+2863	Výpad Drápem
+2864	Dvakrát zaútočíš svými drápy.
+2865	Ohnivá Koule
+2866	Svineš se do koule a vyrazíš na nepřítele.
+2867	Plamenné Brnění
+2868	Obklopují Tě plameny a působí poškození blízkým nepřátelům.
+2869	Plamenný Švih
+2870	Zaútočíš do boku předními drápy.
+2871	Řev Medvědího Loa
+2872	Postavíš se na zadní nohy a zařveš na nepřítele.
+2873	Zpětný Úder
+2874	Otočíš se a udeříš zadní nohou.
+2875	Absorbující Plameny
+2876	Plameny Tě chrání před útoky nepřátel a působí nepřátelům poškození.
+2877	Ohňotřesení
+2878	Nesmírná síla Tvé medvědí formy trhá zem na kusy.
+2879	Dupnutí
+2880	Vyskočíš do vzduchu a zřítíš se na nepřítele.
+2881	Očišťující Plameny
+2882	Čistá energie plamenů odstraní debuffy.
+2883	Ohňorádo
+2884	Roztočíš se na místě a vyrazíš na cíl.
+2885	Spalující Skok
+2886	Ohnivá energie kolující ve Tvých nohách Ti umožní vyskočit výše.
+2887	Žhavý Úder
+2888	Zasadíš silný hák pomocí plamenné energie kolující ve Tvých předních nohách.
+2889	Druid
+2890	Měníš se zpět na druida.
+2891	Kůže Hnědého Medvěda
+2892	Tvé brnění je stejné odolné jako tvrdá kůže hnědého medvěda.
+2893	Léčivé Plameny
+2894	Protékají Tebou život obnovující plameny.
+2895	Švih Sekerou
+2896	Dvakrát zaútočíš svou válečnou sekerou.
+2897	Hod Sekerou
+2898	Hodíš svou sekeru na nepřítele a ta se vrátí zpět jako bumerang.
+2899	Útok Bouře
+2900	Zaútočíš na nepřítele a narazíš na něho tělem.
+2901	Zuřivá Sekera
+2902	Zaútočíš 5krát na stejné místo a způsobíš hluboké rány.
+2903	Runová Síla Vody
+2904	Vodní energie runy na Tvé sekeře zvyšuje Tvůj vodní element a obranu.
+2905	Zpětný Proud
+2906	Přitáhneš nepřítele blíže svou sekerou.
+2907	Zuření
+2908	Mlátíš plnou silou svou sekerou.
+2909	Pod Vodopádem
+2910	Magická voda z runy na Tvé sekeře Tě na chvílí brání proti příchozím útokům.
+2911	Vodní Vír
+2912	Točíš se dokola jako tornádo a šviháš sekerou.
+2913	Síla Vodopádu
+2914	Energie vodopádu zvyšuje Tvou fyzickou sílu.
+2915	Zuřivý Vodopád
+2916	Vyskočíš do vzduchu a způsobíš svému cíli příčný úder. Dopad rovněž ovlivní blízké nepřátele.
+2917	Řádění Zuřivce
+2918	Poháněn zuřivostí se ještě silněji oháníš svou sekerou.
+2919	Běsnící Proud
+2920	Šviháš svou sekerou poháněný silou běsnícího proudu.
+2921	Kopí
+2922	Hodíš svým kopím.
+2923	Vlčí Útok
+2924	Přikážeš svému Slunečnímu Vlkovi zaútočit na cíl.
+2925	Poskytuje šanci, že nepřítel utrpí Ztrátu Vědomí.
+2926	Pokud je Sluneční Vlk mrtvý, není tento skill dostupný.
+2927	Blesková Zuřivost
+2928	Rychle se přiblížíš k cíli a několikrát bodneš.
+2929	Sluneční Kopí
+2930	Hodíš obří kopí, které se magicky zvětší.
+2931	Uzdravující Příroda
+2932	Obnovuje Tvé HP a HP Tvého Slunečního Vlka.
+2933	Pokud je Sluneční Vlk mrtvý, bude oživen.
+2934	Sluneční Sprcha
+2935	Z nebe padají zářící kopí.
+2936	Zpětný Kop
+2937	Tvůj vlk vyrazí na nepřítele a kopne ho svýma zadníma nohama.
+2938	Svazující Kopí
+2939	Pokud Tvé kopí zasáhne, promění se v past zachycující cíl.
+2940	Sluneční Erupce
+2941	Teleportuje Tvého zářícího Slunečního Vlka k cíli, který oslepí.
+2942	Volání Divočiny
+2943	Runa na Tvém kopí přivolá sílu přírody, která Tě ochrání.
+2944	Světelná Síť
+2945	Při hodu se oštěp promění ve světelnou síť, která polapí cíl.
+2946	Rychlý Ústup
+2947	Rychle se stáhneš po položení medvědí pasti, která se pohybuje směrem k blízkým nepřátelům.
+2948	Vlčí Smečka
+2949	Přivoláš vlčí smečku na cíl a dáš povel k útoku.
+2950	Výbuch Sluneční Skvrny
+2951	Hodíš kopí zesílené sluneční energií.
+2952	Vířící Vlk
+2953	Teleportuješ svého Slunečního Vlka k cíli a ten bude okolo něj útočit.
+2954	Rozsudek Světla
+2955	Z nebe spadne obří svaté kopí.
+2957	Prokletý Paprsek
+2958	Vystřelíš prokletý paprsek.
+2959	Jedovatý Mrak
+2960	S pomocí Hadího Loa přivoláš prudce jedovatý mrak.
+2961	Duševní Pavouk
+2962	Přivoláš velké modré pavouky, kteří zaútočí na blízké nepřátele výbuchem.
+2963	Výbuchy mohou cíli způsobit kletbu.
+2964	Pochod Duší
+2965	Na krátkou dobu se proměníš v duši.
+2966	Nemůžeš být napaden a obdržet poškození.
+2967	Lepkavá Duše
+2968	Přivoláš duši, která se přichytí na nepřítele.
+2969	Ruce zemřelých se vynoří ze země a zachytí cíl.
+2970	Hejno Kobylek
+2971	Přivoláš hejno vyhladovělých kobylek.
+2972	Způsobí poškození blízkému cíli.
+2973	Mstivá Duše
+2974	Přivoláš záštiplnou duši.
+2975	Pokud budeš napaden, pomstí Tě.
+2976	Panenka Voodoo
+2977	Prokleješ svůj cíl panenkou voodoo.
+2978	HP nepřítele bude postupně klesat. Pokud nebude kletba odstraněna, způsobí cíli velké poškození.
+2979	M-M-Merling!
+2980	Prokleješ svůj cíl a proměníš jej v Merlinga.
+2981	V této formě bude cíl náchylnější k poškození.
+2982	Pohlcovač Duší
+2983	Pohltíš duševní energii cíle a zvýšíš svou sílu.
+2984	Tato zvýšená síla může být použita pouze jednou.
+2985	Smrtící Kletba
+2986	Prokleješ velkou oblast okolo sebe.
+2987	Toto platí pouze na nepřátele, kteří už mají debuffy.
+2988	Sluneční Vlk zaútočí na cíl.
+2989	Sluneční Vlk zasáhne cíl a odstrčí jej zpět.
+2990	Sluneční Vlk přikáže duším svých předků zaútočit na cíl.
+2991	Sluneční Vlk září oslnivým světlem a způsobí cíli Ztrátu Vědomí.
+2992	Sluneční Vlk se divoce točí okolo a útočí na cíl a blízké nepřátele.
+2994	Nicméně Tví NosMáti a Sluneční Vlk nedostanou žádné dodatečné HP.
+3010	Nicméně Tví NosMáti a Sluneční Vlk nedostanou žádné dodatečné HP.
+3012	Máchnutí Ocasem
+3013	Skočí a zaútočí na nepřátele svým ocasem.
+3014	[Začátečník] Odolnost proti Nemocem
+3015	Příručka Dračí Vitality
+3017	Příručka Dračí Hbitosti
+3019	Příručka Dračího Intelektu
+3020	Příručka Dračí Síly
+3021	Příručka Dračí Magie
+3038	Zvyšuje maximum HP o 12000.
+3039	Zvyšuje útočnou sílu zdálky o 150.[n]Zvyšuje obranu zdálky o 75.[n]Zvyšuje míru zásahu o 300.[n]Zvyšuje vyhýbání o 150.
+3040	Zvyšuje magickou útočnou sílu o 150.[n]Zvyšuje magickou obranu o 75.
+3041	Zvyšuje útočnou sílu zblízka o 150.[n]Zvyšuje obranu zblízka o 75.
+3042	Zvyšuje maximum MP o 12000.
+3045	Hněv Dračího Pána
+3046	Zvyšuje maximum HP o 10 000.
+3047	Zvyšuje maximum MP o 10 000.
+3048	Pojďme Společně Pojíst!
+3049	Sněz několik eukalyptových listů s koalou.
+3050	Polobdělý
+3051	Koala používá eukalyptové listy, aby uspala nepřítele.
+3072	Efekty, které snižují cooldown, nejsou ovlivněny.
+3073	Rychle uskočíš.
+3074	Bezmezná Zbroj zvyšuje obranu a šanci odolat vynucenému pohybu.
+3075	Mývalí Tajfun
+3076	Mývalí Ptáček se bleskurychle otáčí a vyvolává vichřici.
+3077	Pandí Kotoul
+3078	Malá Panda se kutálí a naráží do Tvých nepřátel!
+3079	Proud Páry
+3080	Podus své nepřátele v páře.
+3081	Střely Rozbíjející Brnění
+3082	Odpal zadní střely.
+3083	Proud Žáru
+3084	Střely Probíjející Brnění
+3085	Vysoký Tlak
+3086	Alitus vypouští přebytečnou energii.
+3087	Přehřátí
+3088	Výpad
+3089	Útočíš na nepřítele pomocí kopí.
+3090	Dlouhý Výpad
+3091	Útočíš na vzdáleného nepřítele pomocí kopí.
+3092	Rána Štítem
+3093	Zasáhneš a omráčíš nepřítele štítem.
+3094	Výpad Kopím
+3095	Namíříš kopí na skupinu nepřátel a zasáhneš je z výpadu.
+3096	Svaté Tornádo
+3097	Vytvoříš světelné tornádo švihnutím kopí.
+3098	Hod Kopím
+3099	Hodíš kopí a způsobíš poškození několika nepřátelům stojícím v jedné linii.
+3100	Trojitý Výpad
+3101	Třikrát rychle za sebou zasáhneš nepřítele.
+3102	Drakonijský Štít
+3103	Tvrdý štít blokuje útoky protivníka.
+3104	Zničení Brnění
+3105	Přivoláš malá kopí světla, která zasáhnou slabá místa v brnění nepřítele.
+3106	Světlo Ochrany
+3107	S pomocí dračí magické světelné energie budou odstraněny debuffy a zvýšena obrana blízkým spojencům.
+3108	Pronikavý Drak
+3109	Pošleš během útoku na jedno místo dračí magii.
+3110	Odpalování Granátů
+3111	Odpálíš granát.
+3112	Šokový Granát
+3113	Odpálíš granát, který způsobí rázovou vlnu.
+3114	Příkrá Střela
+3115	Odpálíš granát v příkrém úhlu.
+3116	Napalmový Granát
+3117	Odpálíš napalmový granát, který spálí nepřátele v cílové oblasti.
+3118	Znovunabití
+3119	Nabiješ silnější granáty.
+3120	Drakonijský Energetický Štít
+3121	Vytváří energetický štít, který Tě chrání.
+3122	Gravitační Granát
+3123	Odpálíš granát, který v cílové oblasti zvýší gravitaci a uvězní tam nepřátele.
+3124	Zvýšená Palebná Síla
+3125	Tvá palebná síla je zesílená teplem.
+3126	Tepelná Střela
+3127	Odpálíš tepelný granát s neobvykle pronikavou silou.
+3128	Přeměna Energie
+3129	Zvyšuje palebnou sílu Tvé zbraně.
+3130	Vystřelíš plamenný paprsek teplé energie a dračí magie na nepřátele stojící v jedné linii.
+3131	Zvýšení dosahu útoku nemá žádný efekt.
+3132	Telekineze
+3133	Vrhneš na nepřítele kámen pomocí ovládnutí gravitace.
+3134	Stažení
+3135	Použiješ gravitační energii ke stažení nepřátel.
+3136	Použiješ antigravitační energii k odstrčení nepřátel.
+3137	Rozmáčknutí
+3138	Shodíš na cíl obří kámen.
+3139	Antigravitační Pole
+3140	Vytvoříš antigravitační pole, které Tě chrání. Efekt spotřebovává MP.
+3141	Rychlý Únik
+3142	Působíš nepříteli poškození, zatímco se odsunuješ pryč.
+3143	Gravitační Pole
+3144	Vytvoříš gravitační pole, které působí poškození blízkým nepřátelům.
+3145	Hyper-Gravitace
+3146	Zvýšíš svou útočnou sílu rozšířením gravitační koule. Nicméně to má i vedlejší účinky.
+3147	Antigravitační Odraz
+3148	Vytvoříš antigravitační pole, které odráží poškození.
+3149	Nulová Gravitace
+3150	Vše okolo Tebe přejde do stavu beztíže.
+3151	Tví nepřátele zažívají potíže, ale Ty jsi na tento efekty zvyklý.
+3152	Černá Díra
+3153	Vytvoříš černou díru, která vše pohltí.
+3154	Těžký Úder
+3155	Zasáhneš nepřítele pomocí svých těžkých robotických paží.
+3156	Tankování
+3157	Měníš magickou sílu v palivo.
+3158	Přískok
+3159	Přiskočíš ke svému cíli.
+3160	Zmáčknutí
+3161	Stáhneš nepřátele na jedno místo a plácneš robotickýma rukama.
+3162	Kladivový Útok
+3163	Zatlučeš své nepřátele.
+3164	Destrukce Země
+3165	Tvrdě zasáhneš zem.
+3166	Frontální Blok
+3167	Blokuješ útoky nepřátel pomocí svých robotických paží.
+3168	Silný Přískok
+3169	Výpad a Úder
+3170	Usměrníš svou magickou sílu do paží a vrhneš se směrem k cíli.
+3171	Přebytek Paliva
+3172	Spotřebuješ palivo ke zvýšení svých bojových schopností.
+3173	Drakonický Úder
+3174	Shromáždíš veškerou svou sílu do pěstí a zaútočíš na nepřátele stojící v jedné rovné linii.
+3175	Zotavující Protokol
+3176	Spotřebuješ palivo ke svému vyléčení.
+3177	Drtící Útok
+3178	Útočíš se sepjatýma robotickýma rukama.
+3188	Postrčení
+3194	CEL2	1	-9	1	1	-8	1	1	-7	1	1	-6	1	1	-5	1	1	-4	1	1	-3	1	1	-2	1	1	-1	1	0	0	0
+3196	Sprška Dárků a Sušenek
+3197	Rozhazuješ do okolí těžké dárky a sušenky.
+3198	Perníkový Box
+3199	Máš energii Perníkového Panáčka Para.
+3200	Perníková Střelba
+3201	Máš energii Perníkového Panáčka Pura.
+3202	Perníková Magie
+3203	Máš energii Perníkového Panáčka Pira.
+3204	Hluboké Stíny
+3205	Namaluje na zem hluboký stín, který útočí na nepřítele.
+3206	Stínová Malba
+3207	Precizní tahy štětcem Ti dávají sílu stínové energie.
+3208	Vyžaduje 1000 ultimátních bodů.
+3209	Vyžaduje 1000 ultimátních bodů a 3. ultimátní efekt.
+3210	Svatý Totem
+3211	Přivolá svatý totem, který dá buff sesílateli a blízkým spojencům.
+3212	Pro použití této schopnosti musí být ukazatel Svaté Energie zcela naplněný.
+3213	Nelze použít na cíle se 100 % HP.
+3214	Bič
+3215	Zaútoč na nepřítele svým bičem.
+3216	Snižuje HP, ale nemůže zabít.
+3217	Krocení
+3218	Umožňuje Ti zkrotit 1-hvězdičkového mazlíčka.
+3219	Musíš mít vyšší úroveň než cílové zvíře a HP stvoření musí být sníženo pod 50 % HP.
+3220	Přivolat Slabé Tréninkové Monstrum
+3221	Toto tréninkové monstrum dokáže vylepšovat mazlíčky až do úrovně tréninku 20.
+3222	Vyžaduje Klec pro Tréninkové Monstrum.
+3223	Extrakce Esence
+3224	Extrahuješ esenci zvoleného mazlíčka.
+3225	Lze použít pouze na mazlíčky, kteří dosáhli nejvyšší úrovně tréninku.
+3226	Vývin
+3227	Zvyšuje hvězdičkové hodnocení zvoleného mazlíčka.
+3228	Pokročilé Krocení
+3229	Umožňuje Ti zkrotit 2-hvězdičkového mazlíčka.
+3230	Přivolat Tréninkové Monstrum
+3231	Toto tréninkové monstrum dokáže vylepšovat mazlíčky až do úrovně tréninku 40.
+3232	Pokročilé Extrahování Esence
+3233	Při extrahování esence z 1 nebo 2-hvězdičkových mazlíčků budeš mít 10% šanci na extrakci druhé esence.
+3234	Přivolat Silné Tréninkové Monstrum
+3235	Toto tréninkové monstrum dokáže vylepšovat mazlíčky až do úrovně tréninku 60.
+3236	Resetovat Trénink
+3237	Resetuje úroveň tréninku zvoleného mazlíčka na 0.
+3238	Jemný Bič
+3239	Zkoušíš zkrotit spojence.
+3240	Nevíš, jestli je to možné.
+3241	Agresivní Postoj
+3242	Mazlíček se připravuje k boji a zvyšuje útočnou sílu.
+3243	Agresivní Postoj 1
+3244	Agresivní Postoj 2
+3245	Agresivní Postoj 3
+3246	Agresivní Postoj 4
+3247	Agresivní Postoj 5
+3248	Agresivní Postoj 6
+3249	Plošné Omráčení
+3250	Omráčí blízké nepřátele.
+3251	Plošné Omráčení 1
+3252	Plošné Omráčení 2
+3253	Plošné Omráčení 3
+3254	Plošné Omráčení 4
+3255	Plošné Omráčení 5
+3256	Plošné Omráčení 6
+3257	Šílený Výpad
+3258	Mazlíček dělá výpady kolem nepřátel.
+3259	Šílený Výpad 1
+3260	Šílený Výpad 2
+3261	Šílený Výpad 3
+3262	Šílený Výpad 4
+3263	Šílený Výpad 5
+3264	Šílený Výpad 6
+3265	Obranný Postoj
+3266	Mazlíček se připravuje se bránit a zvyšuje obranu.
+3267	Obranný Postoj 1
+3268	Obranný Postoj 2
+3269	Obranný Postoj 3
+3270	Obranný Postoj 4
+3271	Obranný Postoj 5
+3272	Obranný Postoj 6
+3273	První Pomoc
+3274	Tvé tělo se uzdravuje.
+3275	První Pomoc 1
+3276	První Pomoc 2
+3277	První Pomoc 3
+3278	První Pomoc 4
+3279	První Pomoc 5
+3280	První Pomoc 6
+3281	Příručka Trenéra Mazlíčků 1
+3282	Zvyšuje všechny útočné síly o 25.[n]Zvyšuje všechny obrany o 25.
+3283	Příručka Trenéra Mazlíčků 2
+3284	Příručka Trenéra Mazlíčků 3
+3285	Tréninkové Monstrum vydrží 15 minut.
+3286	Tréninkové Monstrum vydrží 30 minut.
+3287	Tréninkové Monstrum vydrží 60 minut.
+3288	Otrávený Šíp
+3289	Vystřelí na cíl otrávený šíp.
+3290	Zasažený nepřítel bude otráven.
+3291	Révový Šíp
+3292	Vystřelí šíp, ze kterého roste réva.
+3293	Réva se omotá okolo cíle.
+3294	Smrtící Semínka
+3295	Rozšíří v oblasti parazitická semínka.
+3311	Dortový Úder
+3312	Zaútočí na cíl dortovou silou.
+3313	Techronův Svalový Výzkum
+3314	Zvyšuje max. HP o 14000.
+3315	Techronův Kognitivní Výzkum
+3316	Zvyšuje hbitost o 220.
+3317	Techronův Výzkum Mozku
+3318	Zvyšuje inteligenci o 220.
+3319	Techronův Výzkum Kostí
+3320	Zvyšuje fyzickou sílu o 220.
+3321	Techronův Magický Výzkum
+3322	Zvyšuje max. MP o 14000.
+3323	Přízeň Víl (2)
+3324	Zvyšuje všechny elementární rezistence o 20.
+3325	Zvyšuje maximum HP o 13 000.
+3326	Zvyšuje útočnou sílu zdálky o 200.[n]Zvyšuje obranu zdálky o 100.[n]Zvyšuje míru zásahu o 400.[n]Zvyšuje vyhýbání o 200.
+3327	Zvyšuje magickou útočnou sílu o 220.[n]Zvyšuje magickou obranu o 110.
+3328	Zvyšuje útočnou sílu zblízka o 200.[n]Zvyšuje obranu zblízka o 100.
+3329	Zvyšuje maximum MP o 13 000.
+3331	Rotující Trysk
+3332	Dračí energie brnění útočí na blízké nepřátele.
+3335	Těžit
+3336	Hrot je tak silný, že dokáže těžit i ty nejtvrdší rudy.
+3337	Vložení Minerálů
+3338	Vlož do kladiva Minerály, aby bylo ještě silnější.
+3339	Raketový Náraz
+3340	Náraz do nepřátel s raketovou silou.
+3341	Ohnivý Výbuch
+3342	Střílí ohnivé koule na nepřítele.
+3343	Rotující Kladivo
+3344	Rychle se točící kladivo zraňuje okolní nepřátele.
+3345	Raketový Skok
+3346	Použij raketový pohon a skoč na nepřátele.
+3347	Trosky
+3348	Udeř do země a létající trosky způsobí poškození okolním nepřátelům.
+3349	Raketová Síla
+3350	Kladivo je zesíleno Minerály.
+3351	Rotační Obrana
+3352	Útoky nepřátel blokuje rychle se otáčející kladivo.
+3353	Výbušná Těžba
+3354	Způsobuje masivní explozi po zásahu výbušných minerálů.
+3355	Základní Střela
+3356	Vystřelí na cíl pomocí plynové odstřelovací pušky.
+3357	Inferno
+3358	Spálí nepřítele pomocí plamenometu.
+3359	Nárazové Dělo
+3360	Vypálí z nárazového děla na levé rukavici.
+3361	Nepřetržitá Střelba
+3362	Rychlá nepřetržitá palba na cíl.
+3363	Lahvička Nervového Plynu
+3364	Hoď lahvičku nervového plynu.
+3365	Střelba z Ústupu
+3366	Pohni se zpět a zaútoč na nepřítele zdálky.
+3372	Zamířit na nepřítele z určité vzdálenosti.
+3373	Stlačený Plyn
+3374	Použij Explozivní Náboj pro buff.
+3375	Plynový Mrak
+3376	Vypustí plyn, takže se můžeš schovat a zaútočit na blízké nepřátele.
+3377	Výbuch Plamenů
+3378	Plynový postřik k útoku na nepřítele.
+3379	Bariéra Viditelnosti
+3380	Vypustí mrak kouře, který blokuje zrak nepřítele.
+3381	Průbojná Střela
+3382	Vypálí silnou průbojnou střelu, která projde nepřáteli před tebou.
+3383	Maximální Nabití
+3384	Naplní kanystr s plynem a vypálí střelu.
+3385	Zesílené Inferno
+3386	Zvýší výkon plamenometu.
+3387	Plamenný Kruh
+3388	Vypálí plameny v kruhu okolo tebe k útoku na nepřítele.
+3389	Kanystr Oleje
+3390	Kanystr s olejem pro zapálení nepřátel.
+3391	Ohnivé Tornádo
+3392	Zvýší výkon plamenometu na vytvoření ohnivého tornáda.
+3393	Zvýšení Palebné Síly
+3394	Použije Pyrosféru pro buff.
+3395	Přetíží palivovou nádrž a způsobí tak pravidelnou erupci plamenů.
+3396	Plamenná Bariéra
+3397	Vytvoří plamenný štít k obraně proti útokům nepřátel.
+3398	Plamenná Tryska
+3399	Zvýší výkon plamenometu k útoku na více nepřátel.
+3400	Znovuvzplanutí
+3401	Sešle kouzlo, které chrání plamenomet před přehřátím.
+3402	Výbušné Inferno
+3403	Vytvoří obří ohnivou kouli a vypálí ji na cíl.
+3404	Nepřetržitá Palba
+3405	Nepřetržitě palba z nárazového děla na cíl.
+3406	Blízký Bod
+3407	Střelba na cíl z bezprostřední blízkosti.
+3408	Plynulé Dobití
+3409	Rychlá střelba na nepřítele během dobíjení.
+3410	Vysokovoltážní Střela
+3411	Zvyšuje napětí nárazového děla pro vygenerování obřího kulového blesku k útoku na nepřítele.
+3412	Bateriový Zesilovač
+3413	Zvyšuje efektivitu rukavice přidáním baterie.
+3414	Elektrovlna
+3415	Pošle skrze zem elektřinu, která šokuje nepřátele.
+3416	Elektrický Šok
+3417	Ochromí nepřítele silným elektrickým šokem.
+3418	Elektronový Štít
+3419	Vytvoří štít z elektřiny k obraně proti útokům nepřátel.
+3420	Útočný Zesilovač
+3421	Zvyšuje proud ke zvýšení útočné síly.
+3422	Silový Náraz
+3423	Koncentruje všechnu elektřinu do rukavice a pak ji vypálí vpřed.
+3424	Náraz do nepřítele pro vytvoření silné rázové vlny.
+3425	Úder Kladivem
+3426	Útok na nepřítele švihem kladivem.
+3427	Mentální Cíl
+3428	Palivové Přetížení
+3430	Sání Krve
+3431	Vysaje krev nepřítele.
+3432	Krvavá Exploze
+3433	Krev okolních nepřátel exploduje.
+3434	Hemofilní Kletba
+3435	Nepřítel je proklet a trpí hemofilií.
+3438	Příručka Sběratele
+3439	Poskytuje 5% šanci na získání dodatečného raid boxu.[n]Poskytuje 5% šanci na získání dodatečného raid tokenu (kromě tokenů z hardcore raidů).
+3440	Příručka Vitality
+3441	Zvyšuje maximum HP o 3 000.[n]Zvyšuje maximum MP o 3 000.
+3442	Příručka Válečníka
+3449	Hojnost Dárků
+3450	Nepřátelé se shromažďují, protože jsou všude dárky.
+3451	Zametání Země
+3452	Vytváří oblak prachu, který blokuje nepříteli výhled.
+3453	Když použiješ tuto schopnost během aktivní Příležitosti k Útoku, ukradneš svému oponentovi 75 MP za úroveň postavy.
+3454	Když použiješ tuto schopnost během aktivní Příležitosti k Útoku, dostane tvůj oponent efekt Svázání Svitem Úplňku.
+3455	Když použiješ tuto schopnost během aktivní Příležitosti k Útoku, květy při zmizení explodují a způsobí 100 dodatečného poškození za úroveň postavy.
+3456	Pokročilý Ovocný Výzkum
+3457	Melounit
+3463	Melounová Palba!
+3464	Shromáždit!
+3465	Feraspa kolem sebe shromáždí své spojence.
+3466	Bzučivý Let
+3467	Střemhlavě bombarduje své nepřátele a na poslední chvíli mění směr.
+3468	Křídla Hrůzy
+3469	Vydává zlověstné bzučení křídly.
+3471	Zmrzlinová Párty!
+3472	Ledový Šerm
+3473	Ledová Lukostřelba
+3474	Ledová Magie
+3475	Seznam Katakomb Nebeské Věže
+3476	Příručka Průzkumníka Katakomb
+3477	Požehnání Zlatého Draka
+3478	Požehnání Pollutuse
+3479	Požehnání Asgobase
+3480	Požehnání Obra Army
+3496	Zapomenutá Dimenzionální Kniha Odolnosti
+3497	Zvyšuje maximum HP o 16 800.
+3498	Zapomenutá Dimenzionální Kniha Hbitosti
+3499	Zvyšuje útočnou sílu zdálky o 264.
+3500	Zapomenutá Dimenzionální Kniha Inteligence
+3501	Zvyšuje magickou útočnou sílu o 264.
+3502	Zapomenutá Dimenzionální Kniha Síly
+3503	Zvyšuje útočnou sílu zblízka o 264.
+3504	Zapomenutá Dimenzionální Kniha Magie
+3505	Zvyšuje maximum MP o 16 800.
+3506	Zvyšuje útočnou sílu zdálky o 276.[n]Zvyšuje obranu zdálky o 138.[n]Zvyšuje míru zásahu o 552.[n]Zvyšuje vyhýbání o 276.
+3507	Zvyšuje magickou útočnou sílu o 276.[n]Zvyšuje magickou obranu o 138.
+3508	Zvyšuje útočnou sílu zblízka o 276.[n]Zvyšuje obranu zblízka o 138.
+3509	Zapomenutá Dimenzionální Kniha Vílí Síly
+3510	Zvyšuje element nasazené víly o 5.
+3511	Zapomenutá Dimenzionální Kniha Útočné Síly
+3512	Zvyšuje všechny útoky o 3 %.
+3513	Přízeň Víl (3)
+3514	Zvyšuje odolnost proti všem elementům o 25.
+3515	Zapomenutá Dimenzionální Kniha Zkušeností
+3516	Zvyšuje získané zkušenosti o 10 %.
+3521	Posvátná Dimenzionální Síla
+3522	Silná pozitivní energie z jiné dimenze.
+3523	Velká Dimenzionální Koule
+3524	Silná dimenzionální síla vyžene zlo do jiné dimenze.
+3525	Posvátný Dimenzionální Pulz
+3526	Pozitivní dimenzionální síla povzbuzuje spojence.
+3527	Rybonádo Lumi
+3528	Lumi se vrhá do akce, točí se okolo a dává blízkým nepřátelům poškození.
+3529	Hoď ruční granát a zaútoč na všechny okolní nepřátele.
+3530	Nepřetržitá Erupce
+3531	Následné Otřesy
+3532	Odborný Ovocný Výzkum
+3533	Začátečnický Průzkum Sběru Ovoce
+3534	Když z příšery vypadne item, s 5 %% šancí vypadne stejný item ještě jednou.
+3553	Hod Oštěpem
+3554	Hoď oštěp a zaútoč na nepřítele.
+3555	Oštěp Zapomnění
+3556	Oštěp v sobě skrývá sílu temné mlhy Řeky Styx a touto silou útočí na nepřátele.
+3557	Stoupající Mlha
+3558	Hustá stygijská mlha se šíří a omezuje nepříteli výhled.
+3559	Kletba Zapomnění
+3560	Zaútoč na nepřítele oštěpem, z něhož kape Stygijská Kletba.
+3561	Údery nepřátel jsou zeslabeny touto kletbou.
+3562	Plíživá Mlha
+3563	Hustá mlha se plíží přes zasažené nepřátele a zahaluje je.
+3564	Hnisavá Kletba
+3565	Stygijská kletba sílí a zvyšuje sílu oštěpu.
+3566	Neproniknutelná Mlha
+3567	Mlha je tak hustá, že se v ní můžeš skrýt, a nepříteli brání ve výhledu.
+3568	Štít z Mlhy
+3569	Štít z husté mlhy zneškodňuje všechny útoky.
+3570	Moře Mlhy
+3571	Přivolej nad hlavy nepřátel moře mlhy.
+3572	Stygijský Oštěp
+3573	Přivolej z mlhy obří kopí a zatoč s ním, čímž zaútočíš na všechny okolní nepřátele.
+3574	Stygijský Déšť Oštěpů
+3575	Přivolej z mlhy nespočet oštěpů a pošli je na nepřítele.
+3576	Oštěpy explodují v momentě, kdy se dotknou cíle a způsobí okolním nepřátelům značné poškození.
+3577	Způsob nepříteli zranění.
+3578	Seknutí do Kotníku
+3579	Zaútoč na nohy nepřítele.
+3580	Lze kombinovat se schopností Seknutí do Těla.
+3581	Oceánské Seknutí
+3582	Vrhni se na nepřítele rychlostí oceánského proudu a zaútoč na něj.
+3583	Příliv a Odliv
+3584	Využívá sílu přílivu a odlivu k přitažení nepřátel.
+3585	Bouře Mořského Draka
+3586	Přivolej meč a zaútoč na velkou oblast před sebou.
+3587	Útok Mořského Draka z Hlubin
+3588	Mořský drak se vrhne na nepřítele a způsobí jemu i okolním nepřátelům poškození.
+3589	Vlnové Seknutí
+3590	Mávni mečem a vyvolej vlnu, která zaútočí na nepřátele v okolí.
+3591	Vlnový Blok
+3592	Zablokuj útok pomocí svého meče.
+3593	Požehnání Mořského Draka
+3594	Požehnání mořského draka tě osvěžuje.
+3595	Námořní Pýcha
+3596	S hrdostí vzpomínáš na poslání námořnictva Joseonského Království.
+3597	Bouřlivý Proud
+3598	Přivoláš silný proud, který způsobí blízkým nepřátelům těžké poškození.
+3599	Seknutí do Těla
+3600	Sekni do těla nepřítele.
+3601	Lze kombinovat se schopností Na Dvě Části.
+3602	Na Dvě Části
+3603	Přesekni nepřítele na dvě části.
+3604	Paprsek Světla
+3605	Vystřel paprsek světla.
+3606	Světelná Bomba
+3607	Před nepřítelem vybuchne intenzivní světlo, které ho oslepí.
+3608	Rychlost Světla
+3609	Teleportuj se bleskurychle vpřed a uvolni výbuch světla, který zasáhne nepřátele v okolí.
+3610	Kruh Svatého Světla
+3611	Vytvoř kruh svatého světla, který oslabí okolní nepřátele a způsobí jim poškození.
+3612	Slova Proroctví
+3613	Předpovídáš kroky a akce okolních nepřátel.
+3614	Slova Vázání
+3615	Kouzlo proroctví brání nepřátelům v jejich budoucích pohybech.
+3616	Svazující Světlo
+3617	Vyvolej spletité paprsky světla, které omezují pohyb cíle a okolních nepřátel.
+3618	Štít z Lístků
+3619	Vytvoří štít z božských okvětních lístků, které chrání před útoky nepřátel.
+3620	Sbíhavé Světlo
+3621	Vyzařuješ svaté světlo, které přitáhne nepřátele na jedno místo.
+3622	Požehnání Přírody
+3623	Vytvoří nádhernou zahradu, která vzkvétá pod požehnáním Avalonu a posiluje spojence.
+3624	Přivolání Excaliburu
+3625	Přivolej na chvíli Excalibur z jiné dimenze, který zaútočí na nepřátele.
+3626	Mrazivá Pěst
+3627	Zasáhni nepřátele mohutným úderem z mrazivé rukavice.
+3628	Mrazivá Trhlina
+3629	Mráz se plazí po zemi a útočí na nepřátele.
+3630	Destabilizace
+3631	Vzdálení nepřátelé ztrácejí pevnou půdu pod nohama.
+3632	Mrazivý Blesk
+3633	Střílej ledové blesky na nepřátele.
+3634	Ledový štítek
+3635	Obklop se na chvíli božským ledem, který blokuje všechny útoky.
+3636	Mrazivá Exploze
+3637	Vypusť mohutnou vlnu mrazu svou silnou pěstí.
+3638	Mrazivý Vír
+3639	Vytvoř ledový vír, který zaútočí na okolní nepřátele.
+3640	Ochrana Mrazivého Blesku
+3641	Vytvoř vír ledového blesku, který bude určitou dobu útočit na okolní nepřátele.
+3642	Mrazivé Zesílení
+3643	Aktivuje runy mrazu na rukavicích, čímž posílí všechny mrazivé útoky.
+3644	Hromové Zesílení
+3645	Aktivuje sílu hromu ve tvých rukavicích.
+3646	Úder blesku
+3647	Vrhni se na nepřátele a způsob jim poškození; vyvoláš přitom obrovský ledový blesk, který zaútočí na nepřátele v okolí.
+3648	Vytvoří nádhernou zahradu, která vzkvétá pod požehnáním Avalonu a posiluje spojence.
+3649	Efekty, které snižují cooldown, nejsou ovlivněny.
+3650	Okvětní Vražda
+3651	Cíl jemně rozřízne odshora dolů.
+3652	Bouře Okvětních Lístků
+3653	Otočí se s mečem a zaútočí na všechny nepřátele v okolí.
+3654	Kvetoucí Stěna
+3655	Brání se před nepřátelskými útoky štítem a dodává sobě i spojencům v okolí blahodárnou květinovou energii.
+3656	Nebezpečí Ledovce!
+3657	Nezastavitelná ledová zima promění cíl v ledovec.
+3659	Probuď svou vnitřní sílu prostřednictvím meditace.
+3660	Zvol Duševní Sílu, Osvíceného Ducha nebo Ducha Střídmosti pro posílení své vnitřní síly.
+3661	S pomocí talismanu je možno vyvolat Slova Buddhy.
+3662	Meč Světla
+3663	Útok svatou silou světelného meče.
+3664	Spravedlnost světla
+3665	Stvoří vlnu energie která proniká vším.
+3666	Nasává svatou sílu meče pro maximální útok. Používá sílu světla.
+3667	Nasává sílu zlověstného meče pro maximální útok. Používá sílu stínů.
+3668	Používá sílu svatého meče pro vštípení strachu do všech nepřátel.
+3669	Smrtící Rampouchy
+3670	Okolo nepřítele se objeví nebezpečná ledová formace.
+3671	Duševní síla
+3672	Skrze meditaci získáš sílu vůle.
+3673	Osvícený Duch
+3674	Skrze meditaci rozpoznáš pravdu.
+3675	Duch střídmosti
+3676	Posiluje tvou vůli skrze meditaci.
+3677	Meč Stínů
+3678	Útok silou stínového meče.
+3679	Dva rychlé údery ze stínového meče.
+3680	Rozsudek Temnoty
+3681	Neúplatné Stíny
+3682	Použij sílu stínů a vyvolej obří stínový meč.
+3683	Temný Dvojitý Rozparovač
+3684	Stínové Útočiště
+3685	Vytvoří stínovou bariéru, která zaútočí na nepřítele.
+3686	Zkřížené Čepele Stínů
+3687	Otáčí stínovým mečem velkou rychlostí a protíná prostor.
+3688	Zkažené Stíny
+3689	Proměna Stínů
+3690	Zbraň vyrobená arcidémonem, která prořízne všechny nepřátele.
+3691	Zvyšuje na určitou dobu tvou rychlost pohybu.
+3692	Sdílí cooldown se schopností Zkažené Stíny.
+3693	Sdílí cooldown se schopností Proměna Stínů.
+3694	Sdílí cooldown se schopností Korupce.
+3695	Sdílí cooldown se schopností Přeměna.
+3696	Příručka Experta Na Katakomby
+3697	Zvyšuje všechny útočné síly o 75.[n]Zvyšuje všechny obrany o 75.
+3698	Výboj Dimenzionální Síly
+3699	Halloweenská Kletba
+3700	Hraví duchové proklínají tvého nepřítele.
+3701	Požehnání Purrkina
+3702	Dýňový Rytíř Purrkin ti poskytuje požehnání.
+3703	Požehnání Pipkina
+3704	Dýňový Lukostřelec Pipkin ti poskytuje požehnání.
+3705	Požehnání Wispkina
+3706	Dýňový Mág Wispkin ti poskytuje požehnání.
+3707	Obří Sněhová Koule
+3708	Hodí na neopatrné nepřátele obří sněhovou kouli.

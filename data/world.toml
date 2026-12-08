@@ -1,0 +1,133 @@
+# World settings (docs/spec/content/format.md, "world"). Hand-written.
+
+# New characters appear around NosVille's centre (provisional: the official game's point is not known yet).
+[start]
+map = 1
+x = 79
+y = 116
+radius = 2
+
+# What new characters get (adventurer: a weapon, an armour and a secondary weapon worn, ten of 2024 and one 2081;
+# martial artist: 5826 and 5832).
+[[start.items]]
+class = "adventurer"
+item = 1
+worn = true
+
+[[start.items]]
+class = "adventurer"
+item = 12
+worn = true
+
+[[start.items]]
+class = "adventurer"
+item = 8
+worn = true
+
+[[start.items]]
+class = "adventurer"
+item = 2024
+amount = 10
+
+[[start.items]]
+class = "adventurer"
+item = 2081
+
+[[start.items]]
+class = "martial_artist"
+item = 5826
+
+[[start.items]]
+class = "martial_artist"
+item = 5832
+
+# Where players whose map is lost go: NosVille.
+# The skills new characters know (an adventurer's basic attack, second base skill and 209; a martial artist's 1525 to
+# 1528 and 54).
+[start.skills]
+adventurer = [200, 201, 209]
+martial_artist = [1525, 1526, 1527, 1528, 54]
+
+# The save points of the dead: NosVille's revive there without the revival dialog, with half their HP and MP; the
+# dead of every other map revive at the start point after the dialog, with 1 HP and 1 MP.
+[[respawn]]
+maps = [1]
+map = 1
+x = 79
+y = 116
+radius = 2
+ask = false
+percent = 50
+
+[safe]
+map = 1
+x = 80
+y = 116
+
+[base_speed]
+adventurer = 14
+swordsman = 14
+archer = 15
+mage = 13
+martial_artist = 14
+
+[walk]
+base_distance = 5
+distance_per_10_speed = 4
+vehicle_margin = 3
+cell_ms_at_speed_1 = 2500
+
+[portals]
+cooldown_ms = 2000
+reach = 1
+
+[maps]
+idle_seconds = 300
+
+[saves]
+interval_seconds = 300
+
+# The economy (docs/spec/content/format.md, "world"): the NPC reach, the gold limit, the sale divisor, the shop tax by
+# dignity, and how long a sale's save is retried.
+[economy]
+npc_reach = 5
+max_gold = 1_000_000_000
+sell_divisor = 20
+durable_retry_ms = 10_000
+tax = [
+    { dignity = -200, percent = 110 },
+    { dignity = -400, percent = 120 },
+    { dignity = -600, percent = 150 },
+    { dignity = -800, percent = 150 },
+]
+
+# The potions that fill a pool to its maximum: full HP (1242), full MP (1243), full HP and MP (1244, 9129).
+[[full_potion]]
+item = 1242
+hp = true
+
+[[full_potion]]
+item = 1243
+mp = true
+
+[[full_potion]]
+item = 1244
+hp = true
+mp = true
+
+[[full_potion]]
+item = 9129
+hp = true
+mp = true
+
+# Map chat heard on a linked map (docs/spec/content/format.md §2): NosVille's map chat reaches its sea twin in colour 30,
+# and the twin's NosVille in colour 31.
+[[chat_links]]
+from = 1
+to = 228
+color = 30
+
+[[chat_links]]
+from = 228
+to = 1
+color = 31

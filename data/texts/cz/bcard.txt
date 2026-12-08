@@ -1,0 +1,1398 @@
+1	Speciální útok
+2	Útok přerušit
+3	Útok zblízka znemožněn
+4	Znemožnit útok zdálky
+5	Magie není povolena
+6	Míření vypnuto
+7	Útok není možný
+8	Útoky zblízka nejsou povoleny
+9	Útoky zdálky nejsou povoleny
+10	Magické útoky nejsou povoleny
+11	Útok je neúspěšný, jelikož jsi minul cíl (mimo magických útoků)
+12	Speciální obrana
+13	Obranu změnit na neúčinnou
+14	Znemožnit obranu zblízka
+15	Znemožnit obranu zdálky
+16	Magická obrana je neúčinná.
+17	Vyhýbání vypnout
+18	Není možné použít každou obrannou sílu
+19	Obrannou sílu v boji zblízka není možné použít
+20	Obrannou sílu v boji zdálky není možné použít
+21	Magickou obrannou schopnost není možné použít
+22	Není možná žádná obrana
+23	Mění útočnou sílu
+24	Mění všechny útoky
+25	Mění útoky zblízka
+26	Mění útok zdálky
+27	Mění magické útoky
+28	Mění úroveň útoku
+29	Veškeré útoky se zvyšují o %s
+30	Veškeré útoky se snižují o %s
+31	Útok zblízka se zvyšuje o %s
+32	Útok zblízka se snižuje o %s
+33	Útok zdálky se zvyšuje o %s
+34	Útok zdálky se sníží o %s
+35	Magický útok se zvyšuje o %s
+36	Magický útok se snížil o %s
+37	Úroveň útoku se zvyšuje o %s
+38	Úroveň útoku se snížila o %s
+39	Mění cíl
+40	Mění všechny cíle
+41	Mění blízký cíl
+42	Mění cíl v dálce
+43	Změnit fokus
+44	Míra zásahu všech útoků se zvyšuje o %s.
+45	Míra zásahu všech útoků se snižuje o %s.
+46	Míra zásahu útoků zblízka se zvyšuje o %s.
+47	Míra zásahu útoků zblízka se snižuje o %s.
+48	Míra zásahu útoků zdálky se zvyšuje o %s.
+49	Míra zásahu útoků zdálky se snižuje o %s.
+50	Fokus úroveň se při magickém útoku zvýšila o %s
+51	Fokus úroveň se během magického útoku snížila o %s
+52	Mění fatální útok
+53	Mění fatální pravděpodobnost útoku
+54	Mění poškození při fatálních útocích
+55	Dvojité poškození
+56	Mění fatální pravděpodobnost útoku protivníka
+57	Mění poškození fatálními útoky protivníka
+58	Šance na způsobení kritického zásahu je zvýšená o %s %%.
+59	Pravděpodobnost způsobení smrtelného zásahu se o %s%% sníží
+60	Kritické poškození se zvyšuje o %s%%
+61	Během způsobení kritického zásahu je poškození sníženo o %s %%.
+62	Újma se zvyšuje s %s%% pravděpodobností o %s%%
+63	Při útoku se s %s%% pravděpodobností snižuje újma o %s%%.
+64	Pravděpodobnost napadnutí fatálním útokem se zvyšuje o %s%%
+65	Pravděpodobnost napadnutí fatálním útokem se snižuje o %s%%
+66	Poškození obdržené z kritických zásahů je zvýšeno o %s %%.
+67	Kritické poškození se snižuje o %s%%
+68	Obzvlášť silný fatální útok
+69	Zaútoč nepodmíněným fatálním útokem
+70	Může začít nepodmíněný fatální útok
+71	Obdržet vždy fatální útok
+72	Obdržet jen někdy fatální útok
+73	Regulérní pravděpodobnost fatálního útoku
+74	Vždy útočit fatálním útokem
+75	Nikdy neobdržet fatální útok
+76	Obdržet vždy fatální útok
+77	Nikdy neobdržet fatální útok
+78	Způsobuje kritický zásah s %s%% pravděpodobností
+79	Obdržet vždy fatální útok s %s%% pravděpodobností
+80	Změnit element
+81	Změnit energii ohně
+82	Změnit energii vody
+83	Změnit energii světla
+84	Změnit energii stínu
+85	Změň všechny vyskytující se elementy
+86	Energie ohně se zvyšuje o %s
+87	Energie ohně se snižuje o %s
+88	Energie vody se zvyšuje o %s
+89	Energie vody se snižuje o %s
+90	Energie světla se zvyšuje o %s
+91	Energie světla se snižuje o %s
+92	Energie stínu se zvyšuje o %s
+93	Energie stínu se snižuje o %s
+94	Každý element se zvyšuje o %s
+95	Každý element se snižuje o %s
+96	Zvyšuje poškození
+97	Zvyšuje pravděpodobnost
+98	Poskytuje %s%% šanci na zvýšení útočné síly o %s %%.
+99	%s%% šance na snížení poškození o %s%%.
+100	Síla ohně je zvýšena o %s
+101	Energie ohně je snížena o %s
+102	Energie vody je zvýšena o %s
+103	Vodní element je snížen o %s.
+104	Energie světla je zvýšena o %s
+105	Energie světla je snížena o %s
+106	Síla stínu je zvýšena o %s
+107	Energie stínu je snížena o %s
+108	Mění obrannou sílu
+109	Mění všechny obranné síly
+110	Mění obranu zblízka
+111	Mění obranu zdálky
+112	Mění magickou obranu.
+113	Mění úroveň obrany
+114	Obrana zvýšena o %s
+115	Obrana je snížena o %s
+116	Obrana zblízka je zvýšena o %s
+117	Obrana zdálky je snížena o %s
+118	Obrana  zdálky je zvýšena o %s
+119	Obrana zdálky je snížena o %s
+120	Magická obrana je zvýšena o %s
+121	Magická obrana je snížena o %s
+122	Úroveň obrany je zvýšena o %s
+123	Úroveň obrany je snížena o %s
+124	Vyhýbání a změna obranné síly
+125	Změny všech vyhýbání
+126	Mění vyhýbání zblízka
+127	Mění vyhýbání zdálky
+128	% změna obranné síly
+129	Šance na únik před útokem je zvýšena o %s
+130	Vyhýbání se snižuje o %
+131	Vyhýbání před blízkými útoky je zvýšeno o %
+132	Vyhýbání před blízkými útoky je sníženo o %
+133	Vyhýbání před vzdálenými útoky je zvýšeno o %
+134	Vyhýbání se útokům z dálky se snížilo o %s
+135	Obrana se zvyšuje o %s%%
+136	Obrana se snižuje o %s%%
+137	Změnit blok
+138	Všechny bloky změnit
+139	Blízký blok změnit
+140	Blok zdálky změnit
+141	Magické bloky změnit
+142	S %s%% šancí se zvýší obdržené poškození ze všech útoků o %s %%.
+143	S %s%% šancí se sníží veškeré obdržené poškození o %s%%.
+144	S %s%% šancí se zvýší obdržené poškození z útoků zblízka o %s %%.
+145	S %s%% pravděpodobností se snižuje poškození v boji zblízka o %s%%.
+146	S %s%% šancí se zvýší obdržené poškození z útoků zdálky o %s %%.
+147	S %s%% pravděpodobností se snižuje poškození při boji zdálky o %s%%.
+148	S %s%% šancí se zvýší obdržené poškození z magických útoků o %s %%.
+149	Poškození magickým útokem se snižuje o %s%% s %s%% pravděpodobností
+150	Absorpce změněna
+151	Všechny absorpce změněny
+152	Absorpce zblízka změněna
+153	Absorpce zdálky změněna
+154	Magická absorpce změněna
+155	Poškození všemi útoky pod úrovní (+%s) se zvyšuje o %s%%
+156	Poškození všemi útoky pod úrovní (+%s) se snižuje o %s%%
+157	Poškození všemi útoky zblízka pod úrovní (+%s) se zvyšuje o %s%%
+158	Poškození všemi útoky zblízka pod úrovní (+%s) se snižuje o %s%%
+159	Poškození všemi útoky zdálky pod úrovní (+%s) se zvyšuje o %s%%
+160	Poškození útokem zdálky pod úrovní (+%s) se snižuje o %s%%
+161	Poškození magickým útokem pod úrovní (+%s) se zvyšuje o %s%%
+162	Poškození magickým útokem pod úrovní (+%s) se snižuje o %s%%
+163	Změna elementu rezistence
+164	Všechny rezistence změnit
+165	Rezistenci vůči ohni změnit
+166	Rezistenci vůči vodě změnit
+167	Rezistenci vůči světlu změnit
+168	Rezistenci vůči stínu změnit
+169	Obrana proti každému elementu se zvyšuje o %s
+170	Odolnost proti všem elementům je snížena o %s.
+171	Odolnost proti ohni se zvyšuje o %s
+172	Odolnost proti ohni se snižuje o %s
+173	Odolnost proti vodě se zvyšuje o %s
+174	Odolnost proti vodě se snižuje o %s
+175	Odolnost proti světlu se zvyšuje o %s
+176	Odolnost proti světlu se snižuje o %s
+177	Odolnost proti stínu se zvyšuje o %s
+178	Odolnost proti stínu se snižuje o %s
+179	Změň odolnost protivníka
+180	Změň všechny odolnosti protivníka
+181	Změň protivníkovu odolnost proti ohni
+182	Změň protivníkovu odolnost proti vodě
+183	Změň protivníkovu odolnost proti světlu
+184	Změň protivníkovu odolnost proti stínu
+185	Zvyšuje každý element odolnosti protivníka o %s
+186	Snižuje každý element odolnosti protivníka o %s
+187	Zvyšuje protivníkovu odolnost proti ohni o %s
+188	Snižuje protivníkovu odolnost proti ohni o %s
+189	Zvyšuje protivníkovu odolnost proti vodě o %s
+190	Snižuje protivníkovu odolnost proti vodě o %s
+191	Zvyšuje protivníkovu odolnost proti světlu o %s
+192	Snižuje protivníkovu odolnost proti světlu o %s
+193	Zvyšuje protivníkovu odolnost proti stínu o %s
+194	Snižuje protivníkovu odolnost proti stínu o %s
+195	Poškození změnit
+196	Všechna poškození změnit
+197	Změnit poškození zblízka
+198	Změnit poškození zdálky
+199	Změnit magické poškození
+200	Poškození obdržené ze všech útoků je zvýšeno o %s %%.
+201	Obdržené poškození je sníženo o %s %%.
+202	Poškození obdržené z útoků zblízka je zvýšeno o %s %%.
+203	Poškození při útocích zblízka se snižuje o %s%%
+204	Poškození obdržené z útoků zdálky je zvýšeno o %s %%.
+205	Poškození při útocích zdálky se snižuje o %s%%
+206	Poškození obdržené z magických útoků je zvýšeno o %s %%.
+207	Poškození při magických útocích se snižuje o %s%%
+208	Vyhnout se nepodmíněnému útoku a změň vzdálenost
+209	Fokus změnit %
+210	Změň nepodmíněné vyhýbání %
+211	Žádné potrestání za velký odstup
+212	Čím větší vzdálenost, tím větší poškození
+213	%s%% procento zásahu
+214	Vždy se vyhnout cílům s poměru %s%%
+215	Žádné potrestání při moc blízkém útoku zdálky
+216	Útočná síla zdálky se zvyšuje se zvyšující se vzdáleností od nepřítele.
+217	Mění hodnotu morálky
+218	Mění hodnotu morálky
+219	Zdvojnásobuje morálku
+220	Žádný účinek na morálku
+221	Studený čas, změnit
+222	Ignoruje morálku
+223	Morálka se zvýší o %s
+224	Morálka se sníží o %s
+225	Hodnota morálky se dvojnásobně zvyšuje
+226	Hodnota morálky se sníží na polovinu
+227	Žádný účinek na hodnotu morálky
+228	Čas útlumu se zvýšil o %s%%
+229	Snižuje cooldowny schopností o %s%% (max. 80 %%).
+230	Během útoku protivníkovu hodnotu morálky ignorovat
+231	Účinkovat
+232	Časová změna působí
+233	Mění spotřebu Mana
+234	Mění rychlost Mana
+235	Účinek se nezdařil
+236	Účinek přerušit
+237	Doba působení se zvýšila o %s%%
+238	Doba působení se snížila o %s%%
+239	Mana náklady se zvýšily o  %s%%
+240	Mana náklady se snížily o %s%%
+241	Rychlost se zvýšila o %s%%
+242	Rychlost se snížila o %s%%
+243	Chyba při účinku schopnosti (platí i pro magii)
+244	Účinek přerušit
+245	Pohybovat
+246	Pohyb přerušit
+247	Mění rychlost pohybu
+248	Mění hodnotu rychlosti pohybu
+249	Zvyšuje/snižuje rychlost pohybu
+250	Není možný žádný pohyb
+251	Rychlost se zvyšuje o %s%%
+252	Rychlost se snižuje o %s%%
+253	Rychlost pohybu bude %s
+254	Rychlost se zvyšuje o %s
+255	Rychlost se snižuje o %s
+256	Zrcadlení
+257	Mění HP jako udělené poškození o %as
+258	Mění MP jako udělené poškození o %as
+259	Mění HP jako obdržené poškození o %as
+260	Mění MP jako obdržené poškození o %as
+261	HP se zvyšují o %s%% uděleného poškození
+262	HP se snižují o %s%% uděleného poškození
+263	MP se zvyšují o %s%% uděleného poškození
+264	MP se snižují o %s%% uděleného poškození
+265	HP protivníka se zvyšují o %s%% mnou obdrženého poškození.
+266	HP protivníka se snižují o %s%% mnou obdrženého poškození.
+267	MP protivníka se zvyšují o %s%% mnou obdrženého poškození.
+268	HP protivníka se snižují o %s%% mnou obdrženého poškození.
+269	odečíst
+270	Přeměňuje MP v HP
+271	Přeměňuje HP v MP
+272	Krade HP
+273	Krade MP
+274	Krade HP a odčerpává MP
+275	Obdržení %s HP díky spotřebě %s MP
+276	Mění %s HP za %s MP
+277	Přidává HP od %s protivníkovi v poměru %s%%
+278	S %s%% šancí vysaje %s HP od nepřítele.
+279	Přidává MP od %s protivníkovi v poměru %s%%
+280	Odebírá protivníkovi s %s%% pravděpodobností %s Mana a přidává ji k vlastní Mana.
+281	Mění protivníkovy MP %s v protivníkovy HP
+282	Mění protivníkovy HP %s v mé vlastní MP
+283	Léčení/hoření a působení
+284	Uzdravuje HP/hoření
+285	Uzdravuje MP/hoření
+286	Mění HP v působení
+287	Mění HP v případě přerušení fokusu
+288	Mění tolik HP na MP, kolik je potřeba při působení
+289	Obnovuje opět %s HP.
+290	HP se sníží o %s
+291	Obnovuje opět MP #13#10 %s
+292	MP je snížena o %s.
+293	HP se obnoví během působení o  %s
+294	HP se sníží během působení o  %s
+295	V případě přerušení magického působení se opět obnoví %s HP
+296	V případě přerušení magického působení zmizí %s HP
+297	%s%% HP se obnoví při spotřebě Mana
+298	HP se sníží o %s%% spotřebované MP.
+299	Mění HP/MP
+300	Mění zbývající HP
+301	Mění zůstávající MP
+302	Mění čas HP
+303	Mění čas MP
+304	Přidávat dále HP/MP
+305	Obnovuje %s%% ztracených HP
+306	Zbavit se zbylých %s%% MP
+307	Obnovuje opět %s%% ztracených MP
+308	Zbavit se zbylých %s%% MP
+309	%s HP bude znovu obnoveno
+310	Bude zbaveno %s HP
+311	Ztratí se %s MP
+312	ztratíš %s MP
+313	Bude přidáno dalších %s HP (Není možné přesáhnout %s%% maximálního HP)
+314	Bude přidáno dalších %s MP (Není možné přesáhnout %s%% maximálního MP)
+315	Zvláštní postup
+316	Zvláštní poškození
+317	Možnost obzvášť fatálního útoku
+318	Zvyšuje poškození při %s o %s
+319	Poškození se snižuje o %s při %s útoku
+320	Pravděpodobnost způsobení smrtelného zásahu během %s útoku se zvyšuje o %s
+321	Pravděpodobnost způsobení smrtelného zásahu během %s útoku se snižuje o %s
+322	Posilující kouzlo
+323	Použití/přerušení posilujícího kouzla
+324	Imunita v některých skupinách posilujících se kouzlem
+325	Přenesení posilujícího kouzla pro zvýšení určitých úrovní
+326	Zvláštní imunita
+327	rozpustit skupinu
+328	Má %s%% šanci na způsobení [%s].
+329	Odstraňuje [%s] s %s%% pravděpodobností
+330	Vysoká pravděpodobnost neplatí u zvláštního efektu
+331	[%s] blízko ležících předmětů přiřadit úrovni %s
+332	[%s] blízko ležících předmětů přiřadit úrovni %s
+333	Vytváří odolnost proti určitému efektu
+334	Uzdravit určité efekty
+335	Odstraňuje efekt jedu pro určitý cíl nebo skupinu
+336	Zakleté
+337	Smrtelné zaklínadlo
+338	Zaklínadla příšer
+339	Dummy zaklínadla
+340	Časové zaklínadlo
+341	Zaklínadla duchů
+342	[%s] zaklíná  %s příšer až ke smrti
+343	[%s] zaklíná s  %s%% pravděpodobností až ke smrti
+344	Přivolá %s krát %s.
+345	S %s%% pravděpodobností bude [%s] zakleto
+346	Zaklíná [%s] %s příšer (tréninková skupina)
+347	S %s%% pravděpodobností bude [%s] zakleto (tréninková skupina)
+348	Zaklíná [%s]  %s příšer (po určité době zmizí)
+349	Zaklíná s %s%% pravděpodobností [%s] (po určité době zmizí)
+350	Zaklíná ducha %s MP od %s příšer
+351	Zaklíná ducha s %s MP s %s%% pravděpodobností
+352	Zvláštní efekty
+353	Výkřik
+354	Změna neupřednostněných útoků
+355	Zbytek
+356	PvP modus
+357	Opustit pozadí
+358	Snižuje HP protivníka, který tě zabil o %s%%
+359	Zvyšuje HP protivníka, který tě zabil o %s%%
+360	Mění k upřednostněnému útoku s %s%% pravděpodobností
+361	Mění k neupřednostněnému útoku s %s%% pravděpodobností
+362	mluví se hatmatilkou
+363	Možnost bojovat proti lidem v PvP modusu
+364	Objevuje se nejasná postava.
+365	Ukořistit
+366	Ochočit zvířata
+367	Chytni příšeru s nižší úrovní, aby se stala tvým domácím zvířetem
+368	Zvláštní atribut: poškození a exploze
+369	Ohnivá exploze
+370	Okolní exploze
+371	Okolní útok
+372	Vzniká exploze, která vytváří %s poškození s %s%% pravděpodobností
+373	V okolí %s polí způsobuje exploze %s poškození.
+374	Způsobuje s %s%% pravděpodobností poškození v okolí %s polí.
+375	Zvláštní efekty 2
+376	Posměch
+377	Teleportovat
+378	Posilující kouzlo hlavní zbraně
+379	Posilující kouzlo druhé zbraně
+380	Chyba jako průvodce
+381	Nepřítel je na tebe fixován
+382	Zbav se pozornosti nepřítele
+383	Teleportuj se v okolí %s polí
+384	Vytváří s %s%% pravděpodobností [%s] díky použití hlavní zbraně.
+385	Vytváří s %s%% pravděpodobností [%s] díky použití druhé zbraně.
+386	Některé skupiny příšer tě zaměňují za přítele
+387	Vypočítat úroveň
+388	Úroveň útoku 0
+389	Úroveň obrany 0
+390	Vypočítaná úroveň útoku 0
+391	Vypočítaná úroveň obrany 0
+392	Regenerace
+393	Mění HP regenerační síly
+394	Mění MP regenerační síly
+395	HP regenerační síly se zvyšuje o %s
+396	HP regenerační síly se snižuje o %s
+397	MP regenerační síly se zvyšue o %s
+398	MP regenerační síly se snižuje o %s
+399	Maximální HP/MP
+400	Mění maximální HP
+401	Mění maximální MP
+402	Maximální HP se zvyšuje o %s
+403	Maximální HP se snižuje o %s
+404	Maximání MP se zvyšuje o %s
+405	Maximální MP se snižuje o %s
+406	Násobí útočnou sílu
+407	Násobí útoky
+408	Násobí útoky zblízka
+409	Násobí útoky zdálky
+410	Násobí magické útoky
+411	Všechny útočné síly jsou %skrát vyšší.
+412	Všechny útočné síly jsou %skrát nižší.
+413	Útočná síla zblízka se %s krát zvyšuje
+414	Útočná síla zblízka se %s krát snižuje
+415	Útočná síla zdálka se %s krát zvyšuje
+416	Útočná síla zdálky se %s krát snižuje
+417	Magická útočná síla se %s krát zvyšuje
+418	Magická útočná síla se %s krát snižuje
+419	Násobí obrannou sílu
+420	Násobí všechny obrany
+421	Násobí obranu zblízka
+422	Násobí obranu zdálky
+423	Násobí magickou obranu.
+424	Všechny obranné síly jsou %skrát vyšší.
+425	Všechny obranné síly jsou %skrát nižší.
+426	Obranná síla zblízka je %skrát vyšší.
+427	Obranná síla zblízka je %skrát nižší.
+428	Obranná síla zdálky je %skrát vyšší.
+429	Obranná síla zdálky je %skrát nižší.
+430	Magická obranná síla je %skrát vyšší.
+431	Magická obranná síla je %skrát nižší.
+432	Schopnosti časové spirály
+433	Sbírat energii
+434	Zajistit HP
+435	Zajistit MP
+436	Všechna posilující kouzla přerušit
+437	Věc není možné použít
+438	Nasbírej %s energie pro příští útok
+439	Žádná spotřeba HP
+440	Žádná regenerace HP
+441	Žádná spotřeba MP
+442	Žádná regenerace MP
+443	Přerušit všechna posilující kouzla
+444	Věc není možné použít
+446	Regeneruje % HP
+447	Regeneruje % MP
+448	%s%% HP je opět regenerováno
+449	HP se snižují o %s%%
+450	Regenerováno %s%% MP
+451	MP se snižují o %s%%
+452	Počítat
+453	Zaklej všechny příšery po spočítání
+454	[%s] zakleje %s příšer, když dosáhnou MP 0
+455	Pokud MP dosáhne 0 je s %s%% pravděpodobností [%s] zakleto
+456	Žádné zabíjení a žádné poškození
+457	Žádná smrt a žádné zabíjení
+458	Neobdrž žádné poškození a nepoškozuj
+459	Pozorovací síla
+460	Snižuje HP ale nezemře
+461	Snižuje HP ale nezabíjí
+462	Neobdrž nikdy poškození
+463	Nezpůsob nikdy poškození
+464	Proměna protivníkova útoku ve vlastní sílu
+465	Mimořádné akce
+466	Naléhat
+467	Přesunout
+468	Spěch
+469	Utéci
+470	Schovat
+471	Stiskni %s bloků nepřítele
+472	Odsune nepřátelé %s polí od Tebe.
+473	Pospěš do nepřítele v rámci %s bloků
+474	Uteč pryč od protivníka
+475	Připlížit se
+476	Vidět schované
+477	Mění modus
+478	Mění dostřel zbaně
+479	Jediný efekt
+480	Mění rychlost
+481	Mění modus
+482	Skoč na jiné příšery
+483	Dostřel se změnil na %s.
+484	Dostřel je zase normální
+485	Použije efekt, nezpůsobuje ale žádné poškození
+486	Způsobuje přímé poškození
+487	Doba útoku se zvýšila o %s
+488	Útočný čas se snížil o %s
+489	Modus se změní s %s%% pravděpodobností
+490	S %s%% pravděpodobností se objeví [%s]
+491	Žádná charakteristická hodnota
+492	Žádná charakteristická hodnota
+493	Žádná charakteristická hodnota ohně
+494	Žádná charakteristická hodnota vody
+495	Žádná charakteristická hodnota světla
+496	Žádná charakteristická hodnota stínu
+497	Všechny síly postavy jsou anulovány.
+498	Všechny rezistence postavy jsou anulovány.
+499	Není možné použít sílu ohně
+500	Není možné použít odolnost ohně
+501	Není možné použít sílu ohně
+502	Není možné použít odolnost vody
+503	Není možné použít sílu světla
+504	Není možné použít odolnost světla
+505	Není možné použít sílu stínu
+506	Není možné použít odolnost stínu
+507	Světlo a stín
+508	Manaštítek
+509	Uzdravení
+510	Stát se nemrtvým
+511	Schovat se a zaútočit
+512	Ošetři %s%% způsobeného poškození během snižování MP
+513	Zvyš MP absorpcí %s%% způsobeného poškození
+514	Odstraní všechny škodlivé efekty do úrovně %s
+515	Odstraní všechny dobré efekty pod úrovní %s
+516	Poškození nemrtvých s nízkou úrovní
+517	Uzdravuje nemrtvé pod mojí úrovní
+518	%s poškození navíc při utajeném útoku
+519	Útoky na ukryté nepřátele mohou způsobit %s poškození navíc
+520	Věc
+521	Zvyšuje zkušenost
+522	Zvyšuje útočnou sílu
+523	Vypadávání věcí
+524	Zisk zkušeností je zvýšen o %s%%.
+525	Všechny útočné síly se zvýšily o %s%%
+526	Pro %s kol, vždy, když jsi napadnut, padají věci
+527	Odolnost proti ubývání posilujících kouzel
+528	Abnormální kondiční odolnost
+529	Normální kondiční odolnost
+530	Abnormální magická odolnost
+531	Odolnost proti jedu
+532	Abnormální odolnost proti nemocem
+533	Pod %s úrovní je pravděpodobnost obdržení špatného efektu o %s%% zvýšena
+534	Pravděpodobnost neobdržení špatného efektu do úrovně %s je %s%%.
+535	Pod %s úrovní je pravděpodobnost obdržení všeobecného špatného efektu o %s%% zvýšena
+536	Pod %s úrovní je pravděpodobnost neobdržení všeobecného špatného efektu %s%%
+537	Pod %s úrovní je pravděpodobnost obdržení špatného magického efektu o %s%% zvýšena
+538	Pod %s úrovní je pravděpodobnost neobdržení špatného magického efektu %s%%
+539	Pod %s úrovní je pravděpodobnost obdržení špatného jedovatého efektu o %s%% zvýšena
+540	Pod %s úrovní je pravděpodobnost obdržení špatného efektu onemocněni o %s%% zvýšena
+541	Pod %s úrovní je pravděpodobnost obdržení špatného efektu onemocněni o %s%% zvýšena
+542	Pod %s úrovní je pravděpodobnost neobdržení špatného efektu onemocněni %s%%
+543	Zvláštní chování
+544	Náhodný teleport
+545	Skočit na území
+546	Nakazit okolí
+547	Teleportovat na náhodné místo na mapě
+548	Skočit na každý předmět ve vzdálenosti %s
+549	Způsobí %s spojencům ve vzdálenosti %s polí.
+550	Způsobí %s nepřátelům ve vzdálenosti %s polí.
+551	Quest
+552	Quest pozorovatel
+553	Na základě pravidel zaklíná příšery
+554	Procent obnovení a poškození
+555	Procent poškození
+556	Snižuje HP nepřítele o %s%%
+557	Poškozením se snižují HP o %s%%
+558	Transformuje polohu
+559	Transformuje [%s] na [%s]
+560	Placená věc
+561	Byla dána síla role
+562	Zvyšuje zlato
+563	Sbírání zlata se zvýší o %s%%
+564	Mění maximální HP % (Používá pouze Buff)
+565	Mění maximální MP  % (Používá pouze Buff)
+566	Zvyšuje maximální HP o %s%%
+567	Snižuje maximální HP o %s%%
+568	Zvyšuje maximální MP o %s%%
+569	Snižuje maximální MP o %s%%
+570	Zvyšuje všechny obrany o %s%%
+571	Druhý speciální seznam
+572	Položit bombu
+573	Odpálit bombu
+574	Položit výbušnou nálož při útoku
+575	Zničit okolí
+576	Položí bombu. Při opětovné aktivaci dojde k odpálení bomby.
+577	Přivolá 3 ohnivé miny.
+578	Posvátný dech
+579	Přikleje Buffa na útočníka
+580	Snižuje schopnosti nepřátel, kteří nepoužívají element světla
+581	Zasáhne útočníka [%s] s %s%% pravděpodobností
+582	Upgrade speciálního seznamu
+583	Nižší ochranný svitek SP
+584	Vyšší ochranný svitek SP
+585	Použij nižší ochranný svitek SP.
+586	Použij vyšší ochranný svitek SP.
+587	Velký sněhulák
+588	Zima 1
+589	Zima 2
+590	Sněhová bouře. Všichni stojící hráči obdrží až 99%-ní poškození.
+591	Zemětřesení. Všichni ležící hráči obdrží až 99%-ní poškození.
+592	Odsát
+593	Odsání zaměřit
+594	HP drain
+595	Působit na protivníka odsáváním
+596	HP protivníka se sníží o %s a hráčovo HP se zvýší o stejně tolik
+597	Boss útok
+598	Load. Morcos
+599	Uděl poškození tomu hráči, který se nachází ve vzdálenosti nad %s polí
+600	Ztratit vědomí a pravděpodobnost MP
+601	Ztratit zbývající MP s určitou pravděpodobností
+602	Tuto část nepoužívat
+603	S %s%% pravděpodobností, zničit %s%% zbývajícího MP.
+604	Specializace a charm odpor
+605	Charm odpor
+606	PVP specializace
+607	Odstranit charm pod určitou úrovní
+608	%s%% odolnost proti efektu: %s a nižší.
+609	%s dalšího poškození v PvP.
+610	Snižuje %s poškození v PvP.
+611	S %s%% pravděpodobností, ostranit špatné efekty pod úrovní %s.
+612	Exploze vyvolá %s%% poškození v %s okolních blocích
+613	Lord Hatus
+614	Útok dračí hlavy
+615	Způsobuje %s%% poškození hráče na určitém místě.
+616	Lord Calvinas
+617	Zaklít hada
+618	Specialista SE
+619	Energie štítku
+620	Šiření charmu
+621	Pohyb aury
+622	Život a smrt
+623	Zadej počet charmu a hodnotu poškození (1/1000).
+624	Zadej počet Charmu.
+625	Pohyb aury má vliv na okolí.
+626	Nemusíš nic zadávat.
+627	Čím máš méně bodů života, tím silnější je efekt.
+628	4. Glacernon Rodinný nájezd
+629	4. Glacernon Dovednost
+630	Všichni kolem Vás v dosahu %s polí, obdrží poškození za %s%%.
+631	Všichni kolem Vás v dosahu %s polí, obdrží poškození za %s%%.
+632	Útok přivolané nestvůry
+633	Odstranit přivolanou nestvůru
+634	Způsobili jste %s%% škody [%s].
+638	Zvyšuje maximum HP o %s%%, nicméně ne o více než 5000 HP.
+639	Snižuje maximum HP o %s%%, nicméně ne o více než 5000 HP.
+651	Tvá rychlost je zvýšená pomocí zesilovače rychlosti.
+652	Tvá rychlost je po krátkou dobu maximálně zvýšená.
+657	Skryj se v bečce rumu
+663	Přivolá 1 [%s] s pravděpodobností %s%%.
+664	Přivolá 1 [%s] s pravděpodobností %s%%. (po určitém čase zmizí)
+668	Přitahuje na Tebe pozornost okolních nepřátel.
+671	Celkový útočný výkon se zvýšil o %s%%.
+672	Celkový útočný výkon se snížil o %s%%.
+673	Celkový obranný výkon se zvýšil o %s%%.
+674	Celkový obranný výkon se snížil o %s%%.
+675	Mění maximum MP. (Duch medvěda)
+676	Zvyšuje maximum MP o %s%%, nicméně ne o více než 5000 MP.
+677	Snižuje maximum MP o %s%%, nicméně ne o více než 5000 MP.
+678	Snižuje schopnosti všech Tvých nepřátel.
+685	Reflektuje maximum obdrženého poškození %s.
+686	Poškození způsobené všemi útoky se zvýší o %s%% s pravděpodobností %s%%. Pokud bude obrana úspěšná, energie se načte.
+687	Poškození způsobené všemi útoky se sníží o %s%% s pravděpodobností %s%%. Pokud bude obrana úspěšná, energie se načte.
+688	Pokud úspěšně porazíš nepřítele pomocí této schopnosti, nastane [%s] s pravděpodobností %s%%.
+689	Pokud se vysměješ protivníkovi, který byl sražen, nastane s %s%% pravděpodobností [%s].
+690	Pokud se vysměješ protivníkovi, který má normální status, nastane s %s%% pravděpodobností [%s].
+691	S určitou pravděpodobností odrazí špatný efekt nepřítele.
+694	Rádius útoku je zvýšen o %s.
+695	Rozsah útoku Ohnivého Kanonýra je snížen o %s.
+696	Únik před %s bloků protivníka.
+699	Ohnivé schopnosti Vulkána jsou zvýšeny o %s.
+700	Ohnivé schopnosti Vulkána jsou sníženy o %s.
+704	Snižuje účinnost buffů posilujících útok nepřítele.
+705	Pokud se Ti podaří stáhnout z útoku protivníka, bude buff navýšen o určité množství.
+706	Obrana proti %s kritického útoku.
+713	Snižuje %s%% z poškození, které obdrží spřátelení hráči v dosahu. Za to utrpíš %s%% z jejich poškození.
+714	Zvyšuje přenesené poškození od spřáteleného hráče o %s%%.
+715	Snižuje přenesené poškození od spřáteleného hráče o %s%%.
+716	Regenerace HP je zvýšená o %s%%.
+717	Regenerace HP je snížená o %s%%.
+718	Dodatečně obdržené poškození kvůli kombo schopnosti: %s%%
+728	S %s%% pravděpodobností způsobí obětování [%s].
+732	Na určeném místě vznikne s %s%% pravděpodobností [%s].
+733	Na určeném místě se odstraní s %s%% pravděpodobností [%s].
+734	Na krátkou dobu beze stopy zmizí.
+741	Poskytuje %s%% šanci, že nedostaneš žádné poškození. Kromě toho se %s%% z poškození, které bys obdržel, přičte ke Tvému HP.
+742	Poskytuje %s%% šanci, že nedostaneš žádné poškození. Místo toho se %s%% z poškození, které bys obdržel, odečte od Tvého HP.
+745	Poškození se zvyšuje o %s%% díky použití schopnosti [%s].
+746	Poškození se snižuje o %s%% díky použití schopnosti [%s].
+747	Šance na kritický zásah se zvyšuje o %s%% díky použití schopnosti [%s].
+748	Šance na kritický zásah se snižuje o %s%% díky použití schopnosti [%s].
+752	Zvyšuje poškození proti %s o %s%%.
+753	Pokud %s zaútočí na hráče, sníží se poškození o %s%%.
+754	Efektivita itemů na regeneraci se zvyšuje o %s%%.
+755	Efektivita itemů na regeneraci se snižuje o %s%%.
+757	Pokud bude mít na sobě Leona kartu specialisty partnera, existuje %s%% šance na vytvoření [%s].
+758	Pokud bude mít na sobě Leona kartu specialisty partnera, existuje %s%% šance na odstranění [%s].
+764	Přepadni nepřítele ze zálohy.
+765	Nepřítel je pronásledován a loven sokolem a může být napaden ze vzduchu.
+766	Díky prozíravosti sokola je rozpoznán a napaden hráč s nejnižším HP. Poté je tento hráč označen a může být intenzivně napadán ostatními.
+767	Zvyšuje obrannou sílu v PvP.
+768	Snižuje poškození obdržené během PvP o %s %% (max. 75 %%).
+769	Snižuje obrannou sílu v PvP o %s%%.
+776	Obnovuje %s%% ze zbývajícího HP protivníka.
+777	Snižuje %s%% ze zbývajícího HP protivníka.
+778	Pokud se použije %s krát, vytvoří [%s]. Může se zvýšit na maximální úroveň 2.
+779	Rozsah útoku je zvýšen o %s.
+780	Rozsah útoku je snížen o %s.
+781	Pohyb v jiném směru proti hráčově vůli na %s sekund.
+782	Útok ze zálohy způsobuje s %s%% pravděpodobností [%s].
+787	Sniperský útok způsobí s %s%% pravděpodobností [%s].
+788	Sniperský útok odstraní s %s%% pravděpodobností [%s].
+789	Rozsah útoku ze zálohy je zvýšen o %s.
+790	Útok ze zálohy způsobí s %s%% pravděpodobností [%s].
+793	Ztráta kontroly nad tělem. Ostatní hráči Tě mohou vysvobodit z věčného ledu.
+794	Krátka meditace způsobí s %s%% pravděpodobností [%s].
+795	Normální meditace způsobí s %s%% pravděpodobností [%s].
+796	Dlouhá meditace způsobí s %s%% pravděpodobností [%s].
+799	Máš %s%% šanci na obdržení kritického zásahu ze sniperského útoku.
+808	Pohyb dozadu o %s pole/polí s pravděpodobností %s%%.
+809	Pohyb dozadu o %s pole/polí s pravděpodobností %s%%.
+810	Postrčí protivníka s %s%% pravděpodobností pryč o %s pole/polí.
+811	Doba působení pro útok zblízka je zvýšená o %s.
+812	Doba působení pro útok zblízka je snížená o %s.
+813	Doba působení pro útok zdálky je zvýšená o %s.
+814	Doba působení pro útok zdálky je snížená o %s.
+815	Doba působení pro magický útok je zvýšená o %s.
+816	Doba působení pro magický útok je snížená o %s.
+817	Pokud budeš zabit jiným hráčem, sníží se jeho HP o %s %% z jeho chybějících HP.
+818	Pokud budeš zabit jiným hráčem, zvýší se jeho HP o %s %% z jeho chybějících HP.
+819	Zvyšuje útočnou sílu v PvP.
+820	Zvyšuje útočnou sílu v PvP o %s%%.
+821	Snižuje útočnou sílu v PvP o %s%%.
+823	Teleportuje Tě na vybrané místo.
+827	S pravděpodobností %s%% přivolá [%s].
+828	Obnovuje Tvé HP o %s%%.
+829	Snižuje Tvé HP o %s%%.
+831	Můžeš lovit ovce.
+832	Buff týmové arény
+833	Obranná síla týmové arény
+834	Útočná síla týmové arény
+835	S pravděpodobností %s%% se obdržené poškození v týmové aréně zvyšuje o %s%%.
+836	S pravděpodobností %s%% se obdržené poškození v týmové aréně snižuje o %s%%.
+837	S pravděpodobností %s%% se útočná síla během útoku v týmové aréně zvyšuje o %s%%.
+838	S pravděpodobností %s%% se útočná síla během útoku v týmové aréně snižuje o %s%%.
+840	Výzva číslo 1
+841	Výzva číslo 2
+842	Výzva číslo 3
+843	Pohled publika
+844	Přivolej účastníka číslo 1
+845	Přivolej účastníka číslo 2
+846	Přivolej účastníka číslo 3
+847	Přepni z vlastního pohledu na pohled bojujícího účastníka.
+849	Nyní můžeš vidět skryté postavy ve svém okolí.
+850	Navýšení zkušenostních bodů Tvé víly
+851	Zkušenostní body Tvé víly jsou navýšeny o %s%%.
+853	Hoď žaludem, jak nejsilněji dokážeš.
+860	Se %s%% šancí na úspěch budou přivolány %s Temné Klony.
+861	Efekty doplňující HP budou s pravděpodobností %s%% přeměněny na poškození.
+862	S %s%% šancí na úspěch přemění nepřítelovo poškození v uzdravující efekt. Obnovené HP a nashromážděné poškození zmizí po %s sekundách.
+863	S %s%% pravděpodobností bude čas útlumu nepřítelových schopností zvýšen o %s%%. Pokud se schopnost podaří, čas útlumu Tvých schopností bude snížen.
+864	S %s%% pravděpodobností bude zvýšeno poškození ze stínového elementu o %s%%, pokud Tě doprovází víla.
+865	S %s%% pravděpodobností bude poškození od stínového elementu sníženo o %s%%.
+869	S %s%% pravděpodobností bude použito [%s], pokud je přítomná absorbovaná duše.
+870	S %s%% pravděpodobností bude použito [%s], pokud není přítomná žádná absorbovaná duše.
+871	S %s%% pravděpodobností zabrání vynucenému pohybu.
+873	Doba pro znovupoužití magických schopností je zvýšena o %s%%.
+874	Doba pro znovupoužití magických schopností je snížena o %s %% (max. 80%%).
+877	Útočí na všechny nepřátelé ve viditelném dosahu. Kromě určitého místa.
+878	Snižuje protivníkovo HP o %s%% s pravděpodobností %s%%.
+879	HP je sníženo o %s%% ze způsobeného poškození s pravděpodobností %s%%.
+883	Přivolá Trnitý keř ve viditelném dosahu.
+884	Přeměňuje cíl.
+886	S pravděpodobností %s%% nemůže být použit dobrý efekt pod úrovní %s.
+890	Rychlý teleport vpřed o %s polí.
+891	Vyvolá déšť 10 (+%s) meteoritů.
+892	Teleportuje tebe a %s členů skupiny do uložené lokace.
+894	Kvůli zlosti schopen provádět pouze základní útoky.
+895	Přitahuje pozornost nepřátel v okolí 5 polí kolem Tebe.
+900	S %s%% pravděpodobností bude ignorováno %s%% z obrany cíle.
+901	S %s%% pravděpodobností bude zredukováno %s%% z obdrženého kritického poškození.
+904	Proměna v hrdinu. Maximum MP je procentuálně změněno.
+905	Zjevení Ancelloan. Zvyšuje maximum HP a MP o %s%%.
+906	Zjevení Ancelloan. Snižuje maximum HP a MP o %s%%.
+908	Během útoku bude s %s%% šancí přivolán stínový klon k provedení dodatečného útoku.
+909	Krádež efektů
+910	Úspěšný útok odcizí nepříteli dobrý efekt pod úrovní %s. Max. %s efektů.
+912	Úspěšný útok umožní ukrást dobré efekty pod úrovní %s od partnera nepřítele a přenést je na spolubojovníky v okolí 3 polí. Může být odcizeno max. %s efektů.
+913	Přerušit transformaci
+914	S %s%% pravděpodobností bude transformace přerušena. Vrátí se do původního stavu, jakmile efekt zmizí.
+916	Útok není možný po dobu %s sek.
+917	S %s%% šancí bude transformace přerušena. Při úspěšném přerušení nemůže být napaden po dobu %s sek. Cíl se poté vrátí do předchozího stavu.
+919	Záměna
+920	Vymění si místo s cílem. Po skončení efektu se postava vrátí na původní pozici.
+923	Když zemřeš, zvýší se množství pověsti, kterou ztratíš, o %s%%.
+924	Když zemřeš, sníží se množství pověsti, kterou ztratíš, o %s%%.
+925	Když zemřeš, zvýší se množství zkušenosti úrovně šampióna, které ztratíš, o %s%%.
+926	Když zemřeš, sníží se množství zkušenosti úrovně šampióna, které ztratíš, o %s%%.
+928	Trest bude vykonán. Smrt čeká!
+931	Zvyšuje poškození proti hráčům Andělské frakce o %s%%.
+932	Při útoku na anděly se Tvé max. poškození snižuje o %s%%.
+933	Zvyšuje poškození proti hráčům Démonské frakce o %s%%.
+934	Při útoku na démony se Tvé max. poškození snižuje o %s%%.
+937	S %s%% pravděpodobností se resetuje cooldown použité útočné schopnosti.
+938	S %s%% pravděpodobností dá %s spojencům v okolí 5 polí.
+939	S %s%% pravděpodobností odstraní %s spojencům v okolí 5 polí.
+940	S %s%% pravděpodobností bude odstraněn efekt pod úrovní %s.
+942	Poskytuje %s%% šanci na zvýšení poškození o %s %%, pokud má monstrum stejnou nebo větší úroveň boje než postava.
+943	Poskytuje %s%% šanci na snížení poškození o %s%%, pokud má příšera větší úroveň než postava.
+945	Blokuje %s špatné efekty do úrovně %s.
+947	Tvá rychlost pohybu je zvýšena o %s, když jsi skrytý.
+948	Tvá rychlost pohybu je snížena o %s, když jsi skrytý.
+955	Zvyšuje obdrženou pověst o %s%%.
+956	Snižuje obdrženou pověst o %s%%.
+957	Zvyšuje obdržené zkušenosti šampióna o %s%%.
+958	Snižuje obdržené zkušenosti šampióna o %s%%.
+959	Pokud Tě doprovází, můžeš po %s hodinách obdržet %s neznámých itemů.
+960	Šance %s%% na odstranění buffu z nepřítele.
+961	Využívá magii nemrtvých na stvoření kostěného draka a dává vyvolávajícímu dračí vitalitu.
+962	Využívá magii nemrtvých na stvoření kostěného draka a dává vyvolávajícímu silnou dračí vitalitu.
+970	Útok na ukryté nepřátelé způsobí %s dodatečného poškození.
+972	Poškození od ukrytých nepřátel je zvýšeno o %s%%.
+973	Poškození od ukrytých nepřátel je sníženo o %s%%.
+974	Odhaluje ukryté nepřátelé do %s polí.
+977	Vrať se do minizemě a obnov si %s%% svých HP. Pokud máš maximum HP, obdržíš %s%% dodatečných HP.
+980	Skill je možné použit %s krát bez cooldownu.
+985	Proměň se a vezmi na sebe Dračí postoj, se kterým můžeš provádět plamenné útoky.
+986	Proměň se a vezmi na sebe postoj Haetae, se kterým můžeš provádět útoky s použitím síly bestie.
+987	Poskytuje %s%% šanci na reset cooldownu schopnosti %s.
+988	Poskytuje %s%% šanci na reset cooldownu schopnosti %s.
+991	Zvyšuje získané zkušenosti boje i práce o %s%%.
+993	Poskytuje %s%% šanci na vystřelení magického šípu během útočného skillu zdálky nebo magického útočného skillu.
+997	Poskytuje %s%% šanci na zvýšení ohnivého útočného poškození o %s%%.
+998	Poskytuje %s%% šanci na snížení ohnivého útočného poškození o %s%%.
+999	Během doprovodu hráče poskytuje %s%% zvýšení útoku proti příšerám ze Zapečetěných plavidel a %s%% zvýšení útoku proti příšerám v Zemi mrtvých.
+1000	Během doprovodu hráče poskytuje %s%% snížení útoku proti příšerám ze Zapečetěných plavidel a %s%% snížení útoku proti příšerám v Zemi mrtvých.
+1002	Krok stranou
+1003	Osvícení
+1004	Absorpce Měsíčního svitu
+1005	Sběr okvětních lístků
+1006	Znamení Měsíce
+1007	Vyhýbáš se útokům a máš %s%% šanci na způsobení %s.
+1008	Použij schopnost během aktivního Osvícení a získáš další efekty.
+1010	Umožňuje používat skilly Úplňku.
+1012	Umožňuje používat skilly Lotosového květu.
+1014	Příští poškození, které způsobíš označenému nepříteli, bude zvýšeno o %s%% a spotřebuje Znamení Měsíce.
+1015	Příští poškození způsobené nepřítelem bude sníženo o %s%% a spotřebuje Znamení Měsíce.
+1016	Poškození udělené příšerám ze Zapečetěných plavidel je zvýšeno o %s%% a příšerám v Zemi mrtvých o %s%%.
+1017	Poškození udělené příšerám ze Zapečetěných plavidel je sníženo o %s%% a příšerám v Zemi mrtvých o %s%%.
+1019	Výdrž
+1020	Příležitost k útoku
+1021	Znamení Úplňku
+1022	Svázání svitem Úplňku
+1023	Kdykoliv jsi pod útokem, máš %s%% šanci na vytvoření efektu %s.
+1024	Po použití útočného skillu existuje šance na získání další Příležitosti k útoku.
+1025	Příští poškození, které způsobíš označenému nepříteli, bude zvýšeno o %s%% a spotřebuje Znamení Úplňku.
+1026	Pokud je na Tvém nepříteli aktivní efekt Svázaní Měsíčním svitem, spustíš Svázání svitem Úplňku.
+1027	Mění procenta elementu.
+1028	Mění procenta ohnivého elementu.
+1029	Mění procenta vodního elementu.
+1030	Mění procenta světelného elementu.
+1031	Mění procenta stínového elementu.
+1032	Mění procenta všech elementů.
+1033	Bonusové poškození ohnivého elementu je zvýšeno o %s%%.
+1034	Ohnivý element je snížen o %s%%.
+1035	Vodní element je zvýšen o %s%%.
+1036	Vodní element je snížen o %s%%.
+1037	Světelný element je zvýšen o %s%%.
+1038	Světelný element je snížen o %s%%.
+1039	Stínový element je zvýšen o %s%%.
+1040	Stínový element je snížen o %s%%.
+1041	Všechny elementy jsou zvýšeny o %s%%.
+1042	Všechny elementy jsou sníženy o %s%%.
+1043	Mění procentuální odolnost proti všem elementům.
+1044	Mění procentuální odolnost všech odolností.
+1045	Mění procentuální odolnost proti ohni.
+1046	Mění procentuální odolnost proti vodě.
+1047	Mění procentuální odolnost proti světlu.
+1048	Mění procentuální odolnost proti stínu.
+1049	Odolnost proti všem elementům je zvýšena o %s%%.
+1050	Odolnost proti všem elementům je snížena o %s%%.
+1051	Odolnost proti ohni je zvýšena o %s%%.
+1052	Odolnost proti ohni je snížena o %s%%.
+1053	Odolnost proti vodě je zvýšena o %s%%.
+1054	Odolnost proti vodě je snížena o %s%%.
+1055	Odolnost proti světlu je zvýšena o %s%%.
+1056	Odolnost proti světlu je snížena o %s%%.
+1057	Odolnost proti stínu je zvýšena o %s%%.
+1058	Odolnost proti stínu je snížena o %s%%.
+1060	Když padne item, s určitou pravděpodobností padne ještě jednou. Tento efekt bude spuštěn pouze u itemů, které jsou při vypadnutí určeny hráči a nikoliv, když item náleží skupině.
+1061	Když z příšery vypadne item, s %s%% šancí vypadne stejný item ještě jednou. Tento efekt bude spuštěn pouze u itemů, které jsou při vypadnutí určeny hráči a nikoliv, když item náleží skupině.
+1064	Zvyšuje element nasazené víly o %s.
+1065	Element nasazené víly se snižuje o %s.
+1070	Poskytuje (aktuální HP/max. HP *%s)%% šanci na způsobení efektu %s nepříteli.
+1071	Poskytuje (chybějící HP/max. HP *%s)%% šanci na způsobení efektu %s nepříteli.
+1072	Při úspěšném útoku získáš %s ultimátních bodů.
+1073	Při napadení během blokování získáš %s ultimátních bodů.
+1074	Můžeš použít ultimátní skilly.
+1075	Efekt skončí, jakmile dostaneš poškození od nepřítele.
+1078	Během Duhové bitvy je útočná síla PvP zvýšena o %s%%. Během Duhové bitvy je rychlost pohybu zvýšena o %s.
+1079	Během Duhové bitvy je útočná síla PvP snížena o %s%%. Během Duhové bitvy je rychlost pohybu snížena o %s.
+1086	S %s%% pravděpodobností se veškeré elementové poškození zvyšuje o %s%%.
+1087	S %s%% pravděpodobností se veškeré elementové poškození snižuje o %s%%.
+1088	S %s%% pravděpodobností se ohnivé útočné poškození zvyšuje o %s%%.
+1089	S %s%% pravděpodobností se ohnivé útočné poškození snižuje o %s%%.
+1090	S %s%% šancí bude obdržené poškození z vodních útoků zvýšeno o %s %%.
+1091	S %s%% pravděpodobností se vodní útočné poškození snižuje o %s%%.
+1092	S %s%% pravděpodobností se světelné útočné poškození zvyšuje o %s%%.
+1093	S %s%% pravděpodobností se světelné útočné poškození snižuje o %s%%.
+1094	S %s%% pravděpodobností se stínové útočné poškození zvyšuje o %s%%.
+1095	S %s%% pravděpodobností se stínové útočné poškození snižuje o %s%%.
+1102	Poškození udělené rostlinám s nízkou úrovní je zvýšeno o %s%%.
+1103	Poškození udělené rostlinám s nízkou úrovní je sníženo o %s%%.
+1104	Poškození udělené zvířatům s nízkou úrovní je zvýšeno o %s%%.
+1105	Poškození udělené zvířatům s nízkou úrovní je sníženo o %s%%.
+1106	Poškození udělené příšerám s nízkou úrovní je zvýšeno o %s%%.
+1107	Poškození udělené příšerám s nízkou úrovní je sníženo o %s%%.
+1108	Poškození udělené Kovoltům je zvýšeno o %s%%.
+1109	Poškození udělené Kovoltům je sníženo o %s%%.
+1110	Poškození udělené Catsy je zvýšeno o %s%%.
+1111	Poškození udělené Catsy je sníženo o %s%%.
+1116	Poškození udělené duchům s nízkou úrovní je sníženo o %s%%.
+1117	Poškození udělené andělům je zvýšeno o %s%%.
+1118	Poškození udělené andělům je sníženo o %s%%.
+1119	Poškození udělené démonům je zvýšeno o %s%%.
+1120	Poškození udělené démonům je sníženo o %s%%.
+1126	Poškození udělené příšerám v Zemi mrtvých je sníženo o %s%%.
+1127	Poškození udělené příšerám ze Zapečetěných plavidel je zvýšeno o %s%%.
+1128	Poškození udělené příšerám ze Zapečetěných plavidel je sníženo o %s%%.
+1129	Zisk zkušeností je zvýšen o %s%%.
+1130	Zisk zkušeností je snížen o %s%%.
+1131	Zisk zkušeností třídy je zvýšen o %s %%.
+1132	Zisk zkušeností třídy je snížen o %s %%.
+1138	Body útoku Tvého specialisty jsou sníženy o %s.
+1139	Body obrany Tvého specialisty jsou zvýšeny o %s.
+1140	Body obrany Tvého specialisty jsou sníženy o %s.
+1141	Body elementu Tvého specialisty jsou zvýšeny o %s.
+1142	Body elementu Tvého specialisty jsou sníženy o %s.
+1143	Body HP/MP Tvého specialisty jsou zvýšeny o %s.
+1144	Body HP/MP Tvého specialisty jsou sníženy o %s.
+1150	Veškeré útoky jsou zvýšeny o %s%%.
+1151	Veškeré útoky jsou sníženy o %s%%.
+1152	Útoky zblízka jsou zvýšeny o %s%%.
+1153	Útoky zblízka jsou sníženy o %s%%.
+1154	Útoky zdálky jsou zvýšeny o %s%%.
+1155	Útoky zdálky jsou sníženy o %s%%.
+1156	Magické útoky jsou zvýšeny o %s%%.
+1157	Magické útoky jsou sníženy o %s%%.
+1158	Poškození udělené duchům s nízkou úrovní je zvýšeno o %s%%.
+1159	Poškození udělené příšerám v Zemi mrtvých je zvýšeno o %s%%.
+1160	Body útoku Tvého specialisty jsou zvýšeny o %s.
+1162	Při útoku se s %s%% pravděpodobností zvýší element nasazené víly o %s.
+1163	Při útoku se s %s%% pravděpodobností sníží element nasazené víly o %s.
+1169	Při útoku s %s%% pravděpodobností způsobí nepříteli efekt %s.
+1170	Při útoku existuje %s%% šance na obdržení efektu %s.
+1171	Při obraně s %s%% pravděpodobností způsobí nepříteli efekt %s.
+1172	Při obraně existuje %s%% šance na obdržení efektu %s.
+1176	Pokud budeš napaden schopností se stínovým elementem, spustí se s %s%% šancí %s.
+1177	Pokud na Tebe budou použity debuffy, zvýší se Tvá útočná a obranná síla o %s%% za debuff.
+1178	Pokud na Tebe budou použity buffy, zvýší se Tvá útočná a obranná síla o %s%% za buff.
+1180	S %s%% pravděpodobností obdrží nepřátelé v okolí 2 polí efekt %s.
+1181	S %s%% pravděpodobností bude odstraněn od nepřátel v okolí 2 polí efekt %s.
+1190	Během Tvé obrany se %s%% pravděpodobností přivolá %s.
+1191	Během Tvé obrany se %s%% pravděpodobností přivolá dvakrát %s.
+1198	Během Tvého útoku se s %s%% pravděpodobností spustí Zásah meteoritem.
+1199	Během Tvé obrany se s %s%% pravděpodobností odrazí %s%% z poškození na nepřítele.
+1200	Během Tvého útoku se s %s%% pravděpodobností spustí vlčí útok.
+1201	Během Tvé obrany bude nepřítel s %s%% pravděpodobností odražen zpět.
+1210	Během Tvého útoku se s %s%% pravděpodobností spustí blesk.
+1211	Během Tvého útoku se s %s%% pravděpodobností spustí Síla kletby.
+1212	Během Tvého útoku se s %s%% pravděpodobností spustí medvědí útok.
+1213	Během Tvého útoku se s %s%% pravděpodobností spustí Mrazivá síla.
+1215	Poškození udělené nemrtvým s nízkou úrovní je zvýšeno o %s%%.
+1216	Poškození udělené nemrtvým s nízkou úrovní je sníženo o %s%%.
+1220	Obrana zblízka je zvýšena o %s%%.
+1221	Obrana zblízka je snížena o %s%%.
+1222	Obrana zdálky je zvýšena o %s%%.
+1223	Obrana zdálky je snížena o %s%%.
+1224	Magická obrana je zvýšena o %s%%.
+1225	Magická obrana je snížena o %s%%
+1227	Obnovení MP je zvýšeno o %s%%.
+1228	Obnovení MP je sníženo o %s%%.
+1231	Poškození udělené příšerám je zvýšeno o %s%%.
+1232	Poškození udělené příšerám je sníženo o %s%%.
+1234	Spotřeba produkčních bodů je snížena o %s%%.
+1235	Spotřeba produkčních bodů je zvýšena o %s%%.
+1237	Vyhýbání je zvýšeno o %s %%.
+1238	Vyhýbání je sníženo o %s%%.
+1246	Během Tvé obrany se s %s%% pravděpodobností odrazí %s%% z poškození na nepřítele.
+1247	Způsobuje každé 4 sekundy %s poškození všem nepřátelům v okolí %s polí.
+1248	Zvyšuje útočnou sílu Tvého NosMáta o %s%%.
+1249	Každé 4 sekundy sešle efekt %s na všechny nepřátelé v okolí %s polí.
+1250	Během Tvého útoku obdrží nepřítel s %s%% pravděpodobností (úroveň sesílatele * 18) poškození ze Síly apokalypsy. Také dostane odpovídající debuff.
+1251	%s%% pravděpodobnost na obdržení Síly odrazu během Tvého útoku.
+1252	Během Tvého útoku obdrží nepřítel s %s%% pravděpodobností (úroveň sesílatele * 15) poškození z Vlčí síly. Také dostane odpovídající debuff.
+1253	Během Tvého útoku bude nepřítel s %s%% pravděpodobností odražen zpět o 4 pole.
+1254	Během Tvé obrany bude nepřítel s %s%% pravděpodobností odražen zpět o 4 pole.
+1255	Během Tvého útoku utrpí nepřítel s %s%% šancí (úroveň sesílatele * 17) poškození ze Síly Exploze. Také dostane odpovídající debuff.
+1257	%s%% pravděpodobnost na obdržení Síly hbitosti během Tvého útoku.
+1258	Během Tvého útoku obdrží nepřítel s %s%% pravděpodobností (úroveň sesílatele * 18) poškození ze Síly blesku. Také dostane odpovídající debuff.
+1259	Během Tvého útoku se s %s%% pravděpodobností spustí na nepřítele Síla kletby.
+1260	Během Tvého útoku obdrží nepřítel s %s%% pravděpodobností (úroveň sesílatele * 23) poškození z Medvědí síly. Také dostane odpovídající debuff.
+1261	%s%% pravděpodobnost na obdržení Mrazivé síly během Tvého útoku.
+1268	Magické brnění zabraňuje %s poškození.
+1269	Během Tvé obrany bude s %s%% pravděpodobností o %s zvýšena Tvá odolnost proti elementu, se kterým útočí nepřítel.
+1270	Během Tvé obrany bude s %s%% pravděpodobností o %s snížena Tvá odolnost proti elementu, se kterým útočí nepřítel.
+1271	Maximum dodatečného HP se zvyšuje o %s%%.
+1272	Maximum dodatečného HP se snižuje o %s%%.
+1273	Při blokování Tvého útoku bude %s%% pravděpodobností blokování ignorováno.
+1274	Vyhýbání je zvýšeno o %s %%.
+1275	Míra zásahu všech útoků se zvyšuje o %s%%.
+1282	Když obdržíš kritický zásah, bude s %s%% pravděpodobností %s%% odraženo zpět na nepřítele.
+1283	Máš (ztracené HP/max. HP * 100 / %s%% * %s%%) šanci na vyhnutí se útoku.
+1284	Konečné poškození z kritického zásahu je zvýšeno o %s%% za kritický zásah (max. zásahů: %s).
+1285	Během Tvé obrany se s %s%% pravděpodobností odečte %s%% z poškození ze Tvého MP místo ze Tvého HP.
+1286	Celková útočná síla je zvýšená o %s%% z magické obrany.
+1293	Při útoku bude s %s%% šancí přidáno %s%% dodatečného poškození od lvího Loa.
+1294	Při útoku bude s %s%% šancí přidáno %s%% dodatečného poškození od orlího Loa.
+1295	Při útoku bude s %s%% šancí přidáno %s%% dodatečného poškození od hadího Loa.
+1296	Při útoku bude s %s%% šancí přidáno %s%% dodatečného poškození od medvědího Loa.
+1297	Když obdržíš debuff, bude s %s%% pravděpodobností zvýšen každý element o %s%%.
+1299	Míra zásahu je zvýšena o %s%%.
+1300	Míra zásahu je snížena o %s%%.
+1302	Koncentrace je zvýšena o %s%%.
+1303	Koncentrace je snížena o %s%%.
+1306	Král duchů si Tě vybral jako cíl pro svůj kousavý útok.
+1307	Tvé HP se zvýší o %s za každé vyhnutí.
+1310	Maximum HP je zvýšeno o %s%%.
+1311	Maximum HP je sníženo o %s%%.
+1312	Maximum MP je zvýšeno o %s%%.
+1313	Maximum MP je sníženo o %s%%.
+1315	Zvyšuje útočnou sílu o %s%% během útoku na příšery ze Zapečetěných plavidel a o %s%% během útoku na příšery na Glacernonu.
+1316	Snižuje útočnou sílu o %s%% během útoku na příšery ze Zapečetěných plavidel a o %s%% během útoku na příšery na Glacernonu.
+1317	Všichni nepřátelé v okolí %s polí obdrží každou sekundu %s poškození.
+1318	Všichni nepřátelé v okolí %s polí obdrží každou sekundu kletbu: %s.
+1320	Útočník s %s%% pravděpodobností obdrží %s.
+1321	Pokud na Tebe zaútočí nepřítel, obdrží s %s%% pravděpodobností %s.
+1322	S %s%% šancí dostanou spojenci v okolí 2 polí: %s.
+1323	S %s%% šancí ztratí spojenci v okolí 2 polí: %s.
+1325	Belial odráží Tvé útoky a působí poškození Tvým spojencům.
+1327	Konečné poškození z kritických zásahů je zvýšeno o %s%%.
+1328	Poškození z kritických zásahů se snižuje o %s%%.
+1329	Během Tvé obrany se poškození z kritických zásahů zvyšuje o %s%%.
+1330	Během Tvé obrany se poškození z kritických zásahů snižuje o %s%%.
+1341	Pokud porazíš monstrum, bude na Tebe s %s%% šancí seslán efekt %s.
+1353	Pokud budeš poražen, bude na oponenty v okolí %s polí seslán efekt %s.
+1361	Pokud Ty nebo Tví NosMáti porazí monstrum, bude každému momentálně aktivnímu NosMátovi obnoveno %s %% HP.
+1362	Pokud Ty nebo Tví NosMáti porazí monstrum, bude každému momentálně aktivnímu NosMátovi obnoveno %s %% HP.
+1363	Pokud bude jeden z Tvých NosMátů poražen, bude Ti obnoveno %s %% HP.
+1364	Pokud bude jeden z Tvých NosMátů poražen, bude každému momentálně aktivnímu NosMátovi obnoveno %s %% HP.
+1365	Pokud porazíš monstrum, bude na Tvé NosMáty s %s%% šancí seslán efekt %s.
+1366	Pokud porazíš monstrum, bude Tvým NosMátům s %s%% šancí zvýšena jejich útočná síla o %s %%.
+1367	Pokud porazíš monstrum, budou Tvým NosMátům s %s%% šancí zvýšeny všechny jejich obrany o %s %%.
+1368	Pokud porazíš monstrum, bude s %s%% šancí všem Tvým NosMátům obnoveno %s %% HP.
+1373	Pokud Tvůj NosMát porazí monstrum, Tvá útočná síla bude zvýšena o %s %%.
+1374	Pokud Tvůj NosMát porazí monstrum, Tvá obrana bude zvýšena o %s %%.
+1375	Pokud budeš poražen, všichni Tví NosMáti do vzdálenosti %s dostanou efekt %s.
+1376	Pokud budou všichni Tví NosMáti poraženi, bude na Tebe s %s%% šancí seslán efekt %s.
+1377	Pokud porazíš monstrum, bude na všechny Tvé NosMáty v okolí %s polí seslán efekt %s.
+1378	Přivolá Oddíl %s.
+1380	Pokud bude jeden z Tvých NosMátů poražen, bude každému momentálně aktivnímu NosMátovi obnoveno %s %% HP.
+1383	Útočná síla Tvých oddílů je zvýšená (úroveň x %s).
+1384	Obrana Tvých oddílů je zvýšená (úroveň x %s).
+1386	Útočná síla Tvých oddílů je zvýšená (%s + úroveň x %s).
+1387	Obrana Tvých oddílů je zvýšená (%s + úroveň x %s).
+1389	Při útoku utrpí maximálně %s kritického poškození (%s krát).
+1391	Tví NosMáti mají %s%% šanci na obdržení efektu %s.
+1397	Pokud budeš napaden ohnivým elementem, bude poškození s %s%% šancí zvýšeno o %s %%.
+1398	Pokud budeš napaden ohnivým elementem, bude poškození s %s%% šancí sníženo o %s %%.
+1399	Pokud budeš napaden vodním elementem, bude poškození s %s%% šancí zvýšeno o %s %%.
+1400	Pokud budeš napaden vodním elementem, bude poškození s %s%% šancí sníženo o %s %%.
+1401	Pokud budeš napaden světelným elementem, bude poškození s %s%% šancí zvýšeno o %s %%.
+1402	Pokud budeš napaden světelným elementem, bude poškození s %s%% šancí sníženo o %s %%.
+1403	Pokud budeš napaden stínovým elementem, bude poškození s %s%% šancí zvýšeno o %s %%.
+1404	Pokud budeš napaden stínovým elementem, bude poškození s %s%% šancí sníženo o %s %%.
+1406	Monstra Tě nevidí, takže můžeš v klidu lovit ryby. Ostatní hráči Tě však vidět mohou.
+1408	Pokud použiješ „Teleport na Rybářské Místo“, budeš přenesen na zvolené místo.
+1415	Šance na chycení ryby je zvýšená o %s %%.
+1416	Šance na chycení ryby je snížená o %s %%.
+1417	Šance na přetržení rybářského vlasce je zvýšená o %s %%.
+1418	Šance na přetržení rybářského vlasce je snížená o %s %%.
+1419	S %s%% šancí nebude při nahození udice spotřebována návnada.
+1420	S %s%% šancí se velikost chycené ryby zvětší o %s %%.
+1421	S %s%% šancí se velikost chycené ryby zmenší o %s %%.
+1422	Získané rybářské zkušenostní body jsou zvýšeny o %s %%.
+1423	Získané rybářské zkušenostní body jsou sníženy o %s %%.
+1426	Miluji rybolov!
+1429	Monstra na obecných mapách si Tě všimnou, pouze pokud na ně zaútočíš.
+1433	Zisk kuchařských zkušeností je zvýšen o %s %%.
+1434	Zisk kuchařských zkušeností je snížen o %s %%.
+1435	Šance na významný úspěch během vaření je zvýšená o %s%%.
+1436	Šance na významný úspěch během vaření je snížená o %s%%.
+1437	Poskytuje %s%% šanci na získání bonusové ingredience.
+1438	Poskytuje %s%% šanci na získání bonusového jídla.
+1442	S %s%% šancí nebude během vaření spotřebováno koření.
+1443	S %s%% šancí bude během vaření spotřebováno koření navíc.
+1444	Zvyšuje body Buffu Plné Břicho %s o: %s.
+1445	Snižuje body Buffu Plné Břicho %s o: %s.
+1446	Ztratíš %s %% bodů plnosti pro všechny Buffy Plné Břicho a během této doby nemůžeš jíst další jídlo.
+1447	Zvyšuje zisk bodů plnosti o %s %%.
+1448	Zvyšuje body plnosti o %s. Může být použito, pouze pokud je sytost nižší než %s.
+1449	Snižuje body plnosti o %s. Může být použito, pouze pokud je sytost nižší než %s.
+1450	Body sytosti budou buď zvýšeny o %s nebo sníženy o %s.
+1451	Poskytuje %s%% šanci na získání o %s %% více bodů plnosti.
+1452	Body plnosti budou zvýšeny o %s nebo sníženy o %s.
+1457	Obnovuje množství HP rovné %s %% způsobeného poškození (max. %s za útok).
+1458	Obnovuje množství MP rovné %s %% způsobeného poškození (max. %s za útok).
+1459	Dokážeš vidět skryté postavy do vzdálenosti %s pole od Tebe.
+1460	Dodatečné HP jsou zvýšeny o %s %%.
+1461	Poskytuje %s%% šanci na získání bonusových ingrediencí.
+1462	Poskytuje %s%% šanci na získání bonusových jídel.
+1467	Poskytuje %s%% šanci na dvojité provedení základního útoku.
+1468	Obnovuje %s %% z max. HP (min. %s).
+1469	Obnovuje %s %% z max. MP (min. %s).
+1470	Pokud HP spadnou pod %s %%, bude příchozí poškození sníženo o %s %%.
+1471	Pokud HP spadnou pod %s %%, budou všechny útoky zvýšeny o %s %%.
+1473	Šance na chycení vzácné ryby je zvýšená o %s %%.
+1474	Šance na chycení vzácné ryby je snížená o %s %%.
+1476	Dodatečné HP jsou zvýšeny o %s %%, ale nepřesáhnou %s %% z max. HP.
+1477	Při provádění základního útoku máš %s%% šanci na provedení dalšího základního útoku a způsobení %s%% poškození.
+1479	Poskytuje %s%% šanci na chycení dodatečně ryby během chytání ryby.
+1485	Pokud budeš napaden Slunečním Vlkem, toto trvání bude s %s%% šancí zvýšeno o 2 sekundy (max. %skrát).
+1486	Pokud budeš napaden Slunečním Vlkem, toto trvání bude s %s%% šancí sníženo o 2 sekundy (max. %skrát).
+1487	Pokud budeš napaden Slunečním Vlkem, sešle se s %s%% šancí %s.
+1488	Pokud budeš napaden Slunečním Vlkem, bude poškození zvýšeno o %s %%.
+1494	Získáš dodatečné HP rovné %s%% HP Slunečního Vlka. (Nemůže přesáhnout %s %% Tvého maximálního HP.)
+1495	Sluneční Vlk a sesilatel dostanou s %s%% šancí %s.
+1496	Pokud je Sluneční Vlk mrtvý, bude oživen s %s %% HP.
+1497	Pokud má Sluneční Vlk více než %s %% HP, zvyšuje se útočná síla Slunečního Lovce o %s %%.
+1500	S %s%% šancí dostane Sluneční Vlk příkaz seslat na cíl %s.
+1504	Zvyšuje HP o %s %% z aktuálního ukazatele Zuřivosti.
+1505	Pokud použiješ útočnou schopnost, sníží se aktuální HP o %s %%.
+1509	Příští poškození z útočného skillu bude zvýšeno o uložené poškození (max. %s poškození).
+1510	Pokud je cíl monstrum, bude poškození ze všech útoků zvýšeno o %s %%. V opačném případě bude hráč přinucen proměnit se v %s.
+1514	Měníš se v silného hnědého medvěda.
+1515	Měníš se zpět na druida.
+1516	Pokud dosáhneš Vzteku nebo Zuřivosti, zvýší se poškození o %s %% z aktuálního ukazatele Zuřivosti, zatímco ten klesne o %s %%.
+1522	Ukazatel Zuřivosti se zvyšuje o %s %%.
+1523	Ukazatel Zuřivosti klesá o %s %%.
+1524	Poskytuje %s%% šanci na reset cooldownu použité schopnosti.
+1525	Snižuje útoky o %s %% z aktuálního ukazatele Zuřivosti.
+1526	Snižuje ukazatel Zuřivosti o %s %%.
+1532	Zvyšuje poškození z aktuálních debuffů o %s %%.
+1533	Snižuje poškození z aktuálních debuffů o %s %%.
+1534	Poskytuje %s%% šanci na proměnu v %s.
+1535	Pokud %skrát dostaneš poškození, %s zmizí (s výjimkou poškození za čas).
+1536	Zvyšuje poškození o %s za buff stack (max. %s).
+1537	Zvyšuje poškození o %s za debuff stack (max. %s).
+1543	Zvyšuje poškození o %s %% úměrně ke vzdálenosti.
+1544	Poskytuje %s%% šanci za buff stack na neobdržení debuffu do úrovně %s (max. 60 %%).
+1545	Poskytuje %s%% šanci za buff stack na obdržení debuffu do úrovně %s (max. 60 %%).
+1546	Obnovuje %s HP za buff stack (max. %s).
+1547	Snižuje %s HP za buff stack (max. %s).
+1548	Platí pouze na nepřátele s buffy nad úrovní %s.
+1549	Platí pouze na nepřátele s debuffy nad úrovní %s.
+1552	Uloží %s %% z poškození.
+1553	Pokud dosáhneš Vzteku nebo Zuřivosti, zvýší se poškození o %s %%.
+1556	Přivolá %s NPC (%s)
+1557	Útočná síla je zvýšená o %s %% z ukazatele Zuřivosti.
+1558	Ukazatel Zuřivosti se zvyšuje o %s %%.
+1561	Po zásahu odstraní jeden náhodný debuff do úrovně %s za každý útok s %s%% šancí.
+1562	HP se zvyšují o (chybějící HP/%s)%% z uděleného poškození.
+1563	Poškození z dalšího skillu bude zvýšeno o poškození uložené Pohlcovačem Duší (min. %s, max. %s).
+1564	Pokud dosáhneš Zuřivosti Vodopádu, zvýší se poškození o %s %% z aktuálního ukazatele Zuřivosti, zatímco ten klesne o %s %%.
+1565	Zvyšuje poškození z aktuálních debuffů o %s %% za stack (max. %s%%).
+1566	Snižuje poškození z aktuálních debuffů o %s %% za stack (max. %s%%).
+1567	Poskytuje %s%% šanci za stack na neobdržení debuffu do úrovně %s (max. 30 %%).
+1568	Poskytuje %s%% šanci za stack na obdržení debuffu do úrovně %s (max. 30 %%).
+1569	Příští útok způsobí větší poškození o %s za zasaženého nepřítele.
+1570	Žádná spotřeba HP
+1571	Žádná regenerace HP
+1572	Při zásahu skillem jiné postavy bude s %s%% šancí resetován cooldown použitého skillu.
+1573	Pokud použiješ útočnou schopnost, sníží se aktuální HP o %s %%.
+1574	Uloží %s %% z poškození způsobeného tímto skillem (max. %s za cíl).
+1577	Odolnost proti všem elementům během PvP je zvýšena o %s.
+1578	Odolnost proti všem elementům během PvP je snížena o %s.
+1579	Jsi neviditelný. Pokud budeš napaden, tento stav se nezmění
+1581	Žádná spotřeba HP/MP
+1582	Žádná obnova HP/MP
+1584	Neviditelný s výjimkou pro nepřátele v okolí 5 polí.
+1591	Během útoku bude s %s%% přivolán drak, který zaútočí na Tvůj cíl a způsobí dodatečných %s %% z poškození, které jsi způsobil.
+1592	Během útoku bude s %s%% přivolán ohnivý drak, který zaútočí na Tvůj cíl a způsobí dodatečných %s %% z poškození, které jsi způsobil.
+1593	Během útoku bude s %s%% přivolán ledový drak, který zaútočí na Tvůj cíl a způsobí dodatečných %s %% z poškození, které jsi způsobil.
+1594	Během útoku bude s %s%% přivolán měsíční drak, který zaútočí na Tvůj cíl a způsobí dodatečných %s %% z poškození, které jsi způsobil.
+1597	Během útoku bude s %s%% přivolán světelný drak, který zaútočí na Tvůj cíl a způsobí dodatečných %s %% z poškození, které jsi způsobil.
+1599	Když dostaneš %s poškození, %s zmizí (poškození za čas se nepočítá).
+1601	Obnovuje množství HP rovné %s %% z přijatého poškození (max. %s za útok).
+1602	MP je zvýšeno o %s %% z obdrženého poškození (max. %s za útok).
+1605	Poškození udělené monstrům s nízkou úrovní v Nebeském Doupěti je zvýšeno o %s %%.
+1606	Poškození od monster s nízkou úrovní v Nebeském Doupěti je sníženo o %s %%.
+1608	Poškození udělené drakům s vysokou úrovní je zvýšeno o %s %%.
+1609	Poškození udělené drakům s vysokou úrovní je sníženo o %s %%.
+1610	Dodatečné MP je zvýšeno o %s %%, ale nepřesáhne %s %% z max. MP.
+1614	Poškození způsobené monstrům je zvýšeno o %s %%.
+1616	Poškození způsobené monstrům v Nebeském Doupěti a v Zemi Života je zvýšeno o %s %%.
+1618	Konečné poškození z příchozích kritických zásahů je sníženo o %s %% za kritický zásah (max. zásahů: %s).
+1620	Absorbuje %s %% z Tvého maxima HP jako poškození.
+1622	Poškození od nasazené víly je zvýšeno o %s za debuff.
+1624	Poškození je sníženo o (procentuálně chybějící HP/%s)%%.
+1625	Poškození je zvýšeno o (procentuálně ubrané HP/%s)%%.
+1627	Poškození je sníženo o %s %% za debuff stack (max. %s %%).
+1628	Poškození je zvýšeno o %s %% za debuff stack (max. %s %%).
+1631	HP je zvýšeno o %s %% za debuff stack (max. %s %%).
+1632	HP je sníženo o %s %% za debuff stack (max. %s %%).
+1633	HP nepřítele je sníženo o %s. Sesílatel z něj získá %s %%.
+1634	MP nepřítele je sníženo o (úroveň sesílatele*2). Sesílatel z něj získá %s %%.
+1635	Máš (procento z chybějících HP * %s/100)%% šanci, že se vyhneš útoku.
+1637	Tvé HP se zvýší o %s %% z chybějícího HP, když se vyhýbáš útokům.
+1644	%s%% šance na spuštění Síly Očistného Brnění během obrany.
+1645	%s%% šance na spuštění Síly Regenerace během obrany.
+1646	%s%% šance na spuštění Síly Plamene během obrany.
+1647	%s%% šance na spuštění Síly Čistoty během obrany.
+1648	%s%% šance na spuštění Síly Odolnosti během obrany.
+1655	%s%% šance na spuštění Síly Krve během obrany.
+1656	%s%% šance na spuštění Síly Přeměny během obrany.
+1657	%s%% šance na spuštění Síly Pevnosti během obrany.
+1658	%s%% šance na spuštění Síly Instinktu během obrany.
+1659	%s%% šance na spuštění Síly Léčení během obrany.
+1660	Přijaté poškození je sníženo o (procento chybějícího HP/%s) %%.
+1661	Poškození je zvýšeno o (procentuálně ubrané HP/%s)%%.
+1663	Všechny útoky v Nebeském Doupěti a v Zemi Života jsou zvýšeny o 5 %.
+1665	Zvyšuje poškození způsobené všem monstrům v Aktu 8 (mimo raidy) a v Zemi Života v Aktu 8 o %s %%.
+1666	Snižuje poškození od všech monster v Aktu 8 (mimo raidy) a v Zemi Života v Aktu 8 o %s %%.
+1668	Zvyšuje HP o %s %% z max. HP za každý přijatý útok (max. %skrát).
+1669	Zvyšuje MP o %s %% z max. MP za každý přijatý útok (max. %skrát).
+1672	Nelze ovlivnit pomocí buffů, které snižují cooldown.
+1673	Po %s útocích bude odstraněn efekt %s.
+1678	Nemůžeš nepřátelům způsobit více poškození než %s.
+1679	Způsobené poškození je zvýšeno o (procento chybějícího HP/%s) %%.
+1681	Poskytuje %s%% šanci, že %s způsobí kritický zásah.
+1683	Rychlost pohybu je zvýšena o %s (max. %s).
+1684	Rychlost pohybu je snížena o %s (max. %s).
+1685	Poskytuje %s%% šanci na odstrčení protivníka pryč o %s polí (pouze v PvP).
+1687	Šance na chycení vzácné ryby je zvýšená o %s %%.
+1688	Během Tvého útoku bude nepřítel s %s%% šancí odražen zpět o 4 pole (pouze v PvP).
+1689	Během Tvé obrany bude nepřítel s %s%% šancí odražen zpět o 4 pole (pouze v PvP).
+1690	Poskytuje %s%% šanci na vystřelení magického šípu, když použiješ útočnou schopnost.
+1691	Dosah všech plošných útoků je zvýšen o %s.
+1692	Dosah všech plošných útoků je snížen o %s.
+1695	V závislosti na Tvých Bodech Tepla je šance na kritický zásah zvýšena od %s %% do %s %%.
+1696	Všechno palivo je spotřebováno. Za každých %s spotřebovaných Bodů Paliva se Ti obnoví %s %% HP.
+1697	Nyní jsou možné pouze základní útoky.
+1699	Může být použito pouze s buffem %s nebo vyšším.
+1700	Nemůžeš použít schopnosti, které zvyšují Body Tepla.
+1707	Proniká brněním. Zvyšuje poškození ze Zaměřovacích útoků.
+1708	Proniká brněním skrz naskrz. Značně zvyšuje poškození ze Zaměřovacích útoků.
+1709	Počítá se jako Zaměřovací útok. Poškození proti cílům s proraženým brněním je zvýšeno o %s %%.
+1710	Zvyšuje kritické poškození o %s %%, pokud je aktivní %s.
+1711	Snižuje kritické poškození o %s %%, pokud je aktivní %s.
+1712	Zvyšuje šanci na způsobení kritického zásahu o %s %%, pokud je aktivní %s.
+1713	Snižuje šanci na způsobení kritického zásahu o %s %%, pokud je aktivní %s.
+1714	Dostaneš %s, pokud blokuješ během aktivního %s.
+1715	Cíl dostane [%s], pokud zaútočíš, zatímco je aktivní [%s].
+1722	V závislosti na Tvých Bodech Tepla je Tvá útočná síla zvýšena od %s %% do %s %%.
+1723	V závislosti na Tvých Bodech Tepla je Tvůj útočný dosah zvýšen od %s do %s .
+1724	V závislosti na Tvých Bodech Tepla je Tvůj útočný rozsah zvýšen od %s %% do %s %%.
+1725	Pokud je aktivní efekt Vysoký Ohřev, budou nepřátele v okolí %s polí od cíle stažení na jedno místo.
+1726	Stáhne nepřátele v okolí %s polí okolo cíle na jedno místo.
+1727	Pokud je aktivní efekt Vysoký Ohřev nebo vyšší, je nepřítelovo HP sníženo o %s %% z poškození, které přijmeš.
+1734	Všechny Body Tepla jsou spotřebovány. Poškození se zvyšuje o %s %% ze spotřebovaných Bodů Tepla.
+1735	Dostáváš %s Bodů Ostrosti.
+1736	Ztrácíš %s Bodů Ostrosti.
+1737	Získáváš %s Bodů Gravitace a ztrácíš %s Bodů Antigravitace.
+1738	Získáváš %s Bodů Antigravitace a ztrácíš %s Bodů Gravitace.
+1739	Poškození z Gravitačních schopností je zvýšeno o %s %%.
+1740	Poškození z Antigravitačních schopností je zvýšeno o %s %%.
+1741	Zvyšuje poškození o (aktuální počet Bodů Gravitace a Antigravitace) * %s %% . Všechny Body Gravitace a Antigravitace jsou spotřebovány.
+1748	Zvyšuje poškození o %s %%, pokud je aktivní %s.
+1749	Spotřeba MP na schopnosti (včetně magie) je zvýšena o %s %%, pokud je aktivní %s.
+1750	Spotřeba MP na schopnosti (včetně magie) je snížena o %s %%, pokud je aktivní %s.
+1751	Vodní element je zvýšen o %s %%, pokud je aktivní %s.
+1752	Všechny odolnosti proti elementům jsou zvýšeny o %s %%, pokud je aktivní %s.
+1753	Ztrácíš %s MP a získáváš %s Bodů Paliva.
+1754	Spotřebováváš %s Bodů Paliva. Tvé poškození je zvýšeno o %s %%.
+1761	Spotřebováváš %s Bodů Paliva. Tvůj stínový element je zvýšen o %s %%.
+1762	Spotřebováváš %s Bodů Paliva a získáváš efekt %s.
+1763	Spotřebováváš %s Bodů Paliva. S %s%% šancí se resetuje cooldown použité schopnosti.
+1764	Spotřebováváš %s Bodů Paliva a ignoruješ %s %% z obrany protivníka.
+1765	Získáváš %s Bodů Tepla.
+1766	Ztrácíš %s Bodů Tepla.
+1770	Tvé Grav Body se sníží o %s pokaždé, když provedeš základní útok.
+1771	Tvé Anti-Grav Body se sníží o %s pokaždé, když provedeš základní útok.
+1772	Veškeré Tvé gravitační schopnosti jsou nedostupné.
+1773	Veškeré Tvé antigravitační schopnosti jsou nedostupné.
+1774	Grav Body jsou sníženy o %s.
+1775	Anti-Grav Body jsou sníženy o %s.
+1778	Pokud je již aktivní %s, bude spuštěn %s.
+1779	Element nasazené víly se zvyšuje o %s, pokud je aktivní %s.
+1780	Ztrácíš %s Bodů Tepla a způsobíš cíli %s.
+1781	Ztratíš %s %% ze svého max. MP a dostaneš %s Bodů Paliva.
+1782	Pokud je aktivní efekt Vysoký Ohřev, budou nepřátele v okolí %s polí od cíle stažení na jedno místo.
+1786	Ukazatel Svaté Energie je naplněn o %s %%.
+1787	Ukazatel Svaté Energie je snížen o %s %%.
+1788	Obnovuje %s %% z max. HP sesílatele jako HP.
+1789	Obnovuje %s %% z max. HP sesílatele jako HP. Tento efekt nemá vliv na sesílatele.
+1790	Poškození z ultimátních schopností je zvýšeno o %s %%.
+1792	Pokud má cíl méně než %s %% HP, naplní se Tvůj ukazatel Svaté Energie o %s %%.
+1793	Každou sekundu bude spojencům v okolí %s polí poskytnut buff %s.
+1794	Všichni nepřátele v okolí %s polí dostanou každou 1.5 sek. %s poškození.
+1795	Všichni nepřátele v okolí %s polí utrpí každou 1.5 sek. %s.
+1796	Spojenci v okolí %s polí utrpí každou 1.5 sek. [%s].
+1797	Pokud je HP cíle menší než %s %%, získá %s %% ve Tvém Svatém Ukazateli.(kromě NosMátů)
+1799	Se 100%% šancí dostanou monstra [%s] a hráči [%s].
+1801	Všechny body schopností Tvého specialisty jsou zvýšeny o %s.
+1804	Mazlíček získá o %s%% více tréninkových zkušeností.
+1805	Při extrakci esence z %s-hvězdičkového mazlíčka (nebo nižšího) získáš s %s%% šancí dodatečnou esenci.
+1807	Specialista Trenér Mazlíčků získá o %s %% více zkušeností.
+1810	Zkrotí %s-hvězdičkového mazlíčka s %s%% šancí.
+1811	%s%% šance na získání dodatečné esence při extrahování esence z %s-hvězdičkových mazlíčků.
+1816	Tento debuff zmizí, jakmile budeš %sx krát zasažen ostatními hráči.
+1817	Bylo obnoveno %s %% z HP uživatele.
+1818	Zemřeš, jakmile se pohneš, zaútočíš nebo použiješ schopnost.
+1828	Snižuje mírné kritické poškození nepřátel o %s %%.
+1830	Zvyšuje poškození způsobené monstrům v Aktu 9 (mimo raidy) o %s %%.
+1831	Snižuje poškození od všech monster v Aktu 9 (mimo raidy) o %s %%.
+1832	Zvyšuje poškození způsobené všem monstrům v Aktu 9 (mimo raidy) a v Zemi Života v Aktu 9 o %s %%.
+1833	Snižuje poškození od všech monster v Aktu 9 (mimo raidy) a v Zemi Života v Aktu 9 o %s %%.
+1840	Může být sesláno, pouze pokud máš %s tokenů.
+1841	Poskytuje %s%% šanci na obdržení %s tokenů.
+1842	Buff na vylepšení tokenů je aktivní.
+1843	Měřidlo tokenů je zvýšeno o %s.
+1844	Měřidlo tokenů je sníženo o %s.
+1845	Pokud utratíš %s tokenů, dostaneš %s.
+1846	Pokud utratíš %s tokenů, udělíš cíli %s.
+1852	Pokud utratíš %s tokenů, síla tvého útoku se zvýší o %s %%.
+1853	Pokud utratíš %s tokenů, původní element tvého specialisty se zvýší o %s%%.
+1854	Pokud máš %s Minerálních tokenů, síla tvého útoku bude zvýšená o %s%%.
+1855	Pokud máš %s Minerálních tokenů, síla tvé obrany bude zvýšená o %s%%.
+1856	Pokud utrpíš poškození, zvýší se měřidlo tokenů o %s (max. %s).
+1857	Pokud máš %s tokenů Explozivního Náboje, síla tvého útoku bude zvýšená o %s%%.
+1858	Pokud máš %s tokenů Explozivního Náboje, bude tvé vyhýbání zvýšeno o %s%%.
+1862	Pokud použiješ útočnou schopnost, bude způsobené poškození zvýšeno o %s%% z útočného poškození tvé hlavní zbraně.
+1863	Pokud použiješ útočnou schopnost, bude způsobené poškození zvýšeno o %s%% z útočného poškození tvé sekundární zbraně.
+1864	Pokud máš %s Pyrosférových tokenů, síla tvého útoku bude zvýšená o %s%%.
+1865	Pokud máš %s Pyrosférových tokenů, tvůj ohnivý element bude zvýšen o %s%%.
+1868	Pokud máš %s tokenů Náhradní Baterie, síla tvého útoku bude zvýšená o %s%%.
+1869	Pokud máš %s tokenů Náhradní Baterie, bude tvá míra zásahů zvýšená o %s%%.
+1871	Při útoku s %s%% šancí způsobí protivníkovi efekt %s.
+1872	Při útoku existuje %s%% šance na spuštění efektu %s.
+1873	Pokud utrpíš poškození, zvýší se měřidlo tokenů o %s (max. %sx).
+1875	Má %s%% šanci seslat %s na sebe nebo na svého majitele.
+1876	Má %s%% šanci odstranit %s ze sebe nebo ze svého majitele.
+1879	Poskytuje %s%% šanci na získání dodatečného raid tokenu (kromě tokenů z hardcore raidů).
+1880	S %s%% šancí dostaneš dodatečný raid box.
+1882	Všechny útoky v raidu a hardcore raidu %s jsou zvýšeny o %s %%.
+1883	Všechny obrany v raidu a hardcore raidu %s jsou zvýšeny o %s %%.
+1885	Všechny útoky ve všech hardcore raidech jsou zvýšeny o %s %%.
+1886	Všechny obrany ve všech hardcore raidech jsou zvýšeny o %s %%.
+1889	Zvyšuje útočnou sílu o %s %% během útoku na příšery ze Zapečetěných Plavidel a o %s %% během útoku na normální monstra na Glacernonu.
+1890	Snižuje útočnou sílu o %s %% během útoku na příšery ze Zapečetěných Plavidel a o %s %% během útoku na normální monstra na Glacernonu.
+1891	Zvyšuje útočnou sílu při PvP na Glacernonu o %s %%.
+1892	Snižuje útočnou sílu při PvP na Glacernonu o %s %%.
+1895	Zvyšuje poškození na Glacernonu o %s %%.
+1896	Snižuje poškození na Glacernonu o %s %%.
+1897	Zvyšuje poškození v PvP na Glacernonu o %s %%.
+1898	Snižuje přijaté poškození v PvP na Glacernonu o %s %%.
+1899	Pokud budeš napaden Slunečním Vlkem, toto trvání bude s %s%% šancí zvýšeno o 3 sekundy (max. %skrát).
+1900	Pokud budeš napaden Slunečním Vlkem, toto trvání bude s %s%% šancí sníženo o 3 sekundy (max. %skrát).
+1901	S %s%% šancí dostaneš dodatečný raid token (včetně tokenů z hardcore raidů).
+1903	Všechny útoky v Katakombách Nebeské Věže jsou zvýšeny o %s %%.
+1904	Všechny obrany v Katakombách Nebeské Věže jsou zvýšeny o %s%% .
+1906	Poškození do příšer s nízkou úrovní v jiných dimenzích je zvýšeno o %s %%.
+1909	Zvyšuje poškození způsobené monstrům v Aktu 10 (mimo raidy) o %s %% .
+1910	Snižuje poškození od všech monster v Aktu 10 (mimo raidy) o %s %%.
+1911	Poskytuje 100%% šanci, že obdržíš %s.
+1912	Poskytuje %s%% šanci vyhnout se nepřátelskému útoku (max. %skrát).
+1913	Poskytuje %s%% šanci, že tvůj příští útok zasáhne (max. %skrát).
+1916	Zvyšuje vyhýbání v PvP o %s %%.
+1917	Snižuje vyhýbání v PvP o %s %%.
+1918	Poskytuje 100%% šanci, že obdržíš %s. Pokud má tento buff partner, dostane ho jeho majitel.
+1919	Poskytuje 100%% šanci, že obdržíš %s. Tento efekt platí pouze v případě, že ho máš ty (ne tvůj mazlíček).
+1922	Zvyšuje poškození do monster v raidech Nezaruna a Drtiče Nezaruna o %s %%.
+1923	Nelze získat žádné zkušenosti.
+1926	Poskytuje %s%% šanci spustit u spojence %s.
+1927	HP nepřítele je sníženo o %s %% z poškození, které dostaneš (do 50 %% z max. HP hráče s buffem).
+1928	Během tvé obrany se s %s%% šancí odrazí %s %% z poškození na nepřítele (do 50 %% z max. HP hráče s buffem).
+1929	HP je sníženo o %s %% ze způsobeného poškození (do 50 %% z max. HP hráče s buffem).
+1930	Při lovu monster z nich s %s %% šancí nevypadne žádná kořist.
+1932	Všechny útoky se zvyšují o %s %% za útok (max. %s stacků).
+1933	Všechny obrany se zvyšují o %s %% za útok (max. %s stacků).
+1934	Snižuje poškození o %s %%, pokud je aktivní %s.
+1941	Když použiješ útočnou schopnost, bude s %s%% šancí přivolán hrdina, který zaútočí na tvůj cíl a způsobí dodatečných %s %% z poškození, které jsi způsobil.
+1942	Zvyšuje šanci na přivolání hrdiny o %s %%.
+1943	Zvyšuje útok přivolaného hrdiny o %s %%.
+1944	Odstraní veškerou Dimenzionální Synchronizaci. Namísto toho zvýší poškození o %s %% (úrovně buffu).
+1945	Pokud máš buff Dimenzionální Synchronizace, jsou všechny útoky zvýšeny o %s %% (úrovně buffu).
+1946	Pokud máš buff Dimenzionální Synchronizace, jsou všechny obrany zvýšeny o %s%% (úrovně buffu).
+1949	Všechny útoky v raidech jsou zvýšeny o %s %%.
+1950	S %s%% šancí posunutí zpět o %s polí (bez otočení).
+1951	S %s%% šancí se resetuje cooldown použité útočné schopnosti o 80 %%.
+1953	Konečné poškození je zvýšeno o %s %% za každou úroveň sync buffu.
+1956	Trvání je sníženo o %s sekund, pokud je spuštěno Zmatení.
+1957	Uloží %s %% z poškození způsobeného během aktivního debuffu. Po vypršení debuffu bude HP o tuto hodnotu sníženo (až do %s%% max. HP).
+1958	Poškození příští schopnosti je zvýšeno o poškození uchované pomocí Nebezpečí Ledovce! (min. %s, max. %s).
+1959	S %s%% šancí se resetuje cooldown použité útočné schopnosti (max. 80 %%).
+1960	Uloží %s %% z poškození přijatého během aktivního debuffu. Po vypršení debuffu bude HP o tuto hodnotu sníženo (až do %s%% max. HP).
+1961	Kvůli zuřivosti schopen provádět pouze základní útoky (neplatí na monstra).
+1962	Vodní element je zvýšen o %s, pokud je aktivní %s.
+1963	Všechny odolnosti proti elementům jsou zvýšeny o %s, pokud je aktivní %s.
+1965	Vládneš zlověstným stínovým mečem, který ztělesňuje element stínu.
+1966	Vládneš svatým mečem, který ztělesňuje element světla.
+1968	Odstraní %s debuffy do úrovně %s.
+1971	Poškození do cílů s méně něž %s %% HP je zvýšeno o %s %%.
+1972	HP je zvýšeno o %s %% ze způsobeného poškození (do 5 %% z max. HP hráče s buffem).
+1973	MP je zvýšeno o %s %% ze způsobeného poškození (do 5 %% z max. MP hráče s buffem).
+1974	HP je zvýšeno o %s %% ze způsobeného poškození (do 5 %% z max. HP hráče s buffem za útok).
+1975	MP je zvýšeno o %s %% ze způsobeného poškození (do 5 %% z max. MP hráče s buffem za útok).
+1978	HP je zvýšeno o %s %% ze způsobeného poškození (do 10 %% z max. HP hráče s buffem za útok).
+1979	MP je zvýšeno o %s %% ze způsobeného poškození (do 10 %% z max. MP hráče s buffem za útok).

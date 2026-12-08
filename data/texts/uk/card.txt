@@ -1,0 +1,4193 @@
+1	General Effect
+2	Magic Effect
+3	Poison types
+4	Disease Series
+5	Recharge Series
+6	Good
+7	Neutral
+8	Bad
+9	Duration: %.1f seconds
+10	Every %d seconds:
+11	With a probability of %d%%
+12	Side effects after %.1f second(s)
+13	Causes %s with a probability of %d%% when released.
+14	(Caster Level / %d)
+15	(Caster Level * %d)
+16	Recharge
+17	The energy for the next attack is fully charged.
+18	Minor Bleeding
+19	Suffered a minor injury.
+20	Toxic Thorn
+21	Poisoned by a Toxic Thorn.
+22	Broken-Hearted
+23	You are deeply saddened.
+24	Anger
+25	The attack is driven by Anger.
+26	Fury
+27	Focuses on attacking and only deals critical damage to the opponent.
+28	Rage
+29	Concentrates purely on assault and executes swift attacks.
+30	Blackout
+31	Causes a Blackout. Being unconscious makes it impossible to defend against attacks.
+32	Demoralisation
+33	Demoralised by the enemy's strength.
+34	Glue
+35	Sticks to the body, interrupting the attack.
+36	Heavy Glue
+37	Sticks to the body, inhibiting movement.
+38	Fear
+39	Causes real terror and removes all fun from fighting.
+40	Battle Cry
+41	Inspired with the thirst for battle, attack power is increased.
+42	Shout of Morale
+43	Inspired with high spirits and a feeling of confidence.
+44	Drunken Mumbling
+45	Feeling dizzy because of an alcoholic drink.
+46	PvP Mode
+47	Friendly matches with other players are now possible at any time.
+48	Attack level is reduced.
+49	You get a penalty when attacking because your attack level was rejected.
+50	Blood Oath
+51	Take the blood oath and become encouraged.
+52	Suppressed
+53	Completely depressed, even losing the will to fight.
+54	Wounded Leg
+55	An injury to the legs or wings which slows movement.
+56	Bleeding
+57	A slight injury, but one which can become serious if left untreated.
+58	Paralysing Toxin
+59	Paralyses the muscles.
+60	Defence Neutralising Toxin
+61	Feels pain from even minor attacks and is easily injured.
+62	Dizzying Venom
+63	Often feels rather dizzy.
+64	Deadly Poison
+65	Receives a Shock for a few seconds and the body is slow to respond.
+66	Interrupt Move
+67	Badly injured and cannot move.
+68	Freeze
+69	The opponent is frozen and unable to move.
+70	Haste
+71	Moves swiftly.
+72	Reduces body weight to enable faster movements.
+73	Ritual of Hawk
+74	Provides amazing eyesight and enables efficient attacks.
+75	Frost Shield
+76	Frost Shield protects the body with an icy barrier and disrupts ranged attacks on you.
+77	Recovery Aura
+78	Wraps the character in a blanket of warm energy and fosters recovery.
+79	Light of Protection
+80	Cradles the body in a bright, protective light.
+81	Sleep
+82	Falls asleep immediately, but wakes up immediately when damage is taken.
+83	Blind
+84	Impairs vision for a few seconds.
+85	Toxic Arrowhead
+86	Coats the arrowheads in a toxin to poison the enemy.
+87	Toxic Dagger
+88	Coats the dagger with a venom to poison the enemy.
+89	Heavy Bleeding
+90	A serious injury which reduces HP.
+91	Incapacitated
+92	Makes attacking or defending impossible.
+93	Resurrection Side Effects
+94	Increases attack power.
+95	Increases defence power.
+96	Increases melee defence.
+97	Increases ranged defence.
+98	Increases magic defence.
+99	Unlimited MP
+100	Strong Energy
+101	Acceleration
+102	Invincibility Shield
+103	Paralysing Toxin
+104	Interrupts the attack. May be stunned until the poison is neutralised.
+105	Shrinking Hand
+106	Causes hand to shrink, reducing the attack power.
+107	Sneezing Side Effects
+108	Kukukeen's moment of weakness. Maybe a good time to attack?
+109	Strong Toxic Thorn
+110	Poisoned by a Strong Toxic Thorn.
+111	Darkness of DOOM
+112	The weaker the shadow element, the less effect a critical hit will have.
+113	Hand of Death
+114	Deadly Poison
+115	Waiting Time for Mission
+116	You can challenge the mission again as soon as the waiting time is up.
+117	Duration of Magic Items
+118	Provides information on the durability of magic items. Once the duration runs out, the items will disappear.
+119	Stop Bleeding
+120	Stops Bleeding up to level 4 with a probability of 80%.
+121	Burn
+122	Weakened by the fire, HP continuously sinking.
+123	Fatal Burn
+124	Deadly Blackout
+125	Cannot move or use any items.
+126	Fire Blessing
+127	Adds the fire element and increases fire resistance.
+128	Weaken Defence Power
+129	The defence level drops and decreases defence power.
+130	Destroy Shield
+131	Loses all defensive power for a few seconds.
+132	Shock
+133	The unexpected shock interrupts the attack.
+134	Iron Skin
+135	Temporarily increases your defence power.
+136	Morale Increase
+137	Increases morale.
+138	Run Away!
+139	Run far away.
+140	Hawk Eye
+141	Increases the chance of making a successful attack.
+142	Wind Walker
+143	Increases movement speed.
+144	Flashbang
+145	Interrupts attack for a while.
+146	Rapid
+147	Reduces skill cooldown time.
+148	Dismount
+149	Delays effect duration and slows movement speed.
+150	Drain attack power
+151	Leeches the enemy's attack power, increasing your own.
+152	Sharp Edge
+153	Sharpens the weapon's blade.
+154	Cut
+155	Decreases MP and halves defence.
+156	Fatal Bleeding
+157	Decreases HP and prevents critical hits.
+158	Smog
+159	Reduces the hit rate.
+160	Mental Poison
+161	Causes as much as damage as MP used.
+162	Hideout
+163	Hide from the enemy.
+164	Reinforcing Poison
+165	Reduces all resistances and you always receive critical hits.
+166	Magic Light
+167	Decreases the hit rate and HP of the shadow element.
+168	Mana Shield
+169	Replaces some of the damage with MP.
+170	Holy Weapon
+171	Increases the light element and shadow resistance.
+172	Eliminate shadows
+173	Deactivates the shadow element.
+174	Blessing
+175	Increases defence and resistance.
+176	Critical hit
+177	Increases concentration and the chance of critical hits.
+178	Sprint
+179	Immediately enables rapid movements.
+180	Blessing of Darling
+181	Reduces mana consumption.
+182	Increases experience.
+183	Increases experience gain for a while.
+184	Attack power increased
+185	Increases attack power for a while.
+186	Perfect Protection
+187	Cannot carry out or receive any attacks for a while.
+188	Despair
+189	Fight in desperation.
+190	Bind
+191	So surprised to be caught.
+192	Short Blackout
+193	Short Blackout
+194	Expose Weaknesses
+195	Exposes weak points and always receives critical hits.
+196	Paralysis
+197	Paralyses the body.
+198	Oxidation
+199	Damages clothes and weapons with a strong acid.
+200	Zombie Infection
+201	Turns into a dumb zombie which makes strange and weird noises. Highly infectious.
+202	Zombie Immunity
+203	Provides immunity to the Zombie Infection.
+204	Heaven Song
+205	Attracted by the beautiful song, losing the will to fight.
+206	Fortune Pig's Blessing
+207	Increases experience gain by 10%.
+208	New Year's Blessing
+209	Increases attack and defence power by 10%.
+210	Valentine's Day Blessing
+211	Sobbing & Crying
+212	Heartbreaking sobbing.
+213	White Day Blessing
+214	Silent
+215	Use Protection Scroll
+216	Protects the equipment when upgrading and keeps the current rarity level.
+217	Fog Poison
+218	The fog prevents all movement.
+219	Fragrant Bag
+220	For seasonal event. Increases experience points by 30%.
+221	Rainbow Energy
+222	This power is earned after winning the Rainbow Battle. Specialist points will not decrease!
+223	Rainbow Energy
+224	Armour Enhancement
+225	Energy Enhancement
+226	Increases maximum HP/MP for a certain time.
+227	Increases experience gain by 20%.
+228	Altair and Vega's Blessing
+229	Ancelloan's Blessing
+230	Increases experience points earned by 100%.
+231	Guardian Angel's Blessing
+232	Increases NosMate's experience gain by 100%.
+233	Electric Shock
+234	You have been stunned by an Electric Shock and cannot move.
+235	Severe Electric Shock
+236	You have been stunned by a Severe Electric Shock and cannot move.
+237	Fossilisation
+238	You cannot move because of the Fossilisation.
+239	Moth Poison
+240	Your movement speed is reduced by the Moth Poison and you took serious damage.
+241	Plague
+242	The plants have been seriously affected by the disease. This can be prevented with Zombie Immunity.
+243	Blood-Sucking
+244	Provides a chance to absorb the enemy's HP and cause damage.
+245	Mind Control
+246	Your mind is under someone else's control, causing serious damage.
+247	Charm of Darling
+248	Production points are reduced by 20%.
+249	The plants have been seriously affected by the disease.
+250	Fairy Booster
+251	The fairy's element is increased by 30.
+253	Increases all elemental powers and movement speed for 10 minutes.
+254	Shivering Frost
+255	Movement speed is greatly reduced as your body suffers from the cold.
+256	Blessing of Water
+257	Adds the water element and increases water resistance.
+258	Freezing
+259	You have received a critical hit and cannot carry out any attacks as your body has been numbed by the cold.
+260	Booster On
+261	Moves very fast when the booster is activated.
+262	Poison Gas
+263	Your defence is ineffective and you cannot use any skills.
+264	Prayer of Defence
+265	Increases partner's defence level and maximum HP/MP.
+266	Prayer of Offence
+267	Increases attack level and boosts morale.
+268	The 1st Triple Charging
+269	Blessed. Increases attack power for a while.
+270	The 2nd Triple Charging
+271	The 3rd Triple Charging
+272	The 2nd Poison Gas
+273	You cannot use any skills.
+274	Frozen Shield
+275	Protects oneself and casts Freeze on the enemy.
+276	Holy Breath
+277	Decreases the power of all enemies which don't use the light element.
+278	Increases defence power for a certain time.
+279	Reflects damage received.
+280	Airwaves
+281	Soulstone Blessing
+282	When wearing a specialist card, the specialist experience earned increases by 50%.
+283	Use the Specialist Protection Scroll for lower levels.
+284	When used, the player can upgrade their specialist card from 0-9.
+285	Use the Specialist Protection Scroll for higher levels.
+286	When used, the player can upgrade their specialist card from 10-14.
+287	Berserker
+288	Increases attack and movement speed and decreases defence.
+289	Break Armour
+290	Decreases enemy's defence by destroying their armour.
+291	Eagle Spirit
+292	Wakes the Eagle Spirit in you.
+293	Elemental Shining
+294	The spirit of the forest increases your light resistance.
+295	Wolf Spirit
+296	Wakes the Wolf Spirit in you.
+297	Elemental Leech
+298	Leads to bad effects and the suffering of the forest.
+299	Bear Spirit
+300	Wakes the Bear Spirit in you.
+301	Ghost Guard
+302	An idol wraps the mage in its protection for a while.
+303	Dark Force
+304	The shadow element is increased by an idol.
+305	Possession
+306	An idol controls the enemy's spirit.
+307	Evil Potion
+308	An idol takes over the enemy's body.
+309	Requiem
+310	The idol's song leaves the enemy trembling with fear.
+311	Life and Death
+312	Increases attack and defence power by 10% for a certain time.
+313	New Year's Blessing
+314	Increases combat and job experience gain by 10% for a certain time.
+315	Consumes HP to increase attack power.
+316	Cold
+317	You suffer from Bad Cold which causes you to lose control of your body.
+318	Plague
+319	You cannot avoid enemy attacks because you are so dazed.
+320	1 Year Anniversary Buff
+321	Increases maximum HP and MP by 10% for one hour.
+322	Resurrection
+323	Without the weakening effects of resurrection.
+324	White Day Blessing
+325	Invincible in PvP
+326	Your HP will not decrease for 5 seconds while you are attacked by enemies.
+327	The Holy Light impairs all enemies' abilities.
+328	Increases attack power in PvP.
+329	When the player is in PvP, attack power increases by 50% for an hour. Only valid in Glacernon.
+330	Increases defence in PvP.
+331	When the player is in PvP, defence increases by 50% for an hour. Only valid in Glacernon.
+332	Increases resistance in PvP.
+333	When the player is in PvP, resistance is increased by 20% for an hour. Only applies in Glacernon.
+334	After blocking, the attacker is frozen.
+335	Player Level/%d
+336	Player Level*%d
+337	Level/%d
+338	Level*%d
+339	Conservation of Nature
+340	Improves elemental resistance.
+341	Increased Elemental Resistance
+342	Slight Toxic Thorn
+343	Fatal Toxic Thorn
+344	Diluted Deadly Poison
+345	Serious Deadly Poison
+346	Slight Nerve Gas
+347	Nerve Gas
+348	Strong Nerve Gas
+349	Fatal Nerve Gas
+350	Slight Cold
+351	Bad Cold
+352	Fatal Cold
+353	Slight Burn
+354	Severe Burn
+355	Slight Blackout
+356	Fatal Blackout
+357	Damage Defensive Weapon
+358	Break Defensive Weapon
+359	Weaken Weapon
+360	Damage Weapon
+361	Break Weapon
+362	Destroy Weapon
+363	Slight Paralysis
+364	Paralysis
+365	Strong Paralysis
+366	Extreme Paralysis
+367	Slight Despair
+368	Serious Despair
+369	Fatal Despair
+370	Slight Fear
+371	Serious Fear
+372	Fatal Fear
+373	Slight Horror
+374	Horror
+375	Serious Horror
+376	Fatal Horror
+377	Slight Incapacitation
+378	Strong Incapacitation
+379	Serious Incapacitation
+380	Slight Resistance Weakening
+381	Resistance Weakening
+382	Strong Resistance Weakening
+383	Serious Resistance Weakening
+384	Slight Attack Element Weakening
+385	Attack Element Weakening
+386	Strong Attack Element Weakening
+387	Serious Attack Element Weakening
+388	Slight Freeze
+389	Strong Freeze
+390	Serious Freeze
+391	Slight Fossilisation
+392	Strong Fossilisation
+393	Serious Fossilisation
+394	Paralysis
+395	You cannot control your body.
+396	Magic Barrier
+397	Slight Dizzying Venom
+398	Strong Dizzying Venom
+399	Fatal Dizzying Venom
+400	Attacks with the Holy Light decrease light resistance.
+401	Non-attackable
+402	Dark Chocolate Bar
+403	Increases attack power by 10% for 30 minutes.
+404	White Chocolate Bar
+405	Increases defence power by 10% for 30 minutes.
+406	Star
+407	Increases experience points earned by 10% for 50 minutes.
+408	Strong Attack Element Weakening
+409	Serious Attack Element Weakening
+410	Bull Bushtail's Anger
+411	Bull Bushtail becomes angry, increasing its attack power.
+412	Increases defence.
+413	Increases defence power for a while.
+414	Increases critical hit chance.
+415	Increases chance of critical hits for a while.
+416	Maximises magic attacks.
+417	Maximises magic attack power for a while.
+418	Electrical Shadows
+419	Increases defence power.
+420	Increases melee defence.
+421	Increases critical hit damage for a certain time.
+422	Premium Medal (10 Days)
+423	You can use the effect as long as it lasts.
+424	Premium Medal (30 Days)
+425	Premium Medal (1 Day)
+426	Loser's Breath
+427	The attack and defence levels drop to 0.
+428	The attack and defence levels drop to 0 and the movement speed decreases by 2.
+429	Attack and defence levels drop to 0 and hit rate is reduced by 20.
+430	Ice Chain
+431	Movement speed is decreased by 3.
+432	Mana Transfusion
+433	Increases defence power and decreases damage received by 30%, by consuming your mana.
+434	The buff provides 30% more combat and job experience points gain for 10 minutes.
+437	You and your friend will receive double experience points. This buff disappears as soon as your friend logs off.
+439	Calvinas' Curse
+440	Affected by Calvinas' Curse. Your movement speed is decreased.
+441	Mana Drain
+442	Leeches mana from the enemy.
+443	Weakness
+444	Exposes your weakness to the enemy.
+445	You cannot move because you've been hit by an Electric Shock.
+446	Sacrifices HP to increase your attack power.
+447	Commander's Curse
+448	The Commander's Curse. Reduces your attack and defence power for 60 seconds.
+449	Explosive Shock
+450	Movement speed is reduced and you cannot dodge attacks.
+451	Elite Commander's Curse
+452	The Elite Commander's Curse. Reduces your attack and defence power for 120 seconds.
+453	Increases experience points earned by 100%. Can be used with Ancelloan's Blessing.
+454	Increases experience points earned by 50%. Can be used with Ancelloan's Blessing.
+455	Increases experience points earned by 20%. Can be used with Ancelloan's Blessing.
+456	Commander's Rage
+457	The commander is enraged.
+458	Protection Blessing
+459	The Protection Blessing increases the commander's defence power.
+460	The commander's curse. Reduces attack and defence power for 90 seconds.
+462	Increases HP/MP by 10% for 3200 seconds.
+463	Deface enemy’s attack by iced shield
+464	Small Valentine's Day Blessing
+465	Increases both your attack and defence power by 5%.
+466	Valentine's Day Blessing
+467	Big Valentine's Day Blessing
+468	Increases both your attack and defence power by 20%.
+469	Small White Day Blessing
+470	Big White Day Blessing
+475	Wedding
+476	Increases experience points earned by 5%.
+477	Phantom's Blessing
+478	Increases attack power. All attacks +100%.
+479	Phantom's Curse
+480	Reduces attack power. All attacks -100%.
+481	Guard Dog's Snarl
+482	Guard's Battle Cry
+483	Phantom's Anger
+484	Pumpkin Curse
+485	If you suffer more attacks with the shadow element, you will temporarily be unable to attack.
+486	Curse of the Escort Troops
+487	You have lost HP due to the curse of the escort troops.
+495	Your defence power and accuracy increase. 30% of the damage inflicted upon you is deducted from your MP instead of your HP.
+496	Miracle Cure
+497	Toughens the body and increases defence.
+501	Gigantic New Year's Blessing
+502	Happy New Year
+503	You will have a lot of luck this year.
+506	Unsettled
+507	Your NosMate is shocked and will be unsettled for 30 minutes.
+508	Very Unsettled
+509	Your NosMate is shocked and will be unsettled for 50 minutes.
+512	Speed Booster
+513	Your speed is maximised for a short time.
+514	You will receive this power after winning the Rainbow Battle. It will be useful to you in Glacernon.
+515	Gunshot Wound
+516	You are severely injured by a gunshot wound.
+517	Hide in Rum Barrel
+518	You seek protection from your opponent's attacks.
+519	Heat of the Burning Sword
+520	Health decreases continually because of the heat.
+521	Ice Flower Oil
+522	With frosty Ice Flower Oil you can withstand extreme temperatures.
+523	Kertos' Blessing
+524	Attack power is increased by Kertos' Blessing.
+525	Burn
+526	You find yourself in great danger if you take damage from a melee attack.
+527	Spider Web
+528	You are caught in a spider's web and are an easy target for the enemy.
+529	Visual Impairment
+530	Temporary loss of sight because of the flash.
+531	Shield of Glistening Heat
+532	You are made more resistant by the Shield of Glistening Heat.
+533	Lava Eruption
+534	The fiery heat of lava inflicts serious damage on opponents.
+535	Large Lava Eruption
+536	The fiery heat of lava inflicts serious damage on opponents.
+537	Flame Poison
+538	You lose HP over time as a result of being poisoned by the Flame Poison.
+539	The Fiery Breath of the Phoenix
+540	The Fiery Breath of the Phoenix causes you to lose your fighting spirit.
+541	Glistening Burn
+542	The Glistening Burn leaves you unable to move or carry out any attacks.
+543	Curse of the Red Flame
+544	The Curse of the Red Flame reduces your resistance to the flame aura. There is an increased chance that you will receive critical hits.
+546	Receive a Blackout for a period of time caused by an explosive aftershock.
+547	Wound in a Sensitive Spot
+548	Fatally injured by a wound to a sensitive spot.
+549	Angry Rudolf Bushi
+550	The Rudolf Bushi becomes angry, increasing its attack power.
+551	Centurio's Battle Cry
+552	With the Centurio's Battle Cry the enemy always receives critical hits.
+553	Bind
+554	Strong Decay
+555	Damages armour and weapons with a strong acid.
+556	You cannot move when you are bound.
+557	Experience Boost
+558	Increases experience earned for one hour (20% for family members, 10% for other players).
+559	Gold Boost
+560	Increases gold earned for one hour (20% for family members, 10% for other players).
+561	Stamina Boost
+562	Provides the Stamina Boost effect for one hour. While active, you can get items and experience as if you were in a normal state.
+565	Counterattack Chance
+566	Chance of a single critical counterattack.
+567	Knockdown
+568	The Knockdown is suspended as soon as the opponent has a Blackout or is attacked. In combination with the Execution skill, the opponent takes 30% additional damage.
+569	Enormously Shaky Status
+570	The Enormously Shaky Status occurs through a loss of balance, caused by the enemy's extreme provocation and leads to additional damage.
+571	Magical Reflection
+572	Magical Reflection reflects all the enemy's debuffs with a certain probability. Skills that only generate a debuff, without causing damage, cannot be reflected.
+573	Shaky Status
+574	The Shaky Status results from a loss of balance, caused by the enemy's extreme provocation.
+575	Engorgement
+576	Attack power and movement speed are increased by the craving for blood.
+577	Loser's Sigh
+578	The Loser's Sigh disheartens you with defeat. In combination with the Execution skill you will take 70% extra damage.
+579	Cheer of the Crowd
+580	The Cheer of the Crowd boosts your fighting spirit through revel in the enemy's defeat.
+581	Explosive Enhancement
+582	Explosive Enhancement increases your hit rate as well as the attack range.
+583	Victory Cry
+584	The Victory Cry demonstrates participation in battle with a strong desire for victory.
+585	First Shockwave
+586	The enemy falls into a state of shock as a result of a violent thunderclap.
+587	Magma Shield
+588	The Magma Shield absorbs the enemy's attack power and absorbs MP.
+589	Poisonous Volcanic Gas
+590	The Poisonous Volcanic Gas inflicts damage on opponents.
+591	Power of the Volcano
+592	The Power of the Volcano maximises all volcano skills.
+593	Lava Swamp
+594	The Lava Swamp inhibits the ability to attack.
+595	Lava Gush
+596	The Lava Gush has a certain likelihood of trapping the enemy in the setting lava.
+597	Large Lava Gush
+598	The Large Lava Gush has a certain likelihood of trapping the enemy in the setting lava.
+599	Bubbling Lava Gush
+600	The Bubbling Lava Gush has a high probability of trapping the enemy with its rapidly hardening lava.
+601	Burning Lava Gush
+602	The Burning Lava Gush quickly traps the enemy.
+603	Lava Rigour
+604	The opponent cannot do anything to halt the Lava Rigour.
+605	Leg Sweeper
+606	The opponent is thrown from their legs by an explosive shock wave.
+607	Great Explosive Shockwave
+608	The Great Explosive Shockwave wipes everything in its path.
+609	Turbo Loader
+610	The Turbo Loader improves performance by upgrading the cannon.
+611	Loading Jam
+612	The cannon's performance is hampered by faulty construction.
+613	Magma Plating
+614	Magma Plating covers your armour and provides extremely high defence power.
+615	Second Shockwave
+616	Third Shockwave
+617	Dragon Dread
+618	Paralysed by a great fear of dragons.
+619	Bad Landing Shock
+620	Puts target in a state of shock, induced by a bad landing.
+621	Perpetual Shockwave
+622	Puts target in a long lasting state of shock.
+623	The Knockdown is suspended as soon as the opponent has a Blackout or is attacked. In combination with the Execution skill, the opponent takes 20% additional damage.
+624	The body's effectiveness is increased by a craving for blood.
+625	The Loser's Sigh disheartens you with defeat. In combination with the Execution skill you will take 40% extra damage.
+626	The Burning Lava Gush quickly traps the enemy with a high probability.
+627	Weapon Defence
+628	Defend yourself from the opponent's attacks with the cannon.
+629	Blazing Hellfire
+630	The opponent is weakened by hellfire and their HP sinks continuously.
+631	Fatal Bleeding
+632	Owl Blessing
+633	Water resistance and attack power are increased.
+634	Halloween Blessing
+635	The Halloween Blessing increases your EXP by 10%.
+636	Blood-Sucking Dracula
+637	Leech your opponent's HP and increase your own vitality.
+638	Rudi's Blessing
+639	Increases the effectiveness of recovery items and increases the attack power against low-level monsters.
+640	Sound Flower's Blessing
+641	You receive this blessing after you have completed the Quest of the Sound Flower.
+642	Sound Flower's Fever
+643	Rudi's Shield
+644	Rudi's invisible shield offers protection for a moment.
+645	Noble Gesture
+646	You absorb the damage instead of your fellow player.
+648	The spirit is freed by meditation.
+652	The condition has brought about an internal injury.
+655	Shackling Trauma
+656	A state of shock arising from the penetration of a blade.
+657	Energy Deficiency
+658	Prevents a bad effect with a certain probability.
+659	Strong Energy Deficiency
+660	Critical Energy Deficiency
+661	Kundalini Syndrome
+662	This condition severely limits your physical and mental energy.
+663	Trauma
+664	Severe Trauma
+665	Critical Trauma
+666	Spirit of Sacrifice
+667	Water Bubble
+668	The water bubble encases you and gives you protection from attacks.
+669	Song of the Sirens
+670	Any self-control is lost to the Song of the Sirens.
+671	Small Waterfall
+672	Movement speed is reduced by the waterfall.
+673	Waterfall
+674	Large Waterfall
+675	Small Electric Shock
+676	Everything is paralysed for a moment by the Electric Shock.
+677	Electric Shock
+678	Big Electric Shock
+679	Water Pressure
+680	Everything is paralysed for a short time by the high water pressure.
+681	Ocean's Blessing
+682	The blessing of the holy seas protects you from damage from the enemy.
+683	Anger of the Viking (F)
+684	The Anger of the Viking erupts.
+685	Anger of the Viking (E)
+686	Anger of the Viking (D)
+687	Anger of the Viking (C)
+688	Anger of the Viking (B)
+689	Anger of the Viking (A)
+690	Anger of the Viking (S)
+691	Bad Boy's Strike (F)
+692	Outsmart the opponent with courage and bravery.
+693	Bad Boy's Strike (E)
+694	Bad Boy's Strike (D)
+695	Bad Boy's Strike (C)
+696	Bad Boy's Strike (B)
+697	Bad Boy's Strike (A)
+698	Bad Boy's Strike (S)
+699	Maternal Love (F)
+700	Maternal Love awakens a strong protective instinct.
+701	Maternal Love (E)
+702	Maternal Love (D)
+703	Maternal Love (C)
+704	Maternal Love (B)
+705	Maternal Love (A)
+706	Maternal Love (S)
+707	Mother's Wisdom (F)
+708	Women are strong, but mothers are stronger.
+709	Mother's Wisdom (E)
+710	Mother's Wisdom (D)
+711	Mother's Wisdom (C)
+712	Mother's Wisdom (B)
+713	Mother's Wisdom (A)
+714	Mother's Wisdom (S)
+715	Heavy Bleeding (F)
+716	Heavy Bleeding (E)
+717	Heavy Bleeding (D)
+718	Heavy Bleeding (C)
+719	Heavy Bleeding (B)
+720	Heavy Bleeding (A)
+721	Heavy Bleeding (S)
+722	Freya's Announcement (F)
+723	Freya's Announcement (E)
+724	Freya's Announcement (D)
+725	Freya's Announcement (C)
+726	Freya's Announcement (B)
+727	Freya's Announcement (A)
+728	Freya's Announcement (S)
+729	Super Accurate Viking Shot (F)
+730	Super Accurate Viking Shot (E)
+731	Super Accurate Viking Shot (D)
+732	Super Accurate Viking Shot (C)
+733	Super Accurate Viking Shot (B)
+734	Super Accurate Viking Shot (A)
+735	Super Accurate Viking Shot (S)
+736	Leona's Blessing
+737	Leona's Blessing allows an efficient attack.
+738	Leona's Speciality
+739	Leona's Speciality gives you a more efficient attack.
+740	Resistance to the water element and attack power is increased.
+741	Fluffy Bally's Blessing
+742	Combat skill is increased by the Fluffy Bally's Blessing.
+743	Handicapped
+744	The enemy's attack power is inhibited.
+746	Spirit of Enlightenment
+747	Spirit of Temperance
+748	Spiritual Strength
+749	Internal Injury 1st Degree
+750	Internal Injury 2nd Degree
+751	Internal Injury 3rd Degree
+752	You cannot do anything with an Energy Deficiency.
+753	Mobile Trap
+754	If the mobile trap catches you, you cannot move for a while.
+755	Blinded
+756	The fog reduces the hit rate and delays the effect duration of your magic attack.
+757	Ambush
+758	Sitting in ambush and waiting for the right time to attack.
+759	Ambush Raid
+760	Carry out a targeted ambush on the opponent.
+761	Vital Energy
+762	Reinforce your vital energy through the energy of the forest.
+763	Ambush – Position 1
+764	Thanks to your virtually silent movements you can quickly hit and attack.
+765	Ambush – Position 2
+766	Sniper – Position 1
+767	Find the right position for a sniper attack. Also possible from an ambush.
+768	Sniper – Position 2
+769	Head Shot
+770	An accurate shot puts the target in a state of Shock.
+771	Ambush – Preparation 1
+772	Preparation for an effective ambush attack.
+773	Ambush – Preparation 2
+774	Eternal Ice
+775	You are trapped in the Eternal Ice and temporarily cannot do anything.
+776	Violent Roar
+777	For a short time a state of weakness is instilled by a Violent Roar.
+778	Mandra Stun
+779	The nerves are temporarily uncontrollable because of a Mandra Stun.
+780	Weak Mandra Poison
+781	The Mandra Poison severely attacks the nerves.
+782	Mandra Poison
+783	Strong Mandra Poison
+784	Lethal Mandra Poison
+785	Quick Evasion
+786	Evade an attack on the body with a quick turn.
+787	Under Sniper's Gaze
+788	Suffer enormous damage from a sniper attack.
+789	Eagle Eye
+790	The Eagle Eye allows you a very precise attack on a distant opponent.
+791	Beast's Roar
+792	The beast's attack power is boosted by the roar.
+793	Beast's Raving Madness
+794	Glacerus has gone crazy.
+795	Part of the received damage is transferred to a fellow player.
+796	You receive damage instead of another player, in return your defence power is increased.
+797	Fox's Blessing
+798	The Fox's Blessing increases resistance to the fire element.
+799	Song of the Sirens (PvP)
+800	Phase 1: Resurrection of the Team Arena
+801	During resurrection/phase 1, the survival ability is increased for a certain amount of time.
+802	Phase 2: Resurrection of the Team Arena
+803	During resurrection/phase 2, attack power is increased for a certain amount of time.
+804	Phase 3: Resurrection of the Team Arena
+805	During resurrection/phase 3, survival ability, attack power and movement speed are increased for a certain amount of time.
+806	Weak Combination
+807	Strong Combination
+808	Team arena attack power is increased.
+809	Team arena defence power is increased.
+810	Team arena energy is increased.
+811	Team arena movement speed is increased.
+812	Sharp Vision
+813	Sharp Vision exposes a hidden character for a short time.
+814	If everyone in the team belongs to the same class, the combination is weak.
+815	If everyone in the team belongs to different classes, the combination is strong.
+816	Movement speed is increased for a short time.
+817	Water Bomb
+819	Blessing of the Navy
+820	Defence power and water resistance are increased.
+821	Erenia's Blessing
+822	Erenia's Blessing makes you resistant to all bad effects with a 50% chance.
+823	Zenas' Blessing
+824	Zenas' Blessing blocks all received damage. But you can neither attack nor move.
+825	Astral Energy
+826	Astral Energy refills your MP faster.
+827	Camouflage Cap
+828	You are perfectly camouflaged and cannot be recognised by others.
+829	Revenge
+830	For a short time you can move as quick as a flash.
+832	Attack power and resistance to water have been reduced by the Water Bomb.
+835	Increase your fairy's experience points
+836	Your fairy's amount of experience points is increased.
+837	Smog
+838	Hazed
+841	Titan Wings
+842	Titan Booster
+843	Race of Darkness (F)
+844	Increases the power of the shadow element.
+845	Race of Darkness (E)
+846	Race of Darkness (D)
+847	Race of Darkness (C)
+848	Race of Darkness (B)
+849	Race of Darkness (A)
+850	Race of Darkness (S)
+851	Fascination (F)
+852	Induces a state of Temptation.
+853	Fascination (E)
+854	Fascination (D)
+855	Fascination (C)
+856	Fascination (B)
+857	Fascination (A)
+858	Fascination (S)
+859	Power of Darkness (F)
+860	Unleashes an almighty power of destruction.
+861	Power of Darkness (E)
+862	Power of Darkness (D)
+863	Power of Darkness (C)
+864	Power of Darkness (B)
+865	Power of Darkness (A)
+866	Power of Darkness (S)
+867	Temptation (F)
+868	Subjected to the opponent's temptation.
+869	Temptation (E)
+870	Temptation (D)
+871	Temptation (C)
+872	Temptation (B)
+873	Temptation (A)
+874	Temptation (S)
+875	Malice (F)
+876	Eliminates the opponent quick as a flash.
+877	Malice (E)
+878	Malice (D)
+879	Malice (C)
+880	Malice (B)
+881	Malice (A)
+882	Malice (S)
+883	Marked (F)
+884	In a muted state.
+885	Marked (E)
+886	Marked (D)
+887	Marked (C)
+888	Marked (B)
+889	Marked (A)
+890	Marked (S)
+891	Dance of the Flames (F)
+892	Reduces the opponent's resistance.
+893	Dance of the Flames (E)
+894	Dance of the Flames (D)
+895	Dance of the Flames (C)
+896	Dance of the Flames (B)
+897	Dance of the Flames (A)
+898	Dance of the Flames (S)
+899	Magic Pistol
+900	Strengthens the light element and replenishes HP.
+901	Cowboy's Blessing
+902	Increases resistance to the light element.
+903	Trojan Horse
+904	Summons a Trojan Horse to attack multiple enemies.
+905	Ninja's Blessing
+906	Increases resistance to the shadow element.
+907	Archangel Wings
+908	Archdaemon Wings
+909	Weak Godstrike
+910	Skill of God
+911	Godstrike
+912	Strong Godstrike
+913	Mighty Godstrike
+914	Confusion
+915	Causes damage to the enemy by destroying their mind.
+916	Armour of Darkness
+917	Enables the swift escape from danger.
+918	Weak Dark Energy
+919	Dark Energy inside the body causes damage.
+920	Dark Energy
+921	Strong Dark Energy
+922	Cursed Hands
+923	Receives heavy damage from the Cursed Hands.
+924	Illusion
+925	The Illusion leads to fear and deception.
+926	Mind Sink
+927	Mind Sink is possible by practising self-hypnosis.
+928	Strong Time Void
+929	Hinders the enemy by influencing their feeling for time.
+930	Time Void
+931	Weak Time Void
+932	Strong Wheel of Fortune
+933	Receives a positive effect by disturbing the enemy's sense of time.
+934	Wheel of Fortune
+935	Weak Wheel of Fortune
+936	Blade Changer
+937	The Blade Changer reduces the effects of healing items.
+938	Spirit Absorption
+939	Spirit Absorption allows extracted spirits to be absorbed.
+940	Mark of Death
+941	Causes additional damage to a person carrying this Mark of Death and affected by [Spirit Splitter].
+942	Spiritual Release
+943	Spiritual Release frees the absorbed spirits and reduces the skill's cooldown.
+944	Strong Spiritual Release
+945	Infinite Armour
+946	Infinite Armour increases defence and helps resist against forced movement.
+947	Weak Berserk Spirit
+948	The rage released by the Berserk Spirit increases strength.
+949	Berserk Spirit
+950	Strong Berserk Spirit
+951	Possession
+952	Possession causes damage during the effect duration and then transfers the effect to the nearest enemy to the target.
+953	Vengeful Spirit Pendulum
+954	Increases defensive abilities for a while.
+955	Strong Possession
+956	Becomes a host and takes the damage during the effect duration. The effect transfers to nearby enemies once it has expired on the host.
+957	Effect transferred via the host. Receives damage continuously during the effect duration.
+958	Sarakael's Light
+959	Sarakael's power is assured.
+960	Blazing Fire Wings
+961	Frosty Ice Wings
+963	Indian's Blessing
+964	Increases resistance to the fire element and reduces critical damage received.
+965	Indian Blood Tie
+966	Increases the strength of the fire element and sets multiple nearby enemies alight.
+967	Foxy's Charms
+968	Completely submissive and sedated by Foxy's Charms.
+969	Red Flask
+970	This delicate glass container contains a unique special effect.
+971	Fall for the Charms (F)
+972	Foxy turns everyone's head with Fine & Foxy.
+973	Fall for the Charms (E)
+974	Fall for the Charms (D)
+975	Fall for the Charms (C)
+976	Fall for the Charms (B)
+977	Fall for the Charms (A)
+978	Fall for the Charms (S)
+979	Fluffy Tail (F)
+980	Nine fluffy tails and oooh so soft.
+981	Fluffy Tail (E)
+982	Fluffy Tail (D)
+983	Fluffy Tail (C)
+984	Fluffy Tail (B)
+985	Fluffy Tail (A)
+986	Fluffy Tail (S)
+987	Piercing Howl (F)
+988	A biting and piercing fox howl from Foxy.
+989	Piercing Howl (E)
+990	Piercing Howl (D)
+991	Piercing Howl (C)
+992	Piercing Howl (B)
+993	Piercing Howl (A)
+994	Piercing Howl (S)
+995	Odin's Blessing
+996	Increases resistance to the water element, reduces skill cooldown time and restores MP at set intervals.
+997	Odin's Anger
+998	Increases resistance to bad effects and attack damage.
+999	Tiger Power
+1000	The tiger rises.
+1001	Reduces movement speed.
+1002	Sesame Oil
+1003	Old Sesame Oil
+1004	Spin Up
+1005	That dizzy feeling.
+1006	Massive Blood Loss (F)
+1007	Massive blood loss has set in.
+1008	Massive Blood Loss (E)
+1009	Massive Blood Loss (D)
+1010	Massive Blood Loss (C)
+1011	Massive Blood Loss (B)
+1012	Massive Blood Loss (A)
+1013	Massive Blood Loss (S)
+1014	Colossal Gale (F)
+1015	The tiger's tornado has no effect on high-level monsters or characters.
+1016	Colossal Gale (E)
+1017	Colossal Gale (D)
+1018	Colossal Gale (C)
+1019	Colossal Gale (B)
+1020	Colossal Gale (A)
+1021	Colossal Gale (S)
+1022	Tiger Power (F)
+1023	The tiger rises.
+1024	Tiger Power (E)
+1025	Tiger Power (D)
+1026	Tiger Power (C)
+1027	Tiger Power (B)
+1028	Tiger Power (A)
+1029	Tiger Power (S)
+1030	Fleet of Hand
+1031	Causes a critical hit with every attack for the duration of the effect.
+1033	Red Bean Soup
+1034	My Treasure, Your Treasure
+1035	Cheongbi and Hongbi are more powerful when they are together.
+1036	Devil's Blessing
+1037	Receives an incomplete blessing.
+1038	Thorn Bush
+1039	Laurena's dark magic uses thorns to cause incapacitation.
+1040	Scent of the Curse (Worm)
+1041	Laurena's dark magic transforms the target into a worm.
+1042	Scent of the Curse (Rat)
+1043	Laurena's dark magic transforms the target into a rat.
+1044	Horned Club (F)
+1045	Head's up! This hurts like hell!
+1046	Horned Club (E)
+1047	Horned Club (D)
+1048	Horned Club (C)
+1049	Horned Club (B)
+1050	Horned Club (A)
+1051	Horned Club (S)
+1052	Imp Clone (F)
+1053	Summons an aggressive imp clone.
+1054	Imp Clone (E)
+1055	Imp Clone (D)
+1056	Imp Clone (C)
+1057	Imp Clone (B)
+1058	Imp Clone (A)
+1059	Imp Clone (S)
+1060	Imp Hat (F)
+1061	Uses the impish ability to disappear into thin air.
+1062	Imp Hat (E)
+1063	Imp Hat (D)
+1064	Imp Hat (C)
+1065	Imp Hat (B)
+1066	Imp Hat (A)
+1067	Imp Hat (S)
+1068	Light of Judgement (F)
+1069	Punishes the enemy with the power of light.
+1070	Light of Judgement (E)
+1071	Light of Judgement (D)
+1072	Light of Judgement (C)
+1073	Light of Judgement (B)
+1074	Light of Judgement (A)
+1075	Light of Judgement (S)
+1076	Mark of Light (F)
+1077	A mark of blazing light.
+1078	Mark of Light (E)
+1079	Mark of Light (D)
+1080	Mark of Light (C)
+1081	Mark of Light (B)
+1082	Mark of Light (A)
+1083	Mark of Light (S)
+1084	Name of God (F)
+1085	Weakens the enemy with the power of God.
+1086	Name of God (E)
+1087	Name of God (D)
+1088	Name of God (C)
+1089	Name of God (B)
+1090	Name of God (A)
+1091	Name of God (S)
+1092	Power of Cleansing
+1093	The effect of the powder dispels the Morose Mood.
+1094	Morose Mood
+1095	Witch Laurena's powers absorb the life force.
+1096	Scent of the Curse (Bushi)
+1097	Laurena's dark magic transforms the target into a Bushi.
+1098	Magical Fetters
+1099	Enables the use of the elemental skills of the enemy's attacks.
+1100	Flame
+1101	Energy of Fire
+1102	Ice
+1103	Energy of Water
+1104	Halo
+1105	Energy of Light
+1106	No Element
+1107	Neutral Energy
+1108	Darkness
+1109	Fast Lane 1
+1110	Effect is removed on attack and additional damage inflicted.
+1111	Fast Lane 2
+1112	Fast Lane 3
+1113	Magic Spell
+1114	Spellbook Scholar
+1115	Increases skill to maximum for a certain length of time.
+1116	Illuminating Powder
+1117	Tinged by the Illuminating Powder. Receives additional damage from the Holy Explosion.
+1118	Memorial
+1119	Stores the location for teleporting.
+1120	Illumination
+1121	God's Blessing
+1122	Cut and Run
+1123	Slowed by a wound.
+1124	Judgement of Damnation
+1125	Incapacitated by the power of damnation.
+1126	Judgement
+1127	Cannot avoid attacks for a certain period of time.
+1128	Sanctuary
+1129	Reduces regeneration by a huge amount.
+1130	Ignition
+1131	The holy power envelops the sword, increasing attack damage.
+1132	Reignition
+1133	The holy power envelops the body, increasing defence.
+1134	Corruption
+1135	Combines the power of damnation, causing additional damage through conversion.
+1136	Dark Dash
+1137	Energy for sprints is maximised.
+1138	Pulse of Light (F)
+1139	Hit by an intensive pulse of light.
+1140	Pulse of Light (E)
+1141	Pulse of Light (D)
+1142	Pulse of Light (C)
+1143	Pulse of Light (B)
+1144	Pulse of Light (A)
+1145	Pulse of Light (S)
+1146	Thorn Bush (F)
+1147	Incapacitated by thorns.
+1148	Thorn Bush (E)
+1149	Thorn Bush (D)
+1150	Thorn Bush (C)
+1151	Thorn Bush (B)
+1152	Thorn Bush (A)
+1153	Thorn Bush (S)
+1154	Scent of the Curse (F)
+1155	Weakened by the Scent of the Curse.
+1156	Scent of the Curse (E)
+1157	Scent of the Curse (D)
+1158	Scent of the Curse (C)
+1159	Scent of the Curse (B)
+1160	Scent of the Curse (A)
+1161	Scent of the Curse (S)
+1162	Incapacitated by the Thorn Bush.
+1163	You've been weakened by the Scent of the Curse.
+1164	Witch's Blessing
+1165	Receives the Witch's Blessing from Laurena.
+1166	Provocation
+1167	Provokes the enemy with a haughty show.
+1168	Atrocity
+1169	Extremely irritated and angry.
+1170	Flames of Hell (F)
+1171	Flames of Hell
+1172	Flames of Hell (E)
+1173	Flames of Hell (D)
+1174	Flames of Hell (C)
+1175	Flames of Hell (B)
+1176	Flames of Hell (A)
+1177	Flames of Hell (S)
+1178	Boiling Over (F)
+1179	Boiling Over
+1180	Boiling Over (E)
+1181	Boiling Over (D)
+1182	Boiling Over (C)
+1183	Boiling Over (B)
+1184	Boiling Over (A)
+1185	Boiling Over (S)
+1186	Spell Tinder (F)
+1187	Reduces damage by using the powerful Spell Tinder.
+1188	Spell Tinder (E)
+1189	Spell Tinder (D)
+1190	Spell Tinder (C)
+1191	Spell Tinder (B)
+1192	Spell Tinder (A)
+1193	Spell Tinder (S)
+1194	Pact of Darkness
+1195	The Pact of Darkness increases attack speed.
+1196	Sinister Shadow
+1197	Allows you to defeat the enemy with a deadly attack.
+1198	Fleet of Foot
+1199	Maximises the ability to dodge physical attacks.
+1200	Holy Shield
+1201	A divine power protects you from enemy attacks.
+1202	Provides a certain probability to keep you hidden and prevent enemies from finding you for a random amount of time.
+1203	Hip Swing
+1204	A light-footed, agile attack with thrust.
+1205	Itching Grass
+1206	Grass makes the skin all itchy.
+1207	Carrot Poison
+1208	Lola's Carrot Poison is very effective.
+1209	Fright Cramp
+1210	Time Stopper
+1211	One of the talents of a long-lived tortoise.
+1212	Carrot Crush
+1213	Tempts the bunny with a giant carrot. Disappears as soon as the massive vegetable has been destroyed.
+1214	Itching Grass (F)
+1215	Itching Grass (E)
+1216	Itching Grass (D)
+1217	Itching Grass (C)
+1218	Itching Grass (B)
+1219	Itching Grass (A)
+1220	Itching Grass (S)
+1221	Carrot Poison (F)
+1222	Carrot Poison (E)
+1223	Carrot Poison (D)
+1224	Carrot Poison (C)
+1225	Carrot Poison (B)
+1226	Carrot Poison (A)
+1227	Carrot Poison (S)
+1228	Hip Swing (F)
+1229	Hip Swing (E)
+1230	Hip Swing (D)
+1231	Hip Swing (C)
+1232	Hip Swing (B)
+1233	Hip Swing (A)
+1234	Hip Swing (S)
+1235	Targeting (F)
+1236	Target acquired, danger imminent!
+1237	Targeting (E)
+1238	Targeting (D)
+1239	Targeting (C)
+1240	Targeting (B)
+1241	Targeting (A)
+1242	Targeting (S)
+1243	Snare (F)
+1244	Freedom of movement is temporarily restricted by the attack.
+1245	Snare (E)
+1246	Snare (D)
+1247	Snare (C)
+1248	Snare (B)
+1249	Snare (A)
+1250	Snare (S)
+1251	Supporting Fire (F)
+1252	Support from potent fire power.
+1253	Supporting Fire (E)
+1254	Supporting Fire (D)
+1255	Supporting Fire (C)
+1256	Supporting Fire (B)
+1257	Supporting Fire (A)
+1258	Supporting Fire (S)
+1259	Ancelloan's Prayer
+1260	Blessed by the power of Ancelloan.
+1261	Ancelloan's Apparition
+1263	Golden Wings
+1264	Onyx Wings
+1265	Absolute Zero (F)
+1266	MP sinks rapidly.
+1267	Absolute Zero (E)
+1268	Absolute Zero (D)
+1269	Absolute Zero (C)
+1270	Absolute Zero (B)
+1271	Absolute Zero (A)
+1272	Absolute Zero (S)
+1273	Bubble Blast (F)
+1274	HP sinks rapidly.
+1275	Bubble Blast (E)
+1276	Bubble Blast (D)
+1277	Bubble Blast (C)
+1278	Bubble Blast (B)
+1279	Bubble Blast (A)
+1280	Bubble Blast (S)
+1281	HP sinks rapidly. Receives massive damage from a critical hit.
+1282	Flash Freeze (F)
+1283	Cannot cast any spells because of sudden chilling effects.
+1284	Flash Freeze (E)
+1285	Cannot use any skills because of sudden chilling effects.
+1286	Flash Freeze (D)
+1287	Flash Freeze (C)
+1288	Flash Freeze (B)
+1289	Flash Freeze (A)
+1290	Flash Freeze (S)
+1291	Cannot use any skills because of sudden chilling effects. All resistances are reduced.
+1292	Frost Fog (F)
+1293	Poor visibility makes it difficult to find the enemy.
+1294	Frost Fog (E)
+1295	Frost Fog (D)
+1296	Frost Fog (C)
+1297	Frost Fog (B)
+1298	Frost Fog (A)
+1299	Frost Fog (S)
+1300	Frostbite (F)
+1301	It's impossible to escape the biting cold.
+1302	Frostbite (E)
+1303	Frostbite (D)
+1304	Frostbite (C)
+1305	Frostbite (B)
+1306	Frostbite (A)
+1307	Frostbite (S)
+1308	Ice Sheen (F)
+1309	Creates a thin film of ice to steal the enemy's good effect.
+1310	Ice Sheen (E)
+1311	Ice Sheen (D)
+1312	Ice Sheen (C)
+1313	Ice Sheen (B)
+1314	Ice Sheen (A)
+1315	Ice Sheen (S)
+1316	Vicious Wound (F)
+1317	A deep and nasty wound. Difficult to heal.
+1318	Vicious Wound (E)
+1319	Vicious Wound (D)
+1320	Vicious Wound (C)
+1321	Vicious Wound (B)
+1322	Vicious Wound (A)
+1323	Vicious Wound (S)
+1324	Plunder (F)
+1325	Defeat the enemy to earn the booty.
+1326	Plunder (E)
+1327	Plunder (D)
+1328	Plunder (C)
+1329	Plunder (B)
+1330	Plunder (A)
+1331	Plunder (S)
+1332	Spooked (F)
+1333	Crippled by fear of the ghost ship.
+1334	Spooked (E)
+1335	Spooked (D)
+1336	Spooked (C)
+1337	Spooked (B)
+1338	Spooked (A)
+1339	Spooked (S)
+1340	Rage Mode
+1341	The rage meter is completely full.
+1342	Crybaby
+1343	Forgetful Erenia
+1344	Foolhardy Zenas
+1345	Where's My Horn?
+1346	Forgetful Erenia has forgotten that she already used her horn.
+1347	Give Me Back My Shoes!
+1348	She regrets throwing her own shoe.
+1349	Crafted Horn
+1350	Grace of Erenia
+1351	Luxury Shoes
+1352	Grace of Zenas
+1353	Conflict of Pain
+1354	Ancelloan's Blessing
+1355	Grace of Ancelloan
+1356	You receive the Grace of Ancelloan because you rescued the crusader.
+1357	Crusader's Sorrow
+1358	This feeds on the crusader's rancour.
+1359	Erenia's Curse
+1360	Erenia's Curse
+1361	Zenas' Curse
+1362	Zenas' Curse
+1363	Ancelloan's Protection
+1364	Ancelloan's Curse
+1365	Ancelloan's Curse is extremely powerful.
+1366	Zenas' Disgust
+1367	Zenas is fiercely outraged.
+1368	Rage Mode
+1369	The rage meter is completely full.
+1370	Trickery
+1371	Disappeared in the blink of an eye.
+1376	Concussion (F)
+1377	Dizziness caused by the impact with the teddy bear.
+1378	Concussion (E)
+1379	Concussion (D)
+1380	Concussion (C)
+1381	Concussion (B)
+1382	Concussion (A)
+1383	Concussion (S)
+1384	Puppet Mastery (F)
+1385	Transformed by the power of the puppet master.
+1386	Puppet Mastery (E)
+1387	Puppet Mastery (D)
+1388	Puppet Mastery (C)
+1389	Puppet Mastery (B)
+1390	Puppet Mastery (A)
+1391	Puppet Mastery (S)
+1392	Giantism (F)
+1393	The giant teddy bear feeds on the soul of its owner.
+1394	Giantism (E)
+1395	Giantism (D)
+1396	Giantism (C)
+1397	Giantism (B)
+1398	Giantism (A)
+1399	Giantism (S)
+1400	Russian Roulette (F)
+1401	The game of death.
+1402	Russian Roulette (E)
+1403	Russian Roulette (D)
+1404	Russian Roulette (C)
+1405	Russian Roulette (B)
+1406	Russian Roulette (A)
+1407	Russian Roulette (S)
+1408	Harlequin's Spell (F)
+1409	One of the circus phantom's pranks.
+1410	Harlequin's Spell (E)
+1411	Harlequin's Spell (D)
+1412	Harlequin's Spell (C)
+1413	Harlequin's Spell (B)
+1414	Harlequin's Spell (A)
+1415	Harlequin's Spell (S)
+1416	Mystifying (F)
+1417	Mystified into losing consciousness.
+1418	Mystifying (E)
+1419	Mystifying (D)
+1420	Mystifying (C)
+1421	Mystifying (B)
+1422	Mystifying (A)
+1423	Mystifying (S)
+1424	Megamandra (F)
+1425	Summons a giant mandra to attack the enemy.
+1426	Megamandra (E)
+1427	Megamandra (D)
+1428	Megamandra (C)
+1429	Megamandra (B)
+1430	Megamandra (A)
+1431	Megamandra (S)
+1432	Root Prison (F)
+1433	Immobilised by shackling roots.
+1434	Root Prison (E)
+1435	Root Prison (D)
+1436	Root Prison (C)
+1437	Root Prison (B)
+1438	Root Prison (A)
+1439	Root Prison (S)
+1440	Phase Change (F)
+1441	Swaps position with the target for a short period.
+1442	Phase Change (E)
+1443	Phase Change (D)
+1444	Phase Change (C)
+1445	Phase Change (B)
+1446	Phase Change (A)
+1447	Phase Change (S)
+1448	Sword Trail (F)
+1449	A random slice causes critical bleeding.
+1450	Sword Trail (E)
+1451	Sword Trail (D)
+1452	Sword Trail (C)
+1453	Sword Trail (B)
+1454	Sword Trail (A)
+1455	Sword Trail (S)
+1456	Blunder (F)
+1457	Heavy damage puts you in jeopardy.
+1458	Blunder (E)
+1459	Blunder (D)
+1460	Blunder (C)
+1461	Blunder (B)
+1462	Blunder (A)
+1463	Blunder (S)
+1464	Flower Reflector (F)
+1465	When you receive damage, some of it will be reflected. Skills that only generate a debuff cannot be reflected.
+1466	Flower Reflector (E)
+1467	Flower Reflector (D)
+1468	Flower Reflector (C)
+1469	Flower Reflector (B)
+1470	Flower Reflector (A)
+1471	Flower Reflector (S)
+1472	Little Princess Venus (F)
+1473	Partner's following effect.
+1474	Little Princess Venus (E)
+1475	Little Princess Venus (D)
+1476	Little Princess Venus (C)
+1477	Little Princess Venus (B)
+1478	Little Princess Venus (A)
+1479	Little Princess Venus (S)
+1480	Krem's Ego (Main Weapon)
+1481	A weapon which has its own ego. If you combine it with the other Krem weapon...
+1482	Krem's Ego (Secondary Weapon)
+1483	Azrael, Angel of Death
+1484	Absorbed by Fernon's wings.
+1485	Seli-Lusha's Essence
+1486	A shimmering tree essence.
+1487	Rumial's Dawn
+1488	A glittering jewel which summons the morning.
+1489	Lorten's Dusk
+1490	A shadow which heralds the night.
+1491	Shares' Battle Cry
+1492	The energy of the brave Shares.
+1493	Glacernon's Echo
+1494	An echo of the silver soul of Glacernon.
+1495	Mukraju's Wisdom
+1496	The great knowledge and wisdom of the sorcerer Mukraju.
+1497	Ancelloan the Creator
+1498	Ancelloan, with whom everything began.
+1499	Fernon the Destroyer
+1500	Fernon, the bringer of the end.
+1501	Divine Will
+1502	Greatly increases the chance of inflicting critical damage.
+1503	Divine Retribution
+1504	Reflects all attacks.
+1505	Light Energy of Krem
+1506	You can feel the energy of Krem.
+1507	Punishment
+1508	The magic used by the Angel of Death to heal souls. Fernon can now use it by absorbing the energy.
+1509	Shadow Energy of Krem
+1510	Krem's powerful stunning blow.
+1511	Grace of the Goddess
+1512	Rapidly restores HP.
+1513	Wrath of the Goddess
+1514	Rapidly reduces HP.
+1515	Curse of the Goddess
+1516	Applies various curses.
+1517	Envy of the Goddess
+1518	Reflects damage.
+1519	Ancelloan the Creator
+1520	Greatly increases PvP defence.
+1521	Fernon the Destroyer
+1522	Greatly increases PvP damage.
+1523	Frost of Glacernon
+1524	Greatly reduces movement speed.
+1525	Curse of Glacernon
+1526	Cannot attack for a short time.
+1527	Leo's Blessing
+1528	Groovy Beach Vibes
+1529	Fairy Wings
+1531	Fafnir's Curse
+1532	Tremble before the might of the terrible dragon!
+1533	Odin's Blessing
+1534	Feel the power of Odin!
+1535	Call of the Viking
+1536	Crush your enemies' resolve.
+1537	Will of the Warrior
+1538	Rise, valiant warrior!
+1539	Avenging Angel's Blessing
+1540	Receive the Avenging Angel's Blessing.
+1541	Soul Guardian
+1542	The Avenging Angel carries the souls of the fallen to Valhalla.
+1543	Mother Nature's Blessing
+1544	Rejuvenated by Nature's Blessing.
+1545	Wind Pressure
+1546	It's difficult to fight against the wind.
+1547	Sticky Spittle
+1548	This spittle is worse than super glue.
+1549	Trap
+1550	Reduces movement speed. Makes it difficult to hit the target with a physical attack.
+1551	Advanced Blockade
+1552	Blocks bad effects for as long as it's in use.
+1553	Pirate's Blessing
+1554	You can receive an unknown item while you are being accompanied.
+1555	Admiral's Blessing
+1556	You receive more champion experience and fame.
+1557	Lich Magic
+1558	Uses lich magic to increase the power of darkness.
+1559	Strong Lich Magic
+1560	Uses lich magic to greatly increase the power of darkness.
+1561	Dragon Vitality
+1562	Regenerates the body using the vitality of the dragon.
+1563	Strong Dragon Vitality
+1564	Quickly regenerates the body using the vitality of the dragon.
+1565	Total Protection
+1566	Prevents all damage.
+1567	Forbidden Magic
+1568	Creates an undead when all vitality has been leeched.
+1569	Spectral Strike (F)
+1570	You learn to use spectral powers.
+1571	Spectral Strike (E)
+1572	Spectral Strike (D)
+1573	Spectral Strike (C)
+1574	Spectral Strike (B)
+1575	Spectral Strike (A)
+1576	Spectral Strike (S)
+1577	Shadowfall (F)
+1578	Causes an explosion using shadow magic.
+1579	Shadowfall (E)
+1580	Shadowfall (D)
+1581	Shadowfall (C)
+1582	Shadowfall (B)
+1583	Shadowfall (A)
+1584	Shadowfall (S)
+1585	Viking Pride (F)
+1586	Increases the Viking's pride.
+1587	Viking Pride (E)
+1588	Viking Pride (D)
+1589	Viking Pride (C)
+1590	Viking Pride (B)
+1591	Viking Pride (A)
+1592	Viking Pride (S)
+1593	Bone Warrior Ragnar's Companion (F)
+1594	Bone Warrior Ragnar's Companion (E)
+1595	Bone Warrior Ragnar's Companion (D)
+1596	Bone Warrior Ragnar's Companion (C)
+1597	Bone Warrior Ragnar's Companion (B)
+1598	Bone Warrior Ragnar's Companion (A)
+1599	Bone Warrior Ragnar's Companion (S)
+1600	Ambition
+1601	The prospect of success inspires you.
+1602	Vitality
+1603	This little devil is elusive.
+1604	Inspiration
+1605	Can reveal the invisible using a special talent.
+1606	10th Anniversary Buff
+1607	Dream World Ticket
+1608	A magical sleep which is impossible to withstand.
+1609	Magic Cube [Hide]
+1610	You can move around in secret, even without the necessary magical powers.
+1611	Magic Cube [Resistance]
+1612	You can resist negative effects, even without the necessary magical powers.
+1613	Magic Cube [Movement Speed]
+1614	Your movement speed increases, even without the necessary magical powers.
+1615	Magic Cube [Blackout]
+1616	You can cause Blackouts, even without the necessary magical powers.
+1617	Shoulder Charge (F)
+1618	Charge opponents to the ground with your shoulder.
+1619	Shoulder Charge (E)
+1620	Shoulder Charge (D)
+1621	Shoulder Charge (C)
+1622	Shoulder Charge (B)
+1623	Shoulder Charge (A)
+1624	Shoulder Charge (S)
+1625	Tenacity (F)
+1626	You have absolutely no need to fear death.
+1627	Tenacity (E)
+1628	Tenacity (D)
+1629	Tenacity (C)
+1630	Tenacity (B)
+1631	Tenacity (A)
+1632	Tenacity (S)
+1633	Static Shock (F)
+1634	Stun opponents with a powerful electrostatic shock.
+1635	Static Shock (E)
+1636	Static Shock (D)
+1637	Static Shock (C)
+1638	Static Shock (B)
+1639	Static Shock (A)
+1640	Static Shock (S)
+1641	Mega Titan Wings
+1642	Titan Transformation
+1643	Special Abilities of Mega Titan Wings
+1644	Mega Titan Booster.  If the SP card has been upgraded to +15, there is a chance of the Titan Transformation being activated.
+1645	Greater New Year's Blessing
+1646	Increases experience points by 30% for 30 minutes.
+1647	New Year's Blessing
+1648	Increases experience points by 10% for 30 minutes.
+1649	Shadow Prowler
+1650	You can move about quickly in secret, but the effect ends when you dismount.
+1651	Karate Block
+1652	Blocks enemy attacks.
+1653	Iron Skin
+1654	Completely reflects enemy's attack.
+1655	Durable Body
+1656	Uses energy to increase attack power.
+1657	Nimble Body
+1658	Uses energy to move more quickly.
+1659	Combat Readiness
+1660	Skill can be used 3 times without cooldown.
+1661	Choir of Angels
+1662	Calls on the divine voices of angels.
+1663	Heaven's Gate
+1664	The mind is confused and the gates of heaven come into view.
+1665	I'm a Champion
+1666	Show the pride of a champion.
+1667	Ghost
+1668	You have boundless energy.
+1669	Curse of the Bride
+1670	You only rarely receive buff effects.
+1671	Transformation
+1672	Changes your combat stance.
+1673	Haetae Energy
+1674	Improves physical skills.
+1675	Dragon Energy
+1676	Improves flame attacks.
+1677	Bestial Sprint
+1678	Enables lighting quick movement.
+1679	Shimmering Flame
+1680	Blocks enemy attacks with a heatwave.
+1681	Final Flame
+1682	Unleashes a spectacular firework.
+1683	Tart Hapendam's Martial Arts
+1684	Machine Gun
+1685	A powerful machine gun.
+1686	Zephyr Wings
+1687	Fire Devil's Blessing
+1688	10% additional damage to monsters in a sealed vessel, 5% additional damage to monsters in the Land of Death
+1689	11th Anniversary Buff
+1690	Retina Damage (F)
+1691	Retina damage reduces your range of vision and makes the target vulnerable.
+1692	Retina Damage (E)
+1693	Retina Damage (D)
+1694	Retina Damage (C)
+1695	Retina Damage (B)
+1696	Retina Damage (A)
+1697	Retina Damage (S)
+1698	Claw Wound (F)
+1699	The claws of a cat slice deep wounds.
+1700	Claw Wound (E)
+1701	Claw Wound (D)
+1702	Claw Wound (C)
+1703	Claw Wound (B)
+1704	Claw Wound (A)
+1705	Claw Wound (S)
+1706	Heart Pound (F)
+1707	I am so excited! I feel so much better!
+1708	Heart Pound (E)
+1709	Heart Pound (D)
+1710	Heart Pound (C)
+1711	Heart Pound (B)
+1712	Heart Pound (A)
+1713	Heart Pound (S)
+1714	Magic Student Yuna’s Companion (F)
+1715	Magic Student Yuna’s Companion (E)
+1716	Magic Student Yuna’s Companion (D)
+1717	Magic Student Yuna’s Companion (C)
+1718	Magic Student Yuna’s Companion (B)
+1719	Magic Student Yuna’s Companion (A)
+1720	Magic Student Yuna’s Companion (S)
+19951	Sidestep
+19952	Dodges skills with a sidestep and you come a step closer to Enlightenment.
+19953	Enlightenment
+19954	Use a buff skill while Enlightenment is active to receive additional effects.
+19955	Moonlight Absorption
+19956	Allows you to use Full Moon skills.
+19957	Mark of the Moon
+19958	Beware of the power of Mystic Arts when you bear the Mark of the Moon.
+19959	Mark of the Full Moon
+19960	Use Lunar Eclipse while Opportunity to Attack is active and your opponent will receive Mark of the Full Moon instead of Mark of the Moon.
+19961	Lotus Snare
+19962	Trapped opponents are unable to move.
+19963	Withstand
+19964	When you use Withstand during an enemy attack, you receive an Opportunity to Attack.
+19965	Internal Injuries
+19966	Using skills and casting spells isn't easy with internal injuries.
+19967	Featherweight
+19968	Your body becomes as light as a feather so you can move faster but take heavier hits.
+19969	Gathering Petals
+19970	Allows you to use Lotus Flower skills.
+19971	Crescent Moonshade
+19972	You hide in the shadow of the moon.
+19973	Bound by Moonlight
+19974	Your opponent cannot move when bound by the power of moonlight.
+19975	Bound by the Full Moon's Light
+19976	Your opponent cannot move when bound by the power of the full moon's light.
+19977	Petal Hell
+19978	Cannot move. HP and MP are reduced.
+19979	Lotus Curse
+19980	Cannot move. HP and MP are heavily reduced.
+19981	Opportunity to Attack
+19982	After using an attack skill, you can attack again.
+19983	Bathed in Moonlight
+19984	You receive this effect when you use Moonlight Absorption while Enlightenment is active.
+19985	Bed of Lotus Flowers
+19986	You receive this effect when you use Gathering Petals while Enlightenment is active.
+19987	Dazzle
+19988	The red nose suddenly starts to glow brightly.
+19989	Magic of the Red Nose
+19990	The healing magic of the red nose restores HP.
+19991	Berserker Frenzy
+19992	Transform into the Polar Bear Snarl.
+19993	Lethargy (F)
+19994	Whew, I feel so powerless.
+19995	Lethargy (E)
+19996	Lethargy (D)
+19997	Lethargy (C)
+19998	Lethargy (B)
+19999	Lethargy (A)
+20000	Lethargy (S)
+20001	Archery Master (F)
+20002	Become a true master archer!
+20003	Archery Master (E)
+20004	Archery Master (D)
+20005	Archery Master (C)
+20006	Archery Master (B)
+20007	Archery Master (A)
+20008	Archery Master (S)
+20009	Heartache (F)
+20010	I can't regenerate, my heart is hardly beating!
+20011	Heartache (E)
+20012	Heartache (D)
+20013	Heartache (C)
+20014	Heartache (B)
+20015	Heartache (A)
+20016	Heartache (S)
+20017	Amora's Companion (F)
+20018	Amora's Companion (E)
+20019	Amora's Companion (D)
+20020	Amora's Companion (C)
+20021	Amora's Companion (B)
+20022	Amora's Companion (A)
+20023	Amora's Companion (S)
+20024	Increases attack and defence power.
+20025	Distraction
+20026	I'm so busy picking up coins I can't concentrate on fighting!
+20027	Lucky Mascot!
+20028	The Fortune Bushtail's ability to bring good fortune.
+20029	Super Lucky Mascot!
+20030	The Super Fortune Bushtail's ability to bring great fortune.
+20031	Wedding Buff
+20032	The power of love...
+20033	Confetti Shower
+20034	A buff of appreciation for the guests.
+20035	Crazy Egg Bomb
+20036	You can move the bomb by attacking it. When it inflicts damage on the Mad March Hare, it provides a 100% chance of inflicting a Blackout.
+20037	Transform into Eggy
+20038	Eggstra Time! (Level 1)
+20039	This effect is activated if 3 Crazy Egg Bombs explode near the Mad March Hare at the same time.
+20040	Eggstra Time! (Level 2)
+20041	This effect is activated if 4 Crazy Egg Bombs explode near the Mad March Hare at the same time.
+20042	Eggstra Time! (Level 3)
+20043	This effect is activated if 5 Crazy Egg Bombs explode near the Mad March Hare at the same time.
+20044	Gives you the energy of a rabbit.
+20045	Golden Wool Armour
+20046	Protected by the golden wool.
+20047	Clouded Mind (F)
+20048	The target's mind is clouded and they act strangely.
+20049	Clouded Mind (E)
+20050	Clouded Mind (D)
+20051	Clouded Mind (C)
+20052	Clouded Mind (B)
+20053	Clouded Mind (A)
+20054	Clouded Mind (S)
+20055	Steely Resolve (F)
+20056	Steely Resolve (E)
+20057	Steely Resolve (D)
+20058	Steely Resolve (C)
+20059	Steely Resolve (B)
+20060	Steely Resolve (A)
+20061	Steely Resolve (S)
+20062	Nausea (F)
+20063	Nausea (E)
+20064	Nausea (D)
+20065	Nausea (C)
+20066	Nausea (B)
+20067	Nausea (A)
+20068	Nausea (S)
+20069	Your pet is shocked and will be unsettled for 10 minutes.
+20070	Your pet is heavily shocked and will be unsettled for 20 minutes.
+20071	Hop
+20072	Knocked Down
+20073	The opponent is incapacitated and cannot defend themselves.
+20074	Knocked Out
+20075	The opponent is incapacitated and cannot fight back. The chance of critical hits is increased against knocked out opponents.
+20076	Holy Energy
+20077	All elements are increased and your body is freed of all negative effects.
+20078	Block
+20079	You can block enemy attacks. You earn ultimate points for successfully blocking attacks.
+20080	Imperturbable Mind
+20081	You use the power of meditation to bring mind and body into harmony.
+20082	Shadow of Death
+20083	Your opponent is close to death. If they are not beaten while Shadow of Death is active, they receive the buff From the Jaws of Fate.
+20084	Ultimate Aura (Level 1)
+20086	Ultimate Aura (Level 2)
+20088	Ultimate Aura (Level 3)
+20090	Ultimate Stance
+20091	Carry out ultimate skills using ultimate points.
+20092	Warrior Meditation
+20093	Meditation purifies and empowers your body.
+20094	Fatal Wound
+20095	Attack power, resistances, movement speed and HP are reduced.
+20096	From the Jaws of Fate
+20097	Your escape from death instils you with new vigour.
+20098	Strong Impulse
+20099	This impulse leaves your enemy temporarily unable to fight. When the effect ends, there is a chance they will receive the Fatal Wound effect.
+20100	This effect is applied after using an ultimate skill.
+20101	This effect is applied after using two ultimate skills.
+20102	This effect is applied after using three ultimate skills.
+20103	Unlimited Power
+20104	You feel invigorated by a magical force which continuously restores your MP.
+20105	Spurs
+20106	You kick your heels into your Donkey Piñata, increasing your movement speed.
+20107	Rainbow Blessing
+20108	PvP attack power is increased by 10% during the Rainbow Battle. Movement speed is increased by 2 during the Rainbow Battle.
+20109	Cursed Flame (F)
+20110	Cursed Flame (E)
+20111	Cursed Flame (D)
+20112	Cursed Flame (C)
+20113	Cursed Flame (B)
+20114	Cursed Flame (A)
+20115	Cursed Flame (S)
+20116	Blazing Armour (F)
+20117	Blazing Armour (E)
+20118	Blazing Armour (D)
+20119	Blazing Armour (C)
+20120	Blazing Armour (B)
+20121	Blazing Armour (A)
+20122	Blazing Armour (S)
+20123	Melting Armour (F)
+20124	Melting Armour (E)
+20125	Melting Armour (D)
+20126	Melting Armour (C)
+20127	Melting Armour (B)
+20128	Melting Armour (A)
+20129	Melting Armour (S)
+20130	Flaming Armour (F)
+20131	Flaming Armour (E)
+20132	Flaming Armour (D)
+20133	Flaming Armour (C)
+20134	Flaming Armour (B)
+20135	Flaming Armour (A)
+20136	Flaming Armour (S)
+20137	One-Winged Perti's Aura (F)
+20138	One-Winged Perti's Aura (E)
+20139	One-Winged Perti's Aura (D)
+20140	One-Winged Perti's Aura (C)
+20141	One-Winged Perti's Aura (B)
+20142	One-Winged Perti's Aura (A)
+20143	One-Winged Perti's Aura (S)
+20144	Delicious Tuna
+20145	Treat yourself to the Otter's tasty tuna and make sure you're battle ready.
+20146	Frozen Tuna
+20147	As cold and hard as a stone.
+20148	Otter's Blessing
+20149	Increases attack and defence.
+20150	Battle Ready
+20151	The Otter can hardly wait to get stuck in.
+20152	12th Anniversary Buff
+20153	Weak Blood-Sucking
+20154	The loss of blood weakens the body.
+20155	Swarm of Bats
+20156	Transform into a swarm of bats when danger is lurking.
+20157	Night Terror
+20158	Your victim fears the terrors that lurk in the dark.
+20159	Shackle
+20160	Your opponent is put in chains.
+20161	Reflect
+20162	Reflects enemy attacks.
+20163	Anti-Gravity
+20164	You float in the air. There's a chance you'll panic.
+20165	Demonic Powers
+20166	You gain the powers of a demon.
+20168	Heart Attack
+20169	Your opponent can't attack.
+20170	Electrocute
+20171	Your opponent suffers an electric shock.
+20172	Lightning Wings
+20173	You receive this buff through the Lightning Wings.
+20174	This judgement causes worlds to perish.
+20175	This judgement causes worlds to perish.
+20176	Shaggy Fur
+20177	The alpaca's shaggy fur protects you.
+20178	Poisonous Fumes
+20179	These fumes have corrupted the forest.
+20180	Poison
+20181	You can be poisoned in hazardous areas.
+20182	Weak Poison
+20183	Slight poisoning. Be careful, it is infectious! Boost your immune system to withstand the poison.
+20184	Boost Immune System
+20185	Strengthens your body and makes you immune to Carno's poison.
+20186	Lethal Injury
+20187	Carno's teeth and claws tear deep wounds.
+20188	Body Bomb
+20189	Explodes after a certain amount of time, dealing you and nearby allies 4000 damage.
+20190	Gorged
+20191	Belial is strengthened by the souls he devours.
+20192	Soul Drain
+20193	Belial weakens your soul.
+20194	Sudden Twist
+20195	Belial reflects your attacks and inflicts damage on your allies.
+20196	Spiky Leather
+20197	Grants you a buff which protects you.
+20198	Spiky Leather +1
+20199	Spiky Leather +2
+20200	Spiky Leather +3
+20201	Spiky Leather +4
+20202	Spiky Leather +5
+20203	Spiky Leather +6
+20204	Spiky Leather +7
+20205	Spiky Leather +8
+20206	Spiky Leather +9
+20207	Bloody Revenge
+20208	Bloody Revenge +1
+20209	Bloody Revenge +2
+20210	Bloody Revenge +3
+20211	Bloody Revenge +4
+20212	Bloody Revenge +5
+20213	Bloody Revenge +6
+20214	Bloody Revenge +7
+20215	Bloody Revenge +8
+20216	Bloody Revenge +9
+20217	Deadly Blow
+20218	Deadly Blow +1
+20219	Deadly Blow +2
+20220	Deadly Blow +3
+20221	Deadly Blow +4
+20222	Deadly Blow +5
+20223	Deadly Blow +6
+20224	Deadly Blow +7
+20225	Deadly Blow +8
+20226	Deadly Blow +9
+20227	Neurotoxin
+20228	Neurotoxin +1
+20229	Neurotoxin +2
+20230	Neurotoxin +3
+20231	Neurotoxin +4
+20232	Neurotoxin +5
+20233	Neurotoxin +6
+20234	Neurotoxin +7
+20235	Neurotoxin +8
+20236	Neurotoxin +9
+20237	Apocalypse Power (Level 1)
+20238	Apocalypse Power (Level 2)
+20239	Apocalypse Power (Level 3)
+20240	Apocalypse Power (Level 4)
+20241	Apocalypse Power (Level 5)
+20242	Reflection Power (Level 1)
+20243	Reflection Power (Level 2)
+20244	Reflection Power (Level 3)
+20245	Reflection Power (Level 4)
+20246	Reflection Power (Level 5)
+20247	Wolf Power (Level 1)
+20248	Wolf Power (Level 2)
+20249	Wolf Power (Level 3)
+20250	Wolf Power (Level 4)
+20251	Wolf Power (Level 5)
+20252	Kickback Power (Level 1)
+20253	Kickback Power (Level 2)
+20254	Kickback Power (Level 3)
+20255	Kickback Power (Level 4)
+20256	Kickback Power (Level 5)
+20257	Explosion Power (Level 1)
+20258	Explosion Power (Level 2)
+20259	Explosion Power (Level 3)
+20260	Explosion Power (Level 4)
+20261	Explosion Power (Level 5)
+20262	Diffusion Power (Level 1)
+20263	Diffusion Power (Level 2)
+20264	Diffusion Power (Level 3)
+20265	Diffusion Power (Level 4)
+20266	Diffusion Power (Level 5)
+20267	Lightning Power (Level 1)
+20268	Lightning Power (Level 2)
+20269	Lightning Power (Level 3)
+20270	Lightning Power (Level 4)
+20271	Lightning Power (Level 5)
+20272	Curse Power (Level 1)
+20273	Curse Power (Level 2)
+20274	Curse Power (Level 3)
+20275	Curse Power (Level 4)
+20276	Curse Power (Level 5)
+20277	Bear Power (Level 1)
+20278	Bear Power (Level 2)
+20279	Bear Power (Level 3)
+20280	Bear Power (Level 4)
+20281	Bear Power (Level 5)
+20282	Frost Power (Level 1)
+20283	Frost Power (Level 2)
+20284	Frost Power (Level 3)
+20285	Frost Power (Level 4)
+20286	Frost Power (Level 5)
+20287	The venom of the snake loa is particularly potent.
+20288	Snake Loa's Curse
+20289	Damage is increased by the Snake Loa's Curse.
+20290	Reinforced Beast King's Pelt
+20291	The Beast King's pelt hardens.
+20292	Beast King's Pelt
+20293	The Beast King's pelt is extraordinary.
+20294	Beast King's Curse
+20295	The Beast King is targeting you.
+20296	Gentle Cold Breeze
+20297	The Frost Power makes you shiver.
+20298	Strong Cold Breeze
+20299	The Frost Power makes you freeze.
+20300	Demon God's Curse
+20301	Belial's curse makes you sluggish.
+20302	Cursed Arrow
+20303	Damage is increased by the Cursed Arrow.
+20304	Spirit King's Venom
+20305	Magic damage is increased by the Spirit King's Venom.
+20306	Wounded by the Beast King
+20307	Wounds caused by the Beast King are usually fatal.
+20308	Curse of the Horn
+20309	The Beast King's horn curses you.
+20310	Cursed Blade
+20311	Belial's blade curses you.
+20312	Elemental Weakening
+20313	The Spirit King's fire reduces ranged defence and all elements.
+20314	Bear's Curse
+20315	The bear loa curses you.
+20316	Healthy Moss
+20317	Moss porridge is good for your eyesight.
+20318	Makes your skin more resistant and causes spikes to grow out of your pelt.
+20319	Cower
+20320	Increases defence power at the expense of attack power.
+20321	Cower +1
+20322	Cower +2
+20323	Cower +3
+20324	Cower +4
+20325	Cower +5
+20326	Cower +6
+20327	Cower +7
+20328	Cower +8
+20329	Cower +9
+20330	Malleable Pelt
+20331	The armour adapts to the damage type.
+20332	Malleable Pelt +1
+20333	Malleable Pelt +2
+20334	Malleable Pelt +3
+20335	Malleable Pelt +4
+20336	Malleable Pelt +5
+20337	Malleable Pelt +6
+20338	Malleable Pelt +7
+20339	Malleable Pelt +8
+20340	Malleable Pelt +9
+20341	Bear Stamina
+20342	The blessing of the bear loa grants you more stamina.
+20343	Bear Stamina +1
+20344	Bear Stamina +2
+20345	Bear Stamina +3
+20346	Bear Stamina +4
+20347	Bear Stamina +5
+20348	Bear Stamina +6
+20349	Bear Stamina +7
+20350	Bear Stamina +8
+20351	Bear Stamina +9
+20352	Thick-Skinned
+20353	Increases resistance and armour.
+20354	Thick-Skinned +1
+20355	Thick-Skinned +2
+20356	Thick-Skinned +3
+20357	Thick-Skinned +4
+20358	Thick-Skinned +5
+20359	Thick-Skinned +6
+20360	Thick-Skinned +7
+20361	Thick-Skinned +8
+20362	Thick-Skinned +9
+20363	Blessed Pelt
+20364	The holy pelt of the bear loa protects you from negative effects.
+20365	Blessed Pelt +1
+20366	Blessed Pelt +2
+20367	Blessed Pelt +3
+20368	Blessed Pelt +4
+20369	Blessed Pelt +5
+20370	Blessed Pelt +6
+20371	Blessed Pelt +7
+20372	Blessed Pelt +8
+20373	Blessed Pelt +9
+20374	Lightning Defence
+20375	Boosts your armour in a flash.
+20376	Lightning Defence +1
+20377	Lightning Defence +2
+20378	Lightning Defence +3
+20379	Lightning Defence +4
+20380	Lightning Defence +5
+20381	Lightning Defence +6
+20382	Lightning Defence +7
+20383	Lightning Defence +8
+20384	Lightning Defence +9
+20385	Bear Strike
+20386	Those who understand how to live in harmony with nature can embrace the power of the bear loa.
+20387	Bear Strike +1
+20388	Bear Strike +2
+20389	Bear Strike +3
+20390	Bear Strike +4
+20391	Bear Strike +5
+20392	Bear Strike +6
+20393	Bear Strike +7
+20394	Bear Strike +8
+20395	Bear Strike +9
+20396	Elemental Blessing
+20397	All elements are increased.
+20398	Elemental Blessing +1
+20399	Elemental Blessing +2
+20400	Elemental Blessing +3
+20401	Elemental Blessing +4
+20402	Elemental Blessing +5
+20403	Elemental Blessing +6
+20404	Elemental Blessing +7
+20405	Elemental Blessing +8
+20406	Elemental Blessing +9
+20407	Attack Stance
+20408	Increases attack power at the expense of defence.
+20409	Attack Stance +1
+20410	Attack Stance +2
+20411	Attack Stance +3
+20412	Attack Stance +4
+20413	Attack Stance +5
+20414	Attack Stance +6
+20415	Attack Stance +7
+20416	Attack Stance +8
+20417	Attack Stance +9
+20418	Lion Claws
+20419	Lion Claws tear deep wounds.
+20420	Lion Claws +1
+20421	Lion Claws +2
+20422	Lion Claws +3
+20423	Lion Claws +4
+20424	Lion Claws +5
+20425	Lion Claws +6
+20426	Lion Claws +7
+20427	Lion Claws +8
+20428	Lion Claws +9
+20429	Strong Attack
+20430	Increases the power of weapons.
+20431	Strong Attack +1
+20432	Strong Attack +2
+20433	Strong Attack +3
+20434	Strong Attack +4
+20435	Strong Attack +5
+20436	Strong Attack +6
+20437	Strong Attack +7
+20438	Strong Attack +8
+20439	Strong Attack +9
+20440	Sharp Claws
+20441	Stronger attacks cause additional damage.
+20442	Sharp Claws +1
+20443	Sharp Claws +2
+20444	Sharp Claws +3
+20445	Sharp Claws +4
+20446	Sharp Claws +5
+20447	Sharp Claws +6
+20448	Sharp Claws +7
+20449	Sharp Claws +8
+20450	Sharp Claws +9
+20451	Recuperative Healing
+20452	Grants a chance of skill cooldowns being reset.
+20453	Recuperative Healing +1
+20454	Recuperative Healing +2
+20455	Recuperative Healing +3
+20456	Recuperative Healing +4
+20457	Recuperative Healing +5
+20458	Recuperative Healing +6
+20459	Recuperative Healing +7
+20460	Recuperative Healing +8
+20461	Recuperative Healing +9
+20462	Accurate Strike
+20463	Penetrates opponents' armour.
+20464	Accurate Strike +1
+20465	Accurate Strike +2
+20466	Accurate Strike +3
+20467	Accurate Strike +4
+20468	Accurate Strike +5
+20469	Accurate Strike +6
+20470	Accurate Strike +7
+20471	Accurate Strike +8
+20472	Accurate Strike +9
+20473	Lion Strike
+20474	Those who understand how to live in harmony with nature can embrace the power of the lion loa.
+20475	Lion Strike +1
+20476	Lion Strike +2
+20477	Lion Strike +3
+20478	Lion Strike +4
+20479	Lion Strike +5
+20480	Lion Strike +6
+20481	Lion Strike +7
+20482	Lion Strike +8
+20483	Lion Strike +9
+20484	Swift as the Wind
+20485	Increases movement speed and the dodge stat.
+20486	Swift as the Wind +1
+20487	Swift as the Wind +2
+20488	Swift as the Wind +3
+20489	Swift as the Wind +4
+20490	Swift as the Wind +5
+20491	Swift as the Wind +6
+20492	Swift as the Wind +7
+20493	Swift as the Wind +8
+20494	Swift as the Wind +9
+20495	Piercing Gaze
+20496	Identifies the enemy's weak points.
+20497	Piercing Gaze +1
+20498	Piercing Gaze +2
+20499	Piercing Gaze +3
+20500	Piercing Gaze +4
+20501	Piercing Gaze +5
+20502	Piercing Gaze +6
+20503	Piercing Gaze +7
+20504	Piercing Gaze +8
+20505	Piercing Gaze +9
+20506	Flying High
+20507	You skilfully conceal your weak points.
+20508	Flying High +1
+20509	Flying High +2
+20510	Flying High +3
+20511	Flying High +4
+20512	Flying High +5
+20513	Flying High +6
+20514	Flying High +7
+20515	Flying High +8
+20516	Flying High +9
+20517	Eagle Eyes
+20518	Increases the accuracy of your attacks.
+20519	Eagle Eyes +1
+20520	Eagle Eyes +2
+20521	Eagle Eyes +3
+20522	Eagle Eyes +4
+20523	Eagle Eyes +5
+20524	Eagle Eyes +6
+20525	Eagle Eyes +7
+20526	Eagle Eyes +8
+20527	Eagle Eyes +9
+20528	Eye for an Eye
+20529	Reflects damage back at the enemy.
+20530	Eye for an Eye +1
+20531	Eye for an Eye +2
+20532	Eye for an Eye +3
+20533	Eye for an Eye +4
+20534	Eye for an Eye +5
+20535	Eye for an Eye +6
+20536	Eye for an Eye +7
+20537	Eye for an Eye +8
+20538	Eye for an Eye +9
+20539	Survival Instinct
+20540	When in danger, your dexterity increases.
+20541	Survival Instinct +1
+20542	Survival Instinct +2
+20543	Survival Instinct +3
+20544	Survival Instinct +4
+20545	Survival Instinct +5
+20546	Survival Instinct +6
+20547	Survival Instinct +7
+20548	Survival Instinct +8
+20549	Survival Instinct +9
+20550	Growing Experience
+20551	As your experience grows, it is easier for you to identify enemies' weak points.
+20552	Growing Experience +1
+20553	Growing Experience +2
+20554	Growing Experience +3
+20555	Growing Experience +4
+20556	Growing Experience +5
+20557	Growing Experience +6
+20558	Growing Experience +7
+20559	Growing Experience +8
+20560	Growing Experience +9
+20561	Eagle Claws
+20562	Those who understand how to live in harmony with nature can embrace the power of the eagle loa.
+20563	Eagle Claws +1
+20564	Eagle Claws +2
+20565	Eagle Claws +3
+20566	Eagle Claws +4
+20567	Eagle Claws +5
+20568	Eagle Claws +6
+20569	Eagle Claws +7
+20570	Eagle Claws +8
+20571	Eagle Claws +9
+20572	Snake Venom
+20573	An attack fortified with poison.
+20574	Snake Venom +1
+20575	Snake Venom +2
+20576	Snake Venom +3
+20577	Snake Venom +4
+20578	Snake Venom +5
+20579	Snake Venom +6
+20580	Snake Venom +7
+20581	Snake Venom +8
+20582	Snake Venom +9
+20583	Attack Magic
+20584	Your attack power is strengthened by your magic defence.
+20585	Attack Magic +1
+20586	Attack Magic +2
+20587	Attack Magic +3
+20588	Attack Magic +4
+20589	Attack Magic +5
+20590	Attack Magic +6
+20591	Attack Magic +7
+20592	Attack Magic +8
+20593	Attack Magic +9
+20594	First Strike
+20595	If you take an damage, it is deducted from your MP instead of your HP.
+20596	First Strike +1
+20597	First Strike +2
+20598	First Strike +3
+20599	First Strike +4
+20600	First Strike +5
+20601	First Strike +6
+20602	First Strike +7
+20603	First Strike +8
+20604	First Strike +9
+20605	Curse
+20606	You are out for revenge and curse your opponent.
+20607	Curse +1
+20608	Curse +2
+20609	Curse +3
+20610	Curse +4
+20611	Curse +5
+20612	Curse +6
+20613	Curse +7
+20614	Curse +8
+20615	Curse +9
+20616	Elemental Shield
+20617	Elemental damage taken is reduced.
+20618	Elemental Shield +1
+20619	Elemental Shield +2
+20620	Elemental Shield +3
+20621	Elemental Shield +4
+20622	Elemental Shield +5
+20623	Elemental Shield +6
+20624	Elemental Shield +7
+20625	Elemental Shield +8
+20626	Elemental Shield +9
+20627	Magic Armour
+20628	Damage is reduced by a wondrous magic.
+20629	Magic Armour +1
+20630	Magic Armour +2
+20631	Magic Armour +3
+20632	Magic Armour +4
+20633	Magic Armour +5
+20634	Magic Armour +6
+20635	Magic Armour +7
+20636	Magic Armour +8
+20637	Magic Armour +9
+20638	Curse Power
+20639	Your elements are increased when you are affected by negative effects.
+20640	Curse Power +1
+20641	Curse Power +2
+20642	Curse Power +3
+20643	Curse Power +4
+20644	Curse Power +5
+20645	Curse Power +6
+20646	Curse Power +7
+20647	Curse Power +8
+20648	Curse Power +9
+20649	Snakebite
+20650	Those who understand how to live in harmony with nature can embrace the power of the snake loa.
+20651	Snakebite +1
+20652	Snakebite +2
+20653	Snakebite +3
+20654	Snakebite +4
+20655	Snakebite +5
+20656	Snakebite +6
+20657	Snakebite +7
+20658	Snakebite +8
+20659	Snakebite +9
+20660	You burn with Apocalypse Power.
+20661	You reflect damage with Reflection Power.
+20662	The elements are weakened by Wolf Power.
+20663	Strengthens your attacks with Kickback Power.
+20664	Fire resistance is reduced by Explosion Power.
+20665	Agility Power (Level 1)
+20666	You are more agile and move faster thanks to Agility Power.
+20667	Agility Power (Level 2)
+20668	Agility Power (Level 3)
+20669	Agility Power (Level 4)
+20670	Agility Power (Level 5)
+20671	Lightning Power reduces light resistance with electric shocks.
+20672	Curse Power makes you sluggish.
+20673	Defence is reduced by Bear Power.
+20674	Deals Frost Power damage to opponents around you.
+20675	Orc Heroes Energy
+20676	You have the power of the orc heroes and deal even more damage to monsters.
+20677	Bully Bushtail's New Year's Blessing
+20678	Groggy
+20679	You feel dazed after being hit by a ball.
+20680	Mr Trickle's Blessing
+20681	Increases attack and defence.
+20682	Champion Protection
+20683	You lose no champion experience if you die.
+20684	Turtle Shell
+20685	Dizzy
+20686	You cannot move for a certain amount of time as you are dizzy from your copter ride.
+20687	Lupine Vision
+20688	The Frost Wolf's fantastic eyesight allows you to identify your opponents' weak spots and attack accordingly.
+20689	You receive this buff from the Turtlecopter.
+20690	Barbed Armour
+20691	This armour's aura inflicts damage on attackers.
+20692	Improved Barbed Armour
+20693	This armour's strong aura inflicts damage on attackers.
+20694	Perfect Barbed Armour
+20695	This armour's powerful aura inflicts damage on attackers.
+20696	Improved Suit of Armour
+20697	A strong yet heavy suit of armour.
+20698	Self-Healing
+20699	Your wounds close up.
+20700	Feint
+20701	You concentrate solely on evasion.
+20702	Adulterated Blood of the Immortal
+20703	The blood of an immortal demon lends you a little new energy.
+20704	Blood of the Immortal
+20705	The blood of an immortal demon lends you renewed energy.
+20706	Concentrated Blood of the Immortal
+20707	The blood of an immortal demon lends you an abundance of renewed energy.
+20708	Curse of Blindness
+20709	Evil forces render you blind.
+20710	Curse of Dotage
+20711	Your body is altered by Paimon's curse. Your attack power and all your defences are reduced.
+20712	Spirit King's Weak Blessing
+20713	Your elements and elemental resistances are increased.
+20714	Beast King's Fighting Spirit
+20715	The Beast King's Fighting Spirit increases your attack power and allows ranged attacks.
+20716	Owlbear's Howl
+20717	The Owlbear's howling increases morale and strengthens melee attacks.
+20718	Dark Elf's Command
+20719	The dark elf lends you support and strengthens your ranged attacks.
+20720	Moss Gloop Energy
+20721	Moss Gloop Energy increases your magic attacks and defences.
+20722	Little Death Lancer's Blessing
+20723	Sealed Rift in the Sky
+20724	Paimon is unable to summon any underlings for a period of time. His attack power is increased to compensate.
+20725	Spooky Spectacle
+20726	Increases attack power and all defences.
+20727	Glacial Cage
+20728	You're unable to move while you're locked inside the cage.
+20729	Custodian
+20730	Your NosMates are protected from damage.
+20731	Soul Protection
+20732	You won't lose any HP while 'Soul Protection' is active.
+20733	Heart of the Beast
+20734	The Heart of the Beast increases your attack power and all your defences.
+20735	Bushtail Blessing
+20737	Cat Blessing
+20739	Blessing of Light
+20741	Blessing of Shadow
+20743	Blessing of Water
+20745	Blessing of Fire
+20747	Swordsman's Blessing
+20748	Strengthens melee attacks.
+20749	Mage's Blessing
+20750	Strengthens magic attacks.
+20751	Archer's Blessing
+20752	Strengthens ranged attacks.
+20753	Ninja Blessing
+20755	Blessing of Evolution
+20757	Rainbow Blessing
+20759	Robot Blessing
+20760	Increases chance of critical hits.
+20761	Pirate Blessing
+20762	Increases critical damage.
+20763	Spooky Blessing
+20765	Ice Cold Blessing
+20767	Wolf's Blessing
+20769	Jelly Blessing
+20771	Celestial Spire Blessing
+20773	Beast Blessing
+20775	Spirit Blessing
+20778	Spirit King's Blessing
+20780	Beast King's Blessing
+20782	Paimon's Shadow Energy
+20783	The power of Paimon's shadow penetrates you and conjures an elite Shadow Knight.
+20784	Paimon's Shadow Energy +1
+20785	Paimon's Shadow Energy +2
+20786	Paimon's Shadow Energy +3
+20787	Paimon's Shadow Energy +4
+20788	Paimon's Shadow Energy +5
+20789	Paimon's Shadow Energy +6
+20790	Paimon's Shadow Energy +7
+20791	Paimon's Shadow Energy +8
+20792	Paimon's Shadow Energy +9
+20793	Apocalypse Power (Level 6)
+20794	Reflection Power (Level 6)
+20795	Wolf Power (Level 6)
+20796	Kickback Power (Level 6)
+20797	Explosion Power (Level 6)
+20798	Agility Power (Level 6)
+20799	Lightning Power (Level 6)
+20800	Curse Power (Level 6)
+20801	Bear Power (Level 6)
+20802	Frost Power (Level 6)
+20803	Mysterious Healing
+20804	Increases the max. HP and defences of NosMates who are currently active.
+20805	Increases the max. MP and attack power of NosMates who are currently active.
+20806	Increases your max. HP and defences, as well as those of your NosMates who are currently active.
+20807	Increases your max. MP and attack power, as well as those of your NosMates who are currently active.
+20808	If a monster is defeated, your NosMates' HP will be restored.
+20809	Your fighting capabilities are increased by the power of fire.
+20810	When you defeat a monster, Mysterious Healing will be cast on you.
+20811	If one of your NosMates is defeated, your HP will be restored.
+20812	If one of your NosMates is defeated, your HP as well as the HP of all your NosMates will be restored.
+20813	If you defeat a monster, Spooky Spectacle will be cast on you.
+20814	If you're defeated, Glacial Cage will be cast on all nearby opponents.
+20815	If your NosMates defeat a monster, your attack power will be increased.
+20816	If your NosMates defeat a monster, your defences will be increased.
+20817	If you defeat a monster, your NosMates' HP will be restored.
+20818	If you defeat a monster, the attack power of all NosMates will increase.
+20819	If you defeat a monster, the defences of all NosMates will increase.
+20820	If you're defeated, Invincibility will be cast on all NosMates nearby.
+20821	When you're defending, there's a certain chance that a spectre of the Spirit King will appear. When this effect ends, you are blessed with Soul Protection.
+20822	When you're defending, there's a certain chance that a spectre of the Beast King will appear. When this effect ends, you are blessed with Heart of the Beast.
+20823	Cold Feet
+20824	The cold reduces your movement speed.
+20825	Summon First Squad
+20826	Summons the First Squad in the Celestial Spire.
+20827	Summon Second Squad
+20828	Summons the Second Squad in the Celestial Spire.
+20829	Summon Third Squad
+20830	Summons the Third Squad in the Celestial Spire.
+20831	Summon Fourth Squad
+20832	Summons the Fourth Squad in the Celestial Spire.
+20833	Summon Fifth Squad
+20834	Summons the Fifth Squad in the Celestial Spire.
+20835	Blocks negative effects and increases damage to monsters in the Land of Death.
+20836	Sylvan Spirit Restoration
+20837	The Sylvan Spirits heal your wounds with their energy.
+20838	Lightning Power reduces the light element with electric shocks. You're unable to attack for a period of time.
+20839	Defence power and defence level are reduced by Bear Power.
+20840	Summons a spectre of the Spirit King. When this effect ends, you are blessed with Soul Protection.
+20841	Summons a spectre of the Beast King. When this effect ends, you are blessed with Heart of the Beast.
+20842	Your fighting capabilities are increased by the power of fire.
+20843	When you defeat a monster, Mysterious Healing will be cast on you.
+20844	When you defeat a monster, Spooky Spectacle will be cast on you.
+20845	Immortality
+20846	You briefly lose no HP.
+20847	Bomberman
+20848	Spawns a bomb on the ground. Enemies within 5 spaces suffer damage and receive a Blackout.
+20849	Electric Shock
+20850	Electrical energy protects your body. Enemies who attack you receive an Electric Shock.
+20851	Swift and Nimble
+20852	Reduces the cooldown of skills and increases movement speed.
+20853	Blood of the Immortal
+20854	The Blood of the Immortal makes you lose no HP for a short time.
+20855	You are invisible and regenerate HP and MP.
+20856	When you defeat a monster, you become invisible and regenerate HP and MP for a short time.
+20857	All NosMates' dodge and defence are increased in the Celestial Spire.
+20858	All NosMates' hit rate and attack power are increased in the Celestial Spire.
+20859	You and your NosMates' HP and MP are restored in the Celestial Spire and your defences are increased.
+20860	Your NosMates' attack power is increased. Any time a monster is killed, your attack power increases.
+20861	Your NosMates' attack power is increased. Any time a monster is killed, your defence increases.
+20862	Fear of the Dark
+20863	The Blessing of Shadow makes your enemies shudder and sends them fleeing.
+20864	Beast King Avatar's Blessing
+20865	Effect granted by the Beast King's Avatar.
+20866	Spirit King Avatar's Blessing
+20867	Effect granted by the Spirit King's Avatar.
+20868	Celestial Spire Energy
+20869	The spire invigorates your NosMates with great power.
+20870	Shadow Shield
+20871	The energy from the summoned shadow protects its master Paimon.
+20872	Enhanced Power of Evil
+20873	The evil energy remnant after the rift was torn in the sky now strengthens monsters in the spire.
+20874	Life Shield
+20875	Lacerations (F)
+20876	Lacerations (E)
+20877	Lacerations (D)
+20878	Lacerations (C)
+20879	Lacerations (B)
+20880	Lacerations (A)
+20881	Lacerations (S)
+20882	Plague Carrier (F)
+20883	Plague Carrier (E)
+20884	Plague Carrier (D)
+20885	Plague Carrier (C)
+20886	Plague Carrier (B)
+20887	Plague Carrier (A)
+20888	Plague Carrier (S)
+20889	Spectral Plague (F)
+20890	Spectral Plague (E)
+20891	Spectral Plague (D)
+20892	Spectral Plague (C)
+20893	Spectral Plague (B)
+20894	Spectral Plague (A)
+20895	Spectral Plague (S)
+20896	Curse of the Pharaoh (F)
+20897	Curse of the Pharaoh (E)
+20898	Curse of the Pharaoh (D)
+20899	Curse of the Pharaoh (C)
+20900	Curse of the Pharaoh (B)
+20901	Curse of the Pharaoh (A)
+20902	Curse of the Pharaoh (S)
+20903	Akhenaton's Aura (F)
+20904	Akhenaton's Aura (E)
+20905	Akhenaton's Aura (D)
+20906	Akhenaton's Aura (C)
+20907	Akhenaton's Aura (B)
+20908	Akhenaton's Aura (A)
+20909	Akhenaton's Aura (S)
+20910	The target will become a plague host, spreading it to nearby enemies.
+20911	Enhanced Power
+20912	Your NosMates are strengthened by Teamwork Buffs.
+20913	The target will become a plague host with a 50% chance of spreading it to nearby enemies.
+20915	Blade Wings
+20916	You receive this buff through the Blade Wings.
+20917	Shield of Blades
+20918	A swarm of blades surrounds you, dealing damage to attackers.
+20919	13th Anniversary Buff
+20920	Golden Gloopy Cake Blessing
+20921	Magic Cake
+20922	This little guy can heal your wounds and increased your defence.
+20923	Gloopy Cake Blessing
+20924	Gecko Checko
+20925	The Gecko Paladin's special defensive ability.
+20926	Gecko Paladin Blessing
+20927	Fishing Line Care Kit
+20928	Fish Loa's Blessing
+20929	Bait Fishing
+20930	Covert Fishing
+20931	Teleport to Fishing Spot
+20932	Fishing
+20933	I'm waiting for something to bite.
+20934	You can use this to repair your fishing line and make it more durable.
+20935	The Fish Loa's Blessing increases the amount of experience points you receive.
+20936	When you cast your fishing line, no bait will be consumed. This effect ends once the line has been cast.
+20937	You're invisible to aggressive monsters so you can fish in peace.
+20938	You'll be transported to the fishing spot you selected earlier.
+20939	You're invisible to monsters so you can fish in peace.
+20940	When you cast your fishing line, no bait will be consumed. The cooldown of this effect cannot be reduced.
+20941	Crystal Wings
+20942	Crystal Wings Effect
+20943	Raging Bull
+20944	The bull's massive body reduces incoming damage.
+20945	Red Flag
+20946	It would be wise to get out of the way of an angry bull!
+20947	Storm Blast
+20948	The howling wind reduces your defence.
+20949	Wisden's Blessing
+20950	Wisden increases your attack power and elemental resistances.
+20951	Nightshade Toxic Thorn
+20952	The Nightshade Hamster's thorn reduces movement speed and HP.
+20953	Blackthorn Toxic Thorn
+20954	The Blackthorn Hamster's thorn reduces defence, HP and MP.
+20955	Cooking Preparation
+20956	You prepare the meal ready for cooking. You earn some cooking experience while doing so.
+20957	Secret Spice
+20958	You add a little secret spice to your meal. Helps to make successful meals.
+20959	Sharpen Knife
+20960	You sharpen your cooking knife. Gives you the chance to generate additional chopped ingredients or meals.
+20961	Nature's Spice
+20962	You try to cook the meal without using spices. Provides a chance not to consume any spices.
+20963	Nausea
+20964	You feel unwell having eaten something bad. You cannot eat anything else for the moment.
+20965	Full Belly Buff I
+20966	A buff received for eating delicious food.
+20967	Full Belly Buff II
+20968	A powerful buff received for eating delicious food.
+20969	Full Belly Buff III
+20970	A very powerful buff received for eating delicious food.
+20971	Defensive Nutrients
+20972	The nutrients in the meal increase your defence power.
+20973	Attacking Nutrients
+20974	The nutrients in the meal increase your attack power.
+20975	Giant Catfish Energy
+20976	This meal is packed with the energy of the Giant Catfish.
+20977	Flexible Nutrients
+20978	The nutrients in the meal increase your dodge stat.
+20979	Tough Nutrients
+20980	The nutrients in this meal reduce incoming critical damage.
+20981	Lifeforce Nutrients
+20982	The nutrients in this meal increase critical damage.
+20983	Octopus Energy
+20984	This meal is packed with the energy of an Octopus.
+20985	Megalodon Energy
+20986	This meal is packed with the energy of a Megalodon.
+20987	Elemental Nutrients
+20988	You feel powerful and pleasantly full.
+20989	Resistant Nutrients
+20990	Frogfish Energy
+20991	This meal is packed with the energy of a Frogfish.
+20992	Black Alligator Energy
+20993	This meal is packed with the energy of a River Tyrant and Black Alligator.
+20994	Lava Energy
+20995	This meal is packed with the energy of a Lava Tyrant.
+20996	Chocolate Shark Energy
+20997	This meal is packed with the energy of a Chocolate Shark.
+20998	Frigus Energy
+20999	This meal is packed with the energy of a Frigus.
+21000	Weak Dragon Energy
+21001	This meal contains a hint of the energy of a Dragon. You become adept at handling fire.
+21002	Coelacanth Energy
+21003	This meal is packed with the energy of a Coelacanth.
+21004	Full Belly I
+21005	Full Belly II
+21006	You feel energised for having a full stomach.
+21007	Full Belly III
+21008	You feel highly energised for having a full stomach.
+21009	You sharpen your cooking knife. Gives you the chance to generate additional chopped ingredients or meals.
+21010	Slight Full-Bellied Recovery
+21011	The body recovers thanks to the effects of the Dodgy Dish.
+21012	Full-Bellied Immunity
+21013	You have a certain chance to withstand debuffs thanks to Full-Bellied Immunity.
+21014	Eyesight Nutrients
+21015	Thanks to your excellent eyesight, you can see hidden characters.
+21016	Brainiac Nutrients
+21017	You become a little smarter and earn more experience.
+21018	Medium Full-Bellied Recovery
+21019	You receive the power of the Octopus. The buff ends if you enter the Celestial Spire or the Arena of Glory.
+21020	Full-Bellied Pain Relief
+21021	It's easy to ignore pain when you have a full stomach.
+21022	Full-Bellied Protein Boost
+21023	Your protein-heavy diet increases your attack power if your HP drops below a certain value.
+21024	Strong Brainiac Nutrients
+21025	You receive the power of the River Tyrant. The buff ends if you enter the Celestial Spire or the Arena of Glory.
+21026	You receive the power of the Lava Tyrant. The buff ends if you enter the Celestial Spire or the Arena of Glory.
+21027	Basic Eyesight Nutrients
+21028	Full-Bellied Recovery
+21029	Basic Full-Bellied Protein Boost
+21030	Tranquilliser
+21031	Petal Wings
+21032	You receive this buff from Petal Wings.
+21033	Petal Poison
+21034	A powerful poison released by Petal Wings.
+21035	Weak Mark of Death
+21036	The bearer of this mark suffers additional damage and the Spirit Splitter effect.
+21037	Slowed
+21038	Slowed by the fire mine explosion.
+21039	Concentrated Soul Force
+21040	You are strengthened having absorbed your enemy's soul. Disappears once you use an attack skill.
+21041	Ingredients in the food relieve pain.
+21042	Bear Loa Energy
+21043	Your fire element and attack power are increased by the Bear Loa Energy.
+21044	Firewall
+21045	You are protected by holy flames.
+21046	Cinderroot
+21047	Flaming roots shoot out of the ground and wrap around legs and feet.
+21048	Brown Bear Skin
+21049	Your skin becomes as tough as a bear's.
+21050	Healing Flames
+21051	A holy flame heals you and protects you from debuffs.
+21052	Flaming Armour
+21053	Burns nearby enemies.
+21054	Bear Taunt
+21055	You receive damage which nearby allies should receive.
+21056	Nervous
+21057	Fear of the big brown bear makes the target nervous.
+21058	Purifying Flames
+21059	The purifying flames burn away all your debuffs.
+21060	Third-Degree Burns
+21061	The terrible burns have a slowing effect.
+21062	Absorbing Flames
+21063	A hot flame burns away all attacks.
+21064	Red Leopard Energy
+21065	You have the energy of the agile red leopard. The effect only applies while in Leopard form.
+21066	Brown Bear Energy
+21067	You have the energy of the brown bear. The effect applies in Bear and Leopard form.
+21068	Serious Injury
+21069	You deal a deep wound to your enemy with your huge axe.
+21070	Energy of Pure Water
+21071	Pure water improves your defence and water element.
+21072	Under the Waterfall
+21073	The energy of the waterfall protects you from debuffs.
+21074	Energy of the Waterfall
+21075	The powerful energy of the waterfall increases your movement speed, attack power and Rage bar.
+21076	Waterfall Strike
+21077	The target is hit by water from a great height.
+21078	Death's Touch
+21079	A deep wound from a deadly weapon.
+21080	Blinding Light
+21081	You are temporarily blinded by the bright light.
+21082	You cannot defend yourself as normal.
+21083	Nature's Healing
+21084	Nature constantly heals your wounds. If the Sun Wolf is dead, it will be resurrected.
+21085	Restored Lifeforce
+21086	After healing, you feel more energised than ever.
+21087	Wounding Light
+21088	The pure sunlight inflicts injuries. Increases light element and Sun Wolf damage.
+21089	Sunspot Explosion Aftermath
+21090	The explosion of the sunspot reduces light resistance and increases the Sun Wolf's damage.
+21091	Call of the Wild
+21092	The unbound energy of the rune on your spear protects you.
+21093	Holy Net
+21094	You are trapped by the light net.
+21095	Power of the Sun
+21096	The spear's sun energy makes you stronger.
+21097	Venomous Snake Curse
+21098	The snake's venom places a terrible curse on the target.
+21099	Voodoo Priest Curse
+21100	The voodoo priest can intensify existing curses.
+21101	Spider Curse
+21102	Casts the Soul Spider's curse on the target.
+21103	Soulwalk
+21104	The mortal realm has no influence on souls.
+21105	Stiff Body
+21106	Your body become stiff and unresponsive because the soul clinging to you.
+21107	Vengeful Soul
+21108	The vengeful soul seeks you out.
+21109	Voodoo Doll
+21110	Your soul is entwined with the voodoo doll. It continually inflicts pain on you.
+21111	Voodoo Doll's Rage
+21112	The voodoo doll is enraged.
+21113	Merling Curse
+21114	Transforms the target into a Merling. If they take damage, they transform back into their original form.
+21115	Deathly Curse
+21116	A terrible curse which makes death come calling. Increases incoming shadow damage.
+21117	Ire
+21118	You are slightly angry.
+21119	You are angry.
+21120	Fury
+21121	You are furious.
+21122	Frenzy
+21123	Nothing can quell your temper except time. Once the effect cools down, the Rage bar will reset.
+21124	The unbound energy of the rune on your spear protects you. Your NosMate and Sun Wolf do not receive any additional HP from this buff however.
+21125	Waterfall Ire
+21126	Waterfall Anger
+21127	Waterfall Fury
+21128	Waterfall Frenzy
+21129	Shadow Armour
+21130	Paimon is shrouded in dark energy which protects him. This disappears once the Flame Druid Spirit has been defeated.
+21131	Shadow Power
+21132	A magical effect which strengthens Paimon. This disappears once the Voodoo Priest Spirit has been defeated.
+21133	Power of the Orc Heroes
+21134	The energy of the orc heroes released by Paimon weakens him.
+21135	Weak Power of Evil
+21136	It takes longer until Paimon's minions are summoned.
+21137	The roar invigorates your body.
+21138	Composure
+21139	The sounds of the waterfall calm the warrior's rage.
+21140	Soul Shield
+21141	The vengeful soul seeks you out. Replaces some of the damage with MP.
+21142	You are strengthened having absorbed your enemy's soul. This effect ends if you use an attack skill or move to another location.
+21143	Nature constantly heals your wounds. If the Sun Wolf is dead, it will be resurrected. Your NosMate and Sun Wolf do not receive any additional HP from this buff however.
+21144	Twinkle Toes
+21145	You nimbly dodge enemy attacks.
+21146	Blue's Blessing
+21147	Effect granted by the Baby Raptor Blue.
+21148	Tame Queen Bee's Blessing
+21149	The effect provided by the Tame Queen Bee.
+21150	14th Anniversary Buff
+21151	Joey Pouch
+21152	You feel snug and warm in the kangaroo's pouch.
+21153	Dukes Up!
+21154	The kangaroo protects you with his fists.
+21155	Weak Life Shield
+21156	A life shield with slightly reduced effectiveness.
+21157	Doctor's Prescription
+21158	Please take as recommended by your doctor.
+21159	Dragon Blessing
+21160	You have received a dragon's blessing.
+21161	Fire Dragon Blessing
+21162	You have received the blessing of a fire dragon.
+21163	Ice Dragon Blessing
+21164	You have received a fire dragon's blessing.
+21165	Moonlight Dragon Blessing
+21166	You have received the blessing of a moonlight dragon.
+21167	Sky Dragon Blessing
+21168	You have received a sky dragon's blessing.
+21169	Fiery Breath
+21170	The fire dragon's flames consume the target.
+21171	Icy Breath
+21172	The ice dragon's cold breath freezes the target.
+21173	Moon Shadow
+21174	The moonlight dragon's shadow weakens the target.
+21175	Heavenly Light
+21176	The sky dragon's light dazzles the target.
+21177	Dragon Slash
+21178	You are suffering from the effects of a slash that was powerful enough to even slice through dragon scales.
+21179	Dragon Arrow
+21180	A sharp arrow crafted from dragon bone draws your blood.
+21181	Dragon Curse
+21182	A terrible curse, born from a dragon's soul, ravages your body.
+21183	Frostburn
+21184	Cold fire paralyses your body.
+21185	Dragon Crystal Energy
+21186	The powerful energy of the dragon crystal exhausts you.
+21187	Dragon Bone Shards
+21188	The wound caused by dragon bone shards weakens you.
+21189	Frost Breath
+21190	The ice dragon's frost breath paralyses you.
+21191	Dragon Scale Armour
+21192	Your armour is still durable.
+21193	Nimbleness
+21194	The armour's energy improves your agility.
+21195	Ice Dragon's Magic Power
+21196	The ice dragon's magic protects you.
+21197	Dragon's Agility
+21198	The armour's dragon magic improves your skills.
+21199	Terrifying Presence
+21200	The overwhelming power of the dragon leaves you hardly able to move.
+21201	Weak Dragon Venom
+21202	Valehir's venom courses through your veins. Use the anti-venom potion to remove the effect. If any of Valehir's opponents are affected by this debuff, Valehir receives the Power of Decay buff.
+21203	Zombie Dragon's Plague Breath
+21204	Valehir's powerful poison robs you of your senses.
+21205	Fog of Fear
+21206	A dense fog makes you shiver. It disappears when you use the zombie dragon's energy.
+21207	Power of Decay
+21208	The Power of Decay strengthens Valehir when one of his victims is affected by the Weak Dragon Poison debuff.
+21209	Fog Shield
+21210	Thick fog makes Valehir invincible.
+21211	Frosty Bastion
+21214	Weak Frost Chains
+21215	Your body was shackled in icy chains by Alzanor's frost magic.
+21216	Bitter Cold
+21217	Alzanor's power literally makes your blood run cold.
+21218	Soaked to the Bone
+21219	Every last ounce of strength drains from your body as the ice melts and you are chilled to the core.
+21220	Powerless
+21221	Alzanor has deployed all of his frost magic, leaving himself weak and vulnerable.
+21222	Frost Deflector
+21223	Absorbs Alzanor's frost magic. Prevents damage from Alzanor's attacks.
+21225	Shadow Fire
+21226	Asgobas' breath of fire and shadow consumes you.
+21227	Magic Recycling
+21228	Asgobas rises up into the air where he absorbs fresh magic to boost his strength.
+21229	Parasitic Dragon Host
+21230	It contains one of Asgobas' eggs.
+21231	Dragon Parasite
+21232	Alzanor shrouds his body in ice and heals himself.
+21233	This effect ends once all of Alzanor's ice golems have been defeated.
+21234	You can't move because of the sheer weight.
+21235	Dragon Lord's Curse
+21236	Dragon Lord Asgobas has put a curse on you. It is removed when you score a hit with Dragon Lord's Wrath.
+21237	Dragon Lord's Weak Curse
+21238	Dragon Lord Asgobas has put a curse on you.
+21239	Dragon Lord's Weak Magic
+21240	Asgobas' magic makes him stronger.
+21241	Dragon Lord's Magic
+21242	Dragon Lord's Powerful Magic
+21243	Dragon Lord's Ultimate Magic
+21244	Undead Dragon's Magic
+21245	The undead dragon's magic boosts Asgobas' strength. This effect only works if the magic undead dragon is nearby.
+21246	This is the energy of the Fire Dragon.
+21247	This is the energy of the Ice Dragon.
+21248	Tiger's New Year's Blessing
+21249	Lunar Wings
+21250	Lunar Wings Effect
+21251	Lunar Power
+21252	You gain the power of the moon and the stars.
+21253	New Year Magic White Tiger's Energy
+21254	You gain the power of the New Year Magic White Tiger.
+21255	New Year Magic White Tiger's Blessing
+21256	An effect granted by the New Year Magic White Tiger.
+21257	Dragon Lord's MP Regen
+21258	The Dragon Lord constantly regenerates MP.
+21259	Relaxant
+21260	The eucalyptus leaves relax you.
+21261	Eucalyptus Poison
+21262	It calms the nerves.
+21263	Koala's Blessing
+21264	Beddy-Byes
+21265	The koala uses eucalyptus leaves to send the enemy to sleep.
+21266	Docile Mini Snowball's Blessing
+21267	Flame Curse
+21268	Strong Flame Curse
+21269	Powerful Flame Curse
+21270	Blood Drain (Level 1)
+21271	Blood Drain (Level 2)
+21272	Blood Drain (Level 3)
+21273	Blood Drain (Level 4)
+21274	Blood Drain (Level 5)
+21275	Blood Drain (Level 6)
+21276	Irrational
+21277	The enemy is confused and acts irrationally.
+21278	Snowstorm
+21279	Power of Conversion (Level 4)
+21280	Power of Conversion (Level 6)
+21281	Power of Unyielding (Level 1)
+21282	Power of Unyielding (Level 2)
+21283	Power of Unyielding (Level 3)
+21284	Power of Unyielding (Level 4)
+21285	Power of Unyielding (Level 5)
+21286	Power of Unyielding (Level 6)
+21287	Power of Instinct (Level 1)
+21288	Power of Instinct (Level 2)
+21289	Power of Instinct (Level 3)
+21290	Power of Instinct (Level 4)
+21291	Power of Instinct (Level 5)
+21292	Power of Instinct (Level 6)
+21293	Power of Healing (Level 1)
+21294	Power of Healing (Level 2)
+21295	Power of Healing (Level 3)
+21296	Power of Healing (Level 4)
+21297	Power of Healing (Level 5)
+21298	Power of Healing (Level 6)
+21299	Power of Cleansing Armour (Level 1)
+21300	Power of Cleansing Armour (Level 2)
+21301	Power of Cleansing Armour (Level 3)
+21302	Power of Cleansing Armour (Level 4)
+21303	Power of Cleansing Armour (Level 5)
+21304	Power of Cleansing Armour (Level 6)
+21305	Power of Regeneration (Level 1)
+21306	Power of Regeneration (Level 2)
+21307	Power of Regeneration (Level 3)
+21308	Power of Regeneration (Level 4)
+21309	Power of Regeneration (Level 5)
+21310	Power of Regeneration (Level 6)
+21311	Power of the Flame (Level 1)
+21312	Power of the Flame (Level 2)
+21313	Power of the Flame (Level 3)
+21314	Power of the Flame (Level 4)
+21315	Power of the Flame (Level 5)
+21316	Power of the Flame (Level 6)
+21317	Power of Purity (Level 1)
+21318	Power of Purity (Level 2)
+21319	Power of Purity (Level 3)
+21320	Power of Purity (Level 4)
+21321	Power of Purity (Level 5)
+21322	Power of Purity (Level 6)
+21323	Power of Resistance (Level 1)
+21324	Power of Resistance (Level 2)
+21325	Power of Resistance (Level 3)
+21326	Power of Resistance (Level 4)
+21327	Power of Resistance (Level 5)
+21328	Power of Resistance (Level 6)
+21329	Power of Blood (Level 1)
+21330	Power of Blood (Level 2)
+21331	Power of Blood (Level 3)
+21332	Power of Blood (Level 4)
+21333	Power of Blood (Level 5)
+21334	Power of Blood (Level 6)
+21335	Power of Conversion (Level 1)
+21336	Power of Conversion (Level 2)
+21337	Power of Conversion (Level 3)
+21338	Power of Conversion (Level 5)
+21339	Neurotoxin (Level 2)
+21340	Neurotoxin (Level 3)
+21341	Neurotoxin (Level 4)
+21342	Tart Hapendam's Heroic Martial Arts
+21343	Increases the champion XP you earn by 75%.
+21344	Asgobas' Wisdom
+21345	Increases champion level XP received.
+21346	Blessing of Life
+21347	The magical aura in the Land of Life restores HP.
+21348	Wisdom of Life
+21349	The creatures in the Land of Life have much to teach you.
+21350	Wrath of Life
+21351	You are filled with the rage of the wild creatures from the Land of Life.
+21352	Element of Life
+21353	The magical aura in the Land of Life boosts the four elements.
+21354	Armour of Life
+21355	The magical aura in the Land of Life protects you better than the strongest armour.
+21356	Knowledge of Life
+21357	Confusion
+21358	The altar's curse weakens you.
+21359	Slow
+21360	True Form
+21361	Clumsy
+21362	Lethargy
+21363	Poison
+21364	Improved Charging
+21365	Sense of Nobility
+21366	You have the airs of the aristocracy.
+21367	Magic Eggshell
+21368	You are protected by a magic eggshell.
+21369	Laurena's Mighty Curse
+21370	Laurena curses all characters in the raid. They can no longer reach their full potential.
+21371	Adrenaline
+21372	Adrenaline pumps through your veins and increases your movement speed.
+21373	Energy Boost
+21374	Increases attack power for a short time.
+21375	Strong Energy Boost
+21376	Retro Wings
+21377	Retro Wings Effect
+21378	Shellshock
+21379	A debuff caused by explosions.
+21380	Magic Shot Wound
+21381	A wound caused by a magic shot.
+21382	Elemental Curse
+21383	A curse of the woods.
+21384	Mana Ice Shield
+21385	A shield of frozen magic energy.
+21392	Master Angler's Energy
+21393	Increases the chance of catching a rare fish.
+21394	Raccoon Bird's Blessing
+21395	Effect granted by the Tame Raccoon Bird.
+21396	Bamboo Wound
+21397	Eating bamboo regenerates HP and MP.
+21398	Baby Panda's Blessing
+21399	Effect granted by the Baby Panda.
+21400	Caligor's Armour
+21401	Caligor's thick armour reduces incoming damage.
+21402	Nutritious Bamboo
+21403	15th Anniversary Buff
+21404	Scalded (F)
+21405	Scalded (E)
+21406	Scalded (D)
+21407	Scalded (C)
+21408	Scalded (B)
+21409	Scalded (A)
+21410	Scalded (S)
+21411	Neutralised Armour (F)
+21412	Neutralised Armour (E)
+21413	Neutralised Armour (D)
+21414	Neutralised Armour (C)
+21415	Neutralised Armour (B)
+21416	Neutralised Armour (A)
+21417	Neutralised Armour (S)
+21418	Overheating (F)
+21419	Overheating (E)
+21420	Overheating (D)
+21421	Overheating (C)
+21422	Overheating (B)
+21423	Overheating (A)
+21424	Overheating (S)
+21425	Slight Overheating (F)
+21426	Slight Overheating (E)
+21427	Slight Overheating (D)
+21428	Slight Overheating (C)
+21429	Slight Overheating (B)
+21430	Slight Overheating (A)
+21431	Slight Overheating (S)
+21432	Lightly Scalded (F)
+21433	Lightly Scalded (E)
+21434	Lightly Scalded (D)
+21435	Lightly Scalded (C)
+21436	Lightly Scalded (B)
+21437	Lightly Scalded (A)
+21438	Lightly Scalded (S)
+21439	Broken Armour (F)
+21440	Broken Armour (E)
+21441	Broken Armour (D)
+21442	Broken Armour (C)
+21443	Broken Armour (B)
+21444	Broken Armour (A)
+21445	Broken Armour (S)
+21446	High Pressure (F)
+21447	High Pressure (E)
+21448	High Pressure (D)
+21449	High Pressure (C)
+21450	High Pressure (B)
+21451	High Pressure (A)
+21452	High Pressure (S)
+21453	Losing Steam (F)
+21454	Losing Steam (E)
+21455	Losing Steam (D)
+21456	Losing Steam (C)
+21457	Losing Steam (B)
+21458	Losing Steam (A)
+21459	Losing Steam (S)
+21460	Alitus XV's Aura (F)
+21461	Alitus XV's Aura (E)
+21462	Alitus XV's Aura (D)
+21463	Alitus XV's Aura (C)
+21464	Alitus XV's Aura (B)
+21465	Alitus XV's Aura (A)
+21466	Alitus XV's Aura (S)
+21467	Alitus Prototype's Aura (F)
+21468	Alitus Prototype's Aura (E)
+21469	Alitus Prototype's Aura (D)
+21470	Alitus Prototype's Aura (C)
+21471	Alitus Prototype's Aura (B)
+21472	Alitus Prototype's Aura (A)
+21473	Alitus Prototype's Aura (S)
+21474	Golden Eagle Wings
+21475	Golden Eagle Wings Effect
+21476	Blessing of the Golden Eagle Wings
+21477	The Blessing of the Golden Eagle Wings improves your agility.
+21478	Polished Lance
+21479	You have polished your lance.
+21480	Pointed Lance
+21481	Your lance has a strong tip.
+21482	Sharp Lance
+21483	Your lance is sharper than ever.
+21484	Preheating
+21485	Your weapon is slowly warming up.
+21486	Heating
+21487	Your weapon is getting hot.
+21488	High Heating
+21489	Your weapon is glowing with heat.
+21490	Ultra High Heating
+21491	The temperature of your weapon has reached the maximum. You can no longer use skills that increase heat.
+21492	Excessive Gravitation Field
+21493	Your gravitational sphere is filled with Grav energy.
+21494	Excessive Anti-Gravitation Field
+21495	Your gravitational sphere is filled with Anti-Grav energy.
+21496	Gravitational Equilibrium
+21497	Grav and Anti-Grav energy balance each other out in your gravitational sphere.
+21498	Pierced Armour
+21499	Your armour is pierced.
+21500	Fully Pierced Armour
+21501	Your armour is fully pierced.
+21502	Serious Wound
+21503	You were hit by a lance.
+21504	Draconium Shield
+21505	Protects your body with a massive shield.
+21506	Light of Protection
+21507	You are protected by the power of light.
+21508	Light of Purification
+21509	You are healed by the holy light.
+21510	Reload
+21511	You reload more powerful grenades.
+21512	Draconium Energy Shield
+21513	An energy shield of dragon magic protects you.
+21514	High Pressure
+21515	You can hardly move because of the high gravity.
+21516	Energy Conversion
+21517	Strengthens your body by converting the heat in your weapon.
+21518	Burned by Dragon's Breath
+21519	You have been struck by fire that contains dragon magic.
+21520	Increased Firepower
+21521	Your firepower is enhanced by heat.
+21522	Gravitation Field
+21523	Activates a powerful gravitation field.
+21524	Gravitational Consequences
+21525	You are inside a gravitation field.
+21526	Hyper-Gravity
+21527	Increases the force of the gravitational sphere. May cause overcharging.
+21528	Anti-Gravitation Field
+21529	An anti-gravitation field that replaces some of the damage taken in HP with MP.
+21530	Anti-Gravitational Reflection
+21531	Anti-gravitation reflects all attacks.
+21532	Reactive Anti-Gravitation Field
+21533	The anti-gravitation field automatically reacts to enemy attacks.
+21534	Zero Gravity
+21535	You're used to the effects of weightlessness.
+21536	Floundering
+21537	You move clumsily because you are not familiar with the effects of weightlessness.
+21538	Severe Gravitational Consequences
+21539	You are inside a powerful gravitation field.
+21540	Fuelling
+21541	Turns magical power into fuel for the robotic arms.
+21542	Recharging Magic
+21543	Stops refuelling and recharges dragon magic for a while.
+21544	Ground Vibration
+21545	Frontal Block
+21546	Enemy attacks are blocked with the massive Draconium arms.
+21547	Magic Barrier
+21548	The magical energy of the robotic arms protects against enemy attacks.
+21549	Crushed Body
+21550	Your bones were shattered by a hard blow.
+21551	Raging Attack
+21552	The target is under constant attack.
+21553	Magic Shock
+21554	The powerful dragon magic has a devastating effect on your body.
+21555	Improved Magic Barrier
+21556	Excess Fuel
+21557	There's enough fuel to improve the performance.
+21558	Improved Excess Fuel
+21559	Overloaded Gravitation Field
+21560	You have too much gravitation energy.
+21561	Overloaded Anti-Gravitation Field
+21562	You have too much anti-gravitation energy.
+21563	There's enough fuel to improve the performance. If the fuel is used up, this effect is replaced by [Excess Fuel].
+21564	Ancient Ice Dragon's Protection
+21565	You should move into the blue area.
+21566	Ancient Fire Dragon's Protection
+21567	You should move into the red area.
+21568	Ancient Sun Dragon's Protection
+21569	You should move into the yellow area.
+21570	Ancient Moon Dragon's Protection
+21571	You should move into the black area.
+21572	Draconium Reflection Shield
+21573	An additional, very strong Draconium Shield, which, however, only lasts a short period.
+21574	Ancelloan's Mysterious Power
+21575	The mysterious power of Ancelloan flows through you.
+21576	You can barely move because the ground is shaking.
+21577	Present Overload
+21578	You're slowed by the sheer number of presents.
+21579	Gingerbread Boxing
+21580	You assume the Gingerbread Man's fighting stance.
+21581	Gingerbread Marksmanship
+21582	You have the accuracy of a Gingerbread Man.
+21583	Gingerbread Magic
+21584	You have the magical powers of a Gingerbread Man.
+21585	Rabbit's New Year's Blessing
+21586	Inky Armour
+21587	A magic armour of black ink that protects you.
+21588	Shadow Wound
+21589	The energy of the dark shadows causes a deep wound.
+21590	Black Ink Rabbit's Blessing
+21591	Shadow Energy
+21592	Shadow energy flows through you.
+21593	Sweet Chocolate
+21594	Sweet chocolate gives you an energy boost.
+21595	Unknown Fungal Disease
+21596	Golden Mushroom's Blessing
+21597	The hit rate and HP are reduced.
+21598	Holy Energy invigorates your body.
+21599	Death is lurking.
+21600	Race Against Death
+21601	None can escape death.
+21602	Holy Reinforcement
+21603	Holy power flows through you.
+21604	Power of the Holy Totem
+21605	The light of the holy totem strengthens your weapons.
+21606	Glistening Light
+21607	The light deals damage to the wicked.
+21608	Weak Holy Power
+21609	The power of the holy light increases.
+21610	Awakened Holy Power
+21611	Unleashed Holy Power
+21612	Drowsy
+21613	Fatigue overcomes you, which is why you cannot defend yourself.
+21614	Holy Totem
+21615	A totem in the shape of a cross.
+21616	Holy Armour
+21617	A sacred shield protects you.
+21618	An unknown fungal disease.
+21619	Improved Dragon's Breath
+21620	Mighty dragon's fire strengthens your weapon.
+21621	Weak Enlightenment
+21622	Weak God's Blessing
+21623	Illusion (PvP)
+21624	Weak Dark Decay
+21625	Dark energy causes the soul to rot.
+21626	Dark Decay
+21627	Aggressive Stance
+21628	The pet is ready to fight.
+21629	Aggressive Stance 1
+21630	Aggressive Stance 2
+21631	Aggressive Stance 3
+21632	You're suffering from a Blackout and cannot do anything.
+21633	Blackout 1
+21634	Blackout 3
+21635	Blackout 5
+21636	Defensive Stance
+21637	The pet is ready to defend itself.
+21638	Defensive Stance 1
+21639	Defensive Stance 2
+21640	Defensive Stance 3
+21641	First Aid
+21642	Your body recovers.
+21643	Aggressive Stance 4
+21644	Aggressive Stance 5
+21645	Aggressive Stance 6
+21646	Defensive Stance 4
+21647	Defensive Stance 5
+21648	Defensive Stance 6
+21649	First Aid 1
+21650	First Aid 2
+21651	First Aid 3
+21652	First Aid 4
+21653	First Aid 5
+21654	First Aid 6
+21655	Advanced Extract Essence
+21656	You can gain more than one essence with this advanced skill.
+21657	Whip Crack
+21658	You crack your whip.
+21659	Tree Wings
+21660	Tree Wings Effect
+21661	Mother Nature's Branch
+21662	You are filled with the power of Mother Nature.
+21663	Mother Nature's Curse
+21664	Cursed by Mother Nature.
+21665	Special Poison (F)
+21666	You're poisoned.
+21667	Special Poison (E)
+21668	Special Poison (D)
+21669	Special Poison (C)
+21670	Special Poison (B)
+21671	Special Poison (A)
+21672	Special Poison (S)
+21673	Binding Vines (F)
+21674	You cannot move because of the vines.
+21675	Binding Vines (E)
+21676	Binding Vines (D)
+21677	Binding Vines (C)
+21678	Binding Vines (B)
+21679	Binding Vines (A)
+21680	Binding Vines (S)
+21681	Strangling Vines (F)
+21682	Vines takes your breath away.
+21683	Strangling Vines (E)
+21684	Strangling Vines (D)
+21685	Strangling Vines (C)
+21686	Strangling Vines (B)
+21687	Strangling Vines (A)
+21688	Strangling Vines (S)
+21689	Deadly Seeds (F)
+21690	Parasitic seeds spread throughout your body.
+21691	Deadly Seeds (E)
+21692	Deadly Seeds (D)
+21693	Deadly Seeds (C)
+21694	Deadly Seeds (B)
+21695	Deadly Seeds (A)
+21696	Deadly Seeds (S)
+21697	Strengthening Vines
+21698	The vines steal strength from opponents.
+21699	Accompanied by Wood Elf Archer Forga (F)
+21700	Accompanied by Wood Elf Archer Forga (E)
+21701	Accompanied by Wood Elf Archer Forga (D)
+21702	Accompanied by Wood Elf Archer Forga (C)
+21703	Accompanied by Wood Elf Archer Forga (B)
+21704	Accompanied by Wood Elf Archer Forga (A)
+21705	Accompanied by Wood Elf Archer Forga (S)
+21706	You're seriously wounded and losing blood.
+21707	Chaser Fish's Blessing
+21708	You have been stunned by an Electric Shock.
+21709	Jellyfish's Blessing
+21710	Photon Absorption
+21711	Proliferation Effects
+21712	Contaminated Wound
+21713	You can hardly move because of the contaminated wound.
+21714	Polluted Water
+21715	You're poisoned by the polluted water.
+21716	Coiling Vines
+21717	Pollutus' vines wrap around you.
+21718	Polluted Water Prison
+21719	Invincible Body
+21720	Upgrade Weapon
+21721	Upgrade Armour Plate
+21722	Upgrade Generator
+21723	Superior Shield Module
+21724	Emergency Repair
+21725	Reinforce Weapon
+21726	Reinforce Armour
+21727	Quick Movement
+21728	Shield Module
+21729	Emergency Recovery
+21730	Torn Wound
+21731	Explosion Damage
+21732	Target Detected!
+21733	Electric Shock!
+21734	Mighty Electric Shock!
+21735	Motion Detection Bomb
+21738	16th Anniversary Buff
+21739	Soft and Fluffy
+21740	16th Anniversary Chocolate Cake Blessing
+21741	16th Anniversary Rainbow Cake Blessing
+21742	Cake Party
+21743	Cake Fan
+21744	Snowman Head's Blessing
+21745	The Snowman Head's blessing.
+21746	Strong Weedkiller
+21747	Extremely effective against vines.
+21748	Strong Weedkiller
+21749	Torn Armour
+21750	A rotating blade tears the armour apart.
+21751	Strong Piercing
+21752	A fast arrow pierces the target.
+21753	Metabolic Disease
+21754	The metabolism only works slowly anymore and does strange things.
+21755	Electric Shocked
+21756	Hit by a strong electric shock.
+21757	Weakness Hit
+21758	Hit by a precise crossbow shot.
+21759	Steam Shock
+21760	Shocked by a steam blade.
+21761	Mind Shock
+21762	The energy flow to the brain is interrupted.
+21763	Hydraulic Joint
+21764	Operates with the power of a hydraulic machine.
+21765	Suffer Torment
+21766	Bandits are used to pain.
+21767	Steam Blessing
+21768	Blessed by the power of the steam.
+21769	Mechanical Defence
+21770	Mechanical martial art reminiscent of the movement of a machine.
+21771	Steampunk Wings
+21772	Rusty Gears
+21773	Rusty gears don't work so well.
+21774	Like Clockwork!
+21775	Running like clockwork!
+21776	Perfect Shield
+21777	This powerful shield prevents all attack damage. It disappears when all modules have been removed.
+21778	Dragon's New Year's Blessing
+21779	Slime Lizard's Blessing
+21780	Floral Umbra
+21781	A floral clone which attacks your enemies.
+21782	Eggcentric Crown
+21783	A truly eggcentric crown.
+21784	Solid Armour
+21785	Dragon Warrior Purrcival's solid armour.
+21786	Dracophobia
+21787	The armour's dragon energy is terrifying.
+21788	Dragon Warrior Purrcival's Blessing
+21789	Weapon Upgrade
+21790	Ultimate Giant Arma has become stronger.
+21791	Weapon Upgrade Failure
+21792	Ultimate Giant Arma has become weaker.
+21793	Generator Upgrade Failure
+21794	Invincibility Shield
+21795	Generates a powerful electromagnetic shield.
+21796	Self-Repair Mode
+21797	Starts repairing itself.
+21798	Positive Charge
+21799	Go to the Electromagnetic Pulse Box (+) to break the strong electromagnetic shield.
+21800	Negative Charge
+21801	Go to the Electromagnetic Pulse Box (-) to break the strong electromagnetic shield.
+21802	Mined
+21803	The armour has been completely worn down, like a mined mineral.
+21804	Injection Mode
+21805	The weapon can be enhanced with Minerals.
+21806	Rocket Fire
+21807	The flame of a rocket burns everything.
+21808	Charge Protection
+21809	Defence is increase while charging.
+21810	Shrapnel Wound
+21811	Flying shrapnel inflicts wounds.
+21812	Overdrive
+21813	The engine can be enhanced with Minerals.
+21814	Improved Overdrive
+21815	Perfect Overdrive
+21816	Rotational Defence
+21817	Defends against enemy attacks with a rotating hammer.
+21818	Improved Rotational Defence
+21819	Mining Shock
+21820	Causes a shock through a strong attack.
+21821	Moving is difficult.
+21822	Improved Nerve Gas
+21823	Explosive Charge Mode
+21824	The weapon is improved with Explosive Charges.
+21825	Gas Intoxication
+21826	Poisoned by special gas.
+21827	Improved Gas Intoxication
+21828	Gas Cloud
+21829	Gas as thick as pea soup.
+21830	Gas Fog
+21831	Gas as dense as fog.
+21832	Nerve System Upgrade
+21833	The gas makes you faster.
+21834	Organ Damage
+21835	A piercing shot damages inner organs.
+21836	Poison Gas
+21837	Poisoned by deadly gas.
+21838	Napalm
+21839	Fire ignited by napalm is difficult to extinguish.
+21840	Burning Napalm
+21841	Powerful Burn
+21842	Deals lethal burns.
+21843	Firepower Mode
+21844	The weapon can be enhanced with Pyrospheres.
+21845	Flame Burst
+21846	Fire shoots out of the fuel tank.
+21847	Powerful Flame Burst
+21848	Flame Barrier
+21849	The shield of ultra-hot flames can melt nearby enemies.
+21850	Powerful Flame Barrier
+21851	Reignition
+21852	Reignites the flames.
+21853	Powerful Reignition
+21854	Flame Shock
+21855	The sight of the huge fire causes panic.
+21856	High Voltage Shock
+21857	The high voltage shock impairs movement.
+21858	Magnetic Field
+21859	The magnetic field produces a shield which reduces damage.
+21860	Electric Penetration
+21861	A strong electric current passes through the body.
+21862	Powerful Electric Penetration
+21863	Electrobarrier
+21864	A shield of hot electricity can block enemy attacks.
+21865	Improved Electrobarrier
+21866	Battery Amp
+21867	The weapon can be enhanced with Spare Batteries.
+21868	Attack Amp
+21869	The weapon is enhanced with Spare Batteries.
+21870	Small Electricity Bonus
+21871	You generate more electricity with Spare Batteries.
+21872	Electricity Bonus
+21873	Large Electricity Bonus
+21874	Surge Shock
+21875	Shocked by a surge in voltage.
+21876	Dragon Eye
+21877	It feels like a dragon is staring at you.
+21878	Sawtooth Shock
+21879	Hit by a sawtooth.
+21880	Mecha Flame Wings
+21881	Mecha Flames
+21882	The Mecha Flames burn the target.
+21883	Flame Overclock
+21884	Increases attack strength through overclocking.
+21888	Heat Beam
+21889	Tremendous heat burns through the target's body.
+21890	Gas Shroud
+21891	The target's vision is impaired by the gas.
+21892	Nerve System Boost
+21893	Absorbs gas to quickly help you.
+21894	Ultimate Nerve System Upgrade
+21895	Charred
+21896	The target is burnt to a crisp.
+21897	Static Electricity
+21898	The target suffers an electric shock.
+21899	Blood-Sucking (F)
+21900	Marie gets stronger when she sucks blood.
+21901	Blood-Sucking (E)
+21902	Blood-Sucking (D)
+21903	Blood-Sucking (C)
+21904	Blood-Sucking (B)
+21905	Blood-Sucking (A)
+21906	Blood-Sucking (S)
+21907	Anaemia (F)
+21908	The target's body is weakened through a lack of blood.
+21909	Anaemia (E)
+21910	Anaemia (D)
+21911	Anaemia (C)
+21912	Anaemia (B)
+21913	Anaemia (A)
+21914	Anaemia (S)
+21915	Haemophobia (F)
+21916	The target is paralysed by their fear of blood.
+21917	Haemophobia (E)
+21918	Haemophobia (D)
+21919	Haemophobia (C)
+21920	Haemophobia (B)
+21921	Haemophobia (A)
+21922	Haemophobia (S)
+21923	Haemophilia (F)
+21924	This disease causes spontaneous bleeding.
+21925	Haemophilia (E)
+21926	Haemophilia (D)
+21927	Haemophilia (C)
+21928	Haemophilia (B)
+21929	Haemophilia (A)
+21930	Haemophilia (S)
+21931	Vampire Marie's Aura (F)
+21932	Vampire Marie's Aura (E)
+21933	Vampire Marie's Aura (D)
+21934	Vampire Marie's Aura (C)
+21935	Vampire Marie's Aura (B)
+21936	Vampire Marie's Aura (A)
+21937	Vampire Marie's Aura (S)
+21938	Deadly Haemophobia
+21939	Bloodlust
+21940	Organ Damage (PvP)
+21941	Summer Fruits!
+21942	Summer fruit give us all strength and refreshment!
+21943	Mother Cuby (Mini) Blessing
+21944	Ginseng (Mini) Blessing
+21945	Dark Castra (Mini) Blessing
+21946	Giant Black Spider (Mini) Blessing
+21947	Massive Slade (Mini) Blessing
+21948	Ibrahim (Mini) Blessing
+21949	Valakus (Mini) Blessing
+21950	Grenigas (Mini) Blessing
+21951	Draco (Mini) Blessing
+21952	Glacerus (Mini) Blessing
+21953	Kertos (Mini) Blessing
+21954	Zenas (Mini) Blessing
+21955	Erenia (Mini) Blessing
+21956	Kirollas (Mini) Blessing
+21957	Carno (Mini) Blessing
+21958	Belial (Mini) Blessing
+21959	Paimon (Mini) Blessing
+21960	Revenant Paimon (Mini) Blessing
+21961	Valehir (Mini) Blessing
+21962	Alzanor (Mini) Blessing
+21963	Asgobas (Mini) Blessing
+21964	17th Anniversary Buff
+21965	Speed Burst
+21966	The Steam Motorbike goes even faster.
+21967	Steam Boost
+21968	The motorbike's steam engine kicks up into top gear.
+21969	Resistance to Temptation
+21970	You are immune to Erenia's Curse.
+21971	Terror Time
+21972	You are filled with innocent terrorising energy!
+21973	Ultimate Glacial God's Blessing
+21974	You receive the power of the Glacial God, the ruler of Glacernon.
+21975	Ultimate Glacial God's Mercy
+21976	Strong Glacial God's Blessing
+21977	Strong Glacial God's Mercy
+21978	Glacial God's Blessing
+21979	Glacial God's Mercy
+21980	Weak Glacial God's Blessing
+21981	Weak Glacial God's Mercy
+21982	Christmas Tree Wings
+21983	Christmas Tree Wings Effect
+21984	Warm Christmas
+21985	The sight of a Christmas tree makes you all warm and fuzzy inside.
+21986	Dazzling Lights
+21987	The lights on the Christmas Tree Wings are so dazzling you have to close your eyes.
+21988	Operation Christmas
+21989	Delivering presents to good children.
+21990	Safe Delivery
+21991	This reindeer helps with safe deliveries!
+21992	Bag of Presents
+21993	The bag of presents is torn open.
+21994	Bad Behaviour
+21995	A gift for naughty children.
+21996	Santa Claws' Blessing
+21997	The effect provided by Santa Claws.
+21998	Blue Snake's New Year's Blessing
+21999	Slithering Smooth
+22000	Snakes move smoothly.
+22001	Dust Cloud
+22002	A thick cloud of dust reduces visibility.
+22003	Blue Snake's Blessing
+22004	The effect provided by the Blue New Year Snake.
+22005	Stealth Field
+22006	You are safe from monsters as long as you don't draw attention to yourself.
+22007	Strobe Shield
+22008	The Strobe Shield protects you and draws the enemies' attention to you!
+22009	Increases attack power when attacking.
+22010	Will of the Defender
+22011	Your will remains unwavering in the face of any attacks.
+22012	Intimidation
+22013	Your threats intimidate your enemies.
+22014	Iron Wrath
+22015	The rage makes you stronger.
+22016	Pharaoh's Blessing
+22017	Blessed by the Pharaoh.
+22018	Black Gossamer Wings
+22019	Black Gossamer Wings Effect
+22020	Illusion & Deception
+22021	A curious powder from the Black Gossamer Wings bewilders your enemies.
+22022	Night's Eye
+22023	A curious powder from the Black Gossamer Wings creates an illusion.
+22024	Melon Trap
+22025	Minilonopus' Blessing
+22026	Mini Bananosaurus' Blessing
+22027	Mini Dapplodocus' Blessing
+22028	Mini Pitadraya's Blessing
+22029	For the Swarm! (F)
+22030	Improves morale.
+22031	For the Swarm! (E)
+22032	For the Swarm! (D)
+22033	For the Swarm! (C)
+22034	For the Swarm! (B)
+22035	For the Swarm! (A)
+22036	For the Swarm! (S)
+22037	Surprise Stinger (F)
+22038	Shocked by an unexpected sting.
+22039	Surprise Stinger (E)
+22040	Surprise Stinger (D)
+22041	Surprise Stinger (C)
+22042	Surprise Stinger (B)
+22043	Surprise Stinger (A)
+22044	Surprise Stinger (S)
+22045	Chitin Shield (F)
+22046	Provides protection from attacks.
+22047	Chitin Shield (E)
+22048	Chitin Shield (D)
+22049	Chitin Shield (C)
+22050	Chitin Shield (B)
+22051	Chitin Shield (A)
+22052	Chitin Shield (S)
+22053	Buzz of Terror (F)
+22054	Intimidated by the buzzing sounds of an enraged Wasp Knight.
+22055	Buzz of Terror (E)
+22056	Buzz of Terror (D)
+22057	Buzz of Terror (C)
+22058	Buzz of Terror (B)
+22059	Buzz of Terror (A)
+22060	Buzz of Terror (S)
+22061	Wasp Knight Feraspa's Aura (F)
+22062	Wasp Knight Feraspa's Aura (E)
+22063	Wasp Knight Feraspa's Aura (D)
+22064	Wasp Knight Feraspa's Aura (C)
+22065	Wasp Knight Feraspa's Aura (B)
+22066	Wasp Knight Feraspa's Aura (A)
+22067	Wasp Knight Feraspa's Aura (S)
+22068	Melonoth's Might
+22069	Deal more damage to Lord Melonoth, Bananosaurus Rex, Dapplosaurus and Pitadraya.
+22070	Increases the chances of success when increasing specialist card perfection level by 10%.
+22071	You can receive one special item per hour.
+22072	Brain Freeze
+22073	Too much ice cream in one go!
+22074	Ice Cold Swordplay
+22075	Sits heavy in your enemies' stomachs, despite the creamy goodness.
+22076	Ice Cold Archery
+22077	Light and fluffy for improved aerodynamics, calories to pack a punch, and sprinkles for style.
+22078	Ice Cold Magic
+22079	Ice cold, sweet as sugar, and deliciously moreish - sub-zero magic!
+22080	Family EXP Boost
+22081	Increases champion experience earned by 20% for family members and 10% for all others for 1 hour.
+22082	Extra Raid Box Chance Boost
+22083	Increases the chance of an additional raid box in all raids by 25% for 1 hour.
+22084	Family Gold Boost
+22085	Increases Gold earned by family members by 10%% for 1 hour.
+22086	Item Drop Chance Boost
+22087	When a hunted monster drops an item, there's a 15%% chance that it drops the item a second time.
+22088	Polluticle's Blessing
+22089	Twilight Dragon's Blessing
+22090	Emerald Dragon's Blessing
+22091	Friendly Arma's Blessing
+22092	Emerald Dragon's Enhanced Blessing
+22093	Polluticle's Enhanced Blessing
+22094	Twilight Dragon's Enhanced Blessing
+22095	Friendly Arma's Enhanced Blessing
+22096	Unknown Energy
+22097	Energy from an unknown origin increases NosMates' attack and defence power.
+22098	18th Anniversary Buff
+22099	Party Firework Wings
+22100	Party Firework Wing Effect
+22101	Party Sparkler Wings
+22102	Party Sparkler Wing Effect
+22103	Caution Hot!
+22104	Burnt by fireworks.
+22105	Party Mood
+22106	Fireworks make everything better!
+22107	Shadow Faker
+22108	Can you see shadows? Don't be fooled, the Shadow Faker lurks in another dimension and cannot be attacked.
+22109	Dimensional Shield
+22110	Forged from dimensional force, this shield redirects incoming attacks into another dimension.
+22111	Dimensional Exposure
+22112	Your skills are weakened because they have been exposed to excessive dimensional force.
+22113	Dimensional Exile
+22114	You've been exiled to another dimension. Just for a while. But while exiled, you unfortunately cannot intervene in events.
+22115	Dimensional Burn
+22116	You suffer burns from glowing dimensional force.
+22117	Dimensional Abyss
+22118	Absorbs glowing dimensional force.
+22119	Nezarun's Magic Barrier
+22120	Creates a barrier that reduces damage from magic attacks.
+22121	Dimensional Storm Wave
+22122	You lose control after being swept up in a stormy dimensional flood.
+22123	Intense Dimensional Exposure
+22124	Extended Dimensional Exile
+22125	Possession
+22126	An evil spirit possesses your enemies!
+22127	Spiritual Blessing
+22128	A benevolent spirit watches over you.
+22129	Stygian Curse
+22130	A terrible curse from the underworld.
+22131	Sea Dragon's Punishment
+22132	The righteous Sea Dragon Admiral Yi punishes evil.
+22133	Shadows of the Future
+22134	The prophet Merlin can see into the near future.
+22135	Hoar Shock
+22136	An icy cold spell deals an electric shock.
+22137	Stygian Water
+22138	The water in the underworld is not very healthy.
+22139	Sea Dragon's Claws
+22140	The claws of the righteous Sea Dragon weaken evil.
+22141	Deathly Whisper
+22142	The Guardian of the Lake curses all who defile the lake.
+22143	Stygian Blessing
+22144	The river in the underworld blesses the chosen.
+22145	Sea Dragon's Scales
+22146	The Sea Dragon's scales protect the just.
+22147	Whispered Blessing
+22148	The Guardian of the Lake blesses all who defend the pure heart of the lake.
+22149	Ice Sheet Protection
+22150	The icy cold of Thrudheim offers protection against enemy attacks.
+22151	Zodiac Keeper's Wrath
+22152	The Zodiac Keeper's Wrath weakens evil spirits (and other foes).
+22153	Zodiac Keeper's Blessing
+22154	You are excited and invigorated by the energy of the stars.
+22155	Sea Dragon's Storm
+22156	The Sea Dragon summons up this unrelenting storm.
+22157	Thor's Wrath
+22158	Fear the God of Thunder when he is enraged.
+22159	Stygian Ritual
+22160	Grants the power of the river Styx.
+22161	Sea Dragon's Ritual
+22162	Grants the power of the feared Sea Dragon.
+22163	Avalon Ritual
+22164	Grants the power of the mysterious Lake Avalon.
+22165	Hoar Thunder Ritual
+22166	Grants the power of the icy thunder of Thrudheim.
+22167	Dimensional Blessing
+22168	The blessing of dimensional force.
+22169	Dimensional Gift
+22170	A gift of dimensional force.
+22171	Dimensional Favour
+22172	The favour of dimensional force.
+22173	Purified Evil (F)
+22174	The holy power of the dimensions flows through you and purifies evil.
+22175	Purified Evil (E)
+22176	Purified Evil (D)
+22177	Purified Evil (C)
+22178	Purified Evil (B)
+22179	Purified Evil (A)
+22180	Purified Evil (S)
+22181	Dimensional Exile (F)
+22182	Temporarily banished to another dimension.
+22183	Dimensional Exile (E)
+22184	Dimensional Exile (D)
+22185	Dimensional Exile (C)
+22186	Dimensional Exile (B)
+22187	Dimensional Exile (A)
+22188	Dimensional Exile (S)
+22189	Dimensional Power (F)
+22190	The holy power of the dimensions has bolstered your spirit.
+22191	Dimensional Power (E)
+22192	Dimensional Power (D)
+22193	Dimensional Power (C)
+22194	Dimensional Power (B)
+22195	Dimensional Power (A)
+22196	Dimensional Power (S)
+22197	Dimensional Rejuvenation (F)
+22198	The holy power of the dimensions has bolstered your body.
+22199	Dimensional Rejuvenation (E)
+22200	Dimensional Rejuvenation (D)
+22201	Dimensional Rejuvenation (C)
+22202	Dimensional Rejuvenation (B)
+22203	Dimensional Rejuvenation (A)
+22204	Dimensional Rejuvenation (S)
+22205	Benevolent Nezarun's Aura (F)
+22206	Benevolent Nezarun's Aura (E)
+22207	Benevolent Nezarun's Aura (D)
+22208	Benevolent Nezarun's Aura (C)
+22209	Benevolent Nezarun's Aura (B)
+22210	Benevolent Nezarun's Aura (A)
+22211	Benevolent Nezarun's Aura (S)
+22212	Fishing Master
+22213	Gotcha!
+22214	Fishy Smell
+22215	Emanates from Lumi's latest catch.
+22216	Lumi's Blessing
+22217	Effect granted by the Penguin Lumi.
+22218	Trojan Dimensional Abyss
+22219	Joseon Dimensional Abyss
+22220	Thrudheim Dimensional Abyss
+22221	Britain Dimensional Abyss
+22222	High Altar of the Dimensions
+22223	Conducts the sacred power of other dimensions.
+22224	Dimension Sickness
+22225	You feel nauseous after jumping into another dimensional channel.
+22226	Firehoof's New Year's Blessing
+22227	Nezarun's Curse
+22228	An evil curse cast by Nezarun.
+22229	Nezarun's Curse of Destruction
+22230	An evil and powerful curse cast by Nezarun, the Devourer of Dimensions.
+22231	Dimensio's Shield
+22232	Dr Dimensio generates a shield around you, making you invulnerable for a short time.
+22233	Best Horse Ever
+22234	Chi Tu, the legendary Red Hare, is the best horse ever!
+22235	Divine Gallop
+22236	Chi Tu gallops over rivers and mountains as easily as if he were walking on the heavens.
+22237	Suffering from a Blackout. In combination with the Execution skill, the opponent takes 20% additional damage.
+22238	Scorched by a hellish fire.
+22239	Spirit Weapon
+22240	Strengthens the Dark Gunner's weapons.
+22241	Scorched
+22242	Reflects all enemy attacks.
+22243	Ominous Prayer
+22244	Your ominous prayer has been answered and a powerful blessing invigorates you.
+22245	Runic Wings
+22246	Runic Wings Blessing
+22247	Runic Curse
+22248	Runic Blessing
+22249	The Runic Curse drains your power.
+22250	The Runic Blessing makes you faster.
+22251	You have absorbed dimensional force and become stronger.
+22252	Dimensional Phobia
+22253	You have been subjected to too much dimensional force and suffer mental side effects.
+22254	Twisted Stygian Blessing
+22255	This blessing has been twisted by overpowering dimensional force.
+22256	Twisted Sea Dragon's Blessing
+22257	This blessing has been twisted by overpowering dimensional force.
+22258	Twisted Guardian of the Lake's Blessing
+22259	This blessing has been twisted by overpowering dimensional force.
+22260	Twisted Thor's Blessing
+22261	This blessing has been twisted by overpowering dimensional force.
+22262	Twisted Stygian Curse
+22263	This curse has been twisted by overpowering dimensional force.
+22264	Twisted Sea Dragon's Curse
+22265	This curse has been twisted by overpowering dimensional force.
+22266	Twisted Guardian of the Lake's Curse
+22267	This curse has been twisted by overpowering dimensional force.
+22268	Twisted Thor's Curse
+22269	This curse has been twisted by overpowering dimensional force.
+22270	Fire Shield
+22271	You develop a tolerance to the fire element.
+22272	Frost Shield
+22273	You develop a tolerance to the water element.
+22274	Light Shield
+22275	You develop a tolerance to the light element.
+22276	Shadow Shield
+22277	You develop a tolerance to the shadow element.
+22278	Dimensional Force Drain
+22279	Lesser Dimensional Synchronisation
+22280	A small amount of dimensional force has been gathered.
+22281	Normal Dimensional Synchronisation
+22282	Enough dimensional force has been gathered to establish a link to another dimension.
+22283	High Dimensional Synchronisation
+22284	The dimensional force is sufficiently charged to maintain a stable connection to another dimension.
+22285	Insidious Curse
+22286	Your body is gradually overcome by the Stygian Curse.
+22287	Penetrating Fog
+22288	The Stygian fog seeps into the body.
+22289	Black Fog
+22290	Thick black fog obscures vision.
+22291	Infected
+22292	Completely infected by the Stygian Curse.
+22293	Festering Curse
+22294	The Stygian Curse gets stronger and increases the power of the spear.
+22295	Shroud of Fog
+22296	Hidden in the fog of the River Styx.
+22297	Cursed Fog
+22298	The fog of the River Styx brings a heavy curse.
+22299	Fog Shield
+22300	The fog of the River Styx blocks the enemies' attacks.
+22301	Toxic Fog
+22302	The fog of the River Styx seeps into your body.
+22303	Penetrating Fog of Oblivion
+22304	Body and soul are saturated by the fog of the River Styx.
+22305	Fog Curse
+22306	A powerful Stygian Curse.
+22307	Death's Touch
+22308	Suffer a wound such as only the sharp hwando blade can deliver.
+22309	Saltwater Wound
+22310	The salty sea water makes existing wounds worse.
+22311	Sea Current
+22312	Blocks enemy attacks with the sword, as quickly and robustly as the dragon in the sea.
+22313	Huge waves crash upon you, clouding your senses.
+22314	Dragon Awakening
+22315	Grants you the power of the Sea Dragon.
+22316	Dragonstrike
+22317	Suffer a huge strike from the Sea Dragon and lose balance.
+22318	Cutting Waves
+22319	A sharp wave strike inflicts cuts.
+22320	Sea Shield
+22321	Summons huge waves to block enemy attacks.
+22322	Sea Dragon's Blessing
+22323	The Sea Dragon blesses the virtuous people of its choosing.
+22324	Joseon Pride
+22325	Your own ranks are bolstered by the sense of pride in the Joseon Kingdom's navy.
+22326	Water Roots
+22327	The strong tides prevent any movement.
+22328	Holy Glare
+22329	Blinded by the holy light.
+22330	Circle of Holy Light
+22331	Summons a circle of holy light for a short time.
+22332	Alleviating Light
+22333	The holy light weakens evil.
+22334	Binding Light
+22335	Entangling beams of light wrap around your body.
+22336	Words of Prophecy
+22337	Able to predict the enemy's actions.
+22338	Future Manipulation
+22339	The future has been predicted; your next attack has no effect.
+22340	Shield of Petals
+22341	A protective shield of divine petals absorbs enemy attacks and feeds on them.
+22342	Warm Floral Energy
+22343	The soothing power of the divine petals surrounds your body.
+22344	Holy Floral Energy
+22345	The divine petals invigorate your body.
+22346	Holy Injury
+22347	Suffer a wound inflicted by the holy light.
+22348	Excalibur's Energy
+22349	Excalibur's magic power flows through your body.
+22350	Frost Chill
+22351	A frosty chill penetrates your body.
+22352	Unsure Footing
+22353	You have lost your balance.
+22354	Icy Bolt
+22355	Ice cold and shocking.
+22356	Frost Shield
+22357	The power of the ice blocks enemy attacks.
+22358	Severe Frostbite
+22359	The body is frozen solid.
+22360	Icebolt Vortex
+22361	An ice-cold vortex cracking bolts of lightning sweeps over nearby enemies and freezes them. They also suffer an Electric Shock.
+22362	Frost Boon
+22363	Thor's invigorating frost, one of the Thunderer's divine powers.
+22364	Thunder Boon
+22365	Enhances Thor's divine thunder.
+22366	Divine Icy Bolt
+22367	Hit by Thor's icy lightning and suffers an Electric Shock.
+22368	Thor's Blessing
+22369	The blessing of the Thunderer reaches its target even in other dimensions.
+22370	Redemptive Stygian Blessing
+22371	The Twisted Stygian Blessing has been purified and its power can save again.
+22372	Redemptive Sea Dragon's Blessing
+22373	The Twisted Sea Dragon's Blessing has been purified and its power can save again.
+22374	Redemptive Guardian of the Lake's Blessing
+22375	The Twisted Guardian of the Lake's Blessing has been purified and its power can save again.
+22376	Redemptive Thor's Blessing
+22377	The Twisted Thor's Blessing has been purified and its power can save again.
+22378	Increased Fairy Attack Power
+22379	Your fairy element is increased.
+22380	Increased Raid Attack Power
+22381	All attack powers in raids are increased.
+22382	Dr Dimensio's Dimensional Shield
+22383	The Battle-Ready Dr Dimensio's special dimensional shield. Its duration increases when suffering heavy damage from meteors.
+22384	Dr Dimensio's Light Dimensional Shield
+22385	The Battle-Ready Dr Dimensio's special dimensional shield.
+22386	Deadly Fog
+22387	A powerful poison hangs in this fog from the River Styx.
+22388	Thin Fog
+22389	You are completely ready to attack.
+22390	Crashing Waves
+22391	The sound of the breakers brings you peace and energises you.
+22392	White Gleam
+22393	Suffer burns from the blinding white light.
+22394	Future Manipulation (PvP)
+22395	High Voltage
+22396	Paralysed by the dangerously high electric voltage.
+22397	Lacerating Petals (F)
+22398	Wounded by the razor sharp petals.
+22399	Lacerating Petals (E)
+22400	Lacerating Petals (D)
+22401	Lacerating Petals (C)
+22402	Lacerating Petals (B)
+22403	Lacerating Petals (A)
+22404	Lacerating Petals (S)
+22405	Beguiling Blossom (F)
+22406	The powerful aroma of these flowers disguises a poisonous element.
+22407	Beguiling Blossom (E)
+22408	Beguiling Blossom (D)
+22409	Beguiling Blossom (C)
+22410	Beguiling Blossom (B)
+22411	Beguiling Blossom (A)
+22412	Beguiling Blossom (S)
+22413	Petals of Protection (F)
+22414	You are protected by the sweet-smelling floral energy.
+22415	Petals of Protection (E)
+22416	Petals of Protection (D)
+22417	Petals of Protection (C)
+22418	Petals of Protection (B)
+22419	Petals of Protection (A)
+22420	Petals of Protection (S)
+22421	Blossoming Wall (F)
+22422	Protect your body with a shield of powerful, benevolent floral energy.
+22423	Blossoming Wall (E)
+22424	Blossoming Wall (D)
+22425	Blossoming Wall (C)
+22426	Blossoming Wall (B)
+22427	Blossoming Wall (A)
+22428	Blossoming Wall (S)
+22429	Celine, Grand Master of the Petal Knights' Aura (F)
+22430	Celine, Grand Master of the Petal Knights' Aura (E)
+22431	Celine, Grand Master of the Petal Knights' Aura (D)
+22432	Celine, Grand Master of the Petal Knights' Aura (C)
+22433	Celine, Grand Master of the Petal Knights' Aura (B)
+22434	Celine, Grand Master of the Petal Knights' Aura (A)
+22435	Celine, Grand Master of the Petal Knights' Aura (S)
+22436	Floral Energy
+22437	The energy of sweet-smelling petals.
+22438	Petal Blessing
+22439	The divine petals bless you.
+22440	Mind Loss
+22441	You have lost your mind in the rolling waves.
+22442	Ice Cold
+22443	The unstoppable cold of Iceberg Warning! is added to the next attack.
+22444	Poison Shield
+22445	A shield of pure poison.
+22446	Weak Curse
+22447	This curse is so weak, it's barely noticeable.
+22448	Dark Star
+22449	An evil star shines upon your fate.
+22450	Desert Mirage
+22451	The mirage of the desert is filled with a mysterious power.
+22452	Desert Star
+22453	A bright start leads you through every sandstorm.
+22454	Your light and shadow element resistances sink.
+22455	Innocuous Gesture
+22456	Buddha's Words
+22457	Buddha's Aura
+22458	Frozen
+22459	Shadow Sword Power
+22460	The power of the magical sword flows through you. You can use shadow element skills.
+22461	The enemy is blinded by the harsh glaring light.
+22462	Flashbang (PvP)
+22463	Rooted by dark energy.
+22464	Dragon Bone Wings
+22465	Dragon Bone Wings Blessing
+22466	Bone Storm
+22467	A storm of dragon bones is unleashed.
+22468	Dragon Aura
+22469	The dragon's power surrounds you.
+22470	Desert Blessing
+22471	Grants a warm desert blessing.
+22472	Anniversary Buff
+22473	Fairy EXP Booster (Family)
+22474	Increases fairy experience by 100% for 1 hour.
+22475	Raid Token Booster (Family)
+22476	Increases the chance of an additional raid token in all raids by 25% for 1 hour.
+22477	Letter Received!
+22478	A celebratory letter for the 19th anniversary.
+22479	Dimensional Dragon's Blessing
+22480	You receive the Dimensional Dragon's Blessing.
+22481	Dragon's Dimensional Force
+22482	The power of the Dimensional Dragon.
+22483	Celestial Spire Catacombs Power
+22484	Your attack power in the Celestial Spire Catacombs temporarily increases.
+22485	Dimensional Shadow Wings
+22486	Dimensional Shadow Wing Blessing
+22487	Dimensional Rift
+22488	You are weakened by powerful energies from the dimensional rift.
+22489	Dimensional Protection
+22490	The power of the dimensions flows through you.
+22491	Halloween Curse
+22492	You hear a blood-curdling laugh behind you.
+22493	Pumpkin Knight's Blessing
+22494	You receive Pumpkin Knight Purrkin's blessing.
+22495	Pumpkin Archer's Blessing
+22496	You receive Pumpkin Archer Pipkin's blessing.
+22497	Pumpkin Mage's Blessing
+22498	You receive Pumpkin Mage Wispkin's blessing.
+22499	Pumpkin Partner's Blessing
+22500	The effect provided by your pumpkin partner.
+22501	Divine Energy
+22502	You receive energy from a divine source.
+22503	Snowball to the Face!
+22504	A face full of snow after a direct hit.
+22505	Snug and Warm
+22506	Wrapped up snug and warm in Snowy's soft scarf.
+22507	Snowy's Blessing
+22508	The effect provided by Snowy the little yeti.

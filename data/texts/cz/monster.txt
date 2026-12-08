@@ -1,0 +1,2798 @@
+1	Malá liška
+2	Liška
+3	Velká liška
+4	Unavená liška Dusi
+5	Liška Dusi
+6	Nervózní liška Dusi
+7	Šťastná liška Oto
+8	Liška Oto
+9	Zuřivá liška Oto
+10	Štastná ovečka
+11	Ovečka
+12	Zuřivá ovečka
+13	Malý muflon
+14	Muflon
+15	Velký muflon
+16	Unavený beran
+17	Beran
+18	Nervózní beran
+19	Šťastná mandra
+20	Mandra
+21	Zuřivá mandra
+22	Slabá travní mandra
+23	Travní mandra
+24	Silná travní mandra
+25	Malý vztekloun
+26	Vztekloun
+27	Velký vztekloun
+28	Slabý jedovatý vztekloun
+29	Jedovatý vztekloun
+30	Silný jedovatý vztekloun
+31	Slabý semenáček
+32	Semenáček
+33	Silný semenáček
+34	Lehký ohnivý semenáček
+35	Ohnivý semenáček
+36	Těžký ohnivý semenáček
+37	Měkký hrášek
+38	Hrášek
+39	Tvrdý hrášek
+40	Malý divoký hrášek
+41	Divoký hrášek
+42	Velký divoký hrášek
+43	Líný ostnatý hrášek
+44	Ostnatý hrášek
+45	Rychlý ostnatý hrášek
+46	Měkký hráškový lusk
+47	Hráškový lusk
+48	Tvrdý hráškový lusk
+49	Malý divoký hráškový lusk
+50	Divoký hráškový lusk
+51	Velký divoký hráškový lusk
+52	Líný ostnatý hráškový lusk
+53	Ostnatý hráškový lusk
+54	Rychlý ostnatý hráškový lusk
+55	Slabý upírek
+56	Upírek
+57	Silný upírek
+58	Slabý ohnivý upírek
+59	Ohnivý upírek
+60	Silný ohnivý upírek
+61	Slabý ďábelský upírek
+62	Ďábelský upírek
+63	Silný ďábelský upírek
+64	Unavený chodec
+65	Chodec
+66	Nervózní chodec
+67	Unavený ostnatý chodec
+68	Ostnatý chodec
+69	Nervózní ostnatý chodec
+70	Unavený kamenný chodec
+71	Kamenný chodec
+72	Nervózní kamenný chodec
+73	Malý ďáblík
+74	Ďáblík
+75	Velký ďáblík
+76	Šťastný rohatý ďáblík
+77	Rohatý ďáblík
+78	Zuřivý rohatý ďáblík
+79	Malý pekelný ďáblík
+80	Velký pekelný ďáblík
+81	Pekelný ďáblík
+82	Unavené růžové želé
+83	Růžové želé
+84	Nervózní růžové želé
+85	Unavené červené želé
+86	Červené želé
+87	Skákací červené želé
+88	Unavené tmavé želé
+89	Nervózní tmavé želé
+90	Tmavé želé
+91	Slabý gargs
+92	Gargs
+93	Silný gargs
+94	Bláznivý gargs
+95	Šílený gargs
+96	Psychotický gargs
+97	Šťastný křeček
+98	Křeček
+99	Zuřivý křeček
+100	Slabý jedovatý křeček
+101	Jedovatý křeček
+102	Silný jedovatý křeček
+103	Malý ocelový křeček
+104	Ocelový křeček
+105	Velký ocelový křeček
+106	Štastný horník
+107	Horník
+108	Zuřivý horník
+109	Slabý Expy horník
+110	Expy horník
+111	Silný Expy horník
+112	Unavený vrchní horník
+113	Vrchní horník
+114	Nervózní vrchní horník
+115	Bojovník s mečem Koaren rekrut
+116	Bojovník s mečem Koaren
+117	Elitní bojovník s mečem Koaren
+118	Lukostřelec Koaren rekrut
+119	Lukostřelec Koaren
+120	Elitní lukostřelec Koaren
+121	Válečník Koaren rekrut
+122	Válečník Koaren
+123	Elitní válečník Koaren
+124	NotUse
+125	NotUse
+126	NotUse
+127	NotUse
+128	Brutální pekelný ďáblík
+129	Nepravá Mandra
+130	Brutální upírek
+131	Slabý chodec
+132	Plamen
+133	Zuřivý plamen
+134	Warepard
+135	Temný warepard
+136	Boing
+137	Tvrdý boing
+138	Malý jitřenkový boing
+139	Jitřenkový boing
+140	Malá mimic
+141	Mimic
+142	Velká mimic
+143	Jitřenková mimic
+144	Zuřivá jitřenková mimic
+145	Šermíř Kenko rekrut
+146	Šermíř Kenko
+147	Elitní šermíř Kenko
+148	Kopiník Kenko rekrut
+149	Kopiník Kenko
+150	Elitní kopiník Kenko
+151	Lupič Kenko rekrut
+152	Lupič Kenko
+153	Elitní lupič Kenko
+154	Lanetan
+155	Dryáda Fernon
+156	Hnědý bušík
+157	Bušík gladiátor
+158	Bušík deratizátor
+159	Nemocný bušík
+160	Silný trenér bušík
+161	Obrovská mandra
+162	Zběsilá mandra
+163	Pavoučí voják
+164	Slade
+165	Kněz Slade
+166	Zkamenělý slade
+167	Slabé červené želé
+168	Neviditelné želé
+169	Slabé růžové želé
+170	Slabé tmavé želé
+171	Černý pavoučí král
+172	Slabý ostnatý boing
+173	Silný ostnatý boing
+174	Slabý ufoboing
+175	Silný ufoboing
+176	Santa bušík
+177	Wollet
+178	Novoroční prasátko štěstí
+179	Malý ještěr
+180	Obří zelený ještěr
+181	Tlustý holub
+182	Slabý mývalí ptáček
+183	Silný mývalí ptáček
+184	Pařez kamenné kladivo
+185	Pařez ocelové kladivo
+186	Pařez kamenná sekera
+187	Pařez ocelová sekera
+188	Silná stromová zombie
+189	Zuřivá stromová zombie
+190	Duše javoru
+191	Javorový ďábel
+192	Ozubený boing A
+193	Ozubený boing B
+194	Vlk
+195	Brutální vlk
+196	Vlkolev
+197	Brutální vlkolev
+198	Prase
+199	Silné prase
+200	Horská želva
+201	Skalní želva
+202	Zuřivý úl
+203	Nebezpečný úl
+204	Zuřivý včelí roj
+205	Nebezpečný včelí roj
+206	Zuřivá včelí královna
+207	Nebezpečná včelí královna
+208	Slabý pavouk
+209	Pavouk
+210	Silný pavouk
+211	Malý jedovatý pavouk
+212	Jedovatý pavouk
+213	Velký jedovatý pavouk
+214	Slabý pavoučí král
+215	Pavoučí král
+216	Silný pavoučí král
+217	Malá vosa
+218	Vosa
+219	Velká vosa
+220	Wiggy wiggler
+221	Wiggler
+222	Zuřivý wiggler
+223	Malý wiggler
+224	Nemocný foukač
+225	Foukač
+226	Zuřivý foukač
+227	Slabý válečný kostlivec
+228	Válečný kostlivec
+229	Silný válečný kostlivec
+230	Slabá lebka
+231	Slabý lávový golem
+232	Lávový golem
+233	Silný lávový golem
+234	Starý noční stín
+235	Noční stín
+236	Starověký noční stín
+237	Slabá temná čarodějnice
+238	Temná čarodějnice
+239	Krvavá čarodějnice
+240	Silná krvavá čarodějnice
+241	Slabá čarodějnice smrti
+242	Čarodějnice smrti
+243	Ošklivý kopiník
+244	Děsivý kopiník
+245	Rozzlobený lebkoun
+246	Zpropadený lebkoun
+247	Zuřivý lebkoun
+248	Zuřivý lávový golem
+249	Brutální lávový golem
+250	Smutný noční stín
+251	Melancholický noční stín
+252	Krutý foukač
+253	Kukukeen
+254	Silná temná čarodějnice
+255	Silná čarodějnice smrti
+256	Elitní mlátička Kenko
+257	Bezmocný chodec
+258	Temný gargs
+259	Lukostřelec lebkoun
+260	Prokletý lukostřelec lebkoun
+261	Válečník lebkoun
+262	Prokletý válečník lebkoun
+263	Prachový král
+264	Mocný prachový král
+265	Zběsilá ledová víla
+266	Brutální ledová víla
+267	Malé červené želé
+268	Bezmocný prachový král
+269	Matka Cuby
+270	Cuby
+271	Ženšen
+272	Temný Castra
+273	Obrovský slade
+274	NotUse
+275	Děsivý démon
+276	Obrovský černý pavouk
+277	Ženšenová rostlinka
+278	Květináč se ženšenem
+279	Velký ještěr
+280	Dlouhonohý pavouk
+281	Neviditelný prachový král
+282	Vyzáblý zombie strážce
+283	Střapatý zombie strážce
+284	Hrbatý zombie strážce
+285	Odporný zombie strážce
+286	Vychrtlý zombie strážce
+287	Mimi Mentor
+288	Teoman Topp
+289	Calvin Coach
+290	Soraya Style
+291	Eva Energy
+292	Malcolm Mix
+293	Zmatený Malcolm
+294	Korrkoaren
+295	NotUse
+296	Šermíř ďáblík
+297	Voják NosVillských stráží
+298	Rytíř Lorda Cuarryho
+299	Lučištník NosVillských stráží
+300	Unavený Korrkoaren
+301	Korrkoaren
+302	Kenel
+303	Mlátička Kenko
+304	Bob
+305	Tom
+306	Kliff
+307	Princezna Catlotte
+308	Princezna Catrisha
+309	Cenil
+310	Cenil
+311	Carven
+312	Teodor Topp
+313	Titus Trip
+314	Schluri
+315	Správce dolu
+316	Slepice
+317	Velká slepice
+318	Princezna Catrisha
+319	Zraněná stráž
+320	Kapitán NosVillských stráží
+321	Rytíř
+322	Kapitán rytířů
+323	Zběsilá slepice
+324	Čaroděj
+325	Radal
+326	Čarodějka poupěte
+327	Záhadná postava
+328	Náměsíčný duch
+329	NotUse
+330	NotUse
+331	Lucia
+332	NotUse
+333	Jitřenka
+334	Padající kámen
+335	Malý pavouk
+336	Mrtvý Kovolt
+337	Černý meteorit
+338	Svitek osvícení
+339	Teleportovací kámen
+340	Pozorovatel laboratoře
+341	Cvičitel bušík
+342	Malý rozcestník
+343	Velký rozcestník
+344	Časoprostorový portál
+345	Odkaz víl
+346	Žlutý kámen duše
+347	Červený kámen duše
+348	Modrý kámen duše
+349	Tajemný kámen duše
+350	Omračující mandra
+351	Antibuff mandra
+352	Silný bušík
+353	Ohnivý bušocásek
+354	Vodní bušocásek
+355	Světelný bušocásek
+356	Stínový bušocásek
+357	Ďábel podsvětí
+358	Cvičné dřevo
+360	Ohnivý slade
+361	Pijavice
+362	Krtek
+363	Strážce Sam
+364	Strážce Jim
+365	Správce dolu Mudog
+366	Správce dolu Krispo
+368	Jerico
+369	Velitel Ray Ramos
+370	Generál rytířů Ramos
+371	Kapitán rytířů Ramos
+372	Špión Koaren
+373	Bručící horník
+374	Rumbler
+375	Král rumbler
+376	Stojící slídil
+377	Začarovaný meč
+378	Začarovaný luk
+379	Začarovaná jitřenka
+380	Rozedraná kutna
+381	Slabý komár
+382	Tmavý štír
+383	Vodní kobylka
+384	Planoucí motýl
+385	Světlá duše stromu
+386	Tmavá duše stromu
+387	Chladná duše stromu
+388	Teplá duše stromu
+389	Uvězněná duše
+390	Pekelný pes
+391	Sluha démonů
+392	Rytíř Pinto
+393	Voňavá tráva
+394	Hluboká studna
+395	Rozbitá červená deska
+396	Pařez
+397	Kvetoucí keř
+398	Socha Kovolta
+399	Pentagram
+400	Kruh zatmění
+401	Posvátný keř
+402	Svatý oltář
+403	Magická větev
+404	Hnízdo čmuchalů
+405	Hororový šroub (Brána 1)
+406	Hororový šroub (Brána 2)
+407	Hororový šroub (Brána 3)
+408	Kmeny stromů
+409	Zadavatel úkolu úroveň 20
+410	Zadavatel úkolu úroveň 21-1
+411	Zadavatel úkolu úroveň 21-2
+412	Zadavatel úkolu úroveň 21-3
+413	Zadavatel úkolu úroveň 21-4
+414	Zadavatel úkolu úroveň 21-5
+415	Zadavatel úkolu úroveň 21-6
+416	Zadavatel úkolu úroveň 22-1
+417	Zadavatel úkolu úroveň 22-2
+418	Zadavatel úkolu úroveň 22-3
+419	Pšenice
+420	Železná ruda
+421	Zadavatel úkolu úroveň 25-1
+422	Zadavatel úkolu úroveň 25-2
+423	Zadavatel úkolu úroveň 25-3
+424	Zadavatel úkolu úroveň 25-4
+425	Zadavatel úkolu úroveň 25-5
+426	Zadavatel úkolu úroveň 25-6
+427	Zadavatel úkolu úroveň 25-7
+428	Zadavatel úkolu úroveň 25-8
+429	Zadavatel úkolu úroveň 25-9
+430	Zadavatel úkolu úroveň 25-10
+431	Podivná stopa
+432	Kapitán Lance
+434	Vejce
+438	Bojový kohout
+439	Kuřecí král
+440	Tajemná studna
+441	Tajemná studna
+442	Ptačí vejce
+443	Zlaté hnízdo
+444	Magická studna
+445	Zvláštní studna
+446	Stráž
+447	Skákající pískle
+448	Tančící pískle
+449	Vzteklé pískle
+450	Létající slídil
+451	Tělo uvězněné duše
+452	Nositel rozedrané kutny
+453	Hledaní zločinci
+454	Velitel Koaren
+455	Colly
+456	Anni
+457	Doggo
+458	Žížala
+459	Zemská příšera
+460	Velká krtonožka
+461	Mlhový obr
+462	Duše válečníka
+463	Duše lukostřelce
+464	Bestie
+465	Špión Kenko
+466	Štípající mučitel
+467	Mučitel lámáním kolem
+468	Šlehající mučitel
+469	Ďábelská dáma
+470	Socha kousajícího Shinebone
+471	Zničená strážnice
+472	Měkká zem
+473	Drsná zem
+474	Třpytivý kámen
+475	Koště
+476	Podezřelá tapeta
+477	Socha hrůzy
+478	Skákací trpasličí ninja
+479	Ozbrojený trpasličí ninja
+480	Opilý trpasličí ninja
+481	Ninja
+482	Nonomaru
+483	Zamilovaný duch
+484	Namaju
+485	Smutný trpasličí ninja
+486	Mini Jajamaru
+487	Princezna Sakura
+488	Zuřivý Namaju
+489	Brutální semenáček
+490	Bláznivý vztekloun
+491	Brutální slepice
+492	Yobby Expy horník
+493	Jajamaru
+494	Kus meteoritu
+495	Velký náhrobní kámen
+496	Malý náhrobní kámen
+497	Jajamaru past
+498	Bambusové tyče
+499	Ocelový mučitel
+500	Brutální Namaju
+501	Silný komár
+502	Hrnec Jajamaru
+503	Velký duhový krystal
+504	Střední duhový krystal
+505	Malý duhový krystal
+506	Prokletá bestie
+507	Prokletý mlhový obr
+508	Prokletá ďábelská dáma
+509	Čarodějka poupěte
+510	Silná bílá čarodějka
+511	Socha Shinebone
+512	Ovocný strom
+513	Tabule s body
+514	Červený kámen
+515	Zničená socha Shinebone
+516	Špión Kenko dárce 1
+517	Špión Kenko dárce 2
+518	Špión Kenko dárce 3
+519	Špión Kenko dárce 4
+520	Bílá čarodějka poupěte
+521	Zmrtvýchvstalý válečný kostlivec
+522	Sokolí lebka
+523	Válečník smrti
+524	Pekelný rytíř
+525	Létající ohnivý ďábel
+526	Nová NPC
+527	Víla Grasslin
+528	Víla Grasslin
+529	Obrovský Grasslin
+530	Ohnivý drak
+531	Kostěný drak
+532	Malý Grasslin
+533	Rýžová rostlina
+534	Brána do Země mrtvých
+535	Bušík gladiátor
+536	Catrisha
+537	Catlotte
+538	Jack Lumber
+539	Rody Windsinger
+540	Rudy Steward
+541	Eri Windspear
+542	Oddíl Erikiel
+543	Soty Bystander
+544	Khanty Darkstaker
+545	Rect Lat
+546	Recturus Lightelusion
+547	Obrovská mušle
+548	Treekun
+549	Královská pijavice
+550	Ohnivý golem
+551	Bazilišek
+552	Obrovská larva
+553	NotUse
+554	Velká medúza
+555	Malá medúza
+556	Duch starého stromu
+557	Greylander
+558	Obrovská pijavice
+559	Anděl
+560	Můra
+561	Krtonožka
+562	Mladý krtek
+563	Matka krtek
+564	Obrovský pekelný pes
+565	Enkidu
+566	Larva
+567	Sedmikráska
+568	Kosatec
+569	Socha Chrysose
+570	Studna
+571	Velká červená květina
+572	Chrysos
+573	Yak válečník
+574	Yak mág
+575	Mladý krtek
+576	Střelná bomba
+577	Bomba
+578	Strážce
+579	Krtonožka
+580	Bomba
+581	Ohnivá mina
+582	Fabian Frost
+583	Daisy Akamur
+584	Seina Reiya
+585	Justin Darkflame
+586	Whitney Catherine
+587	Démonický hlídač
+588	Strašlivý pekelný strážce
+589	Ukrutný pekelný strážce
+590	Kartos
+591	Benteruke
+592	Pelicert
+593	Archtheridon Hellduke
+594	Echekaruel Mysticaron
+595	Unsichtbarer
+596	Prastará duše
+597	Zlatý kámen duše
+598	Posvátná studna
+599	Bušocásek
+600	Bušík deratizátor
+601	Kupei Karustier
+602	Arcke
+603	Anděl Jabiniel
+604	Anděl Israel
+605	Anděl Reedwhanel
+606	Šedý kámen duše
+607	Obchodník se zbraněmi
+608	Obchodník s výzbrojí
+609	Obchodník s výrobním zbožím
+610	Kuchař
+611	Módní návrhář
+612	Alchymista
+613	Zahradník
+614	Teleportovací věž
+615	Značka Airwaves
+616	Santa Claus
+617	Sněhulák
+618	Sněhuláková hlava
+619	Velká sněhuláková hlava
+620	Benito Butler
+621	Šťastná krysa
+622	Aurelius Roshu
+623	Rudin Albisco
+624	Leika Passage
+625	Pečeť uprchlíka
+626	NotUse
+627	Cappen
+628	Kangpen
+629	Jackpen
+630	Zvěd Gnoll
+631	Válečník Gnoll
+632	NotUse
+633	Yeti
+634	Ledový^Golem
+635	Prota
+636	Ledová čarodějnice
+637	Lace
+638	NotUse
+639	Ledový červ
+640	Lord Mukraju
+641	Ross Hisrant
+642	Malý táborák
+643	Velký táborák
+644	Ross Hisrant
+645	Válečník Mokan
+646	Lovec Mokan
+647	Válečník Moldas
+648	Čaroděj Moldas
+649	Lord Morcos
+650	Jjinta
+651	Portál na přivolání příšer
+652	Hemil Melius
+653	Amelia Glacia
+654	Vaječná víla
+655	Malý podezřelý zvěd Gnoll
+656	Podezřelý zvěd Gnoll
+657	Velmi podezřelý zvěd Gnoll
+658	Extrémně podezřelý zvěd Gnoll
+659	Vaječná víla
+660	Arnold Artisan
+661	Isaac Artisan
+662	Noelia Rosa
+663	Margaret
+664	Alice Bellia
+665	Marvin Magicus
+666	Edward
+667	Temné hlídací oko
+668	Temný lovec
+669	Stínový predátor
+670	Temný poustevník
+671	Lord Hatus
+672	Nováček čeledín Selvic
+673	Začátečník Seloin
+674	Teodor Topp v důchodu
+675	Teoman Topp v důchodu
+676	Výzkumník Frank
+677	Tulák Schluri
+678	Kapitán rytířů Pinto
+679	Zaneprázdněná Mimi Mentor
+680	Lenivá Eva Energy
+681	Brutální yeti
+682	Mocný válečník Moldas
+683	Mocný čaroděj Moldas
+684	Bílý tuleň
+685	Alfred Erudio
+686	Obrovské pískle
+687	Tisíciletá mandra
+688	Pes pekelné stráže
+689	Obrovský bojový kohout
+690	Tisíciletý brambor
+691	Satanův psíček
+692	Obrovský warepard
+693	Satelitní boing
+694	Kořenový ďábel
+695	Svalnatý slade
+696	Stínový král
+697	Slade golem
+698	Mini Castra
+699	Rytíř smrti
+700	Tlustá pijavice
+701	Tisíciletý ženšen
+702	Král bazilišků
+703	Obrovský válečník
+704	Prokletý strom
+705	Královský krab
+706	Krotký yeti
+707	Fabian Frost
+708	Hlídací pes krystalové jeskyně
+709	Strážce brány krystalové jeskyně
+710	Kněz krystalové jeskyně
+711	Ochránce krystalové jeskyně
+712	notuse
+713	notuse
+714	notuse
+715	Lord Berios
+716	Mořský lovec
+717	Mořský ochránce
+718	Dozorce oceánu
+719	Rybí pronásledovatel
+720	Lady Calvinas
+721	Ledovač
+722	Základna andělů
+723	Základna démonů
+724	Oltář andělů
+725	Oltář démonů
+726	Aqua bušocásek
+727	Tulák 1
+728	Tulák 2
+729	Ohnivá Liška
+730	Meteorická Liška
+731	Magmatická Liška
+732	Elektrická Ovečka
+733	Blesková Ovečka
+734	Šoková Ovečka
+735	Děsivý Ďáblík
+736	Temný Ďáblík
+737	Strašidelný Ďáblík
+738	Lepkavé Želé
+739	Ostrozubé Želé
+740	Kouzelné Želé
+741	Pekelný Křeček
+742	Obří Královský Bramborový Křeček
+743	Titánský Křeček
+744	Fenri
+745	Speedy
+746	Frosty
+747	Pegas
+748	Sladký zajíček
+749	Pijavice
+750	Obrovský yeti
+751	Recturus Lightelusion
+752	Khanty Darkstaker
+753	Trénovaná slepice
+754	Silný ženšen
+755	Silný bazilišek
+756	Trénovaná ovečka
+757	Trénovaný muflon
+758	Trénovaný beran
+759	Trénovaný křeček
+760	Trénovaný jedovatý křeček
+761	Trénovaný ocelový křeček
+762	Trénovaná liška
+763	Trénovaná liška Dusi
+764	Trénovaná liška Oto
+765	Trénované růžové želé
+766	Trénované červené želé
+767	Trénované tmavé želé
+768	Trénovaný ďáblík
+769	Trénovaný rohatý ďáblík
+770	Trénovaný pekelný ďáblík
+771	Trénovaný vlk
+772	Trénovaný vlkolev
+773	Král cappen
+774	Mladý Gnoll
+775	Obrovský ledový červ
+776	Obrovská prota
+777	Obrovský enkidu
+778	Obrovská ledová víla
+779	Brutální bojový kohout
+780	Duch mandra
+781	Silný upírek
+782	Elitní válečník Koaren
+783	Elitní lukostřelec Koaren
+784	Nebezpečný lupič Kenko
+785	Velitel kamenných chodců
+786	Zuřivý warepard
+787	Hlídač andělů
+788	Hlídač démonů
+789	Strašák upírek
+790	Strašák Kovolt
+791	Strašák bušocásek
+792	Strašák Kenko
+793	Strašák warepard
+794	Strašák Catsy
+795	Strašák válečník lebkoun
+796	Cvičitel NosMátů (Začátečník)
+797	Cvičitel NosMátů (Pokročilý)
+798	Cvičitel NosMátů (Zkušený)
+799	Duch ďábelského čaroděje
+800	Zuřivý wiggler
+801	Přivolaná včelí královna
+802	Obrovský wiggler
+803	Slizký červ
+804	Velký golem
+805	Ocelový rohatý boing
+806	Pavoučí voják
+807	Příšera temnoty
+808	Pekelný lovecký pes
+809	Vážný slade
+810	Krutý kostlivý rytíř
+811	Krutý kostlivý lukostřelec
+812	Gigantický strážce
+813	Obrovský strážce
+814	Hrozivý slade
+815	Stínový rytíř Deront
+816	Malá pijavice
+817	Jedovatá larva
+818	Obrněný rytíř Lantess
+819	Rozštěpená medúza
+820	Temná mlha Pontiff
+821	Obrovský kamenný chodec
+822	Královský krab
+823	Krtčí královna
+824	Mystický rytíř
+825	Mysticaron
+826	Starý warepard
+827	Antický stínový král
+828	Antický mini Castra
+829	Starý kořenový ďábel
+830	Obrovské růžové želé
+831	Silný pekelný rytíř
+832	Silný greylander
+833	Palivové dřevo
+834	Palivové dřevo
+835	Kámen duše šermíře
+836	Kámen duše lukostřelce
+837	Kámen duše mága
+838	Ledový útok andělů
+839	Ledový útok démonů
+840	Cvičné dřevo
+841	Tréninkové místo
+842	Křišťálová koule šermíře
+843	Křišťálová koule lukostřelce
+844	Křišťálová koule mága
+845	Obrovský lupič Kenko
+846	Zóna strašáků upírků
+847	Ošklivý Rudolf
+848	Ohavný Rudolf
+849	Zlý sněhulák
+850	Super Santa bušík
+851	Slabý ohnivý ďábel
+852	Bušík býk
+853	Ledový červ
+854	Mladší bojový zvěd Gnoll
+855	Vzteklá prota
+856	Mladý zvěd Gnoll
+857	Potomek Enkidu
+858	Přivolaný Jackpen
+859	Přivolaný Kangpen
+860	Sněžný bazilišek
+861	Sněžný lev
+862	Sněžná liška
+863	Bušík Samuraj
+867	Inferno
+889	Pouštní písečná ryba
+890	Pouštní písečná prota
+891	Pouštní písečný řezač
+892	Pouštní písečný predátor
+893	Pouštní písečný lezoun
+894	Pouštní písečný bodlinatý lezoun
+895	Pouštní písečný čepelovitý roh
+896	Pouštní písečná liška
+897	Pouštní písečný kaktus
+898	Pouštní písečná kudlanka
+899	Pouštní písečný štír
+900	Pouštní písečný bazilišek
+901	Mnich modlitby
+902	Duše modlitby
+903	Kněz modlitby
+904	Velitel modlitby
+905	Velitel Neil
+906	Velitel Melki
+907	Velitel Keru
+908	Velitel Garton
+909	Neilův hlídkující samuraj
+910	Neilův hlídkující zabiják
+911	Neilův hlídkující lovec
+912	Neilův hlídkující bombardér
+913	Neilův žalářník
+914	Neilův skladník
+915	Neilův mistr klíčník
+916	Neilův hlídkující špión
+917	Ibrahim
+918	Velitel Shoran
+919	Velitel Shay
+920	Neilův hlídkující zvěd
+921	Písečná bouře
+922	Písečný duch
+923	Písečný obr
+924	Písečný trpaslík
+925	Správce antických reliktů
+926	Písečný větrný duch
+927	Písečný větrný gladiátor
+928	Písečný větrný střelec
+929	Písečný větrný mág
+930	Strážce brány antické ruiny
+933	Král ohně Valakus
+935	Démonický pes Kertos
+947	Bůh ohně Grenigas
+948	Jin Hamadin
+949	Strážce majáku Chilton
+950	Strážce přístavu Tom
+951	Prezident Noah
+952	Hazel
+953	Kněžka Serizad
+954	Vyšší kněz Eladin
+955	Kněžka Vera
+956	Riana
+957	Serena
+958	Nephi
+959	Semia
+960	Paul
+961	Delmon Milow
+962	Stráž kupců Akamur
+963	Zástupce kupců Akamur
+964	Kupec Akamur
+965	Obyvatel
+966	Duch lovce pokladů
+967	Mrtvý lovec pokladů
+968	Duše kněze
+969	Mrtvý kněz
+970	Mrtvý lupič
+971	Velbloud
+972	Hamid
+973	Zajatec Sharif
+974	Rushaldin
+975	Kamil
+976	Michol
+977	Xavier
+978	Velmon
+979	Milice chaosu
+980	Pouštní plenitel Maloren
+981	Tkadlec hedvábí Bolporti
+982	Obyvatelé Zóny chaosu
+983	Inspektor Serges
+984	Tajuplný cestovatel
+985	Fantom Grenigase
+1086	Irukur
+1192	Přízračný písečný kaktus
+1193	Pouštní písečná liška
+1194	Přízračná písečná liška
+1195	Zajatec
+1196	Stráž Neilova tábora
+1197	Zástupce Mursha
+1198	Kaktusový fík
+1199	Neilova poštovní schránka
+1200	Zajatec Humad
+1201	Kněžka Nora
+1202	Strážce Putran
+1203	Věštec Nuki
+1204	Asistent Shane
+1205	Opuštěná truhla kupců Akamur
+1206	Zničené obchodní zboží
+1207	Vypleněné obchodní zboží
+1208	NPC obstarávající vlajky
+1209	NPC - Region 1
+1210	NPC - Region 2
+1211	NPC - Region 3
+1212	NPC - Region 4
+1213	NPC - Region 5
+1214	NPC - Region 6
+1215	Quest NPC
+1216	Podezřelý lektvar
+1217	Zvláštní Keruova truhla
+1218	Zvláštní truhla Gartona
+1219	Ukradené Keruovy relikty
+1220	Gartonovy ukradené relikty
+1221	Bušík boxer
+1222	Přivolaný mořský lovec
+1223	Přivolaný mořský strážce
+1248	Cvičitel NosMátů (Začátečník)
+1249	Mořská písečná ryba
+1250	Mořská písečná prota
+1251	Mořský písečný řezač
+1252	Mořský písečný predátor
+1253	Mořský písečný lezoun
+1254	Mořský písečný bodlinatý lezoun
+1255	Mořský písečný čepelovitý roh
+1256	Mořská písečná liška
+1257	Mořský písečný kaktus
+1258	Mořská písečná kudlanka
+1259	Mořský písečný štír
+1260	Mořský písečný bazilišek
+1261	Mnich modlitby
+1262	Duše modlitby
+1263	Kněz modlitby
+1264	Velitel modlitby
+1265	Velitel Neil
+1266	Velitel Melki
+1267	Velitel Keru
+1268	Velitel Garton
+1269	Neilův hlídkující samuraj
+1270	Neilův hlídkující zabiják
+1271	Neilův hlídkující lovec
+1272	Neilův hlídkující bombardér
+1273	Neilův žalářník
+1274	Neilův skladník
+1275	Neilův mistr klíčník
+1276	Neilův hlídkující špión
+1277	Ibrahim
+1278	Velitel Shoran
+1279	Velitel Shay
+1280	Neilův hlídkující zvěd
+1281	Písečná bouře
+1282	Písečný duch
+1283	Písečný obr
+1284	Písečný trpaslík
+1285	Správce antických reliktů
+1286	Písečný větrný duch
+1287	Písečný větrný gladiátor
+1288	Písečný větrný střelec
+1289	Písečný větrný mág
+1290	Strážce brány antické ruiny
+1291	Hořící magmaros
+1292	Hořící Valaket
+1293	Král ohně Valakus
+1294	Planoucí ohař
+1295	Démonický pes Kertos
+1296	Hořící obr
+1297	Hořící provaz
+1298	Hořící sochař
+1299	Katol
+1300	Hořící predátor
+1301	Hořící křídla
+1302	Hořící stvoření
+1303	Ohromný Fénix Grail
+1304	Hořící ostří
+1305	Hořící štít
+1306	Hořící oštěp
+1307	Bůh ohně Grenigas
+1308	Jin Hamadin
+1309	Strážce majáku Chilton
+1310	Strážce přístavu Tom
+1311	Prezident Noah
+1312	Hazel
+1313	Kněžka Serizad
+1314	Vyšší kněz Eladin
+1315	Kněžka Vera
+1316	Riana
+1317	Serena
+1318	Nephi
+1319	Zástupkyně Semia
+1320	Paul
+1321	Delmon Milow
+1322	Stráž kupců Akamur
+1323	Zástupce kupců Akamur
+1324	Kupec Akamur
+1325	Obyvatel
+1326	Duch lovce pokladů
+1327	Mrtvý lovec pokladů
+1328	Duše kněze
+1329	Mrtvý kněz
+1330	Odpočívající lupič
+1331	Velbloud
+1332	Hamid
+1333	Zajatec Sharif
+1334	Zástupce Rushaldin
+1335	Kamil
+1336	Michol
+1337	Xavier
+1338	Velmon
+1339	Milice chaosu
+1340	Pouštní plenitel Maloren
+1341	Tkadlec hedvábí Bolporti
+1342	Obyvatelé Zóny chaosu
+1343	Inspektor Serges
+1344	Tajuplný cestovatel
+1345	Fantom Grenigase
+1346	Neilův elitní samuraj
+1347	Neilův elitní zabiják
+1348	Neilův elitní lovec
+1349	Neilův elitní bombardér
+1350	Bouřková písečná ryba
+1351	Bouřková písečná prota
+1352	Bouřkový písečný řezač
+1353	Bouřkový písečný predátor
+1354	Bouřkový písečný čepelovitý roh
+1355	Bouřková písečná kudlanka
+1356	Bouřkový písečný štír
+1357	Bouřkový písečný bazilišek
+1358	Prachová písečná ryba
+1359	Prachová písečná prota
+1360	Prachový písečný řezač
+1361	Prachový písečný predátor
+1362	Prachový písečný čepelovitý roh
+1363	Prachová písečná kudlanka
+1364	Prachový písečný štír
+1365	Prachový písečný bazilišek
+1366	Sypkopísečný predátor
+1367	Sypkopísečná kudlanka
+1368	Sypkopísečný štír
+1369	Sypkopísečný bazilišek
+1370	Bouřkový písečný lezoun
+1371	Bouřkový písečný bodlinatý lezoun
+1372	Bouřkový písečný kaktus
+1373	Prachový písečný lezoun
+1374	Prachový písečný bodlinatý lezoun
+1375	Prachový písečný kaktus
+1376	Sypkopísečný kaktus
+1377	Bouřková písečná liška
+1378	Prachová písečná liška
+1379	Melkiho hlídkující samuraj
+1380	Melkiho hlídkující zabiják
+1381	Melkiho hlídkující lovec
+1382	Melkiho hlídkující bombardér
+1383	Melkiho hlídkující špión
+1384	Melkiho hlídkující zvěd
+1385	Melkiho mistr klíčník
+1386	Melkiho žalářník
+1387	Melkiho elitní samuraj
+1388	Melkiho elitní zabiják
+1389	Melkiho elitní lovec
+1390	Melkiho elitní bombardér
+1391	Shayův hlídkující samuraj
+1392	Keruův hlídkující samuraj
+1393	Keruův hlídkující zabiják
+1394	Keruův hlídkující lovec
+1395	Keruův strážný bobmardér
+1396	Keruův hlídkující špión
+1397	Keruův hlídkující zvěd
+1398	Keruův mistr klíčník
+1399	Keruův žalářník
+1400	Keruův elitní samuraj
+1401	Keruův elitní zabiják
+1402	Keruův elitní lovec
+1403	Keruův elitní bombardér
+1404	Shayův hlídkující zabiják
+1405	Gartonův hlídkující samuraj
+1406	Gartonův hlídkující zabiják
+1407	Gartonův hlídkující lovec
+1408	Gartonův hlídkující bombardér
+1409	Gartonův hlídkující špión
+1410	Gartonův hlídkující zvěd
+1411	Gartonův mistr klíčník
+1412	Gartonův žalářník
+1413	Gartonův elitní samuraj
+1414	Gartonův elitní zabiják
+1415	Gartonův elitní lovec
+1416	Gartonův elitní bombardér
+1417	Shayův hlídkující lovec
+1418	Naříkající mnich
+1419	Naříkající duch
+1420	Naříkající kněz
+1421	Naříkající vůdce
+1422	Neklidný mnich
+1423	Neklidný duch
+1424	Neklidný kněz
+1425	Neklidný vůdce
+1426	Agonický mnich
+1427	Agonický duch
+1428	Agonický kněz
+1429	Agonický vůdce
+1430	Pouštní písečná bouře
+1431	Pouštní písečný duch
+1432	Pouštní písečný obr
+1433	Pouštní písečný trpaslík
+1434	Prachová písečná bouře
+1435	Prachový písečný duch
+1436	Prachový písečný obr
+1437	Prachový písečný trpaslík
+1438	Sypkopísečná bouře
+1439	Sypkopísečný duch
+1440	Sypkopísečný obr
+1441	Sypkopísečný trpaslík
+1442	Sopečný písečný duch
+1443	Sopečný písečný gladiátor
+1444	Sopečný písečný střelec
+1445	Sopečný písečný mág
+1446	Dunový duch
+1447	Dunový gladiátor
+1448	Dunový střelec
+1449	Dunový mág
+1450	Suchý písečný duch
+1451	Suchý písečný gladiátor
+1452	Suchý písečný střelec
+1453	Suchý písečný mág
+1454	Shayův hlídkující bombardér
+1455	Shoranův hlídkující samuraj
+1456	Shoranův hlídkující zabiják
+1457	Shoranův hlídkující lovec
+1458	Shoranův hlídkující bombardér
+1459	Shayův hlídkující samuraj
+1460	Shayův hlídkující zabiják
+1461	Shayův hlídkující lovec
+1462	Shayův hlídkující bombardér
+1463	Shoranův hlídkující samuraj
+1464	Shoranův strážný zabiják
+1465	Shoranův hlídkující lovec
+1466	Shoranův hlídkující bombardér
+1467	Shayův transportní samuraj
+1468	Shayův transportní zabiják
+1469	Shayův transportní lovec
+1470	Shayův transportní bombardér
+1471	Shoranův transportní samuraj
+1472	Shoranův transportní zabiják
+1473	Shoranův transportní lovec
+1474	Shoranův transportní bombardér
+1475	Shoranův doprovodný samuraj
+1476	Shoranův doprovodný zabiják
+1477	Shoranův doprovodný lovec
+1478	Shoranův doprovodný bombardér
+1479	Shayův doprovodný samuraj
+1480	Shayův doprovodný zabiják
+1481	Shayův doprovodný lovec
+1482	Shayův doprovodný bombardér
+1483	Pouštní písečná ryba
+1484	Pouštní písečná prota
+1485	Pouštní písečný řezač
+1486	Pouštní písečný predátor
+1487	Pouštní písečný čepelovitý roh
+1488	Pouštní písečná kudlanka
+1489	Pouštní písečný štír
+1490	Pouštní písečný bazilišek
+1491	Přízračná písečná ryba
+1492	Přízračná písečná prota
+1493	Přízračný písečný řezač
+1494	Přízračný písečný predátor
+1495	Přízračný písečný čepelovitý roh
+1496	Přízračná písečná kudlanka
+1497	Přízračný písečný štír
+1498	Přízračný písečný bazilišek
+1499	Pouštní písečný lezoun
+1500	Pouštní písečný bodlinatý lezoun
+1501	Pouštní písečný kaktus
+1502	Přízračný písečný lezoun
+1503	Přízračný písečný bodlinatý lezoun
+1504	Stráž tábora
+1505	Pytel s kaktusovými fíky
+1506	Zničená vlajka Akamur
+1507	První obchodní zboží
+1508	Druhé obchodní zboží
+1509	Třetí obchodní zboží
+1510	Čtvrté obchodní zboží
+1511	Páté obchodní zboží
+1512	Šesté obchodní zboží
+1513	Truhla se seznamem příkazů
+1514	Gartonovy ukradené relikty
+1515	Ukradené relikty
+1516	Truhla se svitky
+1517	Podivný kousek reliktu
+1518	Shayův hlídkující samuraj
+1519	Shayův hlídkující zabiják
+1520	Shayův hlídkující lovec
+1521	Shayův hlídkující bombardér
+1522	Shoranův hlídkující samuraj
+1523	Shoranův hlídkující zabiják
+1524	Shoranův hlídkující lovec
+1525	Shoranův hlídkující bombardér
+1526	Shoranův strážný samuraj
+1527	Shoranův strážný zabiják
+1528	Shoranův strážný lovec
+1529	Shoranův strážný bombardér
+1530	Shayův strážný samuraj
+1531	Shayův strážný zabiják
+1532	Shayův strážný lovec
+1533	Shayův strážný bombardér
+1534	Mistr klíčník pouštních lupičů
+1535	Žalářník pouštních lupičů
+1536	Rozlomené relikty
+1537	Zničený relikt
+1538	Zapečetěná truhla
+1539	Rozlámané kousky reliktů
+1540	Rozlámané kousky reliktů
+1541	Rozlámané kousky reliktů
+1542	Rozlámané kousky reliktů
+1543	První popsaná tabulka
+1544	Druhá popsaná tabulka
+1545	Třetí popsaná tabulka
+1546	Rozbitá popsaná tabulka
+1547	Rozbitá popsaná tabulka
+1548	Rozbitá popsaná tabulka
+1549	Rozbitá popsaná tabulka
+1550	Mrtvý mnich
+1551	Mrtvý duchovní
+1552	Prachový písečný golem
+1553	Sypkopísečný golem
+1554	Pouštní písečný golem
+1555	Truhla s vílím prachem
+1556	Dopis pouštních lupičů
+1557	Deník cestovatele
+1558	Lahvička s jedem
+1559	Vílí kožená taška
+1560	Prach víl země
+1561	Větrný vílí prach
+1562	Písečný vílí prach
+1563	Lahvička s lékem
+1564	Truhla kupců Akamur
+1565	Ztracená truhla (Keruův tábor)
+1566	Ztracená truhla (Tábor Gartona)
+1567	Ztracené zboží (Tábor lupičů)
+1568	Ztracená truhla (Centrum lupičů)
+1569	Neobjevená podivná truhla
+1570	Roram
+1571	Zásobovací důstojník Jamal
+1572	Zásobovací důstojník Aaron
+1573	Truhla lupičské bandy
+1574	Truhla s pokladem zapomnění
+1575	Podivná truhla
+1576	Isalin
+1577	Elitní samuraj
+1578	Elitní zabiják
+1579	Elitní lovec
+1580	Elitní bombardér
+1581	Velitel tábora Neil
+1582	Velitel tábora Melki
+1583	Velitel Keru
+1584	Velitel tábora Garton
+1585	Velitel Shoran
+1586	Velitel Shay
+1587	Zásobovací důstojník Ulman
+1588	Samira
+1589	Elias
+1590	Eldin
+1591	Elly
+1592	Kutil
+1593	Kouzelný skútr (m)
+1594	Kouzelný skútr (ž)
+1595	Kouzelný koberec (m)
+1596	Kouzelný koberec (ž)
+1597	Správce antických reliktů, 1. pozorovatel
+1598	Správce antických reliktů, 2. pozorovatel
+1599	Správce antických reliktů, 3. pozorovatel
+1600	Spící transportní jednotka
+1601	Spící hlídka
+1602	Mrtvá elitní jednotka
+1603	Úder kamenem
+1604	Obyvatelé přístavu
+1605	Jack O´Lantern
+1606	Dýňová bomba
+1607	Dýňový bušík
+1608	Halloweenský rozcestník
+1609	Zapečetěné růžové želé
+1610	Zapečetěné chicky
+1611	Zapečetěný bojovník bouře Kenko
+1612	Zapečetěný pekelný pes
+1613	Zapečetěný bojový kohout
+1614	Zapečetěný upírek
+1615	Zapečetěný satanův psíček
+1616	Zapečetěný pekelný rytíř
+1617	Zapečetěný gargs
+1618	Zapečetěný boing
+1619	Zapečetěný slade
+1620	Zapečetěný ohnivý ďábel
+1621	Zapečetěný královský krab
+1622	Zapečetěná ledová čarodějnice
+1623	Zapečetěná bestie
+1624	Zapečetěný mlhový obr
+1625	Zapečetěný greylander
+1626	Zepečetěný ženšen
+1627	Zapečetěný stínový král
+1628	Zapečetěný golem slade
+1634	Kouzelný bílý tygr (m)
+1635	Kouzelný bílý tygr (ž)
+1636	Kouzelný bílý tygr (ž)
+1638	Ptačí hnízdo
+1639	Bušík fotbalista
+1641	Bušík rozhodčí
+1642	Hlídací pes krystalové jeskyně
+1643	Strážce brány krystalové jeskyně
+1644	Kněz krystalové jeskyně
+1645	Strážce krystalové jeskyně
+1646	Smaragdový fantóm
+1647	Safírový fantóm
+1648	Rubínový fantóm
+1649	Přivolaný hlídací pes krystalové jeskyně
+1650	Přivolaný stážce brány krystalové jeskyně
+1651	Přivolaný kněz krystalové jeskyně
+1652	Přivolaný strážce krystalové jeskyně
+1653	Stínový fantóm
+1654	Stínový fantóm
+1655	Stínový fantóm
+1656	Rusty Robby
+1657	Kouzelný kabriolet (m)
+1658	Kouzelný kabriolet (ž)
+4789	Král bramborový stonek
+4790	Velký král bramborový stonek
+4791	Král bramborových nestvůr
+4792	Velký král bramborových nestvůr
+4793	Plesnivá brambora
+4797	Super dýňový bušík
+4798	Doprovod Jacka O' Lanterna
+4800	Bibi Bazar
+4801	Profesor Edward
+4802	Zapečetěné červené želé
+4803	Zapečetěný malý rohatý ďáblík
+4804	Zapečetěný rohatý ďáblík
+4805	Zapečetěné tmavé želé
+4806	Zapečetěný velký rohatý ďáblík
+4807	Zapečetěný vlk
+4808	Zapečetěné prase
+4809	Zapečetěná horská želva
+4810	Zapečetěný vlkolev
+4811	Zapečetěný yeti
+4812	Zapečetěný Super Santa bušík
+4815	Kuřecí královna
+4816	Rozzuřený kuřecí král
+4817	Obrovské ptačí vejce
+4818	Obrovské Vejce
+4819	Obrovské skákající pískle
+4820	Obrovské vzteklé pískle
+4821	Chick Norris
+4823	Velikonoční rozcestník
+4825	Bušík speciální jednotka
+4826	Fluffy McFly (rm)
+4827	Fluffy McFly (ž)
+4828	Zelený bušík
+4829	Červený bušík
+4830	Černý bušík
+4831	Modrý bušík
+4832	Žlutý bušík
+4833	Tyrkysový bušík
+4834	Růžový bušík
+4835	Správce^rodinného^skladu
+4836	Salim
+4837	Magmaros
+4838	Ohnivý pavouk valaket
+4839	Plamenný Gigant
+4840	Silný hořící provaz
+4841	Duch lávy
+4842	Fénix
+4843	Planoucí koule
+4844	Samuraj průzkumné jednotky pouštních lupičů
+4845	Lovec průzkumné jednotky pouštních lupičů
+4846	Bombardér průzkumné jednotky pouštních lupičů
+4847	Velekněz boha ohně
+4848	Kertosův stín
+4849	Valakusův stín
+4850	Doutnající lávový kámen
+4851	Strážce reliktu
+4852	Vojenský inženýr kupců Akamur
+4853	Dobrodruh John
+4854	Super bušík samuraj
+4855	Hbitý plamenný pes
+4856	Agresivní plamenný pes
+4857	Hořící provaz
+4858	Kertosův stín
+4859	Duch lávy
+4860	Přízrak plamenného psa
+4861	Kertosovo štěně
+4862	Magmarosův přízrak
+4863	Valaketův přízrak
+4864	Silný magmaros
+4865	Silný Valaket
+4866	Silný duch lávy
+4867	Pavoučí vejce
+4868	Valakusovo vejce
+4869	Planoucí magmaros
+4870	Planoucí valaket
+4871	Ohnivý gigant
+4872	Ochránce boha ohně
+4873	Vejce fénixe
+4874	Jezdec na Divokém Koštěti (m)
+4875	Jezdec na Divokém Koštěti (ž)
+4876	Rozcestník s pirátskou vlajkou
+4877	Kapitán Pete O´Peng
+4878	Pirát kangpen
+4879	Pirát jackpen
+4880	Pirát cappen
+4881	Kapitán Jack Panon
+4882	Bušík pirát (voda)
+4883	Bušík pirát (oheň)
+4884	Bušík pirát (světlo)
+4885	Bušík pirát (stín)
+4886	Mini jackpen
+4887	Pirátský cvičitel mazlíčků
+4889	Plamenný pes
+4890	Ohromný fénix Grail
+4891	Ostří sálajícího žáru
+4892	Štít sálajícího žáru
+4893	Kopí sálajícího žáru
+4894	Pouštní lupič Valoren
+4895	Tajemný vzorek
+4896	Zářivá hromada písku
+4897	Ledový květ
+4898	Pečeť
+4899	Zlomená pečeť
+4900	Padlý duch
+4901	Strážce pečetě
+4902	Slabý strážce pečetě
+4903	Lávová jáma
+4904	Winnie Bílé Pírko (m)
+4905	Winnie Bílé Pírko (ž)
+4906	Kouzelný velbloud (m)
+4907	Kouzelný velbloud (ž)
+4908	Valakusovo mládě
+4909	Krystal života
+4910	Lávová fontána
+4911	Ohnivý alchymista
+4912	Strašidelný cvičitel mazlíčků
+4913	Eric
+4914	Mary
+4915	Drak Nossi (m)
+4916	Drak Nossi (ž)
+4919	Bušík centurion
+4920	Bušík shogun
+4921	Bušík Rudolf
+4922	Bušík malý Rudolf
+4923	Rudolfův cvičitel mazlíčků
+4924	Zapečetěný bušík malý Rudolf
+4925	Vánoční rozcestník
+4926	Ledový^Květ^(Event^Quest)
+4927	Icy Ike (m)
+4928	Icy Isa (ž)
+4929	Crazy Chris (m)
+4930	Crazy Chrissy (ž)
+4931	Kolo 'Billy Boneshaker' (m)
+4932	Kolo 'Billy Boneshaker' (ž)
+4933	Kolečkové brusle 'Blazing Blades'  (m)
+4934	Kolečkové brusle 'Blazing Blades' (ž)
+4935	Skateboard 'Doni Darkslide' (m)
+4936	Skateboard 'Doni Darkslide' (ž)
+4938	Silný démonický pes Kertos
+4939	Skákací želé
+4940	Velké skákací želé
+4941	Hopsající želé
+4942	Velké skákací želé
+4943	Seraphim
+4944	Tajemné vejce
+4945	Velikonoční pytel
+4946	Malé skákací želé
+4947	Malé hopsající želé
+4948	Fotbal bušík (DE)
+4949	Fotbal bušík (FR)
+4950	Fotbal bušík (EN)
+4951	Fotbal bušík (IT)
+4952	Fotbal bušík (ES)
+4953	Fotbal bušík (PL)
+4954	Fotbal bušík (RU)
+4955	Fotbal bušík (CZ)
+4956	Fotbal bušík (TR)
+4957	Veliký mág Kan
+4958	Lord Draco
+4959	Ohnivý Achilles
+4960	Achillův golem
+4961	Achillův lebkový střelec
+4962	Achillův lebkový válečník
+4963	Achillův plamen
+4964	Roberto Lusso
+4965	Irena Williams
+4966	Harold de Nos
+4967	Ohnivý gigant Draco
+4968	Duch lávy Draco
+4970	Mini kangpen
+4971	Leona
+4972	Darko
+4973	Mrazivá Fibi
+4974	Rošťák Rudi
+4975	Mladý rošťák Rudi
+4976	Duše Aegira
+4977	Duše Freyi
+4978	Duše Barniho
+4979	Zapečetěný mladý rošťák Rudi
+4980	Zlý yeti
+4981	Vločka sněžná víla
+4982	Zajíček ušáček
+4983	Bílý jednorožec
+4984	Bílý jednorožec
+4985	Růžový jednorožec
+4986	Růžový jednorožec
+4987	Černý jednorožec
+4988	Černý jednorožec
+4989	Obří vír
+4990	Pohyblivá past
+4991	Lovecký sokol
+4992	Smogové mračno
+4993	Felix Frost
+4994	Enkidu Glacera
+4995	Glacerův ledový červ
+4996	Glacerus Ledový
+4998	Zamrzlý kámen duše
+4999	Zangpo
+5000	Falkon
+5001	Elisia
+5002	Ledový špeh
+5003	Ledový bojový voják
+5004	Ledová čarodějnice mrazu
+5005	Ledový vlkolev
+5006	Laraneya
+5007	Ledová pečeť Glacera
+5008	Duch posádky
+5009	Duch strážce
+5010	Duch lukostřelce
+5011	Podivné UFO (m)
+5012	Podivné UFO (ž)
+5013	Marco Pollo (m)
+5014	Marco Pollo (ž)
+5015	Mini^Inferno
+5016	Jiskra
+5017	Plamínek
+5018	Tei Ken
+5019	Victoria
+5020	Steve Stuff
+5021	Námořnický bušocásek
+5022	Windsurfař (m)
+5023	Windsurfař (ž)
+5024	Výběrčí Akon
+5025	Král bušík
+5026	Bušocásek kovboj
+5028	Přivolaný temný klon
+5031	Vodní bušík
+5032	Ohnivý bušík
+5033	Mini Pegas
+5034	Přivolané vzteklé pískle
+5035	Přivolaný Yeti
+5036	Mini Rudi
+5037	Žlutý Jeep (m)
+5038	Žlutý Jeep (ž)
+5039	Modrý Jeep (m)
+5040	Modrý Jeep (ž)
+5041	Červený Jeep (m)
+5042	Červený Jeep (ž)
+5043	Tyrkysový Jeep (m)
+5044	Tyrkysový Jeep (ž)
+5045	Černý Jeep (m)
+5046	Černý Jeep (ž)
+5047	Růžový Jeep (m)
+5048	Růžový Jeep (ž)
+5049	Bušocásek ninja
+5050	Mini bušocásek ninja
+5051	Temný mág
+5052	Temný rytíř
+5053	Temný střelec
+5054	Černý vlk
+5055	Caligor
+5056	Tajuplný cestovatel
+5057	Sarakael
+5058	Lilith
+5059	Bušík Indián
+5060	Foxy
+5061	První syn pana Parka
+5062	Druhý syn pana Parka
+5063	Třetí syn pana Parka
+5064	Vzteklá liška
+5065	Vzteklá liška Dusi
+5066	Bušík viking
+5067	Maru
+5068	Košík rýžových koláčků
+5069	Provaz
+5070	Vyděšení sourozenci
+5071	Poutník
+5072	Tygří křeček
+5073	Jedovatý tygří křeček
+5074	Kocour v botách
+5075	Čarodějnice Laurena
+5076	Bestie Laureny
+5077	Kus sýra
+5078	Trs trávy
+5079	Ďáblík Hongbi
+5080	Ďáblík Cheongbi
+5081	Klon ďáblíka Hongbi
+5082	Klon ďáblíka Cheongbi
+5083	Tykev
+5084	Hungbu
+5085	Nolbu
+5086	Zraněná vlaštovka
+5087	Tykev Hungbu
+5088	Tykev Nolbu
+5089	Agresivní klon Hongbi
+5090	Agresivní klon Cheongbi
+5092	Jedovatá rostlina zatracení
+5093	Šokovaný voják
+5096	Očarovaný voják
+5097	Lola Klapouška
+5098	Raphael
+5099	Lolin zlý zajíček
+5100	Obří mrkev
+5101	Zaječí nora
+5102	Lolin mistr zajíček
+5104	Hugo Hero
+5109	Stín onyxového draka
+5110	Rozhanik
+5111	Ester
+5112	Lazekiel
+5113	Zélót
+5114	Zenas
+5115	Křižák druhé jednotky
+5116	Strážný rytíř Zenas
+5117	Strážný velitel Zenas
+5118	Strážný mág Zenas
+5119	Kněz Zenas
+5120	Tallion
+5121	Rement
+5122	Ismatte
+5123	Bacoom
+5124	Erenia
+5125	Elitní Zélót
+5126	Strážný rytíř Erenie
+5127	Strážný velitel Erenie
+5128	Strážný mág Erenie
+5129	Kněz Erenie
+5130	Elitní Bacoom
+5131	Křižák šesté jednotky
+5132	Křižák velitel
+5133	Kněz transformace
+5134	Kněz zásobování
+5135	Expert knihy schopností
+5136	Křižák Graham
+5137	Panuel
+5138	Eligos
+5139	Asahel
+5140	Ramiel
+5141	Zaqiel
+5142	Barak
+5143	Zepar
+5144	Polneus
+5145	Začátečník druhé jednotky
+5146	Kněžka Kelly druhé jednotky
+5147	Kněžka Molly druhé jednotky
+5148	Dozorce Amon
+5149	Archanděl Lucifer
+5150	Magické pole Zenas
+5151	Strážný kámen
+5152	Graham
+5153	Neznámý duch šermíř
+5154	Neznámý duch lukostřelec
+5155	Neznámý duch mág
+5156	Duch šermíř Fernon
+5157	Duch lukostřelec Fernon
+5158	Duch mág Fernon
+5159	Zraněný křižák
+5160	Šílený křižák
+5161	Křižák s vymytým mozkem
+5162	Elitní neznámý duch šermíř
+5163	Elitní neznámý duch lukostřelec
+5164	Elitní neznámý duch mág
+5165	Duch válečník s nízkým hodnocením
+5166	Duch válečník s vysokým hodnocením
+5167	Elitní mág Fernon
+5168	Neúplná Fernon
+5169	Felice (Alchymista)
+5170	Libel
+5171	Harpago
+5172	Kirel
+5173	Astaroth
+5174	Časoprostor Výzkumný křižák
+5175	Kerzena
+5176	Eldinen
+5177	Kapitán vzducholodě
+5178	Legendární lovec
+5179	Vykradač hrobů
+5180	Graham Nadějný
+5181	Graham z Propasti
+5182	Graham Ohnivý
+5183	Graham Čistič
+5184	Malý meteor Fernon
+5185	Velký meteor Fernon
+5186	Šedá čepel Fernon
+5187	Černá čepel Fernon
+5188	Zlomená levá čepel Kremu
+5189	Zlomená pravá čepel Kremu
+5190	Zbabělec Leo
+5191	Socha bohyně Zenas
+5192	Socha bohyně Erenie
+5193	Oltář oblasti chrámu
+5194	Frigg
+5195	Ragnar
+5196	Chamtivý Fafnir
+5197	Erdimien
+5198	Utegarda
+5199	Zvěd
+5200	Tesák Fafnira
+5201	Malý zub Fafnira
+5202	Rozbitý tesák Fafnira
+5203	Malý rozbitý zub Fafnira
+5206	Kapitán pouštních lupičů
+5207	Člen gangu zlodějů
+5208	Elitní zloděj
+5213	Yertirand
+5214	Jennifer
+5215	Pouštní pavouk
+5216	Brutální písečný obr
+5217	Brutální písečný trpaslík
+5218	Žíznivý duch
+5219	Pouštní noční stín
+5220	Brutální pouštní písečný bazilišek
+5221	Brutální pouštní wiggler
+5222	Pouštní duch
+5223	Gótský starší
+5224	Gótská dívka
+5225	Pirátský kapitán
+5226	Potulný písečný alchymista
+5227	Pouštní obchod se zbraněmi
+5228	Stráž
+5229	Zásobovací důstojník
+5230	Král pirátů Blackwhiskers
+5231	Admirál Horatio Ginger
+5232	Zvrácený Yertirand
+5233	Kostěný drak
+5234	Živý mrtvý
+5235	Nemrtvý
+5236	Kostěný šermíř
+5237	Chodící mrtvý
+5238	Blesk
+5239	Temný blesk
+5240	Podivný Yertirand
+5241	Voják na odchodu
+5242	Kupec
+5243	Pokoutný alchymista
+5244	Potulný alchymista
+5245	Kostěný válečník Ragnar
+5246	Magický kostěný drak (pro mužské postavy)
+5247	Magický kostěný drak (pro ženské postavy)
+5248	Sir Purcival
+5249	Baron Scratch
+5250	Šílený profesor Macavity
+5251	Profesor Macavity
+5252	Zlá Bílá Čarodějnice Laurena
+5253	Šílený profesor Macavity
+5254	Zásobovací box z katakomb
+5255	Zářící Zásobovací box z katakomb
+5256	Šílený profesor Macavity
+5257	Zástupce banky Cuarry
+5258	Zlodějský králíček
+5259	Kouzelný jaguár (m)
+5260	Kouzelný jaguár (ž)
+5261	Pomocník s vybavením
+5263	Nevěsta^Zombikit
+5264	Ženich^Skelekat
+5265	Drakonická pěst
+5266	MechaMog
+5267	Mini Ohnivý ďábel
+5268	Černokřídlý ďáblík
+5269	Červenonosý sob
+5270	Lotosový květ
+5271	Kouzelné sáně (m)
+5272	Kouzelné sáně (ž)
+5273	Kouzelné sáně s Červenonosým sobem (m)
+5274	Kouzelné sáně s Červenonosým sobem (ž)
+5275	Mystické umění
+5276	Mystické umění (ve skrytu)
+5277	Lední^Medvěd^Vrčoun
+5278	Amora
+5279	Padlý^Důstojník^Chris
+5280	Bezkřídlá^Amora
+5281	Podezřelý^Duch^Šermíře
+5282	Bušík štěstěny
+5283	Super Bušík štěstěny
+5284	Žluté^jehně
+5285	Žlutá^ovečka
+5286	Zlatý^obláček
+5287	Šílený^zajíc^Březňák
+5288	Bláznivá^vaječná^bomba
+5289	Vaječná^bomba
+5290	Zkažená^vaječná^bomba
+5291	Mladý^Červený^Vlk
+5292	Červený^Vlk
+5293	Starý^Červený^Vlk
+5294	Vlčí^mistr
+5295	Pi?ata Kouzelný oslík (m)
+5296	Pi?ata Kouzelný oslík (ž)
+5297	Duhový^Pegas
+5298	Malá^ledová^čarodějnice
+5299	Vydra
+5300	Přízrak^Bojového^démona
+5301	Meteor^(Typ^I)
+5302	Meteor^(Typ^II)
+5303	Zmrzlý^Meteor
+5304	Merling
+5305	Siréna
+5306	Soví medvěd
+5307	Pikanya
+5308	Bramborový^goblin
+5309	Pištící^křídlatec
+5310	Revenant
+5311	Ghoul
+5312	Kostěný^válečník
+5313	Zvrácený^goblin
+5314	Zvrácený^temný^elf
+5315	Duše^strážce
+5316	Lesní^duše
+5317	Mechový^sliz
+5318	Mechová^víla
+5319	Kamenný^golem
+5320	Pekelná^bestie
+5321	Satyr
+5322	Okřídlený^Satyr
+5323	Červenooký^štír
+5324	Tlející^mumie
+5325	Morový^troll
+5326	Válečný^troll
+5327	Temný^kouzelník
+5328	Belialův^kouzelník
+5329	Belialova^čarodějnice
+5330	Belialův^Temný^rytíř
+5331	Zvrácený^Král^duchů^Kirollas
+5332	Zvrácený^Král^bestií^Carno
+5333	Král^démonů^Belial
+5334	Náčelník^Tator
+5335	Orkská^královská^stráž
+5336	Orkský^královský^vrah
+5337	Orkský^královský^lukostřelec
+5338	Orkský^královský^šermíř
+5339	Orkský^královský^mág
+5340	Obelisk^ohně
+5341	Obelisk^hrůzy
+5342	Zvrácený^Král^bestií^Carno^(Odpočívá)
+5343	Avatar^Krále^bestií^Carna
+5344	Avatar^Krále^duchů^Kirollase
+5345	Velký^merling
+5346	Obelisk^světla
+5347	Taitur
+5348	Datitus
+5349	Cottari
+5350	Asgothi
+5351	Orkský^gardista
+5352	Orkská^gardistka
+5353	Licapga
+5354	Tatirus
+5355	Cherry^jablko
+5356	Réva^Horské^jahody
+5357	Primitivní^oltář
+5358	Kus^dřeva
+5359	Oltář^Krále^duchů
+5360	Krabička^rybáře
+5361	Žraločí^loutka
+5362	Zvláštní^kamenná^socha
+5363	Zvláštní^kadidelnice
+5364	Znamení^zla
+5365	Znamení^hněvu
+5366	Znamení^chamtivosti
+5367	Krabice^na^zbraně
+5368	Rozbité^rybářské^náčiní
+5369	Rozbitý^vozík
+5370	Logtasovo^tělo
+5371	Propga
+5372	Perkichan
+5373	Ituros
+5374	Taritus
+5375	Ligtas
+5376	Logtasova^žena
+5377	Kachantrok
+5378	Kujeantrok
+5379	Martas
+5380	Churisgo
+5381	Litatiz
+5382	Pikidir
+5383	Orkský^měšťan
+5384	Orkská^měšťačka
+5385	Orkský^farmář
+5386	Orkský^farmář
+5387	Logotor
+5388	Unesený^ork
+5389	Unesený^Ork
+5390	Začínající^strážce
+5391	Začínající^strážkyně
+5392	Tudotito
+5393	Rochapgi
+5394	Zraněný^orkský^strážce
+5395	Zraněná^orkská^strážkyně
+5396	Obchodník^Ben
+5397	Lovec^pokladů^Orus
+5398	Lovec^pokladů^Irus
+5399	Lisuka
+5400	Temný^elfí^válečný^štváč
+5401	Strážce^Krále^duchů
+5402	Démonská^dračí^bestie
+5403	Soví^medvěd^Krále^bestií
+5404	Malý^merling
+5405	Šílený^soví^medvěd
+5406	Velký^Červenooký^štír
+5407	Posel^Krále^duchů
+5408	Nestabilní^golem
+5409	Zkrocená^Pikanya
+5410	Kapitán^temných^rytířů
+5415	Strom^s^Cherry^jablky
+5416	Poškozený^Golem
+5417	Zkažený^orkský^náčelník
+5418	Belialův^čaroděj
+5419	Královna^čarodějnic^Beliala
+5420	Belialův^obrněný^rytíř
+5421	Zkažený^orkský^kopiník
+5422	Zkažený^orkský^lukostřelec
+5423	Zkažený^orkský^válečník
+5424	Zkažený^orkský^vrah
+5425	Zkažený^orkský^mág
+5426	Zkrocená^Pikanya
+5427	Irukur
+5428	Novoroční Bušík Býk
+5429	Pan^Myšáček
+5430	Samurajský Cvičitel mazlíčků
+5431	Strašák Bušík
+5432	Želvokoptéra (m)
+5433	Želvokoptéra (ž)
+5434	Ledový vlk
+5435	Mrazivý vlk
+5436	Bouřkový vlk
+5437	Běsnící^Goblin
+5439	Démonský^Golem
+5440	Zvrácený^Soví^Medvěd
+5441	Běsnící^Kudlanka
+5442	Zvrácený^Zombie^Strom
+5446	Pekelný^Ohnivý^Golem
+5447	Běsnící^Písečný^Obr
+5448	Ďábelský^Ničitel
+5449	Běsnící^Ohnivý^Obr
+5452	Zvrácený^Válečný^Troll
+5461	Rytíř^Paimona
+5462	Hlavní^Předvoj^Paimona
+5464	Smradlavá^Mumie
+5467	Běsnící^Temný^Elf
+5469	Pekelný^Lebkový^Střelec
+5470	Zvrácený^Strážce
+5471	Zvrácená^Siréna
+5473	Zvrácený^Andělský^Mág
+5474	Zvrácená^Stínová^Čarodějnice
+5475	Ostrostřelec^Paimona
+5476	Mág^Paimona
+5478	Královna^Čarodějnic^Paimona
+5479	Obří^Tmavé^Želé
+5480	Zvrácený^Ledový^Červ
+5481	Ohromný^Královský^Krab
+5482	Plamenný^Ďáblík
+5484	Plamenný^Satyr
+5485	Ďábelský^Drtič^Pevností
+5486	Elitní^Stínový^Rytíř
+5487	Klon^Krále^Bestií
+5488	Démonický^Červený^Vlk
+5489	Běsnící^Yeti
+5490	Nesmrtelný^Yeti
+5491	Démonický^Modrý^Vlk
+5493	Zapečetěný^Rozhanik
+5494	Zapečetěný^Esther
+5495	Zapečetěný^Lazekiel
+5496	Zapečetěný^Zélot
+5497	Satyr^Paimona
+5498	Berserkr^Paimona
+5500	Zvrácený^Stín^Krále^Bestií
+5503	Šéf^Zbojníků
+5504	Avatar^Krále^Duchů
+5505	Totem
+5506	Lesní^Duše^Nebeské^Věže
+5507	Avatar^Krále^Bestií
+5508	Soví^Medvěd^Nebeské^Věže
+5509	Mechový^Sliz^Nebeské^Věže
+5510	Pekelná^Kudlanka
+5511	Škodolibý^Zbojník
+5512	Strážný^Písečný^Obr
+5513	Strážce^Jehly
+5514	Slabý^Kostlivec
+5515	Nekromancer
+5516	Vyvolávač^Mumií
+5517	Učeň^Magie^Paimona
+5518	Výbušný^Mechový^Sliz
+5519	Gobliní^Lovec^Odměn
+5520	Revenant^Nebeské^Věže
+5521	Brutální^Pekelná^Bestie
+5522	Rytíř^Smrti
+5523	Běsnící^Orkský^Lukostřelec
+5524	Vylepšený^Satyr
+5525	Hnijící^Ghoul
+5526	Mistrovský^Mág
+5527	Běsnící^Lesní^Duše
+5528	Mistrovský^Nekromancer
+5529	Vyvolávač^Bombových^Červů
+5530	Ďábelský^Satyr
+5531	Malá^Bombová^Mumie
+5532	Bombová^Mumie^Drtič^Pevností
+5533	Vrah^Mechová^Duše
+5534	Vyvolávač^Monster
+5535	Stínový^Střelec^Drtič^Pevností
+5536	Ďábelský^Kamenný^Golem
+5537	Ničivá^Duše
+5538	Vrah^Paimona
+5539	Vylepšený^Yeti
+5540	Zvrácená^Lesní^Duše
+5541	Harakiri^Červ
+5542	Neklidná^Písečná^Duše
+5543	Neklidná^Obří^Písečná^Duše
+5544	Zvrácený^Andělský^Lukostřelec
+5545	Pekelná^Bestie
+5546	Pekelná^Bestie^Paimona
+5547	Zapečetěný^Strážce
+5548	Zapečetěný^Mysticaron
+5549	Zapečetěný^Mystický^Rytíř
+5550	Zapečetěný^Archanděl
+5551	Okřídlený^Satyr^Paimona
+5552	Manový^Maniak
+5553	Velitel^Jednotek^Paimona
+5554	Šílený^Křižák
+5555	Meteor^Paimona
+5556	Zvrácený^Stín^Krále^Duchů
+5557	Stín^Beliala
+5558	Válečník^Smrti
+5559	Běsnící^Pegas
+5560	Pekelné^Trnové^Ostří
+5561	Iluze^Krále^Duchů
+5562	Iluze^Krále^Bestií
+5563	Kostěný^Válečník^Paimona
+5564	Pekelný^Bazilišek
+5565	Pekelný^Predátor
+5566	Škodolibý^Lovec
+5567	Strážná^Písečná^Bouře
+5568	Vládce^Zla^Paimon
+5569	Temný^Elf^Nebeské^Věže
+5570	Létající^Ohnivý^Ďábel^Paimona
+5571	Glacerus^Paimona
+5572	Temný^Castra^Paimona
+5573	Zvrácený^Archanděl
+5574	Trhlina^v^Nebesích
+5575	Provizorní^Bomba
+5576	Vylepšený^Elitní^Stínový^Rytíř
+5577	Elitní^Stínový^Rytíř^Velitel
+5578	Dortový^Sliz
+5579	Zlatý^Dortový^Sliz
+5580	Paladin^Gekon
+5581	Čaroděj^Merlingů^Arku
+5582	Zlomyslný^Ďáblík
+5583	Malý^Zlomyslný^Ďáblík
+5584	Zlomyslný^Satyr
+5585	Zlomyslný^Okřídlený^Satyr
+5586	Obří^Satyr
+5587	Bahenní^Golem^Arku
+5588	Kostlivec^Arku
+5589	Rybář^Wade
+5590	Rybář^Winnie
+5591	Ghoul^Arku
+5592	Lebkový^Lučištník^Arku
+5593	Rodeo Býk (m)
+5594	Rodeo Býk (ž)
+5595	Moudrosova
+5596	Stínový^Křeček
+5597	Noční^Křeček
+5598	Černotrnný^Křeček
+5599	Šéfkuchař^Terry
+5600	Velký^Salát
+5601	Velké^Rajče
+5602	Velká^Cibule
+5603	Velké^Mango
+5604	Děsivý^Ďáblík
+5605	Netopýří^Liška
+5606	Duševní^Pavouk
+5607	Medvědí^Past
+5608	Plamenný^Leopard
+5609	Sluneční^Vlk
+5610	Duch^Plamenného^Druida
+5611	Duch^Kněze^Voodoo
+5612	Duch^Vodopádového^Zuřivce
+5613	Duch^Slunečního^Lovce
+5614	Duše^Plamenného^Druida
+5615	Duše^Kněze^Voodoo
+5616	Duše^Vodopádového^Zuřivce
+5617	Duše^Slunečního^Lovce
+5618	Odpočívající^Paimon
+5619	Duch^Kněze^Voodoo
+5620	Duch^Vodopádového^Zuřivce
+5621	Duševní^Pavouk
+5622	Zmrtvýchvstalý^Paimon
+5623	Stín^Beliala^(Slabý)
+5624	Duch^Slunečního^Vlka
+5625	Duše^Slunečního^Vlka
+5626	Duše^Plamenného^Druida
+5627	Duše^Slunečního^Lovce
+5628	Duše^Slunečního^Vlka
+5629	Malý^Modrý^Raptor
+5630	Ochočená^Včelí^Královna
+5631	Klokan^k^14.^Výročí^(m)
+5632	Klokan^k^14.^Výročí^(ž)
+5633	Boxerský^Klokan^k^14.^Výročí^(m)
+5634	Boxerský^Klokan^k^14.^Výročí^(ž)
+5635	Mlžný^Dračí^Exekutor
+5636	Prokletý^Vykradač^Hrobů
+5637	Portál^k^Nebeskému^Doupěti
+5638	Dračí^Krystal
+5639	Dračí^Dech
+5640	Ledový^Drak^Alzanor
+5641	Drakonianská^Stráž
+5642	Drakonian
+5643	Malá^Dračí^Včela
+5644	Ain
+5645	Starosta^Caesar
+5646	Kapitán^Enrico
+5647	Zásobovací^Důstojník^Marto
+5648	Prezident^Alesio
+5649	Farmářka^Emily
+5650	Vedoucí^Přepravy^Pavio
+5651	Ztracený^Rekrut
+5652	Drakonianský^Alchymista
+5653	Voják^z^Drakov
+5654	Dračí^Včela
+5655	Zlomyslná^Dračí^Včela
+5656	Gryfon
+5657	Stínový^Gryfon
+5658	Malý^Modrý^Drak
+5659	Modrý^Drak
+5660	Malý^Červený^Drak
+5661	Červený^Drak
+5662	Drak^Kladivoun
+5663	Obří^Drak^Kladivoun
+5664	Starobylý^Ledový^Golem
+5665	Sněhulák
+5666	Sněhulák^Temného^Mrazu
+5667	Mrazivý^Jelen
+5668	Starobylý^Mrazivý^Jelen
+5669	Alzanorův^Syn
+5670	Houbový^Lukostřelec
+5671	Houbový^Šermíř
+5672	Houbový^Mág
+5673	Obří^Houbový^Lukostřelec
+5674	Obří^Houbový^Šermíř
+5675	Obří^Houbový^Mág
+5676	Gremlin
+5677	Zlomyslný^Gremlin
+5678	Dračí^Harpyje
+5679	Harpyjí^Nájezdník
+5680	Mršinná^Vážka
+5681	Zlomyslný^Triceratops
+5682	Malý^Triceratops
+5683	Triceratops
+5684	Žraločí^Medvěd
+5685	Obří^Žraločí^Medvěd
+5686	Kopiník^Dračího^Hnízda
+5687	Střelec^Dračího^Hnízda
+5688	Mág^Dračího^Hnízda
+5689	Dračí^Vejce
+5690	Lávový^Drak
+5691	Obří^Lávový^Drak
+5692	Ain^(na^Vrcholu^Mount^Krem)
+5693	Trénovaný^Gryfon
+5694	Trénovaný^Lávový^Drak
+5695	Rozpadlý^Dračí^Lovec
+5696	Zombie^Lovec^Draků
+5697	Zombie^Ruka
+5698	Oteklá^Nemrtvá^Ruka
+5699	Dračí^Vykradač^Hrobů
+5700	Kapitán^z^Drakov
+5701	Vůdce^Drakov^Bemos
+5702	Vůdce^Drakov^Aros
+5703	Zvláštní^Drakonian
+5704	Zombie^Drak^Valehir
+5705	Dračí^Pán^Asgobas
+5706	Alzanorův^Avatar
+5707	Valehirův^Avatar
+5708	Mrazivý^Jelení^Duch
+5709	Mrazivý^Sněhulák
+5710	Alzanorův^Ledový^Golem
+5711	Deflektor^Mrazu
+5712	Obří^Mršinná^Vážka
+5713	Lávový^Drak^Dračí^Armády
+5714	Modrý^Drak^Dračí^Armády
+5715	Nebeský^Drak^Dračí^Armády
+5716	Asgobasovo^Vejce
+5717	Asgobasovo^Dítě
+5718	Obří^Nemrtvá^Ruka
+5719	Dračí^Harpyje^Dračí^Armády
+5720	Kentauří^Válečník^Dračí^Armády
+5721	Kentauří^Lukostřelec^Dračí^Armády
+5722	Kentauří^Mág^Dračí^Armády
+5723	Malá^Sněhová^Koule
+5724	Neznámý^Drak
+5725	Hustý^Dračí^Dech
+5726	Drakonianský^Rekrut
+5727	Drakonianský^Voják
+5728	Drakonianský^Šermíř
+5729	Drakonianský^Voják
+5730	Drakonianská^Šermířka
+5731	Drakonianský^Voják
+5732	Zraněný^Drakonianský^Voják
+5735	Magický^Nemrtvý^Drak
+5736	Magický^Ledový^Drak
+5737	Malý^Nebeský^Dráček
+5738	Novoroční^Magický^Bílý^Tygr
+5739	Novoroční^Tygr
+5740	Ospalá^Koala
+5741	Krotká^Malá^Sněhová^Koule
+5742	Zlatý^Drak
+5743	Požehnaný^Nemrtvý^Drak
+5744	Zraněný^Asgobas
+5745	Oživlý^Asgobas
+5746	Portál^do^Země^Života
+5747	Elitní^Zlatohřibý^Lukostřelec
+5748	Elitní^Zlatohřibý^Šermíř
+5749	Elitní^Červenohřibý^Mág
+5750	Elitní^Obří^Zlatohřibý^Lukostřelec
+5751	Elitní^Obří^Zlatohřibý^Šermíř
+5752	Elitní^Obří^Červenohřibý^Mág
+5753	Elitní^Zlatý^Gryfon
+5754	Elitní^Požehnaný^Zlatý^Gryfon
+5755	Elitní^Temná^Dračí^Harpyje
+5756	Elitní^Ledový^Jelení^Duch
+5757	Elitní^Zlatý^Kentauří^Lukostřelec^Dračí^Armády
+5758	Elitní^Červený^Kentauří^Válečník^Dračí^Armády
+5759	Elitní^Zlatý^Drak
+5760	Elitní^Požehnaný^Nemrtvý^Drak
+5761	Zlatohřibý^Lukostřelec
+5762	Zlatohřibý^Šermíř
+5763	Červenohřibý^Mág
+5764	Zlatý^Kentauří^Lukostřelec^Dračí^Armády
+5765	Červený^Kentauří^Válečník^Dračí^Armády
+5766	Zlatý^Gryfon
+5767	Temná^Dračí^Harpyje
+5768	Ledový^Jelení^Duch
+5769	Obří^Zlatohřibý^Lukostřelec
+5770	Obří^Zlatohřibý^Šermíř
+5771	Obří^Červenohřibý^Mág
+5772	Požehnaný^Zlatý^Gryfon
+5773	Svatý^Oltář
+5774	Iluzorní^Oltář
+5776	Královský^Králičí^Kočár^(m)
+5777	Královský^Králičí^Kočár^(ž)
+5778	Ochočený^Mývalí^Ptáček
+5779	Slabý^Strážce
+5780	Silný^Strážce
+5781	Malá^Panda
+5782	Gravitační Granát
+5783	Valehirova^Nekonečná^Mlha
+5784	Shania
+5785	Gail
+5786	Aldo
+5787	Dračí^Rytíř^Shania
+5788	Odpalovač^Gail
+5789	Hydraulická^Pěst^Aldo
+5790	Gravitace^Ain
+5791	Vyčerpaný^Dračí^Rytíř
+5792	Vyčerpaný^Odpalovač
+5793	Vyčerpaná^Hydraulická^Pěst
+5794	Zlověstný^Temný^Křišťálový^Sloup
+5795	Slabý^Asgobas
+5796	Vylepšený^Drak^Kladivoun
+5797	Alzanorův^Syn^(vylepšený)
+5798	Vylepšený^Zlomyslný^Gremlin
+5799	Vylepšený^Triceratops
+5800	Vylepšený^Malý^Triceratops
+5801	Vylepšený^Žraločí^Medvěd
+5802	Vylepšený^Obří^Žraločí^Medvěd
+5803	Vylepšený^Stínový^Gryfon
+5804	Valehirův^Avatar^(vylepšený)
+5805	Vylepšený^Obří^Ledový^Drak
+5806	Vylepšený^Houbový^Lukostřelec
+5807	Vylepšený^Houbový^Šermíř
+5808	Vylepšený^Houbový^Mág
+5809	Vylepšený^Obří^Houbový^Lukostřelec
+5810	Vylepšený^Obří^Houbový^Šermíř
+5811	Vylepšený^Obří^Houbový^Mág
+5812	Vylepšený^Harpyjí^Nájezdník
+5813	Červený^Dračí^Strážce
+5814	Nebeský^Dračí^Strážce
+5815	Lávový^Dračí^Strážce
+5816	Asgobasovo^Dítě^(vylepšený)
+5818	Par
+5819	Pur
+5820	Pir
+5821	Novoroční^Králík
+5822	Černý^Inkoustový^Králík
+5823	Ochočená^Zlatá^Houba
+5824	Svatý^Totem
+5825	Děsivý^Ďáblík
+5826	Temný^Ďáblík
+5827	Strašidelný^Ďáblík
+5828	Zběsilý^Obrovský^Warepard
+5829	Slabé^Tréninkové^Monstrum
+5830	Tréninkové^Monstrum
+5831	Silné^Tréninkové^Monstrum
+5832	Trenér^Mazlíčků^Lucy
+5833	Lucyin^Vlk
+5834	Lucyin^Bílý^Tygr
+5835	Prokletý^Šermíř^Lebkoun
+5836	Prokletý^Lukostřelec^Lebkoun
+5837	Prokletý^Válečník^Lebkoun
+5838	Ochočená^Lovná^Ryba
+5839	Ochočená^Medúza
+5840	Mechový^Obr^Pollutus
+5841	Část^Pollutuse
+5842	Obr^Arma
+5845	Zajatý^Mullan
+5846	Strážní^Voják
+5847	Palebný^Modul
+5848	Odporový^Modul
+5849	Dobíjecí^Modul
+5850	Štítový^Modul
+5851	Opravný^Modul
+5852	Robot^s^Detektorem^Pohybu
+5853	Mullanský^Inženýr
+5854	Mullanský^Voják
+5855	Mullanský^Voják^s^Brokovnicí
+5856	Mullanský^Štítonoš
+5857	Výkopový^Robot
+5858	Pracovní^Robot
+5859	Voják^s^Puškou
+5860	Voják^s^Plamenometem
+5861	Voják^s^Kulometem
+5862	Voják^s^Raketometem
+5863	Velitel^Strojní^Jednotky
+5864	Monstrózní^Krysa
+5865	Obří^Monstrózní^Krysa
+5866	Kostěný^Sliz
+5867	Obří^Kostěný^Sliz
+5868	Malý^Slizký^Ještěr
+5869	Slizký^Ještěr
+5870	Houbový^Golem
+5871	Krystalová^Krysa
+5872	Malý^Trnitý^Pavouk
+5873	Trnitý^Pavouk
+5874	Skalní^Červ
+5875	Obří^Skalní^Červ
+5876	Šílený^Vědec
+5877	Šílený^Inženýr
+5878	Královský^Inženýr
+5879	Královský^Voják
+5880	Královský^Voják^s^Brokovnicí
+5881	Královský^Štítonoš
+5882	Královský^Voják^s^Puškou
+5883	Královský^Voják^s^Plamenometem
+5884	Královský^Voják^s^Raketometem
+5885	Královský^Voják^s^Kulometem
+5886	Královský^Velitel^Strojní^Jednotky
+5887	Královský^Výkopový^Robot
+5888	Královský^Pracovní^Robot
+5889	AI^Voják^s^Puškou
+5890	AI^Voják^s^Plamenometem
+5891	AI^Voják^s^Raketometem
+5892	AI^Voják^s^Kulometem
+5893	AI^Velitel^Strojní^Jednotky
+5894	AI^Výkopový^Robot
+5895	Znečištěný^Skalní^Červ
+5896	Znečištěný^Trnitý^Pavouk
+5897	Znečištěný^Houbový^Golem
+5898	Jezdecký^Prezident^Biaron
+5899	Královský^Voják^s^Puškou
+5900	Královský^Voják^s^Plamenometem
+5901	Královský^Voják^s^Raketometem
+5902	Královský^Voják^s^Kulometem
+5903	Královský^Velitel^Strojní^Jednotky
+5904	Jeskynní^Kostěný^Sliz
+5905	Jeskynní^Slizký^Ještěr
+5906	Jeskynní^Houbový^Golem
+5907	Obří^Jeskynní^Krysa
+5908	Mechový^Obr^Pollutus
+5909	Mechový^Obří^Kostěný^Sliz
+5910	Slizký^Ještěr^Mechového^Obra
+5911	AI^Voják^s^Puškou
+5912	AI^Voják^s^Plamenometem
+5913	AI^Voják^s^Raketometem
+5914	AI^Voják^s^Kulometem
+5915	Malý^Obr^Arma
+5916	Prezident^Biaron
+5917	Tieclo
+5918	Mullang
+5919	AI^Asistent^Allos
+5920	Mullanský^Vojenský^Instruktor
+5921	Správce^Podměstské^Elektrárny
+5922	Podměstský^Vynálezce
+5923	Podměstský^Inženýr
+5924	Podměstský^Kuchař
+5925	Podměstský^Správce^Rodiny
+5926	Podměstský^Správce^Železnice
+5927	Podměstský^Klenotník
+5928	Strážce^s^Kuší
+5929	Kapitán
+5930	Strážce^Koaren
+5931	Lukostřelec^Koaren
+5932	Důstojník^Koaren
+5934	Rebelský^Voják
+5935	Rebelský^Voják^s^Brokovnicí
+5936	Rebelský^Štítonoš
+5937	Rebelský^Inženýr
+5938	Čokoládový^Dort^k^16.^Výročí
+5939	Duhový^Dort^k^16.^Výročí
+5940	Obr^Arma
+5941	Podměstská^Stráž
+5942	Podměstská^Strojní^Stráž
+5943	Zkrocená^Sněhuláčí^Hlava
+5944	Ochočená^Krystalová^Krysa
+5945	Část^Pollutuse
+5946	Podměstský^Správce^NosBazaru
+5947	Mullanský^Obyvatel
+5948	Mullanský^Vznešený
+5949	Podměstský^Řemeslník^s^Vybavením
+5950	Novoroční^Drak
+5951	Malý^Ochočený^Slizký^Ještěr
+5952	Dračí^Válečník^Purrcival
+5953	Expertní^Zlatohřibý^Lukostřelec
+5954	Expertní^Zlatohřibý^Šermíř
+5955	Expertní^Modrohřibý^Mág
+5956	Expertní^Gryfon
+5957	Expertní^Temná^Dračí^Harpyje
+5958	Expertní^Modrý^Kentauří^Válečník^Dračí^Armády
+5959	Expertní^Obsidiánový^Drak
+5960	Obnovený^Asgobas
+5961	Ultimátní^Obr^Arma
+5962	AI^Robotí^Velitel
+5965	Elektromagnetický^Pulz^(+)
+5966	Elektromagnetický^Pulz^(-)
+5967	Techron
+5968	Šílený^Techron
+5969	Enigma
+5970	Elektromagnetické^Pulzní^Pole^(+)
+5971	Elektromagnetické^Pulzní^Pole^(-)
+5972	Shluk^Časoprostorových^Kousků
+5973	Ultimátní^Obr^Arma^(Časoprostor)
+5974	MPM^Obra^Army
+5975	AI^Vodní^Strojní^Voják^s^Puškou
+5976	AI^Vodní^Strojní^Voják
+5977	AI^Strojní^Voják^s^Raketometem
+5978	AI^Voják^s^Kulometem
+5979	Správce^Raidových^Tokenů
+5980	Matka^Cuby^(Mini)
+5981	Ženšen^(Mini)
+5982	Temný^Castra^(Mini)
+5983	Obrovský^Černý^Pavouk^(Mini)
+5984	Obrovský^Slade^(Mini)
+5985	Ibrahim^(Mini)
+5986	Valakus^(Mini)
+5987	Grenigas^(Mini)
+5988	Draco^(Mini)
+5989	Glacerus^(Mini)
+5990	Kertos^(Mini)
+5991	Zenas^(Mini)
+5992	Erenia^(Mini)
+5993	Kirollas^(Mini)
+5994	Carno^(Mini)
+5995	Belial^(Mini)
+5996	Paimon^(Mini)
+5997	Zmrtvýchvstalý^Paimon^(Mini)
+5998	Valehir^(Mini)
+5999	Alzanor^(Mini)
+6000	Asgobas^(Mini)
+6001	Jezdec^na^Motorce^(m)
+6002	Jezdec^na^Motorce^(ž)
+6003	Jezdec^na^Parní^Motorce^(m)
+6004	Jezdec^na^Parní^Motorce^(ž)
+6005	Odborník^na^Mušle
+6006	Mrazivý^Amarok
+6007	Dasher^(m)
+6008	Dasher^(ž)
+6009	Santa^Drápek
+6010	Modrý^Novoroční^Had
+6011	Modrý^Hroznýš
+6012	Zelený^Hroznýš
+6013	Power^Loader^(m)
+6014	Power^Loader^(ž)
+6015	Asistent^Zásobovacího^Důstojníka
+6016	Lord^Melounot
+6017	Bananosaurus
+6018	Jablodokus
+6019	Dračí^Ovocánek
+6020	Melounice
+6021	Melokoule
+6022	Melounit
+6023	Bananosaurus^Rex
+6024	Jablosaurus
+6025	Pitadraya
+6026	Přetížený^Pollutus
+6027	Vyhořelý^Asgobas
+6028	Vypjatý^Belial
+6029	Unavený^Grenigas
+6030	Minilounopus
+6031	Mini^Bananosaurus
+6032	Mini^Jablodokus
+6033	Mini^Pitadraya
+6034	Vyčerpaná^Erenia
+6035	Zuřivý^Bananosaurus
+6036	Dotěrný^Jablosaurus
+6037	Drzý^Dračí^Ovocánek
+6038	Doktor^Frox
+6039	Malý^Bananosaurus
+6040	Malý^Jablodokus
+6041	Malý^Dračí^Ovocánek
+6042	Malý^Bananosaurus^Rex
+6043	Malý^Jablosaurus
+6044	Malá^Pitadraya
+6045	Malý^Minilounopus
+6046	Kiki
+6047	Koko
+6048	Kuku
+6049	Správce^Katakomb^Nebeské^Věže
+6050	Katakombový^Houbový^Lukostřelec
+6051	Katakombový^Houbový^Šermíř
+6052	Katakombový^Houbový^Mág
+6053	Katakombový^Drak^Kladivoun
+6054	Katakombový^Gremlin
+6055	Katakombová^Monstrózní^Krysa
+6056	Katakombový^Trnitý^Pavouk
+6057	Katakombový^Obří^Skalní^Červ
+6058	Katakombový^Houbový^Golem
+6059	Katakombový^Kostěný^Sliz
+6060	Katakombová^Zombie
+6061	Katakombový^Vykradač^Hrobů
+6062	Katakombová^Vážka
+6063	Katakombový^Lávový^Drak
+6064	Katakombová^Zombie^Ruka
+6065	Démonický^Kulometný^Robot
+6066	Démonický^Puškový^Robot
+6067	Démonický^Plamenný^Robot
+6068	Démonický^Raketový^Robot
+6069	Očarovaný^Mullanský^Voják
+6070	Smaragdový^Drak
+6071	Znečištěný^Černý^Drak
+6072	Katakombový^Javorový^Obr
+6073	Démonský^Obr^Arma
+6074	Katakombový^Gryfon
+6075	Katakombový^Zlatohřibý^Lukostřelec
+6076	Katakombový^Duch^Jelena
+6077	Katakombový^Sněhulák
+6078	Malý^Znečištěný^Ledový^Drak
+6079	Znečištěný^Lávový^Drak
+6080	Znečištěný^Ledový^Drak
+6081	Znečištěná^Vážka
+6082	Katakombový^Jeskynní^Sliz
+6083	Katakombový^Slizký^Ještěr
+6084	Katakombová^Obří^Monstrózní^Krysa
+6085	Katakombová^Krystalová^Krysa
+6086	Démonský^Houbový^Golem
+6087	Polluticle
+6088	Soumračný^Drak
+6089	Smaragdový^Drak
+6090	Přátelský^Arma
+6091	Roztomilá^Fernon
+6093	Nezarun
+6094	Drtič^Nezarun
+6099	Dimenzionální^Voják
+6100	Dimenzionální^Lukostřelec
+6101	Dimenzionální^Šaman
+6102	Generál^Hideyoshi
+6103	Podezřelý^Mág
+6104	Podezřelý^Trojan
+6105	Malachitový^Titán
+6106	Klon^Strážkyně^Jezera
+6107	Nidhogg
+6108	Socha^Nezaruna
+6109	Dimenziolit
+6110	Portál^do^Joseonské^Dynastie
+6111	Portál^do^Troje
+6112	Portál^do^Thrudheimu
+6113	Portál^do^Británie
+6114	Portál^do^Neznámé^Lokace
+6115	Velitel^Ellyk
+6116	Poručík^Karlis
+6117	Admirál^Yi
+6118	Achilles
+6119	Bard^Merlin
+6120	Doktorka^Dimensio
+6121	Válečná^Flotila^Vodního^Draka
+6122	Lukostřelec^Vodního^Draka
+6123	Řecký^Bronzový^Válečník
+6124	Řecký^Lukostřelec
+6125	Midgardský^Válečník^se^Sekerou
+6126	Midgardský^Vrhač^Sekery
+6127	Thor^Hromovládce
+6128	Vodní^Víla^Nivaine
+6129	Dimenzionální^Vysoký^Šaman
+6130	Dimenzionální^Velitel
+6131	Dimenzionální^Mistr^Lukostřelec
+6132	Dimenzionální^Arcimág
+6133	Dimenzionální^Vážka
+6134	Dimenzionální^Drak
+6135	Dimenzionální^Antický^Drak
+6136	Nezarunův^Dimenzionální^Pilíř
+6137	Kopiník^Ashigaru
+6138	Akrebuzír^Ashigaru
+6139	Gokenin
+6140	Samuraj
+6141	Ohnivý^Mág^Onmyoji
+6142	Stínový^Mág^Onmyoji
+6143	Vodní^Mág^Onmyoji
+6144	Světelný^Mág^Onmyoji
+6145	Elitní^Kopiník^Ashigaru
+6146	Elitní^Lukostřelec^Ashigaru
+6147	Trojský^Kopiník
+6148	Trojský^Lukostřelec
+6149	Trojský^Šermíř
+6150	Trojský^Malachitový^Válečník
+6151	Trojský^Kopiník
+6152	Trojský^Ostrostřelec
+6153	Trojský^Mistr^Meče
+6154	Trojský^Velitel
+6155	Midgardský^Válečník
+6156	Obří^Trojský^Malachitový^Válečník
+6157	Midgardský^Zimovládce
+6158	Jelení^Vážka
+6159	Midgardský^Elitní^Válečník
+6160	Midgardský^Elitní^Vrhač^Sekery
+6161	Midgardský^Ničitel
+6162	Jelení^Drak
+6163	Anglosaský^Šermíř
+6164	Anglosaský^Kopiník
+6165	Anglosaský^Lukostřelec
+6166	Avalonská^Víla
+6167	Avalonský^Šermíř
+6168	Avalonský^Kopiník
+6169	Avalonský^Lukostřelec
+6170	Duše^Strážkyně^Jezera
+6171	Dimenzionální^Malý^Bizon
+6172	Dimenzionální^Požírač
+6173	Obří^Dimenzionální^Požírač
+6174	Dimenzionální^Trpitel
+6175	Dimenzionální^Plíživec
+6176	Antický^Dimenzionální^Plíživec
+6177	Dimenzionální^Vlčí^Mládě
+6178	Dimenzionálního^Záškodník
+6179	Velký^Dimenzionálního^Záškodník
+6180	Elitní^Dimenzionální^Voják
+6181	Dimenzionálního^Ostrostřelec
+6182	Elitní^Dimenzionální^Voják
+6183	Elitní^Dimenzionální^Lukostřelec
+6184	Elitní^Dimenzionální^Šaman
+6185	Elitní^Dimenzionální^Drak
+6186	Jezdec^s^Kopím^Ashigaru
+6187	Střelec^Ashigaru
+6188	Ohnivý^Čaroděj^Onmyoji
+6189	Hideyoshiho^Kat
+6190	Midgardský^Vikinský^Zabiják
+6191	Midgardský^Zuřivec^se^Sekerou
+6192	Midgardský^Ničitel
+6193	Durathror
+6194	Avalonský^Mečíř
+6195	Avalonský^Jezdec^s^Kopím
+6196	Avalonský^Lučištník
+6197	Fantóm^Strážkyně^Jezera
+6198	Trojský^Jezdec^s^Kopím
+6199	Trojský^Lučištník
+6200	Trojský^Mečíř
+6201	Trojský^Malachitový^Kat
+6202	Ozvěna^Drtiče^Nezaruna
+6203	Stín^Nezaruna
+6204	Stín^Drtiče^Nezaruna
+6205	Lumi
+6206	Firehoof
+6207	Jezdec^Chi^Tu^(m)
+6208	Jezdec^Chi^Tu^(ž)
+6209	Anomální^Nezarun
+6210	Bojeschopná^Dr.^Dimensio
+6211	Časoprostorové^Laserové^Dělo
+6212	Časoprostorová^Dělostřelba
+6213	Okultní^Dimenzionální^Vrah
+6214	Okultní^Dimenzionální^Vysoký^Drak
+6215	Okultní^Dimenzionální^Plíživec
+6216	Okultní^Dimenzionální^Požírač
+6217	Ohnivý^Meteor
+6218	Vodní^Meteor
+6219	Světelný^Meteor
+6220	Stínový^Meteor
+6221	Zvrácený^Achilles
+6222	Zvrácený^Admirál^Yi
+6223	Zvrácený^Merlin
+6224	Zvrácený^Thor
+6225	Očištěný^Achilles
+6226	Očištěný^Admirál^Yi
+6227	Očištěný^Merlin
+6228	Očištěný^Thor
+6229	Nidhogg^z^Götterdämmerungu
+6230	Aresův^Malachitový^Válečník
+6231	Hideyoshiho^Samuraj
+6232	Duch^Excaliburu
+6233	Achilles???
+6234	Admirál^Yi???
+6235	Merlin???
+6236	Thor???
+6237	Dr.^Dimensio^z^Jiné^Dimenze
+6238	Dimenzionální^Signál
+6239	Dimenzionální^Ohnivý^Pilíř
+6240	Dimenzionální^Vodní^Pilíř
+6241	Dimenzionální^Světelný^Pilíř
+6242	Dimenzionální^Stínový^Pilíř
+6243	Stín^Akrebuzíra^Ashigaru
+6244	Stín^Samuraje
+6245	Stín^Ohnivého^Mága^Onmyoji
+6246	Stín^Midgardského^Válečníka
+6247	Stín^Midgardského^Vrhače^Sekery
+6248	Stín^Jeleního^Draka
+6249	Stín^Avalonského^Šermíře
+6250	Stín^Avalonského^Lukostřelce
+6251	Stín^Avalonské^Víly
+6252	Stín^Trojského^Šermíře
+6253	Stín^Trojského^Lukostřelce
+6254	Stín^Malachitového^Válečníka
+6259	Zcela^Očištěný^Achilles
+6260	Zcela^Očištěný^Admirál^Yi
+6261	Zcela^Očištěný^Merlin
+6262	Zcela^Očištěný^Thor
+6263	Zcela^Zvrácený^Achilles
+6264	Zcela^Zvrácený^Admirál^Yi
+6265	Zcela^Zvrácený^Merlin
+6266	Zcela^Zvrácený^Thor
+6267	Zkrocená^Dračí^Včela
+6268	Zkrocený^Dimenzionální^Malý^Bizon
+6269	Anomální^Lady^Calvinas
+6270	Katakombový^Dimenzionální^Voják
+6271	Katakombový^Dimenzionální^Lučištník
+6272	Katakombový^Dimenzionální^Šaman
+6273	Katakombový^Malachitový^Válečník
+6274	Katakombová^Avalonská^Víla
+6275	Katakombový^Dimenzionální^Drak
+6276	Katakombový^Samuraj
+6277	Katakombový^Dimenzionální^Požírač
+6278	Katakombový^Dimenzionální^Plíživec
+6279	Katakombový^Dimenzionální^Záškodník
+6280	Katakombový^Jelení^Drak
+6281	Zkrocený^Dimenzionální^Drak
+6282	Prodejce^Pečetí^Raidů^(Event)
+6283	Dýňový^Rytíř^Purrkin
+6284	Dýňový^Lukostřelec^Pipkin
+6285	Dýňový^Mág^Wispkin
+6286	NosTolarový^Kupec^(Event)
+6287	Snížek

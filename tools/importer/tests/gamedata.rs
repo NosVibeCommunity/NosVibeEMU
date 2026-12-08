@@ -1,7 +1,7 @@
-//! `importer game-data` on a client built here (`docs/spec/content/import.md`): rows to named fields, the BCard
+//! `importer game-data` on a client folder built here (`docs/spec/content/import.md`): rows to named fields, the BCard
 //! slots, what is kept in `unknown`, the texts in UTF-8, and the result a content folder the server loads.
 
-use crate::support::{Scratch, changed, snapshot, text_archive};
+use crate::support::{Scratch, changed, data_files, snapshot};
 use content::effects::Scale;
 use content::{CardDoc, FamilyUpgradeItem, FamilyUpgradeKind, ItemDoc, MonsterDoc, Name, SkillDoc};
 use ids::{CardId, ItemVnum, MonsterVnum, SkillVnum, TextKey, TextTable};
@@ -11,7 +11,7 @@ use std::ffi::OsString;
 use std::path::Path;
 use std::process::ExitCode;
 
-fn synthetic() -> &'static Path {
+pub fn synthetic() -> &'static Path {
     Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../synthetic-content"))
 }
 
@@ -191,39 +191,34 @@ fn bcard_dat() -> String {
     text
 }
 
-/// The language archive and constant strings of a language, each text written in the language's code page.
-fn language(code: &str, word: &[u8]) -> (Vec<u8>, Vec<u8>) {
+/// The language files and constant strings of a language (`client/lang/`), each text written in the language's code
+/// page, each row ended by a carriage return as the client's unpacked files are.
+pub fn language(scratch: &Scratch, code: &str, word: &[u8]) {
     let table = |prefix: &[u8], keys: u32| {
         let mut rows = Vec::new();
         for key in 1..=keys {
             rows.extend_from_slice(format!("zts{key}e\t").as_bytes());
             rows.extend_from_slice(prefix);
             rows.extend_from_slice(format!(" {key} %s").as_bytes());
-            rows.push(b'\n');
+            rows.push(b'\r');
         }
         // A row the client skips (no tab).
-        rows.extend_from_slice(b"not a row\n");
+        rows.extend_from_slice(b"not a row\r");
         rows
     };
-    let names = ["Item", "Card", "Skill", "monster", "BCard"];
-    let records: Vec<(String, Vec<u8>)> = names
-        .iter()
-        .map(|name| (format!("_code_{code}_{name}.txt"), table(word, 4)))
-        .collect();
-    let records: Vec<(&str, &[u8])> = records
-        .iter()
-        .map(|(name, rows)| (name.as_str(), rows.as_slice()))
-        .collect();
+    for name in ["Item", "Card", "Skill", "monster", "BCard"] {
+        scratch.write(&format!("client/lang/_code_{code}_{name}.txt"), table(word, 4));
+    }
     let mut constants = Vec::new();
     for key in 0..=5 {
         constants.extend_from_slice(format!("{key}\x0B").as_bytes());
         constants.extend_from_slice(word);
-        constants.push(b'\n');
+        constants.push(b'\r');
     }
-    (text_archive(&records), text_archive(&[("conststring.dat", &constants)]))
+    scratch.write(&format!("client/lang/{code}_conststring.dat"), constants);
 }
 
-/// A client folder: the data archive, and the uk (Windows-1252), fr (1252) and cz (1250) texts.
+/// A client folder: the data files, and the uk (Windows-1252), fr (1252) and cz (1250) texts.
 /// `npctalk.dat` (`docs/spec/content/import.md` §16): three dialogs, invented, of the client's shape: a page turn,
 /// runs (one twice, one with the authors' comment), a shopping tab, an action the server never gets, and a run whose
 /// argument is not a number.
@@ -276,9 +271,9 @@ fn shoptype_dat() -> String {
 
 fn client(scratch: &Scratch) {
     let (item, card, skill, monster, bcard) = (item_dat(), card_dat(), skill_dat(), monster_dat(), bcard_dat());
-    scratch.write(
-        "client/NSgtdData.NOS",
-        text_archive(&[
+    data_files(
+        scratch,
+        &[
             ("Item.dat", item.as_bytes()),
             ("Card.dat", card.as_bytes()),
             ("Skill.dat", skill.as_bytes()),
@@ -286,13 +281,11 @@ fn client(scratch: &Scratch) {
             ("BCard.dat", bcard.as_bytes()),
             ("npctalk.dat", npctalk_dat().as_bytes()),
             ("shoptype.dat", shoptype_dat().as_bytes()),
-        ]),
+        ],
     );
     // uk "Caf\xE9" (é in 1252), fr the same, cz "\x9Aaty" (š in 1250).
-    for (code, word) in [("UK", b"Caf\xE9".as_slice()), ("FR", b"Caf\xE9"), ("CZ", b"\x9Aaty")] {
-        let (lang, cli) = language(&code.to_ascii_lowercase(), word);
-        scratch.write(&format!("client/NSlangData_{code}.NOS"), lang);
-        scratch.write(&format!("client/NScliData_{code}.NOS"), cli);
+    for (code, word) in [("uk", b"Caf\xE9".as_slice()), ("fr", b"Caf\xE9"), ("cz", b"\x9Aaty")] {
+        language(scratch, code, word);
     }
 }
 
@@ -301,7 +294,7 @@ fn client(scratch: &Scratch) {
 /// items, the placements, the map drops, the progression's revive item, the specialist and companion tables, the
 /// economy data of format 5: shops, recipes, the upgrade rules and the cost tables of the shell and cellon files, the
 /// full potions, and the social, family and bazaar rules of format 6).
-fn prepared(scratch: &Scratch) {
+pub fn prepared(scratch: &Scratch) {
     client(scratch);
     scratch.copy(synthetic(), "content");
     std::fs::remove_file(scratch.path("content/upgrades/tattoos.toml")).unwrap();
@@ -675,9 +668,9 @@ fn a_missing_archive_or_a_bad_row_writes_nothing() {
     std::fs::create_dir_all(scratch.path("empty")).unwrap();
     assert_eq!(run(&args("empty")), ExitCode::FAILURE);
     let bad = item_dat().replace("\tVNUM\t2\t55", "\tVNUM\ttwo\t55");
-    scratch.write(
-        "client/NSgtdData.NOS",
-        text_archive(&[
+    data_files(
+        &scratch,
+        &[
             ("Item.dat", bad.as_bytes()),
             ("Card.dat", card_dat().as_bytes()),
             ("Skill.dat", skill_dat().as_bytes()),
@@ -685,7 +678,7 @@ fn a_missing_archive_or_a_bad_row_writes_nothing() {
             ("BCard.dat", bcard_dat().as_bytes()),
             ("npctalk.dat", npctalk_dat().as_bytes()),
             ("shoptype.dat", shoptype_dat().as_bytes()),
-        ]),
+        ],
     );
     assert_eq!(run(&args("client")), ExitCode::FAILURE);
     // The synthetic content is untouched.
@@ -705,7 +698,7 @@ fn a_missing_language_archive_keeps_its_texts() {
     let scratch = Scratch::new("game-data-one-archive");
     imported(&scratch);
     scratch.write("content/texts/fr/client.txt", "1\tTexte gardé\n");
-    std::fs::remove_file(scratch.path("client/NScliData_FR.NOS")).unwrap();
+    std::fs::remove_file(scratch.path("client/lang/fr_conststring.dat")).unwrap();
     let german = std::fs::read(scratch.path("content/texts/de/item.txt")).unwrap();
     let args: Vec<OsString> = vec![
         "game-data".into(),
@@ -778,7 +771,7 @@ fn a_record_without_definitions_replaces_nothing() {
                 (*name, text)
             })
             .collect();
-        scratch.write("client/NSgtdData.NOS", text_archive(&texts));
+        data_files(&scratch, &texts);
         let args: Vec<OsString> = vec![
             "game-data".into(),
             scratch.path("client").into(),
@@ -850,9 +843,9 @@ fn basic_positions_past_the_slot_are_kept() {
     let scratch = Scratch::new("game-data-basic");
     imported(&scratch);
     let skill = skill_dat().replace("\tBASIC\t0\t1\t0\t40\t0\t1\n", "\tBASIC\t0\t1\t0\t40\t0\t1\t0\t9\n");
-    scratch.write(
-        "client/NSgtdData.NOS",
-        text_archive(&[
+    data_files(
+        &scratch,
+        &[
             ("Item.dat", item_dat().as_bytes()),
             ("Card.dat", card_dat().as_bytes()),
             ("Skill.dat", skill.as_bytes()),
@@ -860,7 +853,7 @@ fn basic_positions_past_the_slot_are_kept() {
             ("BCard.dat", bcard_dat().as_bytes()),
             ("npctalk.dat", npctalk_dat().as_bytes()),
             ("shoptype.dat", shoptype_dat().as_bytes()),
-        ]),
+        ],
     );
     let args: Vec<OsString> = vec![
         "game-data".into(),
@@ -887,9 +880,9 @@ fn flag_values_and_a_replaced_morph_are_kept() {
     flags[19] = 2;
     let special = item(5, 6, &[1, 4, 0, 0, 6, 7], &[0, 0], &flags, &[305, 0, 9, 0], &[], None);
     let items = item_dat().replace("~\n", &format!("{special}~\n"));
-    scratch.write(
-        "client/NSgtdData.NOS",
-        text_archive(&[
+    data_files(
+        &scratch,
+        &[
             ("Item.dat", items.as_bytes()),
             ("Card.dat", card_dat().as_bytes()),
             ("Skill.dat", skill_dat().as_bytes()),
@@ -897,7 +890,7 @@ fn flag_values_and_a_replaced_morph_are_kept() {
             ("BCard.dat", bcard_dat().as_bytes()),
             ("npctalk.dat", npctalk_dat().as_bytes()),
             ("shoptype.dat", shoptype_dat().as_bytes()),
-        ]),
+        ],
     );
     let args: Vec<OsString> = vec![
         "game-data".into(),
@@ -929,9 +922,9 @@ fn a_miniland_side_of_zero_is_one_cell() {
         None,
     );
     let items = item_dat().replace("~\n", &format!("{object}~\n"));
-    scratch.write(
-        "client/NSgtdData.NOS",
-        text_archive(&[
+    data_files(
+        &scratch,
+        &[
             ("Item.dat", items.as_bytes()),
             ("Card.dat", card_dat().as_bytes()),
             ("Skill.dat", skill_dat().as_bytes()),
@@ -939,7 +932,7 @@ fn a_miniland_side_of_zero_is_one_cell() {
             ("BCard.dat", bcard_dat().as_bytes()),
             ("npctalk.dat", npctalk_dat().as_bytes()),
             ("shoptype.dat", shoptype_dat().as_bytes()),
-        ]),
+        ],
     );
     let args: Vec<OsString> = vec![
         "game-data".into(),
@@ -1027,9 +1020,9 @@ fn a_family_upgrades_data_is_its_family_upgrade() {
     ]
     .concat();
     let items = item_dat().replace("~\n", &format!("{rows}~\n"));
-    scratch.write(
-        "client/NSgtdData.NOS",
-        text_archive(&[
+    data_files(
+        &scratch,
+        &[
             ("Item.dat", items.as_bytes()),
             ("Card.dat", card_dat().as_bytes()),
             ("Skill.dat", skill_dat().as_bytes()),
@@ -1037,7 +1030,7 @@ fn a_family_upgrades_data_is_its_family_upgrade() {
             ("BCard.dat", bcard_dat().as_bytes()),
             ("npctalk.dat", npctalk_dat().as_bytes()),
             ("shoptype.dat", shoptype_dat().as_bytes()),
-        ]),
+        ],
     );
     let args: Vec<OsString> = vec![
         "game-data".into(),
@@ -1054,9 +1047,9 @@ fn a_family_upgrades_data_is_its_family_upgrade() {
     ]
     .concat();
     let items = item_dat().replace("~\n", &format!("{rows}~\n"));
-    scratch.write(
-        "client/NSgtdData.NOS",
-        text_archive(&[
+    data_files(
+        &scratch,
+        &[
             ("Item.dat", items.as_bytes()),
             ("Card.dat", card_dat().as_bytes()),
             ("Skill.dat", skill_dat().as_bytes()),
@@ -1064,7 +1057,7 @@ fn a_family_upgrades_data_is_its_family_upgrade() {
             ("BCard.dat", bcard_dat().as_bytes()),
             ("npctalk.dat", npctalk_dat().as_bytes()),
             ("shoptype.dat", shoptype_dat().as_bytes()),
-        ]),
+        ],
     );
     assert_eq!(run(&args), ExitCode::SUCCESS);
     let items: Vec<ItemDoc> = docs(&scratch, "content/items/09.toml");

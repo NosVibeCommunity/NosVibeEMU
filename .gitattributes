@@ -4,3 +4,7 @@
 scenarios/**/*.transcript linguist-generated
 scenarios/api.d.luau linguist-generated
 docs/spec/toolkit/scenario-api.md linguist-generated
+
+# The game's own files (`data/client/`), byte for byte as the client ships them: no line-ending or encoding changes.
+# data/.gitattributes says it again after its own catch-all, which is nearer and would win.
+data/client/** -text

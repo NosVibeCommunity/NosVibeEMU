@@ -71,7 +71,9 @@ of each. *Plan (phase 4, "Kinds, files and parts"; phase 5, "Placement data").*
 - **Texts** are one folder per language, named by the client's language code (`cz`, `de`, `es`, `fr`, `it`, `pl`,
   `tr`, `uk`; `uk` is English), and one file per text table (`item`, `card`, `skill`, `monster`, `bcard`, `client`:
   `ids::TextTable`). *Plan (D59); the client's language archives.*
-- The real content lives in `NosVibeEMU-content` (its rules 1–5); tests use `synthetic-content/` in this repository.
+- The game data lives in this repository's `data/` ([`import.md`](import.md) §0): the content the server loads, beside
+  the client's files (`data/client/`) and the importer's inputs (`data/importer/`), which no load reads. Tests and
+  scenarios use `synthetic-content/`.
 - A folder that cannot be read whole (an entry that cannot be read, a subfolder of `maps/`, `portals/` or `grids/`, a
   name that is not UTF-8) is refused before anything is checked, with every such entry (`reload.md` §1). *Ours.*
 
@@ -80,7 +82,7 @@ of each. *Plan (phase 4, "Kinds, files and parts"; phase 5, "Placement data").*
 `content.toml` names the format the folder is written in: `format = 6`, nothing else. A server reads one format
 (`content::FORMAT`); a folder without `content.toml`, or of another format, is refused with that one problem
 (`Format`), not with the list of field problems another format would cause. A `content.toml` of format 6 with another
-key is a syntax problem. *Plan (phase 3, "The content repository"; D52).*
+key is a syntax problem. *Plan (phase 3; D52).*
 
 | Format | Since | What it added |
 |---|---|---|
@@ -91,8 +93,8 @@ key is a syntax problem. *Plan (phase 3, "The content repository"; D52).*
 | 5 | phase 7 (D150) | `dialogs.toml`, `shops/`, `recipes.toml`, `upgrades/equipment.toml`; `world.toml` `[economy]` (required); the cost and rate tables of `shells.toml`, `runes.toml`, `cellons.toml`, `tattoos.toml` and `specialists.toml`, each shell option's `upgrade_bonus` (all optional, but a format-4 folder lacks `[economy]`) |
 | 6 | phase 8 (D168) | `social.toml`, `families.toml`, `bazaar.toml` (optional: absent, the official values); `progression.toml` `[groups]` (required when the file exists); `world.toml` `[[chat_links]]` and an item's `family_upgrade` (optional; but a format-5 `progression.toml` lacks `[groups]`) |
 
-A change of the format in the emulator bumps the number, and comes with a pull request in the content repository
-(`content/<topic>`) in the same batch, which converts its files and the number.
+A change of the format bumps the number and converts `data/` (its hand-written files, and the importer for the generated
+ones: `importer build`) and `synthetic-content/` in the same pull request.
 
 ## 2. Documents
 
@@ -127,14 +129,14 @@ synthetic content uses.
 | `economy.sell_divisor` | u32 | 20 | an item sells to an NPC for its price / this (rounded down); above 0 (`Zero`) | reference server: its sell handler |
 | `economy.durable_retry_ms` | u32 | 10,000 | after a durable save fails, it is sent again this often (D141); 1 to 3,600,000 (`OutOfRange`) | ours; council P7A N12 |
 | `economy.tax` | list | see below | the shop price by dignity: `[{ dignity, percent }]`; the lowest row whose `dignity` is at or above the character's sets the percent (`Economy::tax_percent`), none 100 %; each percent above 0 (`Zero`) | reference server: its dignity tax (−200: 110 %, −400: 120 %, −600 and −800: 150 %) |
-| `[[chat_links]]` | list | none | map chat said on a map also heard on another, in a colour (format 6, D160): `{ from, to, color }`, one way (the way back is its own row); `WorldSettings::chat_links(map)`. Both maps exist (`UnknownMap`), not the same (`LinkedToItself`), each pair once (`DuplicateName`). The content repository writes NosVille 1 → 228 in colour 30 and 228 → 1 in 31; the synthetic town and its twin the same | the chat references: their map chat handler hard-codes these two maps and colours (the plan: data, not code) |
-| `[[full_potion]]` | list | none | the potions that fill a pool to its maximum: `{ item, hp = false, mp = false }`, besides any `heal` of the item. Each a potion of the content (`Unknown`, `NotForKind`), once (`Duplicate`), filling at least one pool (`Missing`). The content repository lists the reference's: 1242 (HP), 1243 (MP), 1244 and 9129 (both) | reference server: its potion handler (the full potions by number); council P7A N8 (the client's item data has no field for it) |
+| `[[chat_links]]` | list | none | map chat said on a map also heard on another, in a colour (format 6, D160): `{ from, to, color }`, one way (the way back is its own row); `WorldSettings::chat_links(map)`. Both maps exist (`UnknownMap`), not the same (`LinkedToItself`), each pair once (`DuplicateName`). `data/world.toml` writes NosVille 1 → 228 in colour 30 and 228 → 1 in 31; the synthetic town and its twin the same | the chat references: their map chat handler hard-codes these two maps and colours (the plan: data, not code) |
+| `[[full_potion]]` | list | none | the potions that fill a pool to its maximum: `{ item, hp = false, mp = false }`, besides any `heal` of the item. Each a potion of the content (`Unknown`, `NotForKind`), once (`Duplicate`), filling at least one pool (`Missing`). `data/world.toml` lists 1242 (HP), 1243 (MP), 1244 and 9129 (both) | reference server: its potion handler (the full potions by number); council P7A N8 (the client's item data has no field for it) |
 
 `[[start.items]]` is the one optional key (a content without it starts characters empty). Each item must exist
 (`Unknown`), its amount be 1 to the item's stack, 1 for a wearable (`Zero`, `Stack`), a worn one have a slot that no
 other starting item of its class is worn in (`NotWorn`), and the carried ones of a class fit their pockets, one slot
 each, 48 a pocket (`TooMany`; council P4B, Y10): every class's starting items can then be placed. Which pocket slot each item takes, and how they become item rows, is task
-4.4's (D77). *Source:* reference server, its starting inventory files (the slots it names are its own: ours follow
+4.4's (D77). *Source:* reference server, its starting inventory (the slots it names are its own: ours follow
 the inventory's rules).
 
 The walk keys describe the reference server's check (its numbers in integer form); task 2.7 owns the check itself.
@@ -332,9 +334,8 @@ so a one-map edit reads one file). `[[monster]]` and `[[npc]]`:
 | `respawn` | u32 | the monster's `ai.respawn_time` | monsters only: its own respawn time, in tenths of a second (as `monster.dat` holds it) |
 | `dialog`, `effect`, `effect_delay` | u32 | none | NPCs only: `dialog` is sent in the NPC's `in 2` ([`../monsters/entities.md`](../monsters/entities.md) §6); dialogs and effects themselves are Phase 9's |
 
-Shop data stays out (Phase 6 converts it). *Source:* plan D80; the defaults are the reference data's (its placement
-objects: a monster faces 2 and moves, an NPC faces 0 and stands); converted once by `importer reference-data`
-([`import.md`](import.md) §15).
+Shops are `shops/` (format 5). *Source:* plan D80; generated from the capture by `importer build`
+([`capture.md`](capture.md) §4); the defaults (a monster faces 2 and moves, an NPC faces 0 and stands) are ours.
 
 ### `drops/` (format 3)
 
@@ -371,12 +372,12 @@ One document of tables (D99, D100, D98, D85), every section required when the fi
 | | `[[regeneration.class]]` `class`, `hp`, `mp` | each class's regeneration sitting; every class once |
 | `[revive]` | `dialog_delay_ms`, `forced_delay_ms`, `free_up_to_level`, `item`, `item_amount`, `paid_percent` | the revive choices (owner question 1) |
 | `[ground]` | `lifetime_ms`, `owner_ms`, `per_instance` | items on the ground |
-| `[groups]` (format 6) | `denominator`, `outside_owner_divisor`, `share = [{ members, level, job }]` | how a group's members on the killer's map instance share a kill (D161): a member gets `memberLevel × n / ΣLevels` of it, times `level / denominator` (`job / denominator` for job experience) of the row of `n` members; divided by the divisor when the monster's first damager is outside the group (`Progression::group_share`). Denominator and divisor above 0, a row at least, member counts rising from 2, each share 1 to the denominator. The content repository and the synthetic one: 120, 3, two members 69 and 75, three 52 and 60. *Source:* the reference servers' experience generation (the one reference that keeps the official formula; two disable it: research 1 §2.6) |
+| `[groups]` (format 6) | `denominator`, `outside_owner_divisor`, `share = [{ members, level, job }]` | how a group's members on the killer's map instance share a kill (D161): a member gets `memberLevel × n / ΣLevels` of it, times `level / denominator` (`job / denominator` for job experience) of the row of `n` members; divided by the divisor when the monster's first damager is outside the group (`Progression::group_share`). Denominator and divisor above 0, a row at least, member counts rising from 2, each share 1 to the denominator. `data/` and the synthetic content: 120, 3, two members 69 and 75, three 52 and 60. *Source:* the reference servers' experience generation (the one reference that keeps the official formula; two disable it: research 1 §2.6) |
 | `[ai]` | `idle_think_ms`, `chase_think_ms`, `reposition_ms`, `wander_radius`, `attention_ms`, `chase_speed_percent`, `step_batch_percent`, `return_blocked_steps` | the monsters' timings and distances (task 5.3 reads them) |
 
 The meaning of each value is the system's that reads it (rewards 5.8, combat 5.6, monsters 5.3); this kind holds and
-bounds them. *Source:* the content repository's file was written once by hand from the reference server's code and
-configuration ([`import.md`](import.md) §16); the synthetic one holds invented values.
+bounds them. *Source:* `data/progression.toml` is hand-written ([`import.md`](import.md) §16); the synthetic one
+holds invented values.
 
 ### `specialists.toml` (format 4)
 
@@ -391,7 +392,7 @@ accessors; without the file every table is empty (`Specialists::is_present`).
 | | `no_drain_cards` | buff cards whose holder does not drain (`Specialists::stops_drain`) |
 | `[free_points]` | `from_level`, `per_level`, `by_upgrade` | a card's points to spend: `max(0, level − from_level) × per_level + by_upgrade[upgrade]` (`Specialists::free_points`); `by_upgrade` from +0, 16 to 21 values, never falling |
 | | `level_cap = [{ up_to_upgrade, level }]` | the highest effective level of a kind by upgrade band (rising; the last reaches every upgrade above): `Specialists::level_cap` |
-| `[costs]` | `attack`, `defence`, `element`, `hp_mp` = `[{ up_to, from, base, step }]` | the level the points spent on a kind buy: the first row with `points ≤ up_to` gives `base + (points − from) / step` (rounded down); past the last row, the last row at its `up_to` (`Specialists::level_of`). `from` and `base` are written (default 0): the reference tables do not always start a row where the previous ended (question 20) |
+| `[costs]` | `attack`, `defence`, `element`, `hp_mp` = `[{ up_to, from, base, step }]` | the level the points spent on a kind buy: the first row with `points ≤ up_to` gives `base + (points − from) / step` (rounded down); past the last row, the last row at its `up_to` (`Specialists::level_of`). `from` and `base` are written (default 0): the hand-written tables do not always start a row where the previous ended (question 20) |
 | `[effects]` | `attack`, `defence`, `element`, `hp_mp`, the same rows | what an effective level gives as a value, `base + (level − from) × step`: attack the flat damage, defence the flat defence (all three), element the element rate, HP and MP the percent added to maximum HP and MP (`Specialists::effect_of`) |
 | `[bonuses]` | `attack`, `defence`, `element`, `hp_mp` = `[{ level, damage, hit_rate, crit_chance, crit_damage, dodge, defence, magic_defence, crit_dodge, resistances, element_rate, hp, mp }]` | what a kind gives from a level on; every row at or below the effective level adds up (levels rising; absent values 0). `damage` least and most, `dodge` melee and ranged, `defence` all three, `resistances` all four |
 | `[experience]` | `max_level`, `normal`, `fun`, `side_job` | the card's highest level and the experience a card of level `n` needs for `n + 1` by its item's `xp_table` (`Specialists::level_xp`; at least `max_level − 1` values above 0) |
@@ -405,16 +406,16 @@ parts of 10,000. The point caps above +15 and the rows above level 100 are rows 
 
 | Section | Keys | Meaning | Source |
 |---|---|---|---|
-| `[[card_group]]` | `name`, `cards` | a named set of cards (items) the souls and stones apply to; names unique | the reference data's `sp_vnums` lists, one group per distinct list (`souls_<n>`, `stones_<n>`) |
-| `[[upgrade]]` | `upgrade`, `level`, `success`, `destroy`, `gold`, `materials`, `souls = [{ group?, item, amount }]`, `scrolls` | an attempt on a card at `upgrade` (+0 to +19): the card level it needs, its rates (the rest fails), what it spends (`materials` every card; `souls` the cards of `group`, or every card without one: kept when protected), the scrolls that protect it, tried in order (the limited copy first) | `sp_upgrade_configuration.yaml`; the feathers (2282) and full moons (1030), the limited scrolls (9463, 9464) from its code |
+| `[[card_group]]` | `name`, `cards` | a named set of cards (items) the souls and stones apply to; names unique | hand-written: one group per distinct card list (`souls_<n>`, `stones_<n>`) |
+| `[[upgrade]]` | `upgrade`, `level`, `success`, `destroy`, `gold`, `materials`, `souls = [{ group?, item, amount }]`, `scrolls` | an attempt on a card at `upgrade` (+0 to +19): the card level it needs, its rates (the rest fails), what it spends (`materials` every card; `souls` the cards of `group`, or every card without one: kept when protected), the scrolls that protect it, tried in order (the limited copy first) | hand-written; the feathers (2282) and full moons (1030), the limited scrolls (9463, 9464) from the reference server's code |
 | `[[free_scroll]]` | `kind`, `item`, `cards` | the scroll of `up_gr <kind>` that upgrades only these cards for free | its code: 35 → 5107 (card 907), 38 → 5207 (900), 42 → 5519 (4099) |
 | `revival` | items | the items that bring a destroyed card back (the card intact, the daily points full) | reference code (the soul revival stones 1365 and 9039: council P7B U11) |
 | `[sigil]` | `item`, `below` | the item that upgrades a card below `below` as a protected free attempt (0: none) | its code (item effect 10,000 below +15); the client has no such item: none written (question 23) |
-| `[[perfection]]` | `from`, `to`, `gold`, `stones`, `success`, `points = [least, most]` | an attempt on a card with `from` to `to` perfections | `sp_perfection_configuration.yaml` (its percents × 100) |
-| `[perfection_weights]` | `attack`, `defence`, `element`, `hp_mp`, `fire`, `water`, `light`, `dark` | how often each value is drawn (D139) | same (`stat_probability_configuration`) |
+| `[[perfection]]` | `from`, `to`, `gold`, `stones`, `success`, `points = [least, most]` | an attempt on a card with `from` to `to` perfections | hand-written (percents × 100) |
+| `[perfection_weights]` | `attack`, `defence`, `element`, `hp_mp`, `fire`, `water`, `light`, `dark` | how often each value is drawn (D139) | hand-written |
 | `[perfection_effects]` | `attack`, `defence`, `element`, `hp_mp`, `resistance` | what one point of a perfection value gives on the transformed sheet: damage, defences, element rate, HP and MP, each resistance (D139); required when `[[perfection]]` has rows | hand-written from its code: 10, 10, 1, 100, 1 (`docs/spec/upgrades/specialists.md` §5) |
-| `[[stones]]` | `group`, `item` | the stone a group's cards spend on perfection | same (`sp_stones_links`) |
-| `[[upgrade_buff]]` | `upgrade`, `card` | the buff of a card at +18 to +20 while transformed | `sp_upgrade_buff_configuration.yaml` (cards 4516–4518: not in the client, none written) |
+| `[[stones]]` | `group`, `item` | the stone a group's cards spend on perfection | hand-written |
+| `[[upgrade_buff]]` | `upgrade`, `card` | the buff of a card at +18 to +20 while transformed | hand-written (cards 4516–4518 are not in the client: none written) |
 | `[blessing]` | `upgrade`, `gem = [{ item, element }]`, `card = [{ element, card, breath }]` | the gems that set a +20 card's element (1–4) and the blessing card of each element (0: no gem); `breath` (optional): the buff the blessing's dragon hit gives its holder | its code: gems 9288–9291 (fire, water, light, shadow), cards 942 (none) and 943–946; the breaths 947–950 of its hit handler (fire, ice, moon, light: council P7B U9) |
 | `[[wings_item]]`, `[[wings_look]]` | `item`, `designs = [first, last]`, `needs = [first, last]` (optional); `design`, `look` | items that set a card's wings look, drawn among their designs, only on a card showing a design of `needs` when given (the colour changers); the look item of each design (also the wings item `slinfo` names) | its code: 9591 (1–20), 9781 (21–26, needs 21–27), 13247 (30–35, needs 30–36), the looks of designs 1–28 and 30–36 (the reference draws one past its last: not copied; its colour changers' check of the shown design, hand-written as `needs`) |
 
@@ -443,8 +444,8 @@ tables compare exactly; problems name them in ten-thousandths.
 | `[[partner_card]]` | `morph`, `buff`, `attack_effect` | by the partner card's look (its item `morph`, not `specialist.morph`): the owner's buff while transformed (the card + the average rank over three skills, at least 1, − 1: `Companions::partner_owner_buff`), the transformed basic attack's effect |
 | `[[pet_buffs]]` | `pet`, `cards` | a pet's monster and the buffs its owner holds while it is in the team (`Companions::pet_buffs`) |
 
-Shares, multipliers and factors are 0 to 2. *Source:* both files of the content repository were converted once from
-the reference server's code and data ([`import.md`](import.md) §17); the synthetic ones hold invented values. The
+Shares, multipliers and factors are 0 to 2. *Source:* both files of `data/` are hand-written
+([`import.md`](import.md) §17); the synthetic ones hold invented values. The
 systems that read each value (specialists 6.2, sheet 6.3, companions 6.4–6.6) say what it means to the game.
 
 ### `upgrades/shells.toml`
@@ -470,12 +471,11 @@ chances = [100, 100, 50]  # per line, in percent; all 100 when absent (a line be
 ```
 
 The option's meaning and side come from its code (`effects::ShellOption`), not from a field: a name could disagree with
-it. *Source:* server-side data (D69): the reference server's shell option ranges (`c_range_values`, ...) and draw
-configuration, converted once by the importer (`import.md` §10); the codes from the client's option texts.
+it. *Source:* hand-written server-side data ([`import.md`](import.md) §10); the codes from the client's option texts.
 
 - **Ranges are for a level-100 shell.** A line of a shell of level `L` draws `floor(uniform(least × L, most × L) / 100)`,
   at least 1 (reference server: the shell generation algorithm; its option configuration says the values are those of
-  a level-100 shell). Settles §7 question 9 for the reference data; the official scaling is not known.
+  a level-100 shell). Settles §7 question 9 for our data; the official scaling is not known.
 - **Chances.** A line with a chance below 100 is drawn only that often (the reference server's `is_random` lines are
   drawn one time in two: 50); a line whose category has no option left (each option once per shell) is left out.
 - A chance outside 1–100, or a `chances` list of another length than `lines`, is refused (`Chance`, `Weights`).
@@ -504,13 +504,13 @@ power = true              # a rune power, else a plain line
   item's carved level by one and draws one rune of the step's kind (plain or power), of the item's side, by weight
   (wand rules on weapons). A rune the item already has rises one tier (up to its last); a new one comes in at tier 1,
   unless the item already holds the side's most lines of that kind, when the draw is repeated among the runes it has.
-  In the reference data every third step (3, 6, …, 21) draws a power, the others a plain line; weapons hold 5 plain
+  In our data every third step (3, 6, …, 21) draws a power, the others a plain line; weapons hold 5 plain
   lines, armours 3, both 2 powers; every rune has 6 tiers.
 - A rune power's `first` is the chance of the power and `second` the card it applies (catalogue: 105.x–106.x, 116.x–117.x
   "f = chance %; s = card id"); the reference server stores the line's tier as the weapon powers' chance.
 
-*Source:* server-side data (D69): the reference server's carving configuration (bonus and power values per tier, the
-side limits, the wand exceptions; the steps from its carving handler), converted once by the importer (`import.md` §10).
+*Source:* hand-written server-side data ([`import.md`](import.md) §10: bonus and power values per tier, the side
+limits, the wand exceptions); the steps' rule from the reference server's carving handler.
 A rune without values, or with `second` values of another length than `first`, is refused (`Tiers`).
 
 ### `upgrades/cellons.toml` and `upgrades/tattoos.toml`
@@ -528,7 +528,7 @@ cast = 40                 # the skills' cast number
 skills = [700, 701]       # the skills a tattoo of this design can be
 ```
 
-*Source:* server-side data (D69). Tattoo designs are keyed by their item: the client has no design number.
+*Source:* hand-written server-side data ([`import.md`](import.md) §10). Tattoo designs are keyed by their item: the client has no design number.
 
 A tattoo is a skill held while worn, so its skill's effect slots are decoded a second time as a tattoo
 (`effects::Container::Tattoo` with each slot's cast type: passive while held, a proc by cast type and side,
@@ -545,17 +545,17 @@ D147–D150: each table optional, rates in parts of 10,000 (`RATE_UNIT`), the it
 |---|---|---|---|---|
 | `shells.toml` | `[identify]` | `pearl`, `levels_per_pearl` | identifying spends `level / levels_per_pearl + rarity` pearls (0: refused) | reference code: its shell identification (rainbow pearl 1429) |
 | | `[apply]` | `loss`, `eraser` | putting a shell on an item that has lines loses the shell at this rate; the eraser removes every line | its code (one time in two; magic eraser 1430) |
-| | `[[upgrade]]` | `weight`, `fail`, `downgrade`, `gold`, `materials` | the shell upgrade, by the total weight of the item's lines before the attempt; the downgrade lowers the last raised line | the second reference server's `shell_upgrade_configuration.yaml` (`ruin`: the downgrade) |
+| | `[[upgrade]]` | `weight`, `fail`, `downgrade`, `gold`, `materials` | the shell upgrade, by the total weight of the item's lines before the attempt; the downgrade lowers the last raised line | hand-written |
 | | `[upgrade_modes]` | `premium`, `powerful`, `divine` = `{ scroll, protects, always_succeeds, success_bonus, gold_reduction, keep_materials }` | what each scroll changes: protection from the downgrade, a sure success, `success × bonus / 10,000` moved from the failure rate, the part of the gold taken off, the rate at which a failure keeps the materials | its code (scrolls 13448, 13589, 13590); the powerful mode's rates from its configuration (300, 5000, 5000) |
 | | `[upgrade_items]` | `solvent`, `purifier` | the last raised line down one; every weight back to 0 | its code (13447, 13449) |
-| | `[[option]]` | `upgrade_bonus` | what one weight adds to a line: the sheet reads `value + weight × bonus` | the second server's `shell_option_type_configuration.yaml` |
-| `runes.toml` | `[carving]` | `weapon`, `armor` = `{ min_level, heroic, premium_bonus, super_premium_bonus }` | which items may be carved and the scrolls' success bonus, per side | `carve_rune/carve_rune_*_upgrade_configuration.yaml` (`item_level_minimum`, `needs_hero`, `premium_scroll_chance`; no super premium key: 0) |
-| | `[[step]]` | `armor`, `level`, `fail`, `ruin`, `gold`, `materials` | an attempt on an item carved to `level`; ruin marks the item ruined unless protected | same (`upgrades`) |
+| | `[[option]]` | `upgrade_bonus` | what one weight adds to a line: the sheet reads `value + weight × bonus` | hand-written |
+| `runes.toml` | `[carving]` | `weapon`, `armor` = `{ min_level, heroic, premium_bonus, super_premium_bonus }` | which items may be carved and the scrolls' success bonus, per side | hand-written (no super premium bonus: 0) |
+| | `[[step]]` | `armor`, `level`, `fail`, `ruin`, `gold`, `materials` | an attempt on an item carved to `level`; ruin marks the item ruined unless protected | hand-written |
 | | `[scrolls]` | `fortune`, `fortune_bonus`, `premium`, `premium_gold_percent`, `super_premium`, `protected_materials`, `anvil`, `hammer`, `solvent` | the scrolls of each mode (tried in order), the protected normal attempt's bonus (500), the premium's gold (50 %), the rate at which a protected failure still spends the materials (one time in two), the anvil, hammer and solvent | its code |
-| `cellons.toml` | `[[cost]]` | `level`, `item`, `gold` | the cellon of each level and the gold of putting it in | `cellon_configuration.yaml` (`price`); the cellon items 1017–1026 from its code |
+| `cellons.toml` | `[[cost]]` | `level`, `item`, `gold` | the cellon of each level and the gold of putting it in | hand-written; the cellon items 1017–1026 are the client's |
 | | `chances`, `eraser` | | the rate of success by the lines the jewel holds (index 0: none); the cellon eraser | its code (85, 75, 65, 50, 40, 30 %; 9581) |
-| `tattoos.toml` | `[learn]` | `most`, `gold`, `materials` | at most this many tattoos; learning's cost | `tattoo/tattoo_add_configuration.yaml`; `most` 2 from its code |
-| | `[[step]]` | `upgrade`, `fail`, `downgrade`, `gold`, `materials` | an attempt on a tattoo at `upgrade` | `tattoo/tattoo_upgrade_configuration.yaml` |
+| `tattoos.toml` | `[learn]` | `most`, `gold`, `materials` | at most this many tattoos; learning's cost | hand-written; `most` 2 from the reference server's code |
+| | `[[step]]` | `upgrade`, `fail`, `downgrade`, `gold`, `materials` | an attempt on a tattoo at `upgrade` | hand-written |
 | | `[change]` | `scrolls`, `random_scrolls`, `protection`, `remover`, `crystals` | the design change scrolls (limited first), the protection scroll, the remover, the crystals of a change to another design (`tchange 0`, limited first) | its code |
 
 ### `upgrades/equipment.toml` (format 5)
@@ -565,11 +565,11 @@ One document (`UpgradeRules`, D143–D146), optional (`UpgradeRules::is_present`
 | Section | Keys | Meaning | Source |
 |---|---|---|---|
 | `[protection]` | `scroll`, `gold_scroll = { item, percent, materials }`, `reinforcement_amulet`, `release` | the upgrade's protection scroll; the gold scroll, which takes `percent` of the gold and of the listed materials; the amulet that lets a fixed item be upgraded, a charge an attempt; the release scroll, which unfixes a fixed item | reference code (1218; 5369 halves gold and cella; 284; 1219: council P7B U11) |
-| `[[upgrade]]`, `[[upgrade_heroic]]` | `upgrade`, `fixed`, `fail`, `gold`, `materials` | an attempt on a normal or heroic item at `upgrade`: the rates of fixing and failing (the rest succeeds), what it spends | `upgrade_normal_item_configuration.yaml`, `upgrade_phenomenal_item_configuration.yaml`; the cella (1014) and the soul gem (1015 below +5, 1016 from +5) from its code |
-| `[rarity]` | `gold`, `materials`, `scroll`, `success = [{ rarity, rate }]`, `weights = [{ rarity, weight }]`, `amulet = [{ item, effect, heroic, bonus, shell }]` | gambling: an attempt's cost; the success rate by the rarity before (a rarity below 0 always succeeds); the new rarity's weights (a normal item draws up to 7, a heroic one up to 8: D146); the amulets: `protection` keeps the item on a failure, `increase` raises the rarity by one, `bonus` adds to the success rate, `shell` draws a shell on success (a new amulet's charges are its item's `uses`) | `gambling_configuration.yaml`; the scroll and amulets from its code (282, 283, 498, 4264: +1,000; 4262 also a shell; 259, 4261 with a shell, 4263: increase) |
-| `[[sum]]` | `upgrade`, `gold`, `materials`, `success` | summing two gloves or boots whose upgrades sum to `upgrade` | `item_sum_configuration.yaml` (its percents × 100; river sand 1027) |
+| `[[upgrade]]`, `[[upgrade_heroic]]` | `upgrade`, `fixed`, `fail`, `gold`, `materials` | an attempt on a normal or heroic item at `upgrade`: the rates of fixing and failing (the rest succeeds), what it spends | hand-written; the cella (1014) and the soul gem (1015 below +5, 1016 from +5) from the reference server's code |
+| `[rarity]` | `gold`, `materials`, `scroll`, `success = [{ rarity, rate }]`, `weights = [{ rarity, weight }]`, `amulet = [{ item, effect, heroic, bonus, shell }]` | gambling: an attempt's cost; the success rate by the rarity before (a rarity below 0 always succeeds); the new rarity's weights (a normal item draws up to 7, a heroic one up to 8: D146); the amulets: `protection` keeps the item on a failure, `increase` raises the rarity by one, `bonus` adds to the success rate, `shell` draws a shell on success (a new amulet's charges are its item's `uses`) | hand-written; the scroll and amulets from the reference server's code (282, 283, 498, 4264: +1,000; 4262 also a shell; 259, 4261 with a shell, 4263: increase) |
+| `[[sum]]` | `upgrade`, `gold`, `materials`, `success` | summing two gloves or boots whose upgrades sum to `upgrade` | hand-written (percents × 100; river sand 1027) |
 | `[partner_conversion]` | `gold_base`, `gold_per_level`, `material`, `result = [{ slot, classes, heroic, item }]` | turning an item into a partner's: gold `base + level × per_level`, `level` of the material; the result by slot (`weapon`, `secondary_weapon`, `armor`), class and heroic | its code (2000 + 300 × level, river sand × level; 990–997, 4777–4782) |
-| `[perfume]` | `item`, `band = [{ min_level, max_level, heroic, gold, perfumes = [{ rarity, amount }] }]` | perfuming: the perfumes by the item's level band and rarity | `perfume_configuration.yaml` (a band without a row is not written); the heroic bands from its code: one per heroic level of the content, `rarity × 40 + level` perfumes and 100,000 gold |
+| `[perfume]` | `item`, `band = [{ min_level, max_level, heroic, gold, perfumes = [{ rarity, amount }] }]` | perfuming: the perfumes by the item's level band and rarity | hand-written (a band without a row is not written); the heroic bands from the reference server's code: one per heroic level of the content, `rarity × 40 + level` perfumes and 100,000 gold |
 
 ### `dialogs.toml` (format 5)
 
@@ -599,7 +599,7 @@ own tabs) or systems of later phases. Written by `importer game-data` from the c
 [[shop]]
 npc = 1892                # an NPC placement of this map (`spawns/<map>.toml`)
 name = "Armor Shop"       # the sign's text
-menu = 0                  # the menu the client opens (1 a skill shop in the reference data)
+menu = 0                  # the menu the client opens (1 a skill shop)
 sign = 3                  # the sign's look
 
 [[shop.tab]]
@@ -610,7 +610,7 @@ items = [{ item = 2 }, { item = 12, price = 50, rarity = 1, upgrade = 2, design 
 
 Item rows are numbered across tabs (the slot of `buy 1`), skill rows per tab (D134–D135). A row's `price` replaces the
 item's (in reputation for an item priced in reputation). A shop's tabs are all items or all skills; a shop without a
-tab is a sign only (the reference data's 50 "bet shops" and others: the NPC shows it, `shopping` finds nothing).
+tab is a sign only (the NPC shows it, `shopping` finds nothing).
 `Shops::get(npc)` finds a shop by its placement.
 
 ### `recipes.toml` (format 5)
@@ -624,7 +624,7 @@ producer_item = 1035      # or `npc = <placement>` or `npc_vnum = <vnum>`: exact
 materials = [{ item = 1027, amount = 10 }, { item = 1035, amount = 1 }]
 ```
 
-A producer item is spent like any material when the recipe lists it (the reference data's do). `Recipes::of(producer)`
+A producer item is spent like any material when the recipe lists it. `Recipes::of(producer)`
 is a producer's list in id order, `making(producer, item)` the recipe a `pdti` names. `rarity` (0 when absent: the
 rarity a heroic result takes) is one the items take, −2 to 8 (`OutOfRange`; council P7A N12).
 
@@ -662,19 +662,19 @@ required when the file exists.
 | Section | Key | Official | Meaning | Source |
 |---|---|---|---|---|
 | | `faction_eggs` | 1626, 1627 | the head's eggs that set the family's faction (`guri 750`, a seam until Act 4) | the client's items; the references' egg handler |
-| `[create]` | `fee` | 200,000 | the gold the founder pays | the client's text (Mimi Mentor) and the reference configuration |
+| `[create]` | `fee` | 200,000 | the gold the founder pays | the client's text (Mimi Mentor); hand-written |
 | | `party_size` | 3 | the party that founds it, the founder included; 1 to 3 | same ("three adventurers ... in the same party") |
-| | `name_min_chars`, `name_max_chars` | 3, 20 | a family name's length | the reference configuration |
-| `[members]` | `base_capacity` | 50 | members without a members upgrade | the references' code (its configuration's 20 is stored, never the limit) and Salim's buttons' totals (50 → 70 → 100) |
-| | `max_deputies` | 2 | at least `party_size − 1` (the founder's party become deputies) | the reference configuration; the client's text |
+| | `name_min_chars`, `name_max_chars` | 3, 20 | a family name's length | hand-written |
+| `[members]` | `base_capacity` | 50 | members without a members upgrade | hand-written; Salim's buttons' totals (50 → 70 → 100) |
+| | `max_deputies` | 2 | at least `party_size − 1` (the founder's party become deputies) | hand-written; the client's text |
 | | `rejoin_cooldown_hours` | 24 | before a member who left joins another family; up to a year | the client's text `zts5695` (an older text says three days: plan owner question 6) |
-| `[texts]` | `notice_max_chars`, `today_max_chars`, `shout_max_chars` | 50 each | the notice, the quote of the day and a family shout are cut so | the references' handlers |
+| `[texts]` | `notice_max_chars`, `today_max_chars`, `shout_max_chars` | 50 each | the notice, the quote of the day and a family shout are cut so | hand-written |
 | | `today_min_level` | 30 | the level a member needs for the quote of the day | same |
 | `[history]` | `max_entries`, `max_warehouse_entries` | 200, 200 | entries `ghis` and `fslog_stc` keep (the newest) | D163, D164 |
-| `[experience]` | `levels` | 0, 100,000, 220,000, ... 89,550,000 (levels 1–20) | the least FXP of each level from 1: from 0, rising (`FamilyRules::level_of`, `level_span`) | the reference configuration's level table |
-| | `level_up_above_level`, `level_up_step`, `level_up_factor` | 20, 10, 20 | a member's level-up above 20 at every tenth level gives `level × 20` FXP (`level_up_award`) | the references' level-up handler |
+| `[experience]` | `levels` | 0, 100,000, 220,000, ... 89,550,000 (levels 1–20) | the least FXP of each level from 1: from 0, rising (`FamilyRules::level_of`, `level_span`) | hand-written |
+| | `level_up_above_level`, `level_up_step`, `level_up_factor` | 20, 10, 20 | a member's level-up above 20 at every tenth level gives `level × 20` FXP (`level_up_award`) | hand-written; the server's level-up behaviour |
 | | `hero_level_up_factor` | 20 | a hero level-up gives `heroLevel × 20` (`hero_level_up_award`) | same |
-| `[[upgrade]]` | `kind`, `level`, `value` | attack and defence 1, 2, 4, 6, 8, 10 %; food 5, 10, 15; teleport 25, 50, 75; potions 5, 10, 15; warehouse 21, 49 slots; members 70, 100 | what each level gives (`upgrade_value`); the upgrade items themselves (price, family level, prerequisite) are the client's (`[[item]] family_upgrade`) | the reference configuration; the client's descriptions agree where they give a number (9679 "1%", 9682 "6%", 9694 "21 slots", 9695 "49", 9696 "70", 9697 "100") |
+| `[[upgrade]]` | `kind`, `level`, `value` | attack and defence 1, 2, 4, 6, 8, 10 %; food 5, 10, 15; teleport 25, 50, 75; potions 5, 10, 15; warehouse 21, 49 slots; members 70, 100 | what each level gives (`upgrade_value`); the upgrade items themselves (price, family level, prerequisite) are the client's (`[[item]] family_upgrade`) | hand-written; the client's descriptions agree where they give a number (9679 "1%", 9682 "6%", 9694 "21 slots", 9695 "49", 9696 "70", 9697 "100") |
 
 Checked: the fee within a signed 64-bit balance; the party 1 to 3; names at least 1 character, least not above most
 (`Inverted`); capacities, lengths and histories above 0; the cooldown up to 8,760 hours; 1 to 255 levels, from 0 and
@@ -691,13 +691,13 @@ One document (`BazaarRules`, D167, D168), optional: absent, the official values 
 
 | Key | Official | Meaning | Source |
 |---|---|---|---|
-| `page_size` | 30 | listings per page of `c_blist` and `c_slist` | the reference configuration |
+| `page_size` | 30 | listings per page of `c_blist` and `c_slist` | hand-written |
 | `request_throttle_ms`, `list_throttle_ms` | 1,000, 3,000 | between two requests that change or search the bazaar; between two `c_slist` | same |
 | `allow_specialist_cards` | true | unbound specialist cards may be listed | plan owner question 4 (the client's Specialist category) |
 | `expired_storage_days` | none | how long an expired or sold listing is kept for its seller; none: until claimed | plan owner question 5 |
-| `[without_medal]`, `[with_medal]` `max_listings` | 30, 100 | listings at once | the reference configuration (30); the client's text 11840 (100 with a medal; the configuration's 90 is not converted) |
-| `max_amount` | 999, 999 | items in one listing | two references |
-| `max_unit_price` | 1,000,000, none | the price per item | the client's text 11829 and one reference |
+| `[without_medal]`, `[with_medal]` `max_listings` | 30, 100 | listings at once | hand-written (30); the client's text 11840 (100 with a medal) |
+| `max_amount` | 999, 999 | items in one listing | hand-written |
+| `max_unit_price` | 1,000,000, none | the price per item | the client's text 11829; hand-written |
 | `max_total_price` | 100,000,000, 1,000,000,000 | a listing's total | the client's text 3464; the references |
 | `durations` | `[1]`, `[1, 7, 15, 30]` | days, by `c_reg`'s duration code from 1 (`duration_days`) | the references' register handler |
 | `sale_fee_percent` | 5, 0 | of the sold total, at claim (`sale_fee`; D167: not the references' per-item fee times the sold share) | the client's text 3454 (no sale fee with a medal) |
@@ -815,9 +815,9 @@ The game data (format 2; plan phase 4, "Validation and cross-references"). Each 
 | `stack` is not 0 | `Zero` | plan |
 | a skill of kind `upgrade` names the skill it upgrades, which exists; no other kind does | `Missing`, `Unknown`, `NotForSkill` | plan |
 | a monster's skills, a card's `on_expiry` card, a tattoo design's item and skills exist | `Unknown` | plan |
-| a shell option's code is a client option; a category names options with a range at its grade; a draw names known categories; categories and draws are unique | `Decode`, `Unknown`, `NoRange`, `UnknownName`, `DuplicateName` | plan; D69 |
+| a shell option's code is a client option; a category names options with a range at its grade; a draw names known categories; categories and draws are unique | `Decode`, `Unknown`, `NoRange`, `UnknownName`, `DuplicateName` | plan |
 | weights are one per option, and a draw (a category, the weapon or the armour runes) can draw: at least one option, not every weight 0 | `Weights`, `NoDraw` | plan |
-| a draw's `chances` are one per line, each 1–100 | `Weights`, `Chance` | ours: the reference server's optional lines (D69) |
+| a draw's `chances` are one per line, each 1–100 | `Weights`, `Chance` | ours: a shell line may be optional |
 | a rune has at least one value (`second` as many as `first`); levels are unique and not 0 | `Tiers`, `DuplicateName`, `Zero` | ours: a drawn line must have its values |
 | every class has its constants when `classes.toml` exists | `MissingClass` | plan (D63) |
 | every class constant within its bounds (§2, `classes.toml`) | `OutOfRange` | ours (council P4B, Y9) |
@@ -930,32 +930,19 @@ What the readers that read at use see after a change:
 
 ## 6. Importer
 
-`tools/importer`, run by the owner on their own files; its tests build small synthetic inputs.
+`tools/importer`; its tests build small synthetic inputs. How the game data is regenerated, and which files of `data/`
+are generated: [`import.md`](import.md) §0.
 
 | Command | Does |
 |---|---|
-| `importer maps <NStcData.NOS> <content-dir>` | writes every grid of the client's archive to `grids/<n>.bin`; skipped entries are listed ([`maps.md`](../world/maps.md) §2) |
-| `importer portals <map_portals-dir> <content-dir>` | converts the reference server's portal folder to `portals/imported.toml` |
-| `importer game-data <NostaleData-dir> <content-dir>` | reads the client's `NSgtdData.NOS`, `NSlangData_<LANG>.NOS` and `NScliData_<LANG>.NOS` and rewrites `items/`, `cards/`, `skills/`, `monsters/`, `texts/` and `bcards.toml` ([`import.md`](import.md) §1–9); prints what it kept in `unknown` and why; writes nothing when a file cannot be read |
-| `importer reference-data <reference-content-dir> <content-dir>` | converts the reference data's monster and NPC placements and map drops into `spawns/` and `drops/maps.toml`, once (D80; [`import.md`](import.md) §15), with a report of what was left out and the comparison of the monsters' drop lists |
-| `importer social-data <reference-content-dir> <content-dir>` | converts the reference data's family and NosBazaar configuration into the values of `families.toml` and `bazaar.toml` it holds, once (D168; [`import.md`](import.md) §19), keeping the rest of each file (or the official values) |
-| `importer upgrades <reference-systems-dir> <content-dir>` | converts the reference server's configuration of shells, carved runes, cellons and tattoo designs into `upgrades/*.toml`, once (D69; [`import.md`](import.md) §10) |
+| `importer build [--check] [<data-dir>]` | regenerates every generated file of `data/` from `data/client/` (the client's files and the capture) and `data/importer/` ([`import.md`](import.md) §0, [`capture.md`](capture.md)); `--check` writes nothing and fails on any difference (`xtask check` runs it) |
+| `importer unpack <archive.NOS> <dir> [<prefix>]` | writes the files of one of the client's packed archives as the client unpacks them ([`import.md`](import.md) §1) |
+| `importer game-data <client-dir> <content-dir>` | reads a client folder's `dat/` and `lang/` and rewrites `items/`, `cards/`, `skills/`, `monsters/`, `drops/monsters/`, `texts/`, `bcards.toml` and `dialogs.toml` ([`import.md`](import.md) §1–9); prints what it kept in `unknown` and why; writes nothing when a file cannot be read. `build` does the same and more |
 | `importer grid-from-text <drawing.txt> <grid.bin>` | writes the grid of a drawing (synthetic content) |
 | `importer check <content-dir>` | loads and validates a directory, lists every problem; exit code 1 when refused. When accepted it prints the game data's counts, the coverage report and the texts' report (below) |
 | `importer diff <old-dir> <new-dir>` | prints what changed from the first directory to the second: the files written and removed, then the diff per part ([`reload.md`](reload.md) §2), for a content pull request's description; the second directory is prepared against the first, as a reload would; exit code 1 when either is refused |
 
 Exit codes: 0 done, 1 failed (the message says why), 2 a usage error.
-
-How the owner fills `NosVibeEMU-content` from their own client (paths are examples):
-
-```sh
-cargo run -p importer --release -- maps "<game folder>/NostaleData/NStcData.NOS" ../NosVibeEMU-content
-cargo run -p importer --release -- game-data "<game folder>/NostaleData" ../NosVibeEMU-content
-# write maps/*.toml and world.toml by hand; upgrades/*.toml and classes.toml came once from the reference server
-# (import.md §10–11), spawns/ and drops/maps.toml from its data (§15) and progression.toml from its code (§16), and are
-# edited by hand. Then:
-cargo run -p importer --release -- check ../NosVibeEMU-content
-```
 
 What `importer check` prints for an accepted folder (the synthetic content's, three coverage lines left out):
 
@@ -980,35 +967,6 @@ spawns: 3 monsters and 2 npcs on 2 maps; drops: 2 in 1 monster lists, 2 map drop
 specialists: card level 10, 2 wings designs; 3 cards, 1 skills with a card level; companions: level 10, 2 races, 1 partner cards, 1 pets with buffs
 ```
 
-### `importer portals` (decision D21)
-
-Run once (owner, 2026-12-04): the reference server's portal files are converted into `NosVibeEMU-content`'s portal
-document, which is ours from then on and is edited by hand; the reference files are not converted again.
-
-- Reads every `.yaml` and `.yml` file under the folder, subfolders included (*reference server: settings files of
-  folder shape*). Keys are `snake_case` (*its settings YAML reader*).
-- Fields (*reference server: portal object*): `source_map_id`, `source_map_x`, `source_map_y`, `destination_map_id`,
-  `destination_map_x`, `destination_map_y` (map numbers required here, `0` there when missing, which no map is;
-  a missing cell coordinate is `0`, as there: its files leave out values that are `0`, and the stairs of a dungeon's
-  floors stand on row 0), `type`
-  (default 0), `is_disabled` (default false), `raid_type` and `map_name_id` (nullable; no field in our documents:
-  dropped and listed when set). Any other key is refused, as the reference server's reader refuses it.
-- `destination_map_x = destination_map_y = -1` is a random destination; one `-1` alone is refused. Map numbers must
-  fit `0..=65535`, cells `0..=32767`, `type` `-128..=127`.
-- Portals are numbered from 1, files in path order, items in file order; each written portal carries a comment with
-  its source file and line. Portals the content check refuses (a map the client does not have, an unwalkable cell)
-  are removed from the converted file by hand, keeping the IDs of the others.
-- The YAML is read by a small reader in the importer (`portals/yaml.rs`), not a library (D20: the serde YAML crates
-  are unmaintained or young forks): one top-level key `portals`, a list of flat mappings of scalars in block or flow
-  style, comments, `---`, quoted scalars without escapes, `null`/`~`/empty. Only an empty value opens the list:
-  `portals: null` (or `~`) is a file without portals, like `portals: []`, and an item after it is refused. Anything else
-  (anchors, nested values, multi-line scalars, several documents, tabs in indentation, an empty entry in a flow item
-  other than `{}` or one comma after its last field, such as `{type: 1,, source_map_id: 2}`, a plain value with a
-  colon followed by a space or ending in one, such as `raid_type: 1: 2`) is refused at its line, as YAML refuses it. A
-  colon inside a word (`a:b`) or inside quotes is text. A key may have spaces before its colon (`type : -1`), and a
-  space or a tab separates the colon from the value.
-- Every problem of every file is listed and nothing is written when there is one.
-
 ### Grid drawings
 
 `synthetic-content/drawings/<n>.txt`: one line per row, `.` a walkable cell (`0x00`), `#` a blocked one (`0x01`); all
@@ -1021,11 +979,10 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
    overrides them or loses them.
 2. *Settled* (same). **The safe place.** Also listed in both places (see 1). The reference server has no single safe map; ours sends
    players there when their map instance fails or their map is removed.
-3. **Portal fields the reference server has.** `raid_type` (raid portals) and `map_name_id` (the destination name `gp`
-   shows instead of the destination map) are dropped by the importer. They come back as fields when the raid phase and
-   task 2.8 need them.
-4. **Integer forms in the reference server's YAML.** Its YAML library may take forms the importer refuses (hex,
-   underscores, `yes`/`no` for booleans); none is expected in portal files. A refused file says where.
+3. **Portal fields not written.** A raid portal's kind and a `map_name_id` (the destination name `gp` shows instead
+   of the destination map) have no field in portal documents. They come as fields when the raid phase and task 2.8
+   need them.
+4. *Withdrawn* (it was about a portal file format the importer no longer reads: the portals are the capture's).
 5. *Settled:* **Start offset.** The reference server draws the start offset in `[-radius, radius - 1]` on each axis
    (its random number generator's upper bound is exclusive) and falls back to the centre on a blocked cell. Ours is
    symmetric, `[-radius, radius]`, with the same fallback ([`../world/maps.md`](../world/maps.md) §5).
@@ -1044,10 +1001,10 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
    `effect`) names no skill in the client's `Skill.dat`: there is nothing to check. If the importer (4.3) finds a
    combo position that is a skill, it gets a field and the rule. It found none: `FCOMBO` is a flag and five steps of
    (hit, animation, effect) (reference server: its skill codec; [`import.md`](import.md) §6).
-9. *Settled for the reference data* (§2, `upgrades/shells.toml`). **Shell option level scaling.** The ranges are those of
+9. *Settled for our data* (§2, `upgrades/shells.toml`). **Shell option level scaling.** The ranges are those of
    a level-100 shell and scale linearly with the shell's level (reference server, shell generation). Whether the
    official game scales the same way is not known.
-10. *Settled for the reference data* (§2, `upgrades/runes.toml`). **Carving levels.** The reference server draws one line
+10. *Settled for our data* (§2, `upgrades/runes.toml`). **Carving levels.** The reference server draws one line
     per carving step (a power every third step), raising a line it draws again one tier; the official values (tiers,
     limits, the power steps) are unknown and win when the owner finds them.
 11. *Settled for the rows read* ([`import.md`](import.md) §7, [`../monsters/ai.md`](../monsters/ai.md)). **Monster AI
@@ -1073,27 +1030,26 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
     slot names is refused, as the plan says). Whether a reload from the folder that starts from scratch (no base
     version) should refuse new slot gaps too is open: today it cannot tell the client's gaps from new ones.
 17. **The highest levels.** `progression.toml` writes level 99, job level 99, an adventurer's job level 20 and hero
-    level 60. The reference server's configuration allows level 110 (its level table goes on to 150 with values that
+    level 60. The reference server allows level 110 (its level table goes on to 150 with values that
     fall after 99, its own curve); the official game's highest levels in the client this content serves are to be
     checked by the owner (task 5.8 reads them).
 18. **Drop slots of no item.** 93 monsters of the client have `ITEM` slots the content cannot take: 201 slots of item
     -1 that hold a chance and an amount, 3 chances above 100,000, 4 amounts of 0 ([`import.md`](import.md) §7). Their
     rows stay whole in `unknown.item`; the reference server skips such slots. Whether the official server reads
     something in them (a gold drop?) is not known.
-19. **NPC fields not converted.** The reference data's NPC placements also hold `can_attack` (4, Phase 11's guards),
-    `custom_name` (6) and `quest_dialog_id` (12, Phase 9): counted by `importer reference-data`, converted by the
-    phases that read them, from the reference data again. `item_shop` (87) and `skill_shop` (3) became `shops/` in
-    task 7.1 ([`import.md`](import.md) §18).
-20. **The reference's specialist tables, kept as written.** Converted exactly (D69's rule), with their oddities:
+19. **NPC fields not written.** Whether an NPC can be attacked (Phase 11's guards), a custom name and a quest dialog
+    (Phase 9) have no field in `[[npc]]`: the phases that read them add them, from the capture or by hand. Shops are
+    `shops/` ([`capture.md`](capture.md) §5).
+20. **The specialist tables, kept as written,** with their oddities:
     the defence cost table's row for 361–400 points starts at level 97 where the previous row ends at 94 and reaches
     102 before the next row restarts at 99; the defence effect table's row for levels 101–115 counts from 110 (level
     101 gives 534, below level 100's 550); the normal experience table drops at card level 20 (23,000 after 195,000);
     the companions' base table drops at level 100. Levels above 100 need an upgrade above +15 (Phase 7), so the first
     two do not matter yet. Whether the official game's tables differ is for the owner's checks (`Assumed` in the
     sheet, D110).
-21. **Values Phase 6 converts but no task reads yet.** `[free_points]` `by_upgrade` and `level_cap` up to +20, the
-    cost and effect rows above level 100 (Phase 7's upgrades); `revival.delayed_saver` amounts as the reference
-    configures them (5 Seeds of Power).
+21. **Values Phase 6 wrote but no task reads yet.** `[free_points]` `by_upgrade` and `level_cap` up to +20, the
+    cost and effect rows above level 100 (Phase 7's upgrades); `revival.delayed_saver` amounts (5 Seeds of
+    Power).
 22. **Skills tied by the item morph.** *Settled (task 6.3):* a player card's skills are tied by its item `morph`, not
     `specialist.morph` (card 900: item morph 1, skills 800–810 of `upgrade_type` 1; the reference server's rule). Keyed
     so, the full content has no specialist skill of no card (6.1's key by `specialist.morph` reported 30, `upgrade_type`
@@ -1101,20 +1057,19 @@ rows the same length; `\n` or `\r\n` line ends. Other flags cannot be drawn: the
 23. **Items the reference's code names that the client lacks.** The sigil (an item of effect 10,000) and the +18 to +20
     upgrade buffs (cards 4516–4518) are not in the owner's client: `[sigil]` and `[[upgrade_buff]]` are empty in the
     content. Whether the official game has them under other numbers is not known.
-24. **Rune carving gold falls.** The reference data's carving gold falls at five steps (99,000 at +2, 55,000 at +3;
+24. **Rune carving gold falls.** `runes.toml`'s carving gold falls at five steps (99,000 at +2, 55,000 at +3;
     280,000 at +5, 220,000 at +6; …): kept as written, so `runes.toml` `[[step]]` gold is not checked for order.
 25. **Shops whose map lacks its placements.** A shop is checked against its map's placements only when the map has a
     placements file; a map whose `spawns/` file is refused has its shops unchecked until it loads (the refusal says
     why).
 26. **The recipe's heroic rarity.** The reference draws a random rarity 0–9 for some heroic results; 9 is outside the
-    item range. `[[recipe]] rarity` is written by hand where wanted; none converted.
+    item range. `[[recipe]] rarity` is written by hand where wanted; none is written.
 27. **The teleport and ship upgrade's unit.** `families.toml` writes 25, 50 and 75 for the teleport and ship cost
-    upgrade, as the reference configuration does; the reference subtracts the value from the cost as gold, the client's
+    upgrade; the reference server subtracts the value from the cost as gold, the client's
     text only says it "reduces the costs". Format 6 calls it a percent (at most 100); the system that reads it (a
     later phase's teleports and ships) settles the unit against the official game.
 28. **The medals' tiers.** The 30-day medals give gold, the 7- and 1-day ones silver in the reference's item reader;
     the client's data holds no tier. Both tiers allow the same (D167); which the official game shows is for the play
     test (`wopen 32`'s medal field).
-29. **The founding party.** The reference configuration does not require a party (`creation_is_group_required:
-    false`); the client's text does, and `families.toml` writes `party_size = 3` (D163). The class and Act 1-1
+29. **The founding party.** The reference server does not require a party; the client's text does, and `families.toml` writes `party_size = 3` (D163). The class and Act 1-1
     requirement is the families system's (plan owner question 6), not a content value yet.

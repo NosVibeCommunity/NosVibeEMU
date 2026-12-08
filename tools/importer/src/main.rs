@@ -1,5 +1,5 @@
-//! Importer: reads a user's own client files and writes them in the content format. `importer help` lists the
-//! commands.
+//! Importer: turns the client's files into the game data's generated part, and unpacks the client's archives.
+//! `importer help` lists the commands.
 
 use std::process::ExitCode;
 

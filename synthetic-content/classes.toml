@@ -1,5 +1,5 @@
 # Synthetic class constants of the base-stat formula (docs/spec/content/format.md §2, `classes.toml`; decision D63):
-# invented values of the same shape as the real ones, which live in the content repository only.
+# invented values of the same shape as the real ones, which live in `data/`.
 
 [[class]]
 class = "adventurer"

@@ -1,8 +1,9 @@
 # Synthetic content
 
 The small content set every test and scenario of the server uses (plan §13.2: the full content runs only on the
-self-hosted runner). Nothing here comes from the game: the maps are drawn by hand, every number and every text is made up except the
-world settings and the class constants (`classes.toml`), which are the reference server's values. The format is `docs/spec/content/format.md`.
+self-hosted runner). Nothing here comes from the game: the maps are drawn by hand, every number and every text is made
+up except the world settings (`world.toml`), whose numbers are the game data's (`data/world.toml`). The format is
+`docs/spec/content/format.md`.
 
 | Map | Size | What it is for |
 |---|---|---|

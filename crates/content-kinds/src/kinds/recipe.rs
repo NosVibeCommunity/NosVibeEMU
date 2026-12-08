@@ -1,6 +1,6 @@
 //! The `recipe` kind: what crafting makes and from what (`recipes.toml`; decision D137 of plan phase 7).
 //! A recipe makes an amount of an item from materials, at an NPC placement, at every NPC of a vnum, or with a producer
-//! item. Server data the client does not hold: converted once from the reference data (D69's rule), then ours.
+//! item. Server data the client does not hold: generated from the capture (`docs/spec/content/capture.md` §6).
 
 use crate::kinds::cost::{Material, check_materials};
 use crate::problem::{Location, Problem, Reason};

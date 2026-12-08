@@ -87,7 +87,7 @@ let line = rules::stats::explain(&sheet.contributions()[i], &view, lang);  // AP
 | maximum MP | `⌊9.25 x + 50.75⌋ + (k + 1) × 2 × (m + 1 + 2k)`, `x = level + ⌊(level − 1) × mp / 10⌋`, `k = ⌊(x − 6) / 4⌋`, `m` = `x − 2` mod 4 (for a negative number `|(x − 4) rem 4|`) | ref: basic MP of the human race, the class's MP modifier |
 | speed | the class's base speed (`world.toml`) | ref: base speed by class |
 
-- The constants (`synthetic-content/classes.toml`, the reference server's values, owner 2026-12-04): growth
+- The constants (`data/classes.toml`, hand-written; the synthetic content's are invented): growth
   adventurer 0/0/0, swordsman 8/2/0, archer 3/6/1, mage 0/2/8, martial artist 5/3/2 (melee/ranged/magic); added
   values swordsman hit +15 melee; archer attack +50 ranged, hit +15/+15, dodge +10/+10; mage defence +20 ranged, dodge
   +10 melee; martial artist attack +20 ranged, defence +10 ranged, dodge +20 melee, +10 ranged; HP modifiers 0, 8, 3,
@@ -97,8 +97,8 @@ let line = rules::stats::explain(&sheet.contributions()[i], &view, lang);  // AP
 - Values (tests, `crates/rules/tests/stats/base.rs`): level 1, every class: 221 HP, 60 MP; a swordsman of level 80:
   attack 152/104/89, hit 119/208, defence 76/52/44, dodge 104/104, 12,646 HP, 2,272 MP; a mage of level 99: 9,256 MP.
 - **The level-1 table of `docs/spec/world/entry.md` §2 comes out of the formula unchanged** with the full content's
-  class constants (testkit's `the_level_1_table_of_world_entry_comes_out_of_the_full_content`, when
-  `NOSVIBE_FULL_CONTENT` names a checkout): D29's table is the formula's first evidence. The synthetic constants are
+  class constants (testkit's `the_level_1_table_of_world_entry_comes_out_of_the_full_content`, on `data/`,
+  every check): D29's table is the formula's first evidence. The synthetic constants are
   invented; `rules`' tests evaluate the formula by hand on them.
 - The base is recorded as contributions of `Source::Base`: attack, hit rate, defence and dodge as the stats
   `attack.flat.<kind>`, `hit.flat.<kind>`, `defence.flat.<kind>`, `dodge.flat.<kind>` (plan D64's example lists the
@@ -350,7 +350,7 @@ defence, morale and the range and boss cuts are pipeline constants, not sheet va
   contributions, 3,296 heap bytes). Budget `stat_recompute_allocations` = 0 (D71; task 4.7 gates it).
 - **Time**: about **1.1 µs** per rebuild of that gear optimised (`--cargo-profile release`, 2,000 rebuilds), about
   18 µs in the test profile. The gate `stat_recompute_ns` comes with task 4.7's bench (D71).
-- **Full content** (nightly, `NOSVIBE_FULL_CONTENT`; `geared_characters_of_the_full_content_have_sane_sheets`): every
+- **Full content** (`data/`, every check; `geared_characters_of_the_full_content_have_sane_sheets`): every
   class at levels 1, 50, 99 in the best non-heroic gear of its level with shells, runes, cellons and two tattoos: 34 to
   107 contributions, no unknown effect, every contribution with a text in `uk` and `de`.
 - Size: `StatSheet` is 1,632 bytes inline (the totals, buckets and profiles), plus its lists (`heap_bytes`).

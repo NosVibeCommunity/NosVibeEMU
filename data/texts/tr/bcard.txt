@@ -1,0 +1,1397 @@
+1	Özel saldırı
+2	Saldırıyı iptal et
+3	Yakın mesafe saldırıyı etkisiz hale getirdi
+4	Uzak mesafe saldırı etkisiz hale getirildi
+5	Büyüye izin verilmiyor
+6	Hedefleme kapatıldı
+7	Saldırı mümkün değil
+8	Yakın mesafe saldırılarına izin verilmiyor
+9	Uzak mesafe saldırıya izin verilmiyor
+10	Büyü saldırılarına izin verilmiyor
+11	Saldırın, hedefini ıskaladığın için, boşa gitti (Büyü Saldırıları hariç)
+12	Özel savunma
+13	Savunmayı etkisiz hale getir
+14	Yakın mesafe savunmasını etkisiz hale getir
+15	Uzak mesafe savunmasını etkisiz hale getir
+16	Büyü savunması etkisiz halde
+17	Savuşturmayı  kapat
+18	Her bir savunma gücü kullanılamaz
+19	Yakın savunma gücü kullanılamıyor.
+20	Uzak mesafe savunma gücü kullanılamıyor
+21	Büyülü savunma gücü uygulanamıyor
+22	Savunma yapmak mümkün değil
+23	Saldırı gücünü değiştirir
+24	Bütün saldırıları değiştirir
+25	Yakın mesafe saldırıları değiştirir
+26	Uzak mesafe saldırıyı değiştirir
+27	Büyü saldırılarını değiştirir
+28	Saldırı seviyesini değiştirir
+29	Bütün saldırılar %s yükseldi
+30	Bütün saldırılar %s azaltılır
+31	Yakın mesafe saldırı %s yükseldi
+32	Yakın mesafe saldırı %s azaldı
+33	Uzak mesafe saldırı %s yükseldi
+34	Uzak mesafe saldırı %s azaldı
+35	Büyü saldırısı %s yükseldi
+36	Büyü saldırısı %s azaldı
+37	Saldırı seviyesi %s yükseldi
+38	Saldırı seviyesi %s azaldı
+39	Hedefi değiştirir
+40	Bütün hedefleri değiştirir
+41	Yakın hedefi değiştirir
+42	Uzak hedefi değiştirir
+43	Odaklanmayı değiştir
+44	Bütün saldırılar için isabet oranı %s yükseldi.
+45	Bütün saldırılar için isabet oranı %s düştü.
+46	Yakın saldırılar için isabet oranı %s yükseldi.
+47	Yakın saldırılar için isabet oranı %s düştü.
+48	Uzak saldırı için isabet oranı %s yükseldi.
+49	Uzak saldırı için isabet oranı %s düştü.
+50	Odak seviyesi büyü saldırısı esnasında %s yükseldi
+51	Odak seviyesi büyü saldırısı esnasında %s azalır
+52	Ölümcül saldırıyı değiştirir
+53	Ölümcül saldırı olasılığını değiştirir
+54	Ölümcül saldırıların hasarını değiştirir
+55	İki misli hasar
+56	Rakibin ölümcül saldırı olasılığını değiştirir
+57	Rakibin  ölümcül saldırı ile verdiği hasarı değiştir
+58	Kritik isabete yol açma olasılığı %%%s arttı.
+59	Ölümcül isabete yol açma olasılığıı %s%% yükseldi
+60	Kritik isabet hasarı %s%% yükseldi.
+61	Kritik isabete yol açarsan, hasar %%%s azalır.
+62	Hasar %s%% oranı ile %s%% kadar artar
+63	Saldırı halinde %s%% oranı ile hasar %s%% kadar azalır
+64	Ölümcül bir saldırı almanın olasılığı %s%% yükseldi
+65	Ölümcül saldırı almanın olasılığı %s%% azaldı
+66	Kritik isabetten alınan hasar %%%s yükselir.
+67	Kritik hasar %s%% azaldı
+68	Özel ölümcül saldırı
+69	Koşulsuz ölümcül saldırı ver
+70	Koşulsuz ölümcül saldırı başlatamıyor
+71	Her zaman ölümcül saldırı almak
+72	Bazen ölümcül saldırı almak
+73	Ölümcül saldırının herzamanki olasılığı
+74	Her zaman ölümcül saldırı yapmak
+75	Asla  ölümcül saldırı yapamamak
+76	Her zaman ölümcül saldırı almak
+77	Asla ölümcül saldırı almamak
+78	%s%% olasılığı ile kritik hasar verir
+79	Her zaman %s%% ihtimali ile ölümcül saldırı almak
+80	Element değiştir
+81	Ateş enerjisinii değiştir
+82	Su enerjisi değiştir
+83	Işık enerjisi değiştir
+84	Karanlık enerji enerjisini değiştir
+85	Bütün bilinen elementleri değiştir
+86	Ateş enerjisi %s yükseldi
+87	Ateş enerjisi %s azaldı
+88	Su enerjisi %s yükseldi.
+89	Su enerjisi %s azaldı.
+90	Işık enerjisi %s yükseldi
+91	Işık enerjisi %s azaldı
+92	Karanlık enerji enerjisi %s yükseldi
+93	Karanlık enerji enerjisi %s azaldı
+94	Bütün elementler %s yükseldi
+95	Bütün elementler %s azaldı
+96	Hasarı yükseltir
+97	Olasılığı yükseltir
+98	Saldırı gücünü %%%s olasılıkla %%%s yükseltir.
+99	%%%s olasılıkla hasarı %%%s düşürür.
+100	Ateş gücü %s yükseldi
+101	Ateş gücü %s azaldı
+102	Su gücü %s yükseldi
+103	Su gücü %s azaldı
+104	Işık gücü %s yükseldi
+105	Işık gücü %s azaldı
+106	Karanlık enerji  %s yükseldi
+107	Karanlık enerji %s azaldı
+108	Savunma Gücünü Değiştir
+109	Bütün Savunma Gücünü Değiştir
+110	Yakın mesafe savunma değerini değiştirir
+111	Uzak  mesafe savunmasını değiştirir
+112	Sihir savunma gücünü değiştirir
+113	Savunma seviyesini değiştirir
+114	Bütün savunma gücü %s yükseldi
+115	Bütün Savunma Gücü %s azaldı
+116	Yakın mesafe savunma %s yükseldi
+117	Yakın mesafe savunma %s azaldı
+118	Uzak Mesafe Savunma Gücü %s yükseldi
+119	Uzak Mesafe Savunması %s azaldı
+120	Büyü savunması %s yükseldi
+121	Büyü savunması %s azaldı
+122	Savunma seviyesi %s yükseldi
+123	Savunma seviyesi %s azaldı
+124	Savuşturma  ve savunma gücü % değişti
+125	Bütün savuşturmaları değiştirir
+126	Yakın mesafe  savuşturmayı değiştirir
+127	Uzak mesafe savuşturmayı değiştirir
+128	Savunma gücünü % değiştirir
+129	Savuşturma  %s yükseldi
+130	Savuşturma %s azaldı
+131	Yakın mesafe  saldırılardan savuşturma %s yükseldi
+132	Yakın mesafe saldırıları savuşturma %s düştü
+133	Uzak mesafeli saldırıları savuşturma %s yükseldi
+134	Uzak mesafeli saldırılar savuşturma  %s azaldı
+135	Savunma %s%% yükseldi
+136	Savunma %s%% azaldı
+137	Bloğu değiştir
+138	Bütün blokları değiştir
+139	Yakın mesafe bloğunu değiştir
+140	Uzak mesafe bloğunu değiştir
+141	Büyü bloğunu değiştir
+142	Tüm saldırılardan alınan hasar %%%s olasılıkla %%%s yükselir.
+143	Tüm saldırıların hasarı %%%s ihtimalle %%%s düşer.
+144	Yakın saldırılardan alınan hasar %%%s olasılıkla %%%s yükselir.
+145	Yakın mesafe saldırılarının hasarları %s%% oranında %s%% kadar azaldı.
+146	Uzak saldırılardan alınan hasar %%%s olasılıkla %%%s yükselir.
+147	Uzak mesafe saldırılarının hasarı %s%% oranında %s%% kadar azaldı.
+148	Büyü saldırılarından alınan hasar %%%s olasılıkla %%%s yükselir.
+149	Büyü saldırısının hasarı, %s%% bir olasılıkla %s%% oranında azaldı
+150	Emilim değiştirildi
+151	Bütün emilimler değiştirildi
+152	Yakın  mesafe emilim değiştirildi
+153	Uzak  mesafe emilim değiştirildi
+154	Büyü emilimi değiştirildi
+155	(+%s) seviyesi altndaki bütün saldırıların hasarları %s%% oranında arttırıldı
+156	(+%s) seviyesi altındaki bütün saldırıların hasarları %s%% oranında azaltıldı
+157	(+%s)  seviyesi altındaki bütün kısa mesafe saldırılarının hasarı %s%% oranında yükseldi
+158	(+%s)  seviyesi altındaki bütün yakın mesafe saldırılarının hasarları %s%% oranında azaltıldı
+159	(+%s) seviyesinin altındaki bütün uzak mesafe saldırılarının hasarları %s%% oranında arttırıldı
+160	(+%s) seviyesinin altındaki uzak mesafe saldırılarının hasarı %s%% oranında azaldı
+161	(+%s) seviyesinin altındaki büyü saldırılarının hasarları %s%% oranında azaldı
+162	(+%s)  seviyesinin altındaki bütün büyü saldırılarının hasarları %s%% oranında azaldı
+163	Elementlere karşı dirençlerin değişimi
+164	Bütün dirençleri değiştir
+165	Ateş direncini değiştir
+166	Su direncini değiştir
+167	Işık direncini değiştir
+168	Karanlık enerji direncini değiştir
+169	Bütün elementlere karşı savunman %s yükseldi
+170	Tüm elementlere karşı direnç %s azalır.
+171	Ateş direncin %s yükseldi
+172	Ateş direnci %s azaldı
+173	Su direnci %s yükseldi
+174	Su direnci %s azaldı
+175	Işık direnci %s yükseldi
+176	Işık direnci %s azaldı
+177	Karanlık enerji direncin %s yükseldi
+178	Karanlık enerji  direncin %s azaldı
+179	Rakibinin direncini değiştir
+180	Rakibin bütün dirençlerini değiştir
+181	Rakibin ateş direncini değiştir
+182	Rakibin su direncini değiştir
+183	Rakibin ışık direncini değiştir
+184	Rakibin karanlık enerji direncini değiştir
+185	Rakibin bütün elementlere karşı dirençlerini %s arttırır
+186	Rakibin bütün elementlere karşı dirençlerini %s azaltır
+187	Rakibin ateş direncini % arttırır
+188	Düşmanın ateşe karşı direncini %s  azaltır
+189	Rakibin su direncini %s arttırır
+190	Rakibin su direncini %s azaltır
+191	Rakibin ışık direncini %s kadar arttırır
+192	Rakibin ışık direncini %s kadar azaltır
+193	Düşmanın karanlık enerji direncini %s yükseltir
+194	Düşmanın karanlık enerji  direncini %s oranında azaltır
+195	Hasarı değiştir
+196	Bütün hasarı değiştir
+197	Yakın mesafe hasarını değiştir
+198	Uzak mesafe hasarını değiştir
+199	Büyü hasarını değiştir
+200	Tüm saldırılardan alınan hasar %%%s yükselir.
+201	Alınan hasar %%%s düşer.
+202	Yakın saldırılardan alınan hasar %%%s yükselir.
+203	Yakın mesafe saldırılarında verilen hasar %s%% oranında azaldı
+204	Uzak saldırılardan alınan hasar %%%s yükselir.
+205	Uzak mesafe saldırı hasarı %s%% azaldı
+206	Büyü saldırılarından alınan hasar %%%s yükselir.
+207	Büyü saldırısı hasarı  %s%% azaldı
+208	Kayıtsız odaklanmayı savuştur ve uzak mesafe
+209	Odaklanmayı değiştir %
+210	Kayıtsız savuşturmayı % değiştir
+211	Uzak mesafaler için penaltı yok.
+212	Mesafe ne kadar uzaksa hasar o kadar fazla
+213	%s%% isabet oranı
+214	Hedefi %s%% oranı ile her zaman savuşturma
+215	Çok yakından yapılan uzak saldırıda ceza yok
+216	Rakibe olan mesafe büyüdükçe, saldırı gücü uzak saldırı gücü aralıksız artar.
+217	Moral değerini değiştirir
+218	Moral değerini değiştirir
+219	İki katı moral değeri verir
+220	Morale etkisi yok
+221	Soğuma süresini değiştir
+222	Morali kaale almaz
+223	Moral %s yükseldi
+224	Moral %s azaldı
+225	Moral değeri iki katı yükseldi
+226	Moral değeri iki katı azaldı
+227	Moral değerine etkisi yok
+228	Yeniden kullanım süresi %s%% yükseldi
+229	Becerilerin soğuma süresini %%%s (maks. %%80) azaltır.
+230	Saldırı esnasında rakibin moral değerini dikkate alma
+231	Kullanım
+232	Zaman değişimi kullanımı
+233	Büyü enerjisi kullanımını değiştirir
+234	Büyü enerjisi hızını değiştirir
+235	Kullanım başarısız
+236	Kullanımı iptal et
+237	Kullanım süresi %s%% yükseldi
+238	Kullanım süresi %s%% azaldı
+239	Büyü enerjisi  ihtiyacı %s%% yükseldi
+240	Büyü enerjisi ihtiyacı %s%% azaldı
+241	Tempo %s%% yükseldi
+242	Tempo %s%% azaldı
+243	Yetenek kullanımı sırasında hata (büyü içinde geçerli)
+244	Kullanımı iptal et
+245	Hareket etmek
+246	Hareket etmeyi iptal et
+247	Hareket etme hızını değiştir
+248	Hareket etme hızı değerini değiştirir
+249	Hareket etme hızını yükseltir/azaltır
+250	Hareket etmek mümkün değil
+251	Tempo %s%% yükseldi
+252	Tempo %s%% azaldı
+253	Hareket etme hızı %s azaldı
+254	Tempo %s yükseldi
+255	Tempo %s azaldı
+256	Yansıma
+257	%as YP değerini verilen hasar kadar değiştir
+258	%as BP değerini verilen hasar kadar değiştir
+259	YP değeri alınan hasar kadar %as  değişir
+260	BP değeri alınan hasar kadar %as değişir
+261	YP  verilen hasarın %s%% değeri kadar yükseldi
+262	YP verilen hasarın %s%% değeri kadar azaldı
+263	BP verilen hasarın  %s%%  oranında yükseldi.
+264	BP verilen hasarın  %s%%  oranında azaldı
+265	Rakibin YP si  aldığım hasarın %s%% değeri kadar yükseldi.
+266	Rakibin YP si aldığım hasarın %s%% değeri kadar azaldı.
+267	Rakiplerin BP si aldığım hasarın %s%% değeri kadar yükseldi
+268	Rakiplerin YP si aldığım asarın %s%% değeri kadar azaldı.
+269	Çalmak
+270	BP yi YP ye çevirir
+271	YP yi BP ye çevirir
+272	YP çalar
+273	BP çalar
+274	YP çal ve BP aktar
+275	%s YP elde edimi %s BP harcanması ile
+276	%s YP karşılığında %s MP kazanımı
+277	%s değerinde YP yi rakibe  %s%% oranında verir.
+278	%s%% olasılık ile düşmandan %s YP azaltılır ve kendininkine ekler.
+279	%s değerinde BP yi rakibe %s%% oranında verir.
+280	%s%% olasılık ile düşmandan %s BP azaltılır ve kendininkine ekler.
+281	Rakibin BP değerini %s YP değerine dönüştürür.
+282	Rakibin YP değerini %s kendi BP değerine dönüştürür
+283	İyileştirme/Yanma ve kullanım
+284	YE arttırır/Yanma
+285	BE arttırır/Yanma
+286	Kullanım esnasında YP değiştir
+287	Odaklanmanın bozulması halinde YP değerini değiştir
+288	Kullanım sırasındaki YP gideri kadarını BP değerine dönüştürür
+289	Tekrar  %s  YP restore eder.
+290	YP %s   azalır
+291	Tekrar %s BP restore eder
+292	BP %s azalır.
+293	Kullanım esnasında %s YP tekrar restore edilir.
+294	Kullanım esnasında %s YP azalır
+295	Büyü kullanımının engellenmesi durumunda %s YP restore edilir
+296	Büyü kullanımının engellenmesi durumunda %s YP kaybolur
+297	%s%% YP büyü enerjisi kullanımı esnasında restore edilir.
+298	YP, harcanan BP'nin %%%s kadarı azalır.
+299	YP/BP değiştirir
+300	Kalan YP değiştirir
+301	Kalan BP değiştirir
+302	Zaman YP değiştir
+303	Zaman BP değiştir
+304	Ayrıca YP/BP ekle
+305	Kaybolan YP den  %s%%  geri getirilir
+306	Kalan BP değerinden %s%% at
+307	Kaybolan MP den  %s%%  geri getirilir
+308	Kalan BP değerinden  %s%%  at
+309	%s YP restore edilir
+310	%s YP atıldı
+311	%s MP atıldı
+312	%s BP kaybediyorsun
+313	Ayrıca %s YP eklenir (Maksimum YP değerinin %s%% üstüne çıkamaz)
+314	Ayrıca %s BP eklenir (Maksimum BP değerinin %s%% üstüne çıkamaz)
+315	Özel yöntem
+316	Özel hasar
+317	Özel   öldürücü  bir saldırı için imkan
+318	%s deki hasarı %s arttırır
+319	Hasar %s azaldı , %s saldırısında.
+320	%s saldırısı esnasında ölümcül isabet verme ihtimali %s yükseldi
+321	%s saldırısı esnasında ölümcül isabet verme ihtimali %s azaldı
+322	Güçlendirici büyü
+323	Güçlendirici büyünün kabulu/iptali
+324	Bazı güçlendirici büyü grupları içerisinde bağışıklık
+325	Belirli seviyeyi yükseltmek için güçlendirici büyü aktarımı
+326	Özel bağışıklık
+327	bir grubu dağıtmak
+328	%%%s olasılıkla [%s] gerçekleşir.
+329	%s%% olasılık ile [%s]   kaldırılır.
+330	Kötü bir efektin engellenme olasılığı yüksek.
+331	[%s] yakın olan objeleri, %s seviyesi altına ekle
+332	[%s] yakın olan objeleri %s seviyesi üzerine ekle
+333	Belirli bir efekte karşı direnç gücü oluşturur
+334	Belirli efektler iyileştirir
+335	Belirli bir hedef için veya grup için zehir etkisini ortadan kaldırır
+336	Yaratılan
+337	Ölüm çağırıları
+338	Yaratık  çağırıları
+339	Taklit çağırıları
+340	Zaman bazlı çağırım
+341	Ruh çağırımı
+342	%s yaratıkların ölene kadar  [%s] çağırımı
+343	%s%% ihtimali ile ölene kadar   [%s] çağırım
+344	%s kere %s çağırır.
+345	%s%% ihtimal ile [%s] çağırılır.
+346	%s yaratıklardan [%s] çağırılır (eğitim kuklası)
+347	%s%% olasılık ile [%s] çağırılır (eğitim kuklası)
+348	%s yaratıklardan [%s] çağırılır ( belirli bir süre sonra kaybolur)
+349	[%s]  %s%% olasılık ile çağırılır (belirli bir süre sonra kaybolur)
+350	%s BP ile %s yaratıklardan bir ruh çağırır
+351	%s BP li  bir ruh %s%% olasılık ile çağırılır
+352	Özel efektler
+353	Çığlık
+354	Tercih edilmeyen saldırıların değişimi
+355	Kalıntı
+356	PvP durumu
+357	Arkaplan bırak
+358	Seni öldüren rakibin  %s%% oranında YP si azalır
+359	Seni öldüren rakibin %s%% oranında YP si yükselir
+360	%s%% ihtimal ile tercih edilen saldırıya değiştirir
+361	%s%% olasılık ile tercih edilmeyen saldırıya değiştirir
+362	abuk sabuk konuştu
+363	PvP modunda diğer oyunculara karşı savaşma imkanı
+364	Hayali bir vücut ortaya çıkar.
+365	Ele geçirme
+366	Hayvan evcilleştirmek
+367	Düşük seviye yaratıkları ev hayvanın yapmak için yakala.
+368	Özel nitelik : Hasar ve patlama
+369	Alev patlaması
+370	Civar patlaması
+371	Çevre saldırısı
+372	%s%% ihtimal ile bir patlama oluşur ve %s hasar verir
+373	Patlama %s alan içerisinde %s hasar meydana getirir.
+374	%%%s ihtimal ile çevredeki %s alana hasar verir
+375	Özel efektler 2
+376	Alay et
+377	Işınlanmak
+378	Ana silah için güçlendirici büyü
+379	İkincil silah için güçlendirici büyü
+380	Refakatçı olarak hata
+381	Rakibin sana sabitlendi
+382	Rakibin ilgisinden kendini kurtar
+383	%s hücre birim içerisinde ışınlanırsın
+384	%s%% olasılık ile  ana silah kullanımı sayesinde   [%s] oluşturur.
+385	%s%% olasılık ile ikincil silah kullanımı sayesinde   [%s] oluşturur.
+386	Bazı tip yaratıklar seni arkadaşları sanarlar
+387	Seviye hesapla
+388	Saldırı seviyesi 0
+389	Savunma seviyesi 0
+390	Hesaplanan saldırı seviyesi 0
+391	Hesaplanan savunma seviyesi 0
+392	Restorasyon
+393	YP restorasyon gücünü değiştirir
+394	BP restorasyon gücünü değiştirir
+395	YP restorasyon gücü %s yükselir
+396	YP restorasyon gücü %s azalir
+397	BP restorasyon gücü %s yükselir
+398	YP restorasyon gücü %s azalır
+399	Maksimum YP/BP
+400	Maksimum YP değiştirir
+401	Maksimum BP yi değiştirir
+402	Maksimum YP %s yükseldi
+403	Maksimum YP %s azaldı
+404	Maksimum BP %s yükseldi
+405	Maksimum BP %s azaldı
+406	Saldırı gücünü çarparak değiştirir
+407	Bütün saldırıları çarparak değiştirir
+408	Bütün yakın mesafe saldırıları çarparak değiştirir
+409	Uzak mesafe saldırıları çarparak değiştirir.
+410	Büyü saldırılarını çarparak değiştirir
+411	Saldırı gücü %s kat yükselir.
+412	Saldırı gücü %s kat düşer.
+413	Yakın mesafe saldırı gücü %s kere yükselir
+414	Yakın mesafe saldırı gücü %s kere azalır
+415	Uzak mesafe saldırı gücü %s kere azalır
+416	Uzak mesafe saldırı gücü %s kere  azalır
+417	Büyü saldırı gücü %s kere yükseldi
+418	Büyü saldırı gücü %s kere azalır
+419	Savunma gücünü çarparak değiştirir
+420	Bütün savunma değerlerini çarparak değiştirir
+421	Yakın mesafe savunma değerini çarparak değiştirir
+422	Uzak mesafe savunma değerini çarparak değiştirir
+423	Büyü savunma değerini çarparak değiştirir
+424	Tüm savunmalar %s kat yükselir.
+425	Tüm savunmalar %s kat düşer.
+426	Yakın saldırı savunması %s kat yükselir.
+427	Yakın saldırı savunması %s kat düşer.
+428	Uzak saldırı savunması %s kat yükselir.
+429	Uzak saldırı savunması %s kat düşer.
+430	Büyü savunması %s kat yükselir.
+431	Büyü savunması %s kat düşer.
+432	Zaman sarmalı özellikleri
+433	Enerji topla
+434	YP güvenle
+435	BP güvenle
+436	Bütün güçlendirici büyüleri iptal et
+437	Eşya kullanılamaz
+438	Bir sonraki saldırı için %s enerji biriktir
+439	YP gideri yok
+440	YP restorasyonu yok
+441	BP gideri yok
+442	BP restorasyonu yok
+443	Bütün güçlendirici büyüleri iptal et
+444	Eşya kullanılamıyor
+446	% YP restore et
+447	% BP restore et
+448	%s%% YP tekrar restore edildi
+449	YP %s%% oranında azaldı
+450	%s%% BP  tekrar restore edildi
+451	BP %s%% azaldı
+452	Saymak
+453	Sayım sonunda yaratıkları çağır
+454	Eğer BP değeri 0 olursa %s yaratıklardan [%s] çağırılır
+455	Eğer BP 0 olursa , %s%% olasılık ile [%s] çağırılır
+456	Öldürmek  ve hasar yok
+457	Ölü ve öldürmek yok
+458	Hasar alma ve hasar vermek yok
+459	Gözlem gücü
+460	YP yi azaltır ama  ölmez
+461	YP azaltır ama öldürmez
+462	Asla hasar alma
+463	Asla hasar verme
+464	Düşman  saldırısını kendi gücüne çevirme
+465	Özel aksiyonlar
+466	İtelemek
+467	Çekmek
+468	Atılmak
+469	Kaçmak
+470	Saklanmak
+471	Rakibini %s alan geri it
+472	%s hücre birim çevredeki düşmanların dikkati senin üstüne toplanır
+473	%s blok içerisinde düşmanın arasına atıl
+474	Düşmandan kaç
+475	Sessizce süzülme
+476	Görünmez şeyleri görmek
+477	Durumu değiştir
+478	Atış menzilini değiştirir
+479	Sadece efekt
+480	Tempoyu değiştirir
+481	Durumu değiştirir
+482	Diğer yaratıkların üstüne atla
+483	Atış menzili %s değerine değiştirildi.
+484	Atış menzili tekrar normal olacak
+485	Efekt uygulanır ama hasar vermez.
+486	Direk hasar verir
+487	Saldırı süresi %s yükseldi
+488	Saldırı süresi %s azaldı
+489	%s%% olasılık ile durum değişir
+490	%s%% olasılık ile [%s] görülür
+491	Karakteristik bir değer değil
+492	Karakteristik değer değil
+493	Ateş karakteristiği taşımayan değer
+494	Su karakteristiği taşımayan değer
+495	Işık karakteristiği taşımayan değer
+496	Karan enerji karakteristiği taşımayan değer
+497	Bütün karakteristik güçler kullanılamaz
+498	Bütün karakteristik dirençler kullanılamaz
+499	Ateş gücü kullanılamıyor
+500	Ateş direnci kullanılamıyor
+501	Su gücü kullanılamıyor
+502	Su direnci kullanılamıyor
+503	Işık gücü kullanılamıyor
+504	Işık direnci kullanılamıyor
+505	Karanlık enerji kullanılamıyor
+506	Karanlık enerji direnci kullanılamıyor
+507	Işık ve karanlık
+508	Büyü enerjisi kalkanı
+509	İyileştirme
+510	Ölümsüz kov
+511	Saklan ve saldır
+512	BP  kullanılarak verilmiş hasarın %s%% değerini tedavi et.
+513	Verilen hasarın %s%% değerini emerek BP  yükselt.
+514	Seviye %s  kadar olan bütün zararlı efektleri kaldırır.
+515	Seviye %s altındaki bütün iyi efektleri kaldırır
+516	Düşük seviyedeki ölümsüzlere hasar
+517	Seviyem altındaki ölümsüzleri iyileştir
+518	Gizlenmiş saldırılarda %s ekstra hasar
+519	Gizlenmiş düşmanlara karşı saldırı %s ekstra hasar verir
+520	Eşya
+521	Tecrübeyi yükseltir
+522	Saldırı gücünü yükseltir
+523	Düşmüş eşyalar
+524	Tecrübe puanı %%%s yükseldi.
+525	Bütün saldırı güçleri %s%% yükseldi
+526	%s  tur boyunca ,saldırıldığın her zaman eşyalar düşer.
+527	Güçlendirici büyülerin etki azaltılması büyüsüne karşı direnç
+528	Normal olmayan form direnci
+529	Normal kondisyon direnci
+530	Olağandışı büyü direnci
+531	Zehir direnci
+532	Olağandışı hastalık direnci
+533	%s seviye altında  kötü efekte yakalanmanın olasılığı %s%%  yükseldi
+534	%s seviye ve altında hiçbir kötü efekte yakalanmama olasılığı %%%s.
+535	Seviye %s altında  genel bir kötü efekte yakalanma olasılığı %s%% yükseldi.
+536	Seviye %s altında  genel bir kötü efekte yakalanmama  olasılığı %s%%.
+537	Seviye %s altında  kötü büyü efektine yakalanma olasılığı %s%% yükseldi.
+538	Seviye %s altında kötü, büyülü efekte yakalanmama olasılığı %s%%
+539	Seviye %s altında  kötü zehirli efekte yakalanma olasılığı %s%% yükseldi
+540	Seviye %s altında kötü,hastalıklı efekte yakalanmama olasılığı %s%%
+541	Seviye %s altında  kötü hastalıklı efekte yakalanma olasılığı %s%% yükseldi
+542	Seviye %s altında kötü hastalık efektine yakalanmama  olasılığı %s%%.
+543	Özel davranış
+544	Rastgele ışınlanma
+545	Bir bölgeye zıpla
+546	Etrafına enfekte et
+547	Harita üzerinden rastgele bir yere ışınlar
+548	%s mesafesindeki her objenin üzerine zıplamak
+549	%s Alan mesafesindeki müttefiklere %s dağıtır.
+550	%s Alan mesafesindeki düşmanlara %s dağıtır.
+551	Görev
+552	Görev izleyeci
+553	Kurallara bağlı olarak yaratık çağırımı yapar.
+554	Yüzde restorasyon ve hasar
+555	Yüzde hasar
+556	Düşmanın YP'si %%%s azaltılır.
+557	Hasar ile birlikte YP %s%% azaldı
+558	Durumu dönüştürür
+559	[%s]   [%s] e dönüşür
+560	Ödenmiş eşya
+561	Parşömenin gücü verildi
+562	Altını yükseltir
+563	Altın kazanımı oranı %s%% arttı
+564	Maksimum YP değiştirir % (Sadece güçlendirici kullanır)
+565	Maksimum BP değiştirir %( Sadece güçlendirici kullanır)
+566	Maksimum YP %s%%  yükselir
+567	Maksimum YP %s%% azalır
+568	Maksimum BP %s%% yükselir
+569	Maksimum BP %s%% azalır
+570	Bütün savunma değerlerini %s%% yükseltir
+571	İkinci özel liste
+572	Bomba koy
+573	Bomba ateşle
+574	Saldırı esnasında patlayıcı yerleştir.
+575	Etrafı yok etmek
+576	Bir bomba çağırır. Tekrar etkinleştirildiğinde bomba patlar.
+577	3 ateş mayını çağırır.
+578	Kutsal nefes
+579	Saldıranın üstüne güçlendirici  büyü uygular
+580	Işık elementi kullanmayan düşmanların özelliklerini azaltır
+581	Yüzde %s%% olasılıkla düşmana [%s] ile saldırın
+582	Uzmanlık kartının geliştirilmesi
+583	Düşük UK Koruma Parşömeni
+584	Yüksek UK Koruma Parşömeni
+585	Düşük UK koruma parşömenini kullan.
+586	Yüksek UK koruma parşömenini kullan.
+587	Büyük kardan adam
+588	Soğuk 1
+589	Soğuk 2
+590	Bir kar fırtınası.Ayaktaki bütün oyuncular  %99 a kadar hasar alırlar.
+591	Bir deprem.Bütün oturan oyuncular %99  hasar alırlar.
+592	Emmek
+593	Emmeyi  hedefle
+594	YP emme
+595	Rakip üzerine emmeyi uygula
+596	Rakip YP değeri %s azalır ve oyuncunun YP değeri aynı değerde yükselir.
+597	Şef saldırısı
+598	Load. Morcos
+599	Oyuncuya %s%% hasar verir , senden %s hücre birimden fazla  uzakta olan oyuncuya.
+600	Şuur ve BP olasılığı kaybediliyor
+601	Kalan BP değerini  belirli bir olasılık ile kaybet
+602	Bu bölümü kullanma
+603	%s%% olasılık ile   kalan BP değerinden %s%% yoketmek.
+604	Uzmanlaşmak ve cazibe direnci
+605	Cazibe direnci
+606	PvP uzmanlığı
+607	Belirli bir seviye altındaki cazibeyi etkisiz kıl.
+608	Şu efekte karşı %%%s direnç: %s ve daha düşük.
+609	PvP esnasında %s ekstra hasar
+610	PvP esnasında %s hasar azalır
+611	%s%% olasılık ile  Svy. %s altındaki kötü efektleri kaldır
+612	Patlama %s çevrendeki bloklara  %s%% hasar verdi
+613	Lord Hatus
+614	Ejderha kafası saldırısı
+615	Belirli yerlerde bulunan oyunculara %s%% hasar verir
+616	Lord Calvinas
+617	Yılan çağır
+618	Uzman SE
+619	Kalkan enerjisi
+620	Cazibenin yayılımı
+621	Aura hareketi
+622	Yaşam ve ölüm
+623	Cazibe miktarı ve Zarar miktarını yaz (1/1000).
+624	Cazibe sayısını yaz.
+625	Aura hareketlendirilmesi sayesinde bu auranın çevreyede etkisi olur.
+626	Hiçbir girdi yapmana gerek yok.
+627	Ne kadar az yaşam puanın varsa , efekt o kadar güçlü olur.
+628	4. Glacernon Aile-Akını
+629	4. Glacernon Yeteneği
+630	%s hücre uzaklığındaki sahada bulunan rakipler, %s%% oranında hasara uğruyor.
+631	%s hücre uzaklığındaki sahada bulunan rakipler, %s%% oranında yüksek hasara uğruyor.
+632	Büyülü canavarın saldırısı
+633	Büyülü canavarı yok et
+634	[%s] isimli kişiye %s%% oranında ağır zarar veriyorsun.
+638	Maksimum YP'yi, %s%% yükseltir, ama 5000'den fazla değil.
+639	Maksimum YP'yi, %s%% düşürür, ama 5000'den fazla değil.
+651	Speed Booster, hızını artıracak.
+652	Hızın, kısa süreliğine en yüksek düzeye çıkarılacak.
+657	Rom fıçısına saklan
+663	%%%s olasılıkla 1 [%s] çağırır.
+664	%%%s olasılıkla 1 [%s] çağırır. (belli bir süre sonra kaybolur)
+668	Yakındaki rakiplerin dikkatini senin üzerine çeker.
+671	Toplam saldırı gücü %%%s oranında yükseldi.
+672	Toplam saldırı gücü %%%s oranında azaldı.
+673	Toplam savunma gücü %%%s oranında yükseldi.
+674	Toplam savunma gücü %%%s oranında azaldı.
+675	Maksimum SP'yi değiştirir. (Ayı Ruhu)
+676	Maksimum BP %s%% artar, ancak 5000 BP'den fazla değil.
+677	Maksimum BP %s%% düşer, ancak 5000 BP'den fazla değil.
+678	Tüm rakiplerin yeteneklerini azaltır.
+685	Alınan en yüksek hasarın yansıması %s.
+686	Tüm saldırıların hasarları %s%% ihtimalle %s%% yükselir. Eğer savunma başarılı sonuçlanırsa enerji yüklenir.
+687	Tüm saldırı hasarları %s%% ihtimalle %s%% düşer. Eğer savunma başarılı sonuçlanırsa enerji yüklenir.
+688	Rakibi bu yetenekle yenmeyi başarabildiysen, %s%% ihtimalle [%s] kullanılacaktır.
+689	Eğer yere serilen bir rakiple dalga geçersen, %s%% ihtimalle [%s] kullanacaktır.
+690	Normal durumda bulunan bir rakiple dalga geçersen %s%% ihtimalle [%s] kullanacaktır.
+691	Rakibin kötü bir efektini belirli bir ihtimalle geri yansıtır.
+694	Saldırı yarıçapı %s arttı.
+695	Ateş topunun saldırı menzili %s düştü.
+696	Rakibin %s blokundan sıyrıl.
+699	Vulkano'nun alevli yetenekleri %s artar.
+700	Vulkano'nun alevli yetenekleri %s düşer.
+704	Rakibin saldırısını güçlendiren buffların etkisini düşürür.
+705	Rakibin saldırısından geri çekilmeyi başarırsan buff belirli bir ihtimalle yükselir.
+706	%s kritik hasara karşı savun.
+713	Erişim alanındaki oyuncu arkadaşının alacağı hasarın %%%s kadarını azaltır. Onun yerine oyuncu arkadaşının %%%s hasarını alırsın.
+714	Oyuncu arkadaştan geçen hasarı %%%s artırır.
+715	Oyuncu arkadaştan geçen hasarı %%%s azaltır.
+716	YP restorasyon gücü %%%s arttı.
+717	YP restorasyon gücü %%%s azaldı.
+718	Yetenek kombosuyla ek olarak alınan hasar: %%%s
+728	Feda olma, %%%s bir olasılıkla [%s] sağlar.
+732	Belirlenmiş yerde %%%s bir olasılıkla [%s] sağlar.
+733	Belirlenmiş yerde %%%s bir olasılıkla [%s] ortadan kaldırılır.
+734	Hiçbir iz bırakmadan kısa bir süre kaybolur.
+741	%%%s olasılıkla hasar almazsın. Ayrıca aslında alman gereken hasarın %%%s kadarı YP'ne eklenir.
+742	%%%s olasılıkla hasar almazsın. Bunun yerine aslında alman gereken hasarın %%%s kadarı YP'nden kesilir.
+745	Zarar becerinin kullanımıyla %%%s oranında arttı [%s].
+746	Zarar becerinin kullanımıyla %%%s oranında düştü [%s].
+747	Kritik isabet şansı becerinin kullanımıyla %%%s oranında arttı [%s].
+748	Kritik isabet şansı becerinin kullanımıyla %%%s oranında düştü [%s].
+752	%s hasarını %%%s oranında artırır.
+753	%s bir oyuncuya saldırdığında hasar %%%s oranında düşer.
+754	Yenileme eşyasının etkisi %%%s artar.
+755	Yenileme eşyasının etkisi %%%s düşer.
+757	Leona, partner uzmanlık kartını taşırsa, %%%s kadar bir olasılıkla [%s] oluşturulur.
+758	Leona, partner uzmanlık kartını taşırsa, %%%s kadar bir olasılıkla [%s] silinir.
+764	Rakibe doğrudan pusudan saldır.
+765	Düşman, bir kartal tarafından takibe alınır, avlanır ve havadan da saldırıya uğrayabilir.
+766	Kartalın keskin zekasıyla ortaya çıkarılan en az YP'li rakibe saldırılır. Ardından bu oyuncu işaretlenir ve başkaları tarafından rahatça saldırıya uğrayabilir.
+767	PvP'deki savunma gücü yükseldi.
+768	PvP'de alınan hasarı %%%s (maks. %%75) düşürür.
+769	PvP'deki savunma gücü %%%s azaldı.
+776	Düşmanın kalan YP'si %%%s yenilenir.
+777	Düşmanın kalan YP'si %%%s azaltılır.
+778	%s kere kullanıldığında, [%s] sağlar ama en fazla seviye 2'ye çıkabilir.
+779	Saldırı menzili %s kadar arttı.
+780	Saldırı menzili %s kadar azaldı.
+781	Oyuncunun isteği dışında %s saniyeliğine başka bir istikamete doğru hareket ettirir.
+782	Pusudan %%%s bir olasılıkla [%s] sağlanır.
+787	Bir pusucu saldırısından sonra %%%s bir olasılıkla [%s] sağlar.
+788	Bir pusucu saldırısından sonra %%%s bir olasılıkla [%s] kaldırılır.
+789	Pusudan saldırı menzili %s kadar arttı.
+790	Pusu saldırısından sonra %%%s bir olasılıkla [%s] sağlar.
+793	Beden hakimiyeti tamamen kaybedilir. Başka oyuncular seni ebedi buzdan kurtarabilir.
+794	Kısa süreli meditasyon %%%s bir olasılıkla [%s] sağlar.
+795	Normal süreli meditasyon %%%s bir olasılıkla [%s] sağlar.
+796	Uzun süreli meditasyon %%%s bir olasılıkla [%s] sağlar.
+799	%%%s olasılıkla bir pusucu saldırısıyla kritik isabet alırsın.
+808	%%%s bir olasılıkla %s geri geri gidilir.
+809	%%%s bir olasılıkla %s geri geri gidilir.
+810	Rakibi %%%s bir olasılıkla %s alan geri iter.
+811	Yakın saldırının kullanım süresi %s arttı.
+812	Yakın saldırının kullanım süresi %s azaldı.
+813	Uzaktan saldırının kullanım süresi %s arttı.
+814	Uzaktan saldırının kullanım süresi %s azaldı.
+815	Sihirli saldırının kullanım süresi %s arttı.
+816	Sihirli saldırının kullanım süresi %s azaldı.
+817	Başka bir oyuncu seni öldürüldüğünde, o oyuncunun YP'si eksik olan YP'sinin %%%s miktarı kadar azalır.
+818	Başka bir oyuncu seni öldürdüğünde, o oyuncunun YP'si eksik olan YP'sinin %%%s miktarı kadar artar.
+819	PvP'de saldırı gücünü yükseltir.
+820	PvP'de saldırı gücünü %%%s yükseltir.
+821	PvP'de saldırı gücünü %%%s azaltır.
+823	Seçili yere ışınlar.
+827	%%%s olasılıkla 1 [%s] çağırır.
+828	%%%s YP'ni restore eder
+829	%s%% YP'ni azaltır
+831	Koyun avlayabilir.
+832	Takım Arenası Güçlendiricisi
+833	Takım Arenası Savunma Gücü
+834	Takım Arenası Saldırı Gücü
+835	%s%% ihtimalle takım arenasında edinilen hasar %s%% oranında artıyor.
+836	%s%% ihtimalle takım arenasında edinilen hasar %s%% oranında azalıyor.
+837	%s%% ihtimalle takım arenasında saldırı esnasında saldırı gücü %s%% oranında artıyor.
+838	%s%% ihtimalle takım arenasında saldırı esnasında saldırı gücü %s%% oranında azalıyor.
+840	1 Numarayı ara
+841	2 Numarayı ara
+842	3 Numarayı ara
+843	Seyirci görüşü
+844	1. katılımcıyı ara
+845	2. katılımcıyı ara
+846	3. katılımcıyı ara
+847	Kendi görüşünden savaşan katılımcıya dönüş.
+849	Şimdi yakınında saklanmış karakterleri görebilirsin.
+850	Perinin tecrübe puanlarında artış
+851	Perinin tecrübe puanlarını %%%s artırır.
+853	Meşe palamudunu mümkün olduğu kadar sert atar.
+860	%%%s başarı oranıyla %s oranına kadar Karanlık Güç çağrılır.
+861	%%%s oranında bir olasılıkla YP yenileyen efektler hasara dönüştürülür.
+862	Düşmanın hasarını %%%s başarı oranıyla bir şifa efektine dönüştürür. Yenilenen YP ve toplanan zarar %s saniye sonra kaybolur.
+863	Rakibin becerisinin soğuma süresi, %%%s bir başarı oranıyla, %%%s uzatılır. Beceri başarılı olursa, kendi becerinin soğuma süresi kısalır.
+864	Gölge Perisi sana eşlik ettiği sürece %%%s olasılıkla gölge elementiyle alınan hasar %%%s artar.
+865	%%%s bir başarı oranıyla gölge elementiyle alınan zarar %%%s azalır.
+869	Emilmiş ruh varsa, %%%s bir başarı oranıyla [%s] uygulanır.
+870	Emilmiş ruh yoksa, %%%s bir başarı oranıyla [%s] uygulanır.
+871	İstenmeyen harekete %%%s bir olasılıkla karşı koyulur.
+873	Büyü becerilerinin tekrar kullanım süresi %%%s arttı.
+874	Büyü becerilerinin tekrar kullanım süresi %%%s azaldı (maks. %%80).
+877	Görüş alanındaki bütün düşmanlara saldırır. Belli bir yer dışında.
+878	Rakibin %%%s YP'sini, %%%s ihtimalle azaltır.
+879	Verilen hasarın %%%s YP'si, %%%s ihtimalle azaldı.
+883	Görüş mesafesindeki bir dikenli çalıyı çağırır.
+884	Hedefi dönüştürür.
+886	%%%s bir olasılıkla seviye %s altında iyi efekt uygulanamaz.
+890	Hemen %s alan ileri ışınlar.
+891	On göktaşı ve %s adet daha yağdırır.
+892	Seni ve %s üyeyi kayıtlı yere ışınlar.
+894	Öfke yüzünden yalnızca normal bir saldırı yapabilecek durumda.
+895	5 hane içerisindeki rakiplerin dikkatini senin üzerine çeker.
+900	%%%s ihtimalle hedefin savunması %%%s yok sayılır.
+901	%%%s ihtimalle alınan kritik hasar %%%s düşer.
+904	Kahramana dönüşüm. Maksimum MP'nin yüzdeleri değişir.
+905	Ancelloan'ın ortaya çıkışı. Maksimum YP ve MP'yi %%%s artırır.
+906	Ancelloan'ın ortaya çıkışı. Maksimum YP ve MP'yi %%%s azaltır.
+908	Ek saldırı gerçekleştirebilmek için, saldırı sırasında %%%s olasılıkla bir gölge klonu çağrılır.
+909	Efekt Çalma
+910	Başarılı bir saldırıda %s seviyesinin altında iyi bir efekt hedeften çalınır. En fazla %s efekt.
+912	Saldırı başarılı olduğunda hedef partnerin seviye %s altındaki iyi efektleri 3 alan içinde müttefiklere aktarılır. En fazla %s efekt çalınabilir.
+913	Dönüşümün iptali
+914	Dönüşüm %s%% ihtimalle iptal edilir. Etki kaybolduğunda önceki duruma geri döner.
+916	%s saniye boyunca saldıramaz.
+917	Dönüşüm %%%s olasılıkla iptal edilir. İptal etme işlemi başarılı olursa %s saniye boyunca saldırı düzenlenemez. Hedef önceki durumuna döner.
+919	Yer Değişikliği
+920	Hedefle yer değiştirir. Etkisi bittiğinde karakter önceki yerine geri döner.
+923	Öldüğünde kaybettiğin itibar puanının miktarı %%%s artar.
+924	Öldüğünde kaybettiğin itibar puanının miktarı %%%s azalır.
+925	Öldüğünde kaybettiğin kahramanlık seviyesi puanının miktarı %%%s artar.
+926	Öldüğünde kaybettiğin kahramanlık seviyesi puanının miktarı %%%s azalır.
+928	Ceza infaz edilecek, ölüm seni bekliyor.
+931	Melek fraksiyonu oyuncularına karşı hasarı %%%s artırır.
+932	Meleklere saldırdığında maksimum hasarın düşerek %s%% olur.
+933	İblis fraksiyonu oyuncularına karşı hasarı %%%s artırır.
+934	İblislere saldırdığında maksimum hasarın düşerek %s%% olur.
+937	Kullanılan saldırı becerisinin soğuma süresi %%%s ihtimalle sıfırlanır.
+938	[%s] %%%s ihtimalle 5 alan içinde ittifaktan çıkarılacak.
+939	[%s] %%%s ihtimalle 5 alan içinde ittifaktan çıkarılacak.
+940	%%%s olasılıkla %s altı iyi efektler silinir.
+942	Canavar karakterle aynı veya daha yüksek savaş seviyesine sahipse hasar %%%s olasılıkla %%%s yükselir.
+943	Canavarın seviyesi karakterin seviyesinden daha yüksekse hasar %%%s olasılıkla %%%s düşer.
+945	%s. seviyenin altındaki %s kötü efekti engeller.
+947	Sen gizlenmiş durumdayken hareket hızı %s artar.
+948	Sen gizlenmiş durumdayken hareket hızı %s düşer.
+955	Kazanılan şöhret %s%% arttı.
+956	Kazanılan şöhret %s%% azaldı.
+957	Kazanılan kahramanlık deneyimi %s%% arttı.
+958	Kazanılan kahramanlık deneyimi %s%% arttı.
+959	Sana eşlik edilirken her zaman %s saat sonra %s bilinmeyen eşyalar elde edebilirsin.
+960	Rakipten bir güçlendirme buffu kaldırma şansı %s%%.
+961	Hortlak büyüsüyle bir kemik ejderha yaratır ve kullanıcıya "ejderhanın yaşam gücünü" verir.
+962	Hortlak büyüsüyle bir kemik ejderha yaratır ve kullanıcıya "güçlü ejderhanın yaşam gücünü" verir.
+970	Gizlenmiş düşmanlara karşı saldırı %s ekstra hasar verir.
+972	Gizlenmiş düşmanlardan gelen hasar %%%s yükselir.
+973	Gizlenmiş düşmanlardan gelen hasar %%%s düşer.
+974	Çevredeki %s alanda bulunan gizlenmiş düşmanları bulur.
+977	Mini Ülke'ye geri dön ve %%%s YP yenile. Maksimum HP'ye sahipsen ekstra %%%s YP alırsın.
+980	Beceriyi soğuma süresiz %s kez kullanabilir.
+985	Dönüşür ve alevli saldırılar gerçekleştirebilmeni sağlayan ejderha konumuna geçer.
+986	Dönüşür ve haetae konumuna geçip canavarın gücüyle saldırılar gerçekleştirebilmeni sağlar.
+987	%%%s olasılıkla [%s] becerisinin soğuma süresini başlatır.
+988	%%%s olasılıkla [%s] becerisinin soğuma süresini başlatır.
+991	Alınan dövüş ve meslek tecrübesi puanları %%%s yükseldi.
+993	Büyü veya uzak saldırı becerileri kullandığında %%%s olasılıkla büyülü bir ok fırlatırsın.
+997	%%%s olasılıkla ateş saldırı hasarını %%%s yükseltir.
+998	%%%s olasılıkla ateş saldırı hasarını %%%s düşürür.
+999	Sana eşlik ediyorken mühürlü mahfazada bulunan canavarlara %%%s daha fazla hasar ve Ölüler Ülkesi'ndeki canavarlara %%%s daha fazla hasar verir.
+1000	Sana eşlik ediyorken mühürlü mahfazada bulunan canavarlara %%%s daha düşük hasar ve Ölüler Ülkesi'ndeki canavarlara %%%s daha düşük hasar verir.
+1002	Sıyrılma adımı
+1003	Aydınlanma
+1004	Ay ışığı serumu
+1005	Çiçek duruşu
+1006	Ayın izleri
+1007	Saldırılardan sıyrılırsın ve %%%s olasılıkla %s oluşturursun.
+1008	Aydınlanma etkinken bir güçlendirici becerisi kullandığında ekstra efektler alırsın.
+1010	Dolunay becerileri kullanabilirsin.
+1012	Lotus çiçeği becerileri kullanabilirsin.
+1014	İzlerle rakibine vereceğin bir sonraki hasar %%%s yükselir ve ayın izlerini harcar.
+1015	Rakibin vereceği bir sonraki hasar %%%s düşer ve ayın izlerini harcar.
+1016	Mühürlü mahfaza canavarlarına karşı %%%s daha yüksek hasar ve Ölüler Ülkesi'ndeki canavarlara karşı %%%s daha yüksek hasar.
+1017	Mühürlü mahfaza canavarlarına karşı %%%s daha düşük hasar ve Ölüler Ülkesi'ndeki canavarlara karşı %%%s daha düşük hasar.
+1019	Direniş
+1020	Saldırı imkanı
+1021	Dolunayın izleri
+1022	Dolunay gücüyle bağlı
+1023	Saldırıya uğradığında %%%s olasılıkla %s meydana getirirsin.
+1024	Bir saldırı becerisini kullandıktan sonra ekstra bir saldırı imkanı şansı elde edebilirsin.
+1025	İzlerle işaretli rakibine vereceğin bir sonraki hasar %%%s yükselir ve dolunayın izlerini harcar.
+1026	"Ay ışığı gücüyle bağlı" efekti rakibe etki ettiğinde "dolunay gücüyle bağlı" meydana gelir.
+1027	Elementin yüzdelik değerini değiştirir.
+1028	Ateş elementinin yüzdelik değerini değiştirir.
+1029	Su elementinin yüzdelik değerini değiştirir.
+1030	Işık elementinin yüzdelik değerini değiştirir.
+1031	Gölge elementinin yüzdelik değerini değiştirir.
+1032	Tüm elementlerinin yüzdelik değerlerini değiştirir.
+1033	Ateş elementi bonus hasarı %%%s artar.
+1034	Ateş elementi %%%s düştü.
+1035	Su elementi %%%s arttı.
+1036	Su elementi %%%s düştü.
+1037	Işık elementi %%%s arttı.
+1038	Işık elementi %%%s düştü.
+1039	Gölge elementi %%%s arttı.
+1040	Gölge elementi %%%s düştü.
+1041	Tüm elementler %%%s arttı.
+1042	Tüm elementler %%%s düştü.
+1043	Element direncinin yüzdelik değerini değiştirir.
+1044	Tüm dirençlerin yüzdelik değerlerini değiştirir.
+1045	Ateş direncinin yüzdelik değerini değiştirir.
+1046	Su direncinin yüzdelik değerini değiştirir.
+1047	Işık direncinin yüzdelik değerini değiştirir.
+1048	Gölge direncinin yüzdelik değerini değiştirir.
+1049	Tüm element dirençleri %%%s arttı.
+1050	Tüm element dirençleri %%%s düştü.
+1051	Ateş direnci %%%s arttı.
+1052	Ateş direnci %%%s düştü.
+1053	Su direnci %%%s arttı.
+1054	Su direnci %%%s düştü.
+1055	Işık direnci %%%s arttı.
+1056	Işık direnci %%%s düştü.
+1057	Gölge direnci %%%s arttı.
+1058	Gölge direnci %%%s düştü.
+1060	Düşürülmüş olan bir eşya belli bir olasılıkla yeniden düşürülür. Bu etki sadece düşürülen eşya bir oyuncuya atandığında işler, grupta paylaşıldığında işlemez.
+1061	Avlanan bir canavar bir eşya düşürdüğünde %%%s olasılıkla aynı eşyayı yeniden düşürür. Bu etki sadece düşürülen eşya bir oyuncuya atandığında işler, grupta paylaşıldığında işlemez.
+1064	Kuşanılmış perinin elementini %s yükseltir.
+1065	Kuşanılmış bir perinin elementi %s düşer.
+1070	Rakip (şu anki YP/maksimum YP*%%%s) olasılıkla [%s] efektini alır.
+1071	Rakip (kaybedilmiş YP/maksimum YP*%%%s) olasılıkla [%s] efektini alır.
+1072	Saldırı başarılı olursa %s Mut puanı alırsın.
+1073	Blokla etkinken saldırıya uğradığında %s Mut puan alırsın.
+1074	Mut becerileri kullanabilirsin.
+1075	Rakip tarafından verilen hasar bu efekti sonlandırır.
+1078	PvP saldırı gücü Gökkuşağı savaşı sırasında %%%s daha yüksektir. Hareket hızı Gökkuşağı savaşı sırasında %s daha yüksektir.
+1079	PvP saldırı gücü Gökkuşağı savaşı sırasında %%%s daha düşüktür. Hareket hızı Gökkuşağı savaşı sırasında %s daha düşüktür.
+1086	%%%s olasılıkla tüm element hasarı %%%s yükselir.
+1087	%%%s olasılıkla tüm element hasarı %%%s düşer.
+1088	%%%s olasılıkla tüm ateş saldırı hasarı %%%s yükselir.
+1089	%%%s olasılıkla tüm ateş saldırı hasarı %%%s düşer.
+1090	%%%s Olasılıkla alınan su saldırı hasarı %%%s yükselir.
+1091	%%%s olasılıkla tüm su saldırı hasarı %%%s düşer.
+1092	%%%s olasılıkla tüm ışık saldırı hasarı %%%s yükselir.
+1093	%%%s olasılıkla tüm ışık saldırı hasarı %%%s düşer.
+1094	%%%s olasılıkla tüm gölge saldırı hasarı %%%s yükselir.
+1095	%%%s olasılıkla tüm gölge saldırı hasarı %%%s düşer.
+1102	Düşük seviyeli bitkilere verilen hasar %%%s yükseldi.
+1103	Düşük seviyeli bitkilere verilen hasar %%%s düştü.
+1104	Düşük seviyeli hayvanlara verilen hasar %%%s yükseldi.
+1105	Düşük seviyeli hayvanlara verilen hasar %%%s düştü.
+1106	Düşük seviyeli canavarlara verilen hasar %%%s yükseldi.
+1107	Düşük seviyeli canavarlara verilen hasar %%%s düştü.
+1108	Kovoltlara karşı hasar %%%s yükseldi.
+1109	Kovoltlara karşı hasar %%%s düştü.
+1110	Catsylere karşı hasar %%%s yükseldi.
+1111	Catsylere karşı hasar %%%s düştü.
+1116	Düşük seviyeli ruhlara karşı hasar %%%s düştü.
+1117	Meleklere karşı hasar %%%s yükseldi.
+1118	Meleklere karşı hasar %%%s düştü.
+1119	İblislere karşı hasar %%%s yükseldi.
+1120	İblislere karşı hasar %%%s düştü.
+1126	Ölüler Ülkesi'ndeki canavarlara verilen hasar %%%s düştü.
+1127	Mühürlü mahfazalardaki canavarlara verilen hasar %%%s yükseldi.
+1128	Mühürlü mahfazalardaki canavarlara verilen hasar %%%s düştü.
+1129	Tecrübe kazanımı %%%s yükseldi.
+1130	Tecrübe kazanımı %%%s düştü.
+1131	Meslek tecrübesi kazanımı %%%s yükseldi.
+1132	Meslek tecrübesi kazanımı %%%s düştü.
+1138	Uzmanının saldırı beceri puanı %s düştü.
+1139	Uzmanının savunma beceri puanı %s yükseldi.
+1140	Uzmanının savunma beceri puanı %s düştü.
+1141	Uzmanının element beceri puanı %s yükseldi.
+1142	Uzmanının element beceri puanı %s düştü.
+1143	Uzmanının YP/BP beceri puanı %s yükseldi.
+1144	Uzmanının YP/BP beceri puanı %s düştü.
+1150	Bütün saldırılar %%%s yükseldi.
+1151	Bütün saldırılar %%%s düştü.
+1152	Yakın saldırılar %%%s yükseldi.
+1153	Yakın saldırılar %%%s düştü.
+1154	Uzak saldırılar %%%s yükseldi.
+1155	Uzak saldırılar %%%s düştü.
+1156	Büyülü saldırılar %%%s yükseldi.
+1157	Büyülü saldırılar %%%s düştü.
+1158	Düşük seviyeli ruhlara karşı hasar %%%s yükseldi.
+1159	Ölüler Ülkesi'ndeki canavarlara verilen hasar %%%s yükseldi.
+1160	Uzmanının saldırı beceri puanı %s yükseldi.
+1162	Saldırı halinde kuşanılmış olan perinin elementi %%%s olasılıkla %s yükselir.
+1163	Saldırı halinde kuşanılmış olan perinin elementi %%%s olasılıkla %s düşer.
+1169	Bir saldırı karşısında rakip %%%s olasılıkla [%s] efektini alır.
+1170	Bir saldırı sırasında %%%s olasılıkla [%s] efektini alırsın.
+1171	Sen savunmadayken rakip %%%s olasılıkla [%s] efektini alır.
+1172	Sen savunmadayken %%%s olasılıkla [%s] efektini alırsın.
+1176	Bir gölge elementi becerisiyle saldırıya uğradığında %%%s olasılıkla [%s] efekti etkinleşir.
+1177	Debuff alıyorsan saldırı ve savunma gücü debuff başına %%%s yükselir.
+1178	Güçlendirici alıyorsan saldırı ve savunma gücü güçlendirici başına %%%s yükselir.
+1180	%%%s olasılıkla 2 alan içindeki bir rakip %s alır.
+1181	%%%s olasılıkla 2 alan içindeki bir rakipten %s silinir.
+1190	Savunma yaptığında %%%s olasılıkla bir %s çağırılır.
+1191	Savunma yaptığında %%%s olasılıkla iki %s çağırılır.
+1198	Saldırdığında %%%s olasılıkla "meteor düşmesi" meydana gelir.
+1199	Savunma yaptığında %%%s olasılıkla %%%s hasar rakibe yansıtılır.
+1200	Saldırdığında %%%s olasılıkla "kurt saldırısı" meydana gelir.
+1201	Savunma yaptığında rakip %%%s olasılıkla geri itilir.
+1210	Saldırdığında %%%s olasılıkla bir şimşek meydana gelir.
+1211	Saldırdığında %%%s olasılıkla "lanetin gücü" meydana gelir.
+1212	Saldırdığında %%%s olasılıkla ayı saldırısı meydana gelir.
+1213	Saldırdığında %%%s olasılıkla "soğuğun gücü" meydana gelir.
+1215	Düşük seviyeli ölümsüzlere verilen hasar %%%s yükseldi.
+1216	Düşük seviyeli ölümsüzlere verilen hasar %%%s düştü.
+1220	Yakın mesafe savunması %%%s yükseldi.
+1221	Yakın mesafe savunması %%%s düştü.
+1222	Uzak mesafe savunması %%%s yükseldi.
+1223	Uzak mesafe savunması %%%s düştü.
+1224	Büyü savunması %%%s yükseldi.
+1225	Büyü savunması %%%s düştü.
+1227	BP yenilemesi %%%s yükseldi.
+1228	BP yenilemesi %%%s düştü.
+1231	Canavarlara karşı hasar %%%s yükselir.
+1232	Canavarlara karşı hasar %%%s düşer.
+1234	Üretim puanı harcaması %%%s düştü.
+1235	Üretim puanı harcaması %%%s yükseldi.
+1237	Kaçınma değeri %%%s arttı.
+1238	Savuşturma %%%s düştü.
+1246	Savunma yaptığında %%%s olasılıkla %%%s hasar rakibe yansıtılır.
+1247	%s alan içerisinde kalan tüm rakiplere her 4 saniyede bir %s hasar verir.
+1248	NosMatelerinin saldırı gücü %%%s artar.
+1249	%s alan içerisinde kalan tüm rakiplere her 4 saniyede bir %s etki eder.
+1250	Saldırdığında bir rakip %%%s olasılıkla "kıyametin gücüyle" (etki seviyesi * 18) hasar alır. Ayrıca ona bağlı debuff alır.
+1251	Saldırdığında %%%s olasılıkla "yansıtmanın gücünü" alırsın.
+1252	Saldırdığında bir rakip %%%s olasılıkla "kurdun gücüyle" (etki seviyesi * 15) hasar alır. Ayrıca ona bağlı debuff alır.
+1253	Saldırdığında rakip %%%s olasılıkla 4 alan uzağa itilir.
+1254	Savunma yaparken rakip %%%s olasılıkla 4 alan uzağa itilir.
+1255	Saldırı sırasında bir rakip %%%s olasılıkla "patlamanın gücüyle" (etki seviyesi * 17) hasar alır. Ayrıca ona bağlı debuff alır.
+1257	Saldırdığında %%%s olasılıkla "atikliğin gücünü" alırsın.
+1258	Saldırdığında bir rakip %%%s olasılıkla "şimşeğin gücüyle" (etki seviyesi * 18) hasar alır. Ayrıca ona bağlı debuff alır.
+1259	Saldırdığında rakipte %%%s olasılıkla "lanetin gücü" meydana gelir.
+1260	Saldırdığında bir rakip %%%s olasılıkla "ayının gücüyle" (etki seviyesi * 23) hasar alır. Ayrıca ona bağlı debuff alır.
+1261	Saldırdığında %%%s olasılıkla "soğuğun gücünü" alırsın.
+1268	Büyülü zırh %s hasarını engeller.
+1269	Savunma yaptığında rakibin saldırdığı elemente karşı direnç %%%s olasılıkla %s artar.
+1270	Savunma yaptığında rakibin saldırdığı elemente karşı direnç %%%s olasılıkla %s düşer.
+1271	Maksimum ekstra YP'ler %%%s yükselir.
+1272	Maksimum ekstra YP'ler %%%s düşer.
+1273	Saldırın bloklandığında %%%s olasılıkla bloku yok sayarsın.
+1274	Kaçınma değeri %%%s arttı.
+1275	Bütün saldırılar için isabet oranı %%%s yükseldi.
+1282	Kritik isabet aldığında %%%s olasılıkla hasarın %%%s kadarı rakibe yansıtılır.
+1283	(Kaybedilen YP / maks. YP * 100 /%%%s * %%%s) olasılıkla saldırıyı savuşturursun.
+1284	Kritik isabetten doğan son hasar kritik isabet başına %%%s artar (maks. %s isabet).
+1285	Savunma yaptığında %%%s olasılıkla hasarın %%%s kadarı YP yerinde BP'den kesilir.
+1286	Toplam saldırı gücü büyü savunmasının %%%s oranında yükselir.
+1293	Bir saldırıda %%%s olasılıkla Aslan Loa sayesinde %%%s ekstra hasar verilir.
+1294	Bir saldırıda %%%s olasılıkla Kartal Loa sayesinde %%%s ekstra hasar verilir.
+1295	Bir saldırıda %%%s olasılıkla Yılan Loa sayesinde %%%s ekstra hasar verilir.
+1296	Bir saldırıda %%%s olasılıkla Ayı Loa sayesinde %%%s ekstra hasar verilir.
+1297	Bir debuff aldığında %%%s olasılıkla her element %%%s yükselir.
+1299	İsabet oranı %%%s yükseldi.
+1300	İsabet oranı %%%s düştü.
+1302	Konsantrasyon %%%s arttı.
+1303	Konsantrasyon %%%s düştü.
+1306	Canavarlar Kralı seni ısırık saldırısı için hedef olarak seçti.
+1307	Ne zaman kaçınsan YP'n %s yükselir.
+1310	Maksimum YP %%%s yükseldi.
+1311	Maksimum YP %s%% düştü.
+1312	Maksimum BP %s%% yükseldi.
+1313	Maksimum BP %s%% düştü.
+1315	Mühürlü mahfaza canavarlara karşı dövüşte saldırı gücü %%%s, Glacernon canavarlarına karşı dövüşte saldırı gücü %%%s yükselir.
+1316	Mühürlü mahfaza canavarlara karşı dövüşte saldırı gücü %%%s, Glacernon canavarlarına karşı dövüşte saldırı gücü %%%s düşer.
+1317	%s alan içerisinde kalan tüm rakiplere her saniyede bir %s hasar verir.
+1318	%s alan içerisinde kalan tüm rakiplere her saniyede bir %s etki eder.
+1320	Saldırgan %%%s olasılıkla [%s] efektini alır.
+1321	Sana bir rakip saldırdığında %%%s olasılıkla [%s] efektini alır.
+1322	%%%s olasılıkla 2 alan içindeki bir müttefik %s alır.
+1323	%%%s olasılıkla 2 alan içindeki bir müttefikten %s silinir.
+1325	Belial saldırılarını yansıtır ve böylece müttefiklerine hasar verir.
+1327	Kritik isabetlerde verdiğin son hasar %%%s artar.
+1328	Kritik isabetlerde verdiğin son hasar %%%s düşer.
+1329	Savunma yaptığında kritik isabetlerle verdiğin son hasar %%%s artar.
+1330	Savunma yaptığında kritik isabetlerle verdiğin son hasar %%%s düşer.
+1341	Bir canavar yendiğinde %%%s olasılıkla [%s] etkisine girersin.
+1353	Yenildiğinde %s alan içindeki tüm rakipler [%s] etkisine girer.
+1361	Sen veya NosMatelerin bir canavar yendiğinde şu anki etkin NosMatelerde %%%s YP yenilenir.
+1362	Sen veya NosMatelerin bir canavar yendiğinde şu anki etkin NosMatelerde %%%s YP yenilenir.
+1363	NosMatelerinden biri yenildiğinde %%%s YP'n yenilenir.
+1364	NosMatelerinden biri yenildiğinde şu an etkin olan NosMatelerinin YP'si %%%s yenilenir.
+1365	Bir canavar yendiğinde NosMatelerin%%%s olasılıkla [%s] etkisine girer.
+1366	Bir canavar yendiğinde NosMatelerin saldırı gücü %%%s olasılıkla %%%s yükselir.
+1367	Bir canavar yendiğinde NosMatelerinin tüm savunması %%%s olasılıkla %%%s yükselir.
+1368	Bir canavar yendiğinde tüm NosMatelerinde %%%s olasılıkla %%%s YP yenilenir.
+1373	NosMatelerin bir canavar yendiğinde saldırı gücün %%%s yükselir.
+1374	NosMatelerin bir canavar yendiğinde savunmaların %%%s yükselir.
+1375	Yenildiğinde %s alan içindeki tüm NosMatelerin [%s] etkisine girer.
+1376	Tüm NosMatelerin yenildiğinde %%%s olasılıkla [%s] etkisine girersin.
+1377	Bir canavar yendiğinde %s alan içinde kalan NosMatelerin [%s] etkisine girer.
+1378	%s. birliği çağırır.
+1380	NosMatelerinden biri yenildiğinde şu an etkin olan NosMatelerinin YP'si %%%s yenilenir.
+1383	Birimlerinin saldırı gücü yükseldi (kat x %s).
+1384	Birimlerinin savunması yükseldi (kat x %s).
+1386	Birimlerinin saldırı gücü yükseldi (%s + kat x %s).
+1387	Birimlerinin savunması yükseldi (%s + kat x %s).
+1389	Bir saldırıda en fazla %s kritik hasar (%s kez) alır.
+1391	NosMatelerin [%%%s] olasılıkla [%s] alır.
+1397	Bir ateş elementi saldırısına uğrarsan hasar %%%s olasılıkla %%%s yükselir.
+1398	Bir ateş elementi saldırısına uğrarsan hasar %%%s olasılıkla %%%s düşer.
+1399	Bir su elementi saldırısına uğrarsan hasar %%%s olasılıkla %%%s yükselir.
+1400	Bir su elementi saldırısına uğrarsan hasar %%%s olasılıkla %%%s düşer.
+1401	Bir ışık elementi saldırısına uğrarsan hasar %%%s olasılıkla %%%s yükselir.
+1402	Bir ışık elementi saldırısına uğrarsan hasar %%%s olasılıkla %%%s düşer.
+1403	Bir gölge elementi saldırısına uğrarsan hasar %%%s olasılıkla %%%s yükselir.
+1404	Bir gölge elementi saldırısına uğrarsan hasar %%%s olasılıkla %%%s düşer.
+1406	Canavarlar seni göremez, rahatça balık tutabilirsin. Ancak diğer oyuncular seni görebilir.
+1408	"Balık tutma yerine ışınlan"ı kullandığında senin belirlediğin yere götürülürsün.
+1415	Bir balık tutma olasılığı %%%s yükselir.
+1416	Bir balık tutma olasılığı %%%s düşer.
+1417	Misinanın kopma olasılığı %%%s yükselir.
+1418	Misinanın kopma olasılığı %%%s düşer.
+1419	Oltayı attığında %%%s olasılıkla yem harcanmaz.
+1420	Tutulan balığın boyutu %%%s olasılıkla %%%s büyür.
+1421	Tutulan balığın boyutu %%%s olasılıkla %%%s küçülür.
+1422	Alınan balıkçılık tecrübe puanı %%%s yükselir.
+1423	Alınan balıkçılık tecrübe puanı %%%s düşer.
+1426	Balık tutmayı çok seviyorum!
+1429	Genel haritalardaki canavarlar seni sadece onlara saldırdığında fark eder.
+1433	Aşçılık tecrübesi kazanımı %%%s arttı.
+1434	Aşçılık tecrübesi kazanımı %%%s azaldı.
+1435	Yemek pişirirken büyük başarı elde etme şansı %%%s arttı.
+1436	Yemek pişirirken büyük başarı elde etme şansı %%%s azaldı.
+1437	Ek malzeme edinmek için %%%s şans verir.
+1438	Ek yemek edinmek için %%%s şans verir.
+1442	Yemek pişirirken baharata ihtiyaç duymamak için %%%s şans verir.
+1443	Yemek pişirirken ek bir baharat kullanmak için %%%s şans verir.
+1444	%s Tokluk etkisini %s tokluk puanına yükseltir.
+1445	%s Tokluk etkisini %s tokluk puanına düşürür.
+1446	Tüm tokluk etkileri için %%%s tokluk puanı kaybedersin ve bu süre boyunca başka yemek yemezsin.
+1447	Tokluk puanı kazancı %%%s arttı.
+1448	Tokluk puanları %s artar. Sadece %s altındaki bir toklukta kullanılabilir.
+1449	Tokluk puanları %s azalır. Sadece %s altındaki bir toklukta kullanılabilir.
+1450	Tokluk puanları ya %s artar ya da %s azalır.
+1451	Ek %%%s tokluk puanı edinmek için %%%s şans verir.
+1452	Tokluk puanları %s artar veya %s azalır.
+1457	YP'yi verilen hasarın %%%s oranında yeniler (saldırı başına maks. %s).
+1458	BP'yi verilen hasarın %%%s oranında yeniler (saldırı başına maks. %s).
+1459	Çevrendeki %s alan içinde gizlenmiş karakterleri görebilirsin.
+1460	Ek YP'ler %%%s artar.
+1461	Ek malzeme edinmek için %%%s şans verir.
+1462	Ek yemek edinmek için %%%s şans verir.
+1467	Temel saldırın %%%s olasılıkla iki kere gerçekleştirilir.
+1468	YP'yi maksimum YP'nin %%%s oranında yeniler (min. %s).
+1469	BP'yi maksimum BP'nin %%%s oranında yeniler (min. %s)
+1470	YP %%%s değerinin altına düşerse, alınan hasar %%%s azalır.
+1471	YP %%%s değerinin altına düşerse, tüm saldırılar %%%s artar.
+1473	Nadir görülen bir balık tutma olasılığı %%%s artar.
+1474	Nadir görülen bir balık tutma olasılığı %%%s azalır.
+1476	Ek YP'ler %%%s artar ama maksimum YP'nin %%%s kadarını geçemezler.
+1477	Bir temel saldırı gerçekleştirdiğinde %%%s olasılıkla %%%s hasar verecek başka bir temel saldırı daha gerçekleştirilir.
+1479	Balık tutarken ek bir balık daha tutmak için %%%s şans verir.
+1485	Güneş Kurdu tarafından saldırıya uğrarsan, bu süre %%%s olasılıkla 2 saniye artar. (En fazla %s kere)
+1486	Güneş Kurdu tarafından saldırıya uğrarsan, bu süre %%%s olasılıkla 2 saniye azalır. (En fazla %s kere)
+1487	Güneş Kurdu tarafından saldırıya uğrarsan, %%%s olasılıkla [%s] kullanılır.
+1488	Güneş Kurdu tarafından saldırıya uğrarsan, hasar %%%s artar.
+1494	Güneş Kurdu'nun YP'sinin %%%s kadarını ek YP olarak edinirsin. (Maksimum YP'nin %%%s kadarını geçemez.)
+1495	%%%s olasılıkla Güneş Kurdu ve yapan [%s] alır.
+1496	Güneş Kurdu yenilmişse, %%%s YP ile dirilir.
+1497	Güneş Kurdu'nun YP'si %%%s üzerindeyse, Güneş Avcısı'nın saldırı gücü %%%s artar.
+1500	Güneş Kurdu %%%s olasılıkla hedefe [%s] yapma emrini alır.
+1504	YP'yi güncel öfke çubuğunun %%%s kadarıyla artırır.
+1505	Bir saldırı becerisi kullandığında, mevcut YP %%%s azalır.
+1509	Bir sonraki saldırı becerisinin hasarı, kaydedilen hasar miktarı kadar artar. (Maksimum %s hasar)
+1510	Hedef bir canavarsa, tüm saldırılardan alınan hasar %%%s artar. Değilse, karakter [%s] olmaya zorlanır.
+1514	Kuvvetli bir kahverengi ayıya dönüşüyorsun.
+1515	Yeniden bir Druid'e dönüşüyorsun.
+1516	Öfke patlaması yaşadığında veya hiddetlendiğinde, güncel öfke çubuğunun %%%s miktarı kadar hasar artar ve %%%s miktarı kadar düşer.
+1522	Öfke çubuğu %%%s yükselir.
+1523	Öfke çubuğu %%%s düşer.
+1524	Kullanılan becerinin soğuma süresi %%%s olasılıkla sıfırlanır.
+1525	Güncel öfke çubuğunun %%%s kadarıyla saldırıları azaltır.
+1526	Öfke çubuğu %%%s düşer.
+1532	Devam eden debufflardan alınan hasar %%%s artar.
+1533	Devam eden debufflardan alınan hasar %%%s azalır.
+1534	[%s] Olmak için %%%s şans verir.
+1535	%s Kere hasar alırsan, [%s] kaybolur. (Zaman içindeki hasar hariç)
+1536	Hasar (hedefteki güçlendirici sayısı x %s) kadar artar. (Maksimum %s)
+1537	Hasar (hedefteki debuff sayısı x %s) kadar artar. (Maksimum %s)
+1543	Mesafeye bağlı olarak hasar %%%s artar.
+1544	%s. Seviyeye kadar hiçbir kötü efektten etkilenmemek için %% (güçlendiricinin sayısı x %s) şans sağlar. (Maksimum %% 60)
+1545	%s. Seviyeye kadar kötü efekt almak için %% (güçlendiricinin sayısı x %s) şans sağlar. (Maksimum %% 60)
+1546	(Yapanın güçlendirici sayısı x %s) YP'yi yeniler. (Maksimum %s)
+1547	YP'yi (Yapanın güçlendirici sayısı x %s) kadar azaltır. (Maksimum %s)
+1548	Sadece %s. Seviyenin üstünde güçlendiriciye sahip düşmanlara etki eder.
+1549	Sadece %s. Seviyenin üstünde debuff sahibi düşmanlara etki eder.
+1552	Hasarı %%%s oranında kaydeder.
+1553	Öfke patlaması yaşıyorsan veya hiddetlendiysen, hasar %%%s artar.
+1556	%s YZK [%s] çağırır
+1557	Saldırı gücü, öfke çubuğunun %%%s değeri kadar artar.
+1558	Öfke çubuğu %%%s yükselir.
+1561	Vurulduğunda, %s. seviyeye kadar saldırı başına %%%s olasılıkla bir kötü efekt kaldırılır.
+1562	YP, verilen hasarın %% (eksik YP/%s) değeri kadar yükseldi.
+1563	Bir sonraki becerinin hasarı, ruh emilimiyle depolanan hasarla artar. (Minimum %s, maksimum %s)
+1564	"Şelalenin Kızgınlığı" durumundaysan, hasar güncel öfke çubuğunun %%%s değeri kadar artar ve bu %%%s değeri kadar düşer.
+1565	Devam eden debufflardan alınan hasar (debuff sayısı x %%%s) kadar artar. (Maksimum %%%s)
+1566	Devam eden debufflardan alınan hasar (debuff sayısı x %%%s) kadar azalır. (Maksimum %%%s)
+1567	%s. Seviyeye kadar hiçbir kötü efektten etkilenmemek için %%(güçlendiricilerinin sayısı x %s) şans sağlar. (Maksimum %%30)
+1568	%s. Seviyeye kadar bir kötü efektten etkilenmek için %%(güçlendiricilerinin sayısı x %s) şans sağlar. (Maksimum %%30)
+1569	Vurulan rakip başına bir sonraki saldırının hasarı %s artar.
+1570	YP kullanımı yok
+1571	YP yenilemesi yok
+1572	Başka bir karakterin becerisiyle vurulursan, kullanılan becerinin soğuma süresi %%%s olasılıkla sıfırlanır.
+1573	Bir saldırı becerisi kullandığında, mevcut YP %%%s azalır.
+1574	Bu becerinin yol açtığı hasarın %%%s kadarını kaydeder (hedef başına maks. %s).
+1577	PvP'de tüm element dirençleri %s artırılır.
+1578	PvP'de tüm element dirençleri %s azaltılır.
+1579	Görünmezsin. Saldırı uğradığında bu durum bozulmaz.
+1581	YP ve BP kullanımı yok
+1582	YP ve BP iyileşmesi yok
+1584	Oyuncu görünmezdir ama rakipleri tarafından 5 alan içerisinde görülür.
+1591	Saldırdığında, %%%s olasılıkla hedefine saldıracak ve verdiğin hasarın %%%s kadarını ona yeniden verecek bir Ejderha çağrılır.
+1592	Saldırdığında, %%%s olasılıkla hedefine saldıracak ve verdiğin hasarın %%%s kadarını ona yeniden verecek bir Ateş Ejderhası çağrılır.
+1593	Saldırdığında, %%%s olasılıkla hedefine saldıracak ve verdiğin hasarın %%%s kadarını ona yeniden verecek bir Buz Ejderhası çağrılır.
+1594	Saldırdığında, %%%s olasılıkla hedefine saldıracak ve verdiğin hasarın %%%s kadarını ona yeniden verecek bir Ay Işığı Ejderhası çağrılır.
+1597	Saldırdığında, %%%s olasılıkla hedefine saldıracak ve verdiğin hasarın %%%s kadarını ona yeniden verecek bir Işık Ejderhası çağrılır.
+1599	%s hasar alırsan, %s yok olur (zamanla oluşan hasar burada sayılmaz).
+1601	YP, alınan hasarın %%%s oranında yenilenir (saldırı başına maks. %s).
+1602	BP, alınan hasarın %%%s oranında yükseldi (saldırı başına maks. %s).
+1605	Gök Yuvası'ndaki düşük seviyeli canavarlara verilen hasar %%%s yükselir.
+1606	Gök Yuvası'ndaki düşük seviyeli canavarlara verilen hasar %%%s azalır.
+1608	Yüksek seviyeli ejderhalara verilen hasar %%%s yükselir.
+1609	Yüksek seviyeli ejderhalara verilen hasar %%%s azalır.
+1610	Ek BP'ler %%%s artar ama maksimum BP'nin %%%s kadarını geçemezler.
+1614	Canavarlara karşı verilen hasar %%%s arttı.
+1616	Gök Yuvası ve Yaşayanlar Ülkesi’ndeki düşük seviyeli canavarlara verilen hasar %%%s yükselir.
+1618	Alınan kritik isabetten doğan hasar kritik isabet başına %%%s düştü (maks. %s isabet).
+1620	Maksimum YP’nin %%%s kadarı hasar olarak emilir.
+1622	Kuşanılan perinin hasarı debuff başına %s yükselir.
+1624	Hasar %%(YP kaybı oranı/%s) oranında düşer.
+1625	Hasar %%(YP kaybı oranı/%s) oranında yükselir.
+1627	Hasar debuff katlaması başına %%%s düşer (maks. %%%s).
+1628	Hasar debuff katlaması başına %%%s yükselir (maks. %%%s).
+1631	YP debuff katlaması başına %%%s yükselir (maks. %%%s).
+1632	YP debuff katlaması başına %%%s yükselir (maks. %%%s).
+1633	Rakibin YP’si %s düşer. Bu kesintinin %%%s kadarı uygulayıcıya eklenir.
+1634	Rakibin BP’si (etki seviyesi * 2) düşer. %s%%Bu kesinti uygulayıcıya eklenir.
+1635	%%(Yüzdelik YP kaybı *%s / 100) olasılıkla saldırılardan kaçınırsın.
+1637	YP’n saldırıdan kaçındığında eksik YP’nin %%%s oranında yükselir.
+1644	Savunmada %%%s olasılıkla “arındıran zırhın gücü” etkinleşir.
+1645	Savunmada %%%s olasılıkla “yenilemenin gücü” etkinleşir.
+1646	Savunmada %%%s olasılıkla “alev çemberinin gücü” etkinleşir.
+1647	Savunmada %%%s olasılıkla “arınmanın gücü” etkinleşir.
+1648	Savunmada %%%s olasılıkla “lanet direncinin gücü” etkinleşir.
+1655	Savunmada %%%s olasılıkla “vampir lanetinin gücü” etkinleşir.
+1656	Savunmada %%%s olasılıkla “dönüşümün gücü” etkinleşir.
+1657	Savunmada %%%s olasılıkla “yılmazlığın gücü” etkinleşir.
+1658	Savunmada %%%s olasılıkla “içgüdünün gücü” etkinleşir.
+1659	Savunmada %%%s olasılıkla “şifanın gücü” etkinleşir.
+1660	Alınan hasar %% (YP kaybı/%s) oranında düşer.
+1661	Hasar %%(YP kaybı oranı/%s) oranında yükselir.
+1663	Gök Yuvası’nda ve Yaşayanlar Ülkesi’ndeki tüm saldırılar %5 yüksektir.
+1665	Bölüm 8'deki (akınlar hariç) ve Bölüm 8'de Yaşayanlar Ülkesi'ndeki tüm canavarlara karşı hasarı %%%s artırır.
+1666	Bölüm 8'deki (akınlar hariç) ve Bölüm 8'de Yaşayanlar Ülkesin'deki tüm canavarların hasarını %%%s azaltır.
+1668	YP’yi alınan isabet başına maksimum YP’nin %%%s oranında yükseltir (maks. %s kez).
+1669	BP’yi alınan isabet başına maksimum BP’nin %%%s oranında yükseltir (maks. %s kez).
+1672	Bu soğuma süresini düşüren efektlerden etkilenmez.
+1673	%s saldırıdan sonra [%s] efekti kaldırılır.
+1678	Rakiplere %s üzerinde hasar veremezsin.
+1681	%%%s olasılıkla %s kritik isabet sağlayacak.
+1683	Hareket hızı %s yükselir (maks. %s).
+1684	Hareket hızı %s düşer (maks. %s).
+1685	%%%s olasılıkla rakibi %s alan uzağa iter (sadece PvP’de).
+1687	Nadir görülen bir balık tutma olasılığı %%%s artar.
+1688	Saldırdığında rakip %%%s olasılıkla 4 alan uzağa itilir (sadece PvP’de).
+1689	Savunma yaptığında rakip %%%s olasılıkla 4 alan uzağa itilir (sadece PvP’de).
+1690	Saldırı becerilerini kullandığında %%%s olasılıkla büyülü bir ok fırlatırsın.
+1691	Tüm alan saldırılarının yarıçapı %s artırılır.
+1692	Tüm alan saldırılarının yarıçapı %s azaltılır.
+1695	Senin ısı puanına göre kritik isabet şansı %%%s oranından %%%s oranına yükselir.
+1696	Tüm yakıtları tüketir. Tüketilen her %s yakıt puanı için %%%s YP yenilenir.
+1697	Sadece temel saldırılar mümkün.
+1699	[%s] veya daha yüksek bir güçlendiricide mevcut.
+1700	Isı puanını artıracak hiçbir beceriyi kullanamazsın.
+1707	Zırh delinir. Hassas iğne hasarını artırıyor.
+1708	Zırh delik deşik edildi. Hassas iğne hasarını apaçık artırıyor.
+1709	Hassas iğne sayılır. Delik deşik edilmiş zırha sahip hedeflere verilen hasar %%%s artar.
+1710	[%s] etkinken kritik hasarı %%%s artırır.
+1711	[%s] etkinken kritik hasarı %%%s azaltır.
+1712	[%s] etkinken kritik isabete yol açma olasılığı %%%s artar.
+1713	[%s] etkinken kritik isabete yol açma olasılığı %%%s azalır.
+1714	Engellersen ve [%s] aktifse, sen [%s] edinirsin.
+1715	Saldırırsan ve [%s] etkinse, hedef [%s] edinir.
+1722	Senin ısı puanına göre saldırı gücü %%%s oranından %%%s oranına yükselir.
+1723	Senin ısı puanına göre saldırı menzili %s iken %s olarak yükselir.
+1724	Senin ısı puanına göre saldırı yarıçapı %%%s oranından %%%s oranına yükselir.
+1725	[Aşırı ısınmış] efekti etkinken, hedefin %s alan çapındaki rakipler bir yerde toplanır.
+1726	Hedefin %s alan çapındaki rakipleri bir yerde toplar.
+1727	[Aşırı ısınmış] efekti etkinken, rakibin YP'si senin aldığın hasarın %%%s oranında azaltılır.
+1734	Tüm mevcut ısı puanlarını tüketir. Hasar, tüketilen ısı puanının %%%s oranında yükselir.
+1735	%s keskinlik puanı aldın.
+1736	%s keskinlik puanı kaybettin.
+1737	%s yer çekimi puanı ediniyorsun ve %s yer çekimi karşıtı puanı kaybediyorsun.
+1738	%s yer çekimi karşıtı puanı ediniyorsun ve %s yer çekimi puanı kaybediyorsun.
+1739	Yer çekimi becerilerinin hasarı %%%s artırılır.
+1740	Yer çekimi karşıtı becerilerinin hasarı %%%s artırılır.
+1741	Hasar, (güncel yer çekimi puanı ve yer çekimi karşıtı puanı sayısı) * %%%s miktarında artırılır. Tüm yer çekimi puanları ve yer çekimi karşıtı puanları tüketilir.
+1748	[%s] etkinken hasarı %%%s artırır.
+1749	[%s] etkinken (Büyü dahil) becerilerin BP tüketimi %%%s artar.
+1750	[%s] etkinken (Büyü dahil) becerilerin BP tüketimi %%%s azalır.
+1751	[%s] etkinken su elementi %%%s arttı.
+1752	[%s] etkinken tüm element dirençleri %%%s arttı.
+1753	%s BP kaybediyor ama %s yakıt puanı kazanıyorsun.
+1754	%s yakıt puanı harcıyorsun. Hasarın %%%s yükselir.
+1761	%s yakıt puanı harcıyorsun. Gölge elementin %%%s artıyor.
+1762	%s yakıt puanı harcıyorsun ve [%s] efektini ediniyorsun.
+1763	%s yakıt puanı harcıyorsun. Kullanılan becerinin bekleme süresi %%%s olasılıkla sıfırlanır.
+1764	%s yakıt puanı harcıyorsun ve rakibin savunmasının %%%s kadarını görmezden geliyorsun.
+1765	%s ısı puanı ediniyorsun.
+1766	%s ısı puanı kaybediyorsun.
+1770	Her temel saldırı sonrasında yer çekimi puanları %s azalır.
+1771	Her temel saldırı sonrasında yer çekimi karşıtı puanları %s azalır.
+1772	Tüm yer çekimi becerileri kullanılamaz.
+1773	Tüm yer çekimi karşıtı becerileri kullanılamaz.
+1774	Yer çekimi puanları %s azalır.
+1775	Yer çekimi karşıtı puanları %s azalır.
+1778	[%s] etkinleştirilmişse [%s] tetiklenir.
+1779	[%s] etkinken kuşanılmış bir perinin elementi %s yükselir.
+1780	%s yakıt puanı kaybedersin ve hedefe [%s] uygularsın.
+1781	Maksimum BP puanını %%%s oranında kaybedersin ama %s yakıt puanı kazanırsın.
+1782	[Akkor] efekti etkinken, hedefin %s alan çapındaki rakipler bir yerde toplanır.
+1786	"Kutsal Enerji" çubuğu %%%s oranında doldurulur.
+1787	"Kutsal Enerji" çubuğu %%%s oranında boşaltılır.
+1788	Kullanıcının maksimum YP'sinin %%%s kadarını YP olarak yeniler.
+1789	Kullanıcının maksimum YP'sinin %%%s kadarını YP olarak yeniler. Bu etki kullanıcının kendisinde işlemez.
+1790	En üst düzey becerilerin hasarı %%%s artırılır.
+1792	Hedef kendi YP'sinin %%%s oranından daha azına sahipse, "Kutsal Enerji" çubuğu %%%s dolar.
+1793	%s Alan içerisindeki müttefiklere her saniye [%s] etkisini sağlar.
+1794	%s Alan içerisindeki rakipler her 1.5 saniyede %s hasar alır.
+1795	%s Alan içerisindeki rakipler her 1.5 saniyede %s acı çeker.
+1796	%s Alan içerisindeki müttefikler her 1.5 saniyede [%s] alır.
+1797	Hedef kendi YP'sinin %%%s oranından daha azına sahipse, "Kutsal Enerji" çubuğu %%%s dolar (NosMateler için geçerli değil).
+1799	%%100 olasılıkla canavarlar [%s] ve oyuncular [%s] edinir.
+1801	Uzmanının tüm beceri puanı %s yükseldi.
+1804	Evcil hayvanın eğitim tecrübesi %%%s arttı.
+1805	%s (Veya daha düşük) yıldızlı evcil hayvanların esansını çıkarırsan %%%s olasılıkla bir tane daha alırsın.
+1807	Evcil hayvan eğitmeni uzmanının tecrübe kazanımı %%%s yükseldi.
+1810	%s Yıldızlı evcil hayvanı %%%s olasılıkla ehlileştirir.
+1811	%%%s Olasılıkla ek bir esans alırsın eğer %s yıldızlı evcil hayvanların esansını çıkarırsan.
+1816	Diğer oyuncular tarafından %s kere vurulursan bu zayıflatma kaybolur.
+1817	Uygulayıcının YP'sinin %%%s kadarı yenilenir.
+1818	Hareket ettiğin, saldırdığın veya bir beceriyi kullandığın anda ölürsün.
+1828	Rakiplerin hafif kritik hasarını %%%s azaltır.
+1830	Bölüm 9'daki (akınlar hariç) tüm canavarlara verilen hasar %%%s artar.
+1831	Bölüm 9'daki (akınlar hariç) tüm canavarlardan gelen hasar %%%s azalır.
+1832	Bölüm 9'daki (akınlar hariç) ve Bölüm 9 Yaşayanlar Ülkesi'ndeki tüm canavarlara verilen hasarı %%%s artırır.
+1833	Bölüm 9'daki (akınlar hariç) ve Bölüm 9 Yaşayanlar Ülkesi'ndeki tüm canavarların hasarını %%%s azaltır.
+1840	Ancak %s markaya sahip olduğunda kullanılabilir.
+1841	%s Marka edinmek için %%%s şans sağlar.
+1842	Marka kullanımı yoluyla güçlendirici efekti etkin.
+1843	Marka çubuğu %s yükseldi.
+1844	Marka çubuğu %s küçültülür.
+1845	%s Marka harcarsan, [%s] edinme olasılığı %%100 olur.
+1846	%s Marka harcarsan, hedefe [%s] ekleme olasılığı %%100 olur.
+1852	%s Marka harcarsan, saldırı gücü %%%s artar.
+1853	%s Marka harcarsan, uzmanının asıl elementi %%%s artar.
+1854	%s Mineral markan varsa, saldırı gücü %%%s artar.
+1855	%s Mineral markan varsa, savunma gücü %%%s artar.
+1856	Hasar aldığında marka çubuğu %s artar. (Maksimum %s)
+1857	%s Patlayıcı şarjı markan varsa, saldırı gücü %%%s artar.
+1858	%s Patlayıcı şarjı markan varsa, kaçınma değeri %%%s artar.
+1862	Bir saldırı becerisi kullandığında, verilen hasar ana silahının saldırı gücünün %%%s oranında artar.
+1863	Bir saldırı becerisi kullandığında, verilen hasar ikincil silahının saldırı gücünün %%%s oranında artar.
+1864	%s Büyülü ateş topu markan varsa, saldırı gücü %%%s artar.
+1865	%s Büyülü ateş topu markan varsa, ateş elementi %%%s artar.
+1868	%s Yedek batarya markan varsa, saldırı gücü %%%s artar.
+1869	%s Yedek batarya markan varsa, isabet oranı %%%s artar.
+1871	Saldırı halinde %%%s olasılıkla rakipte [%s] tetiklenir.
+1872	Saldırı halinde %%%s olasılıkla [%s] tetiklenir.
+1873	Hasar aldığında marka çubuğu %s artar. (maks. %s kez)
+1875	%%%s olasılıkla %s kendisinde ve sahibinde tetiklenir.
+1876	%%%s olasılıkla %s kendisinden ve sahibinden kaldırılır.
+1879	%%%s olasılıkla (Hardcore akın markaları hariç) ek akın jetonu alırsın.
+1880	%s%% olasılıkla ek bir akın kutusu alırsın.
+1882	Akında ve "%s" Hardcore akınında tüm saldırılar %%%s artırılır.
+1883	Akında ve "%s" Hardcore akınında tüm savunmalar %%%s artırılır.
+1885	Tüm Hardcore akınlarda tüm saldırılar %%%s artırılır.
+1886	Tüm Hardcore akınlarda tüm savunmalar %%%s artırılır.
+1889	Saldırı gücü, mühürlenmiş mahfazalardaki canavarlara karşı savaşta %%%s, Glacernon'daki normal canavarlara karşı olan savaşta ise %%%s yükselir.
+1890	Saldırı gücü, mühürlenmiş mahfazalardaki canavarlara karşı savaşta %%%s, Glacernon'daki normal canavarlara karşı olan savaşta ise %%%s azalır.
+1891	Glacernon'da PvP saldırı gücünü %%%s yükseltir.
+1892	Glacernon'da PvP saldırı gücünü %%%s azaltır.
+1895	Glacernon'da hasar %%%s yükselir.
+1896	Glacernon'da hasar %%%s azalır.
+1897	Glacernon'daki PvP hasarı %%%s yükselir.
+1898	Glacernon'da alınan PvP hasarını %%%s azaltır.
+1899	Güneş Kurdu tarafından saldırıya uğrarsan, bu süre %%%s olasılıkla 3 saniye artar. (En fazla %s kere)
+1900	Güneş Kurdu tarafından saldırıya uğrarsan, bu süre %%%s olasılıkla 3 saniye azalır. (En fazla %s kere)
+1901	%%%s olasılıkla ek bir akın markası alırsın (Hardcore akın markaları dahil).
+1903	Gök Kulesi Katakompları'ndaki tüm saldırılar %%%s artar.
+1904	Gök Kulesi Katakompları'ndaki tüm savunmalar %%%s artar.
+1906	Diğer boyutlardaki düşük seviyeli canavarlara verilen hasar %%%s yükseldi.
+1909	(Akınlar hariç) Bölüm 10'daki tüm canavarlara verilen hasarı %%%s artırır.
+1910	(Akınlar hariç) Bölüm 10'daki tüm canavarlardan alınan hasarı %%%s azaltır.
+1911	%s alma şansı %%100 oranındadır.
+1912	Rakip bir saldırıdan kaçınma şansı (maks. %s kez) %%%s oranındadır.
+1913	Senin bir sonraki saldırının tam isabet etmesi şansı (maks. %s kez) %%%s oranındadır.
+1916	PvP'deki kaçınmayı %%%s artırır.
+1917	PvP'deki kaçınmayı %%%s azaltır.
+1918	%%100 şansla %s alınır. Bir partner bu efekte sahipse, onun ustası bu güçlendiriciyi alır.
+1919	%%100 şansla %s alınır. Bu efekt sadece (petin değil) sen sahip olduğunda sağlanır.
+1922	Nezarun Akınındaki ve Parçalayıcı Nezarun Akınındaki tüm canavarlara verilen hasarı %s%% artırır.
+1923	Herhangi bir tecrübe puanı elde edilemez.
+1926	Bir müttefiğe %%%s olasılıkla %s sağlar.
+1927	Rakibin YP'si, aldığım hasarın %%%s kadarı oranında azalır (aktif güçlendirici ile oyuncunun maks. YP'sinin %%50'sine kadar).
+1928	Savunma yaptığında %%%s olasılıkla %%%s kadar hasar rakibe yansıtılır (aktif güçlendirici ile oyuncunun maks. YP'sinin %%50'sine kadar).
+1929	YP, verilen hasarın %%%s kadarı oranında azaltıldı (aktif güçlendirici ile oyuncunun maks. YP'sinin %%50'sine kadar).
+1930	Canavar avladığında %%%s olasılıkla ganimet düşürmezler.
+1932	Tüm saldırılar, saldırı başına %%%s artar (maks. %s yığın).
+1933	Tüm savunmalar, saldırı başına %%%s artar (maks. %s yığın).
+1934	[%s] Etkinken hasarı %%%s azaltır.
+1941	Bir saldırı becerisi kullandığında, %%%s olasılıkla hedefine saldıracak ve verdiğin hasarın %%%s kadarını ona yeniden verecek bir kahraman çağrılır.
+1942	Bir kahraman çağırma şansını %%%s artırır.
+1943	Çağrılan kahramanın saldırısını %%%s artırır.
+1944	Her türlü Boyutsal Senkronizasyon'u kaldırır. Bunun yerine hasar %%%s (güçlendirici seviyesi) oranında artar.
+1945	Boyutsal Senkronizasyon güçlendiricilerine sahipsen, tüm saldırılar %%%s (güçlendiricinin seviyesi) artar.
+1946	Boyutsal Senkronizasyon güçlendiricilerine sahipsen, tüm savunmalar %%%s (güçlendiricinin seviyesi) artar.
+1949	Akınlardaki tüm saldırılar %%%s yükselir.
+1950	%%%s Olasılıkla (arkana dönmeden) %s alan geriye gidersin.
+1951	Kullanılan saldırı becerisinin bekleme süresi %%%s olasılıkla %%80 sıfırlanır.
+1953	Senkronizasyon güçlendirici seviyesi başına nihai hasar %%%s artar.
+1956	Uyuşturma tetiklendiğinde süre %s saniye azalır.
+1957	Zayıflatıcı sırasında verilen hasarın %%%s kadarını depolar. Zayıflatıcı bittikten sonra YP bu değer kadar azalır (maks. YP'nin en fazla %%%s oranı kadar).
+1958	Bir sonraki becerinin hasarı, Dikkat Buz Dağı! tarafından depolanan hasar kadar artar. (Minimum %s, maksimum %s)
+1959	Kullanılan saldırı becerisinin bekleme süresi %%%s olasılıkla sıfırlanır (maks. %%80).
+1960	Zayıflatıcı sırasında alınan hasarın %%%s kadarını depolar. Zayıflatıcı bittikten sonra YP bu değer kadar azalır (maks. YP'nin en fazla %s%% oranı kadar).
+1961	Öfke yüzünden yalnızca normal bir saldırı yapabilecek durumda (canavarlar için geçerli değil).
+1962	[%s] etkinken su elementi %s arttı.
+1963	[%s] etkinken tüm element dirençleri %s arttı.
+1965	Gölge elementiyle dolup taşan Karanlık Gölge Kılıcı'nı savurursun.
+1966	Işık elementiyle dolup taşan Kutsal Kılıç'ı savurursun.
+1968	%s. Seviyeye kadar toplam %s kötü efekti siler.
+1971	YP'si %%%s oranının altında olan hedeflere verilen hasar %%%s artar.
+1972	YP'n verilen hasarın %%%s kadarı oranında artar (aktif güçlendiriciye sahip oyuncunun maks. YP'sinin %%5'ine kadar).
+1973	BP'n verilen hasarın %%%s kadarı oranında artar (aktif güçlendiriciye sahip oyuncunun maks. BP'sinin %%5'ine kadar).
+1974	YP'n verilen hasarın %%%s kadarı oranında artar (saldırı başına aktif güçlendiriciye sahip oyuncunun maks. YP'sinin %%5'ine kadar).
+1975	BP'n verilen hasarın %%%s kadarı oranında artar (saldırı başına aktif güçlendiriciye sahip oyuncunun maks. BP'sinin %%5'ine kadar).
+1978	YP'n verilen hasarın %%%s kadarı oranında artar (saldırı başına aktif güçlendiriciye sahip oyuncunun maks. YP'sinin %%10'una kadar).
+1979	BP'n verilen hasarın %%%s kadarı oranında artar (saldırı başına aktif güçlendiriciye sahip oyuncunun maks. BP'sinin %%10'una kadar).

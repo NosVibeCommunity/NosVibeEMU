@@ -452,7 +452,7 @@ pub fn remove_item(content: &Content, item: ItemVnum) -> Result<ChangeSet, Probe
 /// - `Skills`: the first tattoo design's first skill (a tattoo's effect), else the first skill: its first slot that
 ///   names no definition, its first value moved away from 0, else its cooldown;
 /// - `Texts`: the positive text of the first BCard template, in `uk`, gets a mark at its end;
-/// - `Monsters`: the first monster's level;
+/// - `Monsters`: the level of the probe partner's monster ([`partner_monster`]);
 /// - `Shells`: the first shell option's first range, its most value;
 /// - `Runes`: the first rune's first value at tier 1;
 /// - `Cellons`: the first cellon option's range at level 1, its most value;
@@ -536,11 +536,7 @@ fn game_data(part: ContentPart, edits: &mut Edits<'_>, content: &Content, focus:
             edits.raw.write(path, edited.into_bytes());
         }
         ContentPart::Monsters => {
-            let monster = content
-                .monsters()
-                .iter()
-                .next()
-                .ok_or(none("the content has no monster"))?;
+            let monster = partner_monster(content).ok_or(none("the content has no monster"))?;
             bump(
                 edits.entry(MONSTERS_FOLDER, "monster", monster.id.get())?,
                 "level",
@@ -787,6 +783,112 @@ pub fn probe_card(content: &Content) -> Option<CardId> {
             _ => None,
         });
     named.or_else(|| content.cards().iter().next().map(|card| card.id))
+}
+
+/// The card of the probe players' buff: the first card with a proc that applies a card when its holder attacks (a
+/// traced hit shows its roll with its text, which names that card: combat's read of the cards), else the first card
+/// with a fixed, non-zero flat attack (a modifier in any hit), else the first card.
+#[must_use]
+pub fn buff_card(content: &Content) -> Option<CardId> {
+    use effects::{Action, Activation, EffectKind, StatId, TriggerEvent, Value};
+    let with = |test: fn(&effects::Effect) -> bool| {
+        move |card: &&crate::CardDef| card.effects.iter().any(|slot| slot.effect.decoded.effects().any(test))
+    };
+    let names_a_card = with(|effect| {
+        matches!(
+            effect.what,
+            EffectKind::Proc {
+                action: Action::ApplyCard(_),
+                ..
+            }
+        ) && matches!(
+            effect.when,
+            Activation::Trigger(TriggerEvent::Attack | TriggerEvent::BasicAttack | TriggerEvent::AttackSkill)
+        )
+    });
+    let attack = with(|effect| {
+        matches!(
+            effect.what,
+            EffectKind::Stat {
+                stat: StatId::AttackFlatAll,
+                value: Value::Flat(amount),
+                ..
+            } if amount != 0
+        )
+    });
+    let cards = content.cards();
+    cards
+        .iter()
+        .find(names_a_card)
+        .or_else(|| cards.iter().find(attack))
+        .or_else(|| cards.iter().next())
+        .map(|card| card.id)
+}
+
+/// The cheapest partner skill (in MP, the first on a tie) of the card skills `upgrade_type` that debuffs its enemies
+/// and applies a card: the probe partner's card learns it in its first slot at rank 1 and casts it, so combat reads
+/// the ranked card its debuff lands as (`CompanionRules`).
+#[must_use]
+pub fn ranked_debuff(content: &Content, upgrade_type: u16) -> Option<&crate::SkillDef> {
+    let applies_card = |skill: &&crate::SkillDef| {
+        skill.effects.iter().any(|slot| {
+            slot.decoded.effects().any(|effect| {
+                matches!(
+                    effect.what,
+                    effects::EffectKind::Proc {
+                        action: effects::Action::ApplyCard(_),
+                        ..
+                    }
+                )
+            })
+        })
+    };
+    content
+        .skills()
+        .iter()
+        .filter(|skill| {
+            skill.kind == crate::SkillKind::Partner
+                && skill.upgrade_type == upgrade_type
+                && skill.affects == crate::SkillAffects::DebuffForEnemies
+        })
+        .filter(applies_card)
+        .min_by_key(|skill| skill.mp_cost)
+}
+
+/// The partner card the probe's partner wears: the one whose [`ranked_debuff`] costs the least MP (the first on a
+/// tie), with that debuff; else the first partner card, without one.
+#[must_use]
+pub fn partner_card(content: &Content) -> Option<(&ItemDef, Option<&crate::SkillDef>)> {
+    let partner_card = |item: &&ItemDef| {
+        item.stats().slot == Some(ids::EquipSlot::Specialist)
+            && item.stats().specialist.is_some_and(|card| card.partner)
+    };
+    let debuff_of = |item: &ItemDef| ranked_debuff(content, item.stats().specialist.map_or(0, |card| card.morph));
+    content
+        .items()
+        .iter()
+        .filter(partner_card)
+        .filter_map(|item| Some((item, debuff_of(item)?)))
+        .min_by_key(|(_, debuff)| debuff.mp_cost)
+        .map(|(item, debuff)| (item, Some(debuff)))
+        .or_else(|| content.items().iter().find(partner_card).map(|item| (item, None)))
+}
+
+/// The monster the probe's partner is, whose level the `Monsters` mutation changes (a companion's definition changed
+/// while it stands on the map): the first monster with HP and its own MP at least its card's debuff's cost (a partner's
+/// MP at level 1 is its race's few points and its own; a monster without HP is a placeholder), else the first with HP,
+/// else the first.
+#[must_use]
+pub fn partner_monster(content: &Content) -> Option<&crate::MonsterDef> {
+    let cost = partner_card(content)
+        .and_then(|(_, debuff)| debuff)
+        .map_or(0, |debuff| i32::from(debuff.mp_cost));
+    let monsters = content.monsters();
+    monsters
+        .iter()
+        .find(|monster| monster.hp > 0 && monster.mp >= cost)
+        .or_else(|| monsters.iter().find(|monster| monster.hp > 0))
+        .or_else(|| monsters.iter().next())
 }
 
 /// The skill the `Skills` mutation changes: the first tattoo design's first skill, else the first skill.

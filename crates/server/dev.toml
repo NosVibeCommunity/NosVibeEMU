@@ -57,9 +57,10 @@ forbidden_names = []
 # The world (docs/spec/world/saves.md). Its game values (map idle time, save interval, safe place) are content
 # (world.toml in the content folder), not configuration.
 [world]
-# The content folder, read from this file's folder when relative: the synthetic set of this repository. Point it at
-# a NosVibeEMU-content checkout for the real maps.
-content = "../../synthetic-content"
+# The content folder, read from this file's folder when relative: the game data of this repository (`data/`; its
+# client/ and importer/ folders are the importer's inputs, never read). dev-synthetic.toml is this file on the
+# synthetic set (`synthetic-content/`), for the scenarios' live mode.
+content = "../../data"
 # Shard threads (default: one per channel, at most two).
 shards = 2
 # The seed of the shards' generators (default: a new one at each start, logged).

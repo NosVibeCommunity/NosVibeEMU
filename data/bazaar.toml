@@ -1,0 +1,228 @@
+# The NosBazaar rules (docs/spec/content/format.md §2): the page size, the throttles, the listings, the fees (the
+# client's own computation), the medals and the categories. Hand-written, with the client's texts.
+
+allow_specialist_cards = true
+list_throttle_ms = 3000
+page_size = 30
+request_throttle_ms = 1000
+
+[with_medal]
+durations = [1, 7, 15, 30]
+listing_fee = { max = 10000, min = 50, per_day = true, rate = 5, step = 2000 }
+max_amount = 999
+max_listings = 100
+max_total_price = 1000000000
+sale_fee_percent = 0
+
+[without_medal]
+durations = [1]
+listing_fee = { max = 100000, min = 500, per_day = false, rate = 50, step = 1 }
+max_amount = 999
+max_listings = 30
+max_total_price = 100000000
+max_unit_price = 1000000
+sale_fee_percent = 5
+
+[[category]]
+id = 1
+name = "weapon"
+sub = [
+    { id = 1, name = "swordsman" },
+    { id = 2, name = "archer" },
+    { id = 3, name = "magician" },
+    { id = 4, name = "adventurer" },
+    { id = 5, name = "martial_artist" },
+]
+
+[[category]]
+id = 2
+name = "armour"
+sub = [
+    { id = 1, name = "swordsman" },
+    { id = 2, name = "archer" },
+    { id = 3, name = "magician" },
+    { id = 4, name = "adventurer" },
+    { id = 5, name = "martial_artist" },
+]
+
+[[category]]
+id = 3
+name = "equipment"
+sub = [
+    { id = 1, name = "hat" },
+    { id = 2, name = "accessory" },
+    { id = 3, name = "gloves" },
+    { id = 4, name = "shoes" },
+    { id = 5, name = "costume" },
+    { id = 6, name = "costume_hat" },
+    { id = 7, name = "costume_weapon" },
+    { id = 8, name = "costume_wings" },
+    { id = 9, name = "costume_female" },
+    { id = 10, name = "costume_hat_female" },
+    { id = 11, name = "costume_male" },
+    { id = 12, name = "costume_hat_male" },
+]
+
+[[category]]
+id = 4
+name = "accessories"
+sub = [
+    { id = 1, name = "necklace" },
+    { id = 2, name = "ring" },
+    { id = 3, name = "bracelet" },
+    { id = 4, name = "fairy" },
+    { id = 5, name = "amulet" },
+]
+
+[[category]]
+id = 5
+name = "specialist"
+sub = [
+    { id = 1, name = "empty_card_holder" },
+    { id = 2, name = "crusader" },
+    { id = 3, name = "berserker" },
+    { id = 4, name = "warrior" },
+    { id = 5, name = "ninja" },
+    { id = 6, name = "wild_keeper" },
+    { id = 7, name = "assassin" },
+    { id = 8, name = "destroyer" },
+    { id = 9, name = "ranger" },
+    { id = 10, name = "holy_mage" },
+    { id = 11, name = "dark_gunner" },
+    { id = 12, name = "red_magician" },
+    { id = 13, name = "blue_magician" },
+    { id = 14, name = "jajamaru" },
+    { id = 15, name = "chicken_costume" },
+    { id = 16, name = "pyjama" },
+    { id = 17, name = "pirate" },
+    { id = 18, name = "gladiator" },
+    { id = 19, name = "fire_cannoneer" },
+    { id = 20, name = "volcano" },
+    { id = 21, name = "battle_monk" },
+    { id = 22, name = "scout" },
+    { id = 23, name = "tide_lord" },
+    { id = 24, name = "death_reaper" },
+    { id = 25, name = "demon_hunter" },
+    { id = 26, name = "seer" },
+    { id = 27, name = "renegade" },
+    { id = 28, name = "avenging_angel" },
+    { id = 29, name = "archmage" },
+    { id = 30, name = "draconic_fist" },
+    { id = 32, name = "mystic_arts" },
+    { id = 33, name = "wedding_costume" },
+    { id = 34, name = "master_wolf" },
+    { id = 35, name = "demon_warrior" },
+    { id = 36, name = "angler" },
+    { id = 39, name = "chef" },
+    { id = 40, name = "waterfall_berserker" },
+    { id = 41, name = "sunchaser" },
+    { id = 42, name = "voodoo_priest" },
+    { id = 43, name = "flame_druid" },
+    { id = 46, name = "dragon_knight" },
+    { id = 47, name = "blaster" },
+    { id = 48, name = "gravity" },
+    { id = 49, name = "hydraulic_fist" },
+    { id = 52, name = "stone_breaker" },
+    { id = 53, name = "fog_hunter" },
+    { id = 54, name = "fire_storm" },
+    { id = 55, name = "thunderer" },
+    { id = 56, name = "achilles" },
+    { id = 57, name = "admiral_yi" },
+    { id = 58, name = "merlin" },
+    { id = 59, name = "thor" },
+]
+
+[[category]]
+id = 6
+name = "pet"
+sub = [
+    { id = 1, name = "empty_pet_bead" },
+    { id = 2, name = "pet_bead" },
+]
+
+[[category]]
+id = 7
+name = "partner"
+sub = [
+    { id = 1, name = "empty_partner_bead" },
+    { id = 2, name = "partner_bead" },
+    { id = 3, name = "empty_card_holder" },
+    { id = 4, name = "close_attack" },
+    { id = 5, name = "remote_attack" },
+    { id = 6, name = "magic" },
+]
+
+[[category]]
+id = 8
+name = "shell"
+sub = [
+    { id = 1, name = "weapon" },
+    { id = 2, name = "clothing" },
+]
+
+[[category]]
+id = 9
+name = "main_item"
+sub = [
+    { id = 1, name = "general_items" },
+    { id = 2, name = "material" },
+    { id = 3, name = "production_item" },
+    { id = 4, name = "special_items" },
+    { id = 5, name = "healing_potion" },
+    { id = 6, name = "event" },
+    { id = 7, name = "title" },
+]
+
+[[category]]
+id = 10
+name = "consumer_item"
+sub = [
+    { id = 1, name = "food" },
+    { id = 2, name = "snack" },
+    { id = 3, name = "magic_item" },
+    { id = 4, name = "ingredients" },
+    { id = 5, name = "partner_item" },
+    { id = 6, name = "sale_item" },
+]
+
+[[category]]
+id = 11
+name = "miscellaneous"
+
+[[category]]
+id = 12
+name = "store_mount"
+sub = [
+    { id = 1, name = "empty_mount_bead" },
+    { id = 2, name = "mount_bead" },
+]
+
+[[medal]]
+days = 30
+item = 5060
+tier = "gold"
+
+[[medal]]
+days = 7
+item = 5061
+tier = "silver"
+
+[[medal]]
+days = 1
+item = 5062
+tier = "silver"
+
+[[medal]]
+days = 30
+item = 9066
+tier = "gold"
+
+[[medal]]
+days = 7
+item = 9067
+tier = "silver"
+
+[[medal]]
+days = 1
+item = 9068
+tier = "silver"

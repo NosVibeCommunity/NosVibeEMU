@@ -1,0 +1,3251 @@
+1	Rest
+2	Pick Up
+3	Open Shop
+4	Register for a Battle
+5	Time Circle
+6	Unspecified
+7	[Beginner] Physical Strength Course
+8	Increases physical strength by 3.
+9	Increases melee attack and defence.
+10	[Intermediate] Physical Strength Course
+11	Increases physical strength by 12.
+12	[Advanced] Physical Strength Course
+13	Masterful Attack
+14	[Beginner] Speed Course
+15	Increases agility by 3.
+16	Increases hit rate plus dodge and speed of ranged attacks and ranged defence.
+17	[Intermediate] Speed Course
+18	Increases agility by 12.
+19	Increases hit rate plus dodge and speed of ranged attacks and ranged defence.
+20	[Advanced] Speed Course
+21	[Expert] Speed Course
+22	[Beginner] Intelligence Course
+23	Increases intelligence by 4.
+24	Increases magic attack and magic defence.
+25	[Intermediate] Intelligence Course
+26	Increases intelligence by 15.
+29	[Beginner] Breeding Technique
+30	[Intermediate] Breeding Technique
+31	[Advanced] Breeding Technique
+32	[Expert] Breeding Technique
+33	[Beginner] Life Extension
+34	Increases HP permanently by 50.
+35	[Intermediate] Life Extension
+36	Increases HP permanently by 100.
+37	[Advanced] Life Extension
+38	[Master] Life Extension
+39	[Beginner] Mental Training
+40	Increases MP permanently by 50.
+41	[Intermediate] Mental Training
+42	Increases MP permanently by 100.
+43	[Advanced] Mental Training
+44	[Expert] Mental Training
+45	[Beginner] Efficient Attack
+46	Increases attack power by 2.
+47	[Intermediate] Efficient Attack
+48	Increases attack power by 6.
+51	[Beginner] Self-defence Course
+52	Increases defence by 3.
+53	[Intermediate] Self-defence Course
+54	Increases defence by 8.
+57	[Beginner] HP Recovery
+58	Increases HP recovery by 20.
+59	[Intermediate] HP Recovery
+60	Increases HP recovery by 50.
+61	[Advanced] HP Recovery
+62	[Expert] HP Recovery
+63	[Beginner] MP Recovery
+64	Increases MP recovery by 20.
+65	[Intermediate] MP Recovery
+66	Increases MP recovery by 50.
+67	[Advanced] MP Recovery
+68	[Expert] MP Recovery
+70	Slowly replenishes HP and MP.
+71	[Intermediate] Natural Healing
+72	[Advanced] Natural Healing
+73	[Beginner] Weapons Handling
+74	[Intermediate] Weapons Handling
+75	[Advanced] Weapons Handling
+76	[Beginner] Attack Course
+77	[Intermediate] Attack Course
+78	[Advanced] Attack Course
+79	[Beginner] Poison Resistance
+80	[Intermediate] Poison Resistance
+81	[Advanced] Poison Resistance
+82	[Beginner] Disease Resistance
+83	[Intermediate] Disease Resistance
+84	[Advanced] Disease Resistance
+85	[Beginner] Magic Resistance
+86	[Intermediate] Magic Resistance
+87	[Advanced] Magic Resistance
+88	[Beginner] General Resistance
+89	[Intermediate] General Resistance
+90	[Advanced] General Resistance
+91	[Beginner] Defensive Powers
+92	[Intermediate] Defensive Powers
+93	[Advanced] Defensive Powers
+94	[Beginner] Yoga
+95	[Intermediate] Yoga
+96	[Advanced] Yoga
+97	Swing
+98	Basic skill for Adventurers.
+99	Slingshot
+100	Basic skill for Adventurers.
+101	Strong Hit
+102	Inflict heavy damage with a brutal attack.
+103	Slingshot
+104	An accurate shot causes greater damage to your enemy.
+105	Spinning Hit
+106	All nearby enemies are hit by a powerful Spinning Hit.
+107	Beat-Up
+108	Attack the enemy with multiple blows.
+109	Battle Cry
+110	Increases attack and defence.
+111	Shout of Morale
+112	The shout increases morale.
+113	Charged Attack
+114	The energy is fully charged up, making the following attack stronger.
+115	Capture
+116	Energy Bolt
+117	Basic skill for Adventurers.
+118	Ultra Super Cheating Skill
+119	This is the super cheating skill.
+120	Admin Cheating Skill
+121	Basic Slash
+122	Basic skill for Swordsmen.
+123	Crossbow Shot
+124	Basic skill for crossbow users.
+125	Hit of Rage
+126	Makes a powerful strike and brings a 2% chance to enter a state of Anger.
+127	Counterstrike
+128	Attacks the enemy's weak spot.
+129	Sword Energy
+130	Sword Energy causes damage to enemies standing near you.
+131	Basic Skill: Light
+132	Star Attack
+133	A powerful blow from the hilt of your sword causes the enemy to have a Blackout.
+134	Earth Wave
+135	A heavy blow to the ground creates a shock wave which inflicts damage to all surrounding enemies.
+136	Basic Skill: Fire
+137	Blow Wield
+138	A rapid sword blow inflicts damage on all enemies in front of you.
+139	Double Attack
+140	Swing the sword to injure the enemy twice.
+141	Dynamic Shot
+142	Allows the crossbow to fire off shots more rapidly.
+143	Taunting Shot
+144	Draws the enemy's attention to you.
+145	Charge Power
+146	Channels energy to make the following attack stronger.
+147	Blood Oath
+148	Uses HP to increase your attack power for a certain time.
+149	Suppress
+150	Reduces the enemy's morale for a certain time.
+151	Only works on enemies whose level is lower or a maximum of 3 levels higher than yours.
+152	Dash Attack
+153	Charge at the enemy and attack them in a flash.
+154	Stop Bleeding
+155	Stops Bleeding up to level 3.
+156	Requires a bandage.
+157	New Skill
+158	Archery
+159	Basic skill for Archers.
+160	Dagger Stab
+161	Basic skill for Archers.
+162	Elaborate Shot
+163	Causes additional ranged attack damage and increases the hit rate.
+164	Concentrated Shot
+165	The enemy suffers increased damage from a powerful ranged attack.
+166	Piercing Shot
+167	Penetrates enemies and causes critical damage.
+168	Target Legs
+169	Targets the enemy's legs to slow them down.
+170	Jump Shot
+171	An attack carried out while jumping which causes damage to the enemy without penalty.
+172	Fast Shot
+173	Fires off three arrows in quick succession.
+174	Rain of Arrows
+175	Sends a Rain of Arrows to fall on the enemy.
+176	Short Stab
+177	Carry out an extra attack with the dagger.
+178	Poisonous Dagger
+179	A dagger dipped in a Paralysing Toxin which reduces your enemy's melee attack power.
+180	Requires Poisonous Plants to work.
+181	Turning Count
+182	A dagger blow which interrupts the enemy's movement.
+183	Death Charge
+184	Gathers energy for the next ranged attack.
+185	Haste
+186	Increases movement speed for a certain time.
+187	Ritual of Hawk
+188	Increases attack power and hit rate of adventurer and companions.
+189	Detoxification Ritual
+190	Requires Medicinal Plants to remove poison from companions or friends.
+191	Poisoned Arrowhead
+192	Arrowheads are dipped in poison for a certain time.
+193	Energy Bolt
+194	Basic skill for Mages.
+195	Magic Shot
+196	Basic skill for Mages.
+197	Fire Bolt
+198	A magical attack which inflicts damage with Fire Bolts.
+199	Ice Bolt
+200	A magical attack which inflicts damage with Ice Bolts.
+201	Magic Missile
+202	Fires off several magic missiles which inflict damage on the enemy.
+203	Stone Cubic
+204	A gigantic stone falls onto the enemy and causes a Blackout.
+205	Fire Column
+206	Creates a Fire Column which causes damage to enemies.
+207	Tornado
+208	Nearby enemies are hit by a powerful tornado.
+209	Magic Bullet
+210	The Spell Gun's penetrating power is increased with the Magic Bullet.
+211	Explosive Magic Bullet
+212	The Explosive Magic Bullet causes major damage to the enemy.
+213	Spell Charge
+214	Stores up magic energy for later attacks to cause greater damage.
+215	Frost Shield
+216	Creates a shield which reduces damage from ranged attacks.
+217	Recovery Aura
+218	Recovers HP of the party member for certain time.
+219	Light of Protection
+220	Protects all party members from attacks.
+221	Sleep
+222	Causes the enemy to fall asleep, making them unable to move or attack. They will wake up if attacked, however.
+223	Red Drain
+224	Steals HP from the enemy and converts it into MP.
+225	Blind
+226	Causes the enemy to go blind for a few seconds. Ranged attacks are not possible during this time.
+227	Teleport
+228	Teleports you to another location within a certain range.
+229	Devious Strike
+230	An attack strengthened by the fire element which causes a Blackout.
+231	Strengthen Swing
+232	Increases the attack power and hit rate of Swing.
+233	Strengthen Slingshot
+234	Increases attack power and range.
+235	Increased Attack Power
+236	Increases the ranged attack power of Slingshot.
+237	A powerful spinning blow which causes additional damage to the enemy.
+238	Extra Bleeding
+239	Enhances Beat-Up with the fire element and it also causes minor Bleeding.
+240	Powerful Energy Bolt
+241	Increases magic attack power of Energy Bolt and adds the water element.
+242	Strengthen Slash
+243	Increases melee attack power of Slash.
+244	Skilful Slash
+245	Specialised Slash for High-level Plants
+246	Increases melee attack power against high-level plants.
+247	Strengthen Crossbow Shot
+248	Increases ranged attack power of Crossbow Shot.
+249	Demon Shooter
+250	Extreme Damage
+251	Using the fire element there is a certain chance that the damage is doubled.
+252	Critical hits cause massive amounts of damage.
+253	Enhances Hit of Rage with the fire element.
+254	Strengthen Hit of Rage
+255	Increases the melee attack power and hit rate of Hit of Rage.
+256	Skilful Hit of Rage
+257	Increases melee attack power.
+258	Targeted Shot
+259	Increases the chance of critical hits with Counterstrike.
+260	Kovolt Attack
+261	Attack takes advantage of Kovolt weaknesses to inflict critical damage on them.
+262	Enhances Counterstrike with the water element.
+263	Strengthen Cutting
+264	Increases the melee attack power of Cutting.
+265	Increased Range
+266	Increases the sword's range.
+267	Perfect Hit
+268	Land a Perfect Hit on your enemy and cause a Blackout.
+269	Heavy Earth Wave
+270	Increases the attack power of Earth Wave.
+271	Brutal Earth Wave
+272	Strengthened Blow Wield
+273	Increases the attack power of Blow Wield and causes a Blackout to the enemy.
+274	Enhances Blow Wield with the water element.
+275	Enfeeble Enemy
+276	Double Attack reduces your opponent's attack level for a certain time.
+277	Strengthen Double Attack
+278	Increases the intensity of the attack.
+279	Strengthened Dynamic Shot
+280	Increases the attack power of Dynamic Shot.
+281	Bull's Eye
+282	Dynamic Shot always hits.
+283	Additional Charge Power
+284	Increases the melee attack of Charge Power.
+285	Powerful Blood Oath
+286	Increases attack power during the Blood Oath.
+287	Increase Dash Attack Range
+288	Increases range of attack.
+289	Drawing Shot
+290	Taunt Shot draws the enemy's attention to you.
+291	Dynamic Archery
+292	Increases ranged attack power of Archery.
+293	Masterful Archery
+294	Specialised Shot for High-level Plants
+295	Increases attack power against high-levelled plants.
+296	Strengthened Dagger Stab
+297	Increases the power of Dagger Stab.
+298	Lethal Dagger Stab
+299	Increases the probability of causing a critical hit with a Dagger Stab.
+300	Strengthened Elaborate Shot
+301	Enhances Elaborate Shot with the water element and increases the attack power.
+302	Enhances Elaborate Shot with the water element.
+303	Increases the probability of critical hits with Elaborate Shot.
+304	There is a certain probability that damage will be doubled.
+305	Strengthen Piercing Shot
+306	Piercing Shot increases the damage of critical hits.
+307	Synchronised Attack
+308	Multiple enemies are attacked simultaneously with the Jump Shot.
+309	Kovolt Shot
+310	Increases attack power against Kovolts.
+311	Strengthened Fast Shot
+312	Increases the attack power of Fast Shot.
+313	Strengthened Rain of Arrows
+314	Increases the attack power of Rain of Arrows.
+315	Range
+316	Increases the range of Rain of Arrows.
+317	Short Stab causes Bleeding to the enemy.
+318	Strengthened Short Stab
+319	Increases the attack power of Short Stab.
+320	Increased Probability
+321	Increases the chance of interrupting movement when executing a Turning Count.
+322	Increases the attack power of Death Charge.
+323	Increases movement speed.
+324	Speed Boost
+325	Strengthened Ritual of Hawk
+326	During the Ritual of Hawk the attack power is increased.
+327	Herb Mastery
+328	A cure to high levels of poisoning.
+329	Dizzying Venom
+330	Applies a Dizzying Venom to simple daggers.
+331	Deadly Poison
+332	Applies a Deadly Poison to simple daggers.
+333	Push
+334	Push your enemy back.
+335	Powerful Energy Bolt
+336	Increases magic attack power of Energy Bolt.
+337	Increases range of Energy Bolt.
+338	Strengthened Spell Gun
+339	Increases the attack power of the Spell Gun.
+340	Specialised for High-level Plants
+341	Flame Explosion
+342	Firing a Fire Bolt causes a Flame Explosion.
+343	Powerful Fire Bolt
+344	Increases attack power of Fire Bolt.
+345	Freeze
+346	Using Ice Bolts freezes the enemy.
+347	Ice Lightning
+348	Increases attack power of Ice Bolt.
+349	Strengthened Magic Missile
+350	Increases attack power of Magic Missile.
+351	Range Boost
+352	Increases range of Magic Missile.
+353	Immense Flame Column
+354	Increases attack power of Fire Column.
+355	Powerful Tornado
+356	Increases attack power of Tornado.
+357	Increased Recovery
+358	Improves HP recovery.
+359	Improved Red Drain
+360	Increases HP stolen by Red Drain.
+361	Tumble
+362	Meteor
+363	Spin Attack
+364	Spin Attack 2
+365	Sticky Pad
+366	Blackout Aura
+367	Strong Sticky Pad
+368	Summon Miner
+369	Summon Miner 2
+370	Summon Miner 3
+371	Strong Spin Attack (Kenko)
+372	High Toss
+373	Bite
+374	Ice Storm
+375	Korrkoaren's Spin Slash
+376	Kenel's Dash
+377	Kenko's Spin Attack
+378	Turtle's Spin Attack
+379	Darkwitch's Curse
+380	Bloodwitch's Command Attack
+381	Madame's Command Attack
+382	Dead Madame's Hand
+383	Kenel's Attack
+384	Lion Wolf's Attack
+385	Low-Level Monsters' Attack
+386	Polluted Boing
+387	Spider King's Draw
+388	Spider King's Spin Attack
+389	Kukukeen's Spin Attack
+390	Kukukeen's Sneeze
+391	DustDeath's Fireball
+392	Catlotte's 1st Skill
+393	Catrisha's 1st Skill
+394	Catrisha's 2nd Skill
+395	NPC's Strong Attack
+396	Catlotte's 2nd Skill
+397	Ginseng's Recovery
+398	Ginseng's Spin Attack
+399	Castra's Lightning
+400	Castra's Smoke
+401	Slade's Howling
+402	Slade's Stone Throw
+403	Basic Magic Attack
+404	Giant Black Spider's Basic Attack
+405	Giant Black Spider Web
+406	Slade's Basic Attack
+407	Castra's Teleport
+408	Mandra Dash
+409	Iron Hammer Attack
+410	Avalanche Attack
+411	Spider Attack
+412	Black Meteorite Attack
+413	Skull Archer's Fast Shot
+414	Skull Archer Strong Shot
+415	Skull Attack
+416	Death Dust Firestorm
+417	Hunchbacked Zombie Guard's Gas
+418	Quest Holder
+419	Pillow Fight
+420	Play Dead
+421	Sleep
+422	Bored
+423	Lie Down
+424	Morning Stretches
+425	Teatime
+426	Play Tambourine
+427	Lean On You
+428	Forgive Me
+429	Read Books
+430	Two-Handed Sword Attack
+431	The basic attack of the Warrior.
+432	Triple Slash
+433	The attack inflicts triple damage on the enemy.
+434	Iron Skin
+435	Temporarily increases your defence power.
+436	Whirlwind
+437	Use the power of your sword to create a mighty Whirlwind.
+438	Provoke
+439	Attracts the attention of enemies within a certain radius.
+440	Finishing Blow
+441	Attack multiple enemies in a row, piercing them with your sword.
+442	Intimidate
+443	Intimidate your enemies with a terrifying cry.
+444	The greater the difference in level between you and your enemies, the weaker the effect.
+445	Shoulder Charge
+446	Charge into your helpless enemy with your shoulder armour, injuring them with a precise blow.
+447	Fury
+448	Utter a terrifying roar to boost you and your group's fighting spirit.
+449	Earth Shock
+450	Focuses the energy of your sword into the earth, causing quakes and inflicting great damage on your enemies.
+451	Rising Dragon
+452	Using your sword's Spinning Hit to cause critical damage.
+453	Use this to obtain powerful and destructive powers.
+454	Cutting
+455	The basic attack of the Ninja.
+456	Cross Cutting
+457	You slash your sword this way and that, inflicting heavy damage on your enemy.
+458	Energy Blade
+459	Wielding your sword is enough to rend the earth asunder and obliterate even distant enemies.
+460	Chain Attack
+461	A multiple attack which confuses the enemy, putting them out of action.
+462	Blade Protection
+463	Converts your enemy's attack power to boost your own strength.
+464	Sword Storm
+465	Attack your enemies by wielding the sword like lightning.
+466	Light Speed Attack
+467	Carry out an attack at the speed of light.
+468	Breath of Recovery
+469	Meditate to recover your physical and mental strength.
+470	Lethal Blow
+471	Concentrates all energies to carry out a targeted Lethal Blow.
+472	Sharp Edge
+473	Sharpens your blade.
+474	Dancing Sword
+475	Wield your sword to hit your enemies.
+476	Hawk Eye
+477	Use the precision of a hawk to carry out an attack with an increased hit rate.
+478	Head Shot
+479	A precise shot to the head deals critical damage.
+480	Wind Walker
+481	Increases movement speed for a certain time.
+482	Flashbang
+483	Your enemy is blinded by a bright flash and cannot counterattack.
+484	Triple Arrow
+485	Use this skill to wound multiple enemies with one shot.
+486	Range Boost
+487	Increases the range of ranged attacks.
+488	Screw Bolt
+489	Causes great damage to every enemy who comes into contact with this bolt.
+490	Covering Fire
+491	Bolts strike the area around you at random.
+492	Rapid Recovery
+493	Reduces the skill's cooldown time for a certain period.
+494	Thunderstorm
+495	Arrows rain down on the enemy like a thunderstorm.
+496	Dagger Attack
+497	The basic attack of the Assassin.
+498	Critical Hit
+499	Increases the chance of inflicting a critical hit.
+500	Slash
+501	Execute a rough and mean attack on your enemy.
+502	Thick Smog
+503	Create a Thick Smog which decreases your enemies' hit rate.
+504	Chain Hook Throw
+505	Throws the Chain Hook to pull the enemy in front of you.
+506	Dodge
+507	If you successfully dodge an attack, some of your energy will be restored.
+508	Tomahawk
+509	Attack your enemies with throwing axes.
+510	Shadow
+511	A shadow hides you from your enemies, but it will disappear again if you attack or are attacked.
+512	Storm Slash
+513	Carry out a lightning fast spinning blow with a dagger.
+514	Deadly Strike
+515	Carry out a sudden attack to cause critical damage.
+516	Can be used efficiently with the shadow element.
+517	Bomb
+518	Jump back, leaving a bomb to explode at the enemy's feet.
+519	Trip
+520	The basic attack of the Red Magician.
+521	Fire Burst
+522	Causes a small explosion inflicting damage on the enemy.
+523	Fiery Breath
+524	The enemy is burned by the Fiery Breath.
+525	Mana Transfusion
+526	Converts some of your HP into MP.
+527	Firestorm
+528	Firestorm burns all nearby enemies.
+529	Firelance
+530	Summons a powerful Firelance to destroy enemies.
+531	Fire Blessing
+532	Increases fire element and fire resistance.
+533	Firewall
+534	Summons a Firewall to inflict damage on enemies.
+535	Meteor Shower
+536	A powerful Meteor Storm rains down on the enemy.
+537	Inferno
+538	A powerful column of fire appears and causes gravity to weaken.
+539	Meteor Strike
+540	Summons a huge meteor, destroying the target and the surrounding area.
+541	Holy Attack
+542	A holy ball of light develops to attack enemies.
+543	A special spell which doesn't consume MP.
+544	Healing
+545	Heal a selected character.
+546	Holy Light
+547	A Holy Light comes down from the sky and damages enemies.
+548	Mana Shield
+549	Creates a shield around you.
+550	Heaven Song
+551	The Heaven Song causes enemies around you to lose the will to fight for a certain time.
+552	Cure All
+553	Removes all bad effects on you and your fellow players.
+554	Undead Purge
+555	Inflicts critical damage on undead.
+556	Group Healing
+557	Restores your companions' HP.
+558	Holy Weapon
+559	Blesses your weapon with the light element for a certain time.
+560	Blessing
+562	Holy Hammer
+563	A Holy Hammer hurtles down from the heavens and causes huge damage to your enemies.
+564	Love (Alt + Q)
+565	Greet (Alt + W)
+566	Grin (Alt + E)
+567	Laugh (Alt + R)
+568	Shy (Alt + T)
+569	Hehe (Alt + Y)
+570	Ooops (Alt + U)
+571	Ahhh (Alt + I)
+572	Embarrassed (Alt + O)
+573	Victory (Alt + P)
+574	What? (Alt + A)
+575	Are you kidding me? (Alt + S)
+576	Awesome! (Alt + D)
+577	You're Nuts (Alt + F)
+578	Angry (Alt + G)
+579	You'll pay! (Alt + H)
+580	Gotcha (Alt + J)
+581	STOP! (Alt + K)
+582	Tears (Alt + L)
+583	Cry (Alt + Z)
+584	Sob (Alt + X)
+585	Burnout (Alt + C)
+586	Cute Boy (Alt + V)
+587	Cute Girl (Alt + B)
+588	Hmmmm (Alt + N)
+589	Bleh (Alt + M)
+590	Long Face (Alt + ,)
+591	Jerico's Spinning Kick
+592	Upgrade
+594	Increases physical strength by 30.
+595	Increases agility by 30.
+596	[Advanced] Intelligence Course
+597	Increases intelligence by 35.
+598	[Expert] Intelligence Course
+599	Increases HP permanently by 400.
+600	Increases MP permanently by 400.
+601	[Advanced] Effective Attack
+602	Increases attack power by 20.
+603	[Expert] Effective Attack
+604	[Advanced] Self-defence Course
+605	Increases defence by 20.
+606	[Expert] Self-defence Course
+607	Increases HP recovery by 100.
+608	Increases MP recovery by 120.
+609	Natural Healing
+610	With a stylish effect.
+611	Skill strength increased further.
+612	Shining Blade
+613	Monster Tornado
+614	Strengthened Magic Bullet
+616	Storm Slash
+617	Elemental Resistance Boost
+618	Sudden Attack
+619	Stun Shot
+620	Exploding Shot
+621	Flaming Arrow
+622	Shining Arrow
+623	Target Weak Points
+624	Ice Auger
+625	Judgement of Light
+626	Magma Zone
+627	Magic Beam
+628	Loser's Breath
+629	Chicken King's Jump
+630	Chicken King's Cry
+631	Increases nearby companions' defence and resistance for a certain period.
+632	Protects from critical hits.
+633	Kick
+634	Cry
+635	Jump
+636	Strengthen Explosive Magic Bullet
+637	Chicken King's Medium Jump
+638	Chicken King's Quick Jump
+639	Attack quickly and effectively with Bamboo Sticks.
+640	Jajamaru Boss Trap
+641	Shuriken Attack
+642	Shuriken Jump
+643	Flame Fires
+644	Bomb Drop
+645	Replace
+646	Stealth Mode
+647	Summon Kamapakun
+648	Creation
+649	Power of Empty Heart
+650	Strengthen Explosive Magic Bullet 2
+651	Ninja Shuriken Attack
+652	Namaju's Stomping
+653	Summon Namaju
+654	Armoured Attack
+655	Maple Leaf Attack
+656	Laser Beams
+657	Summon Spirits
+658	Magic Hands
+659	Poisonous Fog
+660	Trip
+661	Kovolt Ghost Archer's Attack
+662	Jajamaru's basic attack. Throws shurikens at enemies.
+663	Jumps and throws several shurikens toward nearby enemies.
+664	A fire attack on bunched together enemies.
+665	Throws a powerful bomb at the enemies.
+666	Teleports to a certain point, leaving wooden splinters at the original location.
+667	Hides you until yours or someone else's next attack.
+668	Rides a Kamapakun and attacks nearby enemies.
+669	Summons the Jajamaru miniatures which attack and then disappear again.
+670	This skill can only be used for Namaju.
+671	Restores energy for a limited period and causes Namaju to take damage.
+672	Beast Dash
+673	Kovolt Warrior's Sudden Attack
+674	Devil Lady's Teleport
+675	Fog Poison
+676	Revenant Skeleton Warrior's Basic Attack
+677	Blinds the reborn devil.
+678	Skull Hawk's Basic Attack
+679	Death Warrior's Basic Attack
+680	Death Warrior's Whirlwind
+681	Death Warrior's Silence
+682	Death Warrior's Phantom Teleport
+683	Hell Knight's Basic Attack
+684	Hell Knight's Earth Shock
+685	Hell Knight's Cry
+686	Hell Knight's Stun Shield
+687	Flying Fire Devil's Basic Attack
+688	Flying Fire Devil's Fire Star
+689	Grasslin Fairy Jump
+690	Grasslin Fairy Roar
+691	Grasslin Fairy Medium Jump
+692	Grasslin Fairy Quick Jump
+693	Fire Drake's Basic Attack
+694	Bone Drake's Basic Attack
+695	Elemental Attack
+696	Holy Bolt
+697	Triple Bolt
+698	Siege Mode
+699	Defence Mode
+700	Prayer of Recovery
+701	Holy Cross
+702	Growth Shield
+703	Prayer of Defence
+704	Prayer of Offence
+705	Concentrate 1
+706	Axe Swing
+707	Bash
+708	Rage
+709	Sonic Rush
+710	Adrenaline Strike
+711	Frenzied Attack
+712	Big Swing
+713	Split Tornado
+714	Berserker
+715	Life and Death
+716	Break Armour
+717	Fire Shotgun
+718	Rapid Shot
+719	Lucky Wideshot
+720	Speed Boost
+721	Bomber
+722	Poison Gas Shell
+723	Burst Shot
+724	Miraculous Healing
+725	Boom Shot
+726	Fire Mine
+727	Hell Drop
+728	Boomerang Blast
+729	Snake Rush
+730	Beast Claw
+731	Eagle Spirit
+732	Elemental Shining
+733	Boomerang Throw
+734	Wolf Spirit
+735	Elemental Leech
+736	Ivy
+737	Bear Spirit
+738	Forest Power
+739	Ice Ball
+740	Ice Shard
+741	Freezing Blast
+742	Ice Lance
+743	Ice Chain
+744	Frozen Shield
+745	Glacier
+746	Blessing of Water
+747	Heavy Hail
+748	Intense Cold
+749	Blizzard
+750	Chrysos Bubble Attack
+751	Treekun's Root Attack
+752	Holy Breath
+753	Triple Charging
+754	Shining Effect
+755	Concentrate 2
+756	Booster On
+757	Ice Chain
+758	Spell Revolver
+759	Combination Shot
+760	Magic Blitz
+761	Ghost Guard
+762	Curse Blitz
+763	Dark Force
+764	Possession
+765	Ghost Recharge
+766	Evil Potion
+767	Requiem
+768	Ghost Invasion
+769	Stump Attack
+770	Special Electric Attack
+771	Summon Jellyfish
+772	Erikiel in Spear Mode
+773	Mole Attack
+774	Basilisk Fossilisation Attack
+775	Moth Powder Attack
+776	Skilled Attack
+777	Greylander Attack
+778	Greylander Stun
+779	Chrysos Basic Attack
+780	Mole Cricket Attack
+781	Concentrated Power
+782	Bomb Explosion
+783	Bomb Explosion 2
+784	Aggressive Attack
+785	Landmine Explosion
+786	Basic Catapult Attack
+787	Catapult Glider
+788	Daisy's Basic Attack
+789	Daisy Gas Shell
+790	Seina's Basic Attack
+791	Seina's Holy Cross
+792	Big Swing
+793	Rage
+794	Break Armour
+795	The basic attack of the Crusader.
+796	Fire off a Holy Bolt and wound your enemies.
+797	The threefold attack inflicts heavy damage on your enemies.
+798	Nearby creatures are weakened by the powerful light element of the Holy Breath.
+799	Increases all attack power for a certain time.
+800	The target is wrapped in a holy light.
+801	HP is restored.
+802	The spirit of light causes an explosion which creates a huge Holy Cross.
+804	Increases you and your group's stamina and defence.
+805	Increases you and your party's attack power and morale.
+806	Your target and surrounding enemies are defeated by the summoning of Concentrated Power.
+807	The basic attack of the Destroyer.
+808	A rapidly fired shot inflicts high damage on enemies.
+809	Defeats all nearby enemies.
+810	Accelerate your movements with a powerful boost.
+811	Attacks nearby enemies through the explosion of a special bomb. The bomb automatically defuses itself after 40 seconds.
+812	Poisons nearby enemies by exploding a Poison Gas Shell.
+813	Increases the shotgun's penetrating power.
+814	Heals all bad effects caused by enemies.
+815	Attack enemies by throwing a bomb.
+816	Fire mines rush at the enemy.
+817	The strongest bomb is fired at random.
+818	The basic attack of the Blue Magician.
+819	Defeat enemies with sharp Ice Shards.
+820	The enemy is frozen by a powerful frost spell.
+821	Pierce your enemies with an ice lance.
+822	Ties the enemy to an icy chain.
+823	A protective shield of ice lessens the enemy's attacks.
+824	Icy shapes form around the caster.
+825	Blessing of Water
+826	Increases resistance to the water element.
+827	Enemies suffer massive damage from falling hailstones.
+828	A chilly draught freezes your enemies.
+829	A freezing snowstorm destroys the enemies.
+830	Hellduke's Skill
+831	HP is recovered.
+832	Mysticaron
+833	monster skill
+834	monster skill
+835	monster skill
+836	monster skill
+837	Mystic Knight
+838	Creates a huge shield, maximising defence.
+840	Snowman's Basic Attack
+842	Whitney's Basic Attack
+843	Whitney's Curse Blitz
+844	Mystic Knight Dash
+845	Kupei's Basic Attack
+846	Kupei's Snake
+847	Justin's Basic Attack
+848	Justin's Big Swing
+849	The basic attack of the Berserker.
+850	The basic attack of the Wild Keeper.
+851	Dark Gunner's Basic Attack
+852	The basic attack of the Berserker.
+853	Strike the enemy with a huge weapon.
+854	Strike the enemy and everything around them with a weapon using the shadow element.
+855	Increases attack power by combining mental powers and madness.
+856	Decreases defence.
+857	Feed on the enemy's madness and rush at them.
+858	Beat the enemy to a pulp in a frenzy.
+859	Strike out at random in a frenzy.
+860	Neutralise the enemy's defence.
+861	Crushes the enemy and causes the ground to shake.
+862	Increases attack power by consuming HP.
+863	Uses madness and anger for a random roundhouse attack.
+864	Throws a boomerang towards the enemy.
+865	Hurl 2 boomerangs at the enemy.
+866	Cut your enemy with a boomerang.
+867	You can deliver accurate attacks on the enemy with the Eagle Spirit.
+868	The Elemental Shining fills you with the spirit of nature.
+869	Injure enemies with an energetic boomerang throw.
+870	Increases movement speed by summoning the Wolf Spirit.
+871	Leeches the enemy's spiritual energy.
+872	Hurl a boomerang in multiple directions to hit all nearby enemies.
+873	Increases defence power by summoning the Bear Spirit.
+874	Throw a huge boomerang to combine it with the aura of nature.
+875	The basic attack of the Dark Gunner.
+876	Repeatedly fires off the Spell Gun.
+877	A Magic Blitz causes an explosion which inflicts damage on the enemy.
+878	A Ghost Guard appears to protect the character from attack.
+879	Fires a cursed shot at the enemy.
+880	Endows the character with an ominous curse which increases the power of the shadow element.
+881	A powerful demon curses the enemy.
+882	Fires off multiple shots at the target.
+883	Fill the enemy with dark energy.
+884	The Requiem causes all surrounding enemies to run away in terror and their lives are extinguished.
+885	Fires shots off wildly, driven by cursed ghosts.
+886	monster skill
+887	monster skill
+888	monster skill
+889	monster skill
+890	monster skill
+891	monster skill
+892	monster skill
+893	monster skill
+894	monster skill
+895	monster skill
+896	monster skill
+897	monster skill
+898	monster skill
+899	monster skill
+900	monster skill
+901	monster skill
+902	monster skill
+903	monster skill
+904	monster skill
+905	monster skill
+906	monster skill
+907	monster skill
+908	monster skill
+909	monster skill
+910	monster skill
+911	monster skill
+912	monster skill
+913	monster skill
+914	monster skill
+915	monster skill
+916	monster skill
+917	monster skill
+918	monster skill
+919	monster skill
+920	monster skill
+921	monster skill
+922	monster skill
+923	monster skill
+924	monster skill
+925	monster skill
+926	monster skill
+927	monster skill
+928	monster skill
+929	monster skill
+930	monster skill
+931	monster skill
+932	monster skill
+933	monster skill
+934	monster skill
+935	monster skill
+936	monster skill
+937	monster skill
+938	monster skill
+939	monster skill
+940	monster skill
+941	monster skill
+942	monster skill
+943	monster skill
+944	monster skill
+945	monster skill
+946	monster skill
+947	monster skill
+948	monster skill
+949	monster skill
+950	Rest
+951	(C)
+952	Pick up
+953	(X,`)
+954	Increases physical strength by 5.
+955	Increases physical strength by 15.
+956	[Expert] Physical Strength Course
+957	Increases physical strength by 60.
+958	Increases agility by 5.
+959	Increases agility by 15.
+960	Increases agility by 60.
+961	Increases intelligence by 5.
+962	Increases intelligence by 30.
+963	Increases intelligence by 60.
+964	Increases HP permanently by 300.
+965	Increases HP permanently by 1000.
+966	Increases HP permanently by 3000.
+967	Increases MP permanently by 300.
+968	Increases MP permanently by 1000.
+969	Increases MP permanently by 3000.
+970	[Beginner] Natural Healing
+971	Specialised for Undead
+972	Increases melee attack power against low-level undead.
+973	Capture an animal which can become your NosMate.
+974	1. Select an animal and check to see if there is a capture icon in the target window.
+975	2. Attack the animal and reduce its HP to below 50%.
+976	3. Then use the Capture skill to grab it.
+977	4. If the capture fails, you must wait until the skill has reset before you can try again.
+978	Increases attack power by 1 level.
+979	Increases melee attack power of Hit of Rage.
+980	Increases attack power.
+981	Increases melee attack power of Counterstrike and critical hit damage.
+982	Increases melee attack power of Earth Wave.
+983	Increases melee attack power of Blow Wield.
+984	Increases melee attack power of Double Attack.
+985	Increases ranged attack power of Dynamic Shot.
+986	Make a decisive hit.
+987	Pull the enemy in front of you.
+988	Spinning around quickly inflicts damage on nearby enemies.
+989	Shoot an arrow to push back the enemy.
+990	Shoot arrows while jumping, dealing damage to nearby enemies without penalty.
+991	This ranged attack fires arrows at the enemy and the surrounding radius of three fields.
+992	Inflicts critical damage with a dagger.
+993	The enemy is poisoned by an additional dagger attack.
+994	While spinning round, all enemies around you are attacked.
+995	A sudden attack interrupts the enemy's movement.
+996	Accumulates energy for the next attack.
+997	Increases adventurer's hit rate and critical damage dealt.
+998	Toxic Arrowhead
+999	Increases the ranged attack power of Elaborate Shot.
+1000	Increases ranged attack power of Concentrated Shot.
+1001	Magic Barrier
+1002	Creates a shield which decreases the damage of all attacks with a certain probability.
+1003	Conservation of Nature
+1004	Creates a protective shield around your party which reduces all elemental damage.
+1005	Increases ranged attack power of Fast Shot.
+1006	Increases ranged attack power of Overhead Shooting.
+1007	Strengthening
+1008	Increases melee attack power of Turning Count and the probability of Move Disable.
+1009	Increases melee attack power of Short Stab.
+1010	Explosion
+1011	Adds a Flame Explosion to the Fire Bolt with a certain probability.
+1012	Freeze
+1013	When using the Ice Bolt there's a certain chance the enemy will be frozen.
+1014	Increases the magic attack power of Magic Missile.
+1015	Strengthen by 1 Level
+1016	Increases the magic attack power and water element of Tornado.
+1017	Strengthen by 2 Levels
+1018	Increases magic attack power of Stone Cubic.
+1019	Increases magic attack power of the Magic Bullet.
+1020	Increases chance of critical hits and causes additional damage.
+1021	Increases attack power by 2 levels.
+1022	Use Water Element Level 1
+1023	Enhances Magic Shot with the water element.
+1024	Makes a powerful blow in front of you with your sword.
+1025	Increases all resistances by concentrating your body.
+1026	Sneak up on the enemy and take a swipe at them.
+1027	Send the enemy into a Blackout by hitting them with a large shell.
+1028	Fire an explosive arrow to cause serious damage.
+1029	PvP Specialisation
+1030	Increases melee attack power in PvP.
+1031	Use Fire Element Level 1
+1032	Enhances Hit of Rage with the fire element.
+1033	Use Fire Element Level 2
+1034	Use Shadow Element Level 1
+1035	Enhances Hit of Rage with the shadow element.
+1036	Use Shadow Element Level 2
+1037	Increases melee attack power of Shining Blade.
+1038	Specialised for Low-Level Monsters
+1039	Increases melee attack power against low-level monsters.
+1040	Specialised for Animals
+1041	Increases melee attack power against low-level animals.
+1042	Specialised for Plants
+1043	Increases melee attack power against low-level plants.
+1044	Increases ranged attack power against low-level monsters.
+1045	Increases ranged attack power against low-level animals.
+1046	Increases attack power by 3 levels.
+1047	Increases attack power by 4 levels.
+1048	Use Fire Element
+1049	Changes the element to fire.
+1050	Increases probability of a Blackout with Count-Stern.
+1051	Increases the effect and duration of Blood Oath.
+1052	Increases melee attack power of Dash Attack and causes Paralysis.
+1053	Suddenly pull the enemy in front of you and distract them.
+1054	Increases ranged attack power of Exploding Shot.
+1055	Increases ranged attack power against low-level plants.
+1056	Increases ranged attack power of Jump Shot.
+1057	Maximises the effect and duration of Ritual of Hawk.
+1058	Strengthened Toxic Thorn Level 1
+1059	Coats the dagger with a Toxic Thorn.
+1060	Strengthened Toxic Thorn Level 2
+1061	Enhances Exploding Shot with the fire element.
+1062	Increases ranged attack power against low-level undead.
+1063	Increases ranged attack power in PvP.
+1064	Fire a Flaming Arrow to burn the enemy.
+1065	Enhances Energy Bolt with the water element.
+1066	Use Water Element Level 2
+1067	Enhances Magic Shot with the fire element.
+1068	Increases magical attack power and strengthens fire element of Fire Bolt.
+1069	Increases magic attack power and strengthens water element of Ice Bolt.
+1070	Increases magic attack power and strengthens fire element of Fire Column.
+1071	Create a shower of arrows by firing magical arrows into the air.
+1072	Hit the enemy's weak spot with a dagger to cause severe damage.
+1073	Paralysing Toxin
+1074	Dip the arrowhead in a Paralysing Toxin to weaken the enemy.
+1075	Reinforcing Poison
+1076	Treats the arrowhead with the Reinforcing Poison to wound your enemy.
+1077	Strengthened Deadly Poison: Level 1
+1078	Coat the dagger in the Deadly Poison.
+1079	Strengthened Deadly Poison: Level 2
+1080	Inflict severe damage on the enemy by summoning Ice Augers from the ground.
+1081	Judgment of Heaven
+1082	Causes great damage to the enemy from the Light of Heaven.
+1083	Nearby enemies burn in the lava which surrounds you.
+1084	Fires off a mighty spell with the Spell Gun.
+1085	Radiate an aura of death to demoralise your enemies.
+1086	Create even colder Ice Augers, increasing magic attack power and the probability of causing Freeze.
+1087	Enhances Judgment of Heaven with the water element.
+1088	The exceedingly hot lava increases magic attack power and the probability of Fatal Burn.
+1089	Summoning Calvinas
+1090	Calvinas' Basic Attack
+1091	Blackout Level 1
+1092	Coated in magic, the Shining Arrow causes the enemy to have a Blackout and suffer more damage.
+1093	Increases melee attack power when attacking weak points and causes Heavy Bleeding.
+1094	The skill animation effect is activated and its power increases.
+1095	Enhances Blow Wield with the fire element.
+1096	Enhances Blow Wield with the shadow element.
+1097	Invest Dynamic Shooting with fire element.
+1098	Enhance Dynamic Shot with the shadow element.
+1099	Enhances Double Attack with the fire element.
+1100	Enhances Double Attack with the shadow element.
+1101	Increases the range.
+1102	Increases the range of Dash Attack.
+1103	Enhances Earth Wave with the fire element.
+1104	Use Shadow Element
+1105	Enhances Earth Wave with the shadow element.
+1106	Enhances Counterstrike with the fire element.
+1107	Enhances Counterstrike with the shadow element.
+1108	Defence Neutralisation Level 1
+1109	Attack an unguarded spot to destroy your enemy's armour.
+1110	Defence Neutralisation Level 2
+1111	Defence Neutralisation Level 3
+1112	An attack with the sword's hilt gives the enemy a Deadly Blackout.
+1113	Pull the enemy in front of you to distract them.
+1114	Maximises the effect and duration of Suppress.
+1115	Change the element to shadow.
+1116	Improves Sword Energy.
+1117	Enhances Shining Blade with the fire element.
+1118	Enhances Shining Blade with the shadow element.
+1119	Shining Blade's animation effect is activated and its power maximised.
+1120	Enhances Exploding Shot with the shadow element.
+1121	Exploding Shot's animation effect is activated and its power maximised.
+1122	Fox's 1st Attack Skill
+1123	Fox's 2nd Attack Skill
+1124	3rd Basic Fox Attack
+1125	Wolf's 1st Dash Attack
+1126	Wolf's 2nd Dash Attack
+1127	Wolf's 3rd Dash Attack
+1128	Use Water Element
+1129	Enhances Elaborate Shot with the water element.
+1130	Use Light Element
+1131	Enhances Elaborate Shot with the light element.
+1132	Increases the hit rate.
+1133	Increases the probability of hitting the enemy with Elaborate Shot.
+1134	Increases chance of critical hits.
+1135	Increases chance of critical hits with Elaborate Shot.
+1136	Upgrade (Critical Hits)
+1137	Maximises chance of critical hits with Elaborate Shot.
+1138	Enhances Concentrated Shot with the water element.
+1139	Enhances Concentrated Shot with the light element.
+1140	Strengthened Push Level 1
+1141	Shoot an arrow to push the enemy far back.
+1142	Strengthened Push Level 2
+1143	Strengthened Push Level 3
+1144	Maximises ranged attack power of Concentrated Shot.
+1145	Activates the animation effect of Piercing Shot and maximises its power and chance of critical hits.
+1146	Enhances Jump Shot with the water element.
+1147	Use Light Element Level 1
+1148	Enhances Jump Shot with the light element.
+1149	Use Light Element Level 2
+1150	Maximises the ranged attack power of Jump Shot.
+1151	Enhances Fast Shot with the light element.
+1152	Enhances Fast Shot with the water element.
+1153	Maximises ranged attack power of Fast Shot.
+1154	Enhances Rain of Arrows with the water element.
+1155	Enhances Rain of Arrows with the light element.
+1156	Maximises ranged attack power of Rain of Arrows.
+1157	Enhances Short Stab with the water element.
+1158	Enhances Short Stab with the light element.
+1159	Bleeding
+1160	Inflict a stab wound on the enemy which causes Bleeding.
+1161	Blackout
+1162	Inflict a stab wound on the enemy which causes a Blackout.
+1163	Maximises melee attack power of Short Stab.
+1164	Enhances Turning Count with the water element.
+1165	Enhances Turning Count with the light element.
+1166	Maximises the melee attack of Turning Count and increases the chance of critical hits.
+1167	Blackout Level 2
+1168	Shining Arrow's animation effect is activated and its power maximised.
+1169	Activates the animation effect of Target Weak Points and maximises its power and chance of critical hits.
+1170	A well-aimed shot at the enemy's legs increases ranged attack power and the chance of causing a Wounded Leg.
+1171	Maximises the ranged attack power of Target Legs and increases the hit rate.
+1172	Enhances Energy Bolt with the fire element.
+1173	Enhances Magic Missile with the water element.
+1174	Enhances Magic Missile with the fire element.
+1175	Maximises the magic attack power of Magic Missile.
+1176	Maximises magic attack power of Stone Cubic to make the enemy Blackout more easily.
+1177	Conservation of Light
+1178	The Conservation of Nature is preserved by the light element.
+1179	Conservation of Shadows
+1180	The Conservation of Nature is preserved by the shadow element.
+1181	Ice Auger's animation effect is activated and its power maximised.
+1182	Enhances Magic Bullet with the fire element.
+1183	Enhances Magic Bullet with the water element.
+1184	Maximises magic attack power of the Magic Bullet.
+1185	Increases attack power while using Spell Charge.
+1186	Maximises Magic Barrier's effect. Increases the effect duration and damage absorbed.
+1187	Strengthening Level 3
+1188	Ranged Protection Level 1
+1189	Ranged Protection Level 2
+1190	Ranged Protection Level 3
+1191	Magic Protection Level 1
+1192	Magic Protection Level 2
+1193	Magic Protection Level 3
+1194	Increased Recovery Level 2
+1195	Strengthens Blind to blind the enemy even more strongly.
+1196	Decreases movement speed.
+1197	Reduced Hit Rate
+1198	Concentrates magic power to make your enemy fall asleep.
+1199	Enhances Magic Beam with the fire element.
+1200	Enhances Magic Beam with the water element.
+1201	Increases attack power.
+1202	Maximises attack power of Magic Beam.
+1203	Magma Zone's animation effect is activated and its power maximised.
+1204	Fox's 3rd Strong Attack
+1205	3rd Basic Wooly Attack
+1206	3rd Basic Imp Attack
+1207	3rd Basic Jelly Attack
+1208	3rd Basic Hamster Attack
+1209	Conservation of Water
+1210	The Conservation of Nature is preserved by the water element.
+1211	Conservation of Fire
+1212	The Conservation of Nature is preserved by the fire element.
+1213	Judgment of Heaven's animation effect is activated and its power maximised.
+1214	Upgrade (Attack Power)
+1215	Maximises ranged attack power of Elaborate Shot.
+1216	Ice Witch's Teleport
+1217	Demon Guardian's Attack
+1218	Angel Guardian's Attack
+1219	Ice Attack
+1220	Riven Frock's Basic Attack
+1221	Foggy Colossus' Area Attack
+1222	Devil Lady's Basic Attack
+1223	Queen Mole Summons
+1224	Mysticaron Recovery
+1225	Roundhouse Attack
+1226	Roundhouse Attack 2
+1227	Mandra Ghost's Basic Attack
+1228	Cursed Beast's Basic Attack
+1229	Empty
+1230	The Holy Light weakens all enemies without the light element.
+1231	The Holy Light fortifies your party.
+1232	Love
+1233	(Alt + Q)
+1234	Hi
+1235	(Alt + W)
+1236	Grin
+1237	(Alt + E)
+1238	Laugh
+1239	(Alt + R)
+1240	Shy
+1241	(Alt + T)
+1242	Hehe
+1243	(Alt + Y)
+1244	Ooops
+1245	(Alt + U)
+1246	Ahhh
+1247	(Alt + l)
+1248	Embarrass
+1249	(Alt + O)
+1250	Victory
+1251	(Alt + P)
+1252	What ?
+1253	(Alt + A)
+1254	Kidding me?
+1255	(Alt + S)
+1256	Want
+1257	(Alt + D)
+1258	Shame
+1259	(Alt + F)
+1260	Angry
+1261	(Alt + G)
+1262	Will pay
+1263	(Alt + H)
+1264	Gotcha
+1265	(Alt + J)
+1266	Reflect
+1267	(Alt + K)
+1268	Tears
+1269	(Alt + L)
+1270	Cry
+1271	(Alt + Z)
+1272	Sob
+1273	(Alt + X)
+1274	Burning Out
+1275	(Alt + C)
+1276	Cutty Boy
+1277	(Alt + V)
+1278	Cutty Girl
+1279	(Alt + B)
+1280	Hmmmm
+1281	(Alt + N)
+1282	Bleh
+1283	(Alt + M)
+1284	Long Chin
+1285	(Alt + ,)
+1286	monster skill
+1287	monster skill
+1288	monster skill
+1289	monster skill
+1290	monster skill
+1291	monster skill
+1292	monster skill
+1293	monster skill
+1294	monster skill
+1295	monster skill
+1296	Learning cooking for the group.
+1297	Increases the attack power of Sword Energy.
+1298	Increases the attack power of you and your party whilst decreasing your HP for a while.
+1299	Increases your defence power.
+1300	Increases you and your party's hit rate and chance of critical hits.
+1301	Increases attack power of the Magic Bullet.
+1302	Increases attack power and fire element of Explosive Magic Bullet.
+1303	Use Fire Element Level 3
+1304	Increases the effect of Blood Oath.
+1305	Use Shadow Element Level 3
+1306	Increases attack power by 5 levels.
+1307	Maximises the effect of Ritual of Hawk.
+1308	Create even colder Ice Augers, increasing magic attack power.
+1309	Enhances Judgment of Heaven with the fire element.
+1310	Creates exceedingly hot lava which increases magic attack power.
+1311	Dark Hermit's Area Attack
+1312	The Shining Arrow is embellished with a spell, causing a Blackout and increasing the damage received by the enemy.
+1313	Shining Arrow's animation effect is activated and its power maximised.
+1314	Maximises the ranged attack power of the Magic Bullet.
+1315	Radiate an aura of death to demoralise your enemies and reduce their movement speed.
+1316	Radiate an aura of death to demoralise your enemies and reduce their hit rate.
+1317	Increases the magic attack power of Fire Bolt.
+1318	Increases the magic attack power of Ice Bolt.
+1319	Spinning like a whirlwind you attack with your sword.
+1320	The skill channels all your energy to destroy your surroundings with a mighty strike.
+1321	Increases you and your party's chance of critical hits for a certain time.
+1322	Increases the movement speed of you and your party for a certain time.
+1323	Increases the amount of critical hit damage dealt for a certain time.
+1324	Increases your defence power and reduces damage taken by 30% by consuming your mana.
+1325	Increases fire element and fire resistance of you and your adventure team.
+1326	Decreases the chance of receiving a critical hit.
+1327	The movement of the aura has an effect on the surroundings.
+1328	Mokan Hunter's Area Attack
+1329	Summoning Lace
+1330	Explosion Level 2
+1331	Freeze Level 2
+1332	Increases the effect of Conservation of Nature.
+1333	Use Water Element Level 3
+1334	Bleh
+1335	monster skill
+1336	Raid List
+1337	monster skill
+1338	monster skill
+1339	monster skill
+1340	monster skill
+1341	monster skill
+1342	monster skill
+1343	monster skill
+1344	monster skill
+1345	monster skill
+1346	monster skill
+1347	monster skill
+1348	monster skill
+1349	monster skill
+1350	monster skill
+1351	monster skill
+1352	monster skill
+1353	monster skill
+1354	monster skill
+1355	monster skill
+1356	monster skill
+1357	monster skill
+1358	monster skill
+1359	monster skill
+1360	monster skill
+1361	monster skill
+1362	monster skill
+1363	monster skill
+1364	monster skill
+1365	monster skill
+1366	monster skill
+1367	monster skill
+1368	monster skill
+1369	monster skill
+1370	monster skill
+1371	monster skill
+1372	monster skill
+1373	monster skill
+1374	monster skill
+1375	monster skill
+1376	monster skill
+1377	monster skill
+1378	monster skill
+1379	monster skill
+1380	monster skill
+1381	monster skill
+1382	monster skill
+1383	monster skill
+1384	monster skill
+1385	monster skill
+1386	monster skill
+1387	monster skill
+1388	monster skill
+1389	monster skill
+1390	monster skill
+1391	monster skill
+1392	monster skill
+1393	monster skill
+1394	monster skill
+1395	monster skill
+1396	monster skill
+1397	monster skill
+1398	monster skill
+1399	monster skill
+1400	monster skill
+1401	monster skill
+1402	monster skill
+1403	monster skill
+1404	monster skill
+1405	monster skill
+1406	monster skill
+1407	monster skill
+1408	monster skill
+1409	monster skill
+1410	monster skill
+1411	monster skill
+1412	monster skill
+1413	monster skill
+1414	monster skill
+1415	monster skill
+1416	monster skill
+1417	monster skill
+1418	monster skill
+1419	monster skill
+1420	monster skill
+1421	monster skill
+1422	monster skill
+1423	monster skill
+1424	monster skill
+1425	monster skill
+1426	monster skill
+1427	monster skill
+1428	monster skill
+1429	monster skill
+1430	monster skill
+1431	monster skill
+1432	monster skill
+1433	monster skill
+1434	monster skill
+1435	monster skill
+1436	monster skill
+1437	monster skill
+1438	monster skill
+1439	monster skill
+1440	monster skill
+1441	monster skill
+1442	monster skill
+1443	monster skill
+1444	monster skill
+1445	monster skill
+1446	monster skill
+1447	monster skill
+1448	monster skill
+1449	monster skill
+1450	monster skill
+1451	monster skill
+1452	monster skill
+1453	monster skill
+1454	monster skill
+1455	monster skill
+1456	monster skill
+1457	monster skill
+1458	monster skill
+1459	monster skill
+1460	monster skill
+1461	monster skill
+1462	monster skill
+1463	monster skill
+1464	monster skill
+1465	monster skill
+1466	monster skill
+1467	monster skill
+1468	monster skill
+1469	monster skill
+1470	monster skill
+1471	monster skill
+1472	monster skill
+1473	monster skill
+1474	monster skill
+1475	monster skill
+1476	monster skill
+1477	monster skill
+1478	monster skill
+1479	monster skill
+1480	monster skill
+1481	monster skill
+1482	monster skill
+1483	monster skill
+1484	monster skill
+1485	monster skill
+1486	monster skill
+1487	monster skill
+1488	monster skill
+1489	monster skill
+1490	monster skill
+1491	monster skill
+1492	monster skill
+1493	monster skill
+1494	monster skill
+1495	monster skill
+1496	monster skill
+1497	monster skill
+1498	monster skill
+1499	monster skill
+1500	monster skill
+1501	monster skill
+1502	monster skill
+1503	monster skill
+1504	monster skill
+1505	monster skill
+1506	monster skill
+1507	monster skill
+1508	monster skill
+1509	monster skill
+1510	monster skill
+1511	monster skill
+1512	monster skill
+1513	monster skill
+1514	monster skill
+1515	monster skill
+1516	monster skill
+1517	monster skill
+1518	monster skill
+1519	monster skill
+1520	monster skill
+1521	monster skill
+1522	monster skill
+1523	monster skill
+1524	monster skill
+1525	monster skill
+1526	monster skill
+1527	monster skill
+1528	monster skill
+1529	monster skill
+1530	monster skill
+1531	monster skill
+1532	monster skill
+1533	monster skill
+1534	monster skill
+1535	monster skill
+1536	monster skill
+1537	monster skill
+1538	monster skill
+1539	monster skill
+1540	monster skill
+1541	monster skill
+1542	monster skill
+1543	monster skill
+1544	monster skill
+1545	monster skill
+1546	monster skill
+1547	monster skill
+1548	monster skill
+1549	monster skill
+1550	monster skill
+1551	monster skill
+1552	monster skill
+1553	monster skill
+1554	monster skill
+1555	monster skill
+1556	monster skill
+1557	monster skill
+1558	monster skill
+1559	monster skill
+1560	monster skill
+1561	monster skill
+1562	monster skill
+1563	monster skill
+1564	monster skill
+1565	monster skill
+1566	monster skill
+1567	monster skill
+1568	monster skill
+1569	monster skill
+1570	monster skill
+1571	monster skill
+1572	monster skill
+1573	monster skill
+1574	Upgrade Level 2
+1575	PvP Specialisation Level 2
+1576	Increases ranged attack power and critical damage of Rain of Arrows.
+1577	Increases the range.
+1578	Attack Power Increase Level 3
+1579	Extends the range of Judgment of Heaven.
+1580	monster skill
+1581	monster skill
+1582	monster skill
+1583	monster skill
+1584	monster skill
+1585	monster skill
+1586	monster skill
+1587	monster skill
+1588	Pumpkin Bomb
+1589	Jack O'Lantern Jump
+1590	Jack O'Lantern Hop
+1591	Jack O'Lantern Summons
+1592	Jack O'Lantern Summons 2
+1610	A thick fog gathers which reduces the enemies' hit rate and attention.
+1611	Use Hide whilst moving. If you're hit by an attack, you'll become visible again.
+1615	The Holy Light reduces all of your opponents' skills.
+1620	Reduces damage taken by 30% by consuming your mana.
+1622	NosBazaar
+1623	Angry Chicken King's Jump
+1624	Angry Chicken King's Powerful Jump
+1635	Fire a Musket
+1636	Dash Attack
+1637	Hide in Rum Barrel
+1638	Protect yourself by hiding in a rum barrel.
+1639	Cannon Fire
+1640	The ship fires at your enemy to help you.
+1641	Pirate Dance
+1643	Drink Rum, Yo-Ho-Ho!
+1645	Kertos' Blessing
+1646	Lava Fountain
+1647	Storm of Rage
+1648	Shout
+1649	Storm Attack
+1650	Rage
+1651	Lay Egg
+1652	Spin Spider Web
+1653	Lava Eruption
+1654	Strong Lava Eruption
+1655	Summon (Phoenix)
+1656	Summon (Egg)
+1657	Expel
+1658	Teleport Forwards
+1659	Gigantic Lava Eruption (Boss)
+1660	Shield of Glistening Heat
+1673	Basic Attack
+1674	Crisscrossed attack.
+1675	Double Blow
+1676	Defend with the shield and counter with the sword.
+1677	Lightning Surge
+1678	Quick stabbing attack.
+1679	Shield Attack
+1680	When you attack an opponent with your shield, there is a 90% chance they will receive the Knockdown debuff.
+1681	Hunting Horn
+1682	Onslaught on the opposing camp with a strong attack.
+1683	Taunt
+1684	When you taunt an opponent who is in a Knockdown state, they enter a greatly agitated state. With this, the target receives a debuff.
+1685	Magical Reflection
+1686	Reflects all attacks and deflects the power onto the shield. Successful defence with the shield causes the attacker to receive the entire damage in a single blow.
+1687	Iron Roll
+1688	Flings the opponent around through the rotating shield. There is a certain likelihood that the target receives a Knockdown.
+1689	Engorgement
+1690	Prepare yourself for battle with a cry and the craving for blood.
+1691	Declaration of War
+1692	Final attacks on the opponent with thunderclaps.
+1693	Execution
+1694	Effective attack against opponents who are in the line of sight. When the opponent is successfully executed, the Cheer of the Crowd effect will occur.
+1695	Cannon Fire
+1696	Basic artillery attack through a shot from long distance. If the explosion is strengthened, the attack power is slightly increased.
+1697	Staggered Fire
+1698	Fires time-delayed cannonballs at high, mid and low angles at the target, such that all the balls hit at once.
+1699	Cannon Panning
+1700	The cannon pans towards the opponent.
+1701	Cannon Shot
+1702	A massive cannon shot directed at the enemy.
+1703	Shot with Targeting
+1704	Can be fired from great distances. If the explosion is strengthened, the attack power increases rapidly.
+1705	Hand Grenade
+1706	Attacks all enemies in the target area with a thrown grenade.
+1707	Hellfire
+1708	A carrier rocket is fired and explodes above the opponent's head. The target area is plunged into a sea of flames. If the explosion is strengthened, the attack power increases rapidly.
+1709	Signal Rocket
+1710	The Signal Rocket is placed above the opponent and allows fire bombs to rain down, reducing the target area to rubble and ash. If the explosion is strengthened, the attack power increases rapidly.
+1711	Rocket Riding
+1712	The riding rocket flies across the ground, damages all surrounding enemies and teleports you back to your starting point. If the explosion is strengthened, the attack power increases rapidly.
+1713	Weapon Master
+1714	Maximises weapon capability.
+1715	Ultimate Cannon
+1716	Puts the opponent into a state of fear and terror by blindly firing in the air. If the explosion is strengthened, the attack power increases rapidly.
+1717	Magma Ball
+1718	Shoots a blazing ball of magma.
+1719	Volcanic Eruption
+1720	The roar of the volcano tears the earth asunder. If the Mage is also influenced by the Power of the Volcano, it is very effective.
+1721	Volcanic Gas
+1722	The opponent is damaged by a poisonous volcanic gas cloud. If the Mage is also influenced by the power of the volcano, it is very effective.
+1723	Magma Plating
+1724	Magma Plating covers your armour and provides extremely high defence power.
+1725	Lava Wave
+1726	The Lava Wave hits your opponent and quickly solidifies him.
+1727	Power of the Volcano
+1728	The Power of the Volcano can strike down your opponent with a rapidly increasing chance.
+1729	Earthquake
+1730	In connection with the Volcanic Roar, an earthquake is generated around you. If the Mage is also influenced by the Power of the Volcano, it is very effective.
+1731	Volcanic Roar
+1732	The Volcanic Roar teleports you over your opponent's head, so that you can carry out a targeted hit. If the Mage is also influenced by the Power of the Volcano, it is very effective.
+1733	Lava Swamp
+1734	A swamp of lava is created and reduces the opponent's attack power and movement speed.
+1735	Magma Sword
+1736	Summons a sword made of lava which attacks the target.
+1737	Ash Storm
+1738	The Ash Storm is a strong attack with a strong wind and lightning. If the Mage is also influenced by the Power of the Volcano, it is very effective.
+1739	Dragon's Breath
+1748	Onslaught on the opposing camp with a strong attack on the target and all opponents in the target region.
+1749	Basic bombardment attack from long range.
+1750	Ruthless Axe Attack
+1751	Super Accurate Viking Shot
+1752	Iron Viking
+1753	Dirt Arrow
+1754	Immortality
+1755	Bad Boy
+1756	Freya's Frustration
+1757	Freya's Announcement
+1758	Freya's Fire
+1762	Basic Spear Attack
+1763	The basic attack with the spear deals the opponent strong blows left and right.
+1764	Divided Sea
+1765	This skill divides the sea and the opponent into two halves.
+1766	Targeted Stab
+1767	Power is channeled into the spear and released in a precise attack on the enemy.
+1768	Mighty Hurricane
+1769	The hurricane literally sweeps the opponent away.
+1770	Seven Stabs
+1771	The opponent is rapidly attacked seven times.
+1772	Cyclone
+1773	The cyclone brings your opponent to their knees.
+1774	Sacrifice
+1775	The magic circle of sacrifice envelops a selected player. You receive the damage for them. If the player leaves the area, the effect disappears.
+1776	Meditation
+1777	You devote yourself to meditation and sit down. The bad effect disappears. If you meditate for a longer period, your spirit gains new strength. However, if you are disturbed by something, you may suffer from the Kundalini Syndrome, which hugely limits your physical and spiritual energy.
+1778	Spiral Spear
+1779	With the Spiral Spear you can reach even more distant targets.
+1780	Buddha's Words
+1781	Buddha's Words are called upon by a talisman. When you and your group members hear the words for the first time, all bad effects disappear for 5 seconds with a chance of 25%. Using it for longer uses up MP.
+1782	Restart
+1783	The chaos of the world is ended with a 'Restart'.
+1784	Dragon Harpoon
+1785	This skill is especially effective in combination with Seven Stabs.
+1786	Dragon Spear
+1787	The Dragon Spear sends the opponent into the heavens.
+1788	Thunder Trident
+1789	The Thunder Trident is a basic attack which fires off a lightning bolt in the shape of a trident.
+1790	Typhoon
+1791	Three swirls from different directions unite to form a Typhoon.
+1792	The Large Trident
+1793	The Large Trident creates a magnetic field.
+1794	Ocean's Blessing
+1795	The Ocean's Blessing gives your fellow players a holy aura.
+1796	Lightning Strike
+1797	The Lightning Strike burns the enemy and causes additional damage with a clap of thunder.
+1798	Feeding Time
+1799	Let the shark out, he's hungry! It swims directly towards opponents, including those further away, and takes a big healthy bite.
+1800	Giant Swirl
+1801	The large swirl can be created at a targeted location. The opponents are twirled around, slowing them.
+1802	Song of the Sirens
+1803	The Song of the Sirens puts enemies in a trance and they fall into a deep sleep.
+1804	Tsunami
+1805	The opponents are washed away by a monster wave.
+1806	Water Bubble
+1807	With this skill you can create a water bubble that protects you from your opponents' attacks.
+1808	Head's Up, Blue Whale!
+1809	A blue whale falls on the opponent from the sky.
+1810	Double Lightning
+1811	Double Lightning inflicts burns on the opponent.
+1812	The elementary attack is a basic crossbow shot.
+1813	Falcon Nosedive
+1814	The falcon gets the command from you to attack. This skill activates the highest level of the rotating arrow with a certain probability.
+1815	Mobile Trap
+1816	You lay down a mobile trap for your opponents.
+1817	Spy Out
+1818	The falcon starts pursuing a target of your choosing.
+1819	Recoil
+1820	Attack the enemy and recoil quickly.
+1821	Vital Energy
+1822	Reinforce your vital energy through the energy of the forest.
+1823	Fog Arrow
+1824	The Fog Arrow makes the opponent disappear in a smog cloud and restricts their vision.
+1825	Falcon's Astuteness
+1826	Through the Falcon's Astuteness, the weakest enemy is identified and attacked. Afterwards this player is marked with a symbol.
+1827	Lightning Reload
+1828	With this skill you can reload an arrow extremely quickly. This means you also have a high chance of quickly activating a combination skill. However, Lightning Reload can only be combined five times.
+1829	Ambush
+1830	You ambush the target.
+1831	Sniper
+1832	Attack the opponent from a great distance and cause critical damage by becoming an [Ambush] [Sniper].
+1833	Rotating Arrow – Level 1
+1834	You fire off a Rotating Arrow with the crossbow, which penetrates all enemies in a straight line.
+1835	Rotating Arrow – Level 2
+1836	You fire off a Rotating Arrow with the crossbow, which penetrates all enemies in a straight line. After this skill you receive an effect that aptly prepares you for the [Ambush].
+1837	Rotating Arrow – Highest Level
+1838	At the highest level, the Rotating Arrow is basically a killer blow. The opponent has a high chance of receiving a critical hit.
+1840	Spy Falcon
+1841	In combination with the [Spy Out] skill your enemy is pursued by the falcon.
+1842	Hunting Falcon
+1843	In combination with the [Spy Out] skill, the enemy is pursued by your falcon and attacked from the air.
+1853	The Song of the Sirens puts enemies in a trance and they fall into a deep sleep. In PvP situations, the duration of the effect is halved.
+1854	Sheep Hunt
+1855	Call Participant Number 2
+1856	The 2nd participant is called to the arena and you can fight with them for 30 seconds.
+1857	Call Participant Number 3
+1858	The 3rd participant is called to the arena and you can fight with them for 30 seconds.
+1859	Change View
+1860	Changes your own view to that of a fighting participant. Using it again switches you back to the old view.
+1861	Call Participant Number 1
+1862	The 1st participant is called to the arena and you can fight with them for 30 seconds.
+1866	Throw Acorn
+1867	Disrupt
+1868	Knife Thrust
+1869	Thunderbolt
+1870	Throwing Dagger
+1871	Dance of the Flames
+1872	Lightning Storm
+1873	Race of Darkness
+1874	Marked
+1875	Fascination
+1876	Power of Darkness
+1877	Magic Bullet
+1878	Fires off a dark magic bullet.
+1879	Confusion
+1880	Destroys the enemy's mind. Confused enemies receive damage for a certain amount of time.
+1881	Death Cage
+1882	Locks your enemy away in a dark prison. The enemy is terrified and cannot carry out any actions. Causes damage to the enemy once the cage has been broken.
+1883	Blink
+1884	Teleport forward quickly. A short buff is applied.
+1885	Cursed Hands
+1886	Causes damage when the Cursed Hands lay themselves on the enemy.
+1887	Illusion
+1888	Turns the enemy's healing effect into a debuff. This includes health potions. The character's controls will be reversed. Puts monsters in a state of fear and terror.
+1889	Mana Extraction
+1890	Causes damage and steals MP from the target with a certain probability.
+1891	Mind Sink
+1892	Converts the next damage received into HP. Restored HP disappears again after 10 seconds. Even if all HP has been used up, 1 HP will remain afterwards so that this is not deadly.
+1893	Blade Changer
+1894	Transforms the magic bullets into blades which can be fired non-stop.
+1895	Time Loss
+1896	Increases the enemy's skill cooldown. If the skill is successful, your own skill cooldown will be reduced.
+1897	Super Abracadabra
+1898	The most amazing spell of forbidden magic. Releases every magical super power.
+1907	Teleport forwards quickly. Skill can be used non-stop with a certain probability.
+1912	Devil Shot
+1913	Attack the enemy with the Demon Hunter's basic attack.
+1914	Bullet Storm
+1915	Targets the enemy and rapidly fires off the revolver.
+1916	Throwing Blade
+1917	Enables the use of a shove attack after shooting.
+1918	Vengeful Spirit Rain
+1919	Fires vengeful spirits into the sky, causing damage to everyone in the target area.
+1920	Vengeful Spirit Pendulum 1
+1921	Dash forwards and attack. Can be used up to 3 times.
+1922	Vengeful Spirit Onslaught
+1923	Replaces the ammunition with vengeful spirits and shoots them at the enemy. Causes great damage and hits the target hard.
+1924	Berserk Spirit
+1925	Becomes stronger when injured.
+1926	Spirit Summons
+1927	Shoots ammunition in a straight line, summons spirits and attacks the enemy.
+1928	Spirit Explosion
+1929	Releases overwhelming spirits. Stuns the enemy for a short time.
+1930	Possession
+1931	The enemy's spirit is possessed. Causes damage for a certain time. The effect is transferred to the nearest enemy after the effect ends.
+1932	Soul Sword
+1933	Summons the Soul Sword, attacking with a wide range. Puts the enemy in a state of shock.
+1934	Vengeful Spirit Pendulum 2
+1935	Vengeful Spirit Pendulum 3
+1936	Moon Shadow Pendulum
+1937	The shadow attacks enemies where they cross its path.
+1938	Death's Scythe
+1939	Attacks the enemy with a giant scythe.
+1940	Slasher
+1941	Slices the enemy into pieces with a sharp blade.
+1942	Bloodsucker
+1943	Everyone nearby will be cut and a certain amount of HP absorbed from them.
+1944	Death Approaches
+1945	Moves to the enemy and attacks with a short range.
+1946	Soul Bash
+1947	Pushes enemies away standing in front and behind, and slows them.
+1948	Infinite Armour
+1949	Infinite Armour increases defence and the chance to resist forced movement. This effect disappears after you receive a certain amount of damage.
+1950	Spirit Catcher
+1951	Draws enemies within a short range of the character. The effect [Spirit Absorption] occurs with a certain probability.
+1952	Reaper's Scythe
+1953	Throws the scythe at the enemy leaving a [Mark of Death].
+1954	Shadow of Death
+1955	Places a [Death Shadow] on enemies within a large radius with a certain probability. Causes additional damage to enemies with the [Mark of Death]. Puts monsters in a state of fear and terror.
+1956	Time Twister
+1957	Reduces the cooldown of a skill by 20%. If [Spirit Absorption] has been applied, the skill cooldown is reduced by 80%. The spirit disappears.
+1958	Spirit Splitter
+1959	Jumps up and hacks at the enemy from the current position. Causes damage to only one enemy. Causes additional damage to enemies with [Mark of Death]. The enemy's [Mark of Death] and your effect [Time Twister] disappear.
+1970	Locks the enemy in a steel cage. Causes damage when the cage is destroyed.
+1971	Causes damage when the Cursed Hands lay themselves on the enemy.
+1972	Makes the target a host and spreads the spirit to nearby enemies.
+1973	Reduces the cooldown of a skill by 10%. If [Spirit Absorption] is used, the skill cooldown will be reduced by 80%. The spirit will disappear.
+1979	Fine & Foxy
+1980	Nine Tails!
+1981	Piercing Howl
+1986	Hi-yah!
+1987	Spin Up
+1988	Tiger Power
+1989	Sword Kinesis
+1990	Use kinetic energy to attack with the sword.
+1991	Single Throw
+1992	Attack the enemy with a sword throw.
+1993	Explosive
+1994	The sword flies at the enemy and explodes.
+1995	Sword Beam
+1996	Reflects the light of the blade, dazzling the enemy and inflicting a harmful effect with extra damage.
+1997	Shadow Pin
+1998	The target is pinned to its shadow, preventing movement.
+1999	Striking Zone
+2000	The sword stands on the ground, constantly attacking enemies.
+2001	Knee Breaker
+2002	Slows the target by striking their legs with a sword.
+2003	Sword Thrower
+2004	Multiple swords are thrown in the attack.
+2005	Shattering Blade
+2006	The blade is hurtled towards the enemy, releasing a massive explosion and causing Bleeding to the enemy.
+2007	Swordquake
+2008	Summons a giant sword which stands its ground and attacks.
+2009	9 Blades
+2010	Summons nine blades which are fired at the target.
+2024	Dance of the Imps
+2025	Imp Clone
+2026	Imp Hat
+2027	Light of Judgement
+2028	Mark of Light
+2029	Name of God
+2030	Swordmastery
+2031	Attacks the enemy with the full power of the sword.
+2032	Flying Dagger
+2033	Throws the sword causing multiple wounds.
+2034	Stinging Explosion
+2035	The way of the sword is also the way of the explosion.
+2036	Sword of Justice
+2037	The sword uses the power of light and inflicts damage on the enemy.
+2038	Shadow Bond
+2039	Binds the enemy using the shadows.
+2040	Lightning Blade
+2041	Drives the sword into the ground, causing damage all around.
+2042	Cut and Run
+2043	Inflicts an injury to the enemy's lower body, slowing movement.
+2044	Magical Fetters
+2045	Absorbs the sword's power.
+2046	Meteor Thrust
+2047	Throws the sword at the opponent, which then detonates in an explosion of light.
+2048	Divine Blade
+2049	Summons a giant sword which burrows into the ground and deals out damage.
+2050	Spirit Lance
+2051	Summons nine blades inflicting multiple wounds on the enemy.
+2052	Flame
+2053	Energy of Fire
+2054	Ice
+2055	Energy of Water
+2056	Halo
+2057	Energy of Light
+2058	Darkness
+2059	Energy of the Shadows
+2060	No Element
+2061	Light Spell
+2062	Memorises the spell to attack the enemy.
+2063	Light Catalyst
+2064	Scatters the Illuminating Powder and causes it to explode. Leaves a mark on the target.
+2065	Suppression
+2066	Envelops the enemy's body, slowing them and causing damage.
+2067	Holy Prism
+2068	Uses a blazingly bright light to attack.
+2069	Holy Explosion
+2070	Inflicts damage on the enemy with the holy light. Causes additional damage to enemies marked with Illuminating Powder.
+2071	Fast Lane
+2072	Maximises skills.
+2073	Spellbook Scholar
+2074	Allows the most efficient use of spells.
+2075	Sacred Mist
+2076	Only the holy cross shows the way through the thick mist.
+2077	Mass Teleport
+2078	Teleports members to the stored location.
+2079	Meteor Storm
+2080	Causes multiple meteors to rain down on the enemy.
+2081	Illumination
+2082	All members receive a blessing.
+2083	Pulse of Light
+2084	Thorn Bush
+2085	Scent of the Curse
+2088	Light & Shadow
+2089	Attacks with the power of dawn and the Holy Sword.
+2090	Two swift blows from the Holy Sword.
+2091	Judgement of Damnation
+2092	Creates a wave of energy which pervades everything.
+2093	Justice
+2094	Summons the Great Holy Sword.
+2095	Double Ripper
+2096	Move forwards, twirling the sword.
+2097	Sanctuary
+2098	Creates a glowing barrier to attack the enemy.
+2099	Ignition
+2100	Maximises attack damage using holy and dark energy.
+2101	Blade of the Cross
+2102	Brandishes the Holy Sword with great speed, slicing through the area.
+2103	Reignition
+2104	Maximises defence using holy and dark energy.
+2105	Corruption
+2106	Terrifies the enemy and causes them to panic with the shadow element.
+2107	Convert
+2108	The weapon of God. Cut through all and sundry with the Holy Sword.
+2112	Searing Bolt
+2113	Colossal Quake
+2114	Provocation
+2124	Slasher
+2125	Stabber
+2126	Hip Swing
+2129	Big Bang
+2130	A shot into the heavens.
+2131	Supporting Fire
+2132	Ancelloan's Prayer
+2133	Become stronger in body and spirit with Ancelloan's energy.
+2134	Ancelloan's Plane
+2135	Besets enemies with Ancelloan's power.
+2136	Ancelloan's Apparition
+2137	Become stronger in body and spirit with Ancelloan's energy. Uses an Ancelloan Essence.
+2138	Ancelloan's Wrath
+2139	Besets enemies with Ancelloan's power. Ineffective against monsters. Can only be used after Ancelloan's Apparition.
+2143	Frost Tips
+2144	Bubble Blast
+2145	Flash Freeze
+2146	Frost Bound
+2147	Sleet
+2148	Ice Sheen
+2149	Flashing Slice
+2150	Ghost Ship
+2151	Thunderous Anchor
+2152	[Beginner] PvP Damage Boost
+2153	Increases damage in PvP by 1%.
+2154	[Intermediate] PvP Damage Boost
+2155	Increases damage in PvP by 2%.
+2156	[Advanced] PvP Damage Boost
+2157	Increases damage in PvP by 3%.
+2158	[Expert] PvP Damage Boost
+2159	Increases damage in PvP by 5%.
+2160	[Beginner] PvP Defence Boost
+2161	Increases defence in PvP by 5%.
+2162	[Intermediate] PvP Defence Boost
+2163	Increases defence in PvP by 2%.
+2164	[Advanced] PvP Defence Boost
+2165	Increases defence in PvP by 3%.
+2166	[Expert] PvP Defence Boost
+2167	Journal of the Forgotten Hero D (1)
+2168	Increases melee attack power by 80.[n]Increases melee defence by 40.
+2169	Journal of the Forgotten Hero S (1)
+2170	Increases ranged attack power by 80.[n]Increases ranged defence by 40.[n]Increases hit rate by 160.[n]Increases dodge by 80.
+2171	Journal of the Forgotten Hero J (1)
+2172	Increases magic attack power by 80.[n]Increases magic defence by 40.
+2173	Journal of the Forgotten Hero M (1)
+2174	Increases maximum HP by 4000.
+2175	Journal of the Unknown Hero (1)
+2176	Increases maximum MP by 4000.
+2177	Defensive Strategy of Lord Cuarry's Knights (1)
+2178	Increases all types of defence by 30.
+2179	Attack Strategy of Lord Cuarry's Knights (1)
+2180	Increases all types of attack power by 30.
+2181	Fairy Affinity (1)
+2182	Increases all elemental resistances by 10.
+2183	Aurelius Roshu's Primordial History (1)
+2184	Increases experience earned by 5%.
+2185	Journal of the Akamur Merchants (1)
+2186	Increases Gold earned by 3%.
+2220	Increases defence in PvP by 1%.
+2221	Teddy Hit
+2222	Running Attack
+2223	Giantism
+2224	Dark Circus
+2225	Magic Tricks
+2226	Mystifying
+2227	Lightning Storm
+2228	Inflicts damage on the enemy by unleashing multiple powerful lightning strikes.
+2229	Megamandra
+2230	Root
+2231	Phase Change
+2232	Umbrella Slice
+2233	Blossom Blast
+2234	Umbrella Shield
+2235	Journal of the Forgotten Hero D (2)
+2236	Increases melee attack power by 100.[n]Increases melee defence by 50.
+2237	Journal of the Forgotten Hero S (2)
+2238	Increases ranged attack power by 100.[n]Increases ranged defence by 50.[n]Increases hit rate by 200.[n]Increases dodge by 100.
+2239	Journal of the Forgotten Hero J (2)
+2240	Increases magic attack power by 100.[n]Increases magic defence by 50.
+2241	Journal of the Forgotten Hero M (2)
+2242	Increases maximum HP by 6000.
+2243	Journal of the Unknown Hero (2)
+2244	Increases maximum MP by 6000.
+2245	Defensive Strategy of Lord Cuarry's Knights (2)
+2246	Increases all types of defence by 50.
+2247	Attack Strategy of Lord Cuarry's Knights (2)
+2269	Increases all types of attack power by 50.
+2270	Call of the Viking
+2271	Will of the Warrior
+2272	Avenging Angel's Blessing
+2273	Soul Guardian
+2278	The Call of the Viking reduces your enemies' hostility.
+2279	The famous Viking Ragnar subjugates his enemies with sheer strength of will.
+2280	Whoever receives the Avenging Angel's Blessing finds protection under the aegis of the gods.
+2281	It falls to the Avenging Angel to purify the souls of the fallen and carry them to Valhalla.
+2287	Mother Nature's Blessing
+2288	She confers Nature's Blessing onto others.
+2289	Mana Burn
+2290	Vikings who can control mana can exhaust their enemies' mana pools.
+2297	You can attack the enemy monster. Press A to use.
+2298	You can attack the enemy player.
+2299	Press S to use. If the player's body gets frozen by an enemy, an allied player must unfreeze them within 10 seconds, otherwise the player will perish.
+2300	Trap
+2301	Because she's a crack shot, Jennifer can set traps which overpower the enemy.
+2302	Advanced Blockade
+2303	Goths have a resistance to bad effects.
+2305	Spectral Strike
+2306	Shadowfall
+2307	Viking Pride
+2322	Lightning Conductor
+2323	After studying the incredible power of lightning, he was finally able to master it.
+2324	Forbidden Magic
+2325	Yertirand was frustrated by the limits to his abilities. He wanted to become ever more powerful, and ended up becoming addicted to Forbidden Magic.
+2327	Frenzied Dash
+2329	Inspiration
+2330	Bloodthirst
+2331	Reverto
+2332	Kuaaa!
+2333	You knock down fleeing enemies with a single blow.
+2334	Crush
+2335	Smash your enemy to the ground with a shoulder charge!
+2336	Dream World Ticket
+2337	A magical sleep which is impossible to withstand.
+2338	Summon Test Subject
+2339	You summon the Test Subject and increase your movement speed.
+2340	Maddening Thirst
+2341	Static Shock
+2342	Standard Punch
+2343	The basic hand attack of the Martial Artist.
+2344	Fists of Fury
+2345	Unleashes a flurry of blows in quick succession.
+2346	Karate Chop
+2347	Attacks the enemy with a powerful blow.
+2348	Karate Block
+2349	Reflects enemy attacks.
+2350	Side Kick
+2351	The basic leg attack of the Martial Artist.
+2352	Feet of Fury
+2353	Unleashes a flurry of kicks in quick succession.
+2354	Roundhouse Kick
+2355	A powerful roundhouse kick.
+2356	Ankle Breaker
+2357	A rapid kick to the enemy's lower body which causes a negative effect.
+2358	Shockwave
+2359	Hits the enemy with a powerful energy wave.
+2360	Reinvigoration
+2361	Restores HP from stored energy.
+2362	Durable Body
+2363	Uses energy to increase attack power.
+2364	Nimble Body
+2365	Uses energy to move more quickly.
+2366	Meditation
+2367	Accumulates energy for the next attack through meditation.
+2368	Rapid Feet
+2369	Move rapidly through physical training.
+2370	Combat Readiness
+2371	Skill can be used 3 times without cooldown.
+2372	Strengthened Gauntlet Level 1
+2373	Increases melee attack power of the basic attack.
+2374	Specialised for Low-Level Plants
+2375	Increases melee attack power against low-level plants.
+2376	Explosive Strike
+2377	Embraces the energy of fire to attack enemies.
+2378	Strengthened Arms
+2379	Increases the hit rate and melee attack power of Fists of Fury.
+2380	Improved Fists of Fury
+2381	Increases melee attack power of Fists of Fury.
+2382	Expose Weaknesses
+2383	Increases the chance of critical hits by revealing the enemy's weak points for a certain time.
+2384	Target Weaknesses
+2385	Increases critical damage by exploiting the enemy's weak points.
+2386	Iron Skin
+2387	Completely reflects enemy's attack.
+2388	Increases melee attack power against low-level monsters.
+2389	Unreal Kick
+2390	Confuses enemies with a mighty kick and causes a Blackout.
+2391	Strengthened Legs Level 1
+2392	Increases the hit rate and melee attack power of Feet of Fury.
+2393	Improved Feet of Fury
+2394	Increases the chance of critical hits with Feet of Fury.
+2395	Increases the range of Roundhouse Kick.
+2396	Adds the Blackout effect to Ankle Breaker.
+2397	Adds the Bleeding effect to Ankle Breaker.
+2398	Pushes back opponents.
+2399	Invisible Force
+2400	Unleashes a powerful blow from an unseen energy.
+2401	Increases the range of Shockwave.
+2402	Stores more energy.
+2403	Strengthened Gauntlet Level 2
+2404	Strengthened Karate Chop
+2405	Increases attack power of Karate Chop.
+2406	Strengthened Legs Level 2
+2407	Reactive Roundhouse Kick
+2408	Reduces skill cooldown time.
+2409	Specialised for Low-Level Animals
+2410	Specialised for Low-Level Undead
+2411	Increases melee attack power against low-level undead.
+2412	Improved Critical Hits Level 1
+2413	Increases the chance of critical hits with Shockwave.
+2414	Improved Critical Hits Level 2
+2415	Improved Critical Hits Level 3
+2416	Ghost
+2417	Curse of the Bride
+2418	Jab
+2419	A simple jab without a weapon.
+2420	Beast Claw
+2421	An attack with a large beast claw.
+2422	Claw Swipe
+2423	A wild swing with the beast claw.
+2424	Claw Hold
+2425	Grab the enemy with the beast claw.
+2426	Haetae Energy
+2427	Provides the haetae's energy.
+2428	Haetae Leap
+2429	Make a rapid backstep.
+2430	A powerful attack with the beast claw.
+2431	Transformation
+2432	Switch between the Haetae and Dragon Stances.
+2433	Flaming Yo-yo
+2434	A flaming attack in the form of a yo-yo.
+2435	Knuckle Buster
+2436	Smash the enemy with a painful blow from the knuckles.
+2437	Flame Swing
+2438	A flame follows the path of the swing.
+2439	Blaze
+2440	A fiery attack.
+2441	Dragon Energy
+2442	Provides the dragon's energy.
+2443	Dragon Leap
+2444	Take a rapid step forward.
+2445	Crossfire
+2446	Cross the flames and bathe your enemy in fire.
+2447	Final Flame
+2448	Finish off your enemy with flames.
+2455	Machine Gun
+2456	Increases melee attack power against low-level animals.
+2457	Magic Light Circle
+2458	Cat Paws
+2459	Loving Heart
+2460	Palm Attack
+2461	Shockwave
+2462	A lightning-fast strike to the opponent's abdomen.
+2463	Shadowless Legs
+2464	Teleport above your opponent and kick them into the dust.
+2465	Sidestep
+2466	Dodge attacks with a sidestep.
+2467	Moonlight Absorption
+2468	When you use a buff skill while Enlightenment is active, you receive an additional buff that increases all attacks by 20%. MP recovery is also increased by 30.
+2469	Gathering Petals
+2470	When you use a buff skill while Enlightenment is active, you receive an additional buff that increases all defences by 20%. There's also a 30% chance of your damage being increased by 20%.
+2471	Crescent Moon Dance
+2472	Using this skill while Opportunity to Attack is active gives you a Crescent Moonshade with a probability of 100%.
+2473	Lunar Slice
+2474	When you use this skill while Opportunity to Attack is active, you will steal 20% of your opponent's MP per character level.
+2475	Bound by Moonlight
+2476	Using this skill while Opportunity to Attack is active lifts all negative effects under level 4.
+2477	Lunar Eclipse
+2478	When you use this skill while Opportunity to Attack is active, will give your opponent a Mark of the Full Moon instead of a Mark of the Moon with a probability of 100%.
+2479	Lotus Leap
+2480	Using this skill while Opportunity to Attack is active resets the cooldown of Lotus Leap so that you can use it again.
+2481	Lotus Seed
+2482	Using this skill while Opportunity to Attack is active summons two additional Lotus Flowers.
+2483	Lotus Snare
+2484	When you use this skill while Opportunity to Attack is active, the flowers will explode when they disappear and inflict 10 additional damage per character level.
+2485	Full Bloom
+2486	Using this skill while Opportunity to Attack is active increases the probability of the opponent suffering Lotus Curse by 50%. This only applies if the opponent does not already have this debuff. If Lotus Curse is already active, Petal Hell is triggered again.
+2487	Withstand
+2488	When you use Withstand during an enemy attack, you receive an Opportunity to Attack.
+2493	A basic attack with the palm of the hand.
+2494	Lunge
+2495	Berserker Frenzy
+2496	Heart Arrow
+2497	Shoots an arrow with a heart-shaped head.
+2498	Triple Arrow
+2499	Fires three arrows simultaneously.
+2500	Archery Master
+2501	Master the bow to increase your attack power.
+2502	Basic Attack
+2503	Throw Bouquet
+2504	Propose
+2505	Confetti Shower
+2506	Kiss
+2507	Rhythm of Love
+2508	Partner Dance
+2509	Photo Pose
+2510	Heart of Hands
+2511	Couple Pose
+2512	Loving Pose
+2513	The buff is only available if your opponent has used the Wedding Costume Specialist Card.
+2518	Rotten Egg Bomb
+2519	Eggy Bomb
+2520	Crazy Egg Bomb
+2521	Throws a huge Crazy Egg Bomb at the enemy.
+2522	Throws a huge Rotten Egg Bomb at the enemy.
+2523	Steely Resolve
+2524	Grants an effect which strengthens the player and his NosMates' resolve.
+2525	A powerful punch and kick combo.
+2526	Low Kick
+2527	A low sweeping kick.
+2528	Flying Kick
+2529	You somersault towards the enemy and kick them from the air.
+2530	Sonic Wave
+2531	You slam your hands together, sending a sonic wave at the enemy.
+2532	Becomes Ultimate Sonic Wave when Ultimate Stance is active.
+2533	Requires 2000 ultimate points.
+2534	Tornado Kick
+2535	You carry out three spinning kicks.
+2536	Becomes Ultimate Tornado Kick when Ultimate Stance is active.
+2537	Requires 1000 ultimate points.
+2538	Uppercut
+2539	You jump in the air and carry out an uppercut.
+2540	Becomes Ultimate Uppercut when Ultimate Stance is active.
+2541	Requires 3000 ultimate points.
+2542	Block
+2543	You focus on blocking enemy blows.
+2544	If you are attacked while blocking, you earn 1000 ultimate points.
+2545	Inspiration
+2546	You emanate waves of pure energy which galvanise your allies.
+2547	Ultimate Stance
+2548	You can use ultimate skills when using this stance.
+2549	Sonic Wave, Tornado Kick, Uppercut and Tri-Combo all use their ultimate variants when this stance is active.
+2550	Will of the Truthseeker
+2551	Strengthens your spirit through meditation.
+2552	Tri-Combo
+2553	You carry out a Flying Kick, Sonic Wave and Uppercut in quick succession.
+2554	Becomes Ultimate Tri-Combo when Ultimate Stance is active.
+2555	Ultimate Sonic Wave
+2556	Ultimate Tornado Kick
+2557	Ultimate Uppercut
+2558	Ultimate Tri-Combo
+2559	Flame Attack
+2560	Flaming Armour
+2561	Rainbow Smiley (Alt + -)
+2562	You must buy the emoticon in the Rainbow Shop to use it.
+2563	Sushi Party
+2564	Tempt enemies with delicious sushi.
+2565	Smackeroo
+2566	This skill is available for 10 seconds after using Sushi Party.
+2567	Claw Strike
+2568	A fierce attack with your sharp claws.
+2569	Nosedive
+2570	You rise into the air, launch yourself at your opponent and attack him with your claws.
+2571	Swarm of Bats
+2572	You turn into a swarm of bats and can move faster.
+2573	Shadow Storm
+2574	You spin in a circle and summon bats that attack all opponents around you.
+2575	Demon Fire
+2576	You shoot a red beam from your eyes.
+2577	Double Spinning Kick
+2578	You perform a twisted jump kick and then a low kick right after.
+2579	Wing Counter
+2580	You counter an opponent's attack with your wings and partly reflect the damage.
+2581	Blood Chains
+2582	You fire chains of blood that wind around your opponents.
+2583	Death from Above
+2584	You attack opponents on the ground from the air.
+2585	Demonic Powers
+2586	You give nearby allies demonic powers.
+2587	Lucifer's Judgement
+2588	You rise into the air and shoot a powerful beam.
+2589	Devil Warrior's Nosedive
+2590	Carno's Basic Attack
+2591	Bite
+2592	Beast King's Return
+2593	Wing Blast
+2594	Trapped
+2595	Breath of Death
+2596	Spiky Leather
+2597	Shadow Orb
+2598	Shadow Fireball
+2599	Voodoo Attack
+2600	Kirollas' Basic Attack
+2601	Fiery Eruption
+2602	Bolt from the Blue
+2603	Frozen Meteor
+2604	Belial's Basic Attack
+2605	Hellfire Quake
+2606	Explosive Slice
+2607	Soul Devourer
+2608	Sudden Twist
+2609	Call of the Demon God
+2610	Magic Hardening
+2611	Malleable Pelt
+2612	First Strike
+2613	Thick-Skinned
+2614	Tenacity
+2615	Lightning Defence
+2616	Bear Strike
+2617	Bloody Revenge
+2618	Attack Stance
+2619	Lion Claws
+2620	Strong Attack
+2621	Sharp Claws
+2622	Recuperative Healing
+2623	Accurate Strike
+2624	Lion Strike
+2625	Deadly Blow
+2626	Deathly Agility
+2627	Prediction
+2628	Too Slow!
+2629	Dodge and Parry
+2630	Survival Instinct
+2631	Growing Experience
+2632	Eagle Claws
+2633	Neurotoxin
+2634	Arcane Wisdom
+2635	First Strike
+2636	Curse of Vengeance
+2637	Magic Protection
+2638	Living Bomb
+2639	Curse Transformation
+2640	Snakebite
+2641	Frozen Meteor
+2642	Meteor Attack (Type I)
+2643	Meteor Attack (Type II)
+2644	Unstable Golem Explosion
+2645	Makes your skin more resistant and causes spikes to grow out of your pelt.
+2646	Cower
+2647	Increases defence power at the expense of attack power.
+2648	The armour adapts to the damage type.
+2649	Bear Stamina
+2650	The blessing of the bear loa grants you more stamina.
+2651	Increases resistance and armour.
+2652	Blessed Pelt
+2653	The holy pelt of the bear loa protects you from negative effects.
+2654	Boosts your armour in a flash.
+2655	Those who understand how to live in harmony with nature can embrace the power of the bear loa.
+2656	Elemental Blessing
+2657	All elements are increased.
+2658	Increases attack power at the expense of defence.
+2659	Lion Claws tear deep wounds.
+2660	Increases the power of weapons.
+2661	Stronger attacks cause additional damage.
+2662	Grants a chance of skill cooldowns being reset.
+2663	Penetrates opponents' armour.
+2664	Those who understand how to live in harmony with nature can embrace the power of the lion loa.
+2665	Swift as the Wind
+2666	Increases movement speed and the dodge stat.
+2667	Piercing Gaze
+2668	Identifies the enemy's weak points.
+2669	Flying High
+2670	You skilfully conceal your weak points.
+2671	Eagle Eyes
+2672	Increases the accuracy of your attacks.
+2673	Eye for an Eye
+2674	Reflects damage back at the enemy.
+2675	When in danger, your dexterity increases.
+2676	As your experience grows, it is easier for you to identify enemies' weak points.
+2677	Those who understand how to live in harmony with nature can embrace the power of the eagle loa.
+2678	Snake Venom
+2679	An attack fortified with poison.
+2680	Your attack power is strengthened by your magic defence.
+2681	If you take an damage, it is deducted from your MP instead of your HP.
+2682	Curse
+2683	You are out for revenge and curse your opponent.
+2684	Elemental Shield
+2685	Elemental damage taken is reduced.
+2686	Magic Armour
+2687	Damage is reduced by a wondrous magic.
+2688	Your elements are increased when you are affected by negative effects.
+2689	Those who understand how to live in harmony with nature can embrace the power of the snake loa.
+2690	Bear Loa Tome
+2691	Increases maximum HP by 7000.
+2692	Eagle Loa Tome
+2693	Increases ranged attack power by 120.[n]Increases ranged defence by 60.[n]Increases hit rate by 240.[n]Increases dodge by 120.
+2694	Snake Loa Tome
+2695	Increases magic attack power by 120.[n]Increases magic defence by 60.
+2696	Lion Loa Tome
+2697	Increases melee attack power by 120.[n]Increases melee defence by 60.
+2698	Spirit King Tome
+2699	Increases maximum MP by 7000.
+2717	Fireball
+2718	Whizzes a burning ball at enemies and spreads a fire around them.
+2721	Spirit King's Weak Blessing
+2722	The Spirit King gives you and any NosMates nearby his blessing.
+2723	Paimon's Shadow Energy
+2724	The power of Paimon's shadow penetrates you and conjures an Elite Shadow Knight.
+2745	Beast King's Fighting Spirit
+2746	The Beast King's fighting spirit strengthens the morale of your allies.
+2747	Owlbear's Howl
+2748	Dark Elf's Command
+2749	Moss Gloop Energy
+2757	Summon First Squad
+2758	Summons the First Squad in the Celestial Spire. If the squad has a Teamwork Buff, you'll receive this as well.
+2759	Summon Second Squad
+2760	Summons the Second Squad in the Celestial Spire. If the squad has a Teamwork Buff, you'll receive this as well.
+2770	Summon Third Squad
+2771	Summons the Third Squad in the Celestial Spire. If the squad has a Teamwork Buff, you'll receive this as well.
+2772	Summon Fourth Squad
+2773	Summons the Fourth Squad in the Celestial Spire. If the squad has a Teamwork Buff, you'll receive this as well.
+2774	Summon Fifth Squad
+2775	Summons the Fifth Squad in the Celestial Spire. If the squad has a Teamwork Buff, you'll receive this as well.
+2779	Deathly Whirlwind
+2780	Anubis' Whisper
+2781	Spectral Plague
+2782	Magic Cake
+2783	There's something really special inside this sweet cake.
+2784	Shield Attack
+2785	Attacks enemies with its spiky shield.
+2786	Cast Line
+2787	Reel In
+2788	Bait Fishing
+2789	Teleport to Fishing Spot
+2790	Covert Fishing
+2791	What a Whopper!
+2792	Got a Bite
+2793	Fish-Fish Dance
+2794	Maintain Fishing Line
+2795	Cast Line (Pro)
+2796	You attack with your fishing rod.
+2797	You cast your line.
+2798	Uses bait.
+2799	You try to pull the fish out of the water.
+2800	You use plastic bait.
+2801	This effect ends once the line has been cast.
+2802	You set this fishing spot as the destination for 'Teleport to Fishing Spot'.
+2803	If you use this skill once more while 'Teleport to Fishing Spot' is in effect, you'll be teleported to the fishing site you selected earlier.
+2804	You become invisible to monsters.
+2805	Show off with a large fish you caught.
+2806	Draws the target towards you.
+2807	You ask the Fish Loa for his blessing with this dance.
+2808	You can use this to repair your fishing line and make it more durable.
+2809	Increases the probability of catching bigger fish. There's a 50% chance of catching a bigger fish. The probability of catching a fish is increased by 5%.
+2810	Uses bait.
+2811	Takes you back to the city once you've set this location as your destination.
+2812	Makes you and your NosMates invisible to monsters. Can only be used at fishing spots.
+2813	The Angler's Bible
+2814	Increases all types of attack power by 50.[n]Increases all types of defence by 50.
+2815	The cooldown of this skill cannot be reduced.
+2817	Green Mega-Tornado
+2818	Wisden produces a powerful tornado.
+2819	There is a chance that enemies near the target suffer damage and their movement is impaired.
+2820	Attack with your wok.
+2821	Chop Ingredients
+2822	Prepare your ingredients.
+2823	Roast
+2824	You prepare a roast meal.
+2825	Finish Cooking
+2826	You stop cooking. Timing is of the essence!
+2827	Simmer
+2828	You prepare a stew.
+2829	Voilà!
+2830	You proudly present your meal.
+2831	Cooking Preparation
+2832	You get everything ready for what you are going to cook. Provides you more cooking experience.
+2833	Secret Spice
+2834	You add a little secret spice to your meal. Helps to make successful meals.
+2835	Stir Fry
+2836	You prepare a difficult stir fry.
+2837	Sharpen Knife
+2838	You sharpen your cooking knife.
+2839	Gives you the chance to generate additional chopped ingredients or meals.
+2840	Healthy Eating
+2841	You try to cook the meal without using spices.
+2842	Provides a chance not to consume any spices at all.
+2843	Basic Training for Chefs
+2844	Increases all types of attack power by 30.[n]Increases all types of defence by 30.
+2845	Advanced Training for Chefs
+2846	Expert Training for Chefs
+2847	Increases all types of attack power by 100.[n]Increases all types of defence by 100.
+2848	There's a small chance that you injure yourself with your sharp knife and suffer a Bleeding debuff.
+2849	Gives you the chance to generate additional chopped ingredients or meals.
+2850	Throws the scythe at the enemy leaving a [Weak Mark of Death].
+2851	Sharp Claws
+2852	You slash twice with your claws.
+2853	Bear Loa Energy
+2854	The energy of the bear improves your attack power and fire element.
+2855	Firewall
+2856	Grants you a protective fire shield.
+2857	Cinderroot
+2858	Summons a burning root which ensnares nearby enemies.
+2859	Flame Bear
+2860	You transform into a powerful brown bear.
+2861	Flame Leopard
+2862	You transform into an agile red leopard.
+2863	Claw Swipe
+2864	You attack twice with your claws.
+2865	Fireball
+2866	You roll up into a ball and charge at the enemy.
+2867	Flaming Armour
+2868	You are bathed in flames and deal damage to nearby enemies.
+2869	Flame Swing
+2870	You make a sideways sweep with your front claws.
+2871	Roar of the Bear Loa
+2872	You rear up on your hand paws and roar at the enemy.
+2873	Bucking Blow
+2874	You turn around and lash out with your hind legs.
+2875	Absorbing Flames
+2876	The flames protect you from enemy attacks and deal damage to the enemy.
+2877	Firequake
+2878	The immense power of your bear form tears the ground asunder.
+2879	Stomp
+2880	You leap into the air and crash down on your enemy.
+2881	Purifying Flames
+2882	The pure energy of the flames cleanses debuffs.
+2883	Firenado
+2884	You spin on the spot and charge at your target.
+2885	Blazing Leap
+2886	The fire energy pumping through your legs allows you to leap higher.
+2887	Emberpunch
+2888	You deal a hefty uppercut with the flame energy crackling in your front legs.
+2889	Druid
+2890	You transform back into a druid.
+2891	Brown Bear Skin
+2892	Your armour becomes as resistant as the thick skin of a brown bear.
+2893	Healing Flames
+2894	The life-regenerating flames flow through you.
+2895	Axe Swing
+2896	You attack twice with your battle axe.
+2897	Axe Throw
+2898	You throw your axe at the enemy and it returns like a boomerang.
+2899	Storm Charge
+2900	You charge at the enemy and deal them a body check.
+2901	Axe of Fury
+2902	You attack the same location 5 times to cause deep wounds.
+2903	Rune Power of Water
+2904	The water energy from the rune on your axe increases your water element and defence.
+2905	Riptide
+2906	You drag your enemy closer to you with your axe.
+2907	Rampage
+2908	You lash out with full force with your axe.
+2909	Under the Waterfall
+2910	The magical water from the rune on your axe defends against incoming attacks for a while.
+2911	Whirlpool
+2912	You spin around like a tornado while swinging your axe.
+2913	Power of the Waterfall
+2914	The energy of the waterfall improves your physique.
+2915	Raging Waterfall
+2916	You leap into the air and deal a diagonal slash to your target. The impact also affects nearby enemies.
+2917	Berserker Rampage
+2918	Driven by rage, you swing your axe with even more force.
+2919	Raging Torrent
+2920	You swing your axe driven by the power of a raging torrent.
+2921	Spear
+2922	You throw your spear.
+2923	Wolf Charge
+2924	You order your Sun Wolf to charge at the target.
+2925	Provides a chance that the target suffers a Blackout.
+2926	If the Sun Wolf is dead, the skill is not available.
+2927	Lightning Fury
+2928	You rapidly close down on the target, stabbing multiple times.
+2929	Solar Spear
+2930	You throw a huge spear which magically increases in size.
+2931	Nature's Healing
+2932	Restores you and your Sun Wolf's HP.
+2933	If your Sun Wolf is already dead, it is resurrected.
+2934	Solar Shower
+2935	Multiple gleaming spears fall from the skies.
+2936	Back Kick
+2937	Your wolf charges at the target and kicks them back with its hind legs.
+2938	Spear of Binding
+2939	If your spear hits, it turns into a trap which ensnares the target.
+2940	Solar Eruption
+2941	Teleport your glowing Sun Wolf to the target and blind them.
+2942	Call of the Wild
+2943	The rune on your spear summons the power of nature to protect you.
+2944	Light Net
+2945	When thrown the spear turns into a light net which traps the target.
+2946	Rapid Retreat
+2947	You quickly retreat after placing a bear trap which moves towards nearby enemies.
+2948	Wolf Pack
+2949	You summon a pack of wolves at the target and give them the order to attack.
+2950	Sunspot Explosion
+2951	You throw a spear empowered with solar energy.
+2952	Whirling Wolf
+2953	You teleport your Sun Wolf to the target, which whirls around attacking.
+2954	Judgement of the Sun
+2955	A huge holy spear falls from the heavens.
+2957	Curse Beam
+2958	You fire a cursed beam.
+2959	Toxin Cloud
+2960	You summon a highly toxic cloud using the power of the Snake Loa.
+2961	Soul Spider
+2962	You summon big blue spiders which attack nearby enemies by exploding.
+2963	The explosions can curse the targets.
+2964	Soulwalk
+2965	You transform into a soul for a short time.
+2966	You cannot suffer damage and cannot be attacked.
+2967	Limbo Soul
+2968	You summon a soul which sticks to its target.
+2969	The arms of the dead burst from the ground and grab the target.
+2970	Locust Swarm
+2971	You summon a swarm of ravenous locusts.
+2972	Deals damage to a nearby target.
+2973	Vengeful Soul
+2974	You summon a rancorous soul.
+2975	If you are attacked, it will avenge you.
+2976	Voodoo Doll
+2977	You curse your target with a voodoo doll.
+2978	The target's HP drops continuously. If the curse is not removed, it will deal great damage to the target.
+2979	M-M-Merling!
+2980	You curse your target and transform them into a Merling.
+2981	In this form they are more susceptible to damage.
+2982	Soulripper
+2983	You absorb your target's soul energy and increase your power.
+2984	This increased power can only be used once.
+2985	Deathly Curse
+2986	You place a deadly curse on a large area around you.
+2987	This only applies to enemies who already have debuffs.
+2988	The Sun Wolf charges at the target.
+2989	The Sun Wolf hits the target and knocks it back.
+2990	The Sun Wolf orders the souls of its ancestors to attack the target.
+2991	The Sun Wolf glows in radiant light, giving the target a Blackout.
+2992	The Sun Wolf spins around rapidly, attacking the target and nearby enemies.
+2994	Your NosMate and Sun Wolf do not receive any additional HP however.
+3010	Your NosMate and Sun Wolf do not receive any additional HP however.
+3012	Tail Sweep
+3013	Leaps and attacks enemies with its tail.
+3014	[Beginner] Disease Resistance
+3015	Dragon Vitality Textbook
+3017	Dragon Agility Textbook
+3019	Dragon Intellect Textbook
+3020	Dragon Power Textbook
+3021	Dragon Magic Textbook
+3038	Increases maximum HP by 12000.
+3039	Increases ranged attack power by 150.[n]Increases ranged defence by 75.[n]Increases hit rate by 300.[n]Increases dodge by 150.
+3040	Increases magic attack power by 150.[n]Increases magic defence by 75.
+3041	Increases melee attack power by 150.[n]Increases melee defence by 75.
+3042	Increases maximum MP by 12000.
+3045	Dragon Lord's Wrath
+3046	Increases maximum HP by 10000.
+3047	Increases maximum MP by 10000.
+3048	Let's Eat Together!
+3049	Eat a few eucalyptus leaves with the koala.
+3050	Bearly Awake
+3051	The koala uses eucalyptus leaves to send the enemy to sleep.
+3072	Effects which reduce the cooldown are not affected.
+3073	You make a quick dash.
+3074	Infinite Armour increases defence and the chance to resist forced movement.
+3075	Raccoon Typhoon
+3076	The Raccoon Bird spins around lightning fast, whipping up a whirlwind.
+3077	Panda Roll
+3078	The Baby Panda rolls around and slams into your enemies!
+3079	Steam Jet
+3080	Make your enemies stew in some steam.
+3081	Armour-Breaking Missiles
+3082	Launch the back-mounted missiles.
+3083	Heat Jet
+3084	Armour-Piercing Missiles
+3085	High Pressure
+3086	Alitus releases excess energy.
+3087	Overheating
+3088	Lunge
+3089	You attack an opponent with the lance.
+3090	Long Lunge
+3091	You attack a distant opponent with the lance.
+3092	Shield Strike
+3093	You hit and stun the opponent with the shield.
+3094	Lance Dash
+3095	You aim the lance at a number of enemies and hit them all in a charge.
+3096	Holy Whirlwind
+3097	You create a whirlwind of light by swinging the lance.
+3098	Lance Throw
+3099	You throw the lance and inflict damage on several opponents standing in a straight line.
+3100	Triple Lunge
+3101	You stab the opponent three times in quick succession.
+3102	Draconium Shield
+3103	The hard shield blocks the opponent's attacks.
+3104	Armour Demolition
+3105	You summon small spears of light that strike the weak points of the enemy's armour.
+3106	Light of Protection
+3107	With the help of the dragon magic's light energy, debuffs are removed and the defence of nearby allies is increased.
+3108	Piercing Dragon
+3109	You channel the dragon magic on one point when attacking.
+3110	Launching Grenades
+3111	You launch a grenade.
+3112	Shock Grenade
+3113	You launch a grenade that sets off a shockwave.
+3114	Steep Shot
+3115	You launch a grenade at a steep angle.
+3116	Napalm Grenade
+3117	You launch a napalm grenade, burning opponents in the target area.
+3118	Reload
+3119	You reload more powerful grenades.
+3120	Draconium Energy Shield
+3121	Generates an energy shield that protects you.
+3122	Gravity Grenade
+3123	You launch a grenade that increases the gravity in the target area, binding opponents there.
+3124	Increased Firepower
+3125	The firepower is enhanced by heat.
+3126	HEAT Shot
+3127	You launch a HEAT grenade with extraordinary penetrating power.
+3128	Energy Conversion
+3129	Enhances your weapon's firepower.
+3130	You shoot a flaming beam of heat energy and dragon magic at enemies standing in a straight line.
+3131	Increasing the attack range has no effect.
+3132	Telekinesis
+3133	You throw a rock at an enemy by controlling gravity.
+3134	Pull
+3135	You use gravitation energy to pull opponents in.
+3136	You use anti-gravitation energy to push opponents away.
+3137	Squash
+3138	You drop a huge rock onto the target.
+3139	Anti-Gravitation Field
+3140	You create an anti-gravitation field that protects you. Effect consumes MP.
+3141	Rapid Escape
+3142	You deal damage to an opponent, pushing yourself away to escape.
+3143	Gravitation Field
+3144	You create a gravitation field that deals damage to nearby enemies.
+3145	Hyper-Gravity
+3146	You increase your attack power by expanding the gravitational sphere. It does, however, also have side effects.
+3147	Anti-Gravitational Reflection
+3148	You create an anti-gravitation field that reflects damage.
+3149	Zero Gravity
+3150	Everything around you becomes weightless.
+3151	Your opponents have difficulties, but you are used to the effect.
+3152	Black Hole
+3153	You create a black hole that absorbs everything.
+3154	Heavy Punch
+3155	You strike an opponent with your heavy robotic arms.
+3156	Fuelling
+3157	You turn magical power into fuel.
+3158	Leap Attack
+3159	You leap towards your target.
+3160	Crumple
+3161	You pull opponents together in one place and slap your robotic hands.
+3162	Hammer Attack
+3163	You hammer down on your enemies.
+3164	Ground Destruction
+3165	You hit the ground hard.
+3166	Frontal Block
+3167	You block enemy attacks using your robotic arms.
+3168	Strong Leap Attack
+3169	Charging Punch
+3170	You channel your magical power in your arm and rush towards the target.
+3171	Excess Fuel
+3172	You consume fuel to increase your fighting capabilities.
+3173	Draconic Punch
+3174	You gather all the strength in your fists and attack opponents standing in a straight line.
+3175	Recovery Protocol
+3176	You consume fuel to heal yourself.
+3177	Smashing Attack
+3178	You attack with clasped robotic hands.
+3188	Push
+3194	CEL2	1	-9	1	1	-8	1	1	-7	1	1	-6	1	1	-5	1	1	-4	1	1	-3	1	1	-2	1	1	-1	1	0	0	0
+3196	Present and Biscuit Shower
+3197	You scatter heavy presents and biscuits in the area.
+3198	Gingerbread Boxing
+3199	You have the energy of the Gingerbread Man Par.
+3200	Gingerbread Marksmanship
+3201	You have the energy of the Gingerbread Man Pur.
+3202	Gingerbread Magic
+3203	You have the energy of the Gingerbread Man Pir.
+3204	Deep Shadows
+3205	Paints a deep shadow onto the ground that attacks the enemy.
+3206	Shadow Painting
+3207	Precise brushstrokes grant you the power of shadow energy.
+3208	Requires 1000 ultimate points.
+3209	Requires 1000 ultimate points and the 3rd ultimate effect.
+3210	Holy Totem
+3211	Summons a holy totem that buffs the caster and nearby allies.
+3212	To use this skill, the Holy Energy bar must be completely filled.
+3213	Cannot be used on targets with 100% HP.
+3214	Whip
+3215	Attack the enemy with your whip.
+3216	Reduces HP but cannot kill.
+3217	Tame
+3218	Allows you to tame a 1-star pet.
+3219	You need to have a higher level than the target animal, and the creature must be reduced below 50% HP.
+3220	Summon Weak Sparring Monster
+3221	This sparring monster can improve pets up to training level 20.
+3222	Requires a Sparring Monster Cage.
+3223	Extract Essence
+3224	You extract the essence of the chosen pet.
+3225	Can only be used on pets which have reached the maximum training level.
+3226	Evolve
+3227	Increases the chosen pet's star rating.
+3228	Advanced Tame
+3229	Allows you to tame a 2-star pet.
+3230	Summon Sparring Monster
+3231	This sparring monster can improve pets up to training level 40.
+3232	Advanced Extract Essence
+3233	When extracting essence from 1 or 2-star pets, you have a 10% chance to extract a second essence.
+3234	Summon Strong Sparring Monster
+3235	This sparring monster can improve pets up to training level 60.
+3236	Reset Training
+3237	Resets the chosen pet's training level to 0.
+3238	Gentle Whip
+3239	You try to tame an ally.
+3240	You don't know if that's possible.
+3241	Aggressive Stance
+3242	The pet gets ready to fight and increases attack power.
+3243	Aggressive Stance 1
+3244	Aggressive Stance 2
+3245	Aggressive Stance 3
+3246	Aggressive Stance 4
+3247	Aggressive Stance 5
+3248	Aggressive Stance 6
+3249	Area Stun
+3250	Knocks nearby enemies unconscious.
+3251	Area Stun 1
+3252	Area Stun 2
+3253	Area Stun 3
+3254	Area Stun 4
+3255	Area Stun 5
+3256	Area Stun 6
+3257	Mad Grab
+3258	The pet lunges around for enemies.
+3259	Mad Grab 1
+3260	Mad Grab 2
+3261	Mad Grab 3
+3262	Mad Grab 4
+3263	Mad Grab 5
+3264	Mad Grab 6
+3265	Defensive Stance
+3266	The pet gets ready to defend itself and increases defence.
+3267	Defensive Stance 1
+3268	Defensive Stance 2
+3269	Defensive Stance 3
+3270	Defensive Stance 4
+3271	Defensive Stance 5
+3272	Defensive Stance 6
+3273	First Aid
+3274	Your body recovers.
+3275	First Aid 1
+3276	First Aid 2
+3277	First Aid 3
+3278	First Aid 4
+3279	First Aid 5
+3280	First Aid 6
+3281	Pet Trainer's Manual 1
+3282	Increases all types of attack power by 25.[n]Increases all types of defence by 25.
+3283	Pet Trainer's Manual 2
+3284	Pet Trainer's Manual 3
+3285	The Sparring Monster will last for 15 minutes.
+3286	The Sparring Monster will last for 30 minutes.
+3287	The Sparring Monster will last for 60 minutes.
+3288	Poisoned Arrow
+3289	Shoots a poisoned arrow at the target.
+3290	The opponent hit is poisoned.
+3291	Vine Arrow
+3292	Shoots an arrow from which vines grow.
+3293	The vines wrap around the target.
+3294	Deadly Seeds
+3295	Spreads parasitic seeds in the area.
+3311	Cake Strike
+3312	Attacks a target with the power of the cake.
+3313	Techron's Muscle Research
+3314	Increases max. HP by 14000.
+3315	Techron's Cognition Research
+3316	Increases agility by 220.
+3317	Techron's Brain Research
+3318	Increases intelligence by 220.
+3319	Techron's Bone Research
+3320	Increases physical strength by 220.
+3321	Techron's Magic Research
+3322	Increases max. MP by 14000.
+3323	Fairy Affinity (2)
+3324	Increases all elemental resistances by 20.
+3325	Increases maximum HP by 13000.
+3326	Increases ranged attack power by 200.[n]Increases ranged defence by 100.[n]Increases hit rate by 400.[n]Increases dodge by 200.
+3327	Increases magic attack power by 220.[n]Increases magic defence by 110.
+3328	Increases melee attack power by 200.[n]Increases melee defence by 100.
+3329	Increases maximum MP by 13000.
+3331	Spinning Spout
+3332	The armour's dragon energy attacks nearby enemies.
+3335	Mine
+3336	The tip is so strong it can mine even the toughest ores.
+3337	Mineral Injection
+3338	Inject the hammer with Minerals to make it even stronger.
+3339	Rocket Charge
+3340	Charge enemies with rocket power.
+3341	Fireblast
+3342	Fires fireballs at the enemy.
+3343	Rotating Hammer
+3344	A rapidly rotating hammer deals damage to surrounding enemies.
+3345	Rocket Jump
+3346	Use rocket propulsion to leap on your enemies.
+3347	Rubble Trouble
+3348	Smash into the ground, spraying rubble to deal damage to nearby enemies.
+3349	Rocket Power
+3350	The hammer is enhanced with Minerals.
+3351	Rotational Defence
+3352	Enemy attacks are blocked by the rapidly rotating hammer.
+3353	Blast Mining
+3354	Causes a massive explosion after hitting explosive minerals.
+3355	Basic Shot
+3356	Fire at a target with a gas-powered sniper rifle.
+3357	Inferno
+3358	Burn the enemy with a flamethrower.
+3359	Shock Cannon
+3360	Fire the shock cannon on your left gauntlet.
+3361	Continuous Barrage
+3362	Rapid continuous fire at the target.
+3363	Nerve Gas Flask
+3364	Throw a flask of nerve gas.
+3365	Retreating Fire
+3366	Move back and attack the enemy from distance.
+3372	Aims and targets an enemy from a certain distance.
+3373	Pressurised Gas
+3374	Use an Explosive Charge to deliver a buff.
+3375	Gas Cloud
+3376	Releases gas so you can hide and attack nearby enemies.
+3377	Gas Burst
+3378	Sprays gas ahead to attack the enemy.
+3379	Visibility Barrier
+3380	Emit a cloud of smoke to block the enemy's vision.
+3381	Armour Piercing Round
+3382	Fires a powerful armour-piercing round which pierces enemies in front of you.
+3383	Maximum Charge
+3384	Fully charge the gas cannister and fire a shot.
+3385	Enhanced Inferno
+3386	Increases the performance of the flamethrower.
+3387	Circle of Flames
+3388	Throws flames in a circle around you to attack nearby enemies.
+3389	Oil Cannister
+3390	Through a cannister of oil at the target to light them up.
+3391	Fire Tornado
+3392	Increases the performance of the flamethrower to produce a tornado of fire.
+3393	Firepower Enhancement
+3394	Uses a Pyrosphere to provide a buff.
+3395	Overloads the fuel tank, causing flames to erupt periodically.
+3396	Flame Barrier
+3397	Creates a shield of flames to defend against enemy attacks.
+3398	Flame Jet
+3399	Increases the performance of the flamethrower to attack multiple enemies.
+3400	Reignition
+3401	Casts a spell which prevents the flamethrower from overheating.
+3402	Explosive Inferno
+3403	Creates a huge fireball and fires it at the target.
+3404	Continuous Fire
+3405	Continuously fire your shock cannon at the target.
+3406	Point Blank
+3407	Fire at a target from point-blank range.
+3408	Fluid Reload
+3409	Rapidly fire at your enemy while reloading.
+3410	High Voltage Shot
+3411	Increases the voltage of the shock cannon to generate a huge ball of lightning to attack enemies.
+3412	Battery Amp
+3413	Increases the effectiveness of the gauntlet by adding a battery.
+3414	Electrowave
+3415	Sends electricity through the ground to shock enemies.
+3416	Electric Shock
+3417	Stuns the enemy with a powerful electric shock.
+3418	Electron Shield
+3419	Creates a shield of electricity to defend against enemy attacks.
+3420	Attack Amp
+3421	Increases the ampage to increase attack power.
+3422	Power Charge
+3423	Concentrates all electricity into your gauntlet and then discharges it ahead.
+3424	Charge into the enemy to generate a powerful shockwave.
+3425	Hammer Blow
+3426	Attack the enemy with a swing of the hammer.
+3427	Mental Target
+3428	Fuel Overcharge
+3430	Blood-Sucking
+3431	Suck the enemy's blood.
+3432	Explosion of Blood
+3433	Causes nearby enemies' blood to explode.
+3434	Haemophilic Curse
+3435	The enemy is cursed and suffers from haemophilia.
+3438	Collector's Guide
+3439	Provides a 5% chance to gain an additional raid box.[n]Provides a 5% chance to gain an additional raid token (excluding hardcore raid tokens).
+3440	Vitality Guide
+3441	Increases maximum HP by 3000.[n]Increases maximum MP by 3000.
+3442	Warrior's Guide
+3449	Gifts Galore
+3450	Enemies gather as there are presents everywhere.
+3451	Ground Sweep
+3452	Creates a cloud of dust which blocks the enemy's vision.
+3453	When you use this skill while Opportunity to Attack is active, you will steal 75 MP off your opponent per character level.
+3454	When you use this skill while Opportunity to Attack is active, your opponent will receive the Bound by the Full Moon's Light effect.
+3455	When you use this skill while Opportunity to Attack is active, the flowers will explode when they disappear and inflict 100 additional damage per character level.
+3456	Advanced Fruit Research
+3457	Melonite
+3463	Melon Fire!
+3464	Rally!
+3465	Feraspa rallies her allies around her.
+3466	Buzz Flight
+3467	Dive bombs her enemies, changing direction at the last moment.
+3468	Wings of Terror
+3469	Makes an ominous buzz with her wings.
+3471	Ice Cream Party!
+3472	Ice Cold Swordplay
+3473	Ice Cold Archery
+3474	Ice Cold Magic
+3475	Celestial Spire Catacombs List
+3476	Catacomb Explorer's Guide
+3477	Golden Dragon's Blessing
+3478	Pollutus' Blessing
+3479	Asgobas' Blessing
+3480	Giant Arma's Blessing
+3496	Forgotten Dimension Book of Strength
+3497	Increases maximum HP by 16800.
+3498	Forgotten Dimension Book of Agility
+3499	Increases ranged attack power by 264.
+3500	Forgotten Dimension Book of Intelligence
+3501	Increases magic attack power by 264.
+3502	Forgotten Dimension Book of Power
+3503	Increases melee attack power by 264.
+3504	Forgotten Dimension Book of Magic
+3505	Increases maximum MP by 16800.
+3506	Increases ranged attack power by 276.[n]Increases ranged defence by 138.[n]Increases hit rate by 552.[n]Increases dodge by 276.
+3507	Increases magic attack power by 276.[n]Increases magic defence by 138.
+3508	Increases melee attack power by 276.[n]Increases melee defence by 138.
+3509	Forgotten Dimension Book of Fairy Power
+3510	Increases the equipped fairy's element by 5.
+3511	Forgotten Dimension Book of Attack Power
+3512	Increases all attacks by 3%.
+3513	Fairy Affinity (3)
+3514	Increases all elemental resistances by 25.
+3515	Forgotten Dimension Book of Experience
+3516	Increases experience earned by 10%.
+3521	Holy Dimensional Force
+3522	Powerful positive energy from another dimension.
+3523	Huge Dimensional Sphere
+3524	Powerful dimensional forces banish evil to another dimension.
+3525	Holy Dimensional Pulse
+3526	The positive dimensional force invigorates allies.
+3527	Lumi's Fishnado
+3528	Lumi charges into action, spinning around and dealing damage to nearby enemies.
+3529	Throw a hand grenade to attack all nearby enemies.
+3530	Continuous Eruption
+3531	Aftershocks
+3532	Expert Fruit Research
+3533	Beginner Fruit-Picking Research
+3534	When a hunted monster drops an item, there's a 5%% chance that it drops the item a second time.
+3553	Spear Throw
+3554	Throw a spear to attack the enemy.
+3555	Spear of Oblivion
+3556	The spear bears the power of the dark fog of the River Styx and attacks enemies with it.
+3557	Rising Fog
+3558	The thick Stygian fog spreads and obstructs the enemy's vision.
+3559	Curse of Oblivion
+3560	Attack the enemy with a spear dripping with the Stygian Curse.
+3561	Enemies hit are weakened by the curse.
+3562	Creeping Fog
+3563	Thick fog creeps over enemies hit and enshrouds them.
+3564	Festering Curse
+3565	The Stygian Curse gets stronger and increases the power of the spear.
+3566	Impenetrable Fog
+3567	The fog is so thick that you can remain hidden inside, and the enemy's vision is obstructed.
+3568	Shield of Fog
+3569	A shield of thick fog nullifies all attacks.
+3570	Sea of Fog
+3571	Summon a sea of fog over the heads of the enemy.
+3572	Stygian Spear
+3573	Summon a huge spear from the fog and spin around with it, attacking all nearby enemies.
+3574	Stygian Rain of Spears
+3575	Summon numerous spears from the fog and launch them at the enemy.
+3576	The spears explode as soon as they touch a target and deal huge damage to nearby enemies.
+3577	Inflict a cut on the enemy.
+3578	Ankle Slash
+3579	Attack the enemy's legs.
+3580	Can be chained with the Body Slash skill.
+3581	Ocean Slash
+3582	Flow to a target as fast as the ocean current and slash at them.
+3583	Ebb and Flow
+3584	Uses the power of the tides to draw enemies in.
+3585	Sea Dragon's Storm
+3586	Summon a sword and attack a large area in front of you.
+3587	Sea Dragon's Dive Attack
+3588	The sea dragon dives on an enemy, dealing damage to them and surrounding enemies.
+3589	Wave Slash
+3590	Swing your sword whilst summoning a wave to attack nearby enemies.
+3591	Wave Block
+3592	Block an attack with your sword.
+3593	Sea Dragon's Blessing
+3594	The blessing of the sea dragon has invigorated you.
+3595	Naval Pride
+3596	You recall with pride the mission of the Joseon Kingdom's navy.
+3597	Raging Current
+3598	You summon a powerful current to deal heavy damage to nearby enemies.
+3599	Body Slash
+3600	Slice at the enemy's torso.
+3601	Can be chained with the In Twain skill.
+3602	In Twain
+3603	Slice the enemy in two halves.
+3604	Light Beam
+3605	Fire a beam of light forwards.
+3606	Light Bomb
+3607	Intense light explodes in front of the enemy, blinding them.
+3608	Light Speed
+3609	Teleport forwards in a flash and unleash an explosion of light which hits nearby enemies.
+3610	Circle of Holy Light
+3611	Create a circle of holy light which weakens nearby enemies and deals damage to them.
+3612	Words of Prophecy
+3613	You can predict the movements and actions of nearby enemies.
+3614	Words of Binding
+3615	The magic of prophecy prevents the future movements of enemies.
+3616	Binding Light
+3617	Summon entangling beams of light which inhibit the movements of the target and surrounding enemies.
+3618	Shield of Petals
+3619	Creates a shield of divine petals which defends against enemy attacks.
+3620	Converging Light
+3621	Emit holy light which draws enemies to a single location.
+3622	Nature's Blessing
+3623	Creates a glorious garden which flourishes under the blessing of Avalon and strengthens allies.
+3624	Summon Excalibur
+3625	Summon Excalibur from another dimension for a brief moment to attack enemies.
+3626	Frost Fist
+3627	Hit enemies with a massive punch from a hoary gauntlet.
+3628	Frost Rift
+3629	Frost snakes out along the ground and attacks enemies.
+3630	Destabilised
+3631	Distant enemies lose the ground beneath their feet.
+3632	Frost Lightning
+3633	Cast icy bolts of lightning to attack enemies.
+3634	Frost Shield
+3635	Sheath yourself in divine ice to block all attacks for a short time.
+3636	Frost Explosion
+3637	Launch a huge wave of frost with a mighty fist.
+3638	Frost Vortex
+3639	Create a vortex of ice to attack nearby enemies.
+3640	Frost Lightning Protection
+3641	Create a vortex of icy lightning which attacks nearby enemies for a certain length of time.
+3642	Frost Enhancement
+3643	Empowers the frost runes on your gauntlets to enhance all frost attacks.
+3644	Thunder Enhancement
+3645	Empowers the might of thunder in your gauntlets.
+3646	Lightning Strike
+3647	Charge at enemies and deal damage to them, summoning a huge bolt of ice lightning to attack nearby enemies.
+3648	Creates a glorious garden which flourishes under Avalon's blessing and strengthens allies.
+3649	Effects which reduce the cooldown are not affected.
+3650	Petal Murder
+3651	Slices the target delicately in twain from top to bottom.
+3652	Petal Storm
+3653	Spins around with the sword, attacking all nearby enemies.
+3654	Blossoming Wall
+3655	Defends against enemy attacks with a shield and grants benevolent floral energy to themselves and nearby allies.
+3656	Iceberg Warning!
+3657	Unstoppable icy coldness transforms the target into an iceberg.
+3659	Kindle your inner strength through meditation.
+3660	Choose Spiritual Strength, Illuminated Spirit or Spirit of Temperance to enhance your inner strength.
+3661	Buddha's Words are called upon by a talisman.
+3662	Sword of Light
+3663	Attack with the holy power of the light sword.
+3664	Judgement of Light
+3665	Creates a wave of energy which pervades everything.
+3666	Channels holy sword power to maximise your attack. Uses the power of light.
+3667	Channels sinister sword power to maximise your attack. Uses the power of shadows.
+3668	Uses the power of the holy sword to instil fear in all enemies.
+3669	Deadly Icicles
+3670	Dangerous ice formations appear around the enemy.
+3671	Spiritual Strength
+3672	Gain willpower through meditation.
+3673	Illuminated Spirit
+3674	You recognise the truth through meditation.
+3675	Spirit of Temperance
+3676	Strengthens your willpower through meditation.
+3677	Sword of Shadows
+3678	Attack with the power of the shadow sword.
+3679	Two swift blows from the shadow sword.
+3680	Judgement of Darkness
+3681	Incorruptible Shadows
+3682	Use the power of shadows to summon the huge shadow sword.
+3683	Dark Double Ripper
+3684	Sanctuary of Shadows
+3685	Creates a barrier of shadows which attack the enemy.
+3686	Crossed Blade of Shadows
+3687	Brandishes the shadow sword with great speed, slicing through the area.
+3688	Corrupting Shadows
+3689	Conversion of Shadows
+3690	A weapon crafted by an archdaemon which cuts through all enemies.
+3691	Increases your movement speed for a certain time.
+3692	Shares a cooldown with the Corrupting Shadows skill.
+3693	Shares a cooldown with the Conversion of Shadows skill.
+3694	Shares a cooldown with the Corruption skill.
+3695	Shares a cooldown with the Convert skill.
+3696	Catacomb Expert's Guide
+3697	Increases all types of attack power by 75.[n]Increases all types of defence by 75.
+3698	Dimensional Force Discharge
+3699	Halloween Curse
+3700	Playful ghosts curse your enemy.
+3701	Purrkin's Blessing
+3702	Pumpkin Knight Purrkin grants you a blessing.
+3703	Pipkin's Blessing
+3704	Pumpkin Archer Pipkin grants you a blessing.
+3705	Wispkin's Blessing
+3706	Pumpkin Mage Wispkin grants you a blessing.
+3707	Massive Snowball
+3708	Throws a massive snowball at careless enemies.

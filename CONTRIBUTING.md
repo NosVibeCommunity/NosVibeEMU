@@ -5,8 +5,9 @@ merges the ones that meet the project's quality bar.
 
 What a pull request needs:
 
-- It follows the rules in [AGENTS.md](AGENTS.md): game data never in this repository, deterministic game crates, no
-  `unsafe` outside `proto` and `telemetry`, permissive dependencies only, contract changes in their own commits.
+- It follows the rules in [AGENTS.md](AGENTS.md): game data only in `data/` (generated files regenerated, never
+  edited), deterministic game crates, no `unsafe` outside `proto` and `telemetry`, permissive dependencies only,
+  contract changes in their own commits.
 - A system's behaviour comes with its short spec in `docs/spec/<system>/` (packets, rules and the source of each rule,
   open questions instead of guesses) and its scenarios in `scenarios/<system>/`.
 - `cargo xtask verify` passes, and its evidence block (written to `target/evidence.md`) is pasted into the pull

@@ -1,0 +1,2798 @@
+1	Baby Fox
+2	Fox
+3	Big Fox
+4	Tired Dusi-Fox
+5	Dusi-Fox
+6	Nervous Dusi-Fox
+7	Happy Oto-Fox
+8	Oto-Fox
+9	Angry Oto-Fox
+10	Happy Wooly
+11	Wooly
+12	Angry Wooly
+13	Small Mufflon
+14	Mufflon
+15	Big Mufflon
+16	Tired Ram
+17	Ram
+18	Nervous Ram
+19	Happy Mandra
+20	Mandra
+21	Angry Mandra
+22	Weak Grasmandra
+23	Grasmandra
+24	Strong Grasmandra
+25	Baby Dander
+26	Dander
+27	Large Dander
+28	Weak Toxi Dander
+29	Toxi Dander
+30	Strong Toxi Dander
+31	Weak Seedle
+32	Seedle
+33	Strong Seedle
+34	Light Fire Seedle
+35	Fire Seedle
+36	Heavy Fire Seedle
+37	Soft Pii
+38	Pii
+39	Hard Pii
+40	Baby Wild Pii
+41	Wild Pii
+42	Big Wild Pii
+43	Rotten Thorn Pii
+44	Thorn Pii
+45	Quick Thorn Pii
+46	Soft Pii Pod
+47	Pii Pod
+48	Hard Pii Pod
+49	Baby Wild Pii Pod
+50	Wild Pii Pod
+51	Big Wild Pii Pod
+52	Rotten Thorn Pii Pod
+53	Thorn Pii Pod
+54	Quick Thorn Pii Pod
+55	Weak Vampie
+56	Vampie
+57	Strong Vampie
+58	Weak Fire Vampie
+59	Fire Vampie
+60	Strong Fire Vampie
+61	Weak Devil Vampie
+62	Devil Vampie
+63	Strong Devil Vampie
+64	Tired Walker
+65	Walker
+66	Nervous Walker
+67	Tired Thornwalker
+68	Thornwalker
+69	Nervous Thornwalker
+70	Tired Stonewalker
+71	Stonewalker
+72	Nervous Stonewalker
+73	Small Imp
+74	Imp
+75	Large Imp
+76	Happy Horn Imp
+77	Horn Imp
+78	Angry Horn Imp
+79	Small Devil Imp
+80	Large Devil Imp
+81	Devil Imp
+82	Tired Pink Jelly
+83	Pink Jelly
+84	Nervous Pink Jelly
+85	Tired Red Jelly
+86	Red Jelly
+87	Jumpy Red Jelly
+88	Tired Dark Jelly
+89	Nervous Dark Jelly
+90	Dark Jelly
+91	Weak Gargs
+92	Gargs
+93	Strong Gargs
+94	Crazy Gargs
+95	Mad Gargs
+96	Psychotic Gargs
+97	Happy Hamster
+98	Hamster
+99	Angry Hamster
+100	Weak Poisonous Hamster
+101	Poisonous Hamster
+102	Strong Poisonous Hamster
+103	Small Steel Hamster
+104	Steel Hamster
+105	Large Steel Hamster
+106	Happy Miner
+107	Miner
+108	Angry Miner
+109	Weak Expy Miner
+110	Expy Miner
+111	Strong Expy Miner
+112	Tired Chief Miner
+113	Chief Miner
+114	Nervous Chief Miner
+115	Rookie Koaren Sword Fighter
+116	Koaren Sword Fighter
+117	Elite Koaren Sword Fighter
+118	Rookie Koaren Archer
+119	Koaren Archer
+120	Elite Koaren Archer
+121	Rookie Koaren Warrior
+122	Koaren Warrior
+123	Elite Koaren Warrior
+124	NotUse
+125	NotUse
+126	NotUse
+127	NotUse
+128	Brutal Devil Imp
+129	Dummy Mandra
+130	Brutal Vampie
+131	Weak Walker
+132	Flame
+133	Angry Flame
+134	Warepard
+135	Dark Warepard
+136	Boing
+137	Hard Boing
+138	Small Morning Star Boing
+139	Morning Star Boing
+140	Small Mimic
+141	Mimic
+142	Large Mimic
+143	Morning Star Mimic
+144	Angry Morning Star Mimic
+145	Rookie Kenko Swordsman
+146	Kenko Swordsman
+147	Elite Kenko Swordsman
+148	Rookie Kenko Spearman
+149	Kenko Spearman
+150	Elite Kenko Spearman
+151	Rookie Kenko Raider
+152	Kenko Raider
+153	Elite Kenko Raider
+154	Lanetan
+155	Fernon Dryad
+156	Brown Bushi
+157	Gladiator Bushtail
+158	Exterminator Bushi
+159	Sick Bushtail
+160	Strong Bushi Trainer
+161	Giant Mandra
+162	Dashing Mandra
+163	Soldier Spider
+164	Slade
+165	Slade Priest
+166	Petrified Slade
+167	Weak Red Jelly
+168	Invisible Jelly
+169	Weak Pink Jelly
+170	Weak Dark Jelly
+171	Black Spider King
+172	Weak Spike Boing
+173	Strong Spike Boing
+174	Weak UFO Boing
+175	Strong UFO Boing
+176	Santa Bushi
+177	Wollet
+178	New Year Lucky Pig
+179	Small Lizard
+180	Giant Green Lizard
+181	Fat Pigeon
+182	Weak Raccoon Bird
+183	Strong Raccoon Bird
+184	Stone Hammer Stump
+185	Steel Hammer Stump
+186	Stone Axe Stump
+187	Steel Axe Stump
+188	Strong Tree Zombie
+189	Angry Tree Zombie
+190	Maple Soul
+191	Maple Devil
+192	Cog Boing A
+193	Cog Boing B
+194	Wolf
+195	Brutal Wolf
+196	Lion Wolf
+197	Brutal Lion Wolf
+198	Pig
+199	Strong Pig
+200	Mountain Turtle
+201	Rock Turtle
+202	Angry Beehive
+203	Dangerous Beehive
+204	Angry Swarm of Bees
+205	Dangerous Swarm of Bees
+206	Angry Queen Bee
+207	Dangerous Queen Bee
+208	Weak Spider
+209	Spider
+210	Strong Spider
+211	Small Toxi Spider
+212	Toxi Spider
+213	Large Toxi Spider
+214	Weak Spider King
+215	Spider King
+216	Strong Spider King
+217	Small Wasp
+218	Wasp
+219	Large Wasp
+220	Wiggy Wiggler
+221	Wiggler
+222	Angry Wiggler
+223	Small Wiggler
+224	Sick Strawee
+225	Strawee
+226	Angry Strawee
+227	Weak Skeleton Warrior
+228	Skeleton Warrior
+229	Strong Skeleton Warrior
+230	Weak Skull
+231	Weak Lava Golem
+232	Lava Golem
+233	Strong Lava Golem
+234	Old DustDeath
+235	DustDeath
+236	Ancient DustDeath
+237	Weak Darkwitch
+238	Darkwitch
+239	Bloodwitch
+240	Strong Bloodwitch
+241	Weak Deathwitch
+242	Deathwitch
+243	Ugly Spearman
+244	Ghastly Spearman
+245	Furious Skull
+246	Cursed Skull
+247	Angry Skull
+248	Angry Lava Golem
+249	Brutal Lava Golem
+250	Sad DustDeath
+251	Melancholy DustDeath
+252	Vicious Strawee
+253	Kukukeen
+254	Strong Darkwitch
+255	Strong Deathwitch
+256	Elite Kenko Flailman
+257	Feeble Walker
+258	Dark Gargs
+259	Skull Archer
+260	Cursed Skull Archer
+261	Skull Warrior
+262	Cursed Skull Warrior
+263	Dust King
+264	Powerful Dust King
+265	Angry Ice Fairy
+266	Brutal Ice Fairy
+267	Small Red Jelly
+268	Powerless Dust King
+269	Mother Cuby
+270	Cuby
+271	Ginseng
+272	Dark Castra
+273	Massive Slade
+274	NotUse
+275	Gruesome Demon
+276	Giant Black Spider
+277	Ginseng Plantlet
+278	Ginseng Pot
+279	Large Lizard
+280	Long-Legged Spider
+281	Invisible Dust King
+282	Emaciated Zombie Guard
+283	Lanky Zombie Guard
+284	Hunchbacked Zombie Guard
+285	Abominable Zombie Guard
+286	Gaunt Zombie Guard
+287	Mimi Mentor
+288	Teoman Topp
+289	Calvin Coach
+290	Soraya Style
+291	Eva Energy
+292	Malcolm Mix
+293	Puzzled Malcolm
+294	Korrkoaren
+295	NotUse
+296	Sword Imp
+297	Soldier of the NosVille Guards
+298	Lord Cuarry's Knight
+299	Archer of the NosVille Guards
+300	Tired Korrkoaren
+301	Korrkoaren
+302	Kenel
+303	Kenko Flailman
+304	Bob
+305	Tom
+306	Kliff
+307	Princess Catlotte
+308	Princess Catrisha
+309	Cenil
+310	Cenil
+311	Carven
+312	Teodor Topp
+313	Titus Trip
+314	Slugg
+315	Mine Manager
+316	Chicken
+317	Big Chicken
+318	Princess Catrisha
+319	Wounded Guard
+320	Captain of the NosVille Guards
+321	Knight
+322	Knights' Captain
+323	Angry Chicken
+324	Warlock
+325	Radal
+326	Rosebud Witch
+327	Mysterious Person
+328	Sleepwalking Ghost
+329	NotUse
+330	NotUse
+331	Lucia
+332	NotUse
+333	Morning Star
+334	Falling Rock
+335	Baby Spider
+336	Dead Kovolt
+337	Black Meteorite
+338	Scroll of Illumination
+339	Teleportation Stone
+340	Laboratory Observer
+341	Bushtail Trainer
+342	Small Signpost
+343	Large Signpost
+344	Time-Space Portal
+345	Fairy Clue
+346	Yellow Soulstone
+347	Red Soulstone
+348	Blue Soulstone
+349	Mysterious Soulstone
+350	Blackout Mandra
+351	Anti-Buff Mandra
+352	Strong Bushtail
+353	Fire Bushtail
+354	Water Bushtail
+355	Light Bushtail
+356	Shadow Bushtail
+357	Underworld Devil
+358	Training Stake
+360	Fire Slade
+361	Leech
+362	Mole
+363	Guard Sam
+364	Guard Jim
+365	Mine Manager Mudog
+366	Mine Manager Krispo
+368	Jerico
+369	Commander Ray Ramos
+370	General of the Ramos Knights
+371	Captain of the Ramos Knights
+372	Koaren Spy
+373	Mumbling Miner
+374	Rumbler
+375	Rumbler King
+376	Standing Goggloic
+377	Enchanted Sword
+378	Enchanted Bow
+379	Enchanted Morning Star
+380	Riven Frock
+381	Weak Punkie
+382	Dark Scorpion
+383	Water Grasshopper
+384	Flame Butterfly
+385	Light Tree Soul
+386	Dark Tree Soul
+387	Cold Tree Soul
+388	Warm Tree Soul
+389	Bound Soul
+390	Hellhound
+391	Demon Servant
+392	Knight Pinto
+393	Fragrant Grass
+394	Deep Well
+395	Broken Red Plate
+396	Tree Stump
+397	Blossom Tree
+398	Kovolt Statue
+399	Pentagram
+400	Evil Circle
+401	Sacred Shrub
+402	Holy Altar
+403	Magic Branch
+404	Sniffer's Nest
+405	Scarescrew (Gate 1)
+406	Scarescrew (Gate 2)
+407	Scarescrew (Gate 3)
+408	Logs
+409	Level 20 Quest Giver
+410	Level 21-1 Quest Giver
+411	Level 21-2 Quest Giver
+412	Level 21-3 Quest Giver
+413	Level 21-4 Quest Giver
+414	Level 21-5 Quest Giver
+415	Level 21-6 Quest Giver
+416	Level 22-1 Quest Giver
+417	Level 22-2 Quest Giver
+418	Level 22-3 Quest Giver
+419	Wheat
+420	Iron Ore
+421	Level 25-1 Quest Giver
+422	Level 25-2 Quest Giver
+423	Level 25-3 Quest Giver
+424	Level 25-4 Quest Giver
+425	Level 25-5 Quest Giver
+426	Level 25-6 Quest Giver
+427	Level 25-7 Quest Giver
+428	Level 25-8 Quest Giver
+429	Level 25-9 Quest Giver
+430	Level 25-10 Quest Giver
+431	Strange Trace
+432	Captain Lance
+434	Eggy
+438	Gamecock
+439	Chicken King
+440	Mysterious Well
+441	Mysterious Well
+442	Bird's Egg
+443	Golden Nest
+444	Magic Well
+445	Weird Well
+446	Guard
+447	Jumpy Chicky
+448	Dancing Chicky
+449	Grumbly Chicky
+450	Flying Goggloic
+451	Bound Soul Body
+452	Riven Frock Bringer
+453	Wanted List
+454	Koaren Chief
+455	Colly
+456	Anni
+457	Doggo
+458	Earthworm
+459	Terramonster
+460	Large Mole Cricket
+461	Foggy Colossus
+462	Soul of a Warrior
+463	Soul of an Archer
+464	Beast
+465	Kenko Spy
+466	Pinching Torturer
+467	Wheel Torturer
+468	Whip Torturer
+469	Devil Lady
+470	Statue of the Biting Shinebone
+471	Damaged Guard Post
+472	Soft Ground
+473	Rough Ground
+474	Sparkling Rock
+475	Broom
+476	Suspicious Wallpaper
+477	Statue of Terror
+478	Bouncy Ninja Dwarf
+479	Armed Ninja Dwarf
+480	Drunk Ninja Dwarf
+481	Ninja
+482	Nonomaru
+483	Ghost-in-Love
+484	Namaju
+485	Unhappy Ninja Dwarf
+486	Mini Jajamaru
+487	Princess Sakura
+488	Angry Namaju
+489	Violent Seedle
+490	Crazy Dander
+491	Violent Chicken
+492	Yobby Expy Miner
+493	Jajamaru
+494	Meteorite Chunk
+495	Big Tombstone
+496	Small Tombstone
+497	Jajamaru's Trap
+498	Bamboo Sticks
+499	Iron Torturer
+500	Brutal Namaju
+501	Strong Punkie
+502	Jajamaru's Pot
+503	Large Rainbow Crystal
+504	Medium Rainbow Crystal
+505	Small Rainbow Crystal
+506	Cursed Beast
+507	Cursed Foggy Colossus
+508	Cursed Devil Lady
+509	Rosebud Witch
+510	Strong Whitewitch
+511	Shinebone Statue
+512	Fruit Tree
+513	Score Board
+514	Red Stone
+515	Broken Shinebone Statue
+516	Kenko Spy Giver 1
+517	Kenko Spy Giver 2
+518	Kenko Spy Giver 3
+519	Kenko Spy Giver 4
+520	Rosebud Whitewitch
+521	Revenant Skeleton Warrior
+522	Skull Hawk
+523	Death Warrior
+524	Hell Knight
+525	Flying Fire Devil
+526	New NPC
+527	Grasslin Fairy
+528	Grasslin Fairy
+529	Giant Grasslin
+530	Fire Drake
+531	Bone Drake
+532	Small Grasslin
+533	Rice Plant
+534	Gate to the Land of Death
+535	Gladiator Bushtail
+536	Catrisha
+537	Catlotte
+538	Jack Lumber
+539	Rody Windsinger
+540	Rudy Steward
+541	Eri Windspear
+542	Erikiel's Squad
+543	Soty Bystander
+544	Khanty Darkstaker
+545	Rect Lat
+546	Recturus Lightelusion
+547	Giant Clam
+548	Treekun
+549	King Leech
+550	Fire Golem
+551	Basilisk
+552	Giant Larva
+553	NotUse
+554	Large Jellyfish
+555	Small Jellyfish
+556	Old Tree Spirit
+557	Greylander
+558	Giant Leech
+559	Angel
+560	Moth
+561	Cricket Mole
+562	Young Mole
+563	Mole Mother
+564	Large Hellhound
+565	Enkidu
+566	Larva
+567	Daisy
+568	Iris
+569	Chrysos Statue
+570	Well
+571	Big Red Flower
+572	Chrysos
+573	Yak Warrior
+574	Yak Magician
+575	Young Mole
+576	Shot Bomb
+577	Bomb
+578	Sentinel
+579	Mole Cricket
+580	Bomb
+581	Fire Mine
+582	Fabian Frost
+583	Daisy Akamur
+584	Seina Reiya
+585	Justin Darkflame
+586	Whitney Catherine
+587	Demonic Guardsman
+588	Dire Hell Guard
+589	Savage Hell Guard
+590	Kartos
+591	Benteruke
+592	Pelicert
+593	Archtheridon Hellduke
+594	Echekaruel Mysticaron
+595	Unsichtbarer
+596	Ancient Soul
+597	Golden Soulstone
+598	Holy Well
+599	Bushtail
+600	Exterminator Bushi
+601	Kupei Karustier
+602	Arcke
+603	Angel Jabiniel
+604	Angel Israel
+605	Angel Reedwhanel
+606	Grey Soulstone
+607	Arms Merchant
+608	Armour Merchant
+609	Production Goods Merchant
+610	Cook
+611	Fashion Designer
+612	Alchemist
+613	Gardener
+614	Teleportation Tower
+615	Airwaves Sign
+616	Santa Claus
+617	Snowman
+618	Snowman Head
+619	Huge Snowman Head
+620	Benito Butler
+621	Lucky Rat
+622	Aurelius Roshu
+623	Rudin Albisco
+624	Leika Passage
+625	Seal Refugee
+626	NotUse
+627	Cappen
+628	Kangpen
+629	Jackpen
+630	Gnoll Scout
+631	Gnoll Warrior
+632	NotUse
+633	Yeti
+634	Ice^Golem
+635	Prota
+636	Ice Witch
+637	Lace
+638	NotUse
+639	Ice Worm
+640	Lord Mukraju
+641	Ross Hisrant
+642	Small Campfire
+643	Large Campfire
+644	Ross Hisrant
+645	Mokan Warrior
+646	Mokan Hunter
+647	Molda's Warrior
+648	Molda's Warlock
+649	Lord Morcos
+650	Jjinta
+651	Monster Summoning Portal
+652	Hemil Melius
+653	Amelia Glacia
+654	Egg Fairy
+655	Little Suspicious Gnoll Scout
+656	Suspicious Gnoll Scout
+657	Very Suspicious Gnoll Scout
+658	Extremely Suspicious Gnoll Scout
+659	Egg Fairy
+660	Arnold Artisan
+661	Isaac Artisan
+662	Noelia Rosa
+663	Margaret
+664	Alice Bellia
+665	Marvin Magicus
+666	Edward
+667	Dark Guardian Eye
+668	Dark Hunter
+669	Shadow Predator
+670	Dark Hermit
+671	Lord Hatus
+672	Novice Groom Selvic
+673	Seloin Beginner
+674	Retired Teodor Topp
+675	Retired Teoman Topp
+676	Frank the Researcher
+677	Wandering Slugg
+678	Knights' Captain Pinto
+679	Busy Mimi Mentor
+680	Lazy Eva Energy
+681	Violent Yeti
+682	Powerful Molda's Warrior
+683	Powerful Molda's Warlock
+684	White Seal
+685	Alfred Erudio
+686	Giant Chick
+687	Thousand-Year-Old Mandra
+688	Hell's Guard Dog
+689	Giant Gamecock
+690	Thousand-Year-Old Potato
+691	Satan's Lapdog
+692	Giant Warepard
+693	Satellite Boing
+694	Root Devil
+695	Muscular Slade
+696	Shadow King
+697	Slade Golem
+698	Mini Castra
+699	Death Knight
+700	Fat Leech
+701	Thousand-Year-Old Ginseng
+702	Basilisk King
+703	Giant Warrior
+704	Cursed Tree
+705	King Crab
+706	Docile Yeti
+707	Fabian Frost
+708	Crystal Cave Guard Dog
+709	Crystal Cave Gatekeeper
+710	Crystal Cave Priest
+711	Crystal Cave Guardian
+712	notuse
+713	notuse
+714	notuse
+715	Lord Berios
+716	Ocean Hunter
+717	Ocean Guardian
+718	Ocean Overseer
+719	Chaser Fish
+720	Lady Calvinas
+721	Ice Machine
+722	Angel Base Camp
+723	Demon Base Camp
+724	Altar of Angels
+725	Altar of Demons
+726	Aqua Bushtail
+727	Rolling Stone 1
+728	Rolling Stone 2
+729	Fire Foxy
+730	Meteor Foxy
+731	Magma Foxy
+732	Electro Wooly
+733	Lightning Wooly
+734	Shock Wooly
+735	Creepy Imp
+736	Dark Imp
+737	Spooky Imp
+738	Sticky Jelly
+739	Razor-Tooth Jelly
+740	Magic Jelly
+741	Hell Hamster
+742	Great King Potato Hamster
+743	Titan Hamster
+744	Fenri
+745	Speedy
+746	Frosty
+747	Pegasus
+748	Cute Bunny
+749	Leech
+750	Giant Yeti
+751	Recturus Lightelusion
+752	Khanty Darkstaker
+753	Trained Chicken
+754	Strong Ginseng
+755	Strong Basilisk
+756	Trained Wooly
+757	Trained Mufflon
+758	Trained Ram
+759	Trained Hamster
+760	Trained Poisonous Hamster
+761	Trained Steel Hamster
+762	Trained Fox
+763	Trained Dusi-Fox
+764	Trained Oto-Fox
+765	Trained Pink Jelly
+766	Trained Red Jelly
+767	Trained Dark Jelly
+768	Trained Imp
+769	Trained Horn Imp
+770	Trained Devil Imp
+771	Trained Wolf
+772	Trained Lion Wolf
+773	Cappen King
+774	Young Gnoll
+775	Giant Ice Worm
+776	Giant Prota
+777	Giant Enkidu
+778	Giant Ice Fairy
+779	Brutal Gamecock
+780	Mandra Ghost
+781	Strong Vampie
+782	Elite Koaren Warrior
+783	Elite Koaren Archer
+784	Dangerous Kenko Raider
+785	Leader of the Stonewalkers
+786	Angry Warepard
+787	Angel Guardian
+788	Demon Guardian
+789	Vampie Scarecrow
+790	Kovolt Scarecrow
+791	Scarecrow Bushtail
+792	Kenko Scarecrow
+793	Warepard Scarecrow
+794	Catsy Scarecrow
+795	Skull Warrior Scarecrow
+796	NosMate Trainer (Beginner)
+797	NosMate Trainer (Intermediate)
+798	NosMate Trainer (Advanced)
+799	Ghost of the Evil Sorcerer
+800	Angry Wiggler
+801	Summoned Queen Bee
+802	Giant Wiggler
+803	Slippery Worm
+804	Big Golem
+805	Steel Horn Boing
+806	Soldier Spider
+807	Monster of Darkness
+808	Gundog of Hell
+809	Serious Slade
+810	Cruel Skeleton Knight
+811	Cruel Skeleton Archer
+812	Gigantic Guardian
+813	Giant Guardian
+814	Menacing Slade
+815	Shadow Knight Deront
+816	Small Leech
+817	Poison Larva
+818	Panzer Knight Lantess
+819	Split Jellyfish
+820	Dark Fog Pontiff
+821	Giant Stonewalker
+822	King Crab
+823	Queen Mole
+824	Mystic Knight
+825	Mysticaron
+826	Old Warepard
+827	Ancient Shadow King
+828	Ancient Mini Castra
+829	Old Root Devil
+830	Giant Pink Jelly
+831	Strong Hell Knight
+832	Strong Greylander
+833	Firewood
+834	Firewood
+835	Swordsman Soulstone
+836	Archer Soulstone
+837	Sorcerer Soulstone
+838	Angel Ice Attack
+839	Demon Ice Attack
+840	Training Stake
+841	Training Post
+842	Crystal Ball of the Swordsman
+843	Crystal Ball of the Archer
+844	Crystal Ball of the Magician
+845	Giant Kenko Raider
+846	Vampie Scarecrow Area
+847	Ugly Rudolph
+848	Abominable Rudolph
+849	Wicked Snowman
+850	Super Santa Bushi
+851	Weak Fire Devil
+852	Bull Bushtail
+853	Ice Worm
+854	Junior Gnoll Battlescout
+855	Fierce Prota
+856	Young Gnoll Scout
+857	Enkidu Offspring
+858	Summoned Jackpen
+859	Summoned Kangpen
+860	Snow Basilisk
+861	Snow Lion
+862	Snow Fox
+863	Samurai Bushtail
+867	Inferno
+889	Desert Sand Fish
+890	Desert Sand Prota
+891	Desert Sand Cutter
+892	Desert Sand Predator
+893	Desert Sand Creeper
+894	Desert Sand Spike Creeper
+895	Desert Sand Blade Horn
+896	Desert Sand Fox
+897	Desert Sand Cactus
+898	Desert Sand Mantis
+899	Desert Sand Scorpion
+900	Desert Sand Basilisk
+901	Prayer Monk
+902	Prayer Spirit
+903	Prayer Priest
+904	Prayer Leader
+905	Commander Neil
+906	Commander Melki
+907	Commander Keru
+908	Commander Garton
+909	Neil's Patrol Samurai
+910	Neil's Patrol Assassin
+911	Neil's Patrol Hunter
+912	Neil's Patrol Bomber
+913	Neil's Jailer
+914	Neil's Storekeeper
+915	Neil's Key Master
+916	Neil's Patrol Spy
+917	Ibrahim
+918	Commander Shoran
+919	Commander Shay
+920	Neil's Patrol Scout
+921	Sandstorm
+922	Sand Spirit
+923	Sand Giant
+924	Sand Dwarf
+925	Antique Relic Administrator
+926	Wind Sand Spirit
+927	Wind Sand Gladiator
+928	Wind Sand Archer
+929	Wind Sand Mage
+930	Gatekeeper of the Ancient Ruins
+933	Valakus King of Fire
+935	Kertos the Demon Dog
+947	Fire God Grenigas
+948	Jin Hamadin
+949	Lighthouse Guard Chilton
+950	Harbour Guard Tom
+951	President Noah
+952	Hazel
+953	Priestess Serizad
+954	High Priest Eladin
+955	Priestess Vera
+956	Riana
+957	Serena
+958	Nephi
+959	Semia
+960	Paul
+961	Delmon Milow
+962	Akamur Merchant Guard
+963	Akamur Merchant Representative
+964	Akamur Merchant
+965	Inhabitant
+966	Ghost of a Treasure Hunter
+967	Dead Treasure Hunter
+968	Soul of a Priest
+969	Dead Priest
+970	Dead Robber
+971	Camel
+972	Hamid
+973	Prisoner Sharif
+974	Rushaldin
+975	Kamil
+976	Michol
+977	Xavier
+978	Velmon
+979	Chaos Militia
+980	Maloren Desert Pillager
+981	Bolporti the Silk Weaver
+982	Chaos Zone Inhabitant
+983	Inspector Serges
+984	Mysterious Traveller
+985	Grenigas' Phantom
+1086	Irukur
+1192	Spirit Sand Cactus
+1193	Desert Sand Fox
+1194	Spirit Sand Fox
+1195	Prisoner
+1196	Neil's Camp Guard
+1197	Representative Mursha
+1198	Prickly Pear
+1199	Neil's Mailbox
+1200	Prisoner Humad
+1201	Priestess Nora
+1202	Guard Putran
+1203	Fortune-Teller Nuki
+1204	Assistant Shane
+1205	Abandoned Amakur Merchant Chest
+1206	Ruined Trade Goods
+1207	Pillaged Trade Goods
+1208	Flag Obtaining NPC
+1209	NPC - Region 1
+1210	NPC - Region 2
+1211	NPC - Region 3
+1212	NPC - Region 4
+1213	NPC - Region 5
+1214	NPC - Region 6
+1215	Quest NPC
+1216	Suspicious Potion
+1217	Keru's Strange Chest
+1218	Garton's Strange Chest
+1219	Keru's Stolen Relics
+1220	Garton's Stolen Relics
+1221	Boxer Bushi
+1222	Summoned Ocean Hunter
+1223	Summoned Ocean Guardian
+1248	NosMate Trainer (Beginner)
+1249	Sea Sand Fish
+1250	Sea Sand Prota
+1251	Sea Sand Cutter
+1252	Sea Sand Predator
+1253	Sea Sand Creeper
+1254	Sea Sand Spike Creeper
+1255	Sea Sand Blade Horn
+1256	Sea Sand Fox
+1257	Sea Sand Cactus
+1258	Sea Sand Mantis
+1259	Sea Sand Scorpion
+1260	Sea Sand Basilisk
+1261	Prayer Monk
+1262	Prayer Spirit
+1263	Prayer Priest
+1264	Prayer Leader
+1265	Commander Neil
+1266	Commander Melki
+1267	Commander Keru
+1268	Commander Garton
+1269	Neil's Patrol Samurai
+1270	Neil's Patrol Assassin
+1271	Neil's Patrol Hunter
+1272	Neil's Patrol Bomber
+1273	Neil's Jailer
+1274	Neil's Storekeeper
+1275	Neil's Key Master
+1276	Neil's Patrol Spy
+1277	Ibrahim
+1278	Commander Shoran
+1279	Commander Shay
+1280	Neil's Patrol Scout
+1281	Sandstorm
+1282	Sand Spirit
+1283	Sand Giant
+1284	Sand Dwarf
+1285	Antique Relic Administrator
+1286	Wind Sand Spirit
+1287	Wind Sand Gladiator
+1288	Wind Sand Archer
+1289	Wind Sand Mage
+1290	Gatekeeper of the Ancient Ruins
+1291	Burning Magmaros
+1292	Burning Valaket
+1293	Valakus King of Fire
+1294	Blaze Hound
+1295	Kertos the Demon Dog
+1296	Burning Giant
+1297	Burning Leash
+1298	Burning Sculptor
+1299	Katol
+1300	Burning Predator
+1301	Burning Wings
+1302	Burning Creature
+1303	Grail the Tremendous Phoenix
+1304	Burning Blade
+1305	Burning Shield
+1306	Burning Spear
+1307	Fire God Grenigas
+1308	Jin Hamadin
+1309	Lighthouse Guard Chilton
+1310	Harbour Guard Tom
+1311	President Noah
+1312	Hazel
+1313	Priestess Serizad
+1314	High Priest Eladin
+1315	Priestess Vera
+1316	Riana
+1317	Serena
+1318	Nephi
+1319	Representative Semia
+1320	Paul
+1321	Delmon Milow
+1322	Akamur Merchant Guard
+1323	Akamur Merchant Representative
+1324	Akamur Merchant
+1325	Inhabitant
+1326	Ghost of a Treasure Hunter
+1327	Dead Treasure Hunter
+1328	Soul of a Priest
+1329	Dead Priest
+1330	Resting Robber
+1331	Camel
+1332	Hamid
+1333	Prisoner Sharif
+1334	Representative Rushaldin
+1335	Kamil
+1336	Michol
+1337	Xavier
+1338	Velmon
+1339	Chaos Militia
+1340	Maloren Desert Pillager
+1341	Bolporti the Silk Weaver
+1342	Chaos Zone Inhabitant
+1343	Inspector Serges
+1344	Mysterious Traveller
+1345	Grenigas' Phantom
+1346	Neil's Elite Samurai
+1347	Neil's Elite Assassin
+1348	Neil's Elite Hunter
+1349	Neil's Elite Bomber
+1350	Storm Sand Fish
+1351	Storm Sand Prota
+1352	Storm Sand Cutter
+1353	Storm Sand Predator
+1354	Storm Sand Blade Horn
+1355	Storm Sand Mantis
+1356	Storm Sand Scorpion
+1357	Storm Sand Basilisk
+1358	Dust Sand Fish
+1359	Dust Sand Prota
+1360	Dust Sand Cutter
+1361	Dust Sand Predator
+1362	Dust Sand Blade Horn
+1363	Dust Sand Mantis
+1364	Dust Sand Scorpion
+1365	Dust Sand Basilisk
+1366	Quicksand Predator
+1367	Quicksand Mantis
+1368	Quicksand Scorpion
+1369	Quicksand Basilisk
+1370	Storm Sand Creeper
+1371	Storm Sand Spike Creeper
+1372	Storm Sand Cactus
+1373	Dust Sand Creeper
+1374	Dust Sand Spike Creeper
+1375	Dust Sand Cactus
+1376	Quicksand Cactus
+1377	Storm Sand Fox
+1378	Dust Sand Fox
+1379	Melki's Patrol Samurai
+1380	Melki's Patrol Assassin
+1381	Melki's Patrol Hunter
+1382	Melki's Patrol Bomber
+1383	Melki's Patrol Spy
+1384	Melki's Patrol Scout
+1385	Melki's Key Master
+1386	Melki's Jailer
+1387	Melki's Elite Samurai
+1388	Melki's Elite Assassin
+1389	Melki's Elite Hunter
+1390	Melki's Elite Bomber
+1391	Shay's Patrol Samurai
+1392	Keru's Patrol Samurai
+1393	Keru's Patrol Assassin
+1394	Keru's Patrol Hunter
+1395	Keru's Patrol Bomber
+1396	Keru's Patrol Spy
+1397	Keru's Patrol Scout
+1398	Keru's Key Master
+1399	Keru's Jailer
+1400	Keru's Elite Samurai
+1401	Keru's Elite Assassin
+1402	Keru's Elite Hunter
+1403	Keru's Elite Bomber
+1404	Shay's Patrol Assassin
+1405	Garton's Patrol Samurai
+1406	Garton's Patrol Assassin
+1407	Garton's Patrol Hunter
+1408	Garton's Patrol Bomber
+1409	Garton's Patrol Spy
+1410	Garton's Patrol Scout
+1411	Garton's Key Master
+1412	Garton's Jailer
+1413	Garton's Elite Samurai
+1414	Garton's Elite Assassin
+1415	Garton's Elite Hunter
+1416	Garton's Elite Bomber
+1417	Shay's Patrol Hunter
+1418	Lamentation Monk
+1419	Lamentation Spirit
+1420	Lamentation Priest
+1421	Lamentation Leader
+1422	Monk of Unrest
+1423	Spirit of Unrest
+1424	Priest of Unrest
+1425	Leader of Unrest
+1426	Monk of Agony
+1427	Spirit of Agony
+1428	Priest of Agony
+1429	Leader of Agony
+1430	Desert Sand Storm
+1431	Desert Sand Spirit
+1432	Desert Sand Giant
+1433	Desert Sand Dwarf
+1434	Dust Sand Storm
+1435	Dust Sand Spirit
+1436	Dust Sand Giant
+1437	Desert Sand Dwarf
+1438	Quicksand Storm
+1439	Quicksand Spirit
+1440	Quicksand Giant
+1441	Quicksand Dwarf
+1442	Volcano Sand Spirit
+1443	Volcano Sand Gladiator
+1444	Volcano Sand Archer
+1445	Volcano Sand Mage
+1446	Dune Spirit
+1447	Dune Gladiator
+1448	Dune Archer
+1449	Dune Mage
+1450	Dry Sand Spirit
+1451	Dry Sand Gladiator
+1452	Dry Sand Archer
+1453	Dry Sand Mage
+1454	Shay's Patrol Bomber
+1455	Shoran's Patrol Samurai
+1456	Shoran's Patrol Assassin
+1457	Shoran's Patrol Hunter
+1458	Shoran's Patrol Bomber
+1459	Shay's Patrol Samurai
+1460	Shay's Patrol Assassin
+1461	Shay's Patrol Hunter
+1462	Shay's Patrol Bomber
+1463	Shoran's Patrol Samurai
+1464	Shoran's Patrol Assassin
+1465	Shoran's Patrol Hunter
+1466	Shoran's Patrol Bomber
+1467	Shay's Transport Samurai
+1468	Shay's Transport Assassin
+1469	Shay's Transport Hunter
+1470	Shay's Transport Bomber
+1471	Shoran's Transport Samurai
+1472	Shoran's Transport Assassin
+1473	Shoran's Transport Hunter
+1474	Shoran's Transport Bomber
+1475	Shoran's Samurai Escort
+1476	Shoran's Assassin Escort
+1477	Shoran's Hunter Escort
+1478	Shoran's Bomber Escort
+1479	Shay's Samurai Escort
+1480	Shay's Assassin Escort
+1481	Shay's Hunter Escort
+1482	Shay's Bomber Escort
+1483	Desert Sand Fish
+1484	Desert Sand Prota
+1485	Desert Sand Cutter
+1486	Desert Sand Predator
+1487	Desert Sand Blade Horn
+1488	Desert Sand Mantis
+1489	Desert Sand Scorpion
+1490	Desert Sand Basilisk
+1491	Spirit Sand Fish
+1492	Spirit Sand Prota
+1493	Spirit Sand Cutter
+1494	Spirit Sand Predator
+1495	Spirit Sand Blade Horn
+1496	Spirit Sand Mantis
+1497	Spirit Sand Scorpion
+1498	Spirit Sand Basilisk
+1499	Desert Sand Creeper
+1500	Desert Sand Spike Creeper
+1501	Desert Sand Cactus
+1502	Spirit Sand Creeper
+1503	Spirit Sand Spike Creeper
+1504	Camp Guard
+1505	Bag of Prickly Pears
+1506	Destroyed Akamur Flag
+1507	First Trade Goods
+1508	Second Trade Goods
+1509	Third Trade Goods
+1510	Fourth Trade Goods
+1511	Fifth Trade Goods
+1512	Sixth Trade Goods
+1513	Chest of Command Lists
+1514	Garton's Stolen Relics
+1515	Stolen Relics
+1516	Chest of Scrolls
+1517	Strange Relic Piece
+1518	Shay's Patrol Samurai
+1519	Shay's Patrol Assassin
+1520	Shay's Patrol Hunter
+1521	Shay's Patrol Bomber
+1522	Shoran's Patrol Samurai
+1523	Shoran's Patrol Assassin
+1524	Shoran's Patrol Hunter
+1525	Shoran's Patrol Bomber
+1526	Shoran's Guard Samurai
+1527	Shoran's Guard Assassin
+1528	Shoran's Guard Hunter
+1529	Shoran's Guard Bomber
+1530	Shay's Guard Samurai
+1531	Shay's Guard Assassin
+1532	Shay's Guard Hunter
+1533	Shay's Guard Bomber
+1534	Desert Robber Key Master
+1535	Desert Robber Jailer
+1536	Broken Relics
+1537	Destroyed Relic
+1538	Sealed Chest
+1539	Broken Relic Pieces
+1540	Broken Relic Pieces
+1541	Broken Relic Pieces
+1542	Broken Relic Pieces
+1543	First Script Tablet
+1544	Second Script Tablet
+1545	Third Script Tablet
+1546	Broken Script Tablet
+1547	Broken Script Tablet
+1548	Broken Script Tablet
+1549	Broken Script Tablet
+1550	Dead Monk
+1551	Dead Clergyman
+1552	Dust Sand Golem
+1553	Quicksand Golem
+1554	Desert Sand Golem
+1555	Chest of Fairy Dust
+1556	Letter to the Desert Robber Leader
+1557	Traveller's Diary
+1558	Poison Bottle
+1559	Elf's Leather Bag
+1560	Earth Fairy Dust
+1561	Wind Fairy Dust
+1562	Sand Fairy Dust
+1563	Medicine Bottle
+1564	Akamur Merchant Chest
+1565	Lost Chest (Keru's Camp)
+1566	Lost Chest (Garton's Camp)
+1567	Lost Goods (Desert Robber Camp)
+1568	Lost Chest (Robber Centre)
+1569	Undiscovered Strange Chest
+1570	Roram
+1571	Supply Officer Jamal
+1572	Supply Officer Aaron
+1573	Robber Gang Chest
+1574	Treasure Chest of Oblivion
+1575	Strange Chest
+1576	Isalin
+1577	Elite Samurai
+1578	Elite Assassin
+1579	Elite Hunter
+1580	Elite Bomber
+1581	Camp Commander Neil
+1582	Camp Commander Melki
+1583	Commander Keru
+1584	Camp Commander Garton
+1585	Commander Shoran
+1586	Commander Shay
+1587	Supply Officer Ulman
+1588	Samira
+1589	Elias
+1590	Eldin
+1591	Elly
+1592	Tinkerer
+1593	Magic Scooter (m)
+1594	Magic Scooter (f)
+1595	Magic Carpet (m)
+1596	Magic Carpet (f)
+1597	Antique Relics Administrator, 1st Observer
+1598	Antique Relics Administrator, 2nd Observer
+1599	Antique Relics Administrator, 3rd Observer
+1600	Sleeping Transport Unit
+1601	Sleeping Patrol
+1602	Dead Elite Unit
+1603	Rockslide
+1604	Harbour Resident
+1605	Jack O'Lantern
+1606	Pumpkin Bomb
+1607	Pumpkin Bushtail
+1608	Halloween Signpost
+1609	Sealed Pink Jelly
+1610	Sealed Chicky
+1611	Sealed Kenko Storm Soldier
+1612	Sealed Hellhound
+1613	Sealed Gamecock
+1614	Sealed Vampie
+1615	Sealed Satan's Lapdog
+1616	Sealed Hell Knight
+1617	Sealed Gargs
+1618	Sealed Boing
+1619	Sealed Slade
+1620	Sealed Fire Devil
+1621	Sealed King Crab
+1622	Sealed Ice Witch
+1623	Sealed Beast
+1624	Sealed Foggy Colossus
+1625	Sealed Greylander
+1626	Sealed Ginseng
+1627	Sealed Shadow King
+1628	Sealed Slade Golem
+1634	Magic White Tiger (m)
+1635	Magic White Tiger (f)
+1636	Magic White Tiger (f)
+1638	Bird Nest
+1639	Football Bushtail
+1641	Referee Bushtail
+1642	Crystal Cave Guard Dog
+1643	Crystal Cave Gatekeeper
+1644	Crystal Cave Priest
+1645	Crystal Cave Guardian
+1646	Emerald Phantom
+1647	Sapphire Phantom
+1648	Ruby Phantom
+1649	Summoned Crystal Cave Guard Dog
+1650	Summoned Crystal Cave Gatekeeper
+1651	Summoned Crystal Cave Priest
+1652	Summoned Crystal Cave Guardian
+1653	Shadow Phantom
+1654	Shadow Phantom
+1655	Shadow Phantom
+1656	Rusty Robby
+1657	Magic Convertible (m)
+1658	Magic Convertible (f)
+4789	King Potato Stem
+4790	Great King Potato Stem
+4791	King Potato Monster
+4792	Great King Potato Monster
+4793	Mouldy Potato
+4797	Super Pumpkin Bushi
+4798	Jack O'Lantern's Henchmen
+4800	Bibi Basar
+4801	Professor Edward
+4802	Sealed Red Jelly
+4803	Sealed Small Horn Imp
+4804	Sealed Horn Imp
+4805	Sealed Dark Jelly
+4806	Sealed Large Horn Imp
+4807	Sealed Wolf
+4808	Sealed Pig
+4809	Sealed Mountain Turtle
+4810	Sealed Lion Wolf
+4811	Sealed Yeti
+4812	Sealed Super Santa Bushi
+4815	Chicken Queen
+4816	Angry Chicken King
+4817	Giant Bird's Egg
+4818	Giant Eggy
+4819	Giant Jumpy Chicky
+4820	Giant Grumbly Chicky
+4821	Chick Norris
+4823	Easter Signpost
+4825	Special Ops Bushi
+4826	Fluffy McFly (m)
+4827	Fluffy McFly (f)
+4828	Green Bushi
+4829	Red Bushi
+4830	Black Bushi
+4831	Blue Bushi
+4832	Yellow Bushi
+4833	Turquoise Bushi
+4834	Pink Bushi
+4835	Family^Warehouse^Manager
+4836	Salim
+4837	Magmaros
+4838	Flame Spider Valaket
+4839	Flame Giant
+4840	Strong Burning Leash
+4841	Lava Ghost
+4842	Phoenix
+4843	Blazing Creature
+4844	Desert Robber Exploration Team Samurai
+4845	Desert Robber Exploration Team Hunter
+4846	Desert Robber Exploration Team Bomber
+4847	High Priest of the Fire God
+4848	Kertos' Shadow
+4849	Valakus' Shadow
+4850	Smouldering Lava Stone
+4851	Relic Guardian
+4852	Akamur Merchant Military Engineer
+4853	John the Adventurer
+4854	Super Samurai Bushi
+4855	Agile Blaze Hound
+4856	Snappy Blaze Hound
+4857	Burning Leash
+4858	Kertos' Shadow
+4859	Lava Ghost
+4860	Blaze Hound Apparition
+4861	Kertos' Pup
+4862	Magmaros Apparition
+4863	Valaket Apparition
+4864	Strong Magmaros
+4865	Strong Valaket
+4866	Strong Lava Ghost
+4867	Spider Egg
+4868	Valakus' Egg
+4869	Blazing Magmaros
+4870	Blazing Valaket
+4871	Fiery Giant
+4872	Fire God Protector
+4873	Phoenix Egg
+4874	Horned Sweeper Rider (m)
+4875	Horned Sweeper Rider (f)
+4876	Pirate Flag Signpost
+4877	Captain Pete O'Peng
+4878	Pirate Kangpen
+4879	Pirate Jackpen
+4880	Pirate Cappen
+4881	Captain Jack Panon
+4882	Pirate Bushi (Water)
+4883	Pirate Bushi (Fire)
+4884	Pirate Bushi (Light)
+4885	Pirate Bushi (Shadow)
+4886	Mini Jackpen
+4887	Pirate Pet Trainer
+4889	Blaze Hound
+4890	Grail the Tremendous Phoenix
+4891	Blade of Glistening Heat
+4892	Shield of Glistening Heat
+4893	Lance of Glistening Heat
+4894	Valoren the Desert Robber
+4895	Mysterious Pattern
+4896	Glittering Sand Pile
+4897	Ice Flower
+4898	Seal
+4899	Broken Seal
+4900	Fallen Spirit
+4901	Seal Protector
+4902	Weak Seal Protector
+4903	Lava Pit
+4904	Winnie Whitefeather (m)
+4905	Winnie Whitefeather (f)
+4906	Magical Camel (m)
+4907	Magical Camel (f)
+4908	Valakus' Hatchling
+4909	Crystal of Life
+4910	Lava Fountain
+4911	Fire Alchemist
+4912	Scary Pet Trainer
+4913	Eric
+4914	Mary
+4915	Nossi the Dragon (m)
+4916	Nossi the Dragon (f)
+4919	Centurio Bushi
+4920	Shogun Bushi
+4921	Rudolph Bushi
+4922	Young Rudolph Bushi
+4923	Rudolph's Pet Trainer
+4924	Sealed Young Rudolph Bushi
+4925	Christmas Signpost
+4926	Ice^Flower^(Event^Quest)
+4927	Icy Ike (m)
+4928	Icy Isa (f)
+4929	Crazy Chris (m)
+4930	Crazy Chrissy (f)
+4931	'Billy Boneshaker' Bike (m)
+4932	'Billy Boneshaker' Bike (f)
+4933	'Blazing Blades' In-line Skates (m)
+4934	'Blazing Blades' In-line Skates (f)
+4935	'Doni Darkslide' Skateboard (m)
+4936	'Doni Darkslide' Skateboard (f)
+4938	Strong Demon Dog Kertos
+4939	Bouncing Jelly
+4940	Large Bouncing Jelly
+4941	Hopping Jelly
+4942	Large Bouncing Jelly
+4943	Seraphim
+4944	Mysterious Egg
+4945	Easter Sack
+4946	Young Bouncing Jelly
+4947	Young Hopping Jelly
+4948	Football Bushi (DE)
+4949	Football Bushi (FR)
+4950	Football Bushi (EN)
+4951	Football Bushi (IT)
+4952	Football Bushi (ES)
+4953	Football Bushi (PL)
+4954	Football Bushi (RU)
+4955	Football Bushi (CZ)
+4956	Football Bushi (TR)
+4957	Great Magician Kan
+4958	Lord Draco
+4959	Fiery Achilles
+4960	Achilles' Golem
+4961	Achilles' Skull Shooter
+4962	Achilles' Skull Warrior
+4963	Achilles' Flame
+4964	Roberto Lusso
+4965	Irene Williams
+4966	Harold of Nos
+4967	Draco's Flame Giant
+4968	Draco's Lava Spirit
+4970	Mini Kangpen
+4971	Leona
+4972	Darko
+4973	Fibi Frosty
+4974	Rudi Rowdy
+4975	Young Rudi Rowdy
+4976	Aegir's Soul
+4977	Freya's Soul
+4978	Barni's Soul
+4979	Sealed Young Rudi Rowdy
+4980	Mean Yeti
+4981	Flake the Snow Fairy
+4982	Fluffy Bally
+4983	White Unicorn
+4984	White Unicorn
+4985	Pink Unicorn
+4986	Pink Unicorn
+4987	Black Unicorn
+4988	Black Unicorn
+4989	Giant Swirl
+4990	Mobile Trap
+4991	Hunting Falcon
+4992	Smog Cloud
+4993	Felix Frost
+4994	Glacerus' Enkidu
+4995	Glacerus' Ice Worm
+4996	Glacerus the Ice Cold
+4998	Frozen Soulstone
+4999	Zangpo
+5000	Falco
+5001	Elisia
+5002	Ice Cold Prier
+5003	Ice Cold Combat Soldier
+5004	Ice Cold Ice Witch
+5005	Ice Cold Lion Wolf
+5006	Laraneya
+5007	Glacerus' Ice Seal
+5008	Garrison Ghost
+5009	Bodyguard's Ghost
+5010	Archer's Ghost
+5011	Peculiar UFO (m)
+5012	Peculiar UFO (f)
+5013	Marco Pollo (m)
+5014	Marco Pollo (f)
+5015	Mini-Inferno
+5016	Flare
+5017	Blaze
+5018	Tei Ken
+5019	Victoria
+5020	Steve Stuff
+5021	Navy Bushtail
+5022	Windsurfer (m)
+5023	Windsurfer (f)
+5024	Collector Akon
+5025	Bushi King
+5026	Cowboy Bushtail
+5028	Summoned Dark Clone
+5031	Water Bushi
+5032	Fire Bushi
+5033	Mini Pegasus
+5034	Summoned Angry Chick
+5035	Summoned Yeti
+5036	Mini Rudi
+5037	Yellow Jeep (m)
+5038	Yellow Jeep (f)
+5039	Blue Jeep (m)
+5040	Blue Jeep (f)
+5041	Red Jeep (m)
+5042	Red Jeep (f)
+5043	Cyan Jeep (m)
+5044	Cyan Jeep (f)
+5045	Black Jeep (m)
+5046	Black Jeep (f)
+5047	Pink Jeep (m)
+5048	Pink Jeep (f)
+5049	Ninja Bushtail
+5050	Mini Ninja Bushtail
+5051	Dark Magician
+5052	Dark Knight
+5053	Dusky Archer
+5054	Black Wolf
+5055	Caligor
+5056	Mysterious Traveller
+5057	Sarakael
+5058	Lilith
+5059	Indian Bushi
+5060	Foxy
+5061	Mr Park's First Son
+5062	Mr Park's Second Son
+5063	Mr Park's Third Son
+5064	Rabid Fox
+5065	Rabid Dusi-Fox
+5066	Viking Bushi
+5067	Maru
+5068	Rice Cake Basket
+5069	Rope
+5070	Terrified Siblings
+5071	Wanderer
+5072	Tiger Hamster
+5073	Toxic Tiger Hamster
+5074	Puss in Boots
+5075	Witch Laurena
+5076	Laurena's Beast
+5077	Cheese Chunk
+5078	Grass Clump
+5079	Imp Hongbi
+5080	Imp Cheongbi
+5081	Imp Hongbi Clone
+5082	Imp Cheongbi Clone
+5083	Gourd
+5084	Hungbu
+5085	Nolbu
+5086	Injured Swallow
+5087	Hungbu's Gourd
+5088	Nolbu's Gourd
+5089	Aggressive Hongbi Clone
+5090	Aggressive Cheongbi Clone
+5092	Poison Plant of Damnation
+5093	Shocked Soldier
+5096	Bewitched Soldier
+5097	Lola Lopears
+5098	Raphael
+5099	Lola's Bed Bunny
+5100	Giant Carrot
+5101	Bunny Burrow
+5102	Lola's Master Bunny
+5104	Hugo Hero
+5109	Onyx Dragon's Shadow
+5110	Rozhanik
+5111	Esther
+5112	Lazekiel
+5113	Zealot
+5114	Zenas
+5115	Crusader of the Second Squad
+5116	Zenas' Guardian Knight
+5117	Zenas' Guardian Commander
+5118	Zenas' Guardian Mage
+5119	Zenas' Priest
+5120	Tallion
+5121	Rement
+5122	Ismatte
+5123	Bacoom
+5124	Erenia
+5125	Elite Zealot
+5126	Erenia's Guardian Knight
+5127	Erenia's Guardian Commander
+5128	Erenia's Guardian Mage
+5129	Erenia's Priest
+5130	Elite Bacoom
+5131	Crusader of the Sixth Squad
+5132	Crusader Commander
+5133	Priest of Transformation
+5134	Priest of Supply
+5135	Skill Book Expert
+5136	Crusader Graham
+5137	Panuel
+5138	Eligos
+5139	Asahel
+5140	Ramiel
+5141	Zaqiel
+5142	Barak
+5143	Zepar
+5144	Polneus
+5145	Initiate of the Second Squad
+5146	Priestess Kelly of the Second Squad
+5147	Priestess Molly of the Second Squad
+5148	Overseer Amon
+5149	Archangel Lucifer
+5150	Zenas' Magic Field
+5151	Guardian Stone
+5152	Graham
+5153	Unknown Spirit Swordsman
+5154	Unknown Spirit Archer
+5155	Unknown Spirit Mage
+5156	Fernon's Spirit Swordsman
+5157	Fernon's Spirit Archer
+5158	Fernon's Spirit Mage
+5159	Wounded Crusader
+5160	Crazed Crusader
+5161	Brainwashed Crusader
+5162	Elite Unknown Spirit Swordsman
+5163	Elite Unknown Spirit Archer
+5164	Elite Unknown Spirit Mage
+5165	Low-Ranked Spirit Warrior
+5166	High-Ranked Spirit Warrior
+5167	Elite Fernon's Mage
+5168	Incomplete Fernon
+5169	Felice (Alchemist)
+5170	Libel
+5171	Harpago
+5172	Kirel
+5173	Astaroth
+5174	Time-Space Research Crusader
+5175	Kerzena
+5176	Eldinen
+5177	Airship Captain
+5178	Legendary Hunter
+5179	Grave Robber
+5180	Graham the Hopeful
+5181	Graham of the Abyss
+5182	Graham of Fire
+5183	Graham the Purifier
+5184	Fernon's Small Meteor
+5185	Fernon's Large Meteor
+5186	Fernon's Grey Blade
+5187	Fernon's Black Blade
+5188	Broken Krem's Left Blade
+5189	Broken Krem's Right Blade
+5190	Leo the Coward
+5191	Statue of Goddess Zenas
+5192	Statue of Goddess Erenia
+5193	Temple Site Altar
+5194	Frigg
+5195	Ragnar
+5196	Greedy Fafnir
+5197	Erdimien
+5198	Utegarda
+5199	Scout
+5200	Fafnir's Fang
+5201	Fafnir's Small Tooth
+5202	Fafnir's Broken Fang
+5203	Fafnir's Small Broken Tooth
+5206	Captain of the Desert Robbers
+5207	Gang of Thieves Member
+5208	Elite Thief
+5213	Yertirand
+5214	Jennifer
+5215	Desert Spider
+5216	Brutal Sand Giant
+5217	Brutal Sand Dwarf
+5218	Thirsty Spirit
+5219	Desert DustDeath
+5220	Brutal Desert Sand Basilisk
+5221	Brutal Desert Wiggler
+5222	Desert Spirit
+5223	Goth Elder
+5224	Goth Girl
+5225	Pirate Captain
+5226	Wandering Desert Alchemist
+5227	Desert Weapon Shop
+5228	Guard
+5229	Quartermaster
+5230	Pirate King Blackwhiskers
+5231	Admiral Horatio Ginger
+5232	Twisted Yertirand
+5233	Bone Drake
+5234	Living Dead
+5235	Undead
+5236	Skull Swordsman
+5237	Walking Dead
+5238	Lightning
+5239	Dark Lightning
+5240	Strange Yertirand
+5241	Soldier on Leave
+5242	Merchant
+5243	Backstreet Alchemist
+5244	Wandering Alchemist
+5245	Bone Warrior Ragnar
+5246	Magical Bone Drake (for male characters)
+5247	Magical Bone Drake (for female characters)
+5248	Sir Purcival
+5249	Baron Scratch
+5250	Mad Professor Macavity
+5251	Professor Macavity
+5252	Angry White Witch Laurena
+5253	Mad Professor Macavity's Magic Box
+5254	Catacombs Supply Box
+5255	Shining Catacombs Supply Box
+5256	Mad Professor Macavity
+5257	Cuarry Bank Representative
+5258	Bunny Thief
+5259	Magic Jaguar (m)
+5260	Magic Jaguar (f)
+5261	Equipment Helper
+5263	Zombikit^Bride
+5264	Skelekat^Groom
+5265	Draconic Fist
+5266	MechaMog
+5267	Mini Fire Devil
+5268	Blackwing Imp
+5269	Red-nosed Reindeer
+5270	Lotus Flower
+5271	Magic Sleigh (m)
+5272	Magic Sleigh (f)
+5273	Sleigh with Red-nosed Reindeer (m)
+5274	Sleigh with Red-nosed Reindeer (f)
+5275	Mystic Arts
+5276	Mystic Arts (Hidden)
+5277	Polar^Bear^Snarl
+5278	Amora
+5279	Fallen^Officer^Chris
+5280	Wingless^Amora
+5281	Suspicious^Spirit^Swordsman
+5282	Fortune Bushtail
+5283	Super Fortune Bushtail
+5284	Yellow^Lamb
+5285	Yellow^Sheep
+5286	Golden^Fleece
+5287	Mad^March^Hare
+5288	Crazy^Egg^Bomb
+5289	Eggy^Bomb
+5290	Rotten^Egg^Bomb
+5291	Young^Red^Wolf
+5292	Red^Wolf
+5293	Old^Red^Wolf
+5294	Master^Wolf
+5295	Magic Donkey Piñata (m)
+5296	Magic Donkey Piñata (f)
+5297	Rainbow^Pegasus
+5298	Small^Ice^Witch
+5299	Otter
+5300	Phantom^of^the^Demon^Warrior
+5301	Meteor^(Type^I)
+5302	Meteor^(Type^II)
+5303	Frozen^Meteor
+5304	Merling
+5305	Siren
+5306	Owlbear
+5307	Pikanya
+5308	Spud^Goblin
+5309	Screeching^Wingworm
+5310	Revenant
+5311	Ghoul
+5312	Skeleton^Warrior
+5313	Twisted^Goblin
+5314	Twisted^Dark^Elf
+5315	Guardian^Spirit
+5316	Sylvan^Spirit
+5317	Moss^Gloop
+5318	Moss^Fairy
+5319	Rock^Golem
+5320	Hellbeast
+5321	Satyros
+5322	Winged^Satyros
+5323	Redeye^Scorpion
+5324	Decayed^Mummy
+5325	Plague^Troll
+5326	Warrior^Troll
+5327	Shadow^Sorceress
+5328	Belial's^Sorcerer
+5329	Belial's^Witch
+5330	Belial's^Dark^Knight
+5331	Twisted^Spirit^King^Kirollas
+5332	Twisted^Beast^King^Carno
+5333	Demon^God^Belial
+5334	Chief^Tator
+5335	Royal^Orc^Guard
+5336	Royal^Orc^Assassin
+5337	Royal^Orc^Archer
+5338	Royal^Orc^Swordsman
+5339	Royal^Orc^Mage
+5340	Obelisk^of^Fire
+5341	Obelisk^of^Terror
+5342	Twisted^Beast^King^Carno^(Resting)
+5343	Beast^King^Carno's^Avatar
+5344	Spirit^King^Kirollas'^Avatar
+5345	Large^Merling
+5346	Obelisk^of^Light
+5347	Taitur
+5348	Datitus
+5349	Cottari
+5350	Asgothi
+5351	Orc^Guardsman
+5352	Orc^Guardswoman
+5353	Licapga
+5354	Tatirus
+5355	Cherry^Apple
+5356	Hill^Strawberry^Vine
+5357	Primitive^Altar
+5358	Lump^of^Wood
+5359	Altar^of^the^Spirit^King
+5360	Fisherman's^Box
+5361	Shark^Doll
+5362	Strange^Stone^Statue
+5363	Strange^Incense^Burner
+5364	Mark^of^Evil
+5365	Mark^of^Wrath
+5366	Mark^of^Greed
+5367	Weapons^Storage^Box
+5368	Broken^Fishing^Tackle
+5369	Broken^Wagon
+5370	Logtas'^Corpse
+5371	Propga
+5372	Perkichan
+5373	Ituros
+5374	Taritus
+5375	Ligtas
+5376	Logtas'^Wife
+5377	Kachantrok
+5378	Kujeantrok
+5379	Martas
+5380	Churisgo
+5381	Litatiz
+5382	Pikidir
+5383	Orc^Townsman
+5384	Orc^Townswoman
+5385	Orc^Farmer
+5386	Orc^Farmer
+5387	Logotor
+5388	Kidnapped^Orc
+5389	Kidnapped^Orc
+5390	Trainee^Guardsman
+5391	Trainee^Guardswoman
+5392	Tudotito
+5393	Rochapgi
+5394	Wounded^Orc^Guardsman
+5395	Wounded^Orc^Guardswoman
+5396	Merchant^Ben
+5397	Treasure^Hunter^Orus
+5398	Treasure^Hunter^Irus
+5399	Lisuka
+5400	Dark^Elf^Warmonger
+5401	Spirit^King^Sentinel
+5402	Dragon^Demon^Beast
+5403	Beast^King's^Owlbear
+5404	Small^Merling
+5405	Crazed^Owlbear
+5406	Large^Redeye^Scorpion
+5407	Spirit^King's^Messenger
+5408	Unstable^Golem
+5409	Tame^Pikanya
+5410	Shadow^Knight^Captain
+5415	Cherry^Apple^Tree
+5416	Damaged^Golem
+5417	Corrupted^Orc^Chieftain
+5418	Belial's^Warlock
+5419	Belial's^Witch^Queen
+5420	Belial's^Armoured^Knight
+5421	Corrupted^Orc^Spearman
+5422	Corrupted^Orc^Archer
+5423	Corrupted^Orc^Warrior
+5424	Corrupted^Orc^Assassin
+5425	Corrupted^Orc^Mage
+5426	Tame^Pikanya
+5427	Irukur
+5428	New Year Bully Bushtail
+5429	Mr^Trickles
+5430	Samurai Pet Trainer
+5431	Bushi Scarecrow
+5432	Turtlecopter (m)
+5433	Turtlecopter (f)
+5434	Ice Wolf
+5435	Frost Wolf
+5436	Blizzard Wolf
+5437	Raging^Goblin
+5439	Demon^Golem
+5440	Twisted^Owlbear
+5441	Raging^Mantis
+5442	Twisted^Zombie^Tree
+5446	Hellfire^Golem
+5447	Raging^Sand^Giant
+5448	Diabolical^Destroyer
+5449	Raging^Fire^Giant
+5452	Twisted^Warrior^Troll
+5461	Paimon's^Knight
+5462	Paimon's^Chief^Vanguard
+5464	Stinking^Mummy
+5467	Raging^Dark^Elf
+5469	Hellfire^Skull^Gunner
+5470	Twisted^Guardian
+5471	Twisted^Siren
+5473	Twisted^Angel^Mage
+5474	Twisted^Shadow^Sorceress
+5475	Paimon's^Sharpshooter
+5476	Paimon's^Mage
+5478	Paimon's^Witch^Queen
+5479	Giant^Dark^Jelly
+5480	Twisted^Ice^Worm
+5481	Abysmal^King^Crab
+5482	Flame^Imp
+5484	Flame^Satyros
+5485	Diabolical^Fortress^Breaker
+5486	Elite^Shadow^Knight
+5487	Beast^King's^Clone
+5488	Demonic^Red^Wolf
+5489	Raging^Yeti
+5490	Immortal^Yeti
+5491	Demonic^Blue^Wolf
+5493	Sealed^Rozhanik
+5494	Sealed^Esther
+5495	Sealed^Lazekiel
+5496	Sealed^Zealot
+5497	Paimon's^Satyros
+5498	Paimon's^Berserker
+5500	Twisted^Beast^King's^Shadow
+5503	Brigand^Chief
+5504	Spirit^King's^Avatar
+5505	Totem
+5506	Celestial^Spire^Sylvan^Spirit
+5507	Beast^King's^Avatar
+5508	Celestial^Spire^Owlbear
+5509	Celestial^Spire^Moss^Gloop
+5510	Infernal^Mantis
+5511	Spiteful^Brigand
+5512	Guardian^Sand^Giant
+5513	Needle^Guardian
+5514	Weak^Skeleton
+5515	Necromancer
+5516	Mummy^Conjurer
+5517	Paimon's^Magic^Apprentice
+5518	Explosive^Moss^Gloop
+5519	Goblin^Bounty^Hunter
+5520	Celestial^Spire^Revenant
+5521	Brutal^Hellbeast
+5522	Death Knight
+5523	Raging^Orc^Archer
+5524	Improved^Satyros
+5525	Rotting^Ghoul
+5526	Virtuoso^Mage
+5527	Raging^Sylvan^Spirit
+5528	Virtuoso^Necromancer
+5529	Bomber^Worm^Conjurer
+5530	Diabolical^Satyros
+5531	Little^Bomber^Mummy
+5532	Fortress^Breaker^Bomber^Mummy
+5533	Moss^Spirit^Assassain
+5534	Monster^Conjurer
+5535	Fortress^Breaker^Shadow^Shooter
+5536	Diabolical^Rock^Golem
+5537	Destructive^Spirit
+5538	Paimon's^Assassain
+5539	Improved^Yeti
+5540	Twisted^Sylvan^Spirit
+5541	Harakiri^Worm
+5542	Restless^Sand^Spirit
+5543	Restless^Giant^Sand^Spirit
+5544	Twisted^Angel^Archer
+5545	Hellbeast
+5546	Paimon's^Hellbeast
+5547	Sealed^Guardian
+5548	Sealed^Mysticaron
+5549	Sealed^Mystical^Knight
+5550	Sealed^Archangel
+5551	Paimon's^Winged^Satyros
+5552	Mana^Addict
+5553	Paimon's^Legion^Commander
+5554	Mad^Crusader
+5555	Paimon's^Meteor
+5556	Twisted^Spirit^King's^Shadow
+5557	Belial's^Shadow
+5558	Death^Lancer
+5559	Raging^Pegasus
+5560	Infernal^Thornblade
+5561	Spirit^King's^Illusion
+5562	Beast^King's^Illusion
+5563	Paimon's^Skeleton^Warrior
+5564	Infernal^Basilisk
+5565	Infernal^Predator
+5566	Spiteful^Hunter
+5567	Sandstorm^Guardian
+5568	Evil^Overlord^Paimon
+5569	Celestial^Spire^Dark^Elf
+5570	Paimon's^Flying^Fire^Devil
+5571	Paimon's^Glacerus
+5572	Paimon's^Dark^Castra
+5573	Twisted^ArchAngel
+5574	Rift^in^the^Sky
+5575	Makeshift^Bomb
+5576	Improved^Elite^Shadow^Knight
+5577	Elite^Shadow^Knight^Commander
+5578	Gloopy^Cake
+5579	Golden^Gloopy^Cake
+5580	Gecko^Paladin
+5581	Merling^Sorcerer^Arku
+5582	Mischievous^Imp
+5583	Little^Mischievous^Imp
+5584	Mischievous^Satyros
+5585	Mischievous^Winged^Satyros
+5586	Giant^Satyros
+5587	Arku's^Sludge^Golem
+5588	Arku's^Skeleton
+5589	Fisherman^Wade
+5590	Fisherman^Winnie
+5591	Arku's^Ghoul
+5592	Arku's^Skull^Archer
+5593	Rodeo Bull (m)
+5594	Rodeo Bull (f)
+5595	Wisden
+5596	Shadow^Hamster
+5597	Nightshade^Hamster
+5598	Blackthorn^Hamster
+5599	Chef^Terry
+5600	Big^Lettuce
+5601	Big^Tomato
+5602	Big^Onion
+5603	Big^Mango
+5604	Creepy^Imp
+5605	Bat-Eared^Snow^Fox
+5606	Soul^Spider
+5607	Bear^Trap
+5608	Flame^Leopard
+5609	Sun^Wolf
+5610	Flame^Druid^Spirit
+5611	Voodoo^Priest^Spirit
+5612	Waterfall^Berserker^Spirit
+5613	Sunchaser^Spirit
+5614	Flame^Druid^Soul
+5615	Voodoo^Priest^Soul
+5616	Waterfall^Berserker^Soul
+5617	Sunchaser^Soul
+5618	Resting^Paimon
+5619	Voodoo^Priest^Spirit
+5620	Waterfall^Berserker^Spirit
+5621	Soul^Spider
+5622	Revenant^Paimon
+5623	Belial's^Shadow^(Weak)
+5624	Sun^Wolf^Spirit
+5625	Sun^Wolf^Soul
+5626	Flame^Druid^Soul
+5627	Sunchaser^Soul
+5628	Sun^Wolf^Soul
+5629	Baby^Raptor^Blue
+5630	Tame^Queen^Bee
+5631	14th^Anniversary^Kangaroo^(m)
+5632	14th^Anniversary^Kangaroo^(f)
+5633	14th^Anniversary^Boxer^Kangaroo^(m)
+5634	14th^Anniversary^Boxer^Kangaroo^(f)
+5635	Fog^Dragon^Enforcer
+5636	Cursed^Grave^Robber
+5637	Celestial^Lair^Portal
+5638	Dragon^Crystal
+5639	Dragon's^Breath
+5640	Ice^Dragon^Alzanor
+5641	Draconian^Guard
+5642	Draconian
+5643	Baby^Dragon^Bee
+5644	Ain
+5645	Mayor^Caesar
+5646	Captain^Enrico
+5647	Quartermaster^Marto
+5648	President^Alesio
+5649	Rancher^Emily
+5650	Transport^Supervisor^Pavio
+5651	Missing^Recruit
+5652	Draconian^Alchemist
+5653	Drakov^Soldier
+5654	Dragon^Bee
+5655	Mischievous^Dragon^Bee
+5656	Gryphon
+5657	Shadow^Gryphon
+5658	Small^Blue^Dragon
+5659	Blue^Dragon
+5660	Small^Red^Dragon
+5661	Red^Dragon
+5662	Hammertail^Dragon
+5663	Giant^Hammertail^Dragon
+5664	Ancient^Ice^Golem
+5665	Snowman
+5666	Darkfrost^Snowman
+5667	Frost^Stag
+5668	Ancient^Frost^Stag
+5669	Alzanor's^Son
+5670	Mushroom^Archer
+5671	Mushroom^Swordsman
+5672	Mushroom^Mage
+5673	Giant^Mushroom^Archer
+5674	Giant^Mushroom^Swordsman
+5675	Giant^Mushroom^Mage
+5676	Gremlin
+5677	Mischievous^Gremlin
+5678	Dragon^Harpy
+5679	Harpy^Raider
+5680	Carrion^Dragonfly
+5681	Mischievous^Triceratops
+5682	Baby^Triceratops
+5683	Triceratops
+5684	Shark^Bear
+5685	Giant^Shark^Bear
+5686	Dragon's^Nest^Spearman
+5687	Dragon's^Nest^Sniper
+5688	Dragon's^Nest^Mage
+5689	Dragon^Egg
+5690	Lava^Dragon
+5691	Giant^Lava^Dragon
+5692	Ain^(on^the^Peak^of^Mount^Krem)
+5693	Trained^Gryphon
+5694	Trained^Lava^Dragon
+5695	Decayed^Dragon^Hunter
+5696	Dragon^Hunter^Zombie
+5697	Zombie^Hand
+5698	Swollen^Undead^Hand
+5699	Dragon^Grave^Robber
+5700	Drakov^Captain
+5701	Drakov^Leader^Bemos
+5702	Drakov^Leader^Aros
+5703	Strange^Draconian
+5704	Zombie^Dragon^Valehir
+5705	Dragon^Lord^Asgobas
+5706	Alzanor's^Avatar
+5707	Valehir's^Avatar
+5708	Frosty^Ghost^Stag
+5709	Frosty^Snowman
+5710	Alzanor's^Ice^Golem
+5711	Frost^Deflector
+5712	Giant^Carrion^Dragonfly
+5713	Dragon^Army's^Lava^Dragon
+5714	Dragon^Army's^Blue^Dragon
+5715	Dragon^Army's^Sky^Dragon
+5716	Asgobas'^Egg
+5717	Asgobas'^Child
+5718	Giant^Undead^Hand
+5719	Dragon^Army's^Dragon^Harpy
+5720	Dragon^Army's^Centaur^Warrior
+5721	Dragon^Army's^Centaur^Archer
+5722	Dragon^Army's^Centaur^Mage
+5723	Mini^Snowball
+5724	Unknown^Dragon
+5725	Dense^Dragon's^Breath
+5726	Draconian^Recruit
+5727	Draconian^Soldier
+5728	Draconian^Swordsman
+5729	Draconian^Soldier
+5730	Draconian^Swordswoman
+5731	Draconian^Soldier
+5732	Wounded^Draconian^Soldier
+5735	Magic^Undead^Dragon
+5736	Magic^Ice^Dragon
+5737	Baby^Sky^Dragon
+5738	New^Year^Magic^White^Tiger
+5739	New^Year^Tiger
+5740	Sleepy^Koala
+5741	Docile^Mini^Snowball
+5742	Golden^Dragon
+5743	Blessed^Undead^Dragon
+5744	Wounded^Asgobas
+5745	Revitalised^Asgobas
+5746	Portal^to^the^Land^of^Life
+5747	Elite^Goldshroom^Archer
+5748	Elite^Goldshroom^Swordsman
+5749	Elite^Redshroom^Mage
+5750	Elite^Giant^Goldshroom^Archer
+5751	Elite^Giant^Goldshroom^Swordsman
+5752	Elite^Giant^Redshroom^Mage
+5753	Elite^Golden^Gryphon
+5754	Elite^Blessed^Golden^Gryphon
+5755	Elite^Dark^Dragon^Harpy
+5756	Elite^Glacial^Ghost^Stag
+5757	Elite^Golden^Dragon^Army's^Centaur^Archer
+5758	Elite^Red^Dragon^Army's^Centaur^Warrior
+5759	Elite^Golden^Dragon
+5760	Elite^Blessed^Undead^Dragon
+5761	Goldshroom^Archer
+5762	Goldshroom^Swordsman
+5763	Redshroom^Mage
+5764	Golden^Dragon^Army's^Centaur^Archer
+5765	Red^Dragon^Army's^Centaur^Warrior
+5766	Golden^Gryphon
+5767	Dark^Dragon^Harpy
+5768	Glacial^Ghost^Stag
+5769	Giant^Goldshroom^Archer
+5770	Giant^Goldshroom^Swordsman
+5771	Giant^Redshroom^Mage
+5772	Blessed^Golden^Gryphon
+5773	Holy^Altar
+5774	Illusory^Altar
+5776	Royal^Rabbit^Carriage^(m)
+5777	Royal^Rabbit^Carriage^(f)
+5778	Tame^Raccoon^Bird
+5779	Weak^Guardian
+5780	Strong^Guardian
+5781	Baby^Panda
+5782	Gravity Grenade
+5783	Valehir's^Endless^Haze
+5784	Shania
+5785	Gail
+5786	Aldo
+5787	Dragon^Knight^Shania
+5788	Blaster^Gail
+5789	Hydraulic^Fist^Aldo
+5790	Gravity^Ain
+5791	Exhausted^Dragon^Knight
+5792	Exhausted^Blaster
+5793	Exhausted^Hydraulic^Fist
+5794	Ominous^Dark^Crystal^Pillar
+5795	Weak^Asgobas
+5796	Improved^Hammertail^Dragon
+5797	Alzanor's^Son^(improved)
+5798	Improved^Mischievous^Gremlin
+5799	Improved^Triceratops
+5800	Improved^Baby^Triceratops
+5801	Improved^Shark^Bear
+5802	Improved^Giant^Shark^Bear
+5803	Improved^Shadow^Gryphon
+5804	Valehir's^Avatar^(improved)
+5805	Improved^Giant^Ice^Dragon
+5806	Improved^Mushroom^Archer
+5807	Improved^Mushroom^Swordsman
+5808	Improved^Mushroom^Mage
+5809	Improved^Giant^Mushroom^Archer
+5810	Improved^Giant^Mushroom^Swordsman
+5811	Improved^Giant^Mushroom^Mage
+5812	Improved^Harpy^Raider
+5813	Red^Dragon^Guard
+5814	Sky^Dragon^Guard
+5815	Lava^Dragon^Guard
+5816	Asgobas'^Child^(improved)
+5818	Par
+5819	Pur
+5820	Pir
+5821	New^Year^Rabbit
+5822	Black^Ink^Rabbit
+5823	Tame^Golden^Mushroom
+5824	Holy^Totem
+5825	Creepy^Imp
+5826	Dark^Imp
+5827	Spooky^Imp
+5828	Savage^Giant^Warepard
+5829	Weak^Sparring^Monster
+5830	Sparring^Monster
+5831	Strong^Sparring^Monster
+5832	Pet^Trainer^Lucy
+5833	Lucy's^Wolf
+5834	Lucy's^White^Tiger
+5835	Cursed^Skull^Swordsman
+5836	Cursed^Skull^Archer
+5837	Cursed^Skull^Warrior
+5838	Tamed^Chaser^Fish
+5839	Tamed^Jellyfish
+5840	Moss^Giant^Pollutus
+5841	Part^of^Pollutus
+5842	Giant^Arma
+5845	Captured^Mullan
+5846	Guard^Soldier
+5847	Firepower^Module
+5848	Resistance^Module
+5849	Recharging^Module
+5850	Shield^Module
+5851	Repair^Module
+5852	Motion^Detection^Robot
+5853	Mullan^Engineer
+5854	Mullan^Soldier
+5855	Mullan^Shotgun^Soldier
+5856	Mullan^Shieldbearer
+5857	Excavation^Robot
+5858	Working^Robot
+5859	Rifle^Machine^Soldier
+5860	Flame^Machine^Soldier
+5861	Gatling^Machine^Soldier
+5862	Rocket^Machine^Soldier
+5863	Machine^Troop^Commander
+5864	Monster^Rat
+5865	Giant^Monster^Rat
+5866	Bone^Slime
+5867	Giant^Bone^Slime
+5868	Slime^Lizard^Baby
+5869	Slime^Lizard
+5870	Mushroom^Golem
+5871	Crystal^Rat
+5872	Thorned^Spider^Baby
+5873	Thorned^Spider
+5874	Rock^Worm
+5875	Giant^Rock^Worm
+5876	Mad^Scientist
+5877	Mad^Engineer
+5878	Royal^Engineer
+5879	Royal^Soldier
+5880	Royal^Shotgun^Soldier
+5881	Royal^Shieldbearer
+5882	Royal^Rifle^Machine^Soldier
+5883	Royal^Flame^Machine^Soldier
+5884	Royal^Rocket^Machine^Soldier
+5885	Royal^Gatling^Machine^Soldier
+5886	Royal^Machine^Troop^Commander
+5887	Royal^Excavation^Robot
+5888	Royal^Working^Robot
+5889	AI^Rifle^Machine^Soldier
+5890	AI^Flame^Machine^Soldier
+5891	AI^Rocket^Machine^Soldier
+5892	AI^Gatling^Machine^Soldier
+5893	AI^Machine^Troop^Commander
+5894	AI^Excavation^Robot
+5895	Polluted^Rock^Worm
+5896	Polluted^Thorned^Spider
+5897	Polluted^Mushroom^Golem
+5898	Mounted^President^Biaron
+5899	Royal^Rifle^Machine^Soldier
+5900	Royal^Flame^Machine^Soldier
+5901	Royal^Rocket^Machine^Soldier
+5902	Royal^Gatling^Machine^Soldier
+5903	Royal^Machine^Troop^Commander
+5904	Cave^Bone^Slime
+5905	Cave^Slime^Lizard
+5906	Cave^Mushroom^Golem
+5907	Giant^Cave^Rat
+5908	Moss^Giant^Pollutus
+5909	Moss^Giant's^Bone^Slime
+5910	Moss^Giant's^Slime^Lizard
+5911	AI^Rifle^Machine^Soldier
+5912	AI^Flame^Machine^Soldier
+5913	AI^Rocket^Machine^Soldier
+5914	AI^Gatling^Machine^Soldier
+5915	Small^Giant^Arma
+5916	President^Biaron
+5917	Tieclo
+5918	Mullang
+5919	AI^Assistant^Allos
+5920	Mullan^Military^Instructor
+5921	Undercity^Powerplant^Manager
+5922	Undercity^Inventor
+5923	Undercity^Engineer
+5924	Undercity^Cook
+5925	Undercity^Family^Manager
+5926	Undercity^Railway^Manager
+5927	Undercity^Jeweller
+5928	Crossbow^Guard
+5929	Captain
+5930	Koaren^Guard
+5931	Koaren^Archer
+5932	Koaren^Officer
+5934	Rebel^Soldier
+5935	Rebel^Shotgun^Soldier
+5936	Rebel^Shieldbearer
+5937	Rebel^Engineer
+5938	16th^Anniversary^Chocolate^Cake
+5939	16th^Anniversary^Rainbow^Cake
+5940	Giant^Arma
+5941	Undercity^Guard
+5942	Undercity^Machine^Guard
+5943	Tame^Snowman^Head
+5944	Tame^Crystal^Rat
+5945	Part^of^Pollutus
+5946	Undercity^NosBazaar^Manager
+5947	Mullan^Resident
+5948	Mullan^Noble
+5949	Undercity^Equipment^Crafter
+5950	New^Year^Dragon
+5951	Tame^Slime^Lizard^Baby
+5952	Dragon^Warrior^Purrcival
+5953	Expert^Goldshroom^Archer
+5954	Expert^Goldshroom^Swordsman
+5955	Expert^Blueshroom^Mage
+5956	Expert^Gryphon
+5957	Expert^Dark^Dragon^Harpy
+5958	Expert^Blue^Dragon^Army's^Centaur^Warrior
+5959	Expert^Obsidian^Dragon
+5960	Restored^Asgobas
+5961	Ultimate^Giant^Arma
+5962	AI^Robot^Commander
+5965	Electromagnetic^Pulse^(+)
+5966	Electromagnetic^Pulse^(-)
+5967	Techron
+5968	Crazy^Techron
+5969	Enigma
+5970	Electromagnetic^Pulse^Box^(+)
+5971	Electromagnetic^Pulse^Box^(-)
+5972	Time-Space^Shard^Cluster
+5973	Ultimate^Giant^Arma^(Time-Space)
+5974	Giant^Arma^MPM
+5975	AI^Water^Rifle^Machine^Soldier
+5976	AI^Water^Machine^Soldier
+5977	AI^Rocket^Machine^Soldier
+5978	AI^Gatling^Machine^Soldier
+5979	Raid^Token^Manager
+5980	Mother^Cuby^(Mini)
+5981	Ginseng^(Mini)
+5982	Dark^Castra^(Mini)
+5983	Giant^Black^Spider^(Mini)
+5984	Massive^Slade^(Mini)
+5985	Ibrahim^(Mini)
+5986	Valakus^(Mini)
+5987	Grenigas^(Mini)
+5988	Draco^(Mini)
+5989	Glacerus^(Mini)
+5990	Kertos^(Mini)
+5991	Zenas^(Mini)
+5992	Erenia^(Mini)
+5993	Kirollas^(Mini)
+5994	Carno^(Mini)
+5995	Belial^(Mini)
+5996	Paimon^(Mini)
+5997	Revenant^Paimon^(Mini)
+5998	Valehir^(Mini)
+5999	Alzanor^(Mini)
+6000	Asgobas^(Mini)
+6001	Motorbike^Rider^(m)
+6002	Motorbike^Rider^(f)
+6003	Steam^Motorbike^Rider^(m)
+6004	Steam^Motorbike^Rider^(f)
+6005	Shell^Master
+6006	Frostbite^Amarok
+6007	Dasher^(m)
+6008	Dasher^(f)
+6009	Santa^Claws
+6010	Blue^New^Year^Snake
+6011	Blue^Boa
+6012	Green^Boa
+6013	Power^Loader^(m)
+6014	Power^Loader^(f)
+6015	Supply^Officer's^Assistant
+6016	Lord^Melonoth
+6017	Bananosaurus
+6018	Dapplodocus
+6019	Dragon^Fruitlet
+6020	Melonona
+6021	Melonball
+6022	Melonite
+6023	Bananosaurus^Rex
+6024	Dapplosaurus
+6025	Pitadraya
+6026	Overworked^Pollutus
+6027	Burnt^Out^Asgobas
+6028	Uptight^Belial
+6029	Tired^Grenigas
+6030	Minilonopus
+6031	Mini^Bananosaurus
+6032	Mini^Dapplodocus
+6033	Mini^Pitadraya
+6034	Frazzled^Erenia
+6035	Angry^Bananosaurus
+6036	Touchy^Dapplosaurus
+6037	Cheeky^Dragon^Fruitlet
+6038	Doctor^Frox
+6039	Young^Bananosaurus
+6040	Young^Dapplodocus
+6041	Young^Dragon^Fruitlet
+6042	Young^Bananosaurus^Rex
+6043	Young^Dapplosaurus
+6044	Young^Pitadraya
+6045	Young^Minilonopus
+6046	Kiki
+6047	Koko
+6048	Kuku
+6049	Celestial^Spire^Catacombs^Manager
+6050	Catacomb^Mushroom^Archer
+6051	Catacomb^Mushroom^Swordsman
+6052	Catacomb^Mushroom^Mage
+6053	Catacomb^Hammertail^Dragon
+6054	Catacomb^Gremlin
+6055	Catacomb^Monster^Rat
+6056	Catacomb^Thorned^Spider
+6057	Catacomb^Giant^Rock^Worm
+6058	Catacomb^Mushroom^Golem
+6059	Catacomb^Bone^Slime
+6060	Catacomb^Zombie
+6061	Catacomb^Grave^Robber
+6062	Catacomb^Dragonfly
+6063	Catacomb^Lava^Dragon
+6064	Catacomb^Zombie^Hand
+6065	Demon^Gatling^Robot
+6066	Demon^Rifle^Robot
+6067	Demon^Flame^Robot
+6068	Demon^Rocket^Robot
+6069	Bewitched^Mullan^Soldier
+6070	Emerald^Dragon
+6071	Polluted^Black^Dragon
+6072	Catacomb^Maple^Giant
+6073	Demon^Giant^Arma
+6074	Catacomb^Gryphon
+6075	Catacomb^Goldshroom^Archer
+6076	Catacomb^Ghost^Stag
+6077	Catacomb^Snowman
+6078	Polluted^Ice^Dragon^Baby
+6079	Polluted^Lava^Dragon
+6080	Polluted^Ice^Dragon
+6081	Polluted^Dragonfly
+6082	Catacomb^Cave^Slime
+6083	Catacomb^Slime^Lizard
+6084	Catacomb^Giant^Monster^Rat
+6085	Catacomb^Crystal^Rat
+6086	Demon^Mushroom^Golem
+6087	Polluticle
+6088	Twilight^Dragon
+6089	Emerald^Dragon
+6090	Friendly^Arma
+6091	Cute^Fernon
+6093	Nezarun
+6094	Crusher^Nezarun
+6099	Dimensional^Soldier
+6100	Dimensional^Archer
+6101	Dimensional^Shaman
+6102	General^Hideyoshi
+6103	Suspicious^Mage
+6104	Suspicious^Trojan
+6105	Malachite^Titan
+6106	Guardian^of^the^Lake^Clone
+6107	Nidhogg
+6108	Nezarun's^Statue
+6109	Dimensiolith
+6110	Joseon^Dynasty^Portal
+6111	Troy^Portal
+6112	Thrudheim^Portal
+6113	Britain^Portal
+6114	Unknown^Location^Portal
+6115	Commander^Ellyk
+6116	Lieutenant^Karlis
+6117	Admiral^Yi
+6118	Achilles
+6119	Merlin^the^Bard
+6120	Doctor^Dimensio
+6121	Sea^Dragon^War^Fleet
+6122	Sea^Dragon^Archer
+6123	Greek^Bronze^Warrior
+6124	Greek^Archer
+6125	Midgard^Axe^Warrior
+6126	Midgard^Axe^Thrower
+6127	Thor^the^Thunderer
+6128	Water^Fairy^Nivaine
+6129	Dimensional^High^Shaman
+6130	Dimensional^Commander
+6131	Dimensional^Master^Archer
+6132	Dimensional^Archmage
+6133	Dimensional^Dragonlet
+6134	Dimensional^Dragon
+6135	Dimensional^Ancient^Dragon
+6136	Nezarun's^Dimensional^Pillar
+6137	Ashigaru^Spearman
+6138	Ashigaru^Arquebusier
+6139	Gokenin
+6140	Samurai
+6141	Onmyoji^Fire^Mage
+6142	Onmyoji^Shadow^Mage
+6143	Onmyoji^Water^Mage
+6144	Onmyoji^Light^Mage
+6145	Ashigaru^Elite^Spearman
+6146	Ashigaru^Elite^Archer
+6147	Trojan^Spearman
+6148	Trojan^Archer
+6149	Trojan^Swordsman
+6150	Trojan^Malachite^Warrior
+6151	Trojan^Spearman
+6152	Trojan^Sharpshooter
+6153	Trojan^Swordsmaster
+6154	Trojan^Commander
+6155	Midgard^Warrior
+6156	Trojan^Malachite^Warrior^Giant
+6157	Midgard^Winterbringer
+6158	Stag^Dragonlet
+6159	Midgard^Elite^Warrior
+6160	Midgard^Elite^Axe^Thrower
+6161	Midgard^Destructor
+6162	Stag^Dragon
+6163	Anglo-Saxon^Swordsman
+6164	Anglo-Saxon^Spearman
+6165	Anglo-Saxon^Archer
+6166	Avalon^Fairy
+6167	Avalon^Swordsman
+6168	Avalon^Spearman
+6169	Avalon^Archer
+6170	Guardian^of^the^Lake's^Spirit
+6171	Dimensional^Buffalo^Baby
+6172	Dimensional^Devourer
+6173	Giant^Dimensional^Devourer
+6174	Dimensional^Distressor
+6175	Dimensional^Creeper
+6176	Ancient^Dimensional^Creeper
+6177	Dimensional^Wolf^Cub
+6178	Dimensional^Backstabber
+6179	Great^Dimensional^Backstabber
+6180	Elite^Dimensional^Soldier
+6181	Dimensional^Sharpshooter
+6182	Elite^Dimensional^Soldier
+6183	Elite^Dimensional^Archer
+6184	Elite^Dimensional^Shaman
+6185	Elite^Dimensional^Dragon
+6186	Ashigaru^Lancer
+6187	Ashigaru^Gunner
+6188	Onmyoji^Fire^Warlock
+6189	Hideyoshi's^Executioner
+6190	Midgard^Viking^Slayer
+6191	Midgard^Axe^Beserker
+6192	Midgard^Destroyer
+6193	Durathror
+6194	Avalon^Swordrager
+6195	Avalon^Lancer
+6196	Avalon^Bowstalker
+6197	Guardian^of^the^Lake's^Phantom
+6198	Trojan^Lancer
+6199	Trojan^Bowstalker
+6200	Trojan^Swordrager
+6201	Trojan^Malachite^Executioner
+6202	Crusher^Nezarun's^Echo
+6203	Nezarun's^Shadow
+6204	Crusher^Nezarun's^Shadow
+6205	Lumi
+6206	Firehoof
+6207	Chi^Tu's^Rider^(m)
+6208	Chi^Tu's^Rider^(f)
+6209	Anomalous^Nezarun
+6210	Battle-Ready^Dr^Dimensio
+6211	Time-Space^Laser^Cannon
+6212	Time-Space^Cannon^Fire
+6213	Occult^Dimensional^Assassin
+6214	Occult^Dimensional^High^Dragon
+6215	Occult^Dimensional^Creeper
+6216	Occult^Dimensional^Devourer
+6217	Fire^Meteor
+6218	Water^Meteor
+6219	Light^Meteor
+6220	Shadow^Meteor
+6221	Twisted^Achilles
+6222	Twisted^Admiral^Yi
+6223	Twisted^Merlin
+6224	Twisted^Thor
+6225	Purified^Achilles
+6226	Purified^Admiral^Yi
+6227	Purified^Merlin
+6228	Purified^Thor
+6229	Nidhogg^of^Götterdämmerung
+6230	Ares'^Malachite^Warrior
+6231	Hideyoshi's^Samurai
+6232	Spirit^of^Excalibur
+6233	Achilles???
+6234	Admiral^Yi???
+6235	Merlin???
+6236	Thor???
+6237	Dr^Dimensio^from^Another^Dimension
+6238	Dimensional^Signal
+6239	Dimensional^Fire^Pillar
+6240	Dimensional^Water^Pillar
+6241	Dimensional^Light^Pillar
+6242	Dimensional^Shadow^Pillar
+6243	Ashigaru^Arquebusier^Shadow
+6244	Samurai^Shadow
+6245	Onmyoji^Fire^Mage^Shadow
+6246	Midgard^Warrior^Shadow
+6247	Midgard^Axe^Thrower^Shadow
+6248	Stag^Dragon^Shadow
+6249	Avalon^Swordsman^Shadow
+6250	Avalon^Archer^Shadow
+6251	Avalon^Fairy^Shadow
+6252	Trojan^Swordsman^Shadow
+6253	Trojan^Archer^Shadow
+6254	Malachite^Warrior^Shadow
+6259	Completely^Purified^Achilles
+6260	Completely^Purified^Admiral^Yi
+6261	Completely^Purified^Merlin
+6262	Completely^Purified^Thor
+6263	Completely^Twisted^Achilles
+6264	Completely^Twisted^Admiral^Yi
+6265	Completely^Twisted^Merlin
+6266	Completely^Twisted^Thor
+6267	Tamed^Dragon^Bee
+6268	Tamed^Dimensional^Buffalo^Baby
+6269	Anomalous^Lady^Calvinas
+6270	Catacomb^Dimensional^Soldier
+6271	Catacomb^Dimensional^Archer
+6272	Catacomb^Dimensional^Shaman
+6273	Catacomb^Malachite^Warrior
+6274	Catacomb^Avalon^Fairy
+6275	Catacomb^Dimensional^Dragon
+6276	Catacomb^Samurai
+6277	Catacomb^Dimensional^Devourer
+6278	Catacomb^Dimensional^Creeper
+6279	Catacomb^Dimensional^Backstabber
+6280	Catacomb^Stag^Dragon
+6281	Tame^Dimensional^Dragon
+6282	Raid^Seal^Seller^(Event)
+6283	Pumpkin^Knight^Purrkin
+6284	Pumpkin^Archer^Pipkin
+6285	Pumpkin^Mage^Wispkin
+6286	NosDollar^Merchant^(Event)
+6287	Snowy

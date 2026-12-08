@@ -293,7 +293,7 @@ Declared as `system_movement::Reads` and read through `ctx.view::<Reads>()` ([`.
 | `WorldSettings` | `ReadAtUse` | the walk tolerances and the length of a cell, at every walk |
 
 The budget's rate slack and burst (§2.7) are constants of `rules::position`, not world settings: `[walk]` is read
-with unknown fields refused, so a new setting would be a content format change, in the content repository too. To
+with unknown fields refused, so a new setting would be a content format change, in `data/` too. To
 move them into `[walk]` with the next format change (open question 7).
 
 **On a reload** ([`../content/reload.md`](../content/reload.md) §5, engine reconcilers):

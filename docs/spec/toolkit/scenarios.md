@@ -258,7 +258,8 @@ the virtual time and the session (`testkit::sim::Transcript`): `[    0.000] #1 <
 ## 5. Live mode
 
 `scenario run --live <login addr> --mcp <addr>` with the MCP token in `NOSVIBE_CONTROL_TOKEN`, against a server in
-development mode (`fixture.apply` and `time.*` are development commands, commands §4).
+development mode (`fixture.apply` and `time.*` are development commands, commands §4) on the synthetic content: the
+scenarios name its maps, items and NPCs (`crates/server/dev-synthetic.toml`; `dev.toml` loads the full `data/`).
 
 - The run freezes the server's clock first: `time.advance 0`, refused on a running clock, tells whether it runs; if so
   `time.freeze` stops it and `time.freeze off` lets it run on when the run ends. Only that refusal (`CLOCK_RUNS`)

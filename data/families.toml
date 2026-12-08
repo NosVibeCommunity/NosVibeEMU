@@ -1,0 +1,130 @@
+# The family rules (docs/spec/content/format.md §2): the founding, the deputies, the rejoin cooldown, the FXP levels,
+# the upgrades. Hand-written, with the client's texts.
+
+faction_eggs = [1626, 1627]
+
+[create]
+fee = 200000
+name_max_chars = 20
+name_min_chars = 3
+party_size = 3
+
+[experience]
+hero_level_up_factor = 20
+level_up_above_level = 20
+level_up_factor = 20
+level_up_step = 10
+levels = [
+    0, 100000, 220000, 370000, 560000, 840000, 1260000, 1900000, 2850000, 4270000,
+    6110000, 8360000, 11160000, 14870000, 19680000, 25900000, 34420000, 46510000, 64250000, 89550000,
+]
+
+[history]
+max_entries = 200
+max_warehouse_entries = 200
+
+[members]
+base_capacity = 50
+max_deputies = 2
+rejoin_cooldown_hours = 24
+
+[texts]
+notice_max_chars = 50
+shout_max_chars = 50
+today_max_chars = 50
+today_min_level = 30
+
+[[upgrade]]
+kind = "attack_defence"
+level = 1
+value = 1
+
+[[upgrade]]
+kind = "attack_defence"
+level = 2
+value = 2
+
+[[upgrade]]
+kind = "attack_defence"
+level = 3
+value = 4
+
+[[upgrade]]
+kind = "attack_defence"
+level = 4
+value = 6
+
+[[upgrade]]
+kind = "attack_defence"
+level = 5
+value = 8
+
+[[upgrade]]
+kind = "attack_defence"
+level = 6
+value = 10
+
+[[upgrade]]
+kind = "food"
+level = 1
+value = 5
+
+[[upgrade]]
+kind = "food"
+level = 2
+value = 10
+
+[[upgrade]]
+kind = "food"
+level = 3
+value = 15
+
+[[upgrade]]
+kind = "teleport"
+level = 1
+value = 25
+
+[[upgrade]]
+kind = "teleport"
+level = 2
+value = 50
+
+[[upgrade]]
+kind = "teleport"
+level = 3
+value = 75
+
+[[upgrade]]
+kind = "potion"
+level = 1
+value = 5
+
+[[upgrade]]
+kind = "potion"
+level = 2
+value = 10
+
+[[upgrade]]
+kind = "potion"
+level = 3
+value = 15
+
+[[upgrade]]
+kind = "warehouse"
+level = 1
+value = 21
+
+[[upgrade]]
+kind = "warehouse"
+level = 2
+value = 49
+
+[[upgrade]]
+kind = "members"
+level = 1
+value = 70
+
+[[upgrade]]
+kind = "members"
+level = 2
+value = 100

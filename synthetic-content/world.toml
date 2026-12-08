@@ -1,5 +1,5 @@
-# World settings of the synthetic content. Every value but the places is the reference server's
-# (docs/spec/content/format.md, "world").
+# World settings of the synthetic content. Every number but the places, items and skills is the game data's
+# (data/world.toml; docs/spec/content/format.md, "world").
 
 # New characters appear around the middle of the town; some cells within the radius are blocked on purpose.
 [start]

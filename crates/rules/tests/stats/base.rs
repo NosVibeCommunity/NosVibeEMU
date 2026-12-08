@@ -1,6 +1,6 @@
 //! The class and level base (`docs/spec/stats/sheet.md` §2; decision D63): the reference server's formula, evaluated
 //! by hand on the synthetic content's invented constants. The level-1 table of `docs/spec/world/entry.md` §2 is a fact
-//! of the real constants, which only the content repository holds: testkit checks it on the full content
+//! of the real constants, in `data/classes.toml`: testkit checks it on the full content
 //! (`crates/testkit/tests/cases/sheet.rs`).
 
 use crate::stats::support::{TestGear, sheet, synthetic};

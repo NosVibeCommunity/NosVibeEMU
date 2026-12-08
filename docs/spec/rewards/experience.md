@@ -1,8 +1,8 @@
 # Experience and levels
 
 The rewards system (`crates/systems/rewards`, task 5.8; plan D99). Its numbers are `progression.toml`'s
-([`../content/format.md`](../content/format.md), `[experience]`, `[rates]`), read at use; the content repository's
-were written once from the reference server's code. Drops and gold are [`drops.md`](drops.md).
+([`../content/format.md`](../content/format.md), `[experience]`, `[rates]`), read at use; `data/`'s
+are hand-written. Drops and gold are [`drops.md`](drops.md).
 
 ## 1. Who gets a kill's experience
 

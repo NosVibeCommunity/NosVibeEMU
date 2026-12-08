@@ -576,18 +576,13 @@ fn a_monster_and_a_map_of_fifty_fit_their_budgets() {
     check("active_map_50_monsters_bytes", fifty as f64).unwrap();
 }
 
-/// Every map of the full content open at once with its monsters and NPCs (`NOSVIBE_FULL_CONTENT`; the nightly's
-/// `xtask mem`): what the world holds for them, per monster and per map, reported (`docs/spec/toolkit/budgets.md`).
+/// Every map of the full game data open at once with its monsters and NPCs (`data/`, or `NOSVIBE_FULL_CONTENT`): what the world holds for them, per monster and per map, reported (`docs/spec/toolkit/budgets.md`).
 /// The worst case of the maps a server keeps warm: a real server opens only the maps visited within the idle time.
 #[test]
 fn every_map_of_the_full_content_with_its_monsters() {
     use game_api::{GameTime, NewMonster, NewNpc, World};
     use ids::SpawnKind;
-    let Some(dir) = std::env::var_os("NOSVIBE_FULL_CONTENT").filter(|dir| !dir.is_empty()) else {
-        println!("NOSVIBE_FULL_CONTENT is not set: the full content's maps were not opened");
-        return;
-    };
-    let content = content::load(&std::path::PathBuf::from(dir)).unwrap();
+    let content = testkit::harness::full_content();
     let mut world = World::new();
     let baseline = world.heap_bytes();
     let (mut maps, mut monsters, mut npcs, mut largest) = (0usize, 0usize, 0usize, 0usize);
@@ -725,8 +720,8 @@ fn busy_map_tick_p99_ns(
 }
 
 /// The AI's tick on one instance with 200 monsters and 100 players, chasing (plan "Budgets": `ai_tick_ns`, plan §11's
-/// 2 ms): the synthetic field with 200 hostile monsters of kind 1 and a pet for each player (task 6.6), gated; with `NOSVIBE_FULL_CONTENT`, also the full
-/// content's busiest map with its own placements and 100 players among them, reported. Nightly, `xtask bench`.
+/// 2 ms): the synthetic field with 200 hostile monsters of kind 1 and a pet for each player (task 6.6), gated; then the
+/// full game data's (`data/`, or `NOSVIBE_FULL_CONTENT`) busiest map with its own placements and 100 players among them, reported. Nightly, `xtask bench`.
 #[test]
 #[ignore = "a timing: run optimised, with `xtask bench`"]
 fn bench_ai_tick() {
@@ -743,8 +738,8 @@ fn bench_ai_tick() {
     println!("synthetic field: {monsters} monsters, {engaged} engaged, AI tick p99 {p99} ns");
     assert!(monsters >= 200, "{monsters}");
     assert!(engaged > 100, "the monsters chase: {engaged} of {monsters}");
-    if let Some(dir) = std::env::var_os("NOSVIBE_FULL_CONTENT").filter(|dir| !dir.is_empty()) {
-        let content = Arc::new(content::load(&std::path::PathBuf::from(dir)).unwrap());
+    {
+        let content = testkit::harness::full_content();
         // The map with the most placements of hostile monsters.
         let hostile = |spawn: &content::SpawnDef| {
             spawn.id.kind() == ids::SpawnKind::Monster

@@ -1,7 +1,7 @@
 //! The texts of the character screen's dialogs (`info` packets).
 //!
 //! The reference server takes them from its translations, per client language, by key; the keys are given per text.
-//! They are content data: these English defaults stand in until texts come from the content repository
+//! They are content data: these English defaults stand in until texts come from the content
 //! (`docs/spec/characters/selection.md`, open questions).
 
 /// Every text the character screen shows. `{minutes}` and `{word}` are replaced where noted.

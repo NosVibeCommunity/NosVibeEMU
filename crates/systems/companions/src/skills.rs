@@ -393,7 +393,7 @@ pub fn sync_owner_buffs(ctx: &mut Ctx<'_>, player: PlayerKey) {
     }
 }
 
-/// At most this many owner buffs a pet gives (the reference data's pets give one).
+/// At most this many owner buffs a pet gives (the content's pets give one).
 const OWNER_CARDS: usize = 4;
 
 /// A pet's few owner buffs, copied out of the view so the context can be changed while they are given.

@@ -142,7 +142,7 @@ pub use kinds::world::{
     Respawn as SavePoint, RespawnDoc, SavesDoc, StartDoc, StartItem, StartItemDoc, StartPoint, StartSkillsDoc, TaxDoc,
     WalkDoc, WalkRules, WorldDoc, WorldSettings, WorldSettingsRef,
 };
-pub use load::{load, load_version, read_folder, read_folder_under, read_folder_with};
+pub use load::{load, load_files, load_version, read_folder, read_folder_under, read_folder_with};
 pub use parts::{Declared, ReadsNow, ReadsPinned};
 pub use prepare::{Prepared, Timings, prepare, prepare_recorded};
 pub use problem::{Location, Problem, Reason, Refused};

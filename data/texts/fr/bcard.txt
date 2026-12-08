@@ -1,0 +1,1398 @@
+1	Attaque spéciale
+2	L'attaque est interrompue.
+3	L'attaque rapprochée est inefficace.
+4	L'attaque à distance est inefficace.
+5	La magie n'est pas permise.
+6	Le ciblage est inefficace.
+7	Aucune attaque n'est permise.
+8	Les attaques rapprochées ne sont pas permises.
+9	Les attaques à distance ne sont pas permises.
+10	Les attaques magiques ne sont pas permises.
+11	L'attaque échoue si tu manques ta cible (sauf attaque magique).
+12	Défense spéciale
+13	Interrompre la défense
+14	La défense d'attaque rapprochée est inefficace.
+15	La défense à distance est inefficace.
+16	La défense magique est inefficace.
+17	L'esquive est annulée.
+18	Toute les défenses sont neutralisées.
+19	La défense d'attaque rapprochée est neutralisée.
+20	La défense d'attaque à distance est neutralisée.
+21	La défense magique est neutralisée.
+22	Aucune défense n'est possible.
+23	La force d'attaque est modifiée.
+24	Toutes les attaques sont modifiées.
+25	L'attaque rapprochée est modifiée.
+26	L'attaque à distance est modifiée.
+27	L'attaque magique est modifiée.
+28	Le niveau d'attaque est modifié.
+29	Toutes les attaques augmentent de %s.
+30	Toutes les attaques diminuent de %s.
+31	La force d'attaque rapprochée augmente de %s.
+32	L'attaque rapprochée diminue de %s.
+33	L'attaque à distance augmente de %s.
+34	L'attaque à distance diminue de %s.
+35	La force d'attaque magique augmente de %s.
+36	La force d'attaque magique diminue de %s.
+37	Le niveau d'attaque augmente de %s.
+38	Le niveau d'attaque diminue de %s.
+39	La cible est modifiée.
+40	Toutes les cibles sont modifiées.
+41	La cible proche est modifiée.
+42	La cible distante est modifiée.
+43	La concentration est modifiée.
+44	La précision de toutes les attaques augmente de %s.
+45	La précision de toutes les attaques diminue de %s.
+46	La précision des attaques rapprochées augmente de %s.
+47	La précision des attaques rapprochées diminue de %s.
+48	La précision des attaques à distance augmente de %s.
+49	La précision des attaques à distance diminue de %s.
+50	Le niveau de concentration augmente de %s pendant l'attaque magique.
+51	Le niveau de concentration diminue de %s pendant l'attaque magique.
+52	L'attaque critique est modifiée.
+53	La probabilité d'infliger un coup critique est modifiée.
+54	Les dégâts d'attaque critique sont modifiés.
+55	Doubles dégâts
+56	La probabilité d'attaque critique de l'adversaire est modifiée.
+57	Les dégâts d'attaque critique de l'adversaire sont modifiés.
+58	La probabilité de provoquer un coup critique augmente de %s %%.
+59	La probabilité de provoquer un coup critique diminue de %s%%.
+60	Les dégâts infligés par coups critiques augmentent de %s%%.
+61	Quand tu provoques des coups critiques, les dégâts diminuent de %s %%.
+62	Avec une probabilité de %s%%, les dégâts augmentent de %s%%.
+63	Avec une probabilité de %s%%, les dégâts diminuent de %s%% en cas d'attaque.
+64	La probabilité de subir un coup critique augmente de %s%%.
+65	La probabilité de subir un coup critique diminue de %s%%.
+66	Les dégâts subis face aux coups critiques augmentent de %s %%.
+67	Les dégâts subis par des coups critiques diminuent de %s%%.
+68	Attaque critique spéciale
+69	Une attaque critique peut être lancée à coup sûr.
+70	Aucune attaque critique certaine ne peut être lancée.
+71	Les coups critiques sont toujours subis.
+72	Les coups critiques sont parfois subis.
+73	Probabilité normale de coups critiques
+74	Un coup critique est automatiquement provoqué.
+75	Aucun coup critique n'est jamais provoqué.
+76	Les coups critiques sont toujours subis.
+77	Aucun coup critique n'est jamais subi.
+78	Avec une probabilité de %s%%, les coups critiques sont toujours provoqués.
+79	Avec une probabilité de %s%%, un coup critique est subi.
+80	L'élément est modifié.
+81	L'élément Feu est modifié.
+82	L'élément Eau est modifié.
+83	L'élément Lumière est modifié.
+84	L'élément Obscurité est modifié.
+85	Tous les éléments à venir sont modifiés.
+86	L'élément Feu augmente de %s.
+87	L'élément Feu diminue de %s.
+88	L'élément Eau augmente de %s.
+89	L'élément Eau diminue de %s.
+90	L'élément Lumière augmente de %s.
+91	L'élément Lumière diminue de %s.
+92	L'élément Obscurité augmente de %s.
+93	L'élément Obscurité diminue de %s.
+94	Chaque élément augmente de %s.
+95	Chaque élément diminue de %s.
+96	Les dégâts augmentent.
+97	La probabilité augmente.
+98	Avec une probabilité de %s %%, la force d'attaque augmente de %s %%.
+99	Avec une probabilité de %s %%, les dégâts diminuent de %s %%.
+100	L'élément Feu augmente de %s.
+101	L'élément Feu diminue de %s.
+102	L'élément Eau augmente de %s.
+103	L'élément Eau diminue de %s.
+104	L'élément Lumière augmente de %s.
+105	L'élément Lumière diminue de %s.
+106	L'élément Obscurité augmente de %s.
+107	L'élément Obscurité diminue de %s.
+108	La force de défense est modifiée.
+109	Toutes les forces de défense sont modifiées.
+110	La défense d'attaque rapprochée est modifiée.
+111	La défense d'attaque à distance est modifiée.
+112	La défense magique est modifiée.
+113	Le niveau de défense est modifié.
+114	Toutes les défenses augmentent de %s.
+115	Toutes les défenses diminuent de %s.
+116	La défense d'attaque rapprochée augmente de %s.
+117	La défense rapprochée diminue de %s.
+118	La défense à distance augmente de %s.
+119	La défense à distance diminue de %s.
+120	La défense magique augmente de %s.
+121	La défense magique diminue de %s.
+122	Le niveau de défense augmente de %s.
+123	Le niveau de défense diminue de %s.
+124	L'esquive et la force de défense sont modifiées en pourcentage.
+125	Toutes les esquives sont modifiées.
+126	L'esquive des attaques rapprochées est modifiée.
+127	L'esquive des attaques à distance est modifiée.
+128	La force de défense est modifiée en pourcentage.
+129	L'esquive augmente de %s.
+130	L'esquive diminue de %s.
+131	L'esquive des attaques rapprochées augmente de %s.
+132	L'esquive des attaques rapprochées diminue de %s.
+133	L'esquive des attaques à distance augmente de %s.
+134	L'esquive des attaques à distance diminue de %s.
+135	La défense augmente de %s%%.
+136	La défense diminue de %s%%.
+137	La défense est modifiée.
+138	Toutes les formes de défense sont modifiées.
+139	La défense contre les attaques rapprochées est modifiée.
+140	La défense contre les attaques à distance est modifiée.
+141	La défense contre les attaques magiques est modifiée.
+142	Avec une probabilité de %s %%, les dégâts subis face à toutes les attaques augmentent de %s %%.
+143	Avec une probabilité de %s %%, les dégâts de toutes les attaques diminuent de %s %%.
+144	Avec une probabilité de %s %%, les dégâts subis face aux attaques rapprochées augmentent de %s %%.
+145	Avec une probabilité de %s%%, les dégâts provoqués par attaque rapprochée diminuent de %s%%.
+146	Avec une probabilité de %s %%, les dégâts subis face aux attaques à distance augmentent de %s %%.
+147	Avec une probabilité de %s%%, les dégâts provoqués par attaque à distance diminuent de %s%%.
+148	Avec une probabilité de %s %%, les dégâts subis face aux attaques magiques augmentent de %s %%.
+149	Avec une probabilité de %s%%, les dégâts provoqués par attaque magique diminuent de %s%%.
+150	L'absorption est modifiée.
+151	Toutes les absorptions sont modifiées.
+152	L'absorption d'attaque rapprochée est modifiée.
+153	L'absorption d'attaque à distance est modifiée.
+154	L'absorption magique est modifiée.
+155	Toutes les attaques inférieures au niveau (+%s) causent %s%% de dégâts en plus.
+156	Toutes les attaques inférieures au niveau (+%s) causent %s%% de dégâts en moins.
+157	Toutes les attaques rapprochées inférieures au niveau (+%s) provoquent %s%% de dégâts en plus.
+158	Toutes les attaques rapprochées inférieures au niveau (+%s) provoquent %s%% de dégâts en moins.
+159	Toutes les attaques à distance inférieures au niveau (+%s) provoquent %s%% de dégâts en plus.
+160	Toutes les attaques à distance inférieures au niveau (+%s) provoquent %s%% de dégâts en moins.
+161	Une attaque magique inférieure au niveau (+%s) provoque %s%% de dégâts en plus.
+162	Toutes les attaques magiques inférieures au niveau (+%s) provoquent %s%% de dégâts en moins.
+163	La résistance à l'élément est modifiée.
+164	Toutes les résistances sont modifiées.
+165	La résistance au Feu est modifiée.
+166	La résistance à l'Eau est modifiée.
+167	La résistance à la Lumière est modifiée.
+168	La résistance à l'Obscurité est modifiée.
+169	La résistance aux éléments augmente de %s.
+170	La résistance aux éléments diminue de %s.
+171	La résistance au Feu augmente de %s.
+172	La résistance au Feu diminue de %s.
+173	La résistance à l'Eau augmente de %s.
+174	La résistance à l'Eau diminue de %s.
+175	La résistance à la Lumière augmente de %s.
+176	La résistance à la Lumière diminue de %s.
+177	La résistance à l'Obscurité augmente de %s.
+178	La résistance à l'Obscurité diminue de %s.
+179	Les résistances de l'adversaire sont modifiées.
+180	Toutes les résistances de l'adversaire sont modifiées.
+181	La résistance au Feu de l'adversaire est modifiée.
+182	La résistance à l'Eau de l'adversaire est modifiée.
+183	La résistance à la Lumière de l'adversaire est modifiée.
+184	La résistance à l'Obscurité de l'adversaire est modifiée.
+185	Les résistances élémentaires de l'adversaire augmentent de %s.
+186	Les résistances élémentaires de l'adversaire diminuent de %s.
+187	La résistance au Feu de l'adversaire augmente de %s.
+188	La résistance au Feu de l'adversaire diminue de %s.
+189	La résistance à l'Eau de l'adversaire augmente de %s.
+190	La résistance à l'Eau de l'adversaire diminue de %s.
+191	La résistance à la Lumière de l'adversaire augmente de %s.
+192	La résistance à la Lumière de l'adversaire diminue de %s.
+193	La résistance à l'Obscurité de l'adversaire augmente de %s.
+194	La résistance à l'Obscurité de l'adversaire diminue de %s.
+195	Les dégâts sont modifiés.
+196	Tous les dégâts sont modifiés.
+197	Les dégâts d'attaque rapprochée sont modifiés.
+198	Les dégâts d'attaque à distance sont modifiés.
+199	Les dégâts magiques sont modifiés.
+200	Les dégâts subis face à toutes les attaques augmentent de %s %%.
+201	Les dégâts subis diminuent de %s %%.
+202	Les dégâts subis face aux attaques rapprochées augmentent de %s %%.
+203	Les dégâts d'attaque rapprochée diminuent de %s%%.
+204	Les dégâts subis face aux attaques à distance augmentent de %s %%.
+205	Les dégâts d'attaque à distance diminuent de %s%%.
+206	Les dégâts subis face aux attaques magiques augmentent de %s %%.
+207	Les dégâts d'attaque magique diminuent de %s%%.
+208	Tout changement de focalisation est empêché et les attaques à distance sont esquivées à coup sûr.
+209	La focalisation est modifiée à coup sûr.
+210	L'esquive est à coup sûr modifiée en pourcentage.
+211	Il n'y a pas de pénalité pour les grandes distances.
+212	Plus la distance est grande, plus les dégâts sont importants.
+213	Avec une probabilité de %s%%, la cible est toujours atteinte.
+214	La cible est toujours évitée avec une probabilité de %s%%.
+215	Il n'y a pas de pénalité pour les attaques à distance trop proches.
+216	Plus la distance face à l'adversaire est grande, plus la force d'attaque à distance augmente.
+217	Le moral est modifié.
+218	La statistique du moral est modifiée.
+219	La statistique du moral est doublée.
+220	Il n'y a aucune conséquence sur le moral.
+221	Le temps de rechargement est modifié.
+222	Le moral est ignoré.
+223	Le moral augmente de %s.
+224	Le moral diminue de %s.
+225	La statistique du moral est doublée.
+226	La statistique du moral diminue de moitié.
+227	Il n'y a aucune conséquence sur la statistique du moral.
+228	Le temps de rechargement de la compétence augmente de %s%%.
+229	Le temps de rechargement des compétences diminue de %s %% (80 %% au maximum).
+230	Le moral de l'opposant est ignoré pendant l'attaque.
+231	Opération
+232	La durée d'effet est modifiée.
+233	La consommation de MP est modifiée.
+234	La vitesse d'attaque est modifiée.
+235	L'effet échoue.
+236	L'effet est annulé.
+237	La durée d'effet augmente de %s%%.
+238	La durée d'effet diminue de %s%%.
+239	Les coûts en MP des compétences augmentent de %s%% (valable aussi pour la magie).
+240	Les coûts en MP des compétences diminuent de %s%% (valable aussi pour la magie).
+241	La vitesse d'attaque augmente de %s%%.
+242	La vitesse d'attaque diminue de %s%%.
+243	L'effet de la compétence échoue (valable aussi pour la magie).
+244	L'effet est interrompu (valable aussi pour la magie).
+245	Mouvement
+246	Les mouvement est interrompu.
+247	La vitesse de déplacement est modifiée.
+248	La vitesse de déplacement est modifiée.
+249	La vitesse de déplacement augmente/diminue.
+250	Tout déplacement est impossible.
+251	La vitesse de déplacement augmente de %s%%.
+252	La vitesse de déplacement diminue de %s%%.
+253	La vitesse de déplacement passe à %s.
+254	La vitesse de déplacement augmente de %s.
+255	La vitesse de déplacement diminue de %s.
+256	Réflexion
+257	Les HP sont modifiés en fonction du pourcentage de dégâts subis.
+258	Les MP sont modifiés en fonction du pourcentage de dégâts subis.
+259	Les HP sont modifiés en fonction du pourcentage de dégâts subis.
+260	Les MP sont modifiés en fonction du pourcentage de dégâts subis.
+261	Les HP augmentent à hauteur de %s%% des dégâts infligés.
+262	Les HP diminuent à hauteur de %s%% des dégâts subis.
+263	Les MP augmentent à hauteur de %s%% des dégâts subis.
+264	Les MP diminuent à hauteur de %s%% des dégâts provoqués.
+265	Les HP de l'adversaire augmentent à hauteur de %s%% des dégâts que je subis.
+266	Les HP de l'adversaire diminuent à hauteur de %s%% des dégâts que je subis.
+267	Les MP de l'adversaire augmentent à hauteur de %s%% des dégâts que je subis.
+268	Les MP de l'adversaire diminuent à hauteur de %s%% des dégâts que je subis.
+269	Absorber et dérober
+270	Les MP sont transformés en HP.
+271	Les HP sont transformés en MP.
+272	Les HP sont dérobés.
+273	Les MP sont dérobés.
+274	Les HP sont dérobés et les MP absorbés.
+275	Tu obtiens %s HP en consommant %s MP.
+276	Tu obtiens %s MP en consommant %s HP.
+277	Avec une probabilité de %s%%, l'adversaire reçoit %s HP.
+278	Avec une probabilité de %s %%, tu dérobes %s HP à l'adversaire.
+279	Avec une probabilité de %s%%, l'adversaire reçoit %s MP.
+280	Avec une probabilité de %s %%, tu dérobes %s MP à l'adversaire.
+281	%s MP de l'adversaire sont convertis en HP de l'adversaire.
+282	%s HP de l'adversaire sont convertis en MP pour toi.
+283	Guérir/brûler et faire effet
+284	Guérison HP/Brûlure
+285	Brûlure/Guérison MP
+286	Pendant la durée d'effet, les HP sont modifiés.
+287	En cas de concentration perturbée, les HP sont modifiés.
+288	Tous les HP nécessaires pour provoquer l'effet sont transformés en MP.
+289	%s HP sont rétablis.
+290	Les HP diminuent de %s.
+291	%s MP sont rétablis.
+292	Les MP diminuent de %s.
+293	Durant l'effet, %s HP sont rétablis.
+294	Durant l'effet, %s HP sont perdus.
+295	En cas d'interruption du sort, %s HP sont récupérés.
+296	En cas d'interruption du sort, %s HP sont perdus.
+297	%s%% des HP sont rétablis lorsque des MP sont consommés.
+298	Les HP diminuent à hauteur de %s %% des MP consommés.
+299	Les HP/MP sont modifiés.
+300	Les HP restants sont modifiés.
+301	Les MP restants sont modifiés.
+302	Les HP progressifs sont modifiés.
+303	Les MP progressifs sont modifiés.
+304	Obtention supplémentaire de HP/MP
+305	%s%% des HP perdus sont rétablis.
+306	Les HP restants diminuent de %s%%.
+307	%s%% des MP perdus sont rétablis.
+308	Les MP restants diminuent de %s%%.
+309	%s HP sont restaurés.
+310	Les HP diminuent de %s.
+311	%s MP sont restaurés.
+312	Les MP diminuent de %s.
+313	Tu obtiens %s HP en plus sans dépasser %s%% de tes HP maximums.
+314	Tu obtiens %s MP en plus sans dépasser %s%% de tes MP maximums.
+315	Procédé spécial
+316	Dégâts spéciaux
+317	Une attaque critique spéciale est probable.
+318	Les dégâts contre %s augmentent de %s.
+319	Lorsqu'un joueur est attaqué par %s, les dégâts diminuent de %s.
+320	La probabilité d'un coup critique contre %s augmente de %s.
+321	Lorsqu'un joueur est attaqué par %s, la probabilité d'un coup critique diminue de %s.
+322	Buff
+323	Appliquer/annuler un buff
+324	Immunité contre certains groupes de buff
+325	Le transfert d'un buff permet de passer à un certain niveau.
+326	Immunité spéciale
+327	Dissoudre un certain groupe
+328	Il y a une probabilité de %s %% de causer [%s].
+329	Il y a une probabilité de %s%% de supprimer : %s.
+330	La probabilité d'empêcher un effet négatif est élevée.
+331	Les objets alentours supérieurs au niveau %s bénéficient de : %s.
+332	Les objets alentours inférieurs au niveau %s bénéficient de : %s.
+333	La force de résistance contre un certain effet se développe.
+334	Les effets sont levés pour un certain groupe.
+335	Les effets du poison sont contrés pour une certaine cible ou un certain groupe.
+336	Invocations
+337	Invocations de mort
+338	Invocations de monstre
+339	Invocations de leurre d'entraînement
+340	Invocations de temps
+341	Invocations de fantôme
+342	Après la mort, %s monstres sur %s sont invoqués.
+343	Avec une probabilité de %s%%, %s est invoqué après la mort.
+344	Invoque %s fois : %s.
+345	Il y a une probabilité de %s%% d'invoquer : %s.
+346	%s monstres sur %s sont invoqués (mannequin d'entraînement).
+347	Il y a une probabilité de %s%% d'invoquer : %s (mannequin d'entraînement).
+348	%s monstres sur %s sont invoqués (disparaissent au bout d'un certain temps).
+349	Il y a une probabilité de %s%% d'invoquer : %s (disparaît au bout d'un certain temps).
+350	Un fantôme est invoqué avec %s MP de %s monstres.
+351	Avec une probabilité de %s%%, un fantôme doté de %s MP est invoqué.
+352	Effets spéciaux
+353	Cri
+354	L'attaque non prioritaire est modifiée.
+355	Gueule de bois
+356	Mode PvP
+357	Tu n'es plus en retrait.
+358	Les HP de l'adversaire qui t'a vaincu diminuent de %s%%.
+359	Les HP de l'adversaire qui t'a vaincu augmentent de %s%%.
+360	Il y a une probabilité de %s%% de passer à l'attaque prioritaire.
+361	Il y a une probabilité de %s%% de passer à l'attaque non prioritaire.
+362	ça baragouine.
+363	Combattre des joueurs en mode PvP est possible.
+364	Un corps flou apparaît.
+365	Capturer
+366	Capturer des animaux
+367	Capture des animaux de niveau inférieur au tien pour en faire tes familiers.
+368	Attribut spécial : dégâts et explosion
+369	Explosion de flamme
+370	Explosion environnante
+371	Attaque environnante
+372	Avec une probabilité de %s%%, une explosion provoque %s de dégâts.
+373	L'explosion provoque dans un périmètre de %s champs %s points de dégâts.
+374	Avec une probabilité de %s%%, tu infliges des dégâts dans %s champs alentours.
+375	Effets spéciaux 2
+376	Moquerie
+377	Téléportation
+378	Buff de l'arme principale
+379	Buff de l'arme secondaire
+380	Mauvais compagnon
+381	L'attention de ton adversaire se fixe sur toi.
+382	L'attention de ton adversaire n'est plus fixée sur toi.
+383	Tu te téléportes dans un rayon de %s champs.
+384	Avec une probabilité de %s%%, l'arme principale provoque : %s.
+385	Avec une probabilité de %s%%, l'arme secondaire provoque : %s.
+386	Certains groupes de monstres te prennent pour un ami.
+387	Calcul de niveau
+388	Niveau d'attaque 0
+389	Niveau de défense 0
+390	Niveau d'attaque calculé 0
+391	Niveau de défense calculé 0
+392	Récupération
+393	Le rétablissement des HP est modifié.
+394	Le rétablissement des MP est modifié.
+395	Le rétablissement des HP augmente de %s.
+396	Le rétablissement des HP diminue de %s.
+397	Le rétablissement des MP augmente de %s.
+398	Le rétablissement des MP diminue de %s.
+399	HP/MP maximums
+400	Les HP maximums sont modifiés.
+401	Les MP maximums sont modifiés.
+402	Les HP maximums augmentent de %s.
+403	Les HP maximums diminuent de %s.
+404	Les MP maximums augmentent de %s.
+405	Les MP maximums diminuent de %s.
+406	La force d'attaque est multipliée.
+407	La force d'attaque totale est multipliée.
+408	La force d'attaque rapprochée est multipliée.
+409	La force d'attaque à distance est multipliée.
+410	La force d'attaque magique est multipliée.
+411	La force d'attaque est multipliée par %s.
+412	La force d'attaque est divisée par %s.
+413	La force d'attaque rapprochée est multipliée par %s.
+414	La force d'attaque rapprochée est divisée par %s.
+415	La force d'attaque à distance est multipliée par %s.
+416	La force d'attaque à distance est divisée par %s.
+417	La force d'attaque magique est multipliée par %s.
+418	La force d'attaque magique est divisée par %s.
+419	La force de défense est multipliée.
+420	Toutes les forces de défense sont multipliées.
+421	La défense d'attaque rapprochée est multipliée.
+422	La défense d'attaque à distance est multipliée.
+423	La défense magique est multipliée.
+424	Toutes les défenses sont multipliées par %s.
+425	Toutes les défenses sont divisées par %s.
+426	La défense d'attaque rapprochée est multipliée par %s.
+427	La défense d'attaque rapprochée est divisée par %s.
+428	La défense d'attaque à distance est multipliée par %s.
+429	La défense d'attaque à distance est divisée par %s.
+430	La défense magique est multipliée par %s.
+431	La défense magique est divisée par %s.
+432	Compétences du cercle de temps
+433	Rassemblement d'énergie
+434	Verrouillage des HP
+435	Verrouillage des MP
+436	Annuler tous les buffs
+437	Cet objet ne peut pas être utilisé.
+438	Rassemble %s points pour la prochaine attaque.
+439	Aucun HP n'est consommé.
+440	Les HP ne sont pas rétablis.
+441	Les MP ne sont pas consommés.
+442	Les MP ne sont pas rétablis.
+443	Tous les buffs sont annulés.
+444	Cet objet ne peut pas être utilisé.
+446	Rétablissement des HP en pourcentage
+447	Rétablissement des MP en pourcentage
+448	%s%% des HP sont rétablis.
+449	Les HP diminuent de %s%%.
+450	%s%% des MP sont rétablis.
+451	Les MP diminuent de %s%%.
+452	Décompte
+453	Après le décompte, invoque des monstres.
+454	Dès que les MP tombent à 0, %s monstres sur %s sont invoqués.
+455	Avec une probabilité de %s%%, %s est invoqué dès que les MP atteignent 0.
+456	Pas de défaite et pas de dégâts
+457	Pas de victoire et pas de défaite
+458	Aucun dégât n'est subi ou infligé.
+459	Pouvoir d'observation
+460	Les HP diminuent mais sans provoquer la mort.
+461	Les HP diminuent mais sans vaincre.
+462	Aucun dégât n'est jamais subi.
+463	Aucun dégât n'est jamais infligé.
+464	La force d'attaque de l'adversaire devient la tienne.
+465	Actions spéciales
+466	Bousculement
+467	Attirer
+468	Hâte
+469	Fuite
+470	Cachette
+471	Ton adversaire se retrouve propulsé %s champs en arrière.
+472	Tu attires l'attention des adversaires dans un rayon de %s champs.
+473	Tu assailles les adversaires dans un rayon de %s champs.
+474	Tu fuis l'adversaire.
+475	Furtivement
+476	Voir en cachette
+477	Changer de mode
+478	La portée est modifiée.
+479	Effet unique
+480	La vitesse d'attaque est modifiée.
+481	Le mode est modifié.
+482	Tu sautes sur d'autres monstres.
+483	La portée change de %s.
+484	La portée redevient normale.
+485	L'effet s'applique mais sans provoquer de dégâts.
+486	Des dégâts directs sont provoqués.
+487	Le temps d'attaque augmente de %s.
+488	Le temps d'attaque diminue de %s.
+489	Avec une probabilité de %s%%, le mode change.
+490	Il y a une probabilité de %s%% de déclencher : %s.
+491	Aucune valeur caractéristique
+492	Aucune valeur caractéristique
+493	Aucune valeur caractéristique du Feu
+494	Aucune valeur caractéristique de l'Eau
+495	Aucune valeur caractéristique de la Lumière
+496	Aucune valeur caractéristique de l'Obscurité
+497	Toutes les forces caractéristiques sont neutralisées.
+498	Toutes les résistances caractéristiques sont neutralisées.
+499	L'élément Feu est neutralisé.
+500	La résistance au Feu est neutralisée.
+501	L'élément Eau est neutralisé.
+502	La résistance à l'Eau est neutralisée.
+503	L'élément Lumière est neutralisé.
+504	La résistance à la Lumière est neutralisée.
+505	L'élément Obscurité est neutralisé.
+506	La résistance à l'Obscurité est neutralisée.
+507	Lumière et Obscurité
+508	Bouclier de mana
+509	Guérison
+510	Devenir mort-vivant
+511	Se cacher et attaquer
+512	%s%% des dégâts infligés sont guéris en utilisant des MP.
+513	%s%% des dégâts infligés sont absorbés, ce qui augmente les MP.
+514	Tous les effets négatifs jusqu'au niveau %s sont levés.
+515	Tous les effets positifs jusqu'au niveau %s sont levés.
+516	Les morts-vivants de niveau inférieur subissent des dégâts.
+517	Les morts-vivants de faible niveau sont guéris.
+518	Les attaques embusquées provoquent %s de dégâts en plus.
+519	Les attaques d'ennemis embusqués provoquent %s de dégâts en plus.
+520	Objet
+521	Les points d'EXP augmentent.
+522	L'attaque augmente.
+523	Objets abandonnés
+524	Les points d'EXP augmentent de %s %%.
+525	Toutes les attaques augmentent de %s%%.
+526	Pendant %s tours, tu fais tomber des objets à chaque fois que tu subis une attaque.
+527	Résistance au débuff
+528	Résistance anormale aux effets négatifs
+529	Résistance normal aux effets négatifs
+530	Résistance magique anormale
+531	Résistance au poison
+532	Résistance anormale contre les maladies
+533	Au-dessous du niveau %s, la probabilité de subir un effet négatif augmente de %s%%.
+534	Jusqu'au niveau %s inclus, la probabilité de ne jamais subir un effet négatif est de %s %%.
+535	Au-dessous du niveau %s, la probabilité de subir un effet négatif normal augmente de %s%%.
+536	Au-dessous du niveau %s, la probabilité de ne jamais subir un effet négatif normal est de %s%%.
+537	Au-dessous du niveau %s, la probabilité de subir un effet négatif magique augmente de %s%%.
+538	Au-dessous du niveau %s, la probabilité de ne jamais subir un effet négatif magique est de %s%%.
+539	Au-dessous du niveau %s, la probabilité de subir un effet très toxique augmente de %s%%.
+540	Au-dessous du niveau %s, la probabilité de ne jamais subir un effet très toxique est de %s%%.
+541	Au-dessous du niveau %s, la probabilité de subir un effet maladif est de %s%%.
+542	Au-dessous du niveau %s, la probabilité de ne jamais subir d'effet maladif est de %s%%.
+543	Comportement spécial
+544	Téléportation aléatoire
+545	Bondis sur une zone.
+546	Tout le monde alentour est contaminé.
+547	Tu te téléportes vers un lieu aléatoire sur la carte.
+548	Bondis sur tout objet dans un rayon de %s champs.
+549	Dans un rayon de %s case(s), les alliées reçoivent %s.
+550	Dans un rayon de %s case(s), les ennemis subissent %s.
+551	Quête
+552	Donneur de quête
+553	Les monstres sont invoqués selon les règles.
+554	Rétablissement et dégâts en pourcentage
+555	Dégâts en pourcentage
+556	Les HP de l'adversaire diminuent de %s%%.
+557	Les dégâts diminuent les HP de %s%%.
+558	Les environs sont transformés.
+559	%s se transforme en %s.
+560	Objet payé
+561	La puissance du parchemin est accordée.
+562	L'or est multiplié.
+563	Les gains en or augmentent de %s%%.
+564	Les HP maximums sont modifiés en pourcentage (en utilisant uniquement un buff).
+565	Les MP maximums sont modifiés (en utilisant uniquement un buff).
+566	Les HP maximums augmentent de %s%%.
+567	Les HP maximums diminuent de %s%%
+568	Les MP maximums augmentent de %s%%.
+569	Les MP maximums diminuent de %s%%.
+570	Toutes les défenses augmentent de %s%%.
+571	La deuxième carte de spécialiste.
+572	Poser la bombe
+573	Déclencher la bombe
+574	Des explosifs sont placés pendant l'attaque.
+575	Les environs sont détruits.
+576	Tu invoques une bombe. Après une nouvelle activation, la bombe est déclenchée.
+577	Tu invoques 3 mines de feu.
+578	Souffle sacré
+579	L'attaquant est sous l'effet d'un buff.
+580	Les compétences des adversaires qui ne se servent pas de l'élément Lumière diminuent.
+581	L'attaquant est touché avec une probabilité de %s%% grâce à la compétence %s.
+582	Amélioration de la carte de spécialiste
+583	Parchemin protecteur SP inférieur
+584	Parchemin protecteur SP supérieur
+585	Utiliser le parchemin protecteur SP inférieur
+586	Utiliser le parchemin protecteur SP supérieur
+587	Bonhomme de neige géant
+588	Froid 1
+589	Froid 2
+590	Le Blizzard inflige jusqu'à 99 % de dégâts aux joueurs debout.
+591	Le Tremblement de terre inflige jusqu'à 99 % de dégâts aux joueurs allongés.
+592	Absorption
+593	Cibler l'absorption
+594	Absorption de HP
+595	L'absorption est activée contre l'adversaire.
+596	Les HP de l'adversaire diminuent de %s. Cette valeur est ensuite ajoutée aux HP du joueurs.
+597	Compétence du boss
+598	Maître Morcos
+599	Le joueur à plus de %s champs d'écart de toi subit %s%% de dégâts.
+600	La réflexion et les MP sont perdus.
+601	Avec une certaine probabilité, les MP restants sont perdus.
+602	Cette partie ne peut pas être utilisée.
+603	Avec une probabilité de %s%%, %s%% des MP restants sont perdus.
+604	Spécialisation et résistance au buff
+605	Résistance au buff
+606	Spécialisation PvP
+607	Au dessous d'un certain niveau, le buff est supprimé.
+608	Tu bénéficies de %s %% de résistance contre l'effet %s et inférieur.
+609	Les dégâts en PvP augmentent de %s.
+610	Les dégâts en PvP diminuent de %s.
+611	Avec une probabilité de %s%%, les effets de niveau %s ou inférieur sont levés.
+612	Dans un rayon de %s champs, l'explosion provoque %s%% de dégâts.
+613	Maître Hatus
+614	Coup-de tête du dragon
+615	Le joueur subit %s%% dégâts à un endroit spécifique.
+616	Dame Calvina
+617	Un serpent est invoqué.
+618	Spécialiste SE
+619	Énergie du bouclier
+620	Propagation du buff
+621	Déplacement de l'aura
+622	Mort et vif
+623	Le nombre de buffs et les statistiques de dégâts s'affichent (1/1000).
+624	La quantité de buffs s'affiche.
+625	Le Déplacement de l'aura a un impact sur les environs.
+626	Tu n'as rien à saisir.
+627	Moins tu as de HP, plus l'effet est puissant.
+628	4. Raid en famille de la Couronne de glace
+629	4. Compétence de la Couronne de glace
+630	Tous les adversaires dans un rayon de %s champs subissent %s%% de dégâts.
+631	Tous les adversaires dans un rayon de %s champs subissent %s%% de dégâts.
+632	Attaque du monstre invoqué
+633	Le monstre invoqué est vaincu.
+634	Tu infliges à %s %s%% de dégâts.
+638	Les HP maximums augmentent de %s%%, mais pas au-delà de 5 000 HP.
+639	Les HP maximums diminuent de %s%%, mais pas au-delà de 5 000 HP.
+651	Le boosteur de vitesse augmente ta vitesse.
+652	Ta vitesse est temporairement maximisée.
+657	Tonneau de rhum pour cachette
+663	1 %s est invoqué avec une probabilité de %s%%.
+664	1 %s est invoqué avec une probabilité de %s%% (disparaît après un certain temps).
+668	L'attention des adversaires proches se fixe sur toi.
+671	La force d'attaque totale augmente de %s%%.
+672	La force d'attaque totale diminue de %s%%.
+673	La force de défense totale augmente de %s%%.
+674	La force de défense totale diminue de %s%%.
+675	Les MP maximums sont modifiés (Esprit de l'ours).
+676	Les MP maximums augmentent de %s%%, mais pas au-delà de 5000 MP.
+677	Les MP maximums diminuent de %s%%, mais pas au-delà de 5000 MP.
+678	Les compétences de tous les adversaires sont amoindries.
+685	Les dégâts maximums subis sont répercutés de %s.
+686	Les dégâts de toutes les attaques augmentent de %s%% avec une probabilité de %s%%. Si la défense est efficace, l'énergie est rechargée.
+687	Les dégâts de toutes les attaques diminuent de %s%% avec une probabilité de %s%%. Si la défense est efficace, l'énergie est rechargée.
+688	Si tu parviens à vaincre ton adversaire en utilisant cette compétence, il y a une probabilité de %s%% de provoquer %s.
+689	Lorsque tu te moques de ton adversaire qui est K.O., il y a une probabilité de %s%% de provoquer : %s.
+690	Lorsque tu te moques d'un adversaire qui est dans un état normal, il y a une probabilité de %s%% de provoquer : %s.
+691	Un effet négatif adverse est réfléchi avec une certaine probabilité.
+694	La surface d'attaque augmente de %s.
+695	La zone d'effet des compétences du Canonnier de feu diminue de %s.
+696	Tu recules face à %s blocages de l'adversaire.
+699	Les compétences enflammées du Volcanor augmentent de %s.
+700	Les compétences enflammées du Volcanor diminuent de %s.
+704	L'efficacité du buff renforçant l'attaque de l'adversaire diminue.
+705	Si tu réussis à esquiver l'attaque de l'adversaire, le buff augmente avec une certaine probabilité.
+706	Tu te défends de %s dégâts critiques.
+713	%s%% des dégâts subis par ton allié à portée diminuent. En contrepartie, tu encaisses %s%% des dégâts de ton allié.
+714	Les dégâts transmis par tes coéquipiers augmentent de %s%%.
+715	Les dégâts transmis par tes coéquipiers diminuent de %s%%.
+716	Le rétablissement des HP augmente de %s%%.
+717	Le rétablissement des HP diminue de %s%%.
+718	Dégâts supplémentaires subis par combo : %s%%
+728	Avec une probabilité de %s%%, le sacrifice provoque %s.
+732	Il y a une probabilité de %s%% de provoquer à l'endroit déterminé : %s.
+733	Il y a une probabilité de %s%% de supprimer à l'endroit déterminé : %s.
+734	Tu disparais temporairement sans laisser de trace.
+741	Avec %s %% de probabilité, tu ne subis pas de dégâts. De plus, %s %% des dégâts que tu aurais dû subir sont ajoutés à tes HP.
+742	Avec %s %% de probabilité, tu ne subis pas de dégâts. Au lieu de çela, %s %% des dégâts que tu aurais dû subir sont retirés de tes HP.
+745	Les dégâts augmentent de %s%% grâce à l'utilisation de la compétence %s.
+746	Les dégâts diminuent de %s%% grâce à l'utilisation de la compétence %s.
+747	La probabilité de coups critiques augmente de %s%% grâce à l'utilisation de la compétence %s.
+748	La probabilité de coups critiques diminue de %s%% grâce à l'utilisation de la compétence %s.
+752	Les dégâts contre %s augmentent de %s%%.
+753	Lorsqu'un joueur est attaqué par %s, les dégâts diminuent de %s%%.
+754	L'efficacité des objets de récupération augmente de %s%%.
+755	L'efficacité des objets de récupération diminue de %s%%.
+757	Quand Léona porte la carte de spécialiste pour partenaire, il y a une probabilité de %s%% de provoquer : %s.
+758	Quand Léona porte la carte de spécialiste pour partenaire, il y a une probabilité de %s%% de supprimer : %s.
+764	Tu embusques l'adversaire pour l'attaquer de manière ciblée.
+765	L'ennemi est poursuivi, chassé par le faucon, et peut être attaqué depuis le ciel.
+766	L'intelligence du faucon permet d'identifier et d'attaquer l'ennemi qui a le moins de HP. Ce joueur sera marqué d'un signe et pourra être attaqué avec plus d'intensité par d'autres.
+767	La défense en PvP augmente.
+768	Les dégâts subis en PvP diminuent de %s %% (75 %% au maximum).
+769	La défense en PvP diminue de %s%%.
+776	%s%% des HP restants de l'adversaire sont rétablis.
+777	%s%% des HP restants de l'adversaire diminuent.
+778	Après %s utilisations, %s survient (mais ne peut atteindre au maximum que le niveau 2).
+779	La portée d'attaque augmente de %s.
+780	La portée d'attaque diminue de %s.
+781	Le joueur est déplacé contre sa volonté dans une autre direction pendant %s secondes.
+782	En Embuscade, il y a une probabilité de %s%% de provoque : %s.
+787	Après l'attaque du Tireur embusqué, il y a une probabilité de %s%% de provoquer : %s.
+788	Après l'attaque du Tireur embusqué, il y a une probabilité de %s%% de supprimer : %s.
+789	La portée d'attaque en Embuscade augmente de %s.
+790	En cas d'attaque en Embuscade, il y a une probabilité de %s%% de provoquer : %s.
+793	Une fois que tout contrôle physique est perdu, les autres joueurs peuvent te libérer de la glace éternelle.
+794	Avec une probabilité de %s%%, la Méditation courte provoque : %s.
+795	Avec une probabilité de %s%%, la Méditation normale provoque : %s.
+796	Avec une probabilité de %s%%, la Méditation longue provoque : %s.
+799	L'attaque du tireur embusqué t'inflige des dégâts critiques avec %s %% de probabilité.
+808	Avec une probabilité %s%%, tu recules de %s champs.
+809	Avec une probabilité %s%%, tu recules de %s champs.
+810	Avec une probabilité de %s%%, l'adversaire est repoussé de %s champs en arrière.
+811	La durée d'effet d'une attaque rapprochée augmente de %s.
+812	La durée d'effet d'une attaque rapprochée diminue de %s.
+813	La durée d'effet d'une attaque à distance augmente de %s.
+814	La durée d'effet d'une attaque à distance diminue de %s.
+815	La durée d'effet d'une attaque magique augmente de %s.
+816	La durée d'effet d'une attaque magique diminue de %s.
+817	Quand un joueur t'élimine, les HP de celui-ci diminuent à hauteur de %s %% des HP qu'il a perdus.
+818	Quand un joueur t'élimine, les HP de celui-ci augmentent à hauteur de %s %% des HP qu'il a perdus.
+819	La force d'attaque en PvP augmente.
+820	La force d'attaque en PvP augmente de %s%%.
+821	La force d'attaque en PvP diminue de %s%%.
+823	Tu te téléportes à l'endroit choisi.
+827	Avec une probabilité de %s%%, %s est invoqué.
+828	Tu récupères %s%% de tes HP.
+829	Tes HP diminuent de %s%%.
+831	Cette compétence permet de chasser des moutons.
+832	Buff d'arène d'équipe
+833	Force de défense de l'arène d'équipe
+834	Force d'attaque pour l'arène d'équipe
+835	Avec une probabilité de %s%%, les dégâts subis dans l'arène d'équipe augmentent de %s%%.
+836	Avec une probabilité de %s%%, les dégâts subis dans l'arène d'équipe diminuent de %s%%.
+837	Avec une probabilité de %s%%, la force d'attaque dans l'arène d'équipe augmente de %s%%.
+838	Avec une probabilité de %s%%, la force d'attaque dans l'arène d'équipe diminue de %s%%.
+840	Appeler le n° 1
+841	Appeler le n° 2
+842	Appeler le n° 3
+843	Vue spectateur
+844	Appeler le participant n° 1
+845	Appeler le participant n° 2
+846	Appeler le participant n° 3
+847	Passe de ton propre point de vue à celui du participant au combat.
+849	Tu peux à présent voir les personnages cachés qui se trouvent près de toi.
+850	Les points d'EXP de ta fée augmentent.
+851	Les points d'EXP de ta fée augmentent de %s%%.
+853	Cette compétence vous permet de lancer des noisettes le plus fort possible.
+860	Avec une probabilité de %s%%, tu invoques jusqu'à %s clones des ténèbres.
+861	Avec une probabilité de %s%%, la régénération des HP se change en dégâts.
+862	Avec une probabilité de %s%%, les dégâts de l'adversaire se transforme en effet régénérateur. Les HP rétablis et les dégâts accumulés disparaissent au bout de %s secondes.
+863	Avec une probabilité de %s%%, le temps de rechargement de la compétence adverse augmente de %s%%. Si la compétence réussit, ton propre temps de rechargement sera diminué.
+864	Avec une probabilité de %s %%, les dégâts de l'élément Obscurité augmentent de %s %% si une fée de l'Obscurité t'accompagne.
+865	Avec une probabilité de %s%%, les dégâts infligés par l'élément Obscurité diminuent de %s%%.
+869	Avec une probabilité de %s%%, la compétence %s est utilisée si un esprit absorbé est disponible.
+870	Avec une probabilité de %s%%, la compétence %s est utilisée si aucun esprit absorbé n'est disponible.
+871	Avec une probabilité de %s%%, tu résistes à un mouvement forcé.
+873	Le délai pour réutiliser tes compétences magiques augmente de %s%%.
+874	Le délai pour réutiliser tes compétences magiques augmente de %s %% (80 %% au maximum).
+877	Attaque tous les ennemis dans ton champ de vision, sauf à un endroit précis.
+878	Avec une probabilité de %s%%, les HP de l'adversaire diminuent de %s%%.
+879	Les HP diminuent à hauteur de %s%% des dégâts causés avec une probabilité de %s%%.
+883	Tu invoques un Buisson épineux dans ton champ de vision.
+884	La cible est transformée.
+886	Avec une probabilité de %s%%, aucun effet positif inférieur au niveau %s ne peut être utilisé.
+890	Téléportation rapide %s champs en avant
+891	10 météorites et %s de plus s'abattent.
+892	Toi et %s membres êtes téléportés vers le lieu sauvegardé.
+894	La rage empêche de provoquer plus qu'une simple attaque normale.
+895	L'attention des adversaires dans un rayon de 5 champs se fixe sur toi.
+900	Avec une probabilité de %s%%, %s%% de la défense de la cible est ignorée.
+901	Avec une probabilité de %s%%, les dégâts critiques subis diminuent de %s%%.
+904	Transformation en héros : les MP maximums sont modifiés en pourcentage.
+905	Ancelloan apparaît. Les HP et les MP maximums augmentent de %s%%.
+906	Ancelloan apparaît. Les HP et les MP maximums diminuent de %s%%.
+908	Au cours de l'attaque, tu as une probabilité de %s %% d'invoquer un clône de l'Obscurité pour lancer une attaque supplémentaire.
+909	Vol d'effet
+910	Une attaque réussie permet de voler un effet positif au-dessous du niveau %s de la cible. Il est possible de subtiliser jusqu'à %s effets.
+912	Une attaque réussie permet de voler des effets positifs au-dessous du niveau %s du partenaire de la cible pour les transférer à des alliés dans un rayon de 3 champs. Il est possible de subtiliser jusqu'à %s effets.
+913	Annulation de transformation
+914	La transformation est annulée avec une probabilité de %s%%. Le personnage retourne à l'état précédent une fois l'effet dissipé.
+916	Toute attaque est impossible pendant %s secondes.
+917	La transformation est annulée avec une probabilité de %s %%. Si l'interruption marche, toute attaque est impossible pendant %s secondes. La cible retourne à son état précédent.
+919	Changement de place
+920	Tu échanges ta position avec celle de ta cible. Dès que l'effet prend fin, le personnage reprend sa position initiale.
+923	Quand tu meurs, le nombre de points de réputation que tu perds augmente de %s%%.
+924	Quand tu meurs, le nombre de points de réputation que tu perds diminue de %s%%.
+925	Quand tu meurs, le nombre de points d'EXP de niveau héroïque que tu perds augmente de %s%%.
+926	Quand tu meurs, le nombre de points d'EXP de niveau héroïque que tu perds diminue de %s%%.
+928	La peine sera appliquée, la mort vous attend.
+931	Augmentez les dégâts contre les joueurs du camp de l'ange de %s %%.
+932	Si tu attaques des anges, tes dégâts maximaux diminuent, passant à %s%%.
+933	Augmentez les dégâts contre les joueurs du camp du démon de %s %%.
+934	Si tu attaques des démons, tes dégâts maximaux diminuent, passant à %s%%.
+937	Avec une probabilité de %s %%, le temps de rechargement de la compétence d'attaque utilisée est réinitialisé.
+938	Avec une probabilité de %s%%, %s est utilisé sur l'alliance dans une zone de 5 champs.
+939	Avec une probabilité de %s%%, %s est retiré de l'alliance dans une zone de 5 champs.
+940	Avec une probabilité de %s%%, les effets positifs au-dessous du niveau %s sont levés.
+942	Si le monstre est d'un niveau de combat égal ou plus élevé que le personnage, il y a %s %% de probabilité que les dégâts augmentent de %s %%.
+943	Si le monstre est d'un niveau plus élevé que le personnage, il y a %s %% de probabilité que les dégâts diminuent de %s %%.
+945	Cette compétence bloque %s effets négatifs au-dessous du niveau %s.
+947	Ta vitesse de déplacement augmente de %s quand tu te caches.
+948	Ta vitesse de déplacement est réduite de %s quand tu te caches.
+955	La réputation reçue est augmentée de %s %%.
+956	La réputation reçue est réduite de %s %%.
+957	L'expérience héroïque acquise est augmentée de %s %%.
+958	L'expérience héroïque acquise est réduite de %s %%.
+959	Quand tu es accompagné, tu peux encore recevoir %s objet(s) inconnu(s) après %s heure(s).
+960	Il y a %s %% de chances de retirer un buff de renforcement d'un ennemi.
+961	Grâce à la magie de la liche, un dragon squelettique est créé, faisant bénéficier l'utilisateur de la « vitalité du dragon ».
+962	Grâce à la magie de la liche, un dragon squelettique est créé, faisant bénéficier l'utilisateur de la « vitalité du dragon puissant ».
+970	Les attaques contre des ennemis cachés provoquent %s de dégâts en plus.
+972	Les dégâts des ennemis cachés augmentent de %s %%.
+973	Les dégâts des ennemis cachés sont réduits de %s %%.
+974	Les ennemis cachés dans %s champs environnants sont couverts.
+977	Tu retournes dans ton minipays et tu rétablis %s %% de tes HP. Si tu disposes du montant de HP maximums, tu reçois %s %% de HP supplémentaires.
+980	L'utilisation de compétence est possible %s fois sans temps de rechargement.
+985	Tu te transformes en dragon et disposes alors du pouvoir de lancer des attaques de flamme.
+986	Tu te transformes en haetae et disposes alors du pouvoir de lancer des attaques avec une puissance féroce.
+987	Il y a une probabilité de %s %% de déclencher le temps de rechargement de la compétence %s.
+988	Il y a une probabilité de %s %% de déclencher le temps de rechargement de la compétence %s.
+991	Les points d'EXP de combat et de métier remportés augmentent de %s %%.
+993	Il y a une probabilité de %s %% que tu décoches une flèche magique quand tu utilises la magie ou des compétences d'attaque à distance.
+997	Il y a %s %% de probabilité pour que les dégâts d'attaque de Feu augmentent de %s %%.
+998	Il y a %s %% de probabilité pour que les dégâts d'attaque de Feu diminuent de %s %%.
+999	En sa présence, l'attaque contre les monstres du récipient scellé augmente de %s %% et l'attaque contre les monstres de la Terre des morts augmente de %s %%.
+1000	En sa présence, l'attaque contre les monstres du récipient scellé diminue de %s %% et l'attaque contre les monstres de la Terre des morts diminue de %s %%.
+1002	Pas d'esquive
+1003	Illumination
+1004	Infusion de lumière lunaire
+1005	Position de fleur de lotus
+1006	Marque de la lune
+1007	Tu évites les attaques et tu provoques, avec une probabilité de %s %%, %s.
+1008	Si tu utilises une compétence de buff pendant qu'illumination est active, alors tu reçois des effets supplémentaires.
+1010	Tu peux utiliser les compétences de la pleine lune.
+1012	Tu peux utiliser les compétences de la fleur de lotus.
+1014	Les prochains dégâts que tu infliges à un adversaire avec la marque sont augmentés de %s %% et consomment la marque de la lune.
+1015	Les prochains dégâts infligés par un de tes adversaires sont réduits de %s %% et consomment la marque de la lune.
+1016	Les dégâts augmentent de %s%% contre les monstres de récipients scellés et de %s%% contre les monstres sur la Terre des morts.
+1017	Les dégâts diminuent de %s%% contre les monstres de récipients scellés et de %s%% contre les monstres sur la Terre des morts.
+1019	Tenir bon
+1020	Possibilité d'attaque
+1021	Marque de la pleine lune
+1022	Lié par la puissance de la pleine lune
+1023	Quand tu es attaqué, tu as une probabilité de %s %% de déclencher %s.
+1024	Après l'utilisation d'une compétence d'attaque, il y a une probabilité d'obtenir une possibilité d'attaque supplémentaire.
+1025	Les prochains dégâts que tu infliges à un adversaire avec la marque sont augmentés de %s %% et consomment la marque de la pleine lune.
+1026	Quand l'effet « Lié par la puissance de la lune » est activé sur ton adversaire, tu déclenches « Lié par la puissance de la pleine lune ».
+1027	Le pourcentage de l'élément évolue.
+1028	Le pourcentage de l'élément Feu évolue.
+1029	Le pourcentage de l'élément Eau évolue.
+1030	Le pourcentage de l'élément Lumière évolue.
+1031	Le pourcentage de l'élément Obscurité évolue.
+1032	Le pourcentage de tous les éléments évolue.
+1033	Le dégât de bonus de l'élément Feu totale augmente de %s %%.
+1034	L'élément Feu diminue de %s%%.
+1035	L'élément Eau augmente de %s%%.
+1036	L'élément Eau diminue de %s%%.
+1037	L'élément Lumière augmente de %s%%.
+1038	L'élément Lumière diminue de %s%%.
+1039	L'élément Obscurité augmente de %s%%.
+1040	L'élément Obscurité diminue de %s%%.
+1041	Tous les éléments augmentent de %s%%.
+1042	Tous les éléments diminuent de %s%%.
+1043	Le pourcentage de résistance élémentaire évolue.
+1044	Le pourcentage de toutes les résistances évolue.
+1045	Le pourcentage de résistance au Feu évolue.
+1046	Le pourcentage de résistance à l'Eau évolue.
+1047	Le pourcentage de résistance à la Lumière évolue.
+1048	Le pourcentage de résistance à l'Obscurité évolue.
+1049	Toutes les résistances élémentaires augmentent de %s%%.
+1050	Toutes les résistances élémentaires diminuent de %s%%.
+1051	La résistance au Feu augmente de %s%%.
+1052	La résistance au Feu diminue de %s%%.
+1053	La résistance à l'Eau augmente de %s%%.
+1054	La Résistance à l'Eau diminue de %s%%.
+1055	La résistance à la Lumière augmente de %s%%.
+1056	La résistance à la Lumière diminue de %s%%.
+1057	La résistance à l'Obscurité augmente de %s%%.
+1058	La résistance à l'Obscurité diminue de %s%%.
+1060	Avec une certaine probabilité, un objet tombé a des chances de tomber à nouveau. Cet effet n'intervient que si l'objet tombé appartient au joueur et n'est pas partagé par le groupe.
+1061	Quand tu chasses un monstre et qu'il laisse tomber un objet, tu as %s %% de probabilité que cet objet tombe encore une fois. Cet effet n'intervient que si l'objet tombé appartient au joueur et n'est pas partagé par le groupe.
+1064	L'élément de la fée équipée augmente de %s.
+1065	L'élément d'une fée équipée diminue de %s.
+1070	Il y a une probabilité de (HP actuels/HP maximums*%s) %% que l'ennemi obtienne l'effet %s.
+1071	Il y a une probabilité de (HP perdus/HP maximums*%s) %% que l'ennemi obtienne l'effet %s.
+1072	En cas d'attaque réussie, tu obtiens %s points ultimes.
+1073	Lorsqu'on t'attaque alors que le barrage est actif, tu obtiens %s points ultimes.
+1074	Tu peux exécuter des compétences ultimes.
+1075	Cet effet annule les dégâts provoqués par tes adversaires.
+1078	La force d'attaque PvP augmente de %s %% pendant la bataille de l'arc-en-ciel. La vitesse de déplacement augmente de %s pendant la bataille de l'arc-en-ciel.
+1079	La force d'attaque PvP diminue de %s %% pendant la bataille de l'arc-en-ciel. La vitesse de déplacement diminue de %s pendant la bataille de l'arc-en-ciel.
+1086	Avec une probabilité de %s %%, les dégâts élémentaires augmentent de %s %%.
+1087	Avec une probabilité de %s %%, les dégâts élémentaires diminuent de %s %%.
+1088	Avec une probabilité de %s %%, les dégâts d'attaque de Feu augmentent de %s %%.
+1089	Avec une probabilité de %s %%, les dégâts d'attaque de Feu diminuent de %s %%.
+1090	Avec une probabilité de %s %%, les dégâts d'attaque d'Eau subis augmentent de %s %%.
+1091	Avec une probabilité de %s %%, les dégâts d'attaque d'Eau diminuent de %s %%.
+1092	Avec une probabilité de %s %%, les dégâts d'attaque de Lumière augmentent de %s %%.
+1093	Avec une probabilité de %s %%, les dégâts d'attaque de Lumière diminuent de %s %%.
+1094	Avec une probabilité de %s %%, les dégâts d'attaque d'Obscurité augmentent de %s %%.
+1095	Avec une probabilité de %s %%, les dégâts d'attaque d'Obscurité diminuent de %s %%.
+1102	Les dégâts contre les plantes de faible niveau augmentent de %s %%.
+1103	Les dégâts contre les plantes de faible niveau diminuent de %s %%.
+1104	Les dégâts contre les animaux de faible niveau augmentent de %s %%.
+1105	Les dégâts contre les animaux de faible niveau diminuent de %s %%.
+1106	Les dégâts contre les monstres de faible niveau augmentent de %s %%.
+1107	Les dégâts contre les monstres de faible niveau diminuent de %s %%.
+1108	Les dégâts contre les Kovolts augmentent de %s %%.
+1109	Les dégâts contre les Kovolts diminuent de %s %%.
+1110	Les dégâts contre les Catsys augmentent de %s %%.
+1111	Les dégâts contre les Catsys diminuent de %s %%.
+1116	Les dégâts contre les âmes de faible niveau diminuent de %s %%.
+1117	Les dégâts contre les anges augmentent de %s %%.
+1118	Les dégâts contre les anges diminuent de %s %%.
+1119	Les dégâts contre les démons augmentent de %s %%.
+1120	Les dégâts contre les démons diminuent de %s %%.
+1126	Les dégâts contre les monstres de la Terre des morts diminuent de %s %%.
+1127	Les dégâts contre les monstres des récipients scellés augmentent de %s %%.
+1128	Les dégâts contre les monstres des récipients scellés diminuent de %s %%.
+1129	Le gain en EXP augmente de %s %%.
+1130	Le gain en EXP diminue de %s %%.
+1131	Le gain en EXP de métier augmente de %s %%.
+1132	Le gain en EXP de métier diminue de %s %%.
+1138	Les points de compétence d'attaque de ton spécialiste diminuent de %s.
+1139	Les points de compétence de défense de ton spécialiste augmentent de %s.
+1140	Les points de compétence de défense de ton spécialiste diminuent de %s.
+1141	Les points de compétence de l'élément de ton spécialiste augmentent de %s.
+1142	Les points de compétence de l'élément de ton spécialiste diminuent de %s.
+1143	Les points de compétence HP/MP de ton spécialiste augmentent de %s.
+1144	Les points de compétence HP/MP de ton spécialiste diminuent de %s.
+1150	Toutes les attaques augmentent de %s %%.
+1151	Toutes les attaques diminuent de %s %%.
+1152	Toutes les attaques rapprochées augmentent de %s %%.
+1153	Toutes les attaques rapprochées diminuent de %s %%.
+1154	Toutes les attaques à distance augmentent de %s %%.
+1155	Toutes les attaques à distance diminuent de %s %%.
+1156	Toutes les attaques magiques augmentent de %s %%.
+1157	Toutes les attaques magiques diminuent de %s %%.
+1158	Les dégâts contre les âmes de faible niveau augmentent de %s %%.
+1159	Les dégâts contre les monstres de la Terre des morts augmentent de %s %%.
+1160	Les points de compétence d'attaque de ton spécialiste augmentent de %s.
+1162	En cas d'attaque, l'élément de ta fée équipée a une probabilité de %s %% d'augmenter de %s.
+1163	En cas d'attaque, l'élément de ta fée équipée a une probabilité de %s %% de diminuer de %s.
+1169	En cas d'attaque, il y a une probabilité de %s %% que l'ennemi obtienne l'effet %s.
+1170	En cas d'attaque, il y a une probabilité de %s %% que tu obtiennes l'effet %s.
+1171	Si tu te défends, il y a une probabilité de %s %% que l'ennemi obtienne l'effet %s.
+1172	Si tu te défends, il y a une probabilité de %s %% que tu obtiennes l'effet %s.
+1176	Si on t'attaque avec une compétence de l'élément Obscurité, il y a une probabilité de %s %% de déclencher l'effet %s.
+1177	Si tu as des debuffs actifs, alors la force d'attaque et de défense augmente de %s %% par debuff.
+1178	Si tu as des buffs actifs, alors la force d'attaque et de défense augmente de %s %% par buff.
+1180	Avec une probabilité de %s %%, un adversaire reçoit %s dans un rayon de 2 champs.
+1181	Avec une probabilité de %s %%, %s est retiré d'un adversaire dans un rayon de 2 champs.
+1190	Si tu te défends, il y a %s %% de probabilité qu'un(e) %s soit invoqué(e).
+1191	Si tu te défends, il y a %s %% de probabilité que deux %s soient invoqué(e)s.
+1198	Si tu te défends, il y a %s %% de probabilité de déclencher un impact de météorite.
+1199	Si tu te défends, il y a une probabilité de %s %% de renvoyer %s %% de dégâts à l'adversaire.
+1200	Si tu attaques, il y a %s %% de probabilité de déclencher une attaque du loup.
+1201	Si tu te défends, il y a %s %% de probabilité de contre-attaquer l'adversaire.
+1210	Si tu attaques, il y a %s %% de probabilité de déclencher la foudre.
+1211	Si tu attaques, il y a %s %% de probabilité de déclencher pouvoir de la malédiction.
+1212	Si tu attaques, il y a %s %% de probabilité de déclencher une attaque de l'ours.
+1213	Si tu attaques, il y a %s %% de probabilité de déclencher pouvoir du froid.
+1215	Les dégâts contre les morts-vivants de faible niveau augmentent de %s %%.
+1216	Les dégâts contre les morts-vivants de faible niveau diminuent de %s %%.
+1220	La défense d'attaque rapprochée augmente de %s %%.
+1221	La défense rapprochée diminue de %s %%.
+1222	La défense à distance augmente de %s %%.
+1223	La défense à distance diminue de %s %%.
+1224	La défense magique augmente de %s %%.
+1225	La défense magique diminue de %s %%.
+1227	La récupération de MP augmente de %s %%.
+1228	La récupération de MP diminue de %s %%.
+1231	Les dégâts contre les monstres augmentent de %s %%.
+1232	Les dégâts contre les monstres diminuent de %s %%.
+1234	La consommation de points de fabrication diminue de %s %%.
+1235	La consommation de points de fabrication augmente de %s %%.
+1237	Les statistiques d'esquive augmentent de %s %%.
+1238	L'esquive diminue de %s %%.
+1246	Si tu te défends, il y a une probabilité de %s %% de renvoyer %s %% de dégâts à l'adversaire.
+1247	Dans une zone de %s champs, toutes les 4 secondes, tu infliges %s points de dégâts à tous les ennemis.
+1248	La force d'attaque de ton NosMate augmente de %s %%.
+1249	Dans une zone de %s champs, toutes les 4 secondes, tu infliges %s à tous les ennemis.
+1250	Si tu attaques, il y a %s %% de probabilité qu'un adversaire subisse (niveau d'effet * 18) points de dégâts du pouvoir de l'apocalypse. En plus, il subit le debuff correspondant.
+1251	Si tu attaques, il y a %s %% de probabilité que tu bénéficies du pouvoir de réflexion.
+1252	Si tu attaques, il y a %s %% de probabilité qu'un adversaire subisse (niveau d'effet * 15) points de dégâts du pouvoir du loup. En plus, il subit le debuff correspondant.
+1253	Si tu attaques, il y a %s %% de probabilité de repousser l'adversaire 4 champs plus loin.
+1254	Si tu te défends, il y a %s %% de probabilité de repousser l'adversaire 4 champs plus loin.
+1255	En cas d'attaque, il y a %s %% de probabilité qu'un adversaire subisse (niveau d'effet * 17) points de dégâts du pouvoir de l'explosion. En plus, il subit le débuff correspondant.
+1257	Si tu attaques, il y a %s %% de probabilité que tu bénéficies du pouvoir de l'agilité.
+1258	Si tu attaques, il y a %s %% de probabilité qu'un adversaire subisse (niveau d'effet * 18) points de dégâts du pouvoir de l'éclair. En plus, il subit le debuff correspondant.
+1259	Si tu attaques, il y a %s %% de probabilité de déclencher pouvoir de la malédiction sur l'ennemi.
+1260	Si tu attaques, il y a %s %% de probabilité qu'un adversaire subisse (niveau d'effet * 23) points de dégâts du pouvoir de l'ours. En plus, il subit le debuff correspondant.
+1261	Si tu attaques, il y a %s %% de probabilité que tu bénéficies du pouvoir du froid.
+1268	L'armure magique bloque %s points de dégâts.
+1269	Si tu te défends, il y a %s %% de probabilité que la résistance contre l'élément avec lequel l'adversaire attaque augmente de %s.
+1270	Si tu te défends, il y a %s %% de probabilité que la résistance contre l'élément avec lequel l'adversaire attaque diminue de %s.
+1271	Les HP maximums supplémentaires augmentent de %s %%.
+1272	Les HP maximums supplémentaires diminuent de %s %%.
+1273	Si ton attaque est bloquée, il y a %s %% de probabilité que tu ignores le blocage.
+1274	Les statistiques d'esquive augmentent de %s %%.
+1275	La précision de toutes les attaques augmente de %s %%.
+1282	Si tu subis un coup critique, il y a %s %% de probabilité de renvoyer %s %% de dégâts à l'adversaire.
+1283	Il y a une probabilité de (HP perdus/HP maximums * 100/%s %% * %s %%) que tu évites l'attaque.
+1284	Les dégâts ultimes causés par des coups critiques augmentent de %s %% par coup critique (max. %s coups portés).
+1285	Si tu te défends, il y a %s %% de probabilité que %s %% des dégâts soient retirés des MP à la place des HP.
+1286	La force d'attaque totale augmente de %s %% de la défense magique.
+1293	En cas d'attaque, il y a %s %% de probabilité d'infliger %s %% de dégâts supplémentaires grâce au loa lion.
+1294	En cas d'attaque, il y a %s %% de probabilité d'infliger %s %% de dégâts supplémentaires grâce au loa aigle.
+1295	En cas d'attaque, il y a %s %% de probabilité d'infliger %s %% de dégâts supplémentaires grâce au loa serpent.
+1296	En cas d'attaque, il y a %s %% de probabilité d'infliger %s %% de dégâts supplémentaires grâce au loa ours.
+1297	Si tu subis un debuff, il y a %s %% de probabilité que chaque élément augmente de %s %%.
+1299	La précision augmente de %s %%.
+1300	La précision diminue de %s %%.
+1302	La concentration augmente de %s %%.
+1303	La concentration diminue de %s %%.
+1306	Le roi des bêtes t'a désigné comme cible de son attaque de morsure.
+1307	À chaque fois que tu esquives, tes HP augmentent de %s.
+1310	Les HP maximums augmentent de %s %%.
+1311	Les HP maximums diminuent de %s %%.
+1312	Les MP maximums augmentent de %s %%.
+1313	Les MP maximums diminuent de %s %%.
+1315	La force d'attaque augmente de %s %% en combat contre les monstres du récipient scellé et de %s %% en combat contre les monstres à la Couronne de glace.
+1316	La force d'attaque diminue de %s %% en combat contre les monstres du récipient scellé et de %s %% en combat contre les monstres à la Couronne de glace.
+1317	Dans une zone de %s champs, chaque seconde, tu infliges %s points de dégâts à tous les ennemis.
+1318	Dans une zone de %s champs, chaque seconde, tu infliges %s à tous les ennemis.
+1320	L'attaquant a %s %% de probabilité de recevoir l'effet %s.
+1321	Si un joueur t'attaque, il a %s %% de chance de subir l'effet %s.
+1322	Avec une probabilité de %s %%, un allié reçoit %s dans un rayon de 2 champs.
+1323	Avec une probabilité de %s %%, %s est retiré d'un allié dans un rayon de 2 champs.
+1325	Bélial renvoie tes attaques et inflige alors des dégâts à tes alliés.
+1327	Les dégâts ultimes provoqués par les coups critiques augmentent de %s %%.
+1328	Les dégâts ultimes provoqués par les coups critiques diminuent de %s %%.
+1329	Si tu te défends, les dégâts ultimes provoqués par les coups critiques augmentent de %s %%.
+1330	Si tu te défends, les dégâts ultimes provoqués par les coups critiques diminuent de %s %%.
+1341	Si tu élimines un monstre, il y a une probabilité de %s %% que tu reçoives l'effet %s.
+1353	Si tu es éliminé, l'effet %s est appliqué sur tous les adversaires dans un rayon de %s champs.
+1361	Si toi ou tes NosMates éliminent un monstre, alors %s %% des HP de tes NosMates actifs à ce moment sont rétablis.
+1362	Si toi ou tes NosMates éliminent un monstre, alors %s %% des HP de tes NosMates actifs à ce moment sont rétablis.
+1363	Si l'un de tes NosMates est éliminé, alors %s %% de tes HP sont rétablis.
+1364	Si un de tes NosMates est éliminé, alors %s %% des HP de tes NosMates actifs à ce moment sont rétablis.
+1365	Si tu élimines un monstre, il y a une probabilité de %s %% que tes NosMates reçoivent l'effet %s.
+1366	Si tu élimines un monstre, il y a une probabilité de %s %% que la force d'attaque de tes NosMates augmente de %s %%.
+1367	Si tu élimines un monstre, il y a une probabilité de %s %% que toutes les défenses de tes NosMates augmente de %s %%.
+1368	Si tu élimines un monstre, il y a une probabilité de %s %% que tous tes NosMates rétablissent %s %% de leurs HP.
+1373	Si tes NosMates éliminent un monstre, ta force d'attaque augmente de %s %%.
+1374	Si tes NosMates éliminent un monstre, tes défenses augmentent de %s %%.
+1375	Si tu es éliminé, l'effet %s est appliqué sur tous tes NosMates dans un rayon de %s champs.
+1376	Si tous tes NosMates ont été éliminés, il y a une probabilité de %s %% que tu reçoives l'effet %s.
+1377	Si tu élimines un monstre, tes NosMates reçoivent l'effet %s dans un rayon de %s champs.
+1378	L'unité %s est appelée.
+1380	Si un de tes NosMates est éliminé, alors %s %% des HP de tes NosMates actifs à ce moment sont rétablis.
+1383	La force d'attaque de tes unités augmente (niveau x %s).
+1384	Toutes les défenses de tes unités augmentent (niveau x %s).
+1386	La force d'attaque de tes unités augmente (%s + niveau x %s).
+1387	Toutes les défenses de tes unités augmentent (%s + niveau x %s).
+1389	Au cours du attaque, l'ennemi subit au maximum %s dégâts critiques (%s fois)
+1391	Tes NosMates ont %% %s de probabilité d'obtenir [%s].
+1397	Si tu subis une attaque avec l'élément Feu, les dégâts ont %s %% de probabilité d'augmenter de %s %%.
+1398	Si tu subis une attaque avec l'élément Feu, les dégâts ont %s %% de probabilité de réduire de %s %%.
+1399	Si tu subis une attaque avec l'élément Eau, les dégâts ont %s %% de probabilité d'augmenter de %s %%.
+1400	Si tu subis une attaque avec l'élément Eau, les dégâts ont %s %% de probabilité de réduire de %s %%.
+1401	Si tu subis une attaque avec l'élément Lumière, les dégâts ont %s %% de probabilité d'augmenter de %s %%.
+1402	Si tu subis une attaque avec l'élément Lumière, les dégâts ont %s %% de probabilité de réduire de %s %%.
+1403	Si tu subis une attaque avec l'élément Obscurité, les dégâts ont %s %% de probabilité d'augmenter de %s %%.
+1404	Si tu subis une attaque avec l'élément Obscurité, les dégâts ont %s %% de probabilité de réduire de %s %%.
+1406	Tu es invisible aux monstres, tu peux donc pêcher en paix. Les autres joueurs peuvent toujours te voir.
+1408	Si tu utilises « Se téléporter vers la zone de pêche », tu seras emporté vers le lieu que tu auras défini.
+1415	La probabilité d'attraper un poisson augmente de %s %%.
+1416	La probabilité d'attraper un poisson diminue de %s %%.
+1417	La probabilité que la ligne de pêche rompe augmente de %s %%.
+1418	La probabilité que la ligne de pêche rompe diminue de %s %%.
+1419	L'appât a une probabilité de %s %% de ne pas disparaître en lançant la canne.
+1420	La taille du poisson attrapé a une probabilité de %s %% d'augmenter de %s %%.
+1421	La taille du poisson attrapé a une probabilité de %s %% de diminuer de %s %%.
+1422	Les points d'EXP de pêche obtenus augmentent de %s %%.
+1423	Les points d'EXP de pêche obtenus diminuent de %s %%.
+1426	J'aime la pêche !
+1429	Les monstres te remarquent seulement quand tu attaques sur les cartes générales.
+1433	Le gain en EXP de cuisine augmente de %s %%.
+1434	Le gain en EXP de cuisine diminue de %s %%.
+1435	La probabilité d'une belle réussite augmente de %s %% en cuisinant.
+1436	La probabilité d'une belle réussite diminue de %s %% en cuisinant.
+1437	Tu as une probabilité de %s %% d'obtenir des ingrédients supplémentaires.
+1438	Tu as une probabilité de %s %% d'obtenir des plats supplémentaires.
+1442	Tu as une probabilité de %s %% de ne pas faire disparaître d'épices en cuisinant.
+1443	Tu as une probabilité de %s %% de faire disparaître un épice supplémentaire en cuisinant.
+1444	L'effet de satiété %s augmente de %s points de satiété.
+1445	L'effet de satiété %s diminue de %s points de satiété.
+1446	Tu perds %s %% des points de satiété pour tous les effets de satiété et tu ne peux manger de plats pendant cette durée.
+1447	Le gain de points de satiété augmente de %s %%.
+1448	Les points de satiété augmentent de %s. Tu ne peux l'utiliser qu'avec une satiété inférieure à %s.
+1449	Les points de satiété diminuent de %s. Tu ne peux l'utiliser qu'avec une satiété inférieure à %s.
+1450	Les points de satiété augmentent de %s ou diminuent de %s.
+1451	Tu as une probabilité de %s %% d'obtenir %s %% de points de satiété supplémentaires.
+1452	Les points de satiété augmentent de %s ou diminuent de %s.
+1457	Les HP sont restaurés à hauteur de %s %% des dégâts infligés (max. %s par attaque).
+1458	Les MP sont restaurés à hauteur de %s %% des dégâts infligés (max. %s par attaque).
+1459	Tu peux voir les personnages cachés dans un rayon de %s champs autour de toi.
+1460	Les HP supplémentaires augmentent de %s %%.
+1461	Tu as une probabilité de %s %% d'obtenir des ingrédients supplémentaires.
+1462	Tu as une probabilité de %s %% d'obtenir des plats supplémentaires.
+1467	Tu as une probabilité de %s %% que tes attaques basiques s'effectuent deux fois.
+1468	Un montant de HP équivalent à %s %% de tes HP maximums sont rétablis (min. %s).
+1469	Un montant de MP équivalent à %s %% de tes MP maximums sont rétablis (min. %s).
+1470	Si tes HP tombent sous les %s %%, alors les dégâts subis sont réduits de %s %%.
+1471	Si tes HP tombent sous les %s %%, alors toutes les attaques augmentent de %s %%.
+1473	La probabilité d'attraper un poisson rare augmente de %s %%.
+1474	La probabilité d'attraper un poisson rare diminue de %s %%.
+1476	Les HP supplémentaires augmentent de %s %%, mais ne peuvent dépasser %s %% des HP maximums.
+1477	Quand tu effectues une attaque de base, tu as %s %% de probabilité d'effectuer une autre attaque de base infligeant %s %% de dégâts.
+1479	Il y a %s %% de probabilité pour que tu pêches un poisson de plus.
+1485	En cas d'attaque par le loup solaire, il y a %s %% de chance que cette durée augmente de 2 secondes. (Maximum %s fois)
+1486	En cas d'attaque par le loup solaire, il y a %s %% de chance que cette durée diminue de 2 secondes. (Maximum %s fois)
+1487	En cas d'attaque par le loup solaire, il y a %s %% de chance que l'effet %s s'applique.
+1488	En cas d'attaque par le loup solaire, les dégâts augmentent de %s %%.
+1494	Tu obtiens plus de HP à hauteur de %s %% des HP du loup solaire. (Il est impossible de dépasser %s %%des HP maximums.)
+1495	Il y a %s %% de chance que le loup solaire et son invocateur bénéficient de %s.
+1496	Si le loup solaire a déjà été vaincu, il revient à la vie avec %s %% de ses HP.
+1497	Si le loup solaire dispose de plus de %s %% de ses HP, la force d'attaque du Traqueur solaire augmente de %s %%.
+1500	Il y a %s %% de chance que le loup solaire reçoive l'ordre d'infliger %s à la cible.
+1504	Les HP augmentent à hauteur de %s %% de la jauge de fureur actuelle.
+1505	Lorsque tu utilises une compétence d'attaque, les HP diminuent temporairement de %s %%.
+1509	Les dégâts de la prochaine compétence d'attaque augmentent selon le montant des dégâts enregistrés. (Maximum %s dégâts)
+1510	Si la cible est un monstre, les dégâts subis par toutes les attaques augmentent de %s %%. Autrement, le personnage est forcé de se transformer en %s.
+1514	Tu te transformes en puissant ours brun.
+1515	Tu te transformes à nouveau en druide.
+1516	En cas d'explosion de fureur ou de rage, les dégâts augmentent de %s %% de la jauge de fureur actuelle qui diminue quant à elle de %s %%.
+1522	La jauge de fureur augmente de %s %%.
+1523	La jauge de fureur diminue de %s %%.
+1524	Tu obtiens une probabilité de %s %% que le temps de rechargement de la compétence utilisée soit réinitialisé.
+1525	L'attaque diminue à hauteur de %s %% de la jauge de fureur actuelle.
+1526	La jauge de fureur diminue de %s %%.
+1532	Les dégâts subis à cause des debuffs persistants augmentent de %s %%.
+1533	Les dégâts subis à cause des debuffs persistants diminuent de %s %%.
+1534	Tu as une probabilité de %s %% de te transformer en %s.
+1535	Si tu subis %s fois des dégâts, %s disparaît. (Les dégâts continus ne sont pas pris en compte)
+1536	Les dégâts augmentent de (nombre de buffs sur la cible x %s). (Maximum %s)
+1537	Les dégâts augmentent de (nombre de debuffs sur la cible x %s). (Maximum %s)
+1543	Selon la distance, les dégâts augmentent de %s %%.
+1544	Tu obtiens une probabilité de (nombre de tes buffs x %s) %% de ne jamais subir d'effet négatif jusqu'au niveau %s. (Maximum 60 %%)
+1545	Tu obtiens une probabilité de (nombre de tes buffs x %s) %% de subir un effet négatif jusqu'au niveau %s. (Maximum 60 %%)
+1546	(nombre de buffs du lanceur x %s) HP sont restaurés. (Maximum %s)
+1547	Les HP sont réduits de (nombre de buffs du lanceur x %s). (Maximum %s)
+1548	Ceci fonctionne uniquement sur les ennemis qui bénéficient de buffs supérieurs au niveau %s.
+1549	Ceci fonctionne uniquement sur les ennemis qui subissent des debuffs supérieurs au niveau %s.
+1552	Les dégâts sont enregistrés à hauteur de %s %%.
+1553	En cas d'explosion de fureur ou de rage, les dégâts augmentent de %s %%.
+1556	%s PNJ %s sont invoqués.
+1557	La force d'attaque est divisée par %s %% de la jauge de fureur.
+1558	La jauge de fureur augmente de %s %%.
+1561	En cas de coup subi, un effet négatif est levé (jusqu'au niveau %s) par attaque avec %s %% de probabilité.
+1562	Les HP augmentent à hauteur de (HP manquants/%s) %% des dégâts infligés.
+1563	Les dégâts des prochaines compétences sont augmentés en fonction des dégâts enregistrés par l'absorption animique. (Minimum %s, maximum %s)
+1564	Avec la fureur de la chute d'eau, les dégâts augmentent de %s %% de la jauge de fureur actuelle qui diminue quant à elle de %s %%.
+1565	Les dégâts subis à cause des débuffs persistants augmentent de (nombre de débuffs x %s %%). (Maximum %s %%)
+1566	Les dégâts subis à cause des débuffs persistants diminuent de (nombre de débuffs x %s %%). (Maximum %s %%)
+1567	Tu as une probabilité de (nombre de tes buffs x %s %%) de ne jamais subir d'effet négatif jusqu'au niveau %s. (Maximum 30 %%)
+1568	Tu as une probabilité de (nombre de tes buffs x %s %%) de subir un effet négatif jusqu'au niveau %s. (Maximum 30 %%)
+1569	Les dégâts de la prochaine attaque augmentent de %s par adversaire touché.
+1570	Aucun HP n'est consommé.
+1571	Les HP ne sont pas rétablis.
+1572	Si tu es touché par la compétence d'un autre personnage, il y a %s %% de probabilité que le temps de rechargement de la compétence utilisée soit réinitialisé.
+1573	Lorsque tu utilises une compétence d'attaque, les HP diminuent temporairement de %s %%.
+1574	%s %% des dégâts provoqués par cette compétence sont enregistrés (max. %s par cible).
+1577	En PvP, toutes les résistances élémentaires augmentent de %s.
+1578	En PvP, toutes les résistances élémentaires diminuent de %s.
+1579	Tu es invisible. Cet état n'est pas dissipé si tu subis une attaque.
+1581	Aucune consommation de MP ni HP
+1582	Aucune récupération de MP ni HP
+1584	Le joueur est invisible, mais l'adversaire peut le voir dans un rayon de 5 cases.
+1591	Pendant ton attaque, tu as %s %% de probabilité d'invoquer un dragon qui attaque ta cible et lui inflige à nouveau %s %% des dégâts que tu avais provoqués.
+1592	Pendant ton attaque, tu as %s %% de probabilité d'invoquer un dragon igné qui attaque ta cible et lui inflige à nouveau %s %% des dégâts que tu lui as infligés.
+1593	Pendant ton attaque, tu as %s %% de probabilité d'invoquer un dragon givré qui attaque ta cible et lui inflige à nouveau %s %% des dégâts que tu lui as infligés.
+1594	Pendant ton attaque, tu as %s %% de probabilité d'invoquer un dragon astral qui attaque ta cible et lui inflige à nouveau %s %% des dégâts que tu lui as infligés.
+1597	Pendant ton attaque, tu as %s %% de probabilité d'invoquer un dragon illuminé qui attaque ta cible et lui inflige à nouveau %s %% des dégâts que tu lui as infligés.
+1599	Si tu subis %s dégâts, %s disparaît (les dégâts progressifs ne comptent pas ici).
+1601	Les HP sont restaurés à hauteur de %s %% des dégâts subis (jusqu'à %s par attaque).
+1602	Les MP augmentent à hauteur de %s %% des dégâts subis (jusqu'à %s par attaque).
+1605	Les dégâts contre les monstres de faible niveau du Repaire céleste augmentent de %s %%.
+1606	Les dégâts infligés par les monstres de faible niveau du Repaire céleste diminuent de %s %%.
+1608	Les dégâts contre les dragons de haut niveau augmentent de %s %%.
+1609	Les dégâts contre les dragons de haut niveau diminuent de %s %%.
+1610	Les MP supplémentaires augmentent de %s %%, mais ne peuvent dépasser %s %% des MP maximums.
+1614	Les dégâts contre les monstres augmentent de %s %%.
+1616	Les dégâts contre les monstres de faible niveau du Repaire céleste et de la Terre des vivants augmentent de %s %%.
+1618	Les dégâts causés par des coups critiques subis diminuent de %s %% par coup critique (max. %s coups portés).
+1620	%s %% de tes HP maximums sont absorbés en tant que dégâts.
+1622	Pour chaque débuff, les dégâts de la fée équipée augmentent de %s.
+1624	Les dégâts diminuent de (perte de HP en pourcentage/%s)%%.
+1625	Les dégâts augmentent de (perte de HP en pourcentage/%s)%%.
+1627	Les dégâts diminuent de %s %% (max. %s %%) pour chaque cumul de débuff.
+1628	Les dégâts augmentent de %s %% (max. %s %%) pour chaque cumul de débuff.
+1631	Les HP augmentent de %s %% (max. %s %%) pour chaque cumul de débuff.
+1632	Les HP diminuent de %s %% (max. %s %%) pour chaque cumul de débuff.
+1633	Les HP de l'adversaire diminuent de %s. %s %% de cette perte sont crédités à l'utilisateur.
+1634	Les MP de l'adversaire diminuent de (niveau d'effet * 2). %s %% de cette perte sont crédités à l'utilisateur.
+1635	Tu évites les attaques avec une probabilité de (perte de HP en pourcentage * %s/100) %%.
+1637	Tes HP augmentent de %s %% de tes HP manquants si tu évites des attaques.
+1644	En cas de défense, la probabilité de déclencher le pouvoir de l'armure purificatrice est de %s %%.
+1645	En cas de défense, la probabilité de déclencher le pouvoir de la régénération est de %s %%.
+1646	En cas de défense, la probabilité de déclencher le pouvoir du cercle de flammes est de %s %%.
+1647	En cas de défense, la probabilité de déclencher le pouvoir de la pureté est de %s %%.
+1648	En cas de défense, la probabilité de déclencher le pouvoir de la résistance à la malédiction est de %s %%.
+1655	En cas de défense, la probabilité de déclencher le pouvoir de la malédiction du vampire est de %s %%.
+1656	En cas de défense, la probabilité de déclencher le pouvoir de la transformation est de %s %%.
+1657	En cas de défense, la probabilité de déclencher le pouvoir de l'intransigeance est de %s %%.
+1658	En cas de défense, la probabilité de déclencher le pouvoir de l'instinct est de %s %%.
+1659	En cas de défense, la probabilité de déclencher le pouvoir de la guérison est de %s %%.
+1660	Les dégâts diminuent de (perte de HP en pourcentage/%s)%%.
+1661	Les dégâts augmentent de (perte de HP en pourcentage/%s)%%.
+1663	Toutes les attaques augmentent de 5 % dans le Repaire céleste et la Terre des vivants.
+1665	Les dégâts infligés à tous les monstres de l'acte 8 (sauf les raids) et de l'acte 8 Terre des vivants augmentent de %s %%.
+1666	Les dégâts subis face à tous les monstres de l'acte 8 (sauf les raids) et de l'acte 8 Terre des vivants diminuent de %s %%.
+1668	Augmente les HP de %s %% des HP maximums par coup (max. %s fois)
+1669	Augmente les MP de %s %% des MP maximums par coup (max. %s fois)
+1672	Ceci n'est pas influencé par les effets qui diminuent le temps de rechargement.
+1673	En cas d'attaques %s, l'effet %s se dissipe.
+1678	Tu ne peux pas infliger plus de %s dégâts à tes ennemis.
+1679	Les dégâts infligés augmentent de (perte de HP en pourcent/%s) %%.
+1681	Avec une probabilité de %s %%, %s envoie un coup critique.
+1683	La vitesse de déplacement augmente de %s (max. %s).
+1684	La vitesse de déplacement diminue de %s (max. %s).
+1685	Avec une probabilité de %s %%, l'adversaire est repoussé de %s champs en arrière (seulement en PvP).
+1687	La probabilité d'attraper un poisson rare augmente de %s %%.
+1688	Si tu attaques, il y a %s %% de probabilité de repousser l'adversaire 4 cases plus loin (seulement en PvP).
+1689	Si tu attaques, il y a %s %% de probabilité de repousser l'adversaire 4 cases plus loin (seulement en PvP).
+1690	Il y a une probabilité de %s %% que tu décoches une flèche magique quand tu utilises des compétences d'attaque.
+1691	La surface de toutes les attaques de zone augmente de %s.
+1692	La surface de toutes les attaques de zone diminue de %s.
+1695	La probabilité d'infliger un coup critique augmente de %s %% à %s %%, en fonction de tes points de chauffe.
+1696	Le carburant est intégralement consommé. Pour %s points de chauffe consommés, %s %% de HP sont rétablis.
+1697	Seules les attaques de base sont possibles.
+1699	Ceci est disponible en cas de buff de %s ou supérieur.
+1700	Tu ne peux pas utiliser de compétences augmentant les points de chauffe.
+1707	L'armure se fait transpercer. Les dégâts des estocs précis augmentent.
+1708	L'armure se fait transpercer de part en part. Les dégâts des estocs précis augmentent fortement.
+1709	Ceci est considéré comme un estoc précis. Les dégâts face aux cibles à l'armure transpercée augmentent de %s %%.
+1710	Les dégâts critiques augmentent de %s %% quand %s est activé.
+1711	Les dégâts critiques diminuent de %s %% quand %s est activé.
+1712	La probabilité d'infliger un coup critique augmente de %s %% quand %s est activé.
+1713	La probabilité d'infliger un coup critique diminue de %s %% quand %s est activé.
+1714	Quand tu bloques alors que %s est activé, tu obtiens %s.
+1715	Quand tu attaques alors que [%s] est activé, la cible obtient [%s].
+1722	La force d'attaque augmente de %s %% à %s %%, en fonction de tes points de chauffe.
+1723	La portée d'attaque augmente de %s à %s, en fonction de tes points de chauffe.
+1724	La surface d'attaque augmente de %s %% à %s %%, en fonction de tes points de chauffe.
+1725	Si l'effet Surchauffe est activé, les adversaires dans un rayon de %s cases autour de la cible sont tous attirés vers un même point.
+1726	Les adversaires dans un rayon de %s cases autour de la cible sont tous attirés vers un même point.
+1727	Si l'effet Surchauffe est activé, les HP de l'adversaire diminuent de %s %% des dégâts que tu subis.
+1734	Tous les points de chauffe sont consommés. Les dégâts augmentent de %s %% des points de chauffe consommés.
+1735	Tu obtiens %s points d'acuité.
+1736	Tu perds %s points d'acuité.
+1737	Tu reçois %s points de gravité et perds %s points d'antigravité.
+1738	Tu reçois %s points d'antigravité et perds %s points de gravité.
+1739	Les dégâts des compétences gravitationnelles augmentent de %s %%.
+1740	Les dégâts des compétences antigravitationnelles augmentent de %s %%.
+1741	Les dégâts augmentent de (nombre de points de gravité et d'antigravité) x %s %%. Tous les points de gravité et d'antigravité disparaissent.
+1748	Les dégâts augmentent de %s %% quand %s est activé.
+1749	La consommation de MP des compétences (magie comprise) augmente de %s %% quand %s est activé.
+1750	La consommation de MP des compétences (magie comprise) diminue de %s %% quand %s est activé.
+1751	L'élément Eau augmente de %s %% quand %s est activé.
+1752	Toutes les résistances élémentaires augmentent de %s %% quand %s est activé.
+1753	Tu perds %s MP et reçois %s point de carburant.
+1754	Tu consommes %s points de carburant. Les dégâts augmentent de %s %%.
+1761	Tu consommes %s points de carburant. L'élément Obscurité augmente de %s %%.
+1762	Tu consommes %s points de carburant et reçois l'effet %s.
+1763	Tu consommes %s points de carburant. Le temps de rechargement de la compétence utilisée a une probabilité de %s %% de se réinitialiser.
+1764	Tu consommes %s points de carburant et contournes %s %% de la défense adverse.
+1765	Tu reçois %s points de chauffe.
+1766	Tu perds %s points de chauffe.
+1770	Après chaque attaque de base, les points de gravité diminuent de %s.
+1771	Après chaque attaque de base, les points d'antigravité diminuent de %s.
+1772	Toutes les compétences gravitationnelles sont indisponibles.
+1773	Toutes les compétences antigravitationnelles sont indisponibles.
+1774	Les points de gravité diminuent de %s.
+1775	Les points d'antigravité diminuent de %s.
+1778	Si %s est déjà activé, %s se déclenche.
+1779	L'élément d'une fée équipée augmente de %s quand %s est activé.
+1780	Tu perds %s points de carburant et inflige %s à la cible.
+1781	Tu perds %s %% de tes MP maximums et obtiens %s points de carburant.
+1782	Si l'effet Ardeur est activé, les adversaires dans un rayon de %s cases autour de la cible sont tous attirés vers un même point.
+1786	La barre d'énergie sacrée gagne %s %%.
+1787	La barre d'énergie sacrée perd %s %%.
+1788	%s %% des HP maximums de l'utilisateur sont restaurés.
+1789	%s %% des HP maximums de l'utilisateur sont restaurés. Cet effet n'affecte par l'utilisateur.
+1790	Les dégâts des compétences ultimes augmentent de %s %%.
+1792	Si la cible a moins de %s %% de ses HP, la barre d'énergie sacrée gagne %s %%.
+1793	Les alliés dans un rayon de %s champs bénéficient chaque seconde de l'effet %s.
+1794	Les ennemis dans un rayon de %s champs subissent %s points de dégâts toutes les 1.5 secondes.
+1795	Les ennemis dans un rayon de %s champs subissent %s toutes les 1.5 secondes.
+1796	Les alliés dans un rayon de %s champs bénéficient de %s toutes les 1.5 secondes.
+1797	Si la cible a moins de %s %% de ses HP, la barre d'énergie sacrée gagne %s %% (sauf pour les NosMates).
+1799	Il y a 100 %% de probabilité que les monstres obtiennent %s et les joueurs %s.
+1801	Tous les points de compétence de ton spécialiste augmentent de %s.
+1804	L'expérience de dressage du familier augmente de %s %%.
+1805	Si tu extrais l'essence de familiers à %s étoiles (ou moins), tu as %s %% de probabilité d'en obtenir encore une.
+1807	Le gain en EXP du spécialiste dresseur animalier augmente de %s %%.
+1810	Apprivoise des familiers à %s étoiles avec une probabilité de %s %%.
+1811	Tu as une probabilité de %s %% d'obtenir une essence supplémentaire si tu extrais l'essence d'un familier à %s étoiles.
+1816	Ce débuff disparait après %s coups subis face à d'autres joueurs.
+1817	%s %% des HP de l'utilisateur sont rétablis.
+1818	Si tu bouges, attaques ou utilises une compétence, tu meurs.
+1828	Réduit les dégâts softcrit des ennemis de %s%%.
+1830	Les dégâts contre tous les monstres de l'acte 9 (sauf raids) augmentent de %s %%.
+1831	Les dégâts de tous les monstres de l'acte 9 (sauf raids) diminuent de %s %%.
+1832	Les dégâts infligés à tous les monstres de l'acte 9 (sauf les raids) et de l'acte 9 Terre des vivants augmentent de %s %%.
+1833	Les dégâts subis face à tous les monstres de l'acte 9 (sauf les raids) et de l'acte 9 Terre des vivants diminuent de %s %%.
+1840	Tu dois avoir %s jetons pour lancer ceci.
+1841	Tu as une probabilité de %s %% d'obtenir %s jeton(s).
+1842	L'effet de renforcement en utilisant des jetons est activé.
+1843	La jauge de jetons augmente de %s.
+1844	La jauge de jetons diminue de %s.
+1845	En dépensant %s jetons, tu as 100 %% de chance d'obtenir [%s].
+1846	En dépensant %s jetons, tu as 100 %% de chance d'infliger [%s] à la cible.
+1852	En dépensant %s jeton(s), ta force d'attaque augmente de %s %%.
+1853	En dépensant %s jetons, l'élément initial de ton spécialiste augmente de %s %%.
+1854	Quand tu as %s jetons minéraux, ta force d'attaque augmente de %s %%.
+1855	Quand tu as %s jetons minéraux, ta force défensive augmente de %s %%.
+1856	Quand tu subis des dégâts, ta jauge de jetons augmente de %s. (%s au maximum)
+1857	Quand tu as %s jetons explosifs, ta force d'attaque augmente de %s %%.
+1858	Quand tu as %s jetons explosifs, ta force d'esquive augmente de %s %%.
+1862	Quand tu lances une compétence d'attaque, les dégâts infligés augmentent de %s %% de la force d'attaque de ton arme principale.
+1863	Quand tu lances une compétence d'attaque, les dégâts infligés augmentent de %s %% de la force d'attaque de ton arme secondaire.
+1864	Quand tu as %s jetons de boule de feu magique, ta force d'attaque augmente de %s %%.
+1865	Quand tu as %s jetons de boule de feu magique, l'élément Feu augmente de %s %%.
+1868	Quand tu as %s jetons de pile de rechange, ta force d'attaque augmente de %s %%.
+1869	Quand tu as %s jetons de pile de rechange, ta précision augmente de %s %%.
+1871	En cas d'attaque, tu as %s %% de chances d'infliger [%s] à l'adversaire.
+1872	En cas d'attaque, tu as %s %% de chances de déclencher [%s].
+1873	Quand tu subis des dégâts, ta jauge de jetons augmente de %s (%s fois au maximum).
+1875	Il y a une probabilité de %s %% de causer %s pour soi et le possesseur.
+1876	Il y a une probabilité de %s %% de supprimer %s pour soi et le possesseur.
+1879	Tu as une probabilité de %s %% d'obtenir un jeton de raid supplémentaire (sauf insignes de raid hardcore).
+1880	Tu as une probabilité de %s %% d'obtenir une boite de raid supplémentaire.
+1882	Dans le raid et le raid hardcore « %s », toutes les attaques augmentent de %s %%.
+1883	Dans le raid et le raid hardcore « %s », toutes les défenses augmentent de %s %%.
+1885	Dans tous les raids hardcore, toutes les attaques augmentent de %s %%.
+1886	Dans tous les raids hardcore, toutes les défenses augmentent de %s %%.
+1889	La force d'attaque augmente de %s %% en combat contre les monstres du récipient scellé et de %s %% en combat contre les monstres normaux à la Couronne de glace.
+1890	La force d'attaque diminue de %s %% en combat contre les monstres du récipient scellé et de %s %% en combat contre les monstres normaux à la Couronne de glace.
+1891	La force d'attaque PvP à la Couronne de glace augmente de %s %%.
+1892	La force d'attaque PvP à la Couronne de glace diminue de %s %%.
+1895	Les dégâts à la Couronne de glace augmentent de %s %%.
+1896	Les dégâts à la Couronne de glace diminuent de %s %%.
+1897	Les dégâts en PvP à la Couronne de glace augmentent de %s %%.
+1898	Les dégâts en PvP subis à la Couronne de glace diminuent de %s %%.
+1899	En cas d'attaque par le loup solaire, il y a %s %% de chance que cette durée augmente de 3 secondes. (Maximum %s fois)
+1900	En cas d'attaque par le loup solaire, il y a %s %% de chance que cette durée diminue de 3 secondes. (Maximum %s fois)
+1901	Tu as une probabilité de %s %% d'obtenir un insigne de raid supplémentaire (insignes de raid hardcore compris).
+1903	Toutes les attaques augmentent de %s %% dans les Catacombes de la Tour céleste.
+1904	Toutes les défenses augmentent de %s %% dans les Catacombes de la Tour céleste.
+1906	Les dégâts contre les monstres de faible niveau dans d'autres dimensions augmentent de %s %%.
+1909	Les dégâts contre tous les monstres dans l'acte 10 (sauf raids) augmentent de %s %%.
+1910	Les dégâts subis face à tous les monstres dans l'acte 10 (sauf raids) diminuent de %s %%.
+1911	Tu bénéficies de 100 %% de chances d'obtenir %s.
+1912	Tu as %s %% de chances d'esquiver une attaque adverse (%s fois au maximum).
+1913	Ta prochaine attaque a %s %% de chances de faire mouche (%s fois au maximum).
+1916	L'esquive en PvP augmente de %s %%.
+1917	L'esquive en PvP diminue de %s %%.
+1918	Tu bénéficies de 100 %% de chances d'obtenir %s. Quand un partenaire dispose de cet effet, son maitre bénéficie du buff.
+1919	Tu bénéficies de 100 %% de chances d'obtenir %s. Cet effet est uniquement accordé si tu en disposes (et pas ton familier).
+1922	Les dégâts contre tous les monstres dans le raid de Nézarun et le raid de Nézarun dévastateur augmentent de %s %%.
+1923	Impossible d'obtenir des points d'EXP, de quelle nature qu'ils soient.
+1926	Tu as une probabilité de %s %% d'accorder %s à un coéquipier.
+1927	Les HP de l'adversaire diminuent à hauteur de %s %% des dégâts que je subis (jusqu'à 50 %% des HP maximums du joueur avec le buff actif).
+1928	En te défendant, il y a une probabilité de %s %% de renvoyer %s %% de dégâts à l'adversaire (jusqu'à 50 %% des HP maximums du joueur avec le buff actif).
+1929	Les HP de l'adversaire diminuent à hauteur de %s %% des dégâts infligés (jusqu'à 50 %% des HP maximums du joueur avec le buff actif).
+1930	Quand tu chasses des monstres, ils ont une probabilité de %s %% de ne pas laisser tomber de butin.
+1932	Toutes les attaques augmentent de %s %% par attaque (%s cumuls au maximum).
+1933	Toutes les défenses augmentent de %s %% par attaque (%s cumuls au maximum).
+1934	Les dégâts diminuent de %s %% quand [%s] est activé.
+1941	Quand tu utilises une compétence d'attaque, tu as %s %% de probabilité d'invoquer un héros qui attaque ta cible et lui inflige à nouveau %s %% des dégâts que tu lui as infligés.
+1942	La probabilité d'invoquer un héros augmente de %s %%.
+1943	L'attaque du héros invoqué augmente de %s %%.
+1944	Toutes les Synchronisations dimensionnelles sont retirées. En remplacement, les dégâts augmentent de %s %% (du niveau du buff).
+1945	Si tu bénéficies du buff de synchronisation dimensionnelle, toutes les attaques augmentent de %s %% (du niveau du buff).
+1946	Si tu bénéficies du buff de synchronisation dimensionnelle, toutes les défenses augmentent de %s %% (du niveau du buff).
+1949	Toutes les attaques en raids augmentent de %s %%.
+1950	Avec une probabilité %s %%, tu recules de %s champs (sans te retourner).
+1951	Le temps de rechargement de la compétence d'attaque utilisée a une probabilité de %s %% de se réinitialiser de 80 %%.
+1953	Les dégâts ultimes augmentent de %s %% par niveau de buff de synchronisation.
+1956	En cas d'étourdissement, la durée diminue de %s seconde(s).
+1957	%s %% des dégâts infligés pendant le débuff sont enregistrés. Quand le débuff prend fin, les HP sont réduits de cette valeur (jusqu'à %s %% des HP maximums).
+1958	Les dégâts de la prochaine compétence sont accrus par les dégâts enregistrés par Iceberg droit devant ! (Minimum %s, maximum %s)
+1959	Le temps de rechargement de la compétence d'attaque utilisée a une probabilité de %s %% de se réinitialiser (80 %% maximum).
+1960	%s %% des dégâts subis pendant le débuff sont enregistrés. Quand le débuff prend fin, les HP sont réduits de cette valeur (jusqu'à %s %% des HP maximums).
+1961	La rage empêche de provoquer plus qu'une simple attaque normale (ceci ne s'applique pas aux monstres).
+1962	L'élément Eau augmente de %s quand [%s] est activé.
+1963	Toutes les résistances élémentaires augmentent de %s quand [%s] est activé.
+1965	Tu manies la sinistre épée obscure imprégnée de l'élément Obscurité.
+1966	Tu manies l'épée sacrée imprégnée de l'élément Lumière.
+1968	%s effets négatifs jusqu'au niveau %s sont levés.
+1971	Les dégâts face aux cibles dont les HP sont inférieurs à %s %% augmentent de %s %%.
+1972	Tes HP augmentent à hauteur de %s %% des dégâts infligés (jusqu'à 5 %% des HP maximums du joueur avec le buff actif).
+1973	Tes MP augmentent à hauteur de %s %% des dégâts infligés (jusqu'à 5 %% des MP maximums du joueur avec le buff actif).
+1974	Tes HP augmentent à hauteur de %s %% des dégâts infligés (jusqu'à 5 %% des HP maximums du joueur avec le buff actif par attaque).
+1975	Tes MP augmentent à hauteur de %s %% des dégâts infligés (jusqu'à 5 %% des MP maximums du joueur avec le buff actif par attaque).
+1978	Tes HP augmentent à hauteur de %s %% des dégâts infligés (jusqu'à 10 %% des HP maximums du joueur avec le buff actif par attaque).
+1979	Tes MP augmentent à hauteur de %s %% des dégâts infligés (jusqu'à 10 %% des MP maximums du joueur avec le buff actif par attaque).

@@ -1,0 +1,11 @@
+# Hand-written rows merged over the generated maps (maps/maps.toml) by id, key by key: what the client's files do not
+# say (`importer build`; docs/spec/content/import.md §0).
+
+# The town and its sea twin: the players of each see and hear those of the other.
+[[map]]
+id = 1
+linked = 228
+
+[[map]]
+id = 228
+linked = 1

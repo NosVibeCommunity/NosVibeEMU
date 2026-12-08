@@ -1,0 +1,1402 @@
+1	Special Attack
+2	Cancel attack
+3	Melee attack is ineffective.
+4	Ranged attack is ineffective.
+5	Magic is not allowed.
+6	Targeting is ineffective.
+7	No attack possible
+8	Melee attacks are not allowed.
+9	Ranged attacks are not allowed.
+10	Magic attacks are not allowed.
+11	The attack fails if you miss the target. (Excluding magic attacks.)
+12	Special Defence
+13	Interrupts defence
+14	Melee defence is ineffective.
+15	Remote defence is ineffective.
+16	Magic defence is ineffective.
+17	Interrupts dodge
+18	All defence is nullified.
+19	Melee defence is nullified.
+20	Ranged defence is nullified.
+21	Magic defence is nullified.
+22	No defence possible
+23	Changes attack power.
+24	Changes all attacks.
+25	Changes melee attack.
+26	Changes ranged attack.
+27	Changes magic attacks.
+28	Changes attack level.
+29	All attacks are increased by %s.
+30	All attacks are decreased by %s.
+31	Melee attack is increased by %s.
+32	Melee attack is reduced by %s.
+33	Ranged attack is increased by %s.
+34	Ranged attack is reduced by %s.
+35	Magic attack power is increased by %s.
+36	Magic attack power is decreased by %s.
+37	Attack level is increased by %s.
+38	Attack level is decreased by %s.
+39	Changes the target.
+40	Changes all targets.
+41	Changes close target.
+42	Changes distant target.
+43	Changes concentration.
+44	Hit rate of all attacks is increased by %s.
+45	Hit rate of all attacks is decreased by %s.
+46	Hit rate of melee attacks is increased by %s.
+47	Hit rate of melee attacks is decreased by %s.
+48	Hit rate of ranged attacks is increased by %s.
+49	Hit rate of ranged attacks is decreased by %s.
+50	Concentration is increased by %s during the magic attack.
+51	Concentration is decreased by %s during the magic attack.
+52	Changes critical attack.
+53	Changes the chance of inflicting a critical hit.
+54	Changes critical attack damage.
+55	Double Damage
+56	Changes enemy's critical attack chance.
+57	Changes enemy's critical attack damage.
+58	Chance of inflicting critical hits is increased by %s%%.
+59	Probability of causing a critical hit is reduced by %s%%.
+60	Increases damage from critical hits by %s%%.
+61	When inflicting critical hits, damage is reduced by %s%%.
+62	Increases damage with a probability of %s%% by %s%%.
+63	On attack there is a %s%% chance of damage being reduced by %s%%.
+64	The chance of receiving a critical hit is increased by %s%%.
+65	Probability to receive critical hits is decreased by %s%%.
+66	Damage taken from critical hits is increased by %s%%.
+67	Damage from critical hits is reduced by %s%%.
+68	Special Critical Attack
+69	Can carry out a guaranteed critical attack.
+70	Cannot carry out any guaranteed critical attacks.
+71	Always receives critical hits.
+72	Sometimes receives critical hits.
+73	Regular chance of critical hits.
+74	Always inflicts critical hits.
+75	Never inflicts critical hits.
+76	Always receives critical hits.
+77	Never receives critical hits.
+78	Inflicts critical hits with a chance of %s%%.
+79	Receives a critical hit with the chance of %s%%.
+80	Changes the element.
+81	Changes the fire element.
+82	Changes the water element.
+83	Changes the light element.
+84	Changes the shadow element.
+85	Changes all elements.
+86	Fire element is increased by %s.
+87	Fire element is decreased by %s.
+88	Water element is increased by %s.
+89	Water element is decreased by %s.
+90	Light element is increased by %s.
+91	Light element is decreased by %s.
+92	Shadow element is increased by %s.
+93	Shadow element is decreased by %s.
+94	All element energies are increased by %s.
+95	All element energies are reduced by %s.
+96	Increases damage.
+97	Increases probability.
+98	Provides a %s%% chance to increase attack power by %s%%.
+99	Provides a %s%% chance to reduce damage by %s%%.
+100	Fire element is increased by %s.
+101	Fire element is decreased by %s.
+102	Water element is increased by %s.
+103	Water element is decreased by %s.
+104	Light element is increased by %s.
+105	Light element is decreased by %s.
+106	Shadow element is increased by %s.
+107	Shadow element is decreased by %s.
+108	Changes defence power.
+109	Changes all defence powers.
+110	Changes melee defence.
+111	Changes ranged defence.
+112	Changes magic defence.
+113	Changes defence level.
+114	All defence powers are increased by %s.
+115	All defence powers are decreased by %s.
+116	Melee defence is increased by %s.
+117	Melee defence is decreased by %s.
+118	Ranged defence is increased by %s.
+119	Ranged defence is decreased by %s.
+120	Magic defence is increased by %s.
+121	Magic defence is reduced by %s.
+122	Defence level is increased by %s.
+123	Defence level is decreased by %s.
+124	Changes dodge and defence power on a percentage basis.
+125	Changes all dodging.
+126	Changes dodging of melee attacks.
+127	Changes dodging of remote attacks.
+128	Changes defence power on a percentage basis.
+129	Dodge is increased by %s.
+130	Dodge is decreased by %s.
+131	Dodging of melee attacks is increased by %s.
+132	Dodging of melee attacks is decreased by %s.
+133	Dodging of ranged attacks is increased by %s.
+134	Dodging of ranged attacks is decreased by %s.
+135	Defence is increased by %s%%.
+136	Defence power is reduced by %s%%.
+137	Changes defence.
+138	Changes all defence types.
+139	Changes melee defence.
+140	Changes ranged defence.
+141	Changes magic defence.
+142	There is a %s%% chance that damage taken from all attacks is increased by %s%%.
+143	There is a %s%% chance that damage from all attacks is reduced by %s%%.
+144	There is a %s%% chance that damage taken from melee attacks is increased by %s%%.
+145	There is a %s%% chance that damage from melee attacks is reduced by %s%%.
+146	There is a %s%% chance that damage taken from ranged attacks is increased by %s%%.
+147	There is a %s%% chance that damage from ranged attacks is reduced by %s%%.
+148	There is a %s%% chance that damage taken from magic attacks is increased by %s%%.
+149	There is a %s%% chance that damage from magic attacks is reduced by %s%%.
+150	Changes absorption.
+151	Changes all absorption.
+152	Changes melee absorption.
+153	Changes ranged absorption.
+154	Changes magic absorption.
+155	All attacks below level (+%s) cause %s%% more damage.
+156	All attacks below level (+%s) cause %s%% less damage.
+157	Melee attacks below level (+%s) cause %s%% more damage.
+158	Melee attacks below level (+%s) cause %s%% less damage.
+159	Ranged attacks below level (+%s) cause %s%% more damage.
+160	Ranged attacks below level (+%s) cause %s%% less damage.
+161	Magic attacks below level (+%s) cause %s%% more damage.
+162	Magic attacks below level (+%s) cause %s%% less damage.
+163	Changes elemental resistance.
+164	Changes all resistances.
+165	Changes fire resistance.
+166	Changes water resistance.
+167	Changes light resistance.
+168	Changes shadow resistance.
+169	All elemental resistance is increased by %s.
+170	All elemental resistances are decreased by %s.
+171	Fire resistance is increased by %s.
+172	Fire resistance is decreased by %s.
+173	Water resistance is increased by %s.
+174	Water resistance is decreased by %s.
+175	Light resistance is increased by %s.
+176	Light resistance is decreased by %s.
+177	Shadow resistance is increased by %s.
+178	Shadow resistance is decreased by %s.
+179	Changes enemy's resistences.
+180	Changes enemy's resistences.
+181	Changes enemy's fire resistance.
+182	Changes enemy's water resistance.
+183	Changes enemy's light resistance.
+184	Change opponent's shadow resistance.
+185	Increases the enemy's elemental resistances by %s.
+186	Reduces the enemy's elemental resistances by %s.
+187	Increases the enemy's fire resistance by %s.
+188	Reduces the enemy's fire resistance by %s.
+189	Increases the enemy's water resistance by %s.
+190	Reduces the enemy's water resistance by %s.
+191	Increases the enemy's light resistance by %s.
+192	Reduces the enemy's light resistance by %s.
+193	Increases the enemy's shadow resistance by %s.
+194	Reduces the enemy's shadow resistance by %s.
+195	Changes the damage.
+196	Changes all damage.
+197	Changes melee damage.
+198	Changes ranged damage.
+199	Changes magic damage.
+200	Damage taken from all attacks is increased by %s%%.
+201	Damage taken is reduced by %s%%.
+202	Damage taken from melee attacks is increased by %s%%.
+203	Melee damage is decreased by %s%%.
+204	Damage taken from ranged attacks is increased by %s%%.
+205	Ranged damage is decreased by %s%%.
+206	Damage taken from magic attacks is increased by %s%%.
+207	Magic damage is decreased by %s%%.
+208	Prevents focus being changed and dodges ranged attacks guaranteed.
+209	Changes the focus guaranteed.
+210	Changes guaranteed dodge on a percentage basis.
+211	No penalty for long range
+212	The greater the distance, the greater the damage.
+213	There is a %s%% chance that every attack hits.
+214	Always dodge the target with a probability of %s%%.
+215	No penalty for ranged attacks at close range.
+216	Ranged attack power increases with the distance to the enemy.
+217	Changes morale.
+218	Changes morale stat.
+219	Doubles morale stat.
+220	No impact on morale.
+221	Changes cooldown time.
+222	Ignores morale.
+223	Morale stat is increased by %s.
+224	Morale stat is decreased by %s.
+225	Morale stat is doubled.
+226	Morale stat is halved.
+227	No impact on morale stat.
+228	Skill cooldown is increased by %s%%.
+229	Reduces skill cooldowns by %s%% (max. 80%%).
+230	Ignores the enemy's morale when attacking.
+231	Casting
+232	Changes effect duration.
+233	Changes mana consumption.
+234	Changes attack speed.
+235	Casting failed.
+236	Interrupt casting.
+237	Effect duration is increased by %s%%.
+238	Effect duration is decreased by %s%%.
+239	Mana for using skills is increased by %s%%. (Includes magic.)
+240	Mana for using skills is decreased by %s%%. (Includes magic.)
+241	Attack speed is increased by %s%%.
+242	Attack speed is decreased by %s%%.
+243	Casting skill failed (including magic)
+244	Interrupt casting (including magic)
+245	Move
+246	Interrupts movement
+247	Changes movement speed.
+248	Changes movement speed.
+249	Increases/decreases movement speed.
+250	Movement impossible
+251	Movement speed is increased by %s%%.
+252	Movement speed is decreased by %s%%.
+253	Movement speed becomes %s.
+254	Movement speed is increased by %s.
+255	Movement speed is decreased by %s.
+256	Reflection
+257	Changes HP according to received proportional damage.
+258	Changes MP according to received proportional damage.
+259	Changes HP according to received percentage damage.
+260	Changes MP according to received proportional damage.
+261	HP is increased by %s%% of damage given.
+262	HP is decreased by %s%% of damage given.
+263	MP is increased by %s%% of damage given.
+264	MP is decreased by %s%% of damage given.
+265	Enemy's HP is increased by %s%% of the damage I have received.
+266	Enemy's HP is decreased by %s%% of the damage I have received.
+267	Enemy's MP is increased by %s%% of the damage I have received.
+268	Enemy's MP is decreased by %s%% of the damage I have received.
+269	Drain and Steal
+270	Converts MP to HP.
+271	Converts HP to MP.
+272	Steals HP.
+273	Steals MP.
+274	Steals HP and drains MP.
+275	Receive %s HP for using %s MP.
+276	Receive %s MP for using %s HP.
+277	There's a %s%% chance of giving your enemy %s HP.
+278	There's a %s%% chance of leeching %s HP from the enemy.
+279	There's a %s%% chance of giving your enemy %s MP.
+280	There's a %s%% chance of leeching %s MP from your enemy.
+281	Converts %s of enemy's MP into HP.
+282	Converts %s HP from enemy into your MP.
+283	Healing/Burning and Casting
+284	HP Healing/Burning
+285	MP Healing/Burning
+286	Changes HP while casting.
+287	Changes HP when concentration is disrupted.
+288	Converts as much HP into MP as is used for casting.
+289	Restores %s HP.
+290	HP is reduced by %s.
+291	Restores %s MP.
+292	MP is reduced by %s.
+293	%s HP restored while casting.
+294	%s HP lost while casting.
+295	%s HP is restored when spell casting is interrupted.
+296	%s HP is lost when spell casting is interrupted.
+297	%s%% HP is recovered by consuming MP.
+298	Reduces HP by %s%% of MP consumed.
+299	Changes HP/MP.
+300	Changes remaining HP.
+301	Changes remaining MP.
+302	Changes time HP.
+303	Changes time MP.
+304	Additional HP/MP received
+305	Restores %s%% of HP lost.
+306	Reduces remaining HP by %s%%.
+307	Restores %s%% of MP lost.
+308	Reduces remaining MP by %s%%.
+309	%s HP is restored.
+310	HP is reduced by %s.
+311	%s MP is restored.
+312	MP is reduced by %s.
+313	You receive an additional %s HP. (Cannot exceed %s%% of your maximum HP.)
+314	You receive an additional %s MP. (Cannot exceed %s%% of your maximum MP.)
+315	Special Treatment
+316	Special Damage
+317	Probability of a special critical attack.
+318	Increases damage against %s by %s.
+319	If %s attacks a player, damage is reduced by %s.
+320	Critical hit chance against %s is increased by %s.
+321	If %s attacks a player, the critical hit chance is reduced by %s.
+322	Buff
+323	Apply/Cancel Buff
+324	Immunity to Certain Buff Groups
+325	Transferring buff to increase to a certain level.
+326	Special Immunity
+327	Disband a certain group
+328	Has a %s%% probability of causing [%s].
+329	There is a %s%% chance that %s will be removed.
+330	High probability of preventing a bad effect.
+331	Nearby objects above level %s are given %s.
+332	Nearby objects below level %s are given %s.
+333	Generates resistance to a certain effect.
+334	Cancel effects for a certain group.
+335	Counteracts effects of the poison for a certain target or group.
+336	Summons
+337	Death Summons
+338	Monster Summons
+339	Training Dummy Summons
+340	Time-based Summons
+341	Ghost Summons
+342	Summons %s of %s monsters upon death.
+343	Upon death there is a %s%% chance of summoning %s.
+344	Summons %s x %s.
+345	There's a %s%% chance %s will be summoned.
+346	Summons %s of %s monsters. (Training dummy)
+347	With a probability of %s%%, %s will be summoned. (Training dummy)
+348	Summons %s of %s monsters. (Disappear after a set amount of time)
+349	With a probability of %s%%, %s will be summoned. (Disappears after a set amount of time)
+350	Summons a ghost with %s MP from %s monsters.
+351	With a probability of %s%%, summons a ghost with %s MP.
+352	Special Effects
+353	Cry
+354	Changes non-preferred attack.
+355	Hungover
+356	PvP Mode
+357	Leave the background.
+358	Decreases HP of enemy that killed you by %s%%.
+359	Increases HP of enemy that killed you by %s%%.
+360	Changes to preferred attack with a probability of %s%%.
+361	Changes to non-preferred attack with a probability of %s%%.
+362	gibberish is spoken.
+363	Able to fight against people in PvP mode.
+364	A shadowy figure appears.
+365	Capture
+366	Capture animals
+367	Capture animals that are of a lower level than you to turn them into your pets.
+368	Special Attribute: Damage and Explosions
+369	Flame Explosion
+370	Surroundings Explosion
+371	Surroundings Attack
+372	There is a %s%% chance of causing an explosion which inflicts %s damage.
+373	Within a radius of %s fields the explosion causes %s damage.
+374	Causes damage with a chance of %s%% in %s surrounding fields.
+375	Special Effects 2
+376	Taunt
+377	Teleport
+378	Buff on Main Weapon
+379	Buff on Secondary Weapon
+380	Wrong Companion
+381	Draws enemy's attention to you.
+382	Removes enemy's attention from you.
+383	Teleports you within a radius of %s fields.
+384	With a probability of %s%%, using the main weapon causes %s.
+385	With a probability of %s%%, using the secondary weapon causes %s.
+386	Certain monster groups mistake you as a friend.
+387	Calculating level
+388	Attack Level 0
+389	Defence Level 0
+390	Calculated Attack Level 0
+391	Calculated Defence Level 0
+392	Recovery
+393	Changes HP recovery.
+394	Changes MP recovery.
+395	HP recovery is increased by %s.
+396	HP recovery is reduced by %s.
+397	MP recovery is increased by %s.
+398	MP recovery is decreased by %s.
+399	Maximum HP/MP
+400	Changes maximum HP.
+401	Changes maximum MP.
+402	Maximum HP is increased by %s.
+403	Maximum HP is decreased by %s.
+404	Maximum MP is increased by %s.
+405	Maximum MP is decreased by %s.
+406	Multiplies attack power.
+407	Multiplies overall attack power.
+408	Multiplies melee attack power.
+409	Multiplies ranged attack power.
+410	Multiplies magic attack power.
+411	Increases attack power by a factor of %s.
+412	Reduces attack power by a factor of %s.
+413	Melee attack power is increased %s times.
+414	Melee attack power is decreased %s times.
+415	Ranged attack power is increased %s times.
+416	Ranged attack power is decreased %s times.
+417	Magic attack power is increased %s times.
+418	Magic attack power is decreased %s times.
+419	Multiplies defence power.
+420	Multiplies all defence power.
+421	Multiplies melee defence.
+422	Multiplies ranged defence.
+423	Multiplies magic defence.
+424	Increases defence by a factor of %s.
+425	Reduces defence by a factor of %s.
+426	Increases melee defence by a factor of %s.
+427	Reduces melee defence by a factor of %s.
+428	Increases ranged defence by a factor of %s.
+429	Reduces ranged defence by a factor of %s.
+430	Increases magic defence by a factor of %s.
+431	Decreases magic defence by a factor of %s.
+432	Time Circle Skills
+433	Collecting Energy
+434	Lock HP
+435	Lock MP
+436	Cancel all buffs
+437	Item cannot be used.
+438	Gather %s points for the next attack.
+439	No HP consumption
+440	No HP recovery
+441	No MP consumption
+442	No MP recovery
+443	Cancels all buffs.
+444	The item cannot be used.
+446	Recover percentage of HP
+447	Recover percentage of MP
+448	%s%% HP is recovered.
+449	HP is reduced by %s%%.
+450	%s%% MP is recovered.
+451	MP is reduced by %s%%.
+452	Count
+453	Summon monsters after counting.
+454	Summons %s of %s monsters when MP reaches 0.
+455	With a probability of %s%%, summons %s when MP reaches 0.
+456	No defeat and no damage
+457	No victory and no defeat
+458	Neither inflict nor receive any damage
+459	Power of Observation
+460	Decreases HP without dying.
+461	Decreases HP without killing.
+462	Never receives damage.
+463	Never causes damage.
+464	Enemy's attack power becomes your own.
+465	Special Actions
+466	Push
+467	Pull
+468	Rush
+469	Run Away!
+470	Hide
+471	Push your opponent back %s fields.
+472	Draws enemies to %s fields away from you.
+473	Charge at enemies within %s fields.
+474	Run away from the enemy.
+475	Sneak in
+476	See hidden things
+477	Change mode
+478	Changes range.
+479	Sole Effect
+480	Changes attack speed.
+481	Changes mode.
+482	Jump onto other monsters.
+483	Range changed to %s.
+484	Range returned to normal.
+485	Applies the effect, but causes no damage.
+486	Causes direct damage.
+487	Attack time is increased by %s.
+488	Attack time is decreased by %s.
+489	Changes the mode with a probability of %s%%.
+490	With a probability of %s%% %s occurs.
+491	No Characteristic Value
+492	No Characteristic Value
+493	No Fire Characteristic Value
+494	No Water Characteristic Value
+495	No Light Characteristic Value
+496	No Shadow Characteristic Value
+497	All character powers are nullified.
+498	All character resistances are nullified.
+499	The fire element is nullified.
+500	Fire resistance is nullified.
+501	The water element is nullified.
+502	Water resistance is nullified.
+503	The light element is nullified.
+504	Light resistance is nullified.
+505	The shadow element is nullified.
+506	Shadow resistance is nullified.
+507	Light and Shadow
+508	Mana Shield
+509	Healing
+510	Turn undead
+511	Hide and Attack
+512	Heal %s%% of inflicted damage by reducing MP.
+513	Increases MP by absorbing %s%% of inflicted damage.
+514	Removes all bad effects up to level %s.
+515	Removes all good effects up to level %s.
+516	Inflicts damage on undead with lower level.
+517	Heals undead with lower level.
+518	Ambush attacks cause %s additional damage.
+519	Attacks on hidden enemy cause %s additional damage.
+520	Item
+521	Increases experience.
+522	Increases attack.
+523	Dropped Items
+524	Experience gain is increased by %s%%.
+525	All attacks are increased by %s%%.
+526	For %s rounds, items drop whenever you are attacked.
+527	Debuff Resistance
+528	Abnormal Bad Effect Resistance
+529	Normal Bad Effect Resistance
+530	Abnormal Magic Resistance
+531	Poison Resistance
+532	Abnormal Disease Resistance
+533	Below level %s the chance of getting a bad effect is increased by %s%%.
+534	Up to level %s there is a %s%% chance of never getting a bad effect.
+535	Below level %s the chance of getting a bad general effect is increased by %s%%.
+536	Below level %s there is a %s%% chance of never getting a bad general effect.
+537	Below level %s the chance of getting a bad magic effect is increased by %s%%.
+538	Below level %s there is a %s%% chance of never getting a bad magic effect.
+539	Below level %s the chance of getting a highly toxic effect is increased by %s%%.
+540	Below level %s there is a %s%% chance of never getting a very toxic effect.
+541	Below level %s the chance of getting a disease effect is increased by %s%%.
+542	Below level %s there is a %s%% chance of never getting a disease effect.
+543	Special Behaviour
+544	Random Teleport
+545	Hop onto an area.
+546	Infect everyone around.
+547	Teleport to a random place on the map.
+548	Jump onto every object within a distance of %s field(s).
+549	Inflicts %s on allies at a distance of %s field(s).
+550	Inflicts %s on enemies at a distance of %s field(s).
+551	Quest
+552	Quest Giver
+553	Summons monsters based on the rules.
+554	Percentage recovery and damage
+555	Percentage damage
+556	Decreases the opponent's HP by %s%%.
+557	The damage causes HP to decrease by %s%%.
+558	Transforms the surroundings.
+559	Transforms %s into %s.
+560	Paid item
+561	The power of scroll is safe.
+562	Increases Gold.
+563	Increases Gold earned by %s%%.
+564	Changes maximum HP on a percentage basis. (Only used by buffs.)
+565	Changes maximum MP on a percentage basis. (Only used by buffs.)
+566	Increases maximum HP by %s%%.
+567	Decreases maximum HP by %s%%.
+568	Increases maximum MP by %s%%.
+569	Decreases maximum MP by %s%%.
+570	All defences are increased by %s%%.
+571	The second specialist card.
+572	Plant a bomb
+573	Detonate bomb
+574	Set up bomb when you attack.
+575	Destroy surroundings.
+576	Plants a bomb. Activate a second time to detonate the bomb.
+577	Plants 3 fire mines.
+578	Holy Breath
+579	Casts a buff on the attacker.
+580	Decreases the skills of enemies which don't use the light element.
+581	Hits the attacker with a probability of %s%% with %s.
+582	Specialist Card Upgrade
+583	Lower SP Protection Scroll
+584	Higher SP Protection Scroll
+585	Use Lower SP Protection Scroll.
+586	Use Higher SP Protection Scroll.
+587	Huge Snowman
+588	Cold 1
+589	Cold 2
+590	A snowstorm. All standing users suffer damage of up to 99%.
+591	An earthquake. All lying players suffer damage of up to 99%.
+592	Drain
+593	Target Drain
+594	HP Drain
+595	Cast Drain on the enemy.
+596	The opponent's HP is reduced by %s and the player's HP increased by the same.
+597	Boss Monster's Skill
+598	Lord Morcos
+599	Inflicts damage to the player more than %s fields away of %s%%.
+600	Loses Reflection and MP.
+601	There is a certain chance that the remaining MP will be lost.
+602	Do not use this part.
+603	There is a %s%% chance that %s%% of the remaining MP is lost.
+604	Specialisation and buff resistance
+605	Buff resistance
+606	PVP Specialisation
+607	Removes the buff below a certain level.
+608	%s%% resistance to the effect: %s and lower.
+609	Increases damage in PvP by %s.
+610	Reduces damage in PvP by %s.
+611	There is a %s%% probability to remove bad effects of level %s or lower.
+612	Within a radius of %s blocks the explosion inflicts %s%% damage.
+613	Lord Hatus
+614	Dragon Head Attack
+615	Inflict %s%% damage on the players at the set location.
+616	Lady Calvinas
+617	Summon Snake
+618	SE Specialist
+619	Energy of Shield
+620	Spreading the buff
+621	Movement of the aura
+622	Life and Death
+623	Enter the number of buffs and the value of the damage (1/1000).
+624	Enter the number of buffs.
+625	Moving the aura has an effect on the surroundings.
+626	You don't need to enter anything.
+627	The lower your HP, the stronger the effect.
+628	4th Glacernon Family Raid
+629	4th Glacernon Skill
+630	All opponents within %s fields will receive %s%% damage.
+631	All opponents within %s fields will receive %s%% damage.
+632	Attack of the summoned monster.
+633	Defeat the summoned monster.
+634	You cause %s %s%% damage.
+638	Increases maximum HP by %s%%, however not above 5000 HP.
+639	Reduces maximum HP by %s%%, however not above 5000 HP.
+651	Your speed is increased by the Speed Booster.
+652	Your speed is temporarily maximised.
+657	Hide in Rum Barrel
+663	Summons 1 %s with a probability of %s%%.
+664	Summons 1 %s with a probability of %s%%. (Disappears after a set amount of time)
+668	Attracts nearby enemies' attention to you.
+671	Overall attack power is increased by %s%%.
+672	Overall attack power is decreased by %s%%.
+673	Total defence power is increased by %s%%.
+674	Total defence power is decreased by %s%%.
+675	Changes maximum MP. (Bear Spirit)
+676	Increases maximum MP by %s%%, however not above 5000 MP.
+677	Decreases maximum MP by %s%%, however not below 5000 MP.
+678	Reduces the skills of all your opponents.
+685	Reflects the maximum received damage from %s.
+686	The damage inflicted by all attacks will be increased by %s%% with a likelihood of %s%%. Successful defence will recharge energy.
+687	The damage inflicted by all attacks will be reduced by %s%% with a likelihood of %s%%. Successful defence will recharge energy.
+688	If you are successful in defeating the opponent with this skill, there is a %s%% chance that %s will occur.
+689	If you taunt an opponent that has a Knockdown, there is a %s%% chance that %s will occur.
+690	If you taunt an opponent in a normal status, there is a %s%% chance that %s will occur.
+691	Reflects an opponent's bad effect with a certain likelihood.
+694	The attack radius is increased by %s.
+695	The Fire Cannoneer's area of effect is reduced by %s.
+696	Flinch from %s of the opponent's blocks.
+699	The fiery skills of the volcano are increased by %s.
+700	The fiery skills of the volcano are reduced by %s.
+704	Reduces the effectiveness of the enemy's attack strengthening buffs.
+705	If you manage to pull back from the enemy's attack, there is a certain chance the buff will be increased.
+706	Defence against %s critical damage.
+713	Reduces %s%% of the damage that another player within range receives. Instead you take %s%% of that player's damage.
+714	Increases the damage transferred from your fellow player by %s%%.
+715	Reduces the damage transferred from your fellow player by %s%%.
+716	HP recovery is increased by %s%%.
+717	HP recovery is reduced by %s%%.
+718	Additional damage received by skill combo: %s%%
+728	There is a %s%% chance that Sacrifice causes %s.
+732	There is a %s%% chance that %s will be caused at the set location.
+733	There is a %s%% chance that %s will be removed at the set location.
+734	Disappear for a short time without a trace.
+741	Provides a %s%% chance that you receive no damage. In addition, %s%% of the damage you should have received is added to your HP.
+742	Provides a %s%% chance that you receive no damage. Instead, %s%% of the damage you should have received is deducted from your HP.
+745	The damage is increased by %s%% by using the skill %s.
+746	The damage is decreased by %s%% by using the skill %s.
+747	The critical hit rate is increased by %s%% by using the skill %s.
+748	The critical hit rate is decreased by %s%% by using the skill %s.
+752	Increases the damage against %s by %s%%.
+753	If %s attacks a player, the damage is reduced by %s%%.
+754	The effectiveness of recovery items is increased by %s%%.
+755	The effectiveness of recovery items is decreased by %s%%.
+757	When Leona is wearing the Specialist Partner Card, there is a %s%% chance of causing %s.
+758	When Leona is wearing the Specialist Partner Card, there is a %s%% chance that %s will be removed.
+764	Carry out a targeted ambush on the opponent.
+765	The enemy is followed and hunted by a falcon and can be attacked from the air.
+766	Through the falcon's astuteness, the enemy with the lowest HP is identified and attacked. Afterwards this player is marked and can be attacked more intensively by others.
+767	Defence power in PvP is increased.
+768	Reduces damage received in PvP by %s%% (max. 75%%).
+769	Defence power in PvP is reduced by %s%%.
+776	Restores %s%% of the opponent's remaining HP.
+777	Decreases %s%% of the opponent's remaining HP.
+778	If it is used %s times, %s is produced. Can increase to maximum level 2.
+779	The attack range is increased by %s.
+780	The attack range is reduced by %s.
+781	Move in a different direction against the player's will for %s seconds.
+782	There is a %s%% probability of a %s being produced after an ambush attack.
+787	After a snipe attack, there is a %s%% chance of causing %s.
+788	After a snipe attack, there is a %s%% chance that %s will be removed.
+789	The ambush attack range is increased by %s.
+790	There is a %s%% probability of %s being produced after an ambush attack.
+793	Lost all body control. Other players can liberate you from the eternal ice.
+794	The short meditation has a %s%% probability of causing %s.
+795	The regular meditation has a %s%% probability of causing %s.
+796	There is a %s%% chance of the lengthy meditation causing %s.
+799	You have a %s%% chance to receive a critical hit from a sniper attack.
+808	There is a %s%% chance of moving back %s field(s).
+809	There is a %s%% chance of moving back %s field(s).
+810	There is a %s%% chance of pushing the enemy away %s field(s).
+811	The effect duration for a melee attack is increased by %s.
+812	The effect duration for melee attacks is reduced by %s.
+813	The effect duration for a ranged attack is increased by %s.
+814	The effect duration for a ranged attack is reduced by %s.
+815	The effect duration for a magic attack is increased by %s.
+816	The effect duration for a magic attack is reduced by %s.
+817	If you are killed by another player, their HP is reduced by %s%% of their missing HP.
+818	If you are killed by another player, their HP is increased by %s%% of their missing HP.
+819	Increases PvP attack power.
+820	Increases PvP attack power by %s%%.
+821	Reduces PvP attack power by %s%%.
+823	Teleports you to a selected location.
+827	%s%% chance to summon %s.
+828	Restores your HP by %s%%.
+829	Reduces your HP by %s%%.
+831	Can hunt sheep.
+832	Team Arena Buff
+833	Team Arena Defence Power
+834	Team Arena Attack Power
+835	There is a %s%% chance of the damage taken in the team arena being increased by %s%%.
+836	There is a %s%% chance of the damage taken in the team arena being reduced by %s%%.
+837	There is a %s%% chance of the attack power being increased by %s%% during an attack in the team arena.
+838	There is a %s%% chance of the attack power being reduced by %s%% during an attack in the team arena.
+840	Call Number 1
+841	Call Number 2
+842	Call Number 3
+843	Audience View
+844	Call Participant Number 1
+845	Call Participant Number 2
+846	Call Participant Number 3
+847	Switch from own view to fighting participant.
+849	You can now see hidden characters in your vicinity.
+850	Increase your fairy's experience points
+851	Your fairy's experience points are increased by %s%%.
+853	Throw the acorn as hard as you can.
+860	There is a %s%% chance that up to %s Dark Clones will be summoned.
+861	HP replenishing effects will be converted to damage with a probability of %s%%.
+862	Transforms the enemy's damage into a healing effect with a %s%% chance of success. The restored HP and collected damage disappear after %s seconds.
+863	There is a %s%% chance that the enemy's skill cooldown will be increased by %s%%. If the skill succeeds, your own skill cooldown time will be reduced.
+864	There is a %s%% chance that damage from the shadow element is increased by %s%% while a shadow fairy is accompanying you.
+865	There is a %s%% probability that damage from the shadow element will be decreased by %s%%.
+869	There is a probability of %s%% that %s will be applied if an absorbed spirit is present.
+870	There is a probability of %s%% that %s will be applied if no absorbed spirit is present.
+871	Resists forced movement with a probability of %s%%.
+873	The cooldown time for reusing magic skills is increased by %s%%.
+874	The cooldown time for reusing magic skills is reduced by %s%% (max. 80%%).
+877	Attacks all enemies in visual range. Except at a certain location.
+878	Reduces the opponent's HP by %s%% with a probability of %s%%.
+879	HP is reduced by %s%% of the damage inflicted with a probability of %s%%.
+883	Summons a Thorn Bush in visual range.
+884	Transforms the target.
+886	There is a %s%% chance that no good effects below level %s can be used.
+890	Quickly teleport %s fields forwards.
+891	Causes 10 (+%s) meteorites to rain down.
+892	Teleports you and %s group members to the saved location.
+894	Reduced to carrying out normal attacks by sheer anger.
+895	Attracts the attention of enemies within 5 fields of you.
+900	There's a %s%% chance to ignore %s%% of the target's defence.
+901	There's a %s%% chance of the critical damage received being reduced by %s%%.
+904	Transformation to a hero. Maximum MP is changed on a percentage basis.
+905	Ancelloan's Apparition. Increases both maximum HP and MP by %s%%.
+906	Ancelloan's Apparition. Reduces both maximum HP and MP by %s%%.
+908	When attacking, there is a %s%% chance of summoning a shadow clone to carry out an additional attack.
+909	Effect Steal
+910	A successful attack steals a good effect below level %s from the target. Max. %s effects.
+912	A successful attack can steal good effects below level %s from the target's partner and transfer them to allies within 3 fields. Max. %s effects can be stolen.
+913	Abort Transformation
+914	There's a %s%% chance that the transformation will be aborted. Return to the previous state once the effect has disappeared.
+916	Cannot attack for %s sec.
+917	There's a %s%% chance that the transformation will be aborted. Cannot be attacked for %s sec. if successfully aborted. The target then returns to their previous state.
+919	Phase Change
+920	Swaps places with the target. Once the effect ends, the character returns to their initial position.
+923	When you die, the amount of reputation you lose is increased by %s%%.
+924	When you die, the amount of reputation you lose is reduced by %s%%.
+925	When you die, the amount of champion level experience you lose is increased by %s%%.
+926	When you die, the amount of champion level experience you lose is reduced by %s%%.
+928	The punishment will be carried out. Death awaits!
+931	Increases damage against players of the Angel faction by %s%%.
+932	When attacking angels, your max. damage decreases to %s%%.
+933	Increases damage against players of the Demon faction by %s%%.
+934	When attacking demons, your max. damage decreases to %s%%.
+937	Provides a %s%% chance to reset the cooldown of the attack skill used.
+938	There is a %s%% chance to apply %s to the alliance within 5 fields.
+939	There is a %s%% chance to remove %s from the alliance within 5 fields.
+940	There is a %s%% chance that buffs below Lv. %s will be removed.
+942	Provides a %s%% chance of increasing damage by %s%% if the monster has the same or a higher combat level than the character.
+943	Provides a %s%% chance of reducing damage by %s%% if the monster has a higher level than the character.
+945	Blocks %s bad effects up to level %s.
+947	Your movement speed is increased by %s while you are hidden.
+948	Your movement speed is decreased by %s while you are hidden.
+955	Increases fame received by %s%%.
+956	Reduces fame received by %s%%.
+957	Increases champion experience received by %s%%.
+958	Reduces champion experience received by %s%%.
+959	After %s hour(s) you can receive %s unknown items while you are being accompanied.
+960	There's a %s%% chance to remove a buff from the enemy.
+961	Uses lich magic to create a Bone Drake and give the caster Dragon Vitality.
+962	Uses lich magic to create a Bone Drake and give the caster Strong Dragon Vitality.
+970	Attacks on hidden enemies cause %s additional damage.
+972	Damage from hidden enemies is increased by %s%%.
+973	Damage from hidden enemies is reduced by %s%%.
+974	Reveals hidden enemies within %s spaces.
+977	Return to Miniland and regenerate %s%% of your HP. If you have maximum HP, you receive %s%% additional HP.
+980	Skill can be used %s times without cooldown.
+985	Transform and assume the Dragon Stance with which you can carry out flame attacks.
+986	Transform and assume the Haetae Stance with which you can carry out attacks using the power of the beast.
+987	Provides a %s%% probability to reset the cooldown of %s.
+988	Provides a %s%% probability to reset the cooldown of %s.
+991	Combat and job experience points earned are increased by %s%%.
+993	Provides a %s%% chance of firing a magical arrow when you use magic or ranged attack skills.
+994	15% chance to [stun] when attacking. (Applies to Successful Attack)
+995	Reduces damage from damage by chance when defending
+996	Sealed Vessel Monster and Death Land Monster Attack Damage (Attack Buff)
+997	Provides a %s%% chance to increase fire attack damage by %s%%.
+998	Provides a %s%% chance to reduce fire attack damage by %s%%.
+999	When accompanying the player, provides %s%% increased attack against monsters in sealed vessels and %s%% increased attack against monsters in the Land of Death.
+1000	When accompanying the player, provides %s%% reduced attack against monsters in sealed vessels and %s%% reduced attack against monsters in the Land of Death.
+1002	Sidestep
+1003	Enlightenment
+1004	Moonlight Absorption
+1005	Gathering Petals
+1006	Mark of the Moon
+1007	You dodge attacks and have a %s%% chance to cause %s.
+1008	Use a buff skill while Enlightenment is active to receive additional effects.
+1010	Allows you to use Full Moon skills.
+1012	Allows you to use Lotus Flower skills.
+1014	The next damage you inflict on a marked enemy will be increased by %s%% and consume the Mark of the Moon.
+1015	The next damage inflicted by the enemy will be reduced by %s%% and consume the Mark of the Moon.
+1016	Damage against monsters in Sealed Vessels is increased by %s%% and against monsters in the Land of Death by %s%%.
+1017	Damage against monsters in Sealed Vessels is reduced by %s%% and against monsters in the Land of Death by %s%%.
+1019	Withstand
+1020	Opportunity to Attack
+1021	Mark of the Full Moon
+1022	Bound by the Full Moon's Light
+1023	Whenever you are attacked, you have a %s%% chance of generating %s.
+1024	After using an attack skill, there is a chance of receiving another Opportunity to Attack.
+1025	The next damage you inflict on a marked enemy will be increased by %s%% and consume the Mark of the Full Moon.
+1026	If the effect Bound by Moonlight is active on your opponent, you will trigger Bound by the Full Moon's Light.
+1027	Changes the elemental percentage.
+1028	Changes the fire element percentage.
+1029	Changes the water element percentage.
+1030	Changes the light element percentage.
+1031	Changes the shadow element percentage.
+1032	Changes all elemental percentages.
+1033	Fire element bonus damage is increased by %s%%.
+1034	Fire element is reduced by %s%%.
+1035	Water element is increased by %s%%.
+1036	Water element is reduced by %s%%.
+1037	Light element is increased by %s%%.
+1038	Light element is reduced by %s%%.
+1039	Shadow element is increased by %s%%.
+1040	Shadow element is reduced by %s%%.
+1041	All elements are increased by %s%%.
+1042	All elements are reduced by %s%%.
+1043	Changes the elemental resistance percentage.
+1044	Changes the all resistance percentages.
+1045	Changes the fire resistance percentage.
+1046	Changes the water resistance percentage.
+1047	Changes the light resistance percentage.
+1048	Changes the shadow resistance percentage.
+1049	All elemental resistances are increased by %s%%.
+1050	All elemental resistances are reduced by %s%%.
+1051	Fire resistance is increased by %s%%.
+1052	Fire resistance is reduced by %s%%.
+1053	Water resistance is increased by %s%%.
+1054	Water resistance is reduced by %s%%.
+1055	Light resistance is increased by %s%%.
+1056	Light resistance is reduced by %s%%.
+1057	Shadow resistance is increased by %s%%.
+1058	Shadow resistance is reduced by %s%%.
+1060	When an item drops there is a certain probability that it may drop a second time. This effect is only triggered when the dropped item is assigned to the player, not when it is shared in the group.
+1061	When a hunted monster drops an item, there's a %s%% chance that it drops the item a second time. This effect is only triggered when the dropped item is assigned to the player, not when it is shared in the group.
+1064	Increases the equipped fairy's element by %s.
+1065	The equipped fairy's element decreases by %s.
+1070	Provides a (current HP/max. HP * %s)%% chance to inflict %s on your opponent.
+1071	Provides a (missing HP/max. HP * %s)%% chance to inflict %s on your opponent.
+1072	If the attack is successful, you earn %s ultimate points.
+1073	If you are attacked while blocking, you earn %s ultimate points.
+1074	You can use ultimate skills.
+1075	The effect ends if you take damage from enemies.
+1078	PvP attack power is increased by %s%% during the Rainbow Battle. Movement speed is increased by %s during the Rainbow Battle.
+1079	PvP attack power is reduced by %s%% during the Rainbow Battle. Movement speed is reduced by %s during the Rainbow Battle.
+1086	With a %s%% probability all elemental damage is increased by %s%%.
+1087	With a %s%% probability all elemental damage is reduced by %s%%.
+1088	With a %s%% probability fire attack damage is increased by %s%%.
+1089	With a %s%% probability fire attack damage is reduced by %s%%.
+1090	Water attack damage sustained has a %s%% probability of increasing by %s%%.
+1091	With a %s%% probability water attack damage is reduced by %s%%.
+1092	With a %s%% probability light attack damage is increased by %s%%.
+1093	With a %s%% probability light attack damage is reduced by %s%%.
+1094	With a %s%% probability shadow attack damage is increased by %s%%.
+1095	With a %s%% probability shadow attack damage is reduced by %s%%.
+1102	Damage to low-level plants is increased by %s%%.
+1103	Damage to low-level plants is reduced by %s%%.
+1104	Damage to low-level animals is increased by %s%%.
+1105	Damage to low-level animals is reduced by %s%%.
+1106	Damage to low-level monsters is increased by %s%%.
+1107	Damage to low-level monsters is reduced by %s%%.
+1108	Damage to Kovolts is increased by %s%%.
+1109	Damage to Kovolts is reduced by %s%%.
+1110	Damage to Catsies is increased by %s%%.
+1111	Damage to Catsies is reduced by %s%%.
+1116	Damage to low-level spirits is reduced by %s%%.
+1117	Damage to angels is increased by %s%%.
+1118	Damage to angels is reduced by %s%%.
+1119	Damage to demons is increased by %s%%.
+1120	Damage to demons is reduced by %s%%.
+1126	Damage to monsters in the Land of Death is reduced by %s%%.
+1127	Damage to monsters from Sealed Vessels is increased by %s%%.
+1128	Damage to monsters from Sealed Vessels is reduced by %s%%.
+1129	Experience gain is increased by %s%%.
+1130	Experience gain is reduced by %s%%.
+1131	Job experience gain is increased by %s%%.
+1132	Job experience gain is reduced by %s%%.
+1138	Your specialist's attack skill points are reduced by %s.
+1139	Your specialist's defence skill points are increased by %s.
+1140	Your specialist's defence skill points are reduced by %s.
+1141	Your specialist's elemental skill points are increased by %s.
+1142	Your specialist's elemental skill points are reduced by %s.
+1143	Your specialist's HP/MP skill points are increased by %s.
+1144	Your specialist's HP/MP skill points are reduced by %s.
+1150	All attacks are increased by %s%%.
+1151	All attacks are reduced by %s%%.
+1152	Melee attacks are increased by %s%%.
+1153	Melee attacks are reduced by %s%%.
+1154	Ranged attacks are increased by %s%%.
+1155	Ranged attacks are reduced by %s%%.
+1156	Magic attacks are increased by %s%%.
+1157	Magic attacks are reduced by %s%%.
+1158	Damage to low-level spirits is increased by %s%%.
+1159	Damage to monsters in the Land of Death is increased by %s%%.
+1160	Your specialist's attack skill points are increased by %s.
+1162	On attack there is a %s%% chance of increasing your equipped fairy's element by %s.
+1163	On attack there is a %s%% chance of decreasing your equipped fairy's element by %s.
+1169	On attack, there is a %s%% chance of inflicting %s on your opponent.
+1170	On attack, there is a %s%% chance of receiving %s.
+1171	When you're defending, there is a %s%% chance of inflicting %s on your opponent.
+1172	When you're defending, there is a %s%% chance of receiving %s.
+1176	When you're attacked with a shadow element skill, there is a %s%% chance of triggering %s.
+1177	When debuffs are applied to you, attack and defence power are increased by %s%% per debuff.
+1178	When buffs are applied to you, attack and defence power are increased by %s%% per buff.
+1180	There is a %s%% chance of an opponent within 2 spaces receiving %s.
+1181	There is a %s%% chance of removing %s from an opponent within 2 spaces.
+1190	When you're defending, there is a %s%% chance of summoning a(n) %s.
+1191	When you're defending, there is a %s%% chance of summoning two %s.
+1198	When you're attacking, there is a %s%% chance of triggering a Meteor Strike.
+1199	When you're defending, there is a %s%% chance of %s%% of the damage being reflected at the opponent.
+1200	When you're attacking, there is a %s%% chance of triggering a wolf attack.
+1201	When you're defending, there is a %s%% chance of the opponent being knocked back.
+1210	When you're attacking, there is a %s%% chance of triggering a lightning bolt.
+1211	When you're attacking, there is a %s%% chance of triggering Curse Power.
+1212	When you're attacking, there is a %s%% chance of triggering a bear attack.
+1213	When you're attacking, there is a %s%% chance of triggering Frost Power.
+1215	Damage to low-level undead is increased by %s%%.
+1216	Damage to low-level undead is reduced by %s%%.
+1220	Melee defence is increased by %s%%.
+1221	Melee defence is reduced by %s%%.
+1222	Ranged defence is increased by %s%%.
+1223	Ranged defence is reduced by %s%%.
+1224	Magic defence is increased by %s%%.
+1225	Magic defence is reduced by %s%%.
+1227	MP recovery is increased by %s%%.
+1228	MP recovery is reduced by %s%%.
+1231	Damage to monsters is increased by %s%%.
+1232	Damage to monsters is reduced by %s%%.
+1234	Production point consumption is reduced by %s%%.
+1235	Production point consumption is increased by %s%%.
+1237	Dodge is increased by %s%%.
+1238	Dodge is reduced by %s%%.
+1246	When you're defending, there is a %s%% chance of %s%% of the damage being reflected at the opponent.
+1247	Deals %s damage to all opponents within %s space(s) every 4 seconds.
+1248	Increases the attack power of your NosMate by %s%%.
+1249	Casts %s on all opponents within %s space(s) every 4 seconds.
+1250	When you're attacking, there is a %s%% chance (caster level * 18) of an opponent suffering damage from Apocalypse Power. They will also receive the corresponding debuff.
+1251	When you're attacking, there is a %s%% chance of receiving Reflection Power.
+1252	When you're attacking, there is a %s%% chance (caster level * 15) of an opponent suffering damage from Wolf Power. They will also receive the corresponding debuff.
+1253	When you're attacking, there is a %s%% chance of the opponent being knocked back 4 spaces.
+1254	When you're defending, there is a %s%% chance of the opponent being knocked back 4 spaces.
+1255	When you attack, there is a %s%% chance (caster level * 17) of an opponent suffering damage from Explosion Power. They will also receive the corresponding debuff.
+1257	When you're attacking, there is a %s%% chance of receiving Agility Power.
+1258	When you're attacking, there is a %s%% chance (caster level * 18) of an opponent suffering damage from Lightning Power. They will also receive the corresponding debuff.
+1259	When you're attacking, there is a %s%% chance of triggering Curse Power on the opponent.
+1260	When you're attacking, there is a %s%% chance (caster level * 23) of an opponent suffering damage from Bear Power. They will also receive the corresponding debuff.
+1261	When you're attacking, there is a %s%% chance of receiving Frost Power.
+1268	Magic armour prevents %s damage.
+1269	When you're defending, there is a %s%% chance of your resistance to the element with which the opponent is attacking increasing by %s.
+1270	When you're defending, there is a %s%% chance of your resistance to the element with which the opponent is attacking decreasing by %s.
+1271	The maximum additional HP increases by %s%%.
+1272	The maximum additional HP decreases by %s%%.
+1273	When your attack is blocked, there's a %s%% chance of ignoring the block.
+1274	Dodge is increased by %s%%.
+1275	Hit rate of all attacks is increased by %s%%.
+1282	When you receive a critical hit, there is a %s%% chance of %s%% being reflected to the opponent.
+1283	You have a (lost HP/max. HP * 100 / %s%% * %s%%) chance of dodging the attack.
+1284	The final critical hit damage is increased by %s%% per critical hit (max. %s hits).
+1285	When you're defending, there is a %s%% chance of %s%% of the damage being deducted from your MP instead of your HP.
+1286	Overall attack power is increased by %s%% of magic defence.
+1293	When attacking, there is a %s%% chance of %s%% additional damage being added by the lion loa.
+1294	When attacking, there is a %s%% chance of %s%% additional damage being added by the eagle loa.
+1295	When attacking, there is a %s%% chance of %s%% additional damage being added by the snake loa.
+1296	When attacking, there is a %s%% chance of %s%% additional damage being added by the bear loa.
+1297	When you receive a debuff, there is a %s%% chance of every element being increased by %s%%.
+1299	Hit rate is increased by %s%%.
+1300	Hit rate is reduced by %s%%.
+1302	Concentration is increased by %s%%.
+1303	Concentration is reduced by %s%%.
+1306	The Beast King has chosen you as the target of his bite attack.
+1307	Your HP increases by %s whenever you dodge.
+1310	Maximum HP is increased by %s%%.
+1311	Maximum HP is decreased by %s%%.
+1312	Maximum MP is increased by %s%%.
+1313	Maximum MP is decreased by %s%%.
+1315	Increases attack power by %s%% when fighting monsters from Sealed Vessels and by %s%% when fighting monsters in Glacernon.
+1316	Reduces attack power by %s%% when fighting monsters from Sealed Vessels and by %s%% when fighting monsters in Glacernon.
+1317	All opponents within %s space(s) are dealt %s damage every second.
+1318	All opponents within %s space(s) are cursed with %s every second.
+1320	The attacker has a %s%% chance of receiving %s.
+1321	If an opponent attacks you, there is a %s%% chance of %s being inflicted on them.
+1322	There is a %s%% chance of an ally within 2 spaces receiving %s.
+1323	There is a %s%% chance of removing %s from an ally within 2 spaces.
+1325	Belial reflects your attacks and inflicts damage on your allies.
+1327	The final damage from critical hits is increased by %s%%.
+1328	The damage from critical hits is reduced by %s%%.
+1329	When you're defending, the damage from critical hits is increased by %s%%.
+1330	When you're defending, the damage from critical hits is reduced by %s%%.
+1341	If you defeat a monster, there is a %s%% chance of %s being cast on you.
+1353	If you're defeated, all opponents within %s spaces receive %s.
+1361	If you or your NosMates defeat a monster, any NosMates who are currently active will be restored %s%% HP.
+1362	If you or your NosMates defeat a monster, any NosMates who are currently active will be restored %s%% HP.
+1363	If one of your NosMates is defeated, you will be restored %s%% HP.
+1364	If one of your NosMates is defeated, any NosMates who are currently active will be restored %s%% HP.
+1365	If you defeat a monster, there is a %s%% chance of %s being cast on your NosMates.
+1366	If you defeat a monster, there is a %s%% chance of your NosMates' attack power increasing by %s%%.
+1367	If you defeat a monster, there is a %s%% chance that all the defences of your NosMates will increase by %s%%.
+1368	If you defeat a monster, there is a %s%% chance of all your NosMates being restored %s%% HP.
+1373	If your NosMates defeat a monster, your attack power will be increased by %s%%.
+1374	If your NosMates defeat a monster, your defences will be increased by %s%%.
+1375	If you're defeated, all of your NosMates within %s spaces receive %s.
+1376	If all of your NosMates are defeated, there is a %s%% chance of %s being cast on you.
+1377	If you defeat a monster, %s will be cast on any of your NosMates within %s spaces.
+1378	Summons Squad %s.
+1380	If one of your NosMates is defeated, any NosMates who are currently active will be restored %s%% HP.
+1383	Your squads' attack power is increased (level x %s).
+1384	Your squads' defence is increased (level x %s).
+1385	none
+1386	Your squads' attack power is increased (%s + level x %s).
+1387	Your squads' defence is increased (%s + level x %s).
+1389	Suffers a maximum of %s critical damage when attacked (%s times).
+1391	Your NosMates have a %s%% chance to receive %s.
+1397	If you are attacked with the fire element, there's a %s%% chance the damage will be increased by %s%%.
+1398	If you are attacked with the fire element, there's a %s%% chance the damage will be reduced by %s%%.
+1399	If you are attacked with the water element, there's a %s%% chance the damage will be increased by %s%%.
+1400	If you are attacked with the water element, there's a %s%% chance the damage will be reduced by %s%%.
+1401	If you are attacked with the light element, there's a %s%% chance the damage will be increased by %s%%.
+1402	If you are attacked with the light element, there's a %s%% chance the damage will be reduced by %s%%.
+1403	If you are attacked with the shadow element, there's a %s%% chance the damage will be increased by %s%%.
+1404	If you are attacked with the shadow element, there's a %s%% chance the damage will be reduced by %s%%.
+1406	You're invisible to monsters so you can fish in peace. Other players can see you, though.
+1408	If you use 'Teleport to Fishing Spot', you'll be taken to your chosen location.
+1415	The probability of catching a fish is increased by %s%%.
+1416	The probability of catching a fish is reduced by %s%%.
+1417	The probability of your fishing line breaking is increased by %s%%.
+1418	The probability of your fishing line breaking is reduced by %s%%.
+1419	There's a %s%% chance of the bait not being consumed when you cast your fishing line.
+1420	There's a %s%% chance that the size of the fish caught increases by %s%%.
+1421	There's a %s%% chance that the size of the fish caught decreases by %s%%.
+1422	The fishing experience points you receive are increased by %s%%.
+1423	The fishing experience points you receive are reduced by %s%%.
+1426	I love fishing!
+1429	Monsters on general maps will only notice you if you attack them.
+1433	Cooking experience gain is increased by %s%%.
+1434	Cooking experience gain is reduced by %s%%.
+1435	Chance of major success when cooking increased by %s%%.
+1436	Chance of major success when cooking reduced by %s%%.
+1437	Provides a %s%% chance to receive extra ingredients.
+1438	Provides a %s%% chance to receive extra meals.
+1442	Provides a %s%% chance spices aren't consumed when cooking.
+1443	Provides a %s%% chance extra spices are consumed when cooking.
+1444	Increases Full Belly Buff %s by %s points.
+1445	Reduces Full Belly Buff %s by %s points.
+1446	You lose %s%% fullness points for all Full Belly Buffs and cannot eat any more meals during this time.
+1447	Increases fullness point gain by %s%%.
+1448	Increases fullness points by %s. Can only be used when satiety is lower than %s.
+1449	Reduces fullness points by %s. Can only be used when satiety is lower than %s.
+1450	Satiety points will either be increased by %s or reduced by %s.
+1451	Provides a %s%% chance to receive %s%% additional fullness points.
+1452	Fullness points will be increased by %s or reduced by %s.
+1457	Restores HP equal to %s%% of the damage inflicted (max. %s per attack).
+1458	Restores MP equal to %s%% of the damage inflicted (max. %s per attack).
+1459	You can see hidden characters within %s spaces of you.
+1460	Additional HP is increased by %s%%.
+1461	Provides a %s%% chance to receive extra ingredients.
+1462	Provides a %s%% chance to receive extra meals.
+1467	Provides a %s%% chance that basic attacks are executed twice.
+1468	Restores %s%% of max. HP (min. %s).
+1469	Restores %s%% of max. MP (min. %s).
+1470	If HP drops below %s%%, incoming damage is reduced by %s%%.
+1471	If HP drops below %s%%, all attacks are increased by %s%%.
+1473	The probability of catching a rare fish is increased by %s%%.
+1474	The probability of catching a rare fish is reduced by %s%%.
+1476	Additional HP is increased by %s%%, but cannot exceed %s%% of max HP.
+1477	When carrying out a basic attack, you have a %s%% chance to execute a second basic attack dealing %s%% damage.
+1479	Provides a %s%% chance when catching a fish to catch an extra fish.
+1485	If you are attacked by the Sun Wolf, this duration has a %s%% chance of increasing by 2 seconds (max. %s times).
+1486	If you are attacked by the Sun Wolf, this duration has a %s%% chance of decreasing by 2 seconds (max. %s times).
+1487	If you are attacked by the Sun Wolf, there's a %s%% chance %s is cast.
+1488	If you are attacked by the Sun Wolf, the damage is increased by %s%%.
+1494	You gain additional HP equal to %s%% of the Sun Wolf's HP. (Cannot exceed %s%% of your maximum HP.)
+1495	The Sun Wolf and caster have a %s%% chance to receive %s.
+1496	If the Sun Wolf is already dead, it is resurrected with %s%% HP.
+1497	If the Sun Wolf has more than %s%% HP, the Sunchaser's attack power increases by %s%%.
+1500	There's a %s%% chance the Sun Wolf receives the command to cast %s on the target.
+1504	Increases HP by %s%% of the current Rage bar.
+1505	When you use an attack skill, current HP is reduced by %s%%.
+1509	The next attack skill damage is increased by the stored damage (max. %s damage).
+1510	If the target is a monster, the damage from all attacks is increased by %s%%. Otherwise the player is forced to transform into the %s.
+1514	You transform into a powerful brown bear.
+1515	You transform back into a druid.
+1516	If you have reached Fury or Frenzy, damage increases by %s%% of the current Rage bar while this in turn drops by %s%%.
+1522	The Rage bar increases by %s%%.
+1523	The Rage bar sinks by %s%%.
+1524	Provides a %s%% chance to reset the used skill's cooldown.
+1525	Reduces attacks by %s%% of the current Rage bar.
+1526	Reduces the Rage bar by %s%%.
+1532	Increases damage from ongoing debuffs by %s%%.
+1533	Reduces damage from ongoing debuffs by %s%%.
+1534	Provides a %s%% chance to transform into the %s.
+1535	If you take damage %s times, %s disappears (excludes damage over time).
+1536	Increases damage by %s per buff stack (max. %s).
+1537	Increases damage by %s per debuff stack (max. %s).
+1543	Increases damage by %s%% proportional to distance.
+1544	Provides a %s%% chance per buff stack never to receive a debuff up to level %s (max. 60%%).
+1545	Provides a %s%% chance per buff stack to receive a debuff up to level %s (max. 60%%).
+1546	Restores %s HP per buff stack (max. %s).
+1547	Reduces %s HP per buff stack (max. %s).
+1548	Only applies to enemies with buffs above level %s.
+1549	Only applies to enemies with debuffs above level %s.
+1552	Stores %s%% of the damage.
+1553	If you have reached Fury or Frenzy, damage increases by %s%%.
+1556	Summons %s NPCs (%s)
+1557	Attack power is increased by %s%% of the Rage bar.
+1558	The Rage bar increases by %s%%.
+1561	Upon getting hit, removes one random debuff up to level %s for each attack with a %s%% chance.
+1562	HP is increased by (missing HP/%s)%% of damage given.
+1563	The damage of the next skill is increased by the damage stored by Soulripper (min. %s, max. %s).
+1564	If you have reached Waterfall Frenzy, damage increases by %s%% of the current Rage bar while this in turn drops by %s%%.
+1565	Increases damage from ongoing debuffs by %s%% per stack (max. %s%%).
+1566	Reduces damage from ongoing debuffs by %s%% per stack (max. %s%%).
+1567	Provides a %s%% chance per stack never to receive a debuff up to level %s (max. 30%%).
+1568	Provides a %s%% chance per stack to receive a debuff up to level %s (max. 30%%).
+1569	The next attack deals %s more damage per enemy hit.
+1570	No HP consumption
+1571	No HP recovery
+1572	When hit by another character's skill, there is a %s%% chance to reset the cooldown of the skill used.
+1573	When you use an attack skill, current HP is reduced by %s%%.
+1574	Stores %s%% of the damage caused by this skill (max. %s per target).
+1577	In PvP all elemental resistances are increased by %s.
+1578	In PvP all elemental resistances are reduced by %s.
+1579	You are invisible. This state will not change if you are attacked.
+1581	No HP/MP consumption
+1582	No HP/MP recovery
+1584	Invisible except to enemies within 5 spaces.
+1591	While you're attacking, there is a %s%% chance that a dragon will be summoned to attack your target and deal an extra %s%% of the damage you have already inflicted.
+1592	While you're attacking, there is a %s%% chance that a fire dragon will be summoned to attack your target and deal an extra %s%% of the damage you have already inflicted.
+1593	While you're attacking, there is a %s%% chance that an ice dragon will be summoned to attack your target and deal an extra %s%% of the damage you have already inflicted.
+1594	While you're attacking, there is a %s%% chance that a moonlight dragon will be summoned to attack your target and deal an extra %s%% of the damage you have already inflicted.
+1597	While you're attacking, there is a %s%% chance that a light dragon will be summoned to attack your target and deal an extra %s%% of the damage you have already inflicted.
+1599	When you take %s damage, %s disappears (damage over time does not count).
+1601	Restores HP equal to %s%% of the damage taken (max. %s per attack).
+1602	MP is increased by %s%% of damage taken (max. %s per attack).
+1605	Damage to low-level monsters in the Celestial Lair is increased by %s%%.
+1606	Damage from low-level monsters in the Celestial Lair is reduced by %s%%.
+1608	Damage to high-level dragons is increased by %s%%.
+1609	Damage to high-level dragons is reduced by %s%%.
+1610	Additional MP is increased by %s%%, but cannot exceed %s%% of max MP.
+1614	Damage to monsters is increased by %s%%.
+1616	Damage to low-level monsters in the Celestial Lair and Land of Life is increased by %s%%.
+1618	Final damage from incoming critical hits is reduced by %s%% per critical hit (max. %s hits).
+1620	Absorb %s%% of your max HP as damage.
+1622	The damage from the equipped fairy is increased by %s per debuff.
+1624	Damage is reduced by (percentage missing HP/%s)%%.
+1625	Damage is increased by (percentage missing HP/%s)%%.
+1627	Damage is reduced by %s%% per debuff stack (max. %s%%).
+1628	Damage is increased by %s%% per debuff stack (max. %s%%).
+1631	HP is increased by %s%% per debuff stack (max. %s%%).
+1632	HP is reduced by %s%% per debuff stack (max. %s%%).
+1633	The enemy's HP is reduced by %s. The caster gains %s%% of this.
+1634	The enemy's MP is reduced by (caster level*2). The caster gains %s%% of this.
+1635	You have a (percent of HP missing * %s/100)%% probability of dodging attacks.
+1637	Your HP increases by %s%% of missing HP when you dodge attacks.
+1644	%s%% chance to trigger Power of Cleansing Armour when defending.
+1645	%s%% chance to trigger Power of Regeneration when defending.
+1646	%s%% chance to trigger Power of the Flame when defending.
+1647	%s%% chance to trigger Power of Purity when defending.
+1648	%s%% chance to trigger Power of Resistance when defending.
+1655	%s%% chance to trigger Power of Blood when defending.
+1656	%s%% chance to trigger Power of Conversion when defending.
+1657	%s%% chance to trigger Power of Unyielding when defending.
+1658	%s%% chance to trigger Power of Instinct when defending.
+1659	%s%% chance to trigger Power of Healing when defending.
+1660	Damage taken is reduced by (percentage missing HP/%s)%%.
+1661	Damage is increased by (percentage missing HP/%s)%%.
+1663	All attacks in the Celestial Lair and Land of Life are increased by 5%.
+1665	Increases damage to all monsters in Act 8 (excluding raids) and the Act 8 Land of Life by %s%%.
+1666	Reduces damage from all monsters in Act 8 (excluding raids) and the Act 8 Land of Life by %s%%.
+1668	Increases HP by %s%% of max. HP for every attack received (max. %s times).
+1669	Increases MP by %s%% of max. MP for every attack received (max. %s times).
+1672	This is not affected by buffs which reduce the cooldown.
+1673	After %s attacks, the %s effect will be removed.
+1678	You cannot deal more than %s damage to enemies.
+1679	Damage dealt is increased by (percentage missing HP/%s)%%.
+1681	Provides a %s%% chance that %s causes a critical hit.
+1683	Movement speed is increased by %s (max. %s).
+1684	Movement speed is reduced by %s (max. %s).
+1685	Provides a %s%% chance of pushing the enemy away %s field(s) (only in PvP).
+1687	The probability of catching a rare fish is increased by %s%%.
+1688	When you're attacking, there is a %s%% chance of the opponent being knocked back 4 spaces (only in PvP).
+1689	When you're defending, there is a %s%% chance of the opponent being knocked back 4 spaces (only in PvP).
+1690	Provides a %s%% chance of firing a magical arrow when you use attack skills.
+1691	The radius of all area attacks is increased by %s.
+1692	The radius of all area attacks is reduced by %s.
+1695	Depending on your Heat Points, the chance of a critical hit is increased from %s%% to %s%%.
+1696	All fuel is consumed. For every %s Fuel Points consumed, you recover %s%% HP.
+1697	Only basic attacks are possible.
+1699	Can only be used with a buff of %s or higher.
+1700	You cannot use skills that increase Heat Points.
+1707	Pierces armour. Increases damage of Pinpoint attacks.
+1708	Pierces armour thoroughly. Significantly increases damage of Pinpoint attacks.
+1709	Counts as a Pinpoint attack. Damage against targets with pierced armour is increased by %s%%.
+1710	Increases critical damage by %s%% if %s is active.
+1711	Reduces critical damage by %s%% if %s is active.
+1712	Increases the chance of inflicting a critical hit by %s%% if %s is active.
+1713	Reduces the chance of inflicting a critical hit by %s%% if %s is active.
+1714	You receive %s when you block while %s is active.
+1715	The target receives [%s] when you attack while [%s] is active.
+1722	Depending on your Heat Points, your attack power is increased from %s%% to %s%%.
+1723	Depending on your Heat Points, your attack range is increased from %s to %s.
+1724	Depending on your Heat Points, your attack radius is increased from %s%% to %s%%.
+1725	If the High Heating effect is active, enemies from %s spaces around the target are pulled together in one place.
+1726	Pulls enemies from %s spaces around the target together in one place.
+1727	If the High Heating effect or higher is active, the opponent's HP is reduced by %s%% of the damage you take.
+1734	All Heat Points are consumed. The damage increases by %s%% of the consumed Heat Points.
+1735	You receive %s Sharpness Points.
+1736	You lose %s Sharpness Points.
+1737	You receive %s Grav Points and lose %s Antigrav Points.
+1738	You receive %s Anti-Grav Points and lose %s Grav Points.
+1739	The damage of Gravitation skills is increased by %s%%.
+1740	The damage of Anti-Gravitation skills is increased by %s%%.
+1741	Increases damage by (current number of Grav and Anti-Grav Points) * %s%%. All Grav and Anti-Grav Points are consumed.
+1748	Increases damage by %s%% if %s is active.
+1749	MP consumption of skills (including magic) is increased by %s%% if %s is active.
+1750	MP consumption of skills (including magic) is reduced by %s%% if %s is active.
+1751	Water element is increased by %s%% if %s is active.
+1752	All elemental resistances are increased by %s%% if %s is active.
+1753	You lose %s MP and receive %s Fuel Points.
+1754	You consume %s Fuel Points. Your damage is increased by %s%%.
+1761	You consume %s Fuel Points. Your shadow element is increased by %s%%.
+1762	You consume %s Fuel Points and receive the %s effect.
+1763	You consume %s Fuel Points. There's a %s%% chance to reset the cooldown of the used skill.
+1764	You consume %s Fuel Points and ignore %s%% of the opponent's defence.
+1765	You receive %s Heat Points.
+1766	You lose %s Heat Points.
+1770	Your Grav Points reduce by %s each time you perform a basic attack.
+1771	Your Anti-Grav Points reduce by %s each time you perform a basic attack.
+1772	All your gravitation skills are unavailable.
+1773	All your anti-gravitation skills are unavailable.
+1774	Grav Points are reduced by %s.
+1775	Anti-Grav Points are reduced by %s.
+1778	If %s is already active, %s is triggered.
+1779	The equipped fairy's element increases by %s if %s is active.
+1780	You lose %s Fuel Points and inflict %s to the target.
+1781	You lose %s%% of your max. MP and receive %s Fuel Points.
+1782	If the High Heating effect is active, enemies from %s spaces around the target are pulled together in one place.
+1786	The Holy Energy bar is filled by %s%%.
+1787	The Holy Energy bar is emptied by %s%%.
+1788	Regenerates %s%% of the caster's max. HP as HP.
+1789	Regenerates %s%% of the caster's max. HP as HP. This effect does not affect the caster.
+1790	The damage of ultimate skills is increased by %s%%.
+1792	If the target has less than %s%% HP, your Holy Energy bar fills by %s%%.
+1793	Every second, allies within %s spaces are granted the buff %s.
+1794	All opponents within %s space(s) take %s damage every 1.5 seconds.
+1795	All opponents within %s space(s) suffer %s every 1.5 seconds.
+1796	Allies within %s space(s) suffer [%s] every 1.5 seconds.
+1797	If the target has less than %s%% HP, your Holy Energy bar fills by %s%% (does not apply to NosMates).
+1799	There is a 100%% chance for monsters to get [%s] and players [%s].
+1801	All of your specialist's skill points are increased by %s.
+1804	The pet gains %s%% more training experience.
+1805	When extracting the essence from %s-star pets (or lower), there's a %s%% chance to get an additional essence.
+1807	The Pet Trainer specialist gains %s%% more experience.
+1810	Tames %s-star pets with a %s%% chance.
+1811	There's a %s%% chance to get an additional essence when extracting the essence from %s-star pets.
+1816	This debuff disappears when you get hit %sx by other players.
+1817	%s%% of the user's HP are recovered.
+1818	You die as soon as you move, attack or use a skill.
+1828	Reduces enemies' soft crit damage by %s%%.
+1830	Increases damage to all monsters in Act 9 (excluding raids) by %s%%.
+1831	Reduces damage from all monsters in Act 9 (excluding raids) by %s%%.
+1832	Increases damage to all monsters in Act 9 (excluding raids) and the Act 9 Land of Life by %s%%.
+1833	Reduces damage from all monsters in Act 9 (excluding raids) and the Act 9 Land of Life by %s%%.
+1840	Can only be cast if you have %s tokens.
+1841	Provides a %s%% chance of receiving %s token(s).
+1842	Token enhancement buff active.
+1843	Token gauge increased by %s.
+1844	Token gauge reduced by %s.
+1845	If you spend %s tokens, you are guaranteed to receive %s.
+1846	If you spend %s tokens, you are guaranteed to deal %s to the target.
+1852	If you spend %s token(s), your attack power increases by %s%%.
+1853	If you spend %s tokens, your specialist's original element increases by %s%%.
+1854	If you have %s Mineral tokens, your attack power is increased by %s%%.
+1855	If you have %s Mineral tokens, your defence power is increased by %s%%.
+1856	When you take damage, the token gauge increases by %s (max. %s).
+1857	If you have %s Explosive Charge tokens, your attack power is increased by %s%%.
+1858	If you have %s Explosive Charge tokens, your dodge is increased by %s%%.
+1862	When you cast an attack skill, the damage dealt is increased by %s%% of your main weapon's attack power.
+1863	When you cast an attack skill, the damage dealt is increased by %s%% of your secondary weapon's attack power.
+1864	If you have %s Pyrosphere tokens, your attack power is increased by %s%%.
+1865	If you have %s Pyrosphere tokens, your fire element is increased by %s%%.
+1868	If you have %s Spare Battery tokens, your attack power is increased by %s%%.
+1869	If you have %s Spare Battery tokens, your hit rate is increased by %s%%.
+1871	On attack there is a %s%% chance of inflicting %s on your enemy.
+1872	On attack there is a %s%% chance of triggering %s.
+1873	When you take damage, the token gauge increases by %s (max. %sx).
+1875	Has a %s%% probability of triggering %s on itself and its owner.
+1876	Has a %s%% probability of removing %s from itself and its owner.
+1879	Provides a %s%% chance to gain an additional raid token (excluding hardcore raid tokens).
+1880	There is a %s%% chance that you'll get an additional raid box.
+1882	All attacks in the %s raid and hardcore raid are increased by %s%%.
+1883	All defences in the %s raid and hardcore raid are increased by %s%%.
+1885	All attacks in all hardcore raids are increased by %s%%.
+1886	All defences in all hardcore raids are increased by %s%%.
+1889	Increases attack power by %s%% when fighting monsters from Sealed Vessels and by %s%% when fighting normal monsters in Glacernon.
+1890	Reduces attack power by %s%% when fighting monsters from Sealed Vessels and by %s%% when fighting normal monsters in Glacernon.
+1891	Increases PvP attack power in Glacernon by %s%%.
+1892	Reduces PvP attack power in Glacernon by %s%%.
+1895	Increases damage in Glacernon by %s%%.
+1896	Reduces damage in Glacernon by %s%%.
+1897	Increases damage in PvP in Glacernon by %s%%.
+1898	Reduces damage taken in PvP in Glacernon by %s%%.
+1899	If you are attacked by the Sun Wolf, this duration has a %s%% chance of increasing by 3 seconds (max. %s times).
+1900	If you are attacked by the Sun Wolf, this duration has a %s%% chance of decreasing by 3 seconds (max. %s times).
+1901	There is a %s%% chance that you'll get an additional raid token (including hardcore raid tokens).
+1903	All attacks in the Celestial Spire Catacombs are increased by %s%%.
+1904	All defences in the Celestial Spire Catacombs are increased by %s%%.
+1906	Damage to low-level monsters in other dimensions is increased by %s%%.
+1909	Increases damage to all monsters in Act 10 (excluding raids) by %s%%.
+1910	Reduces damage received from all monsters in Act 10 (excluding raids) by %s%%.
+1911	Provides a 100%% chance to receive %s.
+1912	Provides a %s%% chance to dodge an enemy attack (max. %s times).
+1913	Provides a %s%% chance that your next attack hits (max. %s times).
+1916	Increases dodge in PvP by %s%%.
+1917	Reduces dodge in PvP by %s%%.
+1918	Provides a 100%% chance to receive %s. If a partner has this buff, its master receives it.
+1919	Provides a 100%% chance to receive %s. This effect is only applied if you (not your pet) has it.
+1922	Increases damage to all monsters in the Nezarun and Crusher Nezarun raids by %s%%.
+1923	Cannot earn experience of any kind.
+1926	Provides a %s%% chance to trigger %s on an ally.
+1927	Enemy's HP is decreased by %s%% of the damage you take (up to 50%% of the max. HP of the player with the buff).
+1928	When you're defending, there is a %s%% chance of %s%% of the damage being reflected at the enemy (up to 50%% of the max. HP of the player with the buff).
+1929	HP is decreased by %s%% of the damage dealt (up to 50%% of the max. HP of the player with the buff).
+1930	When hunting monsters, there is a %s%% chance they will not drop any loot.
+1932	All attacks are increased by %s%% per attack (max. %s stacks).
+1933	All defences are increased by %s%% per attack (max. %s stacks).
+1934	Reduces damage by %s%% if %s is active.
+1941	When you use an attack skill, there is a %s%% chance that a hero will be summoned to attack your target and deal an extra %s%% of the damage you have already inflicted.
+1942	Increases the chance to summon a hero by %s%%.
+1943	Increases the summoned hero's attack by %s%%.
+1944	Removes all Dimensional Synchronisation. Increases damage by %s%% (of the buff level) instead.
+1945	If you have the Dimensional Synchronisation buff, all attacks are increased by %s%% (of the buff level).
+1946	If you have the Dimensional Synchronisation buff, all defences are increased by %s%% (of the buff level).
+1949	All attacks in raids are increased by %s%%.
+1950	There is a %s%% chance of moving back %s space(s) (without turning around).
+1951	Provides a %s%% chance to reset the cooldown of the attack skill used by 80%%.
+1953	Final damage is increased by %s%% for each sync buff level.
+1956	The duration is reduced by %s second(s) if a Daze is triggered.
+1957	Stores %s%% of the damage dealt while the debuff is active. After the debuff expires, the HP is reduced by this value (up to %s%% of max. HP).
+1958	The damage of the next skill is increased by the damage stored by Iceberg Warning! (min. %s, max. %s).
+1959	Provides a %s%% chance to reset the cooldown of the attack skill used (max. 80%%).
+1960	Stores %s%% of the damage taken while the debuff is active. After the debuff expires, the HP is reduced by this value (up to %s%% of max. HP).
+1961	Reduced to carrying out normal attacks by sheer anger (does not apply to monsters).
+1962	Water element is increased by %s if %s is active.
+1963	All elemental resistances are increased by %s if %s is active.
+1965	You wield the sinister shadow sword which channels the shadow element.
+1966	You wield the holy sword which channels the light element.
+1968	Removes %s debuffs up to level %s.
+1971	Damage to targets with less than %s%% HP is increased by %s%%.
+1972	HP is increased by %s%% of the damage dealt (up to 5%% of the max. HP of the player with the buff).
+1973	MP is increased by %s%% of the damage dealt (up to 5%% of the max. MP of the player with the buff).
+1974	HP is increased by %s%% of the damage dealt (up to 5%% of the max. HP of the player with the buff per attack).
+1975	MP is increased by %s%% of the damage dealt (up to 5%% of the max. MP of the player with the buff per attack).
+1978	HP is increased by %s%% of the damage dealt (up to 10%% of the max. HP of the player with the buff per attack).
+1979	MP is increased by %s%% of the damage dealt (up to 10%% of the max. MP of the player with the buff per attack).

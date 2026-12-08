@@ -1,7 +1,7 @@
 # Drops, gold and the ground
 
 The rewards system (`crates/systems/rewards`, task 5.8; plan D100). The lists are content (`drops/`: the monster's
-from the client's monster file, the map's from the reference data; owner question 2), the rules' numbers
+from the client's monster file, the map's hand-written in `drops/maps.toml`; owner question 2), the rules' numbers
 `progression.toml`'s (`[gold]`, `[drops]`, `[rates]`, `[ground]`), read at use. Picking up is the inventory's
 ([`../items/inventory.md`](../items/inventory.md) §6).
 

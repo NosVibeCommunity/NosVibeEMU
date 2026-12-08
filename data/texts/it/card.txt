@@ -1,0 +1,4190 @@
+1	Effetto Generale
+2	Effetti magici
+3	Pozione seria
+4	Serie di malesseri
+5	Ricaricare serie
+6	Buono
+7	Neutrale
+8	Cattivo
+9	Durata: %.1f secondi
+10	Ogni %d secondi,
+11	[Probabilità: %d%%]
+12	Effetto Secondario tra %.1f sec.
+13	Genera l'effetto [%s] con una probabilità di un %d%% quando viene sbloccato.
+14	(Lv dell'Attaccante / %d)
+15	(Lv dell'Attaccante * %d)
+16	Ricarica
+17	L'energia accumulata per il prossimo attacco.
+18	Sanguinamento Minore
+19	E' stata ricevuta una leggera ferita
+20	Spina velenosa
+21	Vieni avvelenato da una spina tossica.
+22	Malessere di un Cuore Infranto
+23	Il tuo corpo e il tuo cuore diventa profondamente depresso
+24	Rabbia
+25	L'attacco è guidato con l'ira
+26	Furia
+27	si concentra sull'attacco e danneggia mortalmente il nemico
+28	Raggio
+29	Attacca molto velocemente concentrandosi sulla Velocità e sul Fervore
+30	Blackout
+31	Oscurato per il momento. Non è in grado di sentire quando è attaccato poichè è in uno stato di incoscienza.
+32	Demoralizzazione
+33	Demoralizzato dalla potenza avversaria
+34	Colla
+35	Si incolla sul corpo e rallenta gli attacchi
+36	Colla grande
+37	Si incolla sul corpo rallentandone i movimenti
+38	Paura
+39	Da seriamente paura e si diverte in una battaglia
+40	Grido di battaglia
+41	Ispirato dalla sete di battaglia, aumenti il potere di attacco
+42	Grida per il Morale
+43	Ispirato con alto spirito è sicurezza
+44	Ronzio rumoroso
+45	Ti senti Storidito a causa di un Drink alcolico
+46	Modalità PvP
+47	Puoi avere sfide amichevoli con altri giocatori in qualsiasi momento
+48	Calo del livello d'attacco
+49	Hai una penalità in attacco perche il livello di attacco è rifiutato
+50	Giuramento di sangue
+51	Giuramento col sangue e diventare coraggioso
+52	Soppresso
+53	Completamente depresso e voglia di combattere persa.
+54	Gamba ferita
+55	Ti fanno male le gambe e le ali, e il movimento diventa più lento
+56	Sanguinamento
+57	Hai una ferita lieve. Se non la curi, potrebbe diventare grave
+58	Paralizzante tossico
+59	Il muscolo viene paralizzato
+60	Neutralizza gli effetti tossici
+61	Sente dolore anche ricevendo colpi leggeri e prova dolore più facilemente
+62	Confuso dalla Tossicità
+63	Si sente confuso molto spesso
+64	Veleno Mortale
+65	Convince il corpo a muoversi lentamente ed ottiene una scossa per alcuni secondi
+66	Impossibilitato a muoversi
+67	Viene ferito in maniera grave e non è in grado di spostarsi
+68	Congela
+69	L'avversario viene congelato e non è in grado di muoversi.
+70	Velocità
+71	Muove rapidamente
+72	Alleggerire il peso corporeo così da spostarsi in modo rapido
+73	Rituale del Falco
+74	Da una vista stupenda e permette attacchi più efficienti
+75	Scudo congelante
+76	Lo Scudo congelante genera una corazza di ghiaccio che circonda il corpo e blocca gli attacchi a distanza.
+77	Recupero Aura
+78	Dà energia calda intorno al corpo e recupera.
+79	Luce della protezione
+80	Diffonde una luce brillante intorno al corpo per proteggerlo
+81	Dormi
+82	Si addormenta immediatamente finché non subisce un danno.
+83	Cieco
+84	Interrompe la vista per un paio di secondi.
+85	Punta di freccia avvelenata
+86	Metti unasostanza tossica sulla punta di una freccia per avvelenare il nemico
+87	Pugnale velenoso
+88	Metti una sostanza tossica su un pugnale per avvelenare il nemico
+89	Sanguinamento grave
+90	Una ferita grave riduce gli HP.
+91	Inabilitato
+92	Disabilita l'attacco o la difesa.
+93	Effetto di indebolimento della rinascita
+94	Migliora la potenza d'attacco
+95	Migliora la potenza difensiva
+96	Migliora la potenza d'attacco ravvicinato
+97	Migliora la potenza difensiva da lontano
+98	Rafforza la difesa magica.
+99	MP illimitati
+100	Energia potente
+101	Migliora la Velocità.
+102	Scudo invincibile
+103	Spinta Velenosa
+104	Impedisce ogni attacco. Il veleno fa perdere conoscenza.
+105	Stretta di Mano
+106	Stringi la mano con l'avversario diminuendo il tuo attacco.
+107	Lo Starnuto ha un effetto collaterale.
+108	Un punto debole di Kuluck Kuluck Kin, forse è il momento buono per attaccare?
+109	Veleno dannoso della spina
+110	Vieni punto da una potente spina velenosa.
+111	Oscurità di DOOM
+112	L'effetto di un Colpo Critico diminuisce all'aumentare dell'Oscurità.
+113	Mano della morte
+114	Veleno Mortale
+115	Tempo d'attesa della missione
+116	Potrai effettuare la missione nuovamente non appena terminerà il tempo d'attesa.
+117	E' arrivato il momento di utilizzare un Oggetto Magico
+118	Ti dà info riguardo gli oggetti magici in uso. Non appena finirà il loro effetto, gli oggetti scompariranno.
+119	Stagni
+120	[Probabilità: 80%]: ferma il sanguinamento in caso di -Lv4.
+121	Scottatura
+122	Rende più deboli agli Attacchi di Fuoco e gli HP diminuiscono costantemente.
+123	Bruciatura mortale
+124	Blackout Mortale
+125	Rimani immobilizzato e non sei in grado di utilizzare qualsiasi tipo di oggetti.
+126	Benedizione del Fuoco
+127	Rafforza il Fuoco ed aumenta la Resistenza Fuoco.
+128	Indebolimento della difesa
+129	Diminuisce la Difesa ed il suo Livello.
+130	Barriera
+131	Perde completamente la Difesa per diversi secondi.
+132	Shock
+133	Shocka il nemico impedendo di sferrare attacchi.
+134	Pelle d'Acciaio
+135	Migliora per un breve periodo la tua forza di difesa.
+136	Aumento Morale
+137	Aumenta il morale
+138	Fuga !!!
+139	Fuga!!!!!
+140	Occhio di falco
+141	Permette di non mancare il bersaglio con un'elevata probabilità.
+142	Viandante
+143	Aumenta la velocità.
+144	Colpo luminoso
+145	Arresta l'attacco per un po' di tempo
+146	Rapidità
+147	Diminuisce il Tempo di Ricarica delle Abilità.
+148	Permetti Illuminazione
+149	Rallenta il tempo di lancio delle abilità e la velocità.
+150	Assorbi l'Attacco
+151	Assorbe gli attacchi nemici ricaricandosi.
+152	Lama Affilata
+153	Affila la lama dell'arma!!
+154	Incisione
+155	Diminuisce gli MP e dimezza la Difesa.
+156	Sanguinamento Mortale
+157	Diminuisce gli HP ed impedisce i Colpi Critici
+158	Smog
+159	Riduce l'HitRate.
+160	Veleno mentale
+161	Causa gli stessi danni del consumo di MP.
+162	Ti sei smascherato
+163	Ti permette di essere invisibile
+164	Veleno rinforzato
+165	Diminuisce tutte le resistenze e ricevi tutti Colpi Critici
+166	Luce Magica
+167	Riduce l'HitRate e gli HP dell'elemento ombra.
+168	Scudo della Mana
+169	Gli MP sostituiscono parte del danno ricevuto.
+170	Arma Sacra
+171	Aumenta la Resistenza Oscura e il potere della Luce.
+172	Elimina l'Oscurità.
+173	Elimina il Potere dell'Oscurità.
+174	Benedizione
+175	Incrementa la difesa e la resistenza.
+176	Cri-up
+177	Grazie alla concentrazione i Colpi Critici aumentano.
+178	Sprint
+179	Aumenta per pochi secondi la velocità.
+180	Benedizione dell'Amore
+181	Diminuisce il consumo degli MP.
+182	Aumenta esperienza
+183	Aumenta l'esperienza ricevuta per un breve periodo.
+184	Aumenta Attacco
+185	Aumenta l'Attacco per un breve periodo.
+186	Protezione Perfetta
+187	Non puo attaccare ne essere attaccato per un breve periodo.
+188	Disperazione
+189	Combatti nella disperazione
+190	Cattura
+191	Davvero sorpreso di essere catturato
+192	Blackout breve
+193	Rimani paralizzato per un breve periodo.
+194	Esposizione del Punto Debole
+195	Il punto debole è esposto per cui ogni attacco ricevuto sarà un Critico.
+196	Confusione
+197	Paralizza il corpo
+198	Ossidazione
+199	Brucia i vestiti e le armi immergendoli in un acido molto forte.
+200	Infezione Zombie
+201	Ti permette di diventare come uno Zombie, emettendo strani versi e rumori.
+202	Immunità agli Zombie
+203	Rende immuni all'infezione Zombie
+204	Canto Paradisiaco
+205	Un magnifico canto attrae i nemici facendo perdere loro la voglia di combattere.
+206	Benedizione del maiale fortunato
+207	Aumenta l'esperienza del 10%
+208	Benedizione dell'anno nuovo
+209	Aumenta l'Attacco e la Difesa del 10%
+210	Benedizione di San Valentino
+211	Triste e piangente
+212	Intristisce con delle lacrime....
+213	Benedizione del Giorno Bianco
+214	Non reca alcun disturbo
+215	Usa la Pergamena Protettiva
+216	Il miglioramento dell'Equip. protegge l'oggetto ed il suo attuale Livello Raro.
+217	Veleno-Nebbia
+218	La nebbia blocca qualsiasi movimento.
+219	Dolce tasca
+220	Per l'evento stagionale. L'esperienza aumenta del 30%.
+221	Energia Arcobaleno
+222	La forza della vittoria: gli SP non diminuiranno!
+223	Energia Arcobaleno
+224	Rafforzamento Armatura
+225	Rafforzamento dell'Energia
+226	Aumenta gli HP/MP per un breve periodo.
+227	Aumenta l'Esperienza del 20%.
+228	Benedizione di Altair e di Vega
+229	Benedizione di Ancelloan
+230	Aumenta i punti esperienza ricevuti del 100%.
+231	Benedizione dell'Angelo Guardiano
+232	Incrementa del 100% i punti esperienza del NosMate.
+233	Scossa elettrica
+234	Sei stato stordito da una scossa elettrica e non puoi muoverti.
+235	Scossa elettrica intensa
+236	Sei stato stordito da una scossa elettrica intensa e non puoi muoverti.
+237	Fossilizzazione
+238	Sei stato fossilizzato.
+239	Veleno della Falena
+240	La tua velocita è diminuita a casua del veleno del lepidottere e stai subendo degli attacchi critici.
+241	La peste
+242	Le piante sono seriamente danneggiate dalla peste, che può essere evitata con l'immunizzazione anti zombie
+243	Vampirismo
+244	Concede la possibilità di assorbire gli HP dell'avversario e di causare danni.
+245	Controllo mentale
+246	La tua mente è sotto il controllo di un altro e sta causando seri danni.
+247	Il faschino del tesoro
+248	I Punti produzione diminuiscono del 20%
+249	Le piante vengono danneggiate gravemente dalla peste.
+250	Lucido amplificatore delle fate
+251	L'elemento della fata è aumentato ulteriormente di 30
+253	Aumenta tutte le abilità degli elementi e la velocità di movimento per 10 minuti.
+254	Brivido di freddo
+255	diminuisce la velocità dei movimenti a causa dell'intorpidimento del corpo dovuto al freddo.
+256	Benedizione dell'acqua.
+257	Aggiungi elemento d'acqua e aumenta la resistenza d'acqua.
+258	Congelamento
+259	Non puoi attaccare e sei schiacciato al suolo a causa dell'intorpidimento del tuo corpo per il freddo.
+260	Amplificatore attivato
+261	Ti sposti molto velocemente grazie all'amplificatore
+262	Pozione gas
+263	Diminuisce la Difesa ed impedisce di usare Abilità.
+264	Preghiera di Difesa
+265	Aumenta il Livello della Difesa e gli HP/MP dei compagni.
+266	Preghiera di Attacco
+267	Aumenta il livello di attacco è migliora il Morale
+268	Primo, caricarsi Triplo
+269	Aumenta la potenza d'attacco per un po' di tempo grazie ad un elemento sacro.
+270	La seconda carica tripla
+271	La terza carica tripla
+272	Il secondo Gas Velenoso
+273	Non è possibile lanciare le abilità
+274	Scudo congelante
+275	Proteggi qualcuno e lancia ''Freeze'' sul nemico
+276	Respiro Sacro
+277	Diminuisce la potenza di tutti i nemici che non hanno un elemento di luce.
+278	Aumenta il potere difensivo per un tempo limitato.
+279	Protegge completamente dai danni.
+280	Airwaves
+281	Benedizione della pietra dell'anima
+282	Utilizzando una Carta speciale, il guadagno di esperienza della Carta speciale aumenta di un ulteriore 50%.
+283	Utilizza Pergamena dello specialista per livelli bassi.
+284	Quando un giocatore la usa, può migliorare da 0~9 il grado della lista delle special card.
+285	Utilizza Pergamena dello specialista per livelli alti.
+286	quando un giocatore la usa, puo incrementare da 10 a 14 la lista delle special card.
+287	Violento
+288	Aumenta la Velocità e l'Attacco diminuendo la Difesa.
+289	Rottura dell'armatura
+290	Diminuisce la Difesa del nemico distruggendo l'Equipaggiamento difensivo.
+291	Spirito dell'aquila
+292	Ispira l'anima dell'acquila in qualcuno
+293	Splendore Elementale
+294	Aumenta la resistenza alla luce dallo spirito della foresta.
+295	Spirito del lupo
+296	Ispiri L'Anima del Lupo della Luna Piena in qualcuno
+297	Calo essenziale
+298	Causa effetti negativi e mallattie alla foresta
+299	Spirito dell'orso
+300	Introduci l'anima dell'orso in te stesso
+301	Guardia fantasma
+302	Il Falso Dio ti protegge per un po'
+303	Forza oscura
+304	L'elemento oscuro è aumentato da un falso Dio.
+305	Posseduto
+306	Un falso Dio controlla lo spirito dell'avversario.
+307	Pozione del Diavolo
+308	Un falso Dio entra nel corpo dell'avversario.
+309	Requiem
+310	La canzone del falso Dio fa tremare gli avversari per la paura.
+311	La vita e la morte
+312	Aumenta del 10% l'Attacco e la Difesa per qualche minuto.
+313	Benedizione di un felice anno nuovo
+314	Aumenta il profitto dell'esperienza di battaglia/di lavoro del 10% per un certo periodo di tempo.
+315	La loro salute incrementa il costo del combattimento significativo
+316	Raffreddore
+317	Ottieni Freddo Forte e perdi il controllo di tutto il corpo.
+318	Flagello
+319	Non puoi evitare gli attachci nemici perche sei impaurito
+320	1 Contenitore Regalo del Nuovo Anno
+321	Per un'ora, i tuoi HP e MP vengono aumentati del 10%.
+322	Rinascita
+323	Non è sotto l'effetto di indebolimento della rinascita.
+324	Denedizione del Giorno Bianco
+325	Insuperabile nel PvP
+326	Gli HP non diminuiranno per 5 secondi, anche se sei attaccato dai mostri.
+327	Diminuisce l'abilità del nemico con grazie alla Luce Sacra
+328	Aumenta la potenza d'attacco nel PvP
+329	Quando il giocatore è in PvP nella Corona di Ghiaccio, la potenza d'attacco aumenta del 50%.
+330	Aumenta la Difesa nei PvP
+331	Se il giocatore si trova nella Corona di Ghiaccio, la Difesa aumenta del 50% per un'ora.
+332	Aumenta la Resistenza in PvP
+333	Quando il giocatore è in PvP nella Corona di Ghiaccio, la Resistenza aumenta del 20% per un'ora.
+334	Dopo il blocco, l'attaccante viene congelato.
+335	Lv./%d del Giocatore
+336	Lv.*%d del Giocatore
+337	Livello/%d
+338	Livello*%d
+339	Conservazione della natura
+340	Rafforza il tuo attributo di resistenza
+341	Incrementa il tuo attributo di resistenza
+342	Spina Tossica Lieve
+343	Spina Tossica Seria
+344	Pozione Mortale Diluita
+345	Pozione Mortale Seria
+346	Gas Nervino Lieve
+347	Gas Nervino
+348	Gas Nervino Forte
+349	Gas Nervino Fatale
+350	Freddo Lieve
+351	Freddo Forte
+352	Freddo Fatale
+353	Fuoco Lieve
+354	Fuoco Forte
+355	Black Out Lieve
+356	Black Out Fatale
+357	Arma di Difesa Dannosa
+358	Arma di Difesa della Rottura
+359	Arma d'Indebolimento
+360	Arma Dannosa
+361	Arma della Rottura
+362	Arma Distruggente
+363	Interruzione movimento leggero
+364	Interruzione movimento leggero
+365	Interruzione movimento energico
+366	Interruzione movimento estremo
+367	Disperazione Lieve
+368	Disperazione Seria
+369	Disperazione Fatale
+370	Paura Lieve
+371	Paura Seria
+372	Paura Fatale
+373	Orrore Lieve
+374	Orrore
+375	Orrore Serio
+376	Orrore Fatale
+377	Incapacità Lieve
+378	Incapacità Forte
+379	Incapacità Seria
+380	Indebolimento resistenza lieve
+381	Indebolimento resistenza lieve
+382	Indebolimento resistenza energica
+383	Indebolimento resistenza seria
+384	Indebolimento dell'attacco
+385	Indebolimento attributo-attacco
+386	Indebolimento attributo-attacco energico
+387	Indebolimento attributo-attacco serio
+388	Gelo Lieve
+389	Gelo Forte
+390	Gelo Serio
+391	Fossilizzazione Lieve
+392	Fossilizzazione Forte
+393	Fossilizzazione Seria
+394	Rigidità
+395	Non sono in grado di controllare il mio corpo
+396	Barriera Magica
+397	Vertigine Tossica Lieve
+398	Vertigine Tossica Forte
+399	Vertigine Tossica Fatale
+400	Attaccando con la luce sacra, la resistenza della luce diminuisce
+401	Non attaccabile
+402	Bastone choc Oscuro
+403	Per 30 minuti la potenza di attacco aumenta del 10%
+404	Bastone choc Bianco
+405	Per 30 minuti la potenza di difesa aumenta del 10%
+406	Stella
+407	Per 50 minuti il tasso di acquisizione esperienza incrementa del 10%
+408	Indebolimento dell'attributo attacco forte
+409	Indebolimento dell'attributo attacco serio
+410	Rabbia dell'Opossum Toro
+411	L'Opossum Toro si è arrabbiato ed il suo attacco è aumentato.
+412	Aumenta la difesa
+413	Aumenta la difesa per un certo lasso di tempo.
+414	Aumenta la probabilità di colpo critico
+415	Aumenta la probabilità di colpo critico per un certo lasso di tempo.
+416	Massimizza gli attacchi magici
+417	Massimizza gli attacchi magici per un certo lasso di tempo.
+418	Ombra elettrica
+419	Aumenta la forza di difesa.
+420	Aumenta la difesa corpo a corpo.
+421	Aumenta i danni di un colpo critico per un certo lasso di tempo.
+422	Medaglia Premium (10 giorni)
+423	Puoi utilizzare l'effetto per tutta la sua durata.
+424	Medaglia Premium (30 giorni)
+425	Medaglia Premium (1 giorno)
+426	Respiro del Perdente
+427	Il livello di attacco e di difesa diventa 0.
+428	Il livello di attacco e di difesa diventa 0 e la velocità di corsa diminuisce di 2.
+429	Il livello di attacco e di difesa diventa 0 e l'HitRate diminuisce di 20.
+430	Catena di ghiaccio
+431	La velocità di corsa diminuisce di 3.
+432	Trasferimento del Mana
+433	Aumenta la tua forza di difesa e allo stesso tempo riduce del 30% il danno subito, consumando una certa quantità del tuo Mana.
+434	Per tutta la durata della benedizione i punti esperienza del livello di battaglia e di lavoro aumentano del 30% per 10 minuti.
+437	Otterrai esperienza doppia con il tuo amico. Se questo si disconnetterà, anche il buff sparirà.
+439	Maledizione di Calvinas
+440	Sei stato colpito dalla maledizione di Calvinas. La tua velocità è stata diminuita.
+441	Assorbi Mana
+442	Ruba Mana al tuo avversario.
+443	Scopri punti deboli
+444	L'avversario può vedere il tuo punto più debole.
+445	Non riesci a muovere il tuo corpo in quanto sei stato colpito da una scarica elettrica.
+446	Il sacrificio della tua Vitalità verrà usata per aumentare il tuo Attacco.
+447	La Maledizione del Comandante
+448	La Maledizione del Comandante. I tuoi valori d'attacco e di difesa diminuiscono per 60 secondi.
+449	Shock da esplosione
+450	La velocità di movimento diminuisce e diventa impossibile schivare gli attacchi.
+451	La Maledizione del Comandante d'élite
+452	La Maledizione del Comandante d'élite. I tuoi valori d'attacco e di difesa diminuiscono per 120 secondi.
+453	I punti esperienza ottenuti aumentano del 100%. Nel frattempo puoi utilizzare la Benedizione di Ancelloan.
+454	I punti esperienza ottenuti aumentano del 50%. Nel frattempo puoi utilizzare la Benedizione di Ancelloan.
+455	I punti esperienza ottenuti aumentano del 20%. Nel frattempo puoi utilizzare la Benedizione di Ancelloan.
+456	La Collera del Comandante
+457	Il Comandante è adirato.
+458	Benedizione protettiva
+459	La Benedizione protettiva aumenta la forza di difesa del Comandante.
+460	La Maledizione del Gran Comandante. I tuoi valori d'attacco e di difesa diminuiscono per 90 secondi.
+462	Incrementa del 10% gli HP/MP per 3200.
+463	Annulla l'attacco nemico con uno scudo ghiacciato
+464	Piccolo Augurio di San Valentino
+465	Aumenta l'Attacco e la Difesa del 5%.
+466	Augurio di San Valentino
+467	Grande augurio di San Valentino
+468	Aumenta l'Attacco e la Difesa del 20%.
+469	Piccolo Augurio del Giorno Bianco
+470	Grande Augurio del Giorno Bianco
+475	Nozze
+476	Si ottiene il 5% in più di punti esperienza.
+477	Benedizione del Fantasma
+478	Aumento della forza d'attacco. Tutte le forze d'attacco +100%
+479	Maledizione del Fantasma
+480	Riduce la forza d'attacco. Tutti gli attacchi: -100%
+481	Mugolio del Cane da Guardia
+482	Urla del Cane da Guardia
+483	Ira del Fantasma
+484	Maledizione della zucca
+485	Se subirai altri attacchi dell'oscurità, per un po' di tempo non potrai attaccare.
+486	Fuga delle truppe di scorta
+487	In seguito alla fuga delle truppe di scorta perdi HP.
+495	La tua difesa e la tua precisione aumentano. Il 30% dei danni subiti influiranno sui tuoi MP anziché sui tuoi HP.
+496	Guarigione delle ferite
+497	Tempra il corpo aumentando la difesa.
+501	Benedizione dell'anno nuovo
+502	Buon anno
+503	Quest'anno avrai un sacco di fortuna.
+506	Sconvolto
+507	Il tuo NosMate ha subito uno shock, quindi rimarrà sconvolto per 30 minuti.
+508	Molto sconvolto
+509	Il tuo NosMate ha subito uno shock e rimarrà sconvolto per 50 minuti.
+512	Speedbooster
+513	La tua velocità di movimento viene aumentata al massimo per un momento.
+514	Dopo aver vinto la Battaglia Arcobaleno ricevi questa forza che ti sarà molto utile a Glacernon.
+515	Ferita da sparo
+516	Hai una ferita profonda in seguito a uno sparo.
+517	nasconditi nel barile di rum
+518	Cerchi riparo dall'attacco dell'avversario.
+519	Calore della Spada infuocata
+520	Gli HP diminuiscono costantemente a causa del calore.
+521	Olio di Fiore del Ghiaccio
+522	L'Olio di Fiore del Ghiaccio consente di sopportare l'eccessivo calore.
+523	Benedizione di Kertos
+524	La forza di attacco aumenta grazie alla benedizione di Kertos.
+525	Brucia
+526	Se subisci i danni di un attacco ravvicinato sei davvero in grosso pericolo.
+527	Ragnatela
+528	Rimani intrappolato nella ragnatela e diventi una facile preda per il tuo nemico.
+529	Lesione della Vista
+530	Perdita temporanea della vista in seguito a irraggiamento.
+531	Scudo del calore splendente
+532	La tua resistenza aumenta grazie allo Scudo del Calore Splendente.
+533	Eruzione Lavica
+534	Il calore soffocante della lava provoca ingenti danni all'avversario.
+535	Grande Eruzione Lavica
+536	Il calore soffocante della lava provoca ingenti danni all'avversario.
+537	Veleno Fiammante
+538	In seguito all'avvelenamento da Veleno Fiammante inizi a perdere HP:
+539	Respiro infuocato della Fenice
+540	A causa del Respiro infuocato della Fenice perdi il tuo spirito di combattimento.
+541	Marchio di Fuoco Splendente
+542	Il Marchio di Fuoco Splendente ti impedisce di muoverti e di sferrare attacchi.
+543	La Maledizione della Fiamma Rossa
+544	La Maledizione della Fiamma Rossa indebolisce la tua resistenza all'aura della fiamma. La probabilità di subire un colpo critico aumenta.
+546	Ricevi un blackout momentaneo causato da una scossa di assestamento.
+547	Ferita in un punto sensibile
+548	Ferito gravemente a causa di una ferita in un punto sensibile.
+549	Opossum Rudolf Imbestialito
+550	Il tuo Opossum Rudolf si imbestialisce e la sua forza di attacco aumenta.
+551	Grido di battaglia del centurione
+552	Il grido di battaglia del Centurione provoca sempre all'avversario un colpo critico.
+553	Cattura
+554	Disgregazione intensa
+555	Danneggia armi e armature per mezzo di un potente acido.
+556	Durante la Cattura non ti puoi muovere.
+557	Guadagno di esperienza incrementato
+558	Incrementa il guadagno di esperienza per un'ora (del 20% per i membri della famiglia, del 10% per gli altri giocatori).
+559	Tasso di drop dell'oro incrementato
+560	Incrementa il tasso di drop dell'oro per un'ora (del 20% per i membri della famiglia, del 10% per gli altri giocatori).
+561	Effetto "Super-resistenza"
+562	Conferisce l'effetto "Super-resistenza" per un'ora. In questo periodo di tempo, puoi acquisire item o esperienza come se il tuo stato fosse normale.
+565	Possibilità di attacco avversario
+566	Possibilità di un unico e fatale contrattacco.
+567	Knock down
+568	Non appena il tuo avversario sarà in blackout o verrà attaccato, il knock down sarà sospeso. In combinazione con l'abilità "Esecuzione", l'avversario riceverà un ulteriore danno del 30%.
+569	Enorme stato di rabbia
+570	L'Enorme stato di rabbia comincia dal perdere la pazienza a causa delle estreme provocazioni dell'avversario, e porta a danni maggiori.
+571	Riflessione magica
+572	La Riflessione magica rispecchia tutti i cattivi effetti dell'avversario con una certa probabilità. Le abilità che producono solo un debuff non possono essere riflesse.
+573	Stato di rabbia
+574	Lo Stato di rabbia comincia dal perdere la pazienza a causa delle estreme provocazioni dell'avversario.
+575	Ribollire del sangue
+576	La forza d'attacco e la velocità di movimento sono potenziate dalla Brama di sangue.
+577	Sospiro del perdente
+578	Il Sospiro del perdente ti scoraggia attraverso una sconfitta. In combinazione con l'abilità "Esecuzione" ottieni un danno ulteriore del 70%.
+579	Tripudio della folla
+580	Usando il Tripudio della folla si rinforza lo spirito combattivo attraverso la gioia per la sconfitta del nemico.
+581	Potenziamento dell'esplosione
+582	Il Potenziamento dell'esplosione aumenta l'HitRate e la distanza di attacco.
+583	Urlo della vittoria
+584	L'Urlo della vittoria dimostra la partecipazione alla battaglia con un forte desiderio di trionfo.
+585	Prima onda shock
+586	L'avversario cade in uno stato di shock a causa di un violento fulmine.
+587	Scudo magma
+588	Lo Scudo magma assorbe la Forza d'attacco avversaria e riempie gli MP.
+589	Gas vulcanico velenoso
+590	Il Gas vulcanico velenoso causa danni all'avversario.
+591	Potenza del vulcano
+592	La Potenza del vulcano aumenta tutte le abilità di Vulcano.
+593	Palude di lava
+594	La Palude di lava diminuisce la capacità di attaccare.
+595	Colata di lava
+596	La Colata di lava opera in questo modo: l'avversario ha una minima possibilità di pietrificarsi attraverso la lava che si solidifica.
+597	Colata di lava imponente
+598	La Colata di lava imponente opera in questo modo: l'avversario ha una certa possibilità di pietrificarsi attraverso la lava che si solidifica.
+599	Colata di lava spumeggiante
+600	La Colata di lava spumeggiante opera in questo modo: l'avversario ha una grossa possibilità di pietrificarsi attraverso la lava che si solidifica.
+601	Colata di lava ardente
+602	La Colata di lava ardente opera in questo modo: l'avversario si pietrifica rapidamente.
+603	Rigidità della lava
+604	L'avversario non può fare nulla per contrastare la Rigidità della lava.
+605	Capitombolo
+606	L'avversario fa un capitombolo a causa dell'Esplosione dell'onda shock.
+607	Esplosione dell'onda shock grandiosa
+608	La grandiosa esplosione dell'onda shock trascina con sé tutto ciò che si trova nelle vicinanze.
+609	Turbocompressore
+610	Il Turbocompressore rinforza il rendimento dei cannoni attraverso il potenziamento.
+611	Inceppamento di armi
+612	Il rendimento dei cannoni viene intralciato da un cambiamento improprio.
+613	Corazza di magma
+614	La Corazza di magma si indossa sopra l'armatura e garantisce un'enorme protezione.
+615	Seconda onda shock
+616	Terza onda shock
+617	Paura del drago
+618	Si irrigidisce a causa della enorme paura del drago.
+619	Shock causato da un brutto atterraggio
+620	Mette in uno stato di shock a causa di un brutto atterraggio.
+621	Onda shock permanente
+622	Mette in uno stato di shock permanente.
+623	Non appena il tuo avversario sarà in blackout o verrà attaccato, il knock down sarà sospeso. In combinazione con l'abilità "Esecuzione", l'avversario riceverà un ulteriore danno del 20%.
+624	Il rendimento del corpo è aumentato dalla Brama di sangue.
+625	Il Sospiro del perdente ti scoraggia attraverso una sconfitta. In combinazione con l'abilità "Esecuzione" ottieni un danno ulteriore del 40%.
+626	La Colata di lava ardente opera in questo modo: l'avversario ha un'altissima possibilità di pietrificarsi.
+627	Difesa con arma
+628	Difendersi con i cannoni dagli attacchi dell'avversario.
+629	Ardente fuoco infernale
+630	L'avversario si debilita attraverso l'Ardente fuoco infernale e gli HP scendono ininterrottamente.
+631	Punto sanguinante fatale
+632	Benedizione della civetta
+633	La resistenza all'acqua e la forza di attacco aumentano.
+634	Benedizione di Halloween
+635	La Benedizione di Halloween aumenta i tuoi XP del 10%.
+636	Dracula vampiro
+637	In questo modo potrai succhiare HP al tuo avversario e la tua resistenza aumenta.
+638	Benedizione di Rudi
+639	Accresce l'efficacia degli item di recupero e aumenta la forza di attacco contro mostri di livello inferiore.
+640	Benedizione del Fiore del suono
+641	Riceverai questa benedizione dopo aver terminato la quest del Fiore del suono.
+642	Febbre del Fiore del suono
+643	Scudo di Rudi
+644	Lo scudo invisibile di Rudi ti fornisce una temporanea protezione.
+645	Gesto nobile
+646	Incassi il danno al posto del tuo compagno di gioco.
+648	Lo spirito viene liberato attraverso la meditazione.
+652	Le condizioni hanno causato una ferita interna.
+655	Un trauma inchiodante
+656	Uno stato di shock provocato dall'introduzione di una lama.
+657	Mancanza di energia
+658	Evita un effetto negativo con una certa probabilità.
+659	Grossa mancanza di energia
+660	Mancanza di energia critica
+661	Sindrome di Kundalini
+662	Questo stato riduce drasticamente le tue energie fisiche e mentali.
+663	Trauma
+664	Forte trauma
+665	Trauma critico
+666	Spirito del sacrificio
+667	Bolla d'acqua
+668	La bolla d'acqua ti avvolge e ti protegge dagli attacchi.
+669	Il Canto delle sirene
+670	Il Canto delle sirene fa perdere ogni forma di autocontrollo.
+671	Piccola cascata
+672	La velocità di movimento si rallenta attraverso la cascata.
+673	Cascata
+674	Cascata grande
+675	Piccolo elettroshock
+676	Attraverso l'elettroshock si paralizza tutto per un momento.
+677	Elettroshock
+678	Grosso elettroshock
+679	Pressione dell'acqua
+680	Con l'alta pressione si blocca tutto per un frangente.
+681	Benedizione dell'oceano
+682	Protegge da danni causati dall'avversario attraverso la Benedizione del sacro mare.
+683	Collera del vichingo (F)
+684	La collera del vichingo esplode.
+685	Collera del vichingo (E)
+686	Collera del vichingo (D)
+687	Collera del vichingo (C)
+688	Collera del vichingo (B)
+689	Collera del vichingo (A)
+690	Collera del vichingo (S)
+691	Colpo del cattivo ragazzo (F)
+692	Inganna l'avversario con valore e coraggio.
+693	Colpo del cattivo ragazzo (E)
+694	Colpo del cattivo ragazzo (D)
+695	Colpo del cattivo ragazzo (C)
+696	Colpo del cattivo ragazzo (B)
+697	Colpo del cattivo ragazzo (A)
+698	Colpo del cattivo ragazzo (S)
+699	Amore materno (F)
+700	L’amore materno risveglia un forte istinto di protezione.
+701	Amore materno (E)
+702	Amore materno (D)
+703	Amore materno (C)
+704	Amore materno (B)
+705	Amore materno (A)
+706	Amore materno (S)
+707	Saggezza della madre (F)
+708	Le donne sono forti, ma le madri lo sono ancora di più.
+709	Saggezza della madre (E)
+710	Saggezza della madre (D)
+711	Saggezza della madre (C)
+712	Saggezza della madre (B)
+713	Saggezza della madre (A)
+714	Saggezza della madre (S)
+715	Sanguinamento grave (F)
+716	Sanguinamento grave (E)
+717	Sanguinamento grave (D)
+718	Sanguinamento grave (C)
+719	Sanguinamento grave (B)
+720	Sanguinamento grave (A)
+721	Sanguinamento grave (S)
+722	Annuncio di Freya (F)
+723	Annuncio di Freya (E)
+724	Annuncio di Freya (D)
+725	Annuncio di Freya (C)
+726	Annuncio di Freya (B)
+727	Annuncio di Freya (A)
+728	Annuncio di Freya (S)
+729	Tiro ultrapreciso da vichingo (F)
+730	Tiro ultrapreciso da vichingo (E)
+731	Tiro ultrapreciso da vichingo (D)
+732	Tiro ultrapreciso da vichingo (C)
+733	Tiro ultrapreciso da vichingo (B)
+734	Tiro ultrapreciso da vichingo (A)
+735	Tiro ultrapreciso da vichingo (S)
+736	Benedizione di Leona
+737	La Benedizione di Leona rende possibile un attacco efficiente.
+738	La specialità di Leona
+739	La specialità di Leona rende il tuo attacco più efficace.
+740	Aumentano la resistenza contro l'elemento acqua e la forza d'attacco.
+741	Benedizione di Bally morbidoso
+742	L'abilità di combattimento aumenta grazie alla Benedizione di Bally morbidoso.
+743	Disabile
+744	La potenza d'attacco dell'avversario verrà ridotta.
+746	Spirito della delucidazione
+747	Spirito della sobrietà
+748	Forza spirituale
+749	Ferita interna grado 1
+750	Ferita interna grado 2
+751	Ferita interna grado 3
+752	In caso di mancanza di energia non si può fare nulla.
+753	Trappola mobile
+754	Se ti acchiappa la trappola mobile non potrai muoverti per un momento.
+755	Accecato
+756	La nebbia riduce l'HitRate e ritarda la durata dell'effetto del tuo attacco magico.
+757	Appostamento
+758	Stai in agguato e aspetta il momento giusto per attaccare.
+759	Imboscata
+760	Effettua un attacco mirato all'avversario.
+761	Forza vitale
+762	Rinforza la tua forza vitale attraverso l'energia del bosco.
+763	Appostamento - posizione 1
+764	Attraverso un movimento quasi silente puoi colpire rapidamente e attaccare.
+765	Appostamento - posizione 2
+766	Tiratore - posizione 1
+767	Trova la giusta posizione per il tiratore. Cioè è possibile anche dall'appostamento.
+768	Tiratore - posizione 2
+769	Colpo alla testa
+770	L'obiettivo ha uno shock causato dal colpo molto efficace.
+771	Appostamento - preparazione 1
+772	La preparazione di un attacco è efficace anche dall'appostamento.
+773	Appostamento - preparazione 2
+774	Ghiaccio eterno
+775	Sei stato intrappolato nel ghiaccio eterno e per il momento non puoi fare nulla.
+776	Un barrito violento
+777	Per breve tempo si stabilisce uno stato di debolezza a causa di un violento barrito.
+778	Narcosi Mandra
+779	I nervi sono momentaneamente incontrollabili a causa di una .
+780	Veleno Mandra leggero
+781	Il veleno Mandra indebolisce i nervi in maniera considerevole.
+782	Veleno Mandra
+783	Veleno Mandra forte
+784	Veleno Mandra letale
+785	Schiva velocemente
+786	Schivare un attacco attraverso un giro veloce.
+787	Nel mirino del tiratore
+788	Subisci gravi danni attraverso l'attacco del tiratore.
+789	Occhio d'aquila
+790	L'occhio d'aquila consente di effettuare un attacco preciso anche su un avversario lontano.
+791	Barrito della bestia
+792	La forza d'attacco aumenta attraverso il barrito della bestia.
+793	Furia della bestia
+794	Glacerus è fuori di sé.
+795	Una parte del danno ricevuto verrà trasferito su un tuo compagno di gioco.
+796	Ricevi il danno al posto del tuo compagno di gioco e in questo modo aumenta la tua difesa.
+797	Benedizione della volpe
+798	La Benedizione della volpe aumenta la resistenza contro l'elemento di fuoco.
+799	Il Canto delle sirene (PvP)
+800	Fase 1: resurrezione dell'Arena dei Team
+801	Durante la resurrezione/fase 1, le capacità di sopravvivenza sono incrementate per un certo periodo di tempo.
+802	Fase 2: resurrezione dell'Arena dei Team
+803	Durante la resurrezione/fase 2, la potenza d'attacco viene incrementata per un certo periodo di tempo.
+804	Fase 3: resurrezione dell'Arena dei Team
+805	Durante la resurrezione/fase 3, le capacità di sopravvivenza, la potenza d'attacco e la velocità di movimento vengono incrementate per un certo periodo di tempo.
+806	Combinazione debole
+807	Combinazione forte
+808	La potenza d'attacco dell'Arena dei Team è stata incrementata.
+809	La potenza difensiva dell'Arena dei Team è stata incrementata.
+810	L'energia dell'Arena dei Team è stata incrementata.
+811	La velocità di movimento dell'Arena dei Team è stata incrementata.
+812	Chiaroveggenza
+813	Con la chiaroveggenza puoi vedere per un breve periodo un personaggio nascosto.
+814	Quando i membri di un team appartengono tutti alla stessa classe, la combinazione risulterà debole.
+815	Quando i membri di un team appartengono tutti ad una classe differente, la combinazione risulterà forte.
+816	La velocità di movimento è stata incrementata per un breve periodo.
+817	Bomba idrica
+819	Benedizione della marina
+820	Aumentano la difesa e la resistenza all'acqua.
+821	Benedizione di Erenia
+822	Ci sono il 50% di probabilità che la benedizione di Erenia ti renda resistente a qualsiasi effetto negativo.
+823	Benedizione Zenas
+824	La Benedizione di Zenas respinge il danno subito ma ti impedisce di muoverti e di attaccare.
+825	Energia astrale
+826	L'energia astrale ti permette di ripristinare velocemente i tuoi MP.
+827	Berretto mimetico
+828	Mimetizzazione perfetta. Nessuno ti riconoscerà.
+829	Rivincita
+830	Per un breve periodo potrai muoverti in modo fulmineo.
+832	Attraverso la bomba idrica, l'attacco e la resistenza all'acqua diminuiscono.
+835	Incremento dei punti esperienza della tua Fata
+836	La quantità di punti esperienza della tua Fata è aumentata.
+837	Smog
+838	Annebbiato
+841	Ali da titano
+842	Rafforzamento titano
+843	Corsa dell'oscurità  (F)
+844	Aumenta il potere dell'elemento ombra.
+845	Corsa dell'oscurità (E)
+846	Corsa dell'oscurità  (D)
+847	Corsa dell'oscurità (C)
+848	Corsa dell'oscurità (B)
+849	Corsa dell'oscurità (A)
+850	Corsa dell'oscurità (S)
+851	Fascino (F)
+852	Innesca uno stato di tentazione.
+853	Fascino (E)
+854	Fascino (D)
+855	Fascino (C)
+856	Fascino (B)
+857	Fascino (A)
+858	Fascino (S)
+859	Potere dell'oscurità (F)
+860	Scatena un potere onnipotente di distruzione.
+861	Potere dell'oscurità (E)
+862	Potere dell'oscurità (D)
+863	Potere dell'oscurità (C)
+864	Potere dell'oscurità (B)
+865	Potere dell'oscurità (A)
+866	Potere dell'oscurità (S)
+867	Tentazione (F)
+868	Sei soggetto alla tentazione dell'avversario.
+869	Tentazione (E)
+870	Tentazione (D)
+871	Tentazione (C)
+872	Tentazione (B)
+873	Tentazione (A)
+874	Tentazione (S)
+875	Cattiveria (F)
+876	Elimina l'avversario in un lampo.
+877	Cattiveria (E)
+878	Cattiveria (D)
+879	Cattiveria (C)
+880	Cattiveria (B)
+881	Cattiveria (A)
+882	Cattiveria (S)
+883	Segnato (F)
+884	Sei in uno stato di silenzio.
+885	Segnato (E)
+886	Segnato (D)
+887	Segnato (C)
+888	Segnato (B)
+889	Segnato (A)
+890	Segnato (S)
+891	Danza delle fiamme (F)
+892	Riduce la resistenza dell'avversario.
+893	Danza delle fiamme (E)
+894	Danza delle fiamme (D)
+895	Danza delle fiamme (C)
+896	Danza delle fiamme (B)
+897	Danza delle fiamme (A)
+898	Danza delle fiamme (S)
+899	Pistola magica
+900	Potenzia l'elemento luce e ricarica gli HP.
+901	Benedizione del cowboy
+902	Aumenta la resistenza contro l'elemento luce.
+903	Cavallo di Troia
+904	Evoca un cavallo di Troia per attaccare numerosi avversari.
+905	Benedizione del ninja
+906	Aumenta la resistenza contro l'elemento ombra.
+907	Ali d'arcangelo
+908	Ali d'arcidemone
+909	Colpo di Dio debole
+910	Destrezza di Dio
+911	Colpo di Dio
+912	Colpo di Dio potente
+913	Colpo di Dio pesante
+914	Pandemonio
+915	Provoca danni nell'avversario annientandone l'intelligenza.
+916	Armatura dell'oscurità
+917	Abilita a brevi fughe dal pericolo.
+918	Energia oscura debole
+919	Provoca danni all'interno del corpo attraverso un'Energia oscura.
+920	Energia oscura
+921	Energia oscura potente
+922	Mani della maledizione
+923	Riceve un danno pesante attraverso le Mani della maledizione.
+924	Illusione
+925	L'Illusione porta a intimidire e ingannare.
+926	Vortice di pensieri
+927	Un Vortice di pensieri è possibile se si esercita per breve tempo l'autoipnosi.
+928	Revoca del tempo potente
+929	Fa perdere all'avversario la cognizione del tempo.
+930	Revoca del tempo
+931	Revoca del tempo leggera
+932	Ruota della fortuna potente
+933	Ha un effetto positivo facendo perdere all'avversario la cognizione del tempo.
+934	Ruota della fortuna
+935	Ruota della fortuna leggera
+936	Trasformatore di lame
+937	Il Trasformatore di lame riduce l'effetto degli oggetti usati per la guarigione.
+938	Assorbimento dello spirito
+939	L'Assorbimento dello spirito rende possibile l'accoglienza degli spiriti assorbiti.
+940	Segno di morte
+941	Provoca ulteriore danno in colui che porta questo Segno di morte e che sia esposto alla [Scissione dello spirito].
+942	Liberazione degli spiriti
+943	La Liberazione degli spiriti rilascia gli spiriti assorbiti e diminuisce il Tempo di ricarica dell'abilità.
+944	Liberazione degli spiriti potente
+945	Corazza ultimativa
+946	La Corazza ultimativa aumenta la difesa e aiuta a fronteggiare il movimento forzato.
+947	Spirito debole della rabbia
+948	L'ira scatenata dallo Spirito della rabbia aumenta la forza.
+949	Spirito della rabbia
+950	Spirito potente della rabbia
+951	Posseduto
+952	L'essere posseduto provoca danni mentre l'effetto è in corso e trasmette l'effetto sull'avversario che si ha come obiettivo successivo.
+953	Pendolo dello Spirito della vendetta
+954	Aumenta la capacità di difesa per un istante.
+955	Posseduto potente
+956	Diventa oste e riceve il danno mentre l'effetto è in corso. L'effetto si trasmette sugli avversari vicini una volta che questo termina sull'oste.
+957	Effetto trasmesso dall'oste. Riceve ininterrottamente il danno durante la durata dell'effetto.
+958	Luce di Sarakel
+959	Il potere di Sarakel è al sicuro.
+960	Ali di fuoco fiammeggianti
+961	Ali di ghiaccio congelate
+963	Benedizione dell'indiano
+964	Aumenta la resistenza all'elemento fuoco e riduce l'entità del danno critico subito.
+965	Patto di sangue degli indiani
+966	Aumenta la forza dell'elemento fuoco e incendia più avversari nelle vicinanze.
+967	Charme di Foxy
+968	Completamente sottomesso e sedato dallo Charme di Foxy.
+969	Bottiglietta rossa
+970	In questo piccolo contenitore di vetro filigranato si nascone un effetto speciale.
+971	Fascino disarmante (F)
+972	Foxy fa perdere la testa a chiunque col suo fare malizioso e sdolcinato.
+973	Fascino disarmante (E)
+974	Fascino disarmante (D)
+975	Fascino disarmante (C)
+976	Potere del fascino (B)
+977	Fascino disarmante (A)
+978	Fascino disarmante (S)
+979	Coda morbidosa (F)
+980	Nove code morbidose sono così soffici!!!
+981	Coda morbidosa (E)
+982	Coda morbidosa (D)
+983	Coda morbidosa (C)
+984	Coda morbidosa (B)
+985	Coda morbidosa (A)
+986	Coda morbidosa (S)
+987	Ululato acuto (F)
+988	L'ululato acuto e penetrante della volpe Foxy.
+989	Ululato acuto (E)
+990	Ululato acuto (D)
+991	Ululato acuto (C)
+992	Ululato acuto (B)
+993	Ululato acuto (A)
+994	Ululato acuto (S)
+995	Benedizione di Odino
+996	Aumenta la resistenza contro l'elemento acqua e la forza d'attacco, riduce il tempo di ricarica delle abilità e rigenera MP a intervalli costanti.
+997	Collera di Odino
+998	Aumenta i danni inflitti all'avversario e la resistenza contro gli effetti negativi.
+999	Dominio della tigre
+1000	La tigre si alza.
+1001	Riduce la velocità di movimento.
+1002	Olio di sesamo
+1003	Olio di sesamo vecchio
+1004	Trottola
+1005	Vengono le vertigini.
+1006	Emorragia (F)
+1007	È iniziata una forte perdita di sangue.
+1008	Emorragia (E)
+1009	Emorragia (D)
+1010	Emorragia (C)
+1011	Emorragia (B)
+1012	Emorragia (A)
+1013	Emorragia (S)
+1014	Folata mostruosa (F)
+1015	La raffica di vento della tigre non influisce su mostri o personaggi di alto livello.
+1016	Folata mostruosa (E)
+1017	Folata mostruosa (D)
+1018	Folata mostruosa (C)
+1019	Folata mostruosa (B)
+1020	Folata mostruosa (A)
+1021	Folata mostruosa (S)
+1022	Dominio della tigre (F)
+1023	La tigre si alza.
+1024	Dominio della tigre (E)
+1025	Dominio della tigre (D)
+1026	Dominio della tigre (C)
+1027	Dominio della tigre (B)
+1028	Dominio della tigre (A)
+1029	Dominio della tigre (S)
+1030	Mano lesta
+1031	Per tutta la durata dell'effetto, provoca un colpo critico a ogni attacco.
+1033	Zuppa di fagioli rossi
+1034	Il mio tesoro, il tuo tesoro
+1035	Cheongbi e Hongbi sono più forti quando sono insieme.
+1036	Benedizione del demone
+1037	Riceve una benedizione incompleta.
+1038	Cespuglio di spine
+1039	La maledizione di Laurena immobilizza l'avversario con delle spine.
+1040	Profumo della maledizione (verme)
+1041	La maledizione di Laurena trasforma l'obiettivo in un verme.
+1042	Profumo della maledizione (ratto)
+1043	La maledizione di Laurena trasforma l'obiettivo in un ratto.
+1044	Clava spinosa (F)
+1045	Attenzione, fa un male infernale!
+1046	Clava spinosa (E)
+1047	Clava spinosa (D)
+1048	Clava spinosa (C)
+1049	Clava spinosa (B)
+1050	Clava spinosa (A)
+1051	Clava spinosa (S)
+1052	Clone del demone (F)
+1053	Evoca un clone aggressivo del demone.
+1054	Clone del demone (E)
+1055	Clone del demone (D)
+1056	Clone del demone (C)
+1057	Clone del demone (B)
+1058	Clone del demone (A)
+1059	Clone del demone (S)
+1060	Cappello del demone (F)
+1061	Utilizza la capacità del demone di scomparire nel nulla.
+1062	Cappello del demone (E)
+1063	Cappello del demone (D)
+1064	Cappello del demone (C)
+1065	Cappello del demone (B)
+1066	Cappello del demone (A)
+1067	Cappello del demone (S)
+1068	Giudizio della Luce (E)
+1069	Punisce il nemico con il potere della luce.
+1070	Giudizio della Luce (E)
+1071	Giudizio della Luce (D)
+1072	Giudizio della Luce (C)
+1073	Giudizio della Luce (B)
+1074	Giudizio della Luce (A)
+1075	Giudizio della Luce (S)
+1076	Marchio della Luce (F)
+1077	Un marchio luminosissimo.
+1078	Marchio della Luce (E)
+1079	Marchio della Luce (D)
+1080	Marchio della Luce (C)
+1081	Marchio della Luce (B)
+1082	Marchio della Luce (A)
+1083	Marchio della Luce (S)
+1084	In nome di Dio (F)
+1085	Indebolisce l'avversario con la potenza di Dio.
+1086	In nome di Dio (E)
+1087	In nome di Dio (D)
+1088	In nome di Dio (C)
+1089	In nome di Dio (B)
+1090	In nome di Dio (A)
+1091	In nome di Dio (S)
+1092	Energia della purificazione
+1093	L'effetto della polvere dissipa la Voce atroce.
+1094	Voce atroce
+1095	Il potere della strega Laurena assorbe la forza vitale.
+1096	Profumo della maledizione (Opossum)
+1097	La magia maledetta di Laurena tramuta il bersaglio in un Opossum.
+1098	Catene d'incanto
+1099	Rende possibile l'utilizzo delle abilità elementali degli attacchi avversari.
+1100	Fiamma
+1101	Energia del fuoco
+1102	Ghiaccio
+1103	Energia dell'acqua
+1104	Bagliore sacro
+1105	Energia della luce
+1106	Senza elementi
+1107	Energia neutra
+1108	Tenebra
+1109	Corsia di sorpasso 1
+1110	In occasione di un attacco l'effetto verrà rimosso e sarà inflitto un ulteriore danno da attacco.
+1111	Corsia di sorpasso 2
+1112	Corsia di sorpasso 3
+1113	Formula magica
+1114	Maestro del libro magico
+1115	Incrementa l'abilità al massimo per un certo lasso di tempo.
+1116	Polvere di luce
+1117	Si colora per via della Polvere di luce. Subisce un ulteriore danno tramite l'Esplosione sacra.
+1118	Memorial
+1119	Salva il luogo del teletrasporto.
+1120	Illuminazione
+1121	Benedizione di Dio
+1122	Recisione in corsa
+1123	Rallenta per via di una ferita.
+1124	Sentenza della dannazione
+1125	Immobilizza tramite il Potere della dannazione.
+1126	Sentenza
+1127	Per un certo periodo di tempo non può evitare l'attacco.
+1128	Santuario
+1129	Riduce  fortemente la rigenerazione.
+1130	Accensione
+1131	La forza sacra pervade la spada e incrementa il danno da attacco.
+1132	Riaccensione
+1133	La forza sacra permea il corpo e incrementa la difesa.
+1134	Pestilenza
+1135	Combina l'Energia della dannazione e infligge ulteriori danni tramite Conversione.
+1136	Iter oscuro
+1137	L'energia per gli sprint verrà massimizzata.
+1138	Colpo della luce (F)
+1139	Si subisce un Colpo della luce di enorme potenza.
+1140	Colpo della luce (E)
+1141	Colpo della luce (D)
+1142	Colpo della luce (C)
+1143	Colpo della luce (B)
+1144	Colpo della luce (A)
+1145	Colpo della luce (S)
+1146	Cespuglio di spine (F)
+1147	Immobilizza per mezzo delle spine.
+1148	Cespuglio di spine (E)
+1149	Cespuglio di spine (D)
+1150	Cespuglio di spine (C)
+1151	Cespuglio di spine (B)
+1152	Cespuglio di spine (A)
+1153	Cespuglio di spine (S)
+1154	Profumo della maledizione (F)
+1155	Il Profumo della maledizione indebolisce.
+1156	Profumo della maledizione (E)
+1157	Profumo della maledizione (D)
+1158	Profumo della maledizione (C)
+1159	Profumo della maledizione (B)
+1160	Profumo della maledizione (A)
+1161	Profumo della maledizione (S)
+1162	È incapace di muoversi a causa del Cespuglio di spine.
+1163	Il Profumo della maledizione ti indebolisce.
+1164	Benedizione della strega
+1165	Acquisisce la Benedizione della strega da Laurena.
+1166	Annuncio di battaglia
+1167	Provoca il tuo avversario con un'azione arrogante.
+1168	Atrocità
+1169	In preda alla rabbia e alla furia.
+1170	Fiamme degli Inferi (F)
+1171	Fiamme degli Inferi
+1172	Fiamme degli Inferi (E)
+1173	Fiamme degli Inferi (D)
+1174	Fiamme degli Inferi (C)
+1175	Fiamme degli Inferi (B)
+1176	Fiamme degli Inferi (A)
+1177	Fiamme degli Inferi (S)
+1178	Ribollire
+1179	Ribollire
+1180	Ribollire (E)
+1181	Ribollire (D)
+1182	Ribollire (C)
+1183	Ribollire (B)
+1184	Ribollire (A)
+1185	Ribollire (S)
+1186	Esca incantata
+1187	Riduce il danno tramite l'uso della potente Esca incantata.
+1188	Esca incantata (E)
+1189	Esca incantata (D)
+1190	Esca incantata (C)
+1191	Esca incantata (B)
+1192	Esca incantata (A)
+1193	Esca incantata (S)
+1194	Patto delle tenebre
+1195	Il Patto delle tenebre permette di attaccare più velocemente.
+1196	Ombra del brigante
+1197	Ti permette di sconfiggere il tuo nemico con un attacco letale.
+1198	Piedi agili
+1199	Massimizza la capacità di schivare gli attacchi fisici.
+1200	Scudo sacro
+1201	Proteggiti dagli attacchi avversari con l'aiuto della potenza divina.
+1202	Per un periodo di tempo casuale, si verifica una certa probabilità di restare nascosti e non essere, quindi, notati dagli avversari.
+1203	Colpo d'anca
+1204	Attacca con passo leggero, agilità e slancio.
+1205	Erba pruriginosa
+1206	Erba che provoca prurito alla pelle.
+1207	Veleno alla carota
+1208	Il veleno alla carota di Lola è molto efficace.
+1209	Crampo di paura
+1210	Atemporalità
+1211	Un talento della tartaruga che ormai ha una bella età.
+1212	Amore per le carotine
+1213	Attrae i conigli con una carota gigante. Scompare non appena la gigantesca radice è stata distrutta.
+1214	Erba pruriginosa (F)
+1215	Erba pruriginosa (E)
+1216	Erba pruriginosa (D)
+1217	Erba pruriginosa (C)
+1218	Erba pruriginosa (B)
+1219	Erba pruriginosa (A)
+1220	Erba pruriginosa (S)
+1221	Veleno alla carota (F)
+1222	Veleno alla carota (E)
+1223	Veleno alla carota (D)
+1224	Veleno alla carota (C)
+1225	Veleno alla carota (B)
+1226	Veleno alla carota (A)
+1227	Veleno alla carota (S)
+1228	Colpo d'anca (F)
+1229	Colpo d'anca (E)
+1230	Colpo d'anca (D)
+1231	Colpo d'anca (C)
+1232	Colpo d'anca (B)
+1233	Colpo d'anca (A)
+1234	Colpo d'anca (S)
+1235	Puntamento (F)
+1236	In pericolo per puntamento.
+1237	Puntamento (E)
+1238	Puntamento (D)
+1239	Puntamento (C)
+1240	Puntamento (B)
+1241	Puntamento (A)
+1242	Puntamento (S)
+1243	Laccio (F)
+1244	La libertà di movimento è temporaneamente limitata dall'attacco.
+1245	Laccio (E)
+1246	Laccio (D)
+1247	Laccio (C)
+1248	Laccio (B)
+1249	Laccio (A)
+1250	Laccio (S)
+1251	Fuoco di sostegno (F)
+1252	Sostiene con un'efficace potenza di fuoco.
+1253	Fuoco di sostegno (E)
+1254	Fuoco di sostegno (D)
+1255	Fuoco di sostegno (C)
+1256	Fuoco di sostegno (B)
+1257	Fuoco di sostegno (A)
+1258	Fuoco di sostegno (S)
+1259	Preghiera di Ancelloan
+1260	Benedetto dalla potenza di Ancelloan.
+1261	Apparizione di Ancelloan
+1263	Ali dorate
+1264	Ali d'onice
+1265	Zero (F)
+1266	Gli MP diminuiscono rapidamente.
+1267	Zero (E)
+1268	Zero (D)
+1269	Zero (C)
+1270	Zero (B)
+1271	Zero (A)
+1272	Zero (S)
+1273	Bolla esplosiva (F)
+1274	Gli HP diminuiscono rapidamente.
+1275	Bolla esplosiva (E)
+1276	Bolla esplosiva (D)
+1277	Bolla esplosiva (C)
+1278	Bolla esplosiva (B)
+1279	Bolla esplosiva (A)
+1280	Bolla esplosiva (S)
+1281	Gli HP diminuiscono rapidamente. Subisce un danno enorme in seguito a colpo critico.
+1282	Raffreddamento lampo (F)
+1283	Non può usare alcuna magia a causa di congelamento improvviso.
+1284	Raffreddamento lampo (E)
+1285	Non può usare alcuna abilità a causa di congelamento improvviso.
+1286	Raffreddamento lampo (D)
+1287	Raffreddamento lampo (C)
+1288	Raffreddamento lampo (B)
+1289	Raffreddamento lampo (A)
+1290	Raffreddamento lampo (S)
+1291	Non può usare alcuna abilità a causa di congelamento improvviso. Tutte le resistenze diminuiscono.
+1292	Nebbia algida (F)
+1293	Sarà difficile localizzare l'avversario a causa della visuale incerta.
+1294	Nebbia algida (E)
+1295	Nebbia algida (D)
+1296	Nebbia algida (C)
+1297	Nebbia algida (B)
+1298	Nebbia algida (A)
+1299	Nebbia algida (S)
+1300	Morsa gelida (F)
+1301	È impossibile sfuggire al freddo pungente.
+1302	Morsa gelida (E)
+1303	Morsa gelida (D)
+1304	Morsa gelida (C)
+1305	Morsa gelida (B)
+1306	Morsa gelida (A)
+1307	Morsa gelida (S)
+1308	Cortina (F)
+1309	Genera una patina di ghiaccio sottile che permette di sottrarre un effetto positivo all'avversario.
+1310	Cortina (E)
+1311	Cortina (D)
+1312	Cortina (C)
+1313	Cortina (B)
+1314	Cortina (A)
+1315	Cortina (S)
+1316	Ferita da taglio (F)
+1317	Una ferita grave e profonda difficile da curare.
+1318	Ferita da taglio (E)
+1319	Ferita da taglio (D)
+1320	Ferita da taglio (C)
+1321	Ferita da taglio (B)
+1322	Ferita da taglio (A)
+1323	Ferita da taglio (S)
+1324	Razzia (F)
+1325	Elimina l'avversario per assicurarsi il bottino.
+1326	Razzia (E)
+1327	Razzia (D)
+1328	Razzia (C)
+1329	Razzia (B)
+1330	Razzia (A)
+1331	Razzia (S)
+1332	Rigor phantasmatis (F)
+1333	Il terrore destato dalla Nave fantasma produce uno shock.
+1334	Rigor phantasmatis (E)
+1335	Rigor phantasmatis (D)
+1336	Rigor phantasmatis (C)
+1337	Rigor phantasmatis (B)
+1338	Rigor phantasmatis (A)
+1339	Rigor phantasmatis (S)
+1340	Modalità rabbia
+1341	La barra della rabbia è piena.
+1342	Frignona
+1343	Erenia smemorata
+1344	Zenas stolta
+1345	Dove è il mio corno?
+1346	Erenia smemorata ha dimenticato di aver già utilizzato il suo corno.
+1347	Rendimi le scarpe!
+1348	Si è pentita di aver buttato la propria scarpa.
+1349	Corno artigianale
+1350	Misericordia di Erenia
+1351	Scarpe di lusso
+1352	Misericordia di Zenas
+1353	Conflitto di dolore
+1354	Benedizione di Ancelloan
+1355	Misericordia di Ancelloan
+1356	Ricevi la Misericordia di Ancelloan perché hai salvato il crociato.
+1357	Lamento del crociato
+1358	Vive del rancore del crociato.
+1359	Maledizione di Erenia
+1360	Maledizione di Erenia
+1361	Maledizione di Zenas
+1362	Maledizione di Zenas
+1363	Protezione di Ancelloan
+1364	Maledizione di Ancelloan
+1365	La Maledizione di Ancelloan è estremamente violenta.
+1366	Disgusto di Zenas
+1367	Zenas è infuriata.
+1368	Modalità rabbia
+1369	La barra della rabbia è piena.
+1370	Trucco
+1371	Scomparire in un baleno.
+1376	Commozione cerebrale (F)
+1377	Vertigini provocate dallo scontro con l'orsacchiotto.
+1378	Commozione cerebrale (E)
+1379	Commozione cerebrale (D)
+1380	Commozione cerebrale (C)
+1381	Commozione cerebrale (B)
+1382	Commozione cerebrale (A)
+1383	Commozione cerebrale (S)
+1384	Maestria con le marionette (F)
+1385	Trasforma tramite il potere del marionettista.
+1386	Maestria con le marionette (E)
+1387	Maestria con le marionette (D)
+1388	Maestria con le marionette (C)
+1389	Maestria con le marionette (B)
+1390	Maestria con le marionette (A)
+1391	Maestria con le marionette (S)
+1392	Gigantomania (F)
+1393	L'enorme orsacchiotto vive dell'anima del suo padrone.
+1394	Gigantomania (E)
+1395	Gigantomania (D)
+1396	Gigantomania (C)
+1397	Gigantomania (B)
+1398	Gigantomania (A)
+1399	Gigantomania (S)
+1400	Roulette russa (F)
+1401	Il gioco della morte.
+1402	Roulette russa (E)
+1403	Roulette russa (D)
+1404	Roulette russa (C)
+1405	Roulette russa (B)
+1406	Roulette russa (A)
+1407	Roulette russa (S)
+1408	Incantesimo di Arlecchino (F)
+1409	Uno scherzo del fantasma circense.
+1410	Incantesimo di Arlecchino (E)
+1411	Incantesimo di Arlecchino (D)
+1412	Incantesimo di Arlecchino (C)
+1413	Incantesimo di Arlecchino (B)
+1414	Incantesimo di Arlecchino (A)
+1415	Incantesimo di Arlecchino (S)
+1416	Sbalordimento (F)
+1417	Perdita della coscienza a causo dello sbalordimento.
+1418	Sbalordimento (E)
+1419	Sbalordimento (D)
+1420	Sbalordimento (C)
+1421	Sbalordimento (B)
+1422	Sbalordimento (A)
+1423	Sbalordimento (S)
+1424	Megamandra (F)
+1425	Evoca un Megamandra per attaccare l'avversario.
+1426	Megamandra (E)
+1427	Megamandra (D)
+1428	Megamandra (C)
+1429	Megamandra (B)
+1430	Megamandra (A)
+1431	Megamandra (S)
+1432	Radicamento (F)
+1433	La stretta delle radici impedisce ogni movimento.
+1434	Radicamento (E)
+1435	Radicamento (D)
+1436	Radicamento (C)
+1437	Radicamento (B)
+1438	Radicamento (A)
+1439	Radicamento (S)
+1440	Cambiaposto (F)
+1441	Scambia la posizione tra il personaggio e l'obiettivo per un breve lasso di tempo.
+1442	Cambiaposto (E)
+1443	Cambiaposto (D)
+1444	Cambiaposto (C)
+1445	Cambiaposto (B)
+1446	Cambiaposto (A)
+1447	Cambiaposto (S)
+1448	Scia di spada (F)
+1449	Un fendente casuale provoca sanguinamenti critici.
+1450	Scia di spada (E)
+1451	Scia di spada (D)
+1452	Scia di spada (C)
+1453	Scia di spada (B)
+1454	Scia di spada (A)
+1455	Scia di spada (S)
+1456	Sproposito (F)
+1457	Un danno ingente ti mette in pericolo.
+1458	Sproposito (E)
+1459	Sproposito (D)
+1460	Sproposito (C)
+1461	Sproposito (B)
+1462	Sproposito (A)
+1463	Sproposito (S)
+1464	Riflettore floreale (F)
+1465	Se subisci danno, parte di esso verrà riflessa. Non si possono riflettere le skill che assegnano solo un debuff.
+1466	Riflettore floreale (E)
+1467	Riflettore floreale (D)
+1468	Riflettore floreale (C)
+1469	Riflettore floreale (B)
+1470	Riflettore floreale (A)
+1471	Riflettore floreale (S)
+1472	Principessina Venus (F)
+1473	Effetto susseguente del compagno.
+1474	Principessina Venus (E)
+1475	Principessina Venus (D)
+1476	Principessina Venus (C)
+1477	Principessina Venus (B)
+1478	Principessina Venus (A)
+1479	Principessina Venus (S)
+1480	Ego di Krem (arma principale)
+1481	Un'arma dotata di personalità propria. Se la combini con un'altra arma Krem...
+1482	Ego di Krem (arma secondaria)
+1483	Azrael, Angelo della morte
+1484	Assorbito dalle Ali di Fernon.
+1485	Essenza di Seli-Lusha
+1486	Essenza d'albero luccicante.
+1487	Crepuscolo di Rumial
+1488	Un gioiello la cui luce richiama i colori del mattino.
+1489	Vespro di Lorten
+1490	Un'ombra che annuncia la notte.
+1491	Grido di battaglia di Shares
+1492	Energia dell'audace Shares
+1493	Eco di Glacernon
+1494	Eco dell'anima argentea di Glacernon
+1495	Ingegno di Mukraju
+1496	La sapienza del Mago Mukraju.
+1497	Ancelloan, la Creatrice
+1498	Ancelloan, l'origine del tutto.
+1499	Fernon, la Distruttrice
+1500	Fernon, l'eclissi del tutto.
+1501	Volontà degli dei
+1502	La probabilità di provocare un danno critico incrementa in modo ingente.
+1503	Autorità degli dei
+1504	Riflette qualsiasi attacco.
+1505	Energia luminosa di Krem
+1506	Riesci a percepire l'energia di Krem.
+1507	Penalità
+1508	La magia utilizzata dall'Angelo della morte per curare l'anima. Ora Fernon può servirsene per assorbire energia.
+1509	Elemento ombra di Krem
+1510	Fendente dello stordimento impetuoso di Krem
+1511	Sorriso della dea
+1512	Ripristina HP in modo rapido.
+1513	Collera della dea
+1514	Riduce HP in modo rapido.
+1515	Maledizione della dea
+1516	Lancia diverse maledizioni.
+1517	Invidia della dea
+1518	Riflette dei danni.
+1519	Ancelloan la Creatrice
+1520	Incrementa in modo decisivo la difesa nel PvP.
+1521	Fernon, la Distruttrice
+1522	Incrementa in modo decisivo i danni nel PvP.
+1523	Gelo di Glacernon
+1524	Riduce in modo decisivo la velocità di movimento.
+1525	Maledizione di Glacernon
+1526	Per un breve periodo di tempo non si può eseguire alcun attacco.
+1527	Benedizione di Leo
+1528	Aura stilosa da spiaggia
+1529	Ali di fata
+1531	Maledizione di Fafnir
+1532	Trema di fronte alla potenza dell'avido drago malvagio!
+1533	Benedizione di Odino
+1534	Percepisci la potenza di Odino!
+1535	Urlo del vichingo
+1536	Spezza con violenza volontà degli avversari.
+1537	Volontà del guerriero
+1538	Levati, guerriero!
+1539	Benedizione dell'Angelo vendicatore
+1540	Ricevi la benedizione dell'Angelo vendicatore.
+1541	Guardiana delle anime
+1542	L'Angelo vendicatore porta le anime dei caduti nel Walhalla.
+1543	Benedizione di Madre Natura
+1544	Che la benedizione della natura possa rivitalizzarti.
+1545	Pressione eolica
+1546	Non tutti riescono a tenere testa a un vento impetuoso.
+1547	Sputo appiccicoso
+1548	Uno sputo più appiccicoso della colla istantanea.
+1549	Trappola
+1550	Riduce la velocità di movimento. Rende difficile colpire il bersaglio con un attacco fisico.
+1551	Blocco progressivo
+1552	Blocca gli effetti negativi per il periodo di utilizzo.
+1553	Benedizione del pirata
+1554	Mentre vieni accompagnato, hai la possibilità di ricevere un item sconosciuto.
+1555	Benedizione dell'ammiraglio
+1556	Ricevi più esperienza eroe e reputazione.
+1557	Magia del Lich
+1558	Aumenta la forza oscura utilizzando la Magia del Lich
+1559	Magia del forte Lich
+1560	Aumenta notevolmente la forza oscura utilizzando la Magia del Lich.
+1561	Forza vitale del drago
+1562	Rigenera il corpo grazie alla forza vitale del drago.
+1563	Forza vitale del forte drago
+1564	Rigenera velocemente il corpo grazie alla forza vitale del drago.
+1565	Protezione totale
+1566	Impedisce tutti i danni.
+1567	Incantesimo proibito
+1568	Crea un Non morto quando tutta la forza di volontà è stata assorbita.
+1569	Colpo del fantasma (F)
+1570	Impari il Colpo del fantasma.
+1571	Colpo del fantasma (E)
+1572	Colpo del fantasma (D)
+1573	Colpo del fantasma (C)
+1574	Colpo del fantasma (B)
+1575	Colpo del fantasma (A)
+1576	Colpo del fantasma (S)
+1577	Diminuzione del buio (F)
+1578	Causa un'esplosione utilizzando una forte magia dell'ombra.
+1579	Diminuzione del buio (E)
+1580	Diminuzione del buio (D)
+1581	Diminuzione del buio (C)
+1582	Diminuzione del buio (B)
+1583	Diminuzione del buio (A)
+1584	Diminuzione del buio (S)
+1585	Orgoglio del vichingo (F)
+1586	Aumenta l'orgoglio del vichingo.
+1587	Orgoglio del vichingo (E)
+1588	Orgoglio del vichingo (D)
+1589	Orgoglio del vichingo (C)
+1590	Orgoglio del vichingo (B)
+1591	Orgoglio del vichingo (A)
+1592	Orgoglio del vichingo (S)
+1593	Accompagnatore del Guerriero d'ossa Ragnar (F)
+1594	Accompagnatore del Guerriero d'ossa Ragnar (E)
+1595	Accompagnatore del Guerriero d'ossa Ragnar (D)
+1596	Accompagnatore del Guerriero d'ossa Ragnar (C)
+1597	Accompagnatore del Guerriero d'ossa Ragnar (B)
+1598	Accompagnatore del Guerriero d'ossa Ragnar (A)
+1599	Accompagnatore del Guerriero d'ossa Ragnar (S)
+1600	Voglia di successo
+1601	La volontà di successo ti mette le ali.
+1602	Energia vitale
+1603	Ora, questo diavoletto è difficile da acchiappare.
+1604	Ispirazione
+1605	Grazie a un talento nascosto può rendere manifesto l'invisibile.
+1606	Buff del 10º anniversario
+1607	Biglietto per la Terra dei Sogni
+1608	Un sonno magico cui nessuno riesce ad opporsi.
+1609	Bauletto magico [segretezza]
+1610	Puoi muoverti senza che ti notino anche se ti mancano le abilità magiche necessarie.
+1611	Bauletto magico [resistenza]
+1612	Puoi resistere agli effetti negativi anche se ti mancano le abilità magiche necessarie.
+1613	Bauletto magico [velocità di movimento]
+1614	La velocità di movimento viene incrementata anche se ti mancano le abilità magiche necessarie.
+1615	Bauletto magico [Blackout]
+1616	Puoi generare un Blackout anche se ti mancano le abilità magiche necessarie.
+1617	Spallata (F)
+1618	Mandi a terra l'avversario con una spallata.
+1619	Spallata (E)
+1620	Spallata (D)
+1621	Spallata (C)
+1622	Spallata (B)
+1623	Spallata (A)
+1624	Spallata (S)
+1625	Tenacia (F)
+1626	Ormai non devi aver più paura di morire.
+1627	Tenacia (E)
+1628	Tenacia (D)
+1629	Tenacia (C)
+1630	Tenacia (B)
+1631	Tenacia (A)
+1632	Tenacia (S)
+1633	Scarica elettrostatica (F)
+1634	Immobilizza gli avversari con una forte scarica.
+1635	Scarica elettrostatica (E)
+1636	Scarica elettrostatica (D)
+1637	Scarica elettrostatica (C)
+1638	Scarica elettrostatica (B)
+1639	Scarica elettrostatica (A)
+1640	Scarica elettrostatica (S)
+1641	Mega-ali da titano
+1642	Trasformazione in titano
+1643	Abilità speciali delle Mega-ali da titano
+1644	Mega-amplificatore Titano  Se il valore di upgrade della carta SP è +15, c'è la probabilità che si possa effettuare la trasformazione in Titano.
+1645	Benedizione dell'anno nuovo
+1646	Per 30 minuti i punti esperienza incrementano del 30%.
+1647	Benedizione dell'anno nuovo
+1648	Per 30 minuti i punti esperienza incrementano del 10%.
+1649	Trasduttore d'ombra
+1650	Ti puoi muovere in modo rapido senza che nessuno ti veda. L'effetto svanisce una volta che scendi dal mezzo di trasporto.
+1651	Blocco con il taglio della mano
+1652	Blocca gli attacchi avversari.
+1653	Pelle di ferro
+1654	Rilancia all'avversario il suo attacco.
+1655	Corpo possente
+1656	Utilizza l'energia per aumentare la forza di attacco.
+1657	Corpo agile
+1658	Utilizza l'energia per muoversi più velocemente.
+1659	Agguato
+1660	Può utilizzare 3 volte l'abilità senza tempo di ricarica.
+1661	Coro degli angeli
+1662	Fa librare in aria le voci celestiali degli angeli.
+1663	Porta del Paradiso
+1664	Lo spirito si separa dal corpo e appare la porta del Paradiso.
+1665	Sono un campione.
+1666	Mostra l'orgoglio di un campione.
+1667	Spirito
+1668	Possiedi un'energia inesauribile.
+1669	Maledizione della sposa
+1670	Ricevi effetti positivi solo raramente.
+1671	Trasformazione
+1672	Cambia lo stile di combattimento.
+1673	Energia di Haetae
+1674	Migliora le capacità del corpo.
+1675	Energia del drago
+1676	Migliora gli attacchi del drago.
+1677	Sprint della bestia
+1678	Permette di spostarsi in modo molto rapido.
+1679	Tremito di calore
+1680	Blocca gli attacchi avversari tramite un'onda di calore.
+1681	Ultima vampa
+1682	Crea uno splendido fuoco d'artificio.
+1683	La tecnica di combattimento di Tart Hapendam
+1684	Mitragliatrice
+1685	Una potente mitragliatrice
+1686	Ali del vento
+1687	Benedizione del Diavolo infuocato
+1688	10% di danno extra contro i mostri contenuti nel Vaso sigillato, 5% di danno extra contro i mostri nella Terra dei Morti
+1689	Buff del 11º anniversario
+1690	Danno alla retina (F)
+1691	Il danno alla retina limita la vista e rende vulnerabili.
+1692	Danno alla retina (E)
+1693	Danno alla retina (D)
+1694	Danno alla retina (C)
+1695	Danno alla retina (B)
+1696	Danno alla retina (A)
+1697	Danno alla retina (S)
+1698	Graffio da artigli (F)
+1699	Gli artigli di un gatto causano ferite profonde.
+1700	Graffio da artigli (E)
+1701	Graffio da artigli (D)
+1702	Graffio da artigli (C)
+1703	Graffio da artigli (B)
+1704	Graffio da artigli (A)
+1705	Graffio da artigli (S)
+1706	Batticuore (F)
+1707	Che emozione! E mi sento molto meglio!
+1708	Batticuore (E)
+1709	Batticuore (D)
+1710	Batticuore (C)
+1711	Batticuore (B)
+1712	Batticuore (A)
+1713	Batticuore (S)
+1714	Compagno di Yuna, apprendista di magia (F)
+1715	Compagno di Yuna, apprendista di magia (E)
+1716	Compagno di Yuna, apprendista di magia (D)
+1717	Compagno di Yuna, apprendista di magia (C)
+1718	Compagno di Yuna, apprendista di magia (B)
+1719	Compagno di Yuna, apprendista di magia (A)
+1720	Compagno di Yuna, apprendista di magia (S)
+19951	Passo elusivo
+19952	Puoi schivare le abilità con "Passo elusivo" e, a breve, otterrai "Illuminazione".
+19953	Illuminazione
+19954	Se utilizzi un'abilità buff mentre "Illuminazione" è attiva, otterrai degli effetti extra.
+19955	Irradiazione lunare
+19956	Ti permette di utilizzare le abilità "Luna piena".
+19957	Marchio lunare
+19958	Fai attenzione al potere di Mystic Art, quando usi il Marchio lunare.
+19959	Marchio della luna piena
+19960	Se utilizzi Eclissi lunare quando è attiva Possibilità di attacco, il tuo avversario otterrà Marchio della luna piena al posto di Marchio lunare.
+19961	Trappola Fiore di loto
+19962	Gli avversari catturati non possono muoversi.
+19963	Opposizione
+19964	Se utilizzi "Opposizione" durante un attacco avversario, ottieni l'effetto "Possibilità di attacco".
+19965	Lesioni interne
+19966	"Lesioni interne" ostacola fortemente l'utilizzo di abilità e magie.
+19967	Piuma al vento
+19968	Il tuo corpo diventa leggero come una piuma. Ti muoverai più rapidamente e sarà più difficile colpirti.
+19969	Postura del fiore
+19970	Puoi utilizzare le abilità "Fiore di loto".
+19971	Ombra della mezzaluna
+19972	Ti nascondi all'ombra della luna.
+19973	Blocco del Potere della luce lunare
+19974	Il tuo avversario non si può muovere se è stato bloccato dal Potere della luce lunare.
+19975	Blocco del Potere della luna piena
+19976	Il tuo avversario non si può muovere se è stato bloccato dal Potere della luna piena.
+19977	Inferno di Petali
+19978	Non è possibile muoversi. Vengono ridotti HP e MP.
+19979	Maledizione del fiore di loto
+19980	Non è possibile muoversi. La quantità di HP e MP subisce una forte riduzione.
+19981	Possibilità di attacco
+19982	Puoi attaccare nuovamente dopo aver utilizzato un'abilità di attacco.
+19983	Immersione lunare
+19984	Otterrai questo effetto, se utilizzi "Irradiazione lunare" quando "Illuminazione" è attiva.
+19985	Cerchio di fiori di loto
+19986	Otterrai questo effetto, se utilizzi "Postura di fiore" quando "Illuminazione" è attiva.
+19987	Abbaglio
+19988	Il naso rosso si illuminerà all'improvviso.
+19989	Magia Naso rosso
+19990	Magia Naso rosso rigenera gli HP.
+19991	Estasi del Berserker
+19992	Trasformati nell'orso polare Marco.
+19993	Inerzia (F)
+19994	Uff, mi sento senza forze.
+19995	Inerzia (E)
+19996	Inerzia (D)
+19997	Inerzia (C)
+19998	Inerzia (B)
+19999	Inerzia (A)
+20000	Inerzia (S)
+20001	Padronanza dell'arco (F)
+20002	Diventa un vero Maestro arciere!
+20003	Padronanza dell'arco (E)
+20004	Padronanza dell'arco (D)
+20005	Padronanza dell'arco (C)
+20006	Padronanza dell'arco (B)
+20007	Padronanza dell'arco (A)
+20008	Padronanza dell'arco (S)
+20009	Mal di cuore (F)
+20010	Non riesco a riprendermi, il mio cuore batte a malapena!
+20011	Mal di cuore (E)
+20012	Mal di cuore (D)
+20013	Mal di cuore (C)
+20014	Mal di cuore (B)
+20015	Mal di cuore (A)
+20016	Mal di cuore (S)
+20017	Compagno di Amora (F)
+20018	Compagno di Amora (E)
+20019	Compagno di Amora (D)
+20020	Compagno di Amora (C)
+20021	Compagno di Amora (B)
+20022	Compagno di Amora (A)
+20023	Compagno di Amora (S)
+20024	Incrementa la forza di difesa e la forza di attacco.
+20025	Distrazione
+20026	Raccogliere monete mi impegna a tal punto che non riesco a concentrarmi sul combattimento!
+20027	Portafortuna!
+20028	La capacità dell'Opossum della fortuna di portare fortuna.
+20029	Super portafortuna!
+20030	La capacità dell'Opossum della fortuna sfacciata di portare tantissima fortuna.
+20031	Buff del matrimonio
+20032	La forza dell'amore...
+20033	Pioggia di coriandoli
+20034	Un buff per mostrare agli invitati quanto li hai a cuore.
+20035	Uovo esplosivo pazzo
+20036	Attacca la bomba per spostarla. Se infligge danni al Coniglio pasquale impazzito, viene sprigionato Blackout con una probabilità del 100%.
+20037	Trasformati in Eggy
+20038	"Fever time" per tutti! (Livello 1)
+20039	L'effetto viene sprigionato quando 3 Uova esplosive pazze esplodono contemporaneamente nelle vicinanze del Coniglio pasquale pazzo.
+20040	"Fever time" per tutti! (Livello 2)
+20041	L'effetto viene sprigionato quando 4 Uova esplosive pazze esplodono contemporaneamente nelle vicinanze del Coniglio pasquale pazzo.
+20042	"Fever time" per tutti! (Livello 3)
+20043	L'effetto viene sprigionato quando 5 Uova esplosive pazze esplodono contemporaneamente nelle vicinanze del Coniglio pasquale pazzo.
+20044	Conferisce l'energia del coniglio.
+20045	Armatura di lana dorata
+20046	Ti protegge con della lana dorata.
+20047	Spirito confuso (F)
+20048	L'obiettivo si comporta in maniera strana perché il suo spirito è confuso.
+20049	Spirito confuso (E)
+20050	Spirito confuso (D)
+20051	Spirito confuso (C)
+20052	Spirito confuso (B)
+20053	Spirito confuso (A)
+20054	Spirito confuso (S)
+20055	Forza di volontà rafforzata (F)
+20056	Forza di volontà rafforzata (E)
+20057	Forza di volontà rafforzata (D)
+20058	Forza di volontà rafforzata (C)
+20059	Forza di volontà rafforzata (B)
+20060	Forza di volontà rafforzata (A)
+20061	Forza di volontà rafforzata (S)
+20062	Nausea (F)
+20063	Nausea (E)
+20064	Nausea (D)
+20065	Nausea (C)
+20066	Nausea (B)
+20067	Nausea (A)
+20068	Nausea (S)
+20069	Il tuo animale domestico ha subito uno shock, quindi rimarrà sconvolto per 10 minuti.
+20070	Il tuo animale domestico ha subito uno shock, quindi rimarrà sconvolto per 20 minuti.
+20071	Saltello
+20072	A terra
+20073	L'avversario non può muoversi né difendersi.
+20074	K.O.
+20075	L'avversario non può muoversi né combattere. Quando gli avversari sono K.O., è più facile sferrare un colpo critico.
+20076	Energia sacra
+20077	Tutti gli elementi vengono incrementati e il tuo corpo viene liberato da tutti gli effetti negativi.
+20078	Parata
+20079	Puoi bloccare gli attacchi avversari. Quando la Parata va a segno, ricevi più punti definitivi.
+20080	Spirito imperturbabile
+20081	La meditazione fa vibrare il tuo spirito e il tuo corpo all'unisono.
+20082	Oscurità della morte
+20083	Il tuo avversario è a un passo dalla morte. Se non viene sconfitto quando Oscurità della morte è attiva, riceve l'effetto Sfuggito per un pelo alla morte.
+20084	Aura definitiva (livello 1)
+20086	Aura definitiva (livello 2)
+20088	Aura definitiva (livello 3)
+20090	Stile di combattimento definitivo
+20091	Puoi usare i punti definitivi per utilizzare le abilità definitive.
+20092	Meditazione della battaglia
+20093	Il tuo corpo viene purificato e potenziato dalla meditazione.
+20094	Ferita mortale
+20095	Si riducono forza di attacco, resistenze, velocità di movimento e HP.
+20096	Sfuggito per un pelo alla morte
+20097	Dato che alla morte hai fatto un baffo, la tua volontà vitale diventa più forte.
+20098	Impulso potente
+20099	Questo impulso mette fuori gioco l'avversario per breve tempo. Quando l'effetto termina, l'avversario potrebbe ricevere l'effetto Ferita mortale.
+20100	Questo effetto viene impiegato dopo aver eseguito una abilità definitiva.
+20101	Questo effetto viene impiegato dopo aver eseguito due abilità definitive.
+20102	Questo effetto viene impiegato dopo aver eseguito tre abilità definitive.
+20103	Forza magica illimitata
+20104	"Forza magica illimitata" attraversa il tuo corpo e rigenera costantemente MP.
+20105	Incitamento
+20106	Sproni l'Asino-piñata e aumenti la velocità di movimento.
+20107	Benedizione dell'arcobaleno
+20108	Durante la Battaglia Arcobaleno, la forza di attacco nel PvP aumenta del 10%. Durante la Battaglia Arcobaleno, la velocità di movimento aumenta di 2.
+20109	Fiamma maledetta (F)
+20110	Fiamma maledetta (E)
+20111	Fiamma maledetta (D)
+20112	Fiamma maledetta (C)
+20113	Fiamma maledetta (B)
+20114	Fiamma maledetta (A)
+20115	Fiamma maledetta (S)
+20116	Armatura scintillante (F)
+20117	Armatura scintillante (E)
+20118	Armatura scintillante (D)
+20119	Armatura scintillante (C)
+20120	Armatura scintillante (B)
+20121	Armatura scintillante (A)
+20122	Armatura scintillante (A)
+20123	Armatura fondente (F)
+20124	Armatura fondente (E)
+20125	Armatura fondente (D)
+20126	Armatura fondente (C)
+20127	Armatura fondente (B)
+20128	Armatura fondente (A)
+20129	Armatura fondente (S)
+20130	Armatura di fiamme (F)
+20131	Armatura di fiamme (E)
+20132	Armatura di fiamme (D)
+20133	Armatura di fiamme (C)
+20134	Armatura di fiamme (B)
+20135	Armatura di fiamme (A)
+20136	Armatura di fiamme (S)
+20137	Accompagnato da Perti Ala solitaria (F)
+20138	Accompagnato da Perti Ala solitaria (E)
+20139	Accompagnato da Perti Ala solitaria (D)
+20140	Accompagnato da Perti Ala solitaria (C)
+20141	Accompagnato da Perti Ala solitaria (B)
+20142	Accompagnato da Perti Ala solitaria (A)
+20143	Accompagnato da Perti Ala solitaria (S)
+20144	Tonno insuperabile
+20145	Goditi un pasto supremo a base di tonno. Solo così potrai prepararti alla battaglia.
+20146	Tonno congelato
+20147	Duro e gelido.
+20148	Benedizione della lontra
+20149	Incrementa attacchi e difese.
+20150	Incline alla lotta
+20151	La lontra non vede l'ora di colpire.
+20152	Buff del 12º anniversario
+20153	Vampirismo debole
+20154	Il tuo corpo si indebolisce per la perdita di sangue.
+20155	Nugolo di pipistrelli
+20156	Trasformati in un Nugolo di pipistrelli ogni volta che sei in pericolo.
+20157	Terrore della notte
+20158	La tua vittima teme ciò che si nasconde nell'oscurità.
+20159	Catene
+20160	Il tuo avversario viene incatenato.
+20161	Rimbalzo
+20162	Riflette gli attacchi degli avversari.
+20163	Antigravità
+20164	Fluttui in aria. C'è la possibilità che si venga colti dal panico.
+20165	Poteri demoniaci
+20166	Ricevi il potere dei demoni.
+20168	Infarto
+20169	Il tuo avversario non può attaccare.
+20170	Scossa
+20171	Il tuo avversario subisce una scossa elettrica.
+20172	Ali lampo
+20173	Questo buff si ottiene con le Ali lampo.
+20174	Una sentenza del genere ha il potere di far svanire mondi interi.
+20175	Una sentenza del genere ha il potere di far svanire mondi interi.
+20176	Pelliccia arruffata
+20177	La pelliccia arruffata dell'alpaca ti protegge.
+20178	Fumo velenoso
+20179	Questo fumo ha appestato tutto il bosco.
+20180	Avvelenamento
+20181	Nelle zone pericolose si rischia di essere avvelenati.
+20182	Avvelenamento lieve
+20183	Un leggero avvelenamento. Attenzione: potresti trasmetterlo! Rafforza il tuo sistema immunitario per resistere.
+20184	Rafforza il sistema immunitario
+20185	Rafforza il tuo sistema immunitario e ti rende immune al Veleno di Carno.
+20186	Ferimento mortale
+20187	I denti e gli artigli di Carno infliggono ferite profonde.
+20188	Bomba anatomica
+20189	Esplode dopo un determinato lasso di tempo e infligge 4000 punti danno agli alleati nelle vicinanze.
+20190	Satollo
+20191	Belial diventa più forte man mano che ingurgita anime.
+20192	Indebolimento dell'anima
+20193	Belial indebolisce la tua anima.
+20194	Svolta improvvisa
+20195	Belial riflette i tuoi attacchi e infligge danni ai tuoi alleati.
+20196	Manto spinoso
+20197	Ti conferisce un buff protettivo.
+20198	Manto spinoso +1
+20199	Manto spinoso +2
+20200	Manto spinoso +3
+20201	Manto spinoso +4
+20202	Manto spinoso +5
+20203	Manto spinoso +6
+20204	Manto spinoso +7
+20205	Manto spinoso +8
+20206	Manto spinoso +9
+20207	Vendetta sanguinaria
+20208	Vendetta sanguinaria +1
+20209	Vendetta sanguinaria +2
+20210	Vendetta sanguinaria +3
+20211	Vendetta sanguinaria +4
+20212	Vendetta sanguinaria +5
+20213	Vendetta sanguinaria +6
+20214	Vendetta sanguinaria +7
+20215	Vendetta sanguinaria +8
+20216	Vendetta sanguinaria +9
+20217	Colpo letale
+20218	Colpo letale +1
+20219	Colpo letale +2
+20220	Colpo letale +3
+20221	Colpo letale +4
+20222	Colpo letale +5
+20223	Colpo letale +6
+20224	Colpo letale +7
+20225	Colpo letale +8
+20226	Colpo letale +9
+20227	Veleno nervino
+20228	Veleno nervino +1
+20229	Veleno nervino +2
+20230	Veleno nervino +3
+20231	Veleno nervino +4
+20232	Veleno nervino +5
+20233	Veleno nervino +6
+20234	Veleno nervino +7
+20235	Veleno nervino +8
+20236	Veleno nervino +9
+20237	Potere dell'apocalisse (livello 1)
+20238	Potere dell'apocalisse (livello 2)
+20239	Potere dell'apocalisse (livello 3)
+20240	Potere dell'apocalisse (livello 4)
+20241	Potere dell'apocalisse (livello 5)
+20242	Potere della riflessione (livello 1)
+20243	Potere della riflessione (livello 2)
+20244	Potere della riflessione (livello 3)
+20245	Potere della riflessione (livello 4)
+20246	Potere della riflessione (livello 5)
+20247	Potere del lupo (livello 1)
+20248	Potere del lupo (livello 2)
+20249	Potere del lupo (livello 3)
+20250	Potere del lupo (livello 4)
+20251	Potere del lupo (livello 5)
+20252	Potere della reazione (livello 1)
+20253	Potere della reazione (livello 2)
+20254	Potere della reazione (livello 3)
+20255	Potere della reazione (livello 4)
+20256	Potere della reazione (livello 5)
+20257	Potere dell'esplosione (livello 1)
+20258	Potere dell'esplosione (livello 2)
+20259	Potere dell'esplosione (livello 3)
+20260	Potere dell'esplosione (livello 4)
+20261	Potere dell'esplosione (livello 5)
+20262	Potere della diffusione (livello 1)
+20263	Potere della diffusione (livello 2)
+20264	Potere della diffusione (livello 3)
+20265	Potere della diffusione (livello 4)
+20266	Potere della diffusione (livello 5)
+20267	Potere del fulmine (livello 1)
+20268	Potere del fulmine (livello 2)
+20269	Potere del fulmine (livello 3)
+20270	Potere del fulmine (livello 4)
+20271	Potere del fulmine (livello 5)
+20272	Potere della maledizione (livello 1)
+20273	Potere della maledizione (livello 2)
+20274	Potere della maledizione (livello 3)
+20275	Potere della maledizione (livello 4)
+20276	Potere della maledizione (livello 5)
+20277	Potere dell'orso (livello 1)
+20278	Potere dell'orso (livello 2)
+20279	Potere dell'orso (livello 3)
+20280	Potere dell'orso (livello 4)
+20281	Potere dell'orso (livello 5)
+20282	Potere del freddo (livello 1)
+20283	Potere del freddo (livello 2)
+20284	Potere del freddo (livello 3)
+20285	Potere del freddo (livello 4)
+20286	Potere del freddo (livello 5)
+20287	Il veleno del Loa serpente è molto forte.
+20288	La maledizione del Loa serpente
+20289	Il danno è incrementato dalla maledizione del Loa serpente.
+20290	Manto potenziato del Re Bestia
+20291	Il manto del Re bestia si indurisce.
+20292	Manto del Re Bestia
+20293	Il Manto del Re Bestia è fuori dal comune.
+20294	Maledizione del Re Bestia
+20295	Il Re Bestia ti prende di mira.
+20296	Corrente d'aria fredda debole
+20297	Il potere del freddo ti fa rabbrividire.
+20298	Corrente d'aria fredda forte
+20299	Il potere del freddo ti fa congelare.
+20300	Maledizione del Dio dei demoni
+20301	La maledizione di Belial ti rende apatico.
+20302	Freccia maledetta
+20303	Il danno è incrementato dalla freccia maledetta.
+20304	Veleno del Re Spettro
+20305	Il danno magico è incrementato dal Veleno del Re Spettro.
+20306	Ferito dal Re Bestia
+20307	Le ferite inflitte dal Re Bestia di solito sono mortali.
+20308	Maledizione del corno
+20309	Il corno del Re Bestia ti infligge una maledizione.
+20310	Lama maledetta
+20311	La lama di Belial ti infligge una maledizione.
+20312	Indebolimento degli elementi
+20313	Il fuoco del Re Spettro riduce la difesa da attacco a distanza e tutti gli elementi.
+20314	Maledizione dell'orso
+20315	Il Loa orso ti infligge una maledizione.
+20316	Muschio nutriente
+20317	Il Purè di muschio fa bene alla vista.
+20318	Rende la pelle più resistente e fa crescere spine dalla pelliccia.
+20319	Accovacciarsi
+20320	Rafforza la difesa a discapito della forza di attacco.
+20321	Accovacciarsi +1
+20322	Accovacciarsi +2
+20323	Accovacciarsi +3
+20324	Accovacciarsi +4
+20325	Accovacciarsi +5
+20326	Accovacciarsi +6
+20327	Accovacciarsi +7
+20328	Accovacciarsi +8
+20329	Accovacciarsi +9
+20330	Manto adattabile
+20331	L'armatura si adatta al tipo di danno.
+20332	Manto adattabile +1
+20333	Manto adattabile +2
+20334	Manto adattabile +3
+20335	Manto adattabile +4
+20336	Manto adattabile +5
+20337	Manto adattabile +6
+20338	Manto adattabile +7
+20339	Manto adattabile +8
+20340	Manto adattabile +9
+20341	Resistenza dell'orso
+20342	La benedizione del Loa orso ti conferisce più resistenza.
+20343	Resistenza dell'orso +1
+20344	Resistenza dell'orso +2
+20345	Resistenza dell'orso +3
+20346	Resistenza dell'orso +4
+20347	Resistenza dell'orso +5
+20348	Resistenza dell'orso +6
+20349	Resistenza dell'orso +7
+20350	Resistenza dell'orso +8
+20351	Resistenza dell'orso +9
+20352	Manto spesso
+20353	Potenzia la resistenza e l'armatura.
+20354	Manto spesso +1
+20355	Manto spesso +2
+20356	Manto spesso +3
+20357	Manto spesso +4
+20358	Manto spesso +5
+20359	Manto spesso +6
+20360	Manto spesso +7
+20361	Manto spesso +8
+20362	Manto spesso +9
+20363	Manto benedetto
+20364	Il manto divino del Loa orso ti difende dagli effetti negativi.
+20365	Manto benedetto +1
+20366	Manto benedetto +2
+20367	Manto benedetto +3
+20368	Manto benedetto +4
+20369	Manto benedetto +5
+20370	Manto benedetto +6
+20371	Manto benedetto +7
+20372	Manto benedetto +8
+20373	Manto benedetto +9
+20374	Difesa ultraveloce
+20375	Potenzia l'armatura in un batter d'occhio.
+20376	Difesa ultraveloce +1
+20377	Difesa ultraveloce +2
+20378	Difesa ultraveloce +3
+20379	Difesa ultraveloce +4
+20380	Difesa ultraveloce +5
+20381	Difesa ultraveloce +6
+20382	Difesa ultraveloce +7
+20383	Difesa ultraveloce +8
+20384	Difesa ultraveloce +9
+20385	Zampata dell'orso
+20386	Chi vive in armonia con la natura può sfruttare il potere del Loa orso.
+20387	Zampata dell'orso +1
+20388	Zampata dell'orso +2
+20389	Zampata dell'orso +3
+20390	Zampata dell'orso +4
+20391	Zampata dell'orso +5
+20392	Zampata dell'orso +6
+20393	Zampata dell'orso +7
+20394	Zampata dell'orso +8
+20395	Zampata dell'orso +9
+20396	Benedizione elementale
+20397	Tutti gli elementi vengono rinforzati.
+20398	Benedizione elementale +1
+20399	Benedizione elementale +2
+20400	Benedizione elementale +3
+20401	Benedizione elementale +4
+20402	Benedizione elementale +5
+20403	Benedizione elementale +6
+20404	Benedizione elementale +7
+20405	Benedizione elementale +8
+20406	Benedizione elementale +9
+20407	Posizione da attacco
+20408	Incrementa la forza di attacco a discapito della difesa.
+20409	Posizione da attacco +1
+20410	Posizione da attacco +2
+20411	Posizione da attacco +3
+20412	Posizione da attacco +4
+20413	Posizione da attacco +5
+20414	Posizione da attacco +6
+20415	Posizione da attacco +7
+20416	Posizione da attacco +8
+20417	Posizione da attacco +9
+20418	Artigli del leone
+20419	Gli artigli del leone causano squarci profondi.
+20420	Artigli del leone +1
+20421	Artigli del leone +2
+20422	Artigli del leone +3
+20423	Artigli del leone +4
+20424	Artigli del leone +5
+20425	Artigli del leone +6
+20426	Artigli del leone +7
+20427	Artigli del leone +8
+20428	Artigli del leone +9
+20429	Attacco potenziato
+20430	Potenzia le armi.
+20431	Attacco potenziato +1
+20432	Attacco potenziato +2
+20433	Attacco potenziato +3
+20434	Attacco potenziato +4
+20435	Attacco potenziato +5
+20436	Attacco potenziato +6
+20437	Attacco potenziato +7
+20438	Attacco potenziato +8
+20439	Attacco potenziato +9
+20440	Artigli affilati
+20441	Gli attacchi potenziati infliggono danni extra.
+20442	Artigli affilati +1
+20443	Artigli affilati +2
+20444	Artigli affilati +3
+20445	Artigli affilati +4
+20446	Artigli affilati +5
+20447	Artigli affilati +6
+20448	Artigli affilati +7
+20449	Artigli affilati +8
+20450	Artigli affilati +9
+20451	Guarigione rinforzante
+20452	Aumenta la probabilità che i tempi di ricarica delle skill si azzerino.
+20453	Guarigione rinforzante +1
+20454	Guarigione rinforzante +2
+20455	Guarigione rinforzante +3
+20456	Guarigione rinforzante +4
+20457	Guarigione rinforzante +5
+20458	Guarigione rinforzante +6
+20459	Guarigione rinforzante +7
+20460	Guarigione rinforzante +8
+20461	Guarigione rinforzante +9
+20462	Sfruttamento delle debolezze
+20463	Penetra l'armatura degli avversari.
+20464	Sfruttamento delle debolezze +1
+20465	Sfruttamento delle debolezze +2
+20466	Sfruttamento delle debolezze +3
+20467	Sfruttamento delle debolezze +4
+20468	Sfruttamento delle debolezze +5
+20469	Sfruttamento delle debolezze +6
+20470	Sfruttamento delle debolezze +7
+20471	Sfruttamento delle debolezze +8
+20472	Sfruttamento delle debolezze +9
+20473	Zampata del leone
+20474	Chi vive in armonia con la natura può sfruttare il potere del Loa leone.
+20475	Zampata del leone +1
+20476	Zampata del leone +2
+20477	Zampata del leone +3
+20478	Zampata del leone +4
+20479	Zampata del leone +5
+20480	Zampata del leone +6
+20481	Zampata del leone +7
+20482	Zampata del leone +8
+20483	Zampata del leone +9
+20484	Lesto come il vento
+20485	Aumenta la velocità di movimento e il valore dell'elusione.
+20486	Lesto come il vento +1
+20487	Lesto come il vento +2
+20488	Lesto come il vento +3
+20489	Lesto come il vento +4
+20490	Lesto come il vento +5
+20491	Lesto come il vento +6
+20492	Lesto come il vento +7
+20493	Lesto come il vento +8
+20494	Lesto come il vento +9
+20495	Sguardo penetrante
+20496	Identifica i punti deboli dell'avversario.
+20497	Sguardo penetrante +1
+20498	Sguardo penetrante +2
+20499	Sguardo penetrante +3
+20500	Sguardo penetrante +4
+20501	Sguardo penetrante +5
+20502	Sguardo penetrante +6
+20503	Sguardo penetrante +7
+20504	Sguardo penetrante +8
+20505	Sguardo penetrante +9
+20506	Volo alto
+20507	Nascondi efficacemente i tuoi punti deboli.
+20508	Volo alto +1
+20509	Volo alto +2
+20510	Volo alto +3
+20511	Volo alto +4
+20512	Volo alto +5
+20513	Volo alto +6
+20514	Volo alto +7
+20515	Volo alto +8
+20516	Volo alto +9
+20517	Occhi d'aquila
+20518	Incrementa la precisione dei tuoi attacchi.
+20519	Occhi d'aquila +1
+20520	Occhi d'aquila +2
+20521	Occhi d'aquila +3
+20522	Occhi d'aquila +4
+20523	Occhi d'aquila +5
+20524	Occhi d'aquila +6
+20525	Occhi d'aquila +7
+20526	Occhi d'aquila +8
+20527	Occhi d'aquila +9
+20528	Occhio per occhio
+20529	Riflette i danni sull'avversario.
+20530	Occhio per occhio +1
+20531	Occhio per occhio +2
+20532	Occhio per occhio +3
+20533	Occhio per occhio +4
+20534	Occhio per occhio +5
+20535	Occhio per occhio +6
+20536	Occhio per occhio +7
+20537	Occhio per occhio +8
+20538	Occhio per occhio +9
+20539	Istinto di sopravvivenza
+20540	La tua destrezza aumenta in caso di pericolo.
+20541	Istinto di sopravvivenza +1
+20542	Istinto di sopravvivenza +2
+20543	Istinto di sopravvivenza +3
+20544	Istinto di sopravvivenza +4
+20545	Istinto di sopravvivenza +5
+20546	Istinto di sopravvivenza +6
+20547	Istinto di sopravvivenza +7
+20548	Istinto di sopravvivenza +8
+20549	Istinto di sopravvivenza +9
+20550	Esperienza crescente
+20551	Grazie all'esperienza crescente ti risulta più facile riconoscere i punti deboli dell'avversario.
+20552	Esperienza crescente +1
+20553	Esperienza crescente +2
+20554	Esperienza crescente +3
+20555	Esperienza crescente +4
+20556	Esperienza crescente +5
+20557	Esperienza crescente +6
+20558	Esperienza crescente +7
+20559	Esperienza crescente +8
+20560	Esperienza crescente +9
+20561	Artigli dell'aquila
+20562	Chi vive in armonia con la natura può sfruttare il potere del Loa aquila.
+20563	Artigli dell'aquila +1
+20564	Artigli dell'aquila +2
+20565	Artigli dell'aquila +3
+20566	Artigli dell'aquila +4
+20567	Artigli dell'aquila +5
+20568	Artigli dell'aquila +6
+20569	Artigli dell'aquila +7
+20570	Artigli dell'aquila +8
+20571	Artigli dell'aquila +9
+20572	Veleno di serpente
+20573	Un attacco rinforzato dal veleno.
+20574	Veleno di serpente +1
+20575	Veleno di serpente +2
+20576	Veleno di serpente +3
+20577	Veleno di serpente +4
+20578	Veleno di serpente +5
+20579	Veleno di serpente +6
+20580	Veleno di serpente +7
+20581	Veleno di serpente +8
+20582	Veleno di serpente +9
+20583	Magia offensiva
+20584	La tua forza di attacco viene potenziata dalla tua difesa magica.
+20585	Magia offensiva +1
+20586	Magia offensiva +2
+20587	Magia offensiva +3
+20588	Magia offensiva +4
+20589	Magia offensiva +5
+20590	Magia offensiva +6
+20591	Magia offensiva +7
+20592	Magia offensiva +8
+20593	Magia offensiva +9
+20594	L'attacco è la miglior difesa
+20595	Quando subisci dei danni, il loro valore viene sottratto dagli MP invece che dagli HP.
+20596	L'attacco è la miglior difesa +1
+20597	L'attacco è la miglior difesa +2
+20598	L'attacco è la miglior difesa +3
+20599	L'attacco è la miglior difesa +4
+20600	L'attacco è la miglior difesa +5
+20601	L'attacco è la miglior difesa +6
+20602	L'attacco è la miglior difesa +7
+20603	L'attacco è la miglior difesa +8
+20604	L'attacco è la miglior difesa +9
+20605	Maledizione
+20606	Lanci una maledizione sugli avversari per vendicarti.
+20607	Maledizione +1
+20608	Maledizione +2
+20609	Maledizione +3
+20610	Maledizione +4
+20611	Maledizione +5
+20612	Maledizione +6
+20613	Maledizione +7
+20614	Maledizione +8
+20615	Maledizione +9
+20616	Scudo elementale
+20617	I danni elementali subiti si riducono.
+20618	Scudo elementale +1
+20619	Scudo elementale +2
+20620	Scudo elementale +3
+20621	Scudo elementale +4
+20622	Scudo elementale +5
+20623	Scudo elementale +6
+20624	Scudo elementale +7
+20625	Scudo elementale +8
+20626	Scudo elementale +9
+20627	Armatura magica
+20628	Il danno viene ridotto da una magia meravigliosa.
+20629	Armatura magica +1
+20630	Armatura magica +2
+20631	Armatura magica +3
+20632	Armatura magica +4
+20633	Armatura magica +5
+20634	Armatura magica +6
+20635	Armatura magica +7
+20636	Armatura magica +8
+20637	Armatura magica +9
+20638	Potere della maledizione
+20639	I tuoi elementi vengono rinforzati quando subisci degli effetti negativi.
+20640	Potere della maledizione +1
+20641	Potere della maledizione +2
+20642	Potere della maledizione +3
+20643	Potere della maledizione +4
+20644	Potere della maledizione +5
+20645	Potere della maledizione +6
+20646	Potere della maledizione +7
+20647	Potere della maledizione +8
+20648	Potere della maledizione +9
+20649	Morso di serpente
+20650	Chi vive in armonia con la natura può sfruttare il potere del Loa serpente.
+20651	Morso di serpente +1
+20652	Morso di serpente +2
+20653	Morso di serpente +3
+20654	Morso di serpente +4
+20655	Morso di serpente +5
+20656	Morso di serpente +6
+20657	Morso di serpente +7
+20658	Morso di serpente +8
+20659	Morso di serpente +9
+20660	Appicchi fuoco grazie al potere dell'apocalisse.
+20661	Rifletti i danni con il potere della riflessione.
+20662	Gli elementi vengono indeboliti con il potere del lupo.
+20663	Potenzia i tuoi attacchi con la forza del contraccolpo.
+20664	La resistenza al fuoco è ridotta dal potere dell'esplosione.
+20665	Potere della lestezza (livello 1)
+20666	Sei più agile e veloce grazie al potere della lestezza.
+20667	Potere della lestezza (livello 2)
+20668	Potere della lestezza (livello 3)
+20669	Potere della lestezza (livello 4)
+20670	Potere della lestezza (livello 5)
+20671	Il potere del fulmine riduce la resistenza alla luce con delle scosse di corrente.
+20672	Il potere della maledizione ti rende apatico.
+20673	La difesa viene ridotta dal potere dell'orso.
+20674	Infligge danni agli avversari nei dintorni con il potere del freddo.
+20675	Energia degli eroi degli Orchi
+20676	Disponi del potere degli eroi degli Orchi e infliggi maggiori danni ai mostri.
+20677	Benedizione Anno nuovo del toro
+20678	Groggy
+20679	Una grande sfera ti ha colpito. I tuoi sensi sono annebbiati.
+20680	Benedizione del Micetto roditore
+20681	Incrementa attacchi e difese.
+20682	Protezione dell'eroe
+20683	Quando muori, non perdi alcun punto esperienza eroe.
+20684	Guscio di tartaruga
+20685	Vertigini
+20686	Viaggiare sul Tartacottero ti fa venire le vertigini, quindi resti immobile per un po'.
+20687	Vista eccellente
+20688	Grazie all'eccellente vista del Lupo del gelo sarai in grado di individuare i punti deboli degli avversari per attaccarli in modo mirato!
+20689	Puoi ottenere questo buff con il Tartacottero.
+20690	Armatura spinata
+20691	L'aura di questa armatura infligge danni a chi ti attacca.
+20692	Armatura spinata migliorata
+20693	La forte aura di questa armatura infligge danni a chi ti attacca.
+20694	Armatura spinata perfetta
+20695	La potente aura di questa armatura infligge danni a chi ti attacca.
+20696	Corazza migliorata
+20697	Una corazza forte ma pesante.
+20698	Autoguarigione
+20699	Le tue ferite si rimarginano.
+20700	Gancio
+20701	Ti concentri sulla schivata.
+20702	Sangue diluito dell'immortale
+20703	Il sangue di un demone immortale ti conferisce un po' di nuova energia.
+20704	Sangue dell'immortale
+20705	Il sangue di un demone immortale ti conferisce nuova energia.
+20706	Sangue concentrato dell'immortale
+20707	Il sangue di un demone immortale ti conferisce tanta nuova energia.
+20708	Maledizione della cecità
+20709	Il potere del male ti accieca.
+20710	Maledizione dell'invecchiamento
+20711	La maledizione di Paimon fa invecchiare il tuo corpo. La tua forza di attacco e tutte le difese si riducono.
+20712	Benedizione debole del Re Spettro
+20713	I tuoi elementi e la resistenza agli elementi aumentano.
+20714	Spirito combattivo del Re Bestia
+20715	Lo spirito combattivo del Re Bestia incrementa la tua forza di attacco e ti consente di effettuare attacchi a distanza.
+20716	Ululato dell'Orsogufo
+20717	L'Ululato dell'Orsogufo incrementa il morale e potenzia gli attacchi ravvicinati.
+20718	Comando dell'Elfa oscura
+20719	L'Elfa oscura ti aiuta e potenzia i tuoi attacchi a distanza.
+20720	Energia del Budino di muschio
+20721	L'Energia del Budino di muschio incrementa i tuoi attacchi magici e le difese.
+20722	Benedizione del Lanciamorte Junior
+20723	Squarcio nel cielo sigillato
+20724	Paimon non può chiamare seguaci per un certo lasso di tempo. In compenso, la sua forza di attacco aumenta.
+20725	Teatrino terrificante
+20726	Incrementa la forza di attacco e tutte le difese.
+20727	Gabbia di ghiaccio
+20728	Mentre sei nella gabbia non puoi muoverti.
+20729	Protezione
+20730	I tuoi NosMate sono protetti dai danni.
+20731	Protezione dell'anima
+20732	Quando la Protezione dell'anima è attiva non perdi HP.
+20733	Cuore della bestia
+20734	Il Cuore della bestia incrementa la tua forza di attacco e tutte le difese.
+20735	Benedizione dell'Opossum
+20737	Benedizione felina
+20739	Benedizione della luce
+20741	Benedizione dell'oscurità
+20743	Benedizione dell'acqua
+20745	Benedizione del fuoco
+20747	Benedizione dello spadaccino.
+20748	Gli attacchi ravvicinati sono più forti.
+20749	Benedizione del mago
+20750	Gli attacchi magici sono più forti.
+20751	Benedizione dell'arciere
+20752	Gli attacchi a distanza sono più forti.
+20753	Benedizione del ninja
+20755	Benedizione dell'evoluzione
+20757	Benedizione dell'arcobaleno
+20759	Benedizione del robot
+20760	Aumenta la probabilità di sferrare colpi critici.
+20761	Benedizione del pirata
+20762	Incrementa il danno critico
+20763	Benedizione terrificante
+20765	Benedizione gelida
+20767	Benedizione del lupo
+20769	Benedizione del Jelly
+20771	Benedizione della Torre del Cielo
+20773	Benedizione delle bestie
+20775	Benedizione dei fantasmi
+20778	Benedizione del Re Spettro
+20780	Benedizione del Re bestia
+20782	Energia dell'Ombra di Paimon
+20783	La potenza dell'Ombra di Paimon ti attraversa ed evoca un Cavaliere dell'ombra d'élite.
+20784	Energia dell'Ombra di Paimon +1
+20785	Energia dell'Ombra di Paimon +2
+20786	Energia dell'Ombra di Paimon +3
+20787	Energia dell'Ombra di Paimon +4
+20788	Energia dell'Ombra di Paimon +5
+20789	Energia dell'Ombra di Paimon +6
+20790	Energia dell'Ombra di Paimon +7
+20791	Energia dell'Ombra di Paimon +8
+20792	Energia dell'Ombra di Paimon +9
+20793	Potere dell'apocalisse (livello 6)
+20794	Potere della riflessione (livello 6)
+20795	Potere del lupo (livello 6)
+20796	Potere della reazione (livello 6)
+20797	Potere dell'esplosione (livello 6)
+20798	Potere della lestezza (livello 6)
+20799	Potere del fulmine (livello 6)
+20800	Potere della maledizione (livello 6)
+20801	Potere dell'orso (livello 6)
+20802	Potere del freddo (livello 6)
+20803	Guarigione misteriosa
+20804	Incrementa gli HP massimi e le difese dei tuoi NosMate attivi.
+20805	Incrementa gli MP massimi e a forza di attacco dei tuoi NosMate attivi.
+20806	Incrementa gli HP massimi e le difese tuoi e dei tuoi NosMate attivi.
+20807	Incrementa gli MP massimi e la forza di attacco tuoi e dei tuoi NosMate attivi.
+20808	Quando sconfiggete un mostro, gli HP dei tuoi NosMate vengono ripristinati.
+20809	La tua forza combattiva aumenta grazie al potere del fuoco.
+20810	Quando sconfiggi un mostro ricevi [Guarigione misteriosa].
+20811	Quando uno dei tuoi NosMate viene sconfitto, i tuoi HP vengono ripristinati.
+20812	Quando uno dei tuoi NosMate viene sconfitto, i tuoi HP e quelli dei tuoi NosMate vengono ripristinati.
+20813	Quando sconfiggi un mostro ricevi [Teatrino terrificante].
+20814	Quando subisci una sconfitta, tutti gli avversari nelle vicinanze ricevono [Gabbia di ghiaccio].
+20815	Quando i tuoi NosMate sconfiggono un mostro, la tua forza di attacco aumenta.
+20816	Quando i tuoi NosMate sconfiggono un mostro, le tue difese aumentano.
+20817	Quando sconfiggi un mostro, gli HP dei tuoi NosMate vengono ripristinati.
+20818	Quando sconfiggi un mostro, la forza di attacco dei tuoi NosMate aumenta.
+20819	Quando sconfiggi un mostro, le difese dei tuoi NosMate aumentano.
+20820	Quando subisci una sconfitta, tutti i NosMate nelle vicinanze ricevono [Invincibilità].
+20821	Quando sei in fase di difesa, c'è una determinata probabilità che venga evocata un'illusione del Re Spettro. Quando l'effetto finisce, si attiva [Protezione dell'anima].
+20822	Quando sei in fase di difesa, c'è una determinata probabilità che venga evocata un'illusione del Re Bestia. Quando l'effetto finisce, si attiva [Cuore della bestia].
+20823	Da brivido
+20824	Il freddo riduce la velocità di movimento.
+20825	Chiama la 1ª unità
+20826	Chiama la 1ª unità nella Torre del Cielo.
+20827	Chiama la 2ª unità
+20828	Chiama la 2ª unità nella Torre del Cielo.
+20829	Chiama la 3ª unità
+20830	Chiama la 3ª unità nella Torre del Cielo.
+20831	Chiama la 4ª unità
+20832	Chiama la 4ª unità nella Torre del Cielo.
+20833	Chiama la 5ª unità
+20834	Chiama la 5ª unità nella Torre del Cielo.
+20835	Riduce gli effetti negativi e incrementa i danni contro i mostri della Terra dei Morti.
+20836	Guarigione degli Spiriti silvani
+20837	Gli Spiriti silvani usano la loro energia per guarire le tue ferite.
+20838	Il potere del fulmine riduce l'elemento luce con delle scosse di corrente. Non puoi attaccare per un certo lasso di tempo.
+20839	La forza di difesa e il suo livello vengono ridotte dal Potere dell'orso.
+20840	Evoca un'Illusione del Re Spettro Quando l'effetto finisce, si attiva [Protezione dell'anima].
+20841	Evoca un'Illusione del Re Bestia Quando l'effetto finisce, si attiva [Cuore della bestia].
+20842	La tua forza di combattimento aumenta grazie al potere del fuoco.
+20843	Quando sconfiggi un mostro ricevi [Guarigione misteriosa].
+20844	Quando sconfiggi un mostro ricevi [Teatrino terrificante].
+20845	Immortalità
+20846	Per un breve lasso di tempo non consumi HP.
+20847	Maestro degli ordigni
+20848	Fa esplodere una bomba sul terreno. Gli avversari che si trovano nello spazio di 5 campi subiscono dei danni e ricevono lo stato [Blackout].
+20849	Elettroshock
+20850	L'energia elettrica protegge il tuo corpo. Qualora dovessero attaccarti, gli avversari subirebbero un elettroshock.
+20851	Lesto e letale
+20852	Diminuisce il tempo di ricarica delle abilità e aumenta la velocità di movimento.
+20853	Sangue dell'immortale
+20854	Grazie al Sangue dell'immortale, per un breve lasso di tempo non consumi HP.
+20855	Diventi invisibile e ripristini MP e HP.
+20856	Quando sconfiggi un mostro diventi temporaneamente invisibile e ripristini MP e HP.
+20857	Il valore della schivata e della difesa di tutti i NosMate nella Torre del Cielo aumenta.
+20858	L'HitRate e la forza di attacco di tutti i NosMate nella Torre del Cielo aumentano.
+20859	I tuoi MP e HP e quelli dei tuoi NosMate nella Torre del Cielo vengono rigenerati e le vostre difese aumentano.
+20860	La forza di attacco dei tuoi NosMate aumenta. Ogni volta che un mostro viene sconfitto, la tua forza di attacco aumenta.
+20861	La forza di attacco dei tuoi NosMate aumenta. Ogni volta che un mostro viene sconfitto, la tua difesa aumenta.
+20862	Paura del buio
+20863	Il potere della Benedizione Oscurità fa rabbrividire i mostri costringendoli alla fuga.
+20864	Benedizione dell'Avatar del Re Bestia
+20865	Effetto conferito dall'Avatar del Re Bestia.
+20866	Benedizione dell'Avatar del Re Spettro
+20867	Effetto conferito dall'Avatar del Re Spettro.
+20868	Energia della Torre del Cielo
+20869	La torre conferisce un grande potere ai tuoi NosMate.
+20870	Scudo d'ombra
+20871	L'energia dell'ombra evocata protegge Paimon, il suo signore.
+20872	Potere del male (rafforzato)
+20873	L'energia maligna che fluì dallo Squarcio nel cielo potenzia ora i mostri della torre.
+20874	Scudo vitale
+20875	Taglio netto (F)
+20876	Taglio netto (E)
+20877	Taglio netto (D)
+20878	Taglio netto (C)
+20879	Taglio netto (B)
+20880	Taglio netto (A)
+20881	Taglio netto (S)
+20882	Fiondaflagello (F)
+20883	Fiondaflagello (E)
+20884	Fiondaflagello (D)
+20885	Fiondaflagello (C)
+20886	Fiondaflagello (B)
+20887	Fiondaflagello (A)
+20888	Fiondaflagello (S)
+20889	Flagello spettrale (F)
+20890	Flagello spettrale (E)
+20891	Flagello spettrale (D)
+20892	Flagello spettrale (C)
+20893	Flagello spettrale (B)
+20894	Flagello spettrale (A)
+20895	Flagello spettrale (S)
+20896	Maledizione del faraone (F)
+20897	Maledizione del faraone (E)
+20898	Maledizione del faraone (D)
+20899	Maledizione del faraone (C)
+20900	Maledizione del faraone (B)
+20901	Maledizione del faraone (A)
+20902	Maledizione del faraone (S)
+20903	Achenaton è con te (F)
+20904	Achenaton è con te (E)
+20905	Achenaton è con te (D)
+20906	Achenaton è con te (C)
+20907	Achenaton è con te (B)
+20908	Achenaton è con te (A)
+20909	Achenaton è con te (S)
+20910	L'obiettivo diventa vittima del flagello e infetta tutti gli avversari nelle vicinanze.
+20911	Power Plus
+20912	I buff per il lavoro di squadra potenziano i tuoi NosMate.
+20913	L'obiettivo diventa vittima del flagello e, con una probabilità del 50%, infetta gli avversari nelle vicinanze.
+20915	Ali Gladius
+20916	Questo buff si ottiene con le Ali Gladius.
+20917	Scudo Lama
+20918	Intorno a te vorticano lame volanti che infliggono danni a chi ti attacca.
+20919	Buff del 13º anniversario
+20920	Benedizione del Pasticcio dorato
+20921	Torta magica
+20922	Questa dolcissima creatura guarisce le tue ferite e aumenta la tua difesa.
+20923	Benedizione del Pasticcio
+20924	Baluardo
+20925	L'abilità di difesa speciale di Gechino Paladino.
+20926	Benedizione di Gechino Paladino
+20927	Ripara la lenza
+20928	Benedizione del Pesce loa
+20929	Pesci esca
+20930	Pesca di nascosto
+20931	Teletrasportati al Punto Pesca
+20932	Pesca
+20933	Sto aspettando che abbocchino.
+20934	Permette di riparare la lenza per renderla ancora più resistente.
+20935	La Benedizione del Pesce loa conferisce più punti esperienza.
+20936	Quando getti l'amo, l'esca non viene utilizzata. L'effetto termina quando getti l'amo.
+20937	I mostri aggressivi non ti possono vedere, quindi puoi pescare in tutta tranquillità.
+20938	Per mezzo del teletrasporto ti recherai nel Punto Pesca da te stabilito in precedenza.
+20939	I mostri non ti possono vedere, quindi puoi pescare in tutta tranquillità.
+20940	Quando getti l'amo, l'esca non viene utilizzata. Non è possibile ridurre il tempo di ricarica di questo effetto.
+20941	Ali di cristallo
+20942	Effetti delle Ali di cristallo
+20943	Forza taurina
+20944	Il possente corpo del toro riduce il danno subito.
+20945	Bandiera rossa!
+20946	Quando un toro da rodeo diventa furioso... è meglio levarsi di torno!
+20947	Raffica di vento
+20948	Un vento violento quanto un uragano indebolisce la tua difesa.
+20949	Benedizione della Civetta magica
+20950	La Civetta magica potenzia la tua forza di attacco e le tue resistenze agli elementi.
+20954	La potente Freccia venefica della Furia roditrice riduce la difesa, gli HP e gli MP.
+20955	Preparativi culinari
+20956	Prepari il piatto che vorresti cucinare. In questo modo, ti fai un po' di esperienza in cucina.
+20957	Spezia segreta
+20958	Insaporisci la ricetta con una Spezia segreta. In questo modo, preparerai piatti di successo.
+20959	Affilatura del coltello
+20960	Affili il tuo coltello da cucina. Così facendo, puoi tagliare altri ingredienti e realizzare nuovi piatti.
+20961	Aroma naturale
+20962	Provi a preparare un piatto senza spezie. In questo modo, non consumi alcuna spezia.
+20963	Nausea
+20964	Hai mangiato un piatto immangiabile e non stai per niente bene. In questo momento non puoi mangiare nulla.
+20965	Effetto Sazietà I
+20966	Un buff che si ottiene consumando piatti.
+20967	Effetto Sazietà II
+20968	Un buff potente che si ottiene consumando piatti.
+20969	Effetto Sazietà III
+20970	Un buff estremamente potente che si ottiene consumando piatti.
+20971	Nutriente Difesa
+20972	La forza di difesa aumenta grazie alle sostanze nutritive del piatto.
+20973	Nutriente Attacco
+20974	La forza di attacco aumenta grazie alle sostanze nutritive del piatto.
+20975	Energia Pesce lupo gigante
+20976	Questo piatto racchiude la forza del Pesce lupo gigante.
+20977	Nutriente Abilità
+20978	Il valore di Elusione incrementa in base alle sostanze nutritive della pietanza.
+20979	Nutriente Durezza
+20980	Il danno causato da colpo critico diminuisce grazie alle sostanze nutritive del piatto.
+20981	Nutriente Energia vitale
+20982	Il danno causato da colpo critico aumenta grazie alle sostanze nutritive del piatto.
+20983	Energia Kraken
+20984	Questo piatto racchiude la forza del Kraken.
+20985	Energia Megalodonte
+20986	Questo piatto racchiude la forza del Megalodonte.
+20987	Nutriente Elementi
+20988	Hai mangiato a sufficienza e ti senti particolarmente forte.
+20989	Nutriente Resistenza
+20990	Energia Pesce pescatore
+20991	Questo piatto racchiude la forza del Pesce pescatore.
+20992	Energia Alligatore nero
+20993	Questo piatto racchiude la forza del Tiranno dei fiumi e dell'Alligatore nero.
+20994	Energia Lava
+20995	Questo piatto racchiude la forza del tiranno della lava.
+20996	Energia Cioccosqualo
+20997	Questo piatto racchiude la forza del Cioccosqualo.
+20998	Energia Frigus
+20999	Questo piatto racchiude la forza del Frigus.
+21000	Energia Drago (debole)
+21001	Questo piatto racchiude un accenno della forza del Drago. Con il fuoco, te la cavi alla grande.
+21002	Energia Celacante
+21003	Questo piatto racchiude la forza del Celacante.
+21004	Sazietà I
+21005	Sazietà II
+21006	Avverti l'energia della Sazietà.
+21007	Sazietà III
+21008	Avverti la potente energia della Sazietà.
+21009	Affili il tuo coltello da cucina. Così facendo, puoi tagliare altri ingredienti e realizzare nuovi piatti.
+21010	Sazietà e riposo (debole)
+21011	La strana pietanza ha un effetto rigenerante sul tuo corpo.
+21012	Sazietà e immunità
+21013	Vi è una certa probabilità di resistere agli effetti negativi grazie a [Sazietà e immunità].
+21014	Nutriente Vista
+21015	La tua ottima vista ti permette di individuare anche i personaggi nascosti.
+21016	Nutriente Cervello
+21017	La tua astuzia aumenta e accumuli ancora più esperienza.
+21018	Sazietà e riposo (medio)
+21019	Ricevila forza del Kraken. L'effetto svanisce quando accedi alla Torre del Cielo o all'Arena della Gloria.
+21020	Sazietà e sollievo dal dolore
+21021	Una bella pancia piana aiuta a lenire il dolore.
+21022	Sazietà e integrazione proteica
+21023	Quando i tuoi HP scendono sotto un certo livello, l'apporto di proteine incrementa la tua forza di attacco.
+21024	Nutriente Cervello (forte)
+21025	Ricevi la forza del Tiranno dei fiumi. L'effetto svanisce quando accedi alla Torre del Cielo o all'Arena della Gloria.
+21026	Ricevila forza del Tiranno Lava. L'effetto svanisce quando accedi alla Torre del Cielo o all'Arena della Gloria.
+21027	Nutriente Vista (debole)
+21028	Sazietà e riposo
+21029	Sazietà e integrazione proteica (debole)
+21030	Narcotico
+21031	Ali floreali
+21032	Questo buff si ottiene con le Ali floreali.
+21033	Veleno floreale
+21034	Un potente veleno estratto dalle Ali floreali.
+21035	Segno di morte debole
+21036	Chi indossa questo segno subisce ulteriori danni extra e l'effetto [Scissione dello spirito].
+21037	Rallentamento
+21038	L'esplosione della Mina di fuoco ti rallenta.
+21039	Forza delle anime concentrate
+21040	Assorbi l'anima dell'avversario e diventi più forte. Scompare non appena utilizzi un'abilità di attacco.
+21041	Sostanza anestetizzante, presente nel cibo, in grado di lenire il dolore.
+21042	Energia Loa orso
+21043	Il tuo elemento fuoco e la tua forza di attacco aumentano grazie all'energia del Loa orso.
+21044	Fiamma protettiva
+21045	Godi della protezione delle fiamme sacre.
+21046	Radice infuocata
+21047	Radici infuocate sbucano dal terreno e avvinghiano i piedi.
+21048	Pelle di orso bruno
+21049	La tua belle diventa dura come quella di un orso.
+21050	Fiamma taumaturgica
+21051	Una fiamma guaritrice ti rigenera e ti protegge dagli effetti negativi.
+21052	Corazza infuocata
+21053	Ustiona gli avversari nelle vicinanze.
+21054	Sfida dell'orso
+21055	Subisci il danno che avrebbero dovuto subire gli amici nelle tue vicinanze.
+21056	Nervosismo
+21057	L'obiettivo ha paura dell'enorme orso bruno e si innervosisce.
+21058	Fiamma purificatrice
+21059	Una fiamma pura che brucia tutti i tuoi effetti negativi.
+21060	Ustioni profonde
+21061	Gravi ustioni rallentano i tuoi movimenti.
+21062	Fiamma assorbente
+21063	Una fiamma incandescente polverizza tutti gli attacchi.
+21064	Energia Leopardo rosso
+21065	Ricevi l'energia del lesto Leopardo rosso. L'effetto agisce solo quando assumi la forma di un leopardo.
+21066	Energia Orso bruno
+21067	Ricevi l'energia dell'Orso bruno. L'effetto agisce solo quando assumi la forma di un orso o di un leopardo.
+21068	Ferita grave
+21069	Con un'ascia, infliggi une ferita profonda all'obiettivo.
+21070	Energia Acqua pura
+21071	Dell'acqua pura potenzia la tua difesa e il tuo elemento acqua.
+21072	Protezione Cascata
+21073	L'energia della cascata ti protegge dagli effetti negativi.
+21074	Energia Cascata
+21075	La potente energia della cascata aumenta la tua velocità di movimento, la tua forza di attacco e il valore della tua barra della rabbia.
+21076	Cascata flagellante
+21077	L'obiettivo viene colpito da una violenta corrente d'acqua proveniente dall'alto.
+21078	Tiro mortale
+21079	Una ferita profonda inflitta da un'arma mortale.
+21080	Luce abbagliante
+21081	L'abbagliante luce del sole ti acceca per un breve lasso di tempo.
+21082	Non riesci a difenderti come dovresti.
+21083	Guarigione naturale
+21084	La natura cura le tue ferite. Qualora dovesse morire, il Lupo solare verrà rianimato.
+21085	Energia vitale ripristinata
+21086	Dopo la guarigione sprizzi energia da tutti i pori.
+21087	Luce pungente
+21088	La luce del sole infligge delle ferite. Il danno dell'elemento luce e del Lupo solare aumenta.
+21089	Esplosione di macchie solari
+21090	In seguito all'esplosione di macchie solari, la resistenza alla luce diminuisce e il danno del Lupo solare aumenta.
+21091	Protezione Luogo selvaggio
+21092	L'indomabile energia della runa incisa sulla lancia ti protegge.
+21093	Rete sacra
+21094	Una rete di luce ti avvolge.
+21095	Potere del sole
+21096	L'energia solare della lancia ti rafforza.
+21097	Maledizione del Serpente velenoso
+21098	Il Serpente velenoso lancia una terribile maledizione sull'obiettivo.
+21099	Maledizione del Sacerdote voodoo
+21100	Il Sacerdote voodoo è in grado di potenziare le maledizioni attive.
+21101	Maledizione del ragno
+21102	Lancia la Maledizione del ragno sull'obiettivo.
+21103	Trasformazione: anima
+21104	Il mondo dei vivi non ha alcun influsso sull'anima.
+21105	Corpo impietrito
+21106	L'anima si attacca al tuo corpo, che si irrigidisce e si immobilizza.
+21107	Anima vendicativa
+21108	L'Anima vendicativa ti protegge.
+21109	Bambola voodoo
+21110	La tua anima è in armonia con la Bambola voodoo. Quest'ultima infligge dolori continui.
+21111	Rabbia della Bambola voodoo
+21112	La Bambola voodoo è furiosa.
+21113	Maledizione dell'Acquarius
+21114	Trasforma l'obiettivo in un Acquarius. Se subisce dei danni, ripristina la sua forma originale.
+21115	Maledizione letale
+21116	Una violenta maledizione che evoca la morte. Il danno da attacco dell'ombra subito aumenta.
+21117	Rabbia
+21118	La collera ti assale.
+21119	Vai su tutte le furie.
+21120	Scatto d'ira
+21121	La collera ti acceca.
+21122	Rabbia
+21123	Nulla è in grado di placare la tua rabbia. Solo il tempo può farlo. Quando l'effetto svanisce, la barra della rabbia viene resettata.
+21124	L'indomabile energia della runa incisa sulla lancia ti protegge. Il buff, però, non conferisce alcun HP extra né ai tuoi NosMate né al tuo Lupo solare.
+21125	Rancore della cascata
+21126	Collera della cascata
+21127	Furia della cascata
+21128	Ira della cascata
+21129	Corazza tenebrosa
+21130	Un'energia oscura avvolge Paimon e lo protegge. Scompare quando lo spirito del Druido del fuoco viene sconfitto.
+21131	Prevaricazione delle tenebre
+21132	Un effetto magico che potenzia Paimon. Scompare quando lo spirito del Sacerdote voodoo viene sconfitto.
+21133	Potere degli Eroi degli Orchi
+21134	Paimon sprigiona un'energia degli eroi degli Orchi che lo indebolisce.
+21135	Potere del male indebolito
+21136	L'evocazione dei seguaci di Paimon richiede un po' di tempo.
+21137	Il bramito potenzia il tuo corpo.
+21138	Tranquillità
+21139	Il rumore della cascata placa la collera del guerriero.
+21140	Scudo animico
+21141	L'Anima vendicativa ti protegge. Una parte del danno viene sostituita con MP.
+21142	Assorbi l'anima dell'avversario e diventi più forte. L'effetto scompare non appena utilizzi un'abilità di attacco o non appena vai in un'altra area.
+21143	La natura cura le tue ferite. Qualora dovesse morire, il Lupo solare verrà rianimato. Il buff, però, non conferisce alcun HP extra né ai tuoi NosMate né al tuo Lupo solare.
+21144	Lesto e letale
+21145	Schivi abilmente gli attacchi degli avversari.
+21146	Benedizione di Velutzi
+21147	Effetto conferito dal Baby-dinosauro Velutzi.
+21148	Benedizione Ape regina docile
+21149	Effetto conferito dall'Ape regina docile.
+21150	Buff del 14° anniversario
+21151	Marsupio Canguro morbidoso
+21152	Il marsupio del Canguro è morbidoso e lì dentro ci si sente protetti.
+21153	Pugni in alto!
+21154	Il Canguro sta di fronte a te e tiene in alto pugni in posizione difensiva.
+21155	Scudo vitale debole
+21156	Scudo vitale il cui effetto è leggermente indebolito.
+21157	Ricetta medica
+21158	Si prega di prendere le dosi raccomandate dal medico.
+21159	Benedizione del drago
+21160	Hai ottenuto la Benedizione del drago
+21161	Benedizione del Drago di fuoco
+21162	Hai ottenuto la Benedizione del Drago di fuoco
+21163	Benedizione del Drago di ghiaccio
+21164	Hai ottenuto la Benedizione del Drago di ghiaccio
+21165	Benedizione del Drago lunare
+21166	Hai ottenuto la Benedizione del Drago lunare
+21167	Benedizione del Drago celeste
+21168	Hai ottenuto la Benedizione del Drago celeste
+21169	Soffio di fuoco
+21170	Le fiamme del Drago di fuoco avviluppano l'avversario.
+21171	Soffio di ghiaccio
+21172	Il gelido respiro del Drago di ghiaccio congela l'avversario.
+21173	Ombra lunare
+21174	L'ombra del Drago lunare indebolisce l'avversario.
+21175	Luce paradisiaca
+21176	La luce del Drago celeste acceca l'avversario.
+21177	Colpo del drago
+21178	Stai soffrendo per gli effetti di un colpo talmente forte che sarebbe in grado di scalfire anche le squame di un drago.
+21179	Freccia del drago
+21180	Una freccia acuminata, fatta di ossa di drago, ti fa sanguinare.
+21181	Maledizione del drago
+21182	Una terribile maledizione, nata dall'anima di un drago, ti perseguita.
+21183	Incendio glaciale
+21184	Un fuoco freddo ti paralizza.
+21185	Energia dei Cristalli del drago
+21186	La forte energia del Cristallo del Drago ti sfinisce.
+21187	Schegge di ossa di drago
+21188	La ferita inflitta dalle Schegge di ossa di drago ti indebolisce.
+21189	Soffio di gelo
+21190	Il gelido soffio del Drago di ghiaccio ti paralizza.
+21191	Corazza di squame di drago
+21192	La tua armatura è ancora più resistente.
+21193	Piedilesti
+21194	L'energia dell'armatura ti rende più agile.
+21195	Forza magica del Drago di ghiaccio.
+21196	La magia del Drago di ghiaccio ti protegge.
+21197	Agilità del drago
+21198	La magia dei draghi contenuta nell'armatura ti rende più agile.
+21199	Presenza sinistra
+21200	L'incontenibile potenza del drago ti immobilizza quasi del tutto.
+21201	Veleno di drago debole
+21202	Il veleno di Valehir scorre nelle tue vene. Usa la Pozione della resistenza al veleno per eliminare l'effetto. Se uno degli avversari di Valehir subisce questo debuff, Valehir riceve il buff [Potere del decadimento].
+21203	Piaga del Drago non morto
+21204	Il potente veleno di Valehir ti fa perdere i sensi.
+21205	Nebbia del terrore
+21206	Una fitta nebbia ti fa rabbrividire. Essa scompare quando usi il potere del Drago zombie.
+21207	Potere del decadimento
+21208	Il Potere del decadimento rafforza Valehir quando una delle sue vittime subisce il debuff [Veleno di drago debole].
+21209	Scudo di nebbia
+21210	Una fitta nebbia rende Valehir invulnerabile.
+21211	Baluardo gelato
+21214	Catene di ghiaccio deboli
+21215	Il tuo corpo è bloccato dalle catene ghiacciate della magia del gelo di Alzanor.
+21216	Freddo pungente
+21217	Il potere di Alzanor ti fa letteralmente gelare il sangue.
+21218	Fradicio fino alle ossa
+21219	Ogni forza ti abbandona. Il ghiaccio si scioglie e ti congeli.
+21220	Senza forze
+21221	Alzanor ha esaurito tutta la magia del gelo, perciò è debole e vulnerabile.
+21222	Conduttore di gelo
+21223	Assorbe l'energia del gelo di Alzanor. Previene i danni degli attacchi di Alzanor.
+21225	Fuoco d'ombra
+21226	Il respiro di Asgobas, fatto di fuoco e ombra, ti consuma.
+21227	Riciclo di magia
+21228	Asgobas si libra in aria, dove assorbe nuova magia per rafforzarsi.
+21229	Drago ospite parassita
+21230	Dentro c'è un uovo di Asgobas.
+21231	Drago parassita
+21232	Alzanor avvolge il suo corpo nel ghiaccio e si cura.
+21233	Questo effetto termina non appena tutti i Golem di ghiaccio di Alzanors vengono sconfitti.
+21234	Il peso è piuttosto elevato e ti impedisce di muoverti.
+21235	Maledizione del Signore dei Draghi
+21236	Il Signore dei Draghi Asgobas ti ha maledetto. La maledizione verrà eliminata se esegui Ira del Signore dei Draghi.
+21237	Maledizione del Signore dei Draghi (debole)
+21238	Il Signore dei Draghi Asgobas ti ha maledetto.
+21239	Magia del Signore dei Draghi (debole)
+21240	Asgobas si rafforza tramite la sua magia.
+21241	Magia del Signore dei Draghi
+21242	Magia del Signore dei Draghi (forte)
+21243	Magia del Signore dei Draghi (definitiva)
+21244	Magia del Drago non morto
+21245	La Magia del Drago non morto rafforza Asgobas. L'effetto funziona solo se il Drago magico non morto si trova nelle vicinanze.
+21246	Questa è l'Energia del Drago di fuoco.
+21247	Questa è l'Energia del Drago di ghiaccio.
+21248	Benedizione Anno nuovo della tigre bianca
+21249	Ali di Luna
+21250	Effetto Ali di Luna
+21251	Potere della Luna
+21252	Ricevi i poteri della Luna e delle stelle.
+21253	Energia della Tigre bianca magica Anno nuovo
+21254	Ottieni il potere della Tigre bianca magica Anno nuovo.
+21255	Benedizione della Tigre bianca magica Anno nuovo
+21256	Effetto conferito dalla Tigre bianca magica Anno nuovo.
+21257	Rigenerazione MP – Signore dei Draghi
+21258	Il Signore dei Draghi rigenera di continuo degli MP.
+21259	Rafforza-nervi
+21260	Le foglie di eucalipto ti fanno rilassare.
+21261	Veleno Eucalipto
+21262	Calma i nervi.
+21263	Benedizione Koala
+21264	Dormiente
+21265	Il Koala usa le foglie di eucalipto per far addormentare gli avversari.
+21266	Benedizione Pallina di neve docile
+21267	Flagello di fuoco
+21268	Flagello di fuoco forte
+21269	Flagello di fuoco potente
+21270	Trasfusione (livello 1)
+21271	Trasfusione (livello 2)
+21272	Trasfusione (livello 3)
+21273	Trasfusione (livello 4)
+21274	Trasfusione (livello 5)
+21275	Trasfusione (livello 6)
+21276	Atto temerario
+21277	Per l'avversario diventa impossibile continuare ad agire in modo... giudizioso.
+21278	Bufera di neve
+21279	Potere della trasformazione (livello 4)
+21280	Potere della trasformazione (livello 6)
+21281	Potere dell'intransigenza (livello 1)
+21282	Potere dell'intransigenza (livello 2)
+21283	Potere dell'intransigenza (livello 3)
+21284	Potere dell'intransigenza (livello 4)
+21285	Potere dell'intransigenza (livello 5)
+21286	Potere dell'intransigenza (livello 6)
+21287	Potere dell'istinto (livello 1)
+21288	Potere dell'istinto (livello 2)
+21289	Potere dell'istinto (livello 3)
+21290	Potere dell'istinto (livello 4)
+21291	Potere dell'istinto (livello 5)
+21292	Potere dell'istinto (livello 6)
+21293	Potere della guarigione (livello 1)
+21294	Potere della guarigione (livello 2)
+21295	Potere della guarigione (livello 3)
+21296	Potere della guarigione (livello 4)
+21297	Potere della guarigione (livello 5)
+21298	Potere della guarigione (livello 6)
+21299	Potere dell'armatura purificatrice (livello 1)
+21300	Potere dell'armatura purificatrice (livello 2)
+21301	Potere dell'armatura purificatrice (livello 3)
+21302	Potere dell'armatura purificatrice (livello 4)
+21303	Potere dell'armatura purificatrice (livello 5)
+21304	Potere dell'armatura purificatrice (livello 6)
+21305	Potere della rigenerazione (livello 1)
+21306	Potere della rigenerazione (livello 2)
+21307	Potere della rigenerazione (livello 3)
+21308	Potere della rigenerazione (livello 4)
+21309	Potere della rigenerazione (livello 5)
+21310	Potere della rigenerazione (livello 6)
+21311	Potere del cerchio fiammeggiante (livello 1)
+21312	Potere del cerchio fiammeggiante (livello 2)
+21313	Potere del cerchio fiammeggiante (livello 3)
+21314	Potere del cerchio fiammeggiante (livello 4)
+21315	Potere del cerchio fiammeggiante (livello 5)
+21316	Potere del cerchio fiammeggiante (livello 6)
+21317	Potere della purezza (livello 1)
+21318	Potere della purezza (livello 2)
+21319	Potere della purezza (livello 3)
+21320	Potere della purezza (livello 4)
+21321	Potere della purezza (livello 5)
+21322	Potere della purezza (livello 6)
+21323	Potere della resistenza alle maledizioni (livello 1)
+21324	Potere della resistenza alle maledizioni (livello 2)
+21325	Potere della resistenza alle maledizioni (livello 3)
+21326	Potere della resistenza alle maledizioni (livello 4)
+21327	Potere della resistenza alle maledizioni (livello 5)
+21328	Potere della resistenza alle maledizioni (livello 6)
+21329	Potere del flagello vampiro (livello 1)
+21330	Potere del flagello vampiro (livello 2)
+21331	Potere del flagello vampiro (livello 3)
+21332	Potere del flagello vampiro (livello 4)
+21333	Potere del flagello vampiro (livello 5)
+21334	Potere del flagello vampiro (livello 6)
+21335	Potere della trasformazione (livello 1)
+21336	Potere della trasformazione (livello 2)
+21337	Potere della trasformazione (livello 3)
+21338	Potere della trasformazione (livello 5)
+21339	Veleno nervino (liv. 2)
+21340	Veleno nervino (liv. 3)
+21341	Veleno nervino (liv. 4)
+21342	La tecnica di combattimento eroica di Tart Hapendam
+21343	Incrementa del 75% l'esperienza eroe ottenuta.
+21344	Saggezza di Asgobas
+21345	Incrementa l'EXP Livello eroe ottenuta.
+21346	Benedizione della vita
+21347	Il potere magico della Terra dei Vivi ripristina gli HP.
+21348	Saggezza della vita
+21349	Le creature della Terra dei Vivi hanno tanto da insegnare.
+21350	Ira della vita
+21351	La rabbia delle creature selvagge della Terra dei Vivi fluisce in te.
+21352	Elementi della vita
+21353	Il potere magico della Terra dei Vivi rafforza i quattro elementi.
+21354	Armatura della vita
+21355	Il potere magico della Terra dei Vivi ti difende meglio di qualsiasi armatura.
+21356	Sapere della vita
+21357	Confusione
+21358	La Maledizione dell'altare ti indebolisce.
+21359	Inerzia
+21360	Forma reale
+21361	Maldestrezza
+21362	Letargia
+21363	Avvelenamento
+21364	Ricarica migliorata
+21365	Nobiltà
+21366	Senti in te la fierezza della nobiltà.
+21367	Guscio magico
+21368	Questo guscio d'uovo magico ti protegge.
+21369	Maledizione di Laurena (forte)
+21370	Laurena maledice i personaggi nel raid. Pertanto, non potranno sviluppare il loro pieno potenziale.
+21371	Adrenalina
+21372	L'adrenalina scorre nelle vene e incrementa la velocità di movimento.
+21373	Boost potenza
+21374	La forza di attacco viene incrementata per un certo periodo di tempo.
+21375	Boost potenza forte
+21376	Ali Retro
+21377	Effetto Ali Retro
+21378	Agitazione
+21379	Questo debuff viene innescato dalle esplosioni.
+21380	Ferita Proiettile magico
+21381	Una ferita causata da un proiettile magico.
+21382	Maledizione elementale
+21383	Maledizione della foresta.
+21384	Scudo di ghiaccio mana
+21385	Uno scudo in cui fluisce un gelido potere magico.
+21392	Energia del Gran pescatore
+21393	Aumenta la probabilità di catturare un pesce raro.
+21394	Benedizione dell'uccello lavatore
+21395	Effetto conferito dall'uccello lavatore addomesticato.
+21396	Ferite da bambù
+21397	Mangiando Bambù si rigenerano sia HP che MP.
+21398	Benedizione Baby panda
+21399	Effetto conferito dal Baby panda.
+21400	Armatura Caligo
+21401	La potente armatura di Caligo diminuisce i danni subiti.
+21402	Bambù nutriente
+21403	Buff del 15° anniversario
+21404	Vapore (F)
+21405	Vapore (E)
+21406	Vapore (D)
+21407	Vapore (C)
+21408	Vapore (B)
+21409	Vapore (A)
+21410	Vapore (S)
+21411	Armatura neutralizzata (F)
+21412	Armatura neutralizzata (E)
+21413	Armatura neutralizzata (D)
+21414	Armatura neutralizzata (C)
+21415	Armatura neutralizzata (B)
+21416	Armatura neutralizzata (A)
+21417	Armatura neutralizzata (S)
+21418	Surriscaldamento (F)
+21419	Surriscaldamento (E)
+21420	Surriscaldamento (D)
+21421	Surriscaldamento (C)
+21422	Surriscaldamento (B)
+21423	Surriscaldamento (A)
+21424	Surriscaldamento (S)
+21425	Surriscaldamento leggero (F)
+21426	Surriscaldamento leggero (E)
+21427	Surriscaldamento leggero (D)
+21428	Surriscaldamento leggero (C)
+21429	Surriscaldamento leggero (B)
+21430	Surriscaldamento leggero (A)
+21431	Surriscaldamento leggero (S)
+21432	Vapore leggero (F)
+21433	Vapore leggero (E)
+21434	Vapore leggero (D)
+21435	Vapore leggero (C)
+21436	Vapore leggero (B)
+21437	Vapore leggero (A)
+21438	Vapore leggero (S)
+21439	Armatura perforata (F)
+21440	Armatura perforata (E)
+21441	Armatura perforata (D)
+21442	Armatura perforata (C)
+21443	Armatura perforata (B)
+21444	Armatura perforata (A)
+21445	Armatura perforata (S)
+21446	Pressione Caldaia (F)
+21447	Pressione Caldaia (E)
+21448	Pressione Caldaia (D)
+21449	Pressione Caldaia (C)
+21450	Pressione Caldaia (B)
+21451	Pressione Caldaia (A)
+21452	Pressione Caldaia (S)
+21453	Tore Vapore (F)
+21454	Tore Vapore (E)
+21455	Tore Vapore (D)
+21456	Tore Vapore (C)
+21457	Tore Vapore (B)
+21458	Tore Vapore (A)
+21459	Tore Vapore (S)
+21460	Halitus-15 (F) è con te
+21461	Halitus-15 (E) è con te
+21462	Halitus-15 (D) è con te
+21463	Halitus-15 (C) è con te
+21464	Halitus-15 (B) è con te
+21465	Halitus-15 (A) è con te
+21466	Halitus-15 (S) è con te
+21467	Prototipo Halitus (F) è con te
+21468	Prototipo Halitus (E) è con te
+21469	Prototipo Halitus (D) è con te
+21470	Prototipo Halitus (C) è con te
+21471	Prototipo Halitus (B) è con te
+21472	Prototipo Halitus (A) è con te
+21473	Prototipo Halitus (S) è con te
+21474	Ali Aquila d'oro
+21475	Effetto Ali Aquila d'oro
+21476	Benedizione Ali Aquila d'oro
+21477	La Benedizione Ali Aquila d'oro ti rende più agile.
+21478	Lancia splendente
+21479	Hai lucidato la tua lancia fino a farla risplendere.
+21480	Lancia appuntita
+21481	La tua lancia ha una punta davvero notevole.
+21482	Lancia acuminata
+21483	La punta della tua lancia perforerebbe qualsiasi materiale.
+21484	Preriscaldamento
+21485	La tua arma sta raggiungendo una certa temperatura.
+21486	Bollente
+21487	La tua arma diventerà bollente.
+21488	Incandescente
+21489	La tua arma diventerà estremamente calda.
+21490	Surriscaldamento
+21491	La temperatura della tua arma ha raggiunto la temperatura massima. Non puoi più usare le abilità che incrementano il calore.
+21492	Campo gravitazionale (grande)
+21493	La tua Sfera gravitazionale si carica di energia gravitazionale.
+21494	Campo antigravitazionale (grande)
+21495	La tua Sfera gravitazionale si carica di energia antigravitazionale.
+21496	Equilibrio gravitazionale
+21497	L'energia gravitazionale e quella antigravitazionale si armonizzano equilibrate nella Sfera gravitazionale.
+21498	Armatura perforata
+21499	La tua armatura è stata perforata.
+21500	Armatura completamente perforata
+21501	La tua armatura è stata perforata in ogni suo punto.
+21502	Ferita grave
+21503	Ti ha colpito una lancia.
+21504	Scudo Draconium
+21505	Questo scudo massiccio protegge il tuo corpo.
+21506	Luce della protezione
+21507	Ti protegge la forza della luce.
+21508	Luce purificante
+21509	Ti guarisce la luce sacra.
+21510	Ricarica
+21511	Ricarichi delle granate più potenti.
+21512	Scudo energetico Draconium
+21513	Ti protegge uno scudo energetico in cui fluisce l'energia del drago.
+21514	Alta pressione
+21515	L'elevata forza di gravità rende difficile compiere anche i movimenti più semplici.
+21516	Conversione energetica
+21517	Rafforza il corpo tramite conversione del calore dell'arma.
+21518	Ustione Soffio di drago
+21519	Ti ha colpito il fuoco in cui fluiva la magia del drago.
+21520	Forza del fuoco incrementata
+21521	La tua forza del fuoco viene rafforzata dal calore.
+21522	Campo gravitazionale
+21523	Attiva un forte campo gravitazionale.
+21524	Conseguenze gravitazionali
+21525	Ti ritrovi all'interno di un campo gravitazionale.
+21526	Ipergravità
+21527	Incrementa la forza della Sfera gravitazionale. Può causare Sovraccarico.
+21528	Campo antigravitazionale
+21529	Questo Campo antigravitazionale sostituisce una parte dei danni HP subiti con degli MP.
+21530	Riflesso antigravitazionale
+21531	L'antigravitazione riflette tutti gli attacchi.
+21532	Campo antigravitazionale reattivo
+21533	Il Campo antigravitazionale reagisce automaticamente agli attacchi avversari.
+21534	Senza gravità
+21535	Conosci gli effetti dell'assenza di gravità.
+21536	Maldestrezza
+21537	Ti muovi in modo goffo perché non conosci gli effetti provocati dall'assenza di gravità.
+21538	Conseguenze della gravità più forte
+21539	Ti ritrovi all'interno di un campo gravitazionale particolarmente forte.
+21540	Rifornimento
+21541	Trasforma l'energia magica in carburante per braccia robotiche.
+21542	Ricarica magia
+21543	Conclude il rifornimento e ricarica la magia del drago per un certo periodo di tempo.
+21544	Vibrazione tellurica
+21545	Blocco frontale
+21546	Gli attacchi avversari vengono bloccati con le potenti Braccia Draconium.
+21547	Barriera magica
+21548	L'energia magica delle armi protegge dagli attacchi avversari.
+21549	Corpo frantumato
+21550	Le ossa ti sono state frantumante da un colpo particolarmente forte.
+21551	Attacco feroce
+21552	Il bersaglio viene attaccato ripetutamente in modo selvaggio.
+21553	Shock magico
+21554	La potente magia del drago sortisce un effetto devastante sul corpo.
+21555	Barriera magica migliorata
+21556	Surplus di carburante
+21557	C'è abbastanza carburante per migliorare le presatzioni.
+21558	Surplus di carburante migliorato.
+21559	Campo gravitazionale sovraccarico
+21560	La quantità di energia gravitazionale in tuo possesso è troppo alta.
+21561	Campo antigravitazionale sovraccarico
+21562	La quantità di energia antigravitazionale in tuo possesso è troppo alta.
+21563	C'è abbastanza carburante per migliorare le prestazioni. Se il carburante è esaurito, l'effetto viene sostituito da [Surplus di carburante].
+21564	Protezione Drago di ghiaccio primevo
+21565	Devi andare nell'area blu.
+21566	Protezione Drago di fuoco primevo
+21567	Devi andare nell'area rossa.
+21568	Protezione Drago del sole primevo
+21569	Devi andare nell'area gialla.
+21570	Protezione Drago della luna primevo
+21571	Devi andare nell'area nera.
+21572	Scudo specchio Draconium
+21573	Uno Scudo Draconium extra. È particolarmente robusto, ma ha una durata breve.
+21574	Potere misterioso di Ancelloan
+21575	La misteriosa forza di Ancelloan fluisce in te.
+21576	La terra sta tremando e tu fai fatica a muoverti.
+21577	Sopraffatto dai regali
+21578	La grossa quantità di regali ti rallenta.
+21579	Stile di battaglia dell'Omino Panpepato
+21580	Assumi l'assetto da battaglia dell'Omino Panpepato.
+21581	Mira dell'Omino Panpepato
+21582	Disponi della mira dell'Omino Panpepato.
+21583	Poteri magici dell'Omino Panpepato
+21584	Possiedi i poteri magici dell'Omino Panpepato.
+21585	Benedizione Anno Nuovo del coniglio
+21586	Armatura Inchiostro
+21587	Questa armatura di inchiostro nero è in grado di proteggerti.
+21588	Lesione d'ombra
+21589	L'energia dell'ombra oscura provoca una ferita profonda.
+21590	Benedizione Coniglio nero
+21591	Energia dell'ombra
+21592	L'energia dell'ombra fluisce in te.
+21593	Cioccolato dolce
+21594	Il Cioccolato dolce dà una carica di energia.
+21595	Micosi sconosciuta
+21596	Benedizione Fungo d'oro
+21597	Vengono ridotti l'HitRate e gli HP.
+21598	L'Energia sacra potenzia il tuo corpo.
+21599	La morte è in agguato.
+21600	Sfida contro la morte.
+21601	Nessuno sfugge alla morte.
+21602	Rafforzamento sacro
+21603	Il Potere sacro fluisce in te.
+21604	Potere del totem sacro
+21605	La Luce del totem sacro rafforza le tue armi.
+21606	Luce splendente
+21607	La Luce infligge dei danni alle forze del male.
+21608	Potere sacro debole
+21609	Il Potere della luce sacra aumenta.
+21610	Risveglio del potere sacro
+21611	Dispiegamento del potere sacro
+21612	Sonnolenza
+21613	La stanchezza ti travolge e non riesci a difenderti.
+21614	Totem sacro
+21615	Un totem a forma di croce.
+21616	Armatura sacra
+21617	Ti protegge uno Scudo sacro.
+21618	Una malattia micotica sconosciuta.
+21619	Soffio di drago migliorato
+21620	L'inarrestabile fuoco del drago potenzia la tua arma.
+21621	Illuminazione debole
+21622	Benedizione di Dio debole
+21623	Illusione (PvP)
+21624	Decadimento oscuro debole
+21625	L'Energia oscura fa deperire l'anima.
+21626	Decadimento oscuro
+21627	Minacce
+21628	Il pet si prepara alla lotta.
+21629	Minacce 1
+21630	Minacce 2
+21631	Minacce 3
+21632	Subisci Blackout e non puoi eseguire nessuna azione.
+21633	Blackout 1
+21634	Blackout 3
+21635	Blackout 5
+21636	Postura di difesa
+21637	Il pet assume una posizione di difesa.
+21638	Postura di difesa 1
+21639	Postura di difesa 2
+21640	Postura di difesa 3
+21641	Primo soccorso
+21642	Il tuo corpo si rigenera.
+21643	Minacce 4
+21644	Minacce 5
+21645	Minacce 6
+21646	Postura di difesa 4
+21647	Postura di difesa 5
+21648	Postura di difesa 6
+21649	Primo soccorso 1
+21650	Primo soccorso 2
+21651	Primo soccorso 3
+21652	Primo soccorso 4
+21653	Primo soccorso 5
+21654	Primo soccorso 6
+21655	Estrai essenza migliorata
+21656	Con questa abilità avanzata puoi ottenere pi7 di un'essenza.
+21657	Schiocco di frusta
+21658	Fai schioccare la frusta.
+21659	Ali arboree
+21660	Effetto Ali arboree
+21661	Ramo di Madre Natura
+21662	La forza di Madre Natura fluisce in te.
+21663	Maledizione di Madre Natura
+21664	Madre Natura ti ha maledetto.
+21665	Veleno speciale (F)
+21666	Hai subito un avvelenamento.
+21667	Veleno speciale (E)
+21668	Veleno speciale (D)
+21669	Veleno speciale (C)
+21670	Veleno speciale (B)
+21671	Veleno speciale (A)
+21672	Veleno speciale (S)
+21673	Tralci dell'incanto (F)
+21674	A causa dei tralci non ti può muovere.
+21675	Tralci dell'incanto (E)
+21676	Tralci dell'incanto (D)
+21677	Tralci dell'incanto (C)
+21678	Tralci dell'incanto (B)
+21679	Tralci dell'incanto (A)
+21680	Tralci dell'incanto (S)
+21681	Tralci strangolanti (F)
+21682	I tralci ti impediscono di respirare.
+21683	Tralci strangolanti (E)
+21684	Tralci strangolanti (D)
+21685	Tralci strangolanti (C)
+21686	Tralci strangolanti (B)
+21687	Tralci strangolanti (A)
+21688	Tralci strangolanti (S)
+21689	Semi letali (F)
+21690	Dei semi parassitari ti si diffondono nel corpo.
+21691	Semi letali (E)
+21692	Semi letali (D)
+21693	Semi letali (C)
+21694	Semi letali (B)
+21695	Semi letali (A)
+21696	Semi letali (S)
+21697	Tralci rinforzanti
+21698	I tralci sottraggono forza agli avversari.
+21699	Forga Tiratrice elfa boschiva è con te (F)
+21700	Forga Tiratrice elfa boschiva è con te (E)
+21701	Forga Tiratrice elfa boschiva è con te (D)
+21702	Forga Tiratrice elfa boschiva è con te (C)
+21703	Forga Tiratrice elfa boschiva è con te (B)
+21704	Forga Tiratrice elfa boschiva è con te (A)
+21705	Forga Tiratrice elfa boschiva è con te (S)
+21706	Hai delle ferite gravi e stai perdendo sangue.
+21707	Benedizione del pesce inseguitore
+21708	Una scossa elettrica ti ha paralizzato.
+21709	Benedizione della medusa
+21710	Assorbimento fotonico
+21711	Conseguenze della crescita
+21712	Ferita sporca
+21713	Difficilmente puoi muoverti a causa della ferita sporca.
+21714	Acqua contaminata
+21715	Hai subito un avvelenamento dall'acqua contaminata.
+21716	Viticci tortuosi
+21717	I viticci di Pollutus ti avvolgono.
+21718	Prigione di acqua contaminata
+21719	Corpi invincibili
+21720	Migliora arma
+21721	Migliora la corazza
+21722	Migliora generatore
+21723	Modulo scudo superiore
+21724	Riparazione d'emergenza
+21725	Rafforza arma
+21726	Rafforza armatura
+21727	Movimento veloce
+21728	Modulo scudo
+21729	Recupero d'emergenza
+21730	Ferita squarciata
+21731	Danni da esplosione
+21732	Obiettivo catturato!
+21733	Scossa elettrica!
+21734	Forte scossa elettrica!
+21735	Bomba con grilletto di movimento
+21738	Buff del 16° anniversario
+21739	Morbido e soffice
+21740	Benedizione della tortina al cioccolato per il 16º anniversario
+21741	Benedizione della tortina arcobaleno per il 16º anniversario
+21742	Party delle tortine
+21743	Fan delle tortine
+21744	Benedizione della Testa di pupazzo di neve
+21745	La Benedizione della Testa di pupazzo di neve.
+21746	Estirpatore forte
+21747	Estremamente efficace contro le sterpaglie.
+21748	Estirpatore forte
+21749	Spaccatura dell'armatura
+21750	Una lama rotante squarcia l'armatura.
+21751	Perforazione forte
+21752	Una freccia veloce trafigge il bersaglio.
+21753	Disturbo metabolico
+21754	Il metabolismo funziona lentamente e fa cose strane.
+21755	Elettroshock
+21756	Colto da una forte scossa elettrica.
+21757	Colpo alla vulnerabilità
+21758	Colpito da un preciso colpo di balestra.
+21759	Schock da vapore
+21760	Scioccato da una lama di vapore.
+21761	Shock mentale
+21762	Il flusso di energia nel cervello viene interrotto.
+21763	Giunto idraulico
+21764	Funziona con la potenza di una macchina idraulica.
+21765	Sopportare il tormento
+21766	I banditi sono abituati al dolore.
+21767	Benedizione del vapore
+21768	Benedetto dal potere del vapore.
+21769	Difesa meccanica
+21770	Arte marziale meccanica che ricorda il movimento di una macchina.
+21771	Ali Steampunk
+21772	Arrugginito
+21773	Gli ingranaggi arrugginiti funzionano solo in misura limitata.
+21774	Tutto liscio!
+21775	Come l'olio!
+21776	Scudo perfetto
+21777	Questo potente scudo previene qualsiasi danno derivante dagli attacchi. Scompare quando tutti i moduli vengono rimossi.
+21778	Benedizione Anno Nuovo del drago
+21779	Benedizione della Lucertola melma
+21780	Ombra floreale
+21781	Un'illusione botanica che attacca l'avversario.
+21782	Corona eccezionale
+21783	Una corona unica nel suo genere.
+21784	Armatura robusta
+21785	Un'armatura molto robusta per il Guerriero dei draghi Gattillotto.
+21786	Paura dei draghi
+21787	L'energia del drago emanata da questa armatura incute timore.
+21788	Benedizione del Guerriero dei draghi Gattillotto
+21789	Upgrade Armi
+21790	Giga-Arma completo è diventato più forte.
+21791	Fallimento dell'upgrade Armi
+21792	Giga-Arma completo è diventato più debole.
+21793	Upgrade del generatore fallito
+21794	Scudo invincibile
+21795	Crea uno scudo da un forte campo elettromagnetico.
+21796	Modalità di autoriparazione
+21797	Inizia l'autoriparazione autonomamente.
+21798	Carica positiva
+21799	Vai all'Impulso elettromagnetico (Box Polo +) per rompere il forte scudo elettromagnetico.
+21800	Carica negativa
+21801	Vai all'Impulso elettromagnetico (Box Polo -) per rompere il forte scudo elettromagnetico.
+21802	Degrado
+21803	L'armatura è consumata come un minerale degradato.
+21804	Modalità iniezione
+21805	L'arma può essere rafforzata utilizzando minerali.
+21806	Fuoco di razzo
+21807	La fiamma di un razzo brucia ogni cosa.
+21808	Protezione del carico
+21809	La difesa aumenta durante la carica.
+21810	Ferita da scheggia
+21811	Schegge volanti causano delle ferite.
+21812	Boost del motore
+21813	Il motore è stato rafforzato usando dei minerali.
+21814	Boost del motore migliorato
+21815	Boost del motore perfetto
+21816	Schivata rotante
+21817	Schiva gli attacchi nemici con un martello rotante.
+21818	Schivata rotante migliorata
+21819	Shock di degrado
+21820	Un attacco forte provoca uno shock.
+21821	Muoversi è difficile.
+21822	Gas nervino migliorato
+21823	Modalità di carica esplosiva a gas
+21824	L'arma è migliorata con la carica esplosiva di gas.
+21825	Tossicosi da gas
+21826	Avvelenato da un gas speciale.
+21827	Tossicosi da gas migliorata
+21828	Gas nebbioso
+21829	Gas denso come una nebbia.
+21830	Gas torbido
+21831	Gas torbido come una fitta nebbia.
+21832	Aggiornamento del sistema nervoso
+21833	Il gas ti rende più veloce.
+21834	Danno agli organi
+21835	Un proiettile penetrante danneggia gli organi.
+21836	Gas velenoso
+21837	Avvelenato da un gas letale.
+21838	Olio di napalm
+21839	Gli incendi provocati dall'olio di napalm sono difficili da spegnere.
+21840	Napalm in fiamme
+21841	Scottatura potente
+21842	Provoca ustioni mortali.
+21843	Modalità potenza di fuoco
+21844	L'arma può essere rafforzata utilizzando una palla di fuoco magica.
+21845	Eruzione di fiamme
+21846	Le fiamme fuoriescono dal serbatoio del carburante.
+21847	Eruzione di fiamme potente
+21848	Barriera di fiamme
+21849	Lo scudo di fiamme ultra-calde può sciogliere i nemici vicini.
+21850	Barriera di fiamme potenti
+21851	Riaccensione
+21852	Riaccende il fuoco.
+21853	Riaccensione potente
+21854	Shock di fiamme
+21855	Provoca shock a causa di un enorme incendio.
+21856	Scossa ad alta tensione
+21857	A causa della scossa elettrica ad alta tensione, spostarsi risulta difficile.
+21858	Campo magnetico
+21859	Uno scudo costituito da un campo magnetico riduce i danni.
+21860	Penetrazione elettrica
+21861	La corrente elevata penetra nel corpo.
+21862	Penetrazione elettrica forte
+21863	Barriera elettrica
+21864	Uno scudo di elettricità calda può bloccare gli attacchi nemici.
+21865	Barriera elettrica migliorata
+21866	Amplificatore a batteria
+21867	L'arma può essere rafforzata con una batteria di riserva.
+21868	Amplificatore d'attacco
+21869	L'arma viene rafforzata con il supporto di una batteria di riserva.
+21870	Piccolo bonus energia elettrica
+21871	Ottieni più elettricità con una batteria di riserva.
+21872	Bonus energia elettrica
+21873	Grande bonus energia elettrica
+21874	Shock da sbalzo
+21875	Shock causato da uno sbalzo.
+21876	Occhio di drago
+21877	Dà l'impressione che un drago ti stia osservando.
+21878	Schock Dente di sega
+21879	L'obiettivo viene colpito da un dente di sega.
+21880	Ali fiammeggianti mecha
+21881	Fiamme mecha
+21882	Le Fiamme mecha bruciano l'obiettivo.
+21883	Overclock della fiamma
+21884	Potenzia gli attacchi con la forza dell'Overclock della fiamma.
+21888	Raggio di calore
+21889	Un calore elevato penetra nel corpo dell'obiettivo.
+21890	Annebbiamento
+21891	La vista dell'obbiettivo viene annebbiata da un gas.
+21892	Boost del sistema nervoso
+21893	Assorbe gas per supportarti rapidamente.
+21894	Upgrade definitivo del sistema nervoso
+21895	Carbonizzato
+21896	L'obiettivo viene carbonizzato.
+21897	Elettricità statica
+21898	L'obiettivo viene fulminato dalla corrente.
+21899	Vampirismo (F)
+21900	Marie diventa più forte quando succhia del sangue.
+21901	Vampirismo (E)
+21902	Vampirismo (D)
+21903	Vampirismo (C)
+21904	Vampirismo (B)
+21905	Vampirismo (A)
+21906	Vampirismo (S)
+21907	Anemia (F)
+21908	Il corpo dell'obiettivo si indebolisce perché ha troppo poco sangue.
+21909	Anemia (E)
+21910	Anemia (D)
+21911	Anemia (C)
+21912	Anemia (B)
+21913	Anemia (A)
+21914	Anemia (S)
+21915	Emofobia (F)
+21916	L'obiettivo non può muoversi perché ha paura del sangue.
+21917	Emofobia (E)
+21918	Emofobia (D)
+21919	Emofobia (C)
+21920	Emofobia (B)
+21921	Emofobia (A)
+21922	Emofobia (S)
+21923	Emofilia (F)
+21924	Questa malattia provoca sanguinamenti improvvisi.
+21925	Emofilia (E)
+21926	Emofilia (D)
+21927	Emofilia (C)
+21928	Emofilia (B)
+21929	Emofilia (A)
+21930	Emofilia (S)
+21931	Accompagnatore di Marie la Vampira (F)
+21932	Accompagnatore di Marie la Vampira (E)
+21933	Accompagnatore di Marie la Vampira (D)
+21934	Accompagnatore di Marie la Vampira (C)
+21935	Accompagnatore di Marie la Vampira (B)
+21936	Accompagnatore di Marie la Vampira (A)
+21937	Accompagnatore di Marie la Vampira (S)
+21938	Emofobia mortale
+21939	Brama di sangue
+21940	Danno agli organi (PvP)
+21941	Frutti estivi!
+21942	I frutti estivi ci forniscono forza e freschezza!
+21943	Benedizione di Madre Cuby (Mini)
+21944	Benedizione del Ginseng (Mini)
+21945	Benedizione del Castra Oscuro (Mini)
+21946	Benedizione del Ragno nero gigante (Mini)
+21947	Benedizione dello Slade gigante (Mini)
+21948	Benedizione dell'Ibrahim (Mini)
+21949	Benedizione del Valakus (Mini)
+21950	Benedizione del Greniga (Mini)
+21951	Benedizione del Draco (Mini)
+21952	Benedizione del Glacerus (Mini)
+21953	Benedizione del Kertos (Mini)
+21954	Benedizione dello Zenas (Mini)
+21955	Benedizione di Erenia (Mini)
+21956	Benedizione del Kirollas (Mini)
+21957	Benedizione del Carno (Mini)
+21958	Benedizione del Belial (Mini)
+21959	Benedizione di Paimon (Mini)
+21960	Benedizione di Paimon risuscitato (Mini)
+21961	Benedizione del Valehir (Mini)
+21962	Benedizione dell'Alzanor (Mini)
+21963	Benedizione dell'Asgobas (Mini)
+21964	Buff del 17° anniversario
+21965	Scatto blitz
+21966	La moto a vapore va ancora più veloce.
+21967	Potenziatore a vapore
+21968	La macchina a vapore della moto funziona a pieno regime.
+21969	Sfidare le tentazioni
+21970	Sei immune alla Maledizione di Erenia.
+21971	Ora delle streghe
+21972	Ricevi l'energia innocente di Mini-Boo.
+21973	Benedizione definitiva del Dio del ghiacciaio
+21974	Ottieni il potere del Dio del ghiacciaio, il sovrano di Glacernon.
+21975	Pietà definitiva del Dio del ghiacciaio
+21976	Benedizione forte del Dio del ghiacciaio
+21977	Pietà forte del Dio del ghiacciaio
+21978	Benedizione del Dio del ghiacciaio
+21979	Pietà del Dio del ghiacciaio
+21980	Benedizione debole del Dio del ghiacciaio
+21981	Pietà debole del Dio del ghiacciaio
+21982	Ali Abete
+21983	Effetto Ali Abete
+21984	Calda magia del Natale
+21985	La vista dell'albero di Natale ti scalda il cuore.
+21986	Scintillio festivo
+21987	Le luci delle Ali Abete sono così luminose che bisogna chiudere gli occhi.
+21988	In missione natalizia
+21989	Consegna di regali per i bravi bambini.
+21990	Ben impacchettato
+21991	Questa renna ti aiuta nelle consegne!
+21992	Un dono ricco
+21993	Il pacco con i regali è stato aperto.
+21994	Sono stato cattivo
+21995	Ho un regalo per bambini cattivi.
+21996	Benedizione di BabboMiao
+21997	Effetto conferito da BabboMiao.
+21998	Benedizione dell'anno nuovo del Serpente blu
+21999	Fluidità del serpente
+22000	I serpenti si muovono in modo fluido.
+22001	Polvere spessa
+22002	Una fitta polvere offusca la vista.
+22003	Benedizione del Serpente blu
+22004	Effetto dato dal Serpente blu dell'anno nuovo.
+22005	Campo mimetico
+22006	Finché non attiri l'attenzione su di te, sei al sicuro dai mostri.
+22007	Scudo strobo
+22008	Lo Scudo strobo ti protegge e attira l'attenzione dei tuoi avversari!
+22009	La forza di attacco viene aumentata quando si attacca.
+22010	Volontà del difensore
+22011	Nonostante tutti gli attacchi, mantieni una forte volontà.
+22012	Grido di paura
+22013	Le tue minacce intimidiscono gli avversari.
+22014	Rabbia di ferro
+22015	La rabbia ti rende più forte.
+22016	Benedizione del faraone
+22017	Benedetto dal faraone.
+22018	Ali Occhio notturno
+22019	Effetto ala Occhio notturno
+22020	Illusione e inganno
+22021	Una polvere misteriosa proveniente dalle ali dell'Occhio notturno paralizza gli avversari.
+22022	Occhio della notte
+22023	Una polvere misteriosa proveniente dalle ali dell'Occhio notturno crea un'illusione.
+22024	Trappola Melone
+22025	Benedizione di Minilonopus
+22026	Benedizione del Mini-Bananosauro
+22027	Benedizione del Mini-Granchiomelina
+22028	Benedizione di Mini-Pitadraya
+22029	Richiamo dello sciame (F)
+22030	Migliora il Morale.
+22031	Richiamo dello sciame (E)
+22032	Richiamo dello sciame (D)
+22033	Richiamo dello sciame (C)
+22034	Richiamo dello sciame (B)
+22035	Richiamo dello sciame (A)
+22036	Richiamo dello sciame (S)
+22037	Aculeo a sorpresa (F)
+22038	Scioccato da una puntura inaspettata.
+22039	Aculeo a sorpresa (E)
+22040	Aculeo a sorpresa (D)
+22041	Aculeo a sorpresa (C)
+22042	Aculeo a sorpresa (B)
+22043	Aculeo a sorpresa (A)
+22044	Aculeo a sorpresa (S)
+22045	Scudo di chitina (F)
+22046	Fornisce protezione contro gli attacchi.
+22047	Scudo di chitina (E)
+22048	Scudo di chitina (D)
+22049	Scudo di chitina (C)
+22050	Scudo di chitina (B)
+22051	Scudo di chitina (A)
+22052	Scudo di chitina (S)
+22053	Ronzio terrificante (F)
+22054	Intimorito dal ronzio di una vespa cavaliere arrabbiata.
+22055	Ronzio terrificante (E)
+22056	Ronzio terrificante (D)
+22057	Ronzio terrificante (C)
+22058	Ronzio terrificante (B)
+22059	Ronzio terrificante (A)
+22060	Ronzio terrificante (S)
+22061	La vespa cavaliere Feraspa è con te (F)
+22062	La vespa cavaliere Feraspa è con te (E)
+22063	La vespa cavaliere Feraspa è con te (D)
+22064	La vespa cavaliere Feraspa è con te (C)
+22065	La vespa cavaliere Feraspa è con te (B)
+22066	La vespa cavaliere Feraspa è con te (A)
+22067	La vespa cavaliere Feraspa è con te (S)
+22068	Potere di Melonoth
+22069	Infligge più danni a Lord Melonoth, al Bananosauro Rex, al Gran-Granchiomela e alla Pitadraya.
+22070	Aumenta del 10% le probabilità di successo quando si aumenta il livello perfezione delle Carte speciali.
+22071	Puoi ricevere un item speciale all'ora.
+22072	Cervello ghiacciato
+22073	Troppo gelato in una volta sola!
+22074	Stile di combattimento glaciale
+22075	Nonostante la sua cremosità, gli avversari lo trovano difficile da digerire.
+22076	Mira glaciale
+22077	Leggera e ariosa per l'aerodinamica, calorica per l'impatto!
+22078	Magia ghiacciata
+22079	Ghiacciata, dolce e incredibilmente deliziosa: una magia con temperature sotto lo zero!
+22080	EXP Eroi della famiglia aumentata
+22081	Incrementa l'esperienza eroe del 20% per i membri della famiglia e del 10% per tutti gli altri per 1 ora.
+22082	Possibilità aumentata per Scrigno del raid
+22083	Aumenta del 25% la possibilità di ottenere uno Scrigno del raid extra in tutti i raid per 1 ora.
+22084	Tasso di drop dell'oro incrementato per famiglie
+22085	Incrementa tasso di drop dell'oro dei membri della famiglia del 10%%.
+22086	Tasso di drop di item incrementato per famiglie
+22087	Se un mostro viene cacciato e droppa un item, c'è una probabilità del 15%% che droppi di nuovo lo stesso item.
+22088	Benedizione di Pollutzi
+22089	Benedizione del Drago del crepuscolo
+22090	Benedizione dell'Ala di giada
+22091	Benedizione dell'Amico meccanico
+22092	Benedizione dell'Ala di giada migliorata
+22093	Benedizione di Pollutzi migliorata
+22094	Benedizione del Drago del crepuscolo migliorata
+22095	Benedizione dell'Amico meccanico migliorata
+22096	Energia sconosciuta
+22097	L'energia proveniente da una fonte sconosciuta aumenta la forza di attacco e di difesa dei NosMate.
+22098	Buff del 18° anniversario
+22099	Ali Party BANG
+22100	Effetto delle Ali Party BANG
+22101	Ali Party CRIC CRAC
+22102	Effetto delle Ali Party CRIC CRAC
+22103	Attenzione, scotta!
+22104	Bruciato dai fuochi d'artificio.
+22105	Atmosfera di festa
+22106	I fuochi d'artificio rendono felici!
+22107	Mutaombra
+22108	Vedi delle ombre? Non lasciarti ingannare, perché l'ombra si trova in un'altra dimensione e non può essere attaccata.
+22109	Scudo dimensionale
+22110	Creato dalla forza dimensionale, questo scudo invia gli attacchi in arrivo in un'altra dimensione.
+22111	Incisione dimensionale
+22112	Le tue abilità sono indebolite perché sono state esposte a un'eccessiva forza dimensionale.
+22113	Esilio dimensionale
+22114	Sei stato bandito in un'altra dimensione. Solo per un breve periodo. Ma purtroppo dall'esilio non puoi intervenire negli eventi.
+22115	Ustione dimensionale
+22116	Subisci ustioni causate dalla forza dimensionale incandescente.
+22117	Gola dimensionale
+22118	Assorbe la forza dimensionale incandescente.
+22119	Barriera magica di Nezarun
+22120	Crea una barriera che riduce il danno causato dagli attacchi magici.
+22121	Onda d'urto dimensionale
+22122	Hai perso il controllo perché sei stato travolto dalla violenta marea dimensionale.
+22123	Pugnalata dimensionale incandescente
+22124	Esilio dimensionale prolungato
+22125	Posseduto
+22126	Uno spirito maligno si impossessa dei tuoi avversari!
+22127	Benedizione dei fantasmi
+22128	Un buon spirito veglia su di te.
+22129	Maledizione dello Stige
+22130	Una maledizione crudele dal regno dei morti.
+22131	Punizione del drago marino
+22132	Il giusto drago marino, l'ammiraglio Yi, punisce il male.
+22133	Passi nel prossimo futuro
+22134	Il profeta Merlino può prevedere le prossime mosse.
+22135	Colpo di freddo
+22136	La magia nel freddo gelido ti dà una scossa elettrica.
+22137	Acqua dello Stige
+22138	L'acqua nel regno dei morti non è proprio salutare.
+22139	Artigli del drago marino
+22140	Le giuste grinfie del drago marino indeboliscono il male.
+22141	Sussurri mortali
+22142	La Custode del lago mette una maledizione su chiunque sporchi il lago.
+22143	Benedizione dello Stige
+22144	Il fiume del regno dei morti benedice i suoi eletti.
+22145	Squame del drago marino
+22146	Le squame del drago marino proteggono i giusti.
+22147	Benedizione sussurrata
+22148	La Custode del lago benedice tutti quelli che difendono il lago con cuore puro.
+22149	Protezione contro il ghiaccio
+22150	Il freddo gelido di Thrudheim ti protegge dagli attacchi nemici.
+22151	Rabbia del Guardiano dello zodiaco
+22152	La Rabbia del Guardiano dello zodiaco indebolisce gli spiriti malvagi (e altri avversari).
+22153	Benedizione del Guardiano dello zodiaco
+22154	Il potere del cielo stellato ti pervade e ti dà forza.
+22155	Tempesta del drago marino
+22156	Il drago marino scatena questa tempesta che non si ferma.
+22157	Collera di Thor
+22158	Mette paura del Tonante quando romba.
+22159	Rituale dello Stige
+22160	Conferisce il potere del sacro Stige.
+22161	Rituale del drago marino
+22162	Conferisce il potere del temuto drago marino.
+22163	Rituale di Avalon
+22164	Conferisce la forza del misterioso Lago Sussurrante.
+22165	Rituale del Tuono gelido
+22166	Conferisce la potenza del tuono gelido di Thrudheim.
+22167	Benedizione della dimensione
+22168	La benedizione della forza dimensionale.
+22169	Dono della dimensione
+22170	Il dono della forza dimensionale.
+22171	Benevolenza della dimensione
+22172	La benevolenza della forza dimensionale.
+22173	Male purificato (F)
+22174	Le forze sacre della dimensione ti attraversano e purificano tutto il male.
+22175	Male purificato (E)
+22176	Male purificato (D)
+22177	Male purificato (C)
+22178	Male purificato (B)
+22179	Male purificato (A)
+22180	Male purificato (S)
+22181	Elisir dimensionale (F)
+22182	Temporaneamente spedito in un'altra dimensione.
+22183	Elisir dimensionale (E)
+22184	Elisir dimensionale (D)
+22185	Elisir dimensionale (C)
+22186	Elisir dimensionale (B)
+22187	Elisir dimensionale (A)
+22188	Elisir dimensionale (S)
+22189	Potere della dimensione (F)
+22190	Le forze sacre della dimensione ti hanno reso più forte spiritualmente.
+22191	Potere della dimensione (E)
+22192	Potere della dimensione (D)
+22193	Potere della dimensione (C)
+22194	Potere della dimensione (B)
+22195	Potere della dimensione (A)
+22196	Potere della dimensione (S)
+22197	Ristoro dimensionale (F)
+22198	Le forze sacre della dimensione ti hanno reso più forte fisicamente.
+22199	Ristoro dimensionale (E)
+22200	Ristoro dimensionale (D)
+22201	Ristoro dimensionale (C)
+22202	Ristoro dimensionale (B)
+22203	Ristoro dimensionale (A)
+22204	Ristoro dimensionale (S)
+22205	Aura di Nezarun gentile (F)
+22206	Aura di Nezarun gentile (E)
+22207	Aura di Nezarun gentile (D)
+22208	Aura di Nezarun gentile (C)
+22209	Aura di Nezarun gentile (B)
+22210	Aura di Nezarun gentile (A)
+22211	Aura di Nezarun gentile (S)
+22212	Gran pescatore
+22213	Adesso ti ho in pugno!!
+22214	Terribile puzza di pesce
+22215	Emana dal pescato di Lumi.
+22216	Benedizione di Lumi
+22217	Effetto che ti viene conferito dal pinguino Lumi.
+22218	Gola dimensionale di Troia
+22219	Gola dimensionale di Joseon
+22220	Gola dimensionale di Thrudheim
+22221	Gola dimensionale della Britannia
+22222	Altare maggiore delle dimensioni
+22223	Le forze sacre della dimensione si levano da esso.
+22224	Male della dimensione
+22225	Ti gira la testa dopo il tuo salto in un altro canale dimensionale.
+22226	La benedizione di Capodanno di Zoccolo fiammante
+22227	Maledizione di Nezarun
+22228	Una malvagia maledizione di Nezarun.
+22229	Maledizione di Nezarun dei profanatori
+22230	Una maledizione malvagia e potente del profanatore delle dimensioni Nezarun.
+22231	Barriera protettiva di Dimensio
+22232	La Doc Dimensio crea una barriera protettiva intorno a te e per un po' sei invincibile.
+22233	Il cavallo migliore di tutti
+22234	Chi Tu, il leggendario asino rosso, è il cavallo migliore di tutti!
+22235	Galoppo paradisiaco
+22236	Chi Tu galoppa con una tale facilità su fiumi e monti che pare voler attraversare il cielo stesso.
+22237	È stato attivato un blackout. In combinazione con l'abilità "Esecuzione", l'avversario riceverà un danno extra del 20%.
+22238	Bruciato da un violento incendio.
+22239	Arma fantasma
+22240	Rafforza le armi del Mago Oscuro.
+22241	Bruciato
+22242	Riflette tutti gli attacchi degli avversari.
+22243	Preghiera oscura
+22244	La tua Preghiera oscura è stata esaudita e una potente benedizione ti dà forza.
+22245	Ali runiche
+22246	Benedizione delle Ali runiche
+22247	Maledizione runica
+22248	Benedizione runica
+22249	La Maledizione runica ti priva delle forze.
+22250	La Benedizione runica ti rende più veloce.
+22251	Hai assorbito la forza dimensionale e sei diventato più forte.
+22252	Fobia dimensionale
+22253	Sei stato esposto a un'eccessiva forza dimensionale e stai subendo effetti collaterali psicologici.
+22254	Benedizione dello Stige distorta
+22255	Questa benedizione è stata distorta da un'eccessiva forza dimensionale.
+22256	Benedizione del Drago marino distorta
+22257	Questa benedizione è stata distorta da un'eccessiva forza dimensionale.
+22258	Benedizione della Custode del lago distorta
+22259	Questa benedizione è stata distorta da un'eccessiva forza dimensionale.
+22260	Benedizione di Thor distorta
+22261	Questa benedizione è stata distorta da un'eccessiva forza dimensionale.
+22262	Maledizione dello Stige distrorta
+22263	Questa maledizione è stata distorta da un'eccessiva forza dimensionale.
+22264	Maledizione del Drago marino distorta
+22265	Questa maledizione è stata distorta da un'eccessiva forza dimensionale.
+22266	Maledizione della Custode del lago distorta
+22267	Questa maledizione è stata distorta da un'eccessiva forza dimensionale.
+22268	Maledizione di Thor distorta
+22269	Questa maledizione è stata distorta da un'eccessiva forza dimensionale.
+22270	Scudo di fuoco
+22271	Sviluppi una certa tolleranza nei confronti dell'elemento fuoco.
+22272	Scudo di ghiaccio
+22273	Sviluppi una certa tolleranza nei confronti dell'elemento acqua.
+22274	Scudo di luce
+22275	Sviluppi una certa tolleranza nei confronti dell'elemento luce.
+22276	Scudo d'ombra
+22277	Sviluppi una certa tolleranza nei confronti dell'elemento ombra.
+22278	Furto di forza dimensionale
+22279	Sincronizzazione dimensionale piccola
+22280	È stata raccolta una piccola quantità di forza dimensionale.
+22281	Sincronizzazione dimensionale semplice
+22282	È stata accumulata una quantità sufficiente di forza dimensionale per stabilire il collegamento con l'altra dimensione.
+22283	Sincronizzazione dimensionale alta
+22284	La forza dimensionale è stata ricaricata a sufficienza. Il collegamento con l'altra dimensione si è stabilizzato.
+22285	Maledizione insidiosa
+22286	La maledizione dello Stige si insinua lentamente nel tuo corpo.
+22287	Nebbia penetrante
+22288	Il corpo è avvolto dalla nebbia dello Stige.
+22289	Nebbia nera
+22290	Una fitta nebbia nera impedisce la visibilità.
+22291	Infestato
+22292	È completamente afflitto dalla maledizione dello Stige.
+22293	Maledizione che si espande
+22294	La maledizione dello Stige viene potenziata e aumenta la potenza della lancia.
+22295	Avvolto dalla nebbia
+22296	È nascosto dalla nebbia dello Stige.
+22297	Nebbia maledetta
+22298	La nebbia dello Stige nasconde una grave maledizione.
+22299	Scudo di nebbia
+22300	La nebbia dello Stige blocca gli attacchi dei nemici.
+22301	Nebbia tossica
+22302	La nebbia dello Stige penetra nel tuo corpo.
+22303	Nebbia penetrante dell'oblio
+22304	Il corpo e la mente sono pervasi dalla nebbia dello Stige.
+22305	Maledizione delle nebbie
+22306	Una potente maledizione dello Stige.
+22307	Tiro mortale
+22308	Subisce una ferita che solo la lama affilata dello hwando può infliggere.
+22309	Bruciore dell'acqua di mare
+22310	L'acqua di mare aggrava le ferite già presenti.
+22311	Corrente marina
+22312	Respinge gli attacchi nemici con la spada, forte e veloce come un drago nella corrente marina.
+22313	Onde altissime ti travolgono e offuscano i sensi.
+22314	Risveglio del drago
+22315	Conferisce il potere del drago marino.
+22316	Colpo del drago
+22317	Subisce un potente colpo sferrato dal drago marino e perde l'equilibrio.
+22318	Onda che si infrange
+22319	Un'onda violenta ti provoca delle ferite da taglio.
+22320	Ombrello del mare
+22321	Evoca grandi onde e respinge gli attacchi nemici.
+22322	Benedizione del drago marino
+22323	Il drago marino benedice le persone buone da lui scelte.
+22324	Orgoglio di Joseon
+22325	Le proprie file sono state rafforzate, poiché la flotta da guerra di Joseon è l'orgoglio del Regno di Joseon.
+22326	Catena marina
+22327	La forte corrente marina non permette alcun movimento.
+22328	Abbagliamento sacro
+22329	È abbagliato dalla luce sacra.
+22330	Barlume di speranza
+22331	Evoca per un breve periodo un cerchio di luce sacra.
+22332	Luce del sollievo
+22333	Il male viene indebolito dalla luce sacra.
+22334	Catene di luce
+22335	Raggi di luce ipnotici avvolgono il tuo corpo.
+22336	Profezia
+22337	È in grado di prevedere le mosse degli avversari.
+22338	Futuro manipolato
+22339	Il futuro era stato previsto. Il tuo prossimo attacco non avrà alcun effetto.
+22340	Ombrello di fiori
+22341	Uno scudo protettivo fatto di fiori sacri. Assorbe gli attacchi avversari e ne trae forza.
+22342	Calda energia dei fiori
+22343	Il potere benefico dei fiori sacri avvolge il tuo corpo.
+22344	Energia dei fiori sacri
+22345	I fiori sacri rafforzano il corpo.
+22346	Ferita sacra
+22347	Subisce una ferita inflitta dalla luce sacra.
+22348	Energia di Excalibur
+22349	Il potere magico di Excalibur pervade il corpo.
+22350	Alito di ghiaccio
+22351	Un soffio gelido pervade il corpo.
+22352	Appoggio instabile
+22353	Hai perso l'equilibrio.
+22354	Scossa elettrica gelida
+22355	Ghiacciante ed elettrizzante.
+22356	Scudo favoloso
+22357	La potenza del soffio di ghiaccio blocca gli attacchi avversari.
+22358	Forte formazione di ghiaccio
+22359	Il corpo è ricoperto di ghiaccio e congelato.
+22360	Vortice di ghiaccio fulmineo
+22361	Un vortice gelido e scintillante si abbatte sugli avversari vicini, congelandoli. Inoltre, subiscono anche una scossa elettrica.
+22362	Brezza gelida rinvigorente
+22363	Il soffio gelido e fortificante di Thor, uno dei poteri divini del Dio del Tuono.
+22364	Tuono rafforzante
+22365	Potenzia il tuono divino di Thor.
+22366	Divina scossa elettrica gelida
+22367	Viene colpito dal fulmine ghiacciato di Thor e subisce una scossa elettrica.
+22368	Benedizione di Thor
+22369	La benedizione del Tonante raggiunge la sua meta anche in altre dimensioni.
+22370	Benedizione dello Stige salvifica
+22371	La benedizione dello Stige distorta è stata purificata e il suo potere torna a salvare.
+22372	Benedizione del Drago marino salvifica
+22373	La benedizione del Drago marino distorta è stata purificata e il suo potere torna a salvare.
+22374	Benedizione della Custode del lago salvifica
+22375	La benedizione della Custode del lago distorta è stata purificata e il suo potere torna a salvare.
+22376	Benedizione di Thor
+22377	La benedizione di Thor distorta è stata purificata e il suo potere torna a salvare.
+22378	Forza di attacco della Fata aumentata
+22379	Aumenta il tuo elemento Fata.
+22380	Forza di attacco nel raid aumentata
+22381	Tutte le forze di attacco durante i raid vengono aumentate.
+22382	Deflettore dimensionale della Doc Dimensio
+22383	Uno speciale scudo dimensionale della Doc Dimensio armata In caso di danni ingenti causati dai meteoriti, la sua durata si prolunga.
+22384	Deflettore leggero della Doc Dimensio
+22385	Uno speciale scudo dimensionale della Doc Dimensio armata
+22386	Nebbia mortale
+22387	In questa nebbia dello Stige covano sostanze altamente tossiche.
+22388	Nebbia sottile
+22389	Sei pronto all'attacco.
+22390	Fragore imponente del mare
+22391	Il rumore delle onde del mare ti dona serenità e forza.
+22392	Radiazione bianca
+22393	Subisce un'ustione causata da una luce bianca abbagliante.
+22394	Futuro manipolato (PvP)
+22395	Alta tensione
+22396	È paralizzato a causa di una tensione elettrica pericolosamente elevata.
+22397	Potatura dei fiori (F)
+22398	Ferito dai petali affilati come lame.
+22399	Potatura dei fiori (E)
+22400	Potatura dei fiori (D)
+22401	Potatura dei fiori (C)
+22402	Potatura dei fiori (B)
+22403	Potatura dei fiori (A)
+22404	Potatura dei fiori (S)
+22405	Fioritura inebriante (F)
+22406	Il forte profumo di questo fiore nasconde una sostanza velenosa.
+22407	Fioritura inebriante (E)
+22408	Fioritura inebriante (D)
+22409	Fioritura inebriante (C)
+22410	Fioritura inebriante (B)
+22411	Fioritura inebriante (A)
+22412	Fioritura inebriante (S)
+22413	Protezione dei fiori (F)
+22414	Sei protetto dall'energia profumata dei fiori.
+22415	Protezione dei fiori (E)
+22416	Protezione dei fiori (D)
+22417	Protezione dei fiori (C)
+22418	Protezione dei fiori (B)
+22419	Protezione dei fiori (A)
+22420	Protezione dei fiori (S)
+22421	Muro fiorito (F)
+22422	Proteggi il tuo corpo con uno scudo fatto di energia floreale potente e benefica.
+22423	Muro fiorito (E)
+22424	Muro fiorito (D)
+22425	Muro fiorito (C)
+22426	Muro fiorito (B)
+22427	Muro fiorito (A)
+22428	Muro fiorito (S)
+22429	Aura di Celine, Gran Maestra dei Cavalieri dei Fiori (F)
+22430	Aura di Celine, Gran Maestra dei Cavalieri dei Fiori (E)
+22431	Aura di Celine, Gran Maestra dei Cavalieri dei Fiori (D)
+22432	Aura di Celine, Gran Maestra dei Cavalieri dei Fiori (C)
+22433	Aura di Celine, Gran Maestra dei Cavalieri dei Fiori (B)
+22434	Aura di Celine, Gran Maestra dei Cavalieri dei Fiori (A)
+22435	Aura di Celine, Gran Maestra dei Cavalieri dei Fiori (S)
+22436	Energia dei fiori
+22437	L'energia dei petali profumati.
+22438	Benedizione dei fiori
+22439	I fiori celesti ti benedicono.
+22440	Ragione perduta
+22441	Hai perso la ragione tra le onde impetuose.
+22442	Freddo gelido
+22443	Il gelo inarrestabile di "Attenzione, iceberg!" viene aggiunto al prossimo attacco.
+22444	Scudo di veleno
+22445	Uno scudo fatto di puro veleno.
+22446	Maledizione debole
+22447	Questa maledizione è così debole che quasi non si nota.
+22448	Stella funesta
+22449	Una stella infausta sembra incombere sul tuo destino.
+22450	Fata Morgana
+22451	La Fata Morgana è pervasa da un potere misterioso.
+22452	Stella del deserto
+22453	Una stella luminosa ti guida attraverso ogni tempesta di sabbia.
+22454	La tua resistenza agli elementi luce e ombra diminuisce.
+22455	Gesto impercettibile
+22456	Le parole di Budda
+22457	Aura di Budda
+22458	Congelato
+22459	Potere della Spada dell'ombra
+22460	Il potere della Spada magica ti pervade. Puoi utilizzare le abilità dell'elemento ombra.
+22461	L'avversario è accecato dal bagliore abbagliante.
+22462	Colpo luminoso (PvP)
+22463	Incatenato dall'energia oscura.
+22464	Ali di osso di drago
+22465	Benedizione delle Ali di osso di drago
+22466	Tempesta di ossa
+22467	Si scatena una tempesta di ossa di drago.
+22468	Aura del drago
+22469	Il potere del drago ti avvolge.
+22470	Benedizione del deserto
+22471	Conferisce una calda benedizione del deserto.
+22472	Buff anniversario
+22473	Booster EXP della Fata (famiglia)
+22474	Incrementa del 100% l'esperienza della Fata per 1 ora.
+22475	Booster Gettoni del raid (famiglia)
+22476	Aumenta del 25% la probabilità di ottenere un Gettone del raid extra in tutti i raid per 1 ora.
+22477	Hai ricevuto una lettera!
+22478	Una lettera di auguri in occasione del 19° anniversario.
+22479	Benedizione del drago della dimensione
+22480	Riceverai la Benedizione del drago della dimensione.
+22481	Forza dimensionale del drago
+22482	Il potere del drago della dimensione.
+22483	Potere delle Catacombe della Torre del Cielo
+22484	La forza di attacco nelle Catacombe della Torre del Cielo viene incrementata per un certo periodo di tempo.
+22485	Ali Ombre dimensionali
+22486	Benedizione delle Ali Ombre dimensionali
+22487	Frattura dimensionale
+22488	Le potenti energie provenienti da una frattura dimensionale ti indeboliscono.
+22489	Protezione dimensionale
+22490	Il potere delle dimensioni ti pervade.
+22491	Maledizione di Halloween
+22492	Senti una risata inquietante alle tue spalle.
+22493	Benedizione del Guerriero zucca
+22494	Ricevi la benedizione del Guerriero zucca Pepo.
+22495	Benedizione dell'Arciere zucca
+22496	Ricevi la benedizione dell'Arciere zucca Kukur.
+22497	Benedizione della Maga zucca
+22498	Ricevi la benedizione della Maga zucca Bita.
+22499	Benedizione del Compagno zucca
+22500	Effetto che ti viene conferito dal tuo Compagno zucca.
+22501	Energia divina
+22502	Ricevi energia da una fonte divina.
+22503	Centrato con una palla di neve!
+22504	Dopo essere stato colpito, ha la faccia coperta di neve.
+22505	Avvolto in abiti caldi
+22506	Avvolto nella morbida sciarpa di Fiocchino, al calduccio.
+22507	Benedizione di Fiocchino
+22508	Effetto conferito da Fiocchino, il piccolo yeti.

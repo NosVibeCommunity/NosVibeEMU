@@ -1,0 +1,94 @@
+# Cellon options (docs/spec/content/format.md §2): server-side data the client does not hold. Hand-written.
+
+chances = [8500, 7500, 6500, 5000, 4000, 3000]
+eraser = 9581
+
+[[cost]]
+gold = 700
+item = 1017
+level = 1
+
+[[cost]]
+gold = 1400
+item = 1018
+level = 2
+
+[[cost]]
+gold = 3000
+item = 1019
+level = 3
+
+[[cost]]
+gold = 5000
+item = 1020
+level = 4
+
+[[cost]]
+gold = 10000
+item = 1021
+level = 5
+
+[[cost]]
+gold = 20000
+item = 1022
+level = 6
+
+[[cost]]
+gold = 32000
+item = 1023
+level = 7
+
+[[cost]]
+gold = 58000
+item = 1024
+level = 8
+
+[[cost]]
+gold = 95000
+item = 1025
+level = 9
+
+[[cost]]
+gold = 134900
+item = 1026
+level = 10
+
+[[option]]
+id = 0
+ranges = [
+    [30, 100], [120, 200], [220, 330], [330, 400], [430, 550], [600, 750], [800, 1000], [1200, 1500], [1500, 1900], [1800, 2400],
+]
+text = 484
+
+[[option]]
+id = 1
+ranges = [
+    [50, 120], [150, 250], [280, 330], [350, 420], [450, 550], [600, 750], [800, 1000], [1200, 1500], [1500, 1900], [1800, 2400],
+]
+text = 485
+
+[[option]]
+id = 2
+ranges = [
+    [5, 10], [14, 20], [22, 28], [30, 38], [40, 50], [55, 70], [75, 90], [120, 140], [130, 155], [150, 170],
+]
+text = 486
+
+[[option]]
+id = 3
+ranges = [
+    [8, 15], [16, 25], [28, 35], [38, 45], [50, 60], [65, 80], [75, 90], [120, 140], [130, 155], [150, 170],
+]
+text = 487
+
+[[option]]
+from_level = 6
+id = 4
+ranges = [[1, 7], [8, 12], [13, 17], [14, 21], [15, 25]]
+text = 2315
+
+[[option]]
+from_level = 6
+id = 5
+ranges = [[1, 7], [11, 20], [25, 35], [30, 50], [40, 60]]
+text = 2316

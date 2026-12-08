@@ -1,7 +1,6 @@
 //! The `family rules` kind: founding, members, texts, history, family experience and levels, and what each upgrade
-//! bought from Salim gives (`families.toml`; decisions D163, D168 of plan phase 8). Server data: the levels,
-//! the founding rules and the upgrades' values converted once from the reference data (`importer social-data`), the
-//! rest written by hand from the reference servers' code and the client's texts (D69's rule: then ours). The upgrade
+//! bought from Salim gives (`families.toml`; decisions D163, D168 of plan phase 8). Server data the client does not
+//! hold: hand-written, from the client's texts where they say. The upgrade
 //! items themselves (their price, family level and prerequisite) are the client's `Item.dat` rows
 //! ([`FamilyUpgradeItem`] on an item). Each value's meaning and source is in `docs/spec/content/format.md` §2,
 //! "families".
@@ -138,7 +137,7 @@ pub struct FamilyRulesDoc {
     pub upgrade: Vec<FamilyUpgrade>,
 }
 
-/// `[create]`: founding a family at Mimi Mentor (research 2 §1.2: the client's texts; the reference configuration).
+/// `[create]`: founding a family at Mimi Mentor (research 2 §1.2: the client's texts; hand-written).
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct FamilyCreate {
@@ -287,8 +286,7 @@ impl Default for FamilyRulesDoc {
     }
 }
 
-/// The reference configuration's upgrade values (research 2 §1.7; the client's descriptions agree where they give a
-/// number).
+/// The upgrade values, hand-written (research 2 §1.7; the client's descriptions agree where they give a number).
 fn default_upgrades() -> Vec<FamilyUpgrade> {
     let rows: [(FamilyUpgradeKind, &[u16]); 6] = [
         (FamilyUpgradeKind::AttackDefence, &[1, 2, 4, 6, 8, 10]),
@@ -578,8 +576,8 @@ mod tests {
         FamilyRulesDoc::default()
     }
 
-    /// Source: the reference configuration's level table (research 2 §1.7): level 1 from 0, 2 from 100,000, 20 from
-    /// 89,550,000 and up.
+    /// Source: the hand-written level table (research 2 §1.7): level 1 from 0, 2 from 100,000, 20 from 89,550,000 and
+    /// up.
     #[test]
     fn a_familys_level_is_the_highest_whose_least_it_reaches() {
         let rules = check(&official()).unwrap();
