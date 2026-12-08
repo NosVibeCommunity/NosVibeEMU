@@ -1069,7 +1069,13 @@ async fn approach(shared: &Arc<Shared>, bot: &mut Bot) -> bool {
             }
             // On the bot's own map by its belief, the cell is checked on the map the server has it on: a bot that is
             // elsewhere (where an earlier run saved it) is moved by map from the next try on.
-            Err(e) if e.contains("not walkable") && bot.map == target.map => {
+            // Only when the content calls the cell walkable on the target's map: else it is just a blocked cell, and a
+            // move by map would be a whole map join (a burst of every player there) for nothing.
+            Err(e)
+                if e.contains("not walkable")
+                    && bot.map == target.map
+                    && walkable(content.map(|c| &**c), target.map, x, y) =>
+            {
                 bot.map = 0;
                 last = e;
             }
