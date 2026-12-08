@@ -87,6 +87,12 @@ impl Rotation {
         }
     }
 
+    /// Its skills, the basic attack first.
+    #[must_use]
+    pub fn skills(&self) -> &[FightSkill] {
+        &self.skills
+    }
+
     /// The skill to use at `now`, marked used; `None` while casting or when nothing is ready.
     pub fn next(&mut self, now: Duration) -> Option<FightSkill> {
         if now < self.free || self.skills.is_empty() {

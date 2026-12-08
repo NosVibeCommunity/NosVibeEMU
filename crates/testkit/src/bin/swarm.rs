@@ -566,7 +566,9 @@ struct Bot {
     /// A `ski` came since the rotation was last built.
     ski_changed: bool,
     /// Its last walk: when, for telling a refusal (`tp`) from a teleport.
-    walked_at: Option<Instant>,
+    walked_at: Option<(Instant, (u16, u16))>,
+    /// What its setup gave it (the benchmark), printed once it fights.
+    note: String,
     /// Its own draws (buffs, tattoo, walks).
     draws: Draws,
 }
@@ -642,6 +644,7 @@ async fn enter(shared: &Shared, number: usize, account: &str, channel: u8, name:
         ski: Vec::new(),
         ski_changed: false,
         walked_at: None,
+        note: String::new(),
         draws: Draws::for_bot(args.seed, number),
     })
 }
@@ -867,14 +870,10 @@ async fn setup_bench(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> 
     if let Err(e) = transform(shared, bot).await {
         warn(shared, &name, &e);
     }
-    for card in fight::draw_buffs(&mut bot.draws, &args.buffs) {
-        step(
-            shared,
-            bot,
-            "buff.apply",
-            json!({ "card": card.to_string(), "player": name }),
-        )
-        .await;
+    let buffs = fight::draw_buffs(&mut bot.draws, &args.buffs);
+    for card in &buffs {
+        let call = json!({ "card": card.to_string(), "player": name });
+        step(shared, bot, "buff.apply", call).await;
     }
     let tattoos: Vec<u16> = shared
         .content
@@ -882,15 +881,18 @@ async fn setup_bench(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> 
         .flat_map(|content| content.tattoos().designs())
         .flat_map(|design| design.skills.iter().map(|skill| skill.get()))
         .collect();
-    if let Some(&skill) = bot.draws.pick(&tattoos) {
-        step(
-            shared,
-            bot,
-            "player.tattoo",
-            json!({ "skill": skill.to_string(), "level": 9, "player": name }),
-        )
-        .await;
+    let tattoo = bot.draws.pick(&tattoos).copied();
+    if let Some(skill) = tattoo {
+        let call = json!({ "skill": skill.to_string(), "level": 9, "player": name });
+        step(shared, bot, "player.tattoo", call).await;
     }
+    bot.note = format!(
+        "{}, card {} +{upgrade} level {}, buffs {buffs:?}, tattoo {}",
+        kit.class,
+        kit.card,
+        args.sp_level,
+        tattoo.map_or_else(|| "none".to_owned(), |skill| format!("{skill} lv 9"))
+    );
     drain(shared, bot).await.map_err(|e| e.to_string())
 }
 
@@ -1024,10 +1026,12 @@ fn observe(shared: &Shared, bot: &mut Bot, line: &str) {
     match fight::read_line(line) {
         Seen::At { entity, x, y } => {
             if entity == (1, bot.character) {
-                // A refused walk puts the walker back (`tp`, `movement.md` §2.6); a teleport the swarm asked for lands
-                // where the bot already believes it is.
-                let recent = bot.walked_at.is_some_and(|at| at.elapsed() < Duration::from_secs(3));
-                if header == "tp" && recent && bot.cell != (x, y) {
+                // A refused walk puts the walker back on the cell it left (`tp`, `movement.md` §2.6: the cell the
+                // distance was measured from); a revival, a teleport or a push lands elsewhere.
+                let refused = bot
+                    .walked_at
+                    .is_some_and(|(at, from)| at.elapsed() < Duration::from_secs(3) && from == (x, y));
+                if header == "tp" && refused && bot.cell != (x, y) {
                     counters.walks_refused.fetch_add(1, Ordering::Relaxed);
                 }
                 bot.cell = (x, y);
@@ -1145,6 +1149,10 @@ async fn fight_loop(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
         );
     }
     bot.ski_changed = false;
+    if shared.bench() {
+        let skills: Vec<String> = rotation.skills().iter().map(|skill| skill.vnum.to_string()).collect();
+        println!("# {} ready: {}; rotation {}", bot.name, bot.note, skills.join(" "));
+    }
     let mut pacer = WalkPacer::default();
     let mut dead = false;
     let mut placed_on: Option<u64> = None;
@@ -1233,7 +1241,7 @@ async fn fight_loop(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
                     let pause = Duration::from_millis(bot.draws.between(pause_ms, pause_ms.saturating_mul(2)));
                     pacer.walked(now, fight::walk_ms(from, (x, y), bot.speed, cell_ms), pause);
                     bot.cell = (x, y);
-                    bot.walked_at = Some(Instant::now());
+                    bot.walked_at = Some((Instant::now(), from));
                     counters.walks.fetch_add(1, Ordering::Relaxed);
                 }
             }
@@ -1245,8 +1253,8 @@ async fn fight_loop(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
                 fight::walk_ms(bot.cell, (x, y), bot.speed, cell_ms),
                 Duration::ZERO,
             );
+            bot.walked_at = Some((Instant::now(), bot.cell));
             bot.cell = (x, y);
-            bot.walked_at = Some(Instant::now());
             counters.walks.fetch_add(1, Ordering::Relaxed);
         }
         set_fighting(true, &mut fighting);
