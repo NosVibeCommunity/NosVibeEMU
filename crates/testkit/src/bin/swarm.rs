@@ -577,6 +577,10 @@ struct Bot {
     last_msg: String,
     /// The `sl 1` it sent before its form showed.
     sl_sent: u32,
+    /// Dead (`die`, or the revival dialog of a character saved dead) until its `revive`.
+    dead: bool,
+    /// The revival dialog came (`dlg #revival^0 #revival^1 …`): it answers `revival 1`, the save point.
+    revive_asked: bool,
     /// Its own draws (buffs, tattoo, walks).
     draws: Draws,
 }
@@ -656,15 +660,29 @@ async fn enter(shared: &Shared, number: usize, account: &str, channel: u8, name:
         morph: 0,
         last_msg: String::new(),
         sl_sent: 0,
+        dead: false,
+        revive_asked: false,
         draws: Draws::for_bot(args.seed, number),
     })
+}
+
+/// Answers the revival dialog (`revival 1`: at the save point, at once), as a player would rather than wait out the
+/// forced revival (`death.md` §3).
+async fn answer_revival(bot: &mut Bot) -> Result<(), ClientError> {
+    if std::mem::take(&mut bot.revive_asked) {
+        bot.client.send("revival 1").await?;
+    }
+    Ok(())
 }
 
 /// Reads what the server sent until nothing comes for a moment (a bot between two MCP calls keeps reading).
 async fn drain(shared: &Shared, bot: &mut Bot) -> Result<(), ClientError> {
     loop {
         match bot.client.recv_within(Duration::from_millis(2)).await {
-            Ok(line) => observe(shared, bot, &line),
+            Ok(line) => {
+                observe(shared, bot, &line);
+                answer_revival(bot).await?;
+            }
             Err(ClientError::TimedOut) => return Ok(()),
             Err(e) => return Err(e),
         }
@@ -886,8 +904,11 @@ async fn setup_bench(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> 
         } else {
             &bot.last_msg
         };
-        warn(shared, &name, &format!("not transformed ({why})"));
+        let dead = if bot.dead { ", dead" } else { "" };
+        warn(shared, &name, &format!("not transformed ({why}{dead})"));
     }
+    // Full HP and MP (a bot saved dead revived with 1 of each).
+    step(shared, bot, "player.heal", json!({ "player": name })).await;
     let buffs = fight::draw_buffs(&mut bot.draws, &args.buffs);
     for card in &buffs {
         let call = json!({ "card": card.to_string(), "player": name });
@@ -935,6 +956,16 @@ async fn wear_card(shared: &Arc<Shared>, bot: &mut Bot, vnum: u32, upgrade: u32)
 
 /// A bot transforms with its worn card: `sl 0`, the bar, `sl 1`.
 async fn transform(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
+    // A character saved dead revives first (the dialog 2 s after its arrival, then `revival 1`); the dead cannot
+    // transform (`transformation.md` §2, row 2).
+    let waiting = Instant::now();
+    while bot.dead && waiting.elapsed() < Duration::from_secs(10) {
+        drain(shared, bot).await.map_err(|e| e.to_string())?;
+        tokio::time::sleep(Duration::from_millis(50)).await;
+    }
+    if bot.dead {
+        return Err("dead: no revival within 10 s".into());
+    }
     bot.client.send("sl 0").await.map_err(|e| format!("sl 0: {e}"))?;
     // The bar (2 s by the reference's rule; `specialists.toml`), read meanwhile.
     let bar = Instant::now();
@@ -1033,6 +1064,18 @@ fn observe(shared: &Shared, bot: &mut Bot, line: &str) {
             bot.last_msg = line.to_owned();
             return;
         }
+        // `stat <hp> …`: 0 HP is dead (a character saved dead arrives so, `death.md` §1).
+        "stat" => {
+            if line.split(' ').nth(1) == Some("0") {
+                bot.dead = true;
+            }
+            return;
+        }
+        "dlg" if line.starts_with("dlg #revival^0 #revival^1") => {
+            bot.dead = true;
+            bot.revive_asked = true;
+            return;
+        }
         "cond" => {
             let words: Vec<&str> = line.split(' ').collect();
             if words.get(2).and_then(|w| w.parse::<u64>().ok()) == Some(bot.character)
@@ -1082,6 +1125,8 @@ fn observe(shared: &Shared, bot: &mut Bot, line: &str) {
                 }
             }
         }
+        Seen::Died(entity) if entity == (1, bot.character) => bot.dead = true,
+        Seen::Revived(entity) if entity == (1, bot.character) => bot.dead = false,
         Seen::Died((3, id)) => {
             if boss.current().is_some_and(|t| t.id == id) {
                 let _ = shared.deaths.send((bot.boss, id));
@@ -1193,7 +1238,6 @@ async fn fight_loop(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
         println!("# {} ready: {}; rotation {}", bot.name, bot.note, skills.join(" "));
     }
     let mut pacer = WalkPacer::default();
-    let mut dead = false;
     let mut placed_on: Option<u64> = None;
     let mut fighting = false;
     // The mates are ordered next to the target once per placement, then attack every second.
@@ -1219,17 +1263,14 @@ async fn fight_loop(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
             Ok(line) => {
                 match fight::read_line(&line) {
                     Seen::Died(entity) if entity == (1, bot.character) => {
-                        dead = true;
                         counters.bot_deaths.fetch_add(1, Ordering::Relaxed);
                     }
-                    Seen::Revived(entity) if entity == (1, bot.character) => {
-                        dead = false;
-                        placed_on = None;
-                    }
+                    Seen::Revived(entity) if entity == (1, bot.character) => placed_on = None,
                     Seen::Ready(cast) => rotation.reset(cast, clock.elapsed()),
                     _ => {}
                 }
                 observe(shared, bot, &line);
+                answer_revival(bot).await.map_err(|e| e.to_string())?;
                 // A new skill list (transformed, turned back, a card level): the rotation follows it.
                 if bot.ski_changed {
                     bot.ski_changed = false;
@@ -1247,7 +1288,7 @@ async fn fight_loop(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
             }
             Err(e) => break Err(e.to_string()),
         }
-        let Some(target) = shared.bosses[bot.boss].current().filter(|_| !dead) else {
+        let Some(target) = shared.bosses[bot.boss].current().filter(|_| !bot.dead) else {
             set_fighting(false, &mut fighting);
             continue;
         };
