@@ -125,6 +125,7 @@ inventory's specs carry the details.
 |---|---|---|---|
 | `group.list` (`groups`) | — | gm, read | every group of every shard: its number, share mode and members in join order (the first leads) |
 | `group.sharing` (`sharing`) | `mode` (`by_order`, `everyone`) [`player`] | gm | what the player's `gop 8` asks (the event), until the options' owner sends it; the scenarios set the mode with it |
+| `group.invite` (`pinv`) | `name` | player | the caller invites the player of that name on its shard, through `pjoin 0`'s path (§2: expired invitations first, the checks, the dialog, `info`); nobody of that name: `msg 0 User not found!`; in game only. *Reference server: `pinv` (a player's command; the group request event)* |
 
 ## 9. Tests
 

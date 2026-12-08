@@ -51,6 +51,14 @@ online. *Reference; plan D162.*
 | `bldel <id>`: only when blacklisted; the row deleted, `blinit`, `Removed the player from blacklist!` | reference |
 | Where it blocks (task 8.3): whispers, speakers, friend invitations both ways. Group invitations, families, trade and notes read the same cache in their tasks | reference; plan D162, owner question 7 |
 
+## 5a. A player's commands
+
+`friend.add <name>` (`$fl`) and `friend.block <name>` (`$bl`), a player's: the character of that name on the caller's
+shard, then the same path as `fins 1` (§3) or `blins` (§5); nobody of that name: `msg 0 User not found!`. In game
+only (an operator's call finds no player). The chat answer has no text: the friend system's own lines answer.
+*Reference server: `fl` and `bl` (a player's; the session of that name on the channel, else "User not found"; then
+the relation event the packet raises).*
+
 ## 6. Friend chat (`btk`)
 
 `btk <id> <text>`: to oneself or empty dropped; cut to 60 and trimmed; the mute (`docs/spec/chat/chat.md` §1); not a
