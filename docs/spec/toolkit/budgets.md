@@ -86,10 +86,11 @@ movement (task 2.13).
 **Monsters on the full content** (task 5.2; `every_map_of_the_full_content_with_its_monsters`, on `data/` (or the folder
 `NOSVIBE_FULL_CONTENT` names), in every `xtask check` and `xtask mem`, reported, not gated): every map with placements opened at once with all of them, the
 worst case of the maps a server keeps warm (a server opens a map at its first visitor and drops it after the idle
-time, D82). 2026-12-06: 214 maps, 14,578 monsters and 1,175 NPCs of 936 kinds hold 2,668,272 bytes in the world
-(`full_maps_heap_bytes`): 169 bytes per monster or NPC with its client ID and spatial index entries and its share of
-the 936 sheets (`full_maps_bytes_per_entity`), 12,468 bytes per map on average, 58,976 for the largest
-(`full_maps_largest_map_bytes`). The plan's own `full_maps_rss_bytes` (the live server's resident size after every
+time, D82). 2026-12-08, the placements from the capture: 216 maps, 11,478 monsters and 1,206 NPCs of 913 kinds hold
+3,264,808 bytes in the world (`full_maps_heap_bytes`): 257 bytes per monster or NPC with its client ID and spatial
+index entries and its share of the 913 sheets (`full_maps_bytes_per_entity`), 15,114 bytes per map on average, 86,840
+for the largest (`full_maps_largest_map_bytes`). (2026-12-06, on the earlier placements: 214 maps, 14,578 monsters and
+1,175 NPCs of 936 kinds, 2,668,272 bytes, 169 per entity, 58,976 for the largest map.) The plan's own `full_maps_rss_bytes` (the live server's resident size after every
 map was opened and idled out) is not measured yet: the live swarm with monsters (task 5.3, §7) runs on the synthetic
 content.
 

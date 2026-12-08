@@ -38,8 +38,8 @@ level = 2
 level = 3
 power = true
 
-# Format 5: which items may be carved, each attempt's rates and costs, and the scrolls and tools (invented values of
-# the reference data's shape; parts of 10,000).
+# Format 5: which items may be carved, each attempt's rates and costs, and the scrolls and tools (invented values;
+# parts of 10,000).
 [carving]
 weapon = { min_level = 1, premium_bonus = 3000, super_premium_bonus = 5000 }
 armor = { min_level = 1, premium_bonus = 3000, super_premium_bonus = 5000 }
