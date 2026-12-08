@@ -464,3 +464,265 @@ fn spawn_rules_fix_remove_and_add_placements() {
     assert!(!spawns.contains("id = 200"));
     assert_eq!(built.overrides.len(), 3);
 }
+
+/// `capture.md` §1, §5: a note line forgets the map, so a listing after it has none; it goes to the only NPC placed
+/// with its ID (a monster of that ID does not count), else it is reported.
+#[test]
+fn a_listing_after_a_note_goes_to_the_only_npc_of_its_id() {
+    let capture = [
+        "at 1 1 5 5 2 0 0 1 -1".to_owned(),
+        "c_map 0 1 1".to_owned(),
+        seen(2, 2, 200, 20, 20, 0, 0),
+        "at 1 2 5 5 2 0 0 1 -1".to_owned(),
+        "c_map 0 2 1".to_owned(),
+        seen(3, 1, 200, 20, 20, 0, 0),
+        "// another session".to_owned(),
+        "shopping 0 0 2 200".to_owned(),
+        "n_inv 2 200 0 0 1 2".to_owned(),
+        "shopping 1 0 2 200".to_owned(),
+        "n_inv 2 200 0 1 3 4".to_owned(),
+        "n_inv 2 900 0 1 5".to_owned(),
+    ]
+    .join("\n");
+    let built = run(&capture, &rules(&[("shops.toml", "[names]\n200 = \"Teacher\"\n")]));
+    let shops = file(&built, "shops/1.toml");
+    assert!(
+        shops.contains("tab = 0\nskills = [\n    1, 2,\n]\n\n[[shop.tab]]\ntab = 1\nskills = [\n    3, 4,\n]\n"),
+        "{shops}"
+    );
+    assert!(
+        built
+            .refused
+            .iter()
+            .any(|refusal| refusal.reason == "NPC not placed" && refusal.row.contains("npc 900")),
+        "{:?}",
+        built.refused
+    );
+}
+
+/// `capture.md` §5: a skill listing's tab is its fourth field (0 the passive skills, 1 the class's), whatever tab the
+/// client asked for.
+#[test]
+fn a_skill_tab_is_the_listings_own() {
+    let capture = [
+        "at 1 1 5 5 2 0 0 1 -1".to_owned(),
+        "c_map 0 1 1".to_owned(),
+        seen(2, 2, 200, 20, 20, 0, 0),
+        "shopping 1 0 2 200".to_owned(),
+        "n_inv 2 200 0 0 1 2".to_owned(),
+        "shopping 1 0 2 200".to_owned(),
+        "n_inv 2 200 0 1 3".to_owned(),
+        "n_inv 2 200 0 1 4".to_owned(),
+    ]
+    .join("\n");
+    let built = run(&capture, &rules(&[("shops.toml", "[names]\n200 = \"Teacher\"\n")]));
+    let shops = file(&built, "shops/1.toml");
+    assert!(
+        shops.contains("tab = 0\nskills = [\n    1, 2,\n]\n\n[[shop.tab]]\ntab = 1\nskills = [\n    3, 4,\n]\n"),
+        "{shops}"
+    );
+    assert!(built.refused.is_empty(), "{:?}", built.refused);
+}
+
+/// `capture.md` §3: the player's arrival after walking onto a portal and asking to take it (`preq`) wins over the
+/// return portal's cell; the disagreement is noted.
+#[test]
+fn an_arrival_after_a_portal_request_beats_the_return_portal() {
+    let capture = "at 1 1 5 5 2 0 0 1 -1\nc_map 0 1 1\ngp 10 10 2 -1 0 0\nwalk 10 10 0 12\npreq\n\
+                   at 1 2 30 30 2 0 0 1 -1\nc_map 0 2 1\ngp 20 21 1 -1 0 0\n";
+    let built = run(capture, &Rules::default());
+    let portals = file(&built, capture::PORTALS_FILE);
+    assert!(
+        portals.contains("map = 1\nx = 10\ny = 10\nto_map = 2\nto_x = 30\nto_y = 30\n"),
+        "{portals}"
+    );
+    assert_eq!(built.counts.destinations, [1, 1, 0]);
+    assert!(
+        built
+            .notes
+            .iter()
+            .any(|note| note.contains("map 1 at 10, 10 to map 2") && note.contains("20, 21")),
+        "{:?}",
+        built.notes
+    );
+}
+
+/// `capture.md` §5: a listing at another percent than 100 shows every price at that percent: the row's price is the
+/// shown one at 100, written only when it differs from the item's; a price that is no whole one at 100 is refused.
+#[test]
+fn a_price_shown_at_a_percent_is_taken_back_to_100() {
+    let capture = [
+        "at 1 1 5 5 2 0 0 1 -1".to_owned(),
+        "c_map 0 1 1".to_owned(),
+        seen(2, 2, 200, 20, 20, 0, 0),
+        "n_inv 2 200 0 150 1.0.1.-1.150 1.1.2.-1.300 1.2.3.-1.151".to_owned(),
+    ]
+    .join("\n");
+    let built = run(&capture, &rules(&[("shops.toml", "[names]\n200 = \"Shop\"\n")]));
+    let shops = file(&built, "shops/1.toml");
+    assert!(
+        shops.contains("items = [\n    { item = 1 },\n    { item = 2, price = 200 },\n]\n"),
+        "{shops}"
+    );
+    assert_eq!(reasons(&built), [("shop", "price not a whole one at percent 100")]);
+}
+
+/// `capture.md` §2, §5, §6: rows seen on an excluded map are left out before they are tied to a placement elsewhere:
+/// a shop window and a production list there, and the recipes shown in that list.
+#[test]
+fn rows_of_an_excluded_map_reach_no_placement_elsewhere() {
+    let capture = [
+        "at 1 1 5 5 2 0 0 1 -1".to_owned(),
+        "c_map 0 1 1".to_owned(),
+        seen(2, 2, 200, 20, 20, 0, 0),
+        "n_run 14 17 2 200".to_owned(),
+        "m_list 2 2 -100".to_owned(),
+        "at 1 3 5 5 2 0 0 1 -1".to_owned(),
+        "c_map 0 3 1".to_owned(),
+        "shop 2 200 1 0 3 Boutique".to_owned(),
+        "n_inv 2 200 0 100 1.0.1.-1.100".to_owned(),
+        "n_run 14 17 2 200".to_owned(),
+        "m_list 2 2 -100".to_owned(),
+        "pdtse 1 2".to_owned(),
+        "m_list 3 1 4 5 -1".to_owned(),
+    ]
+    .join("\n");
+    let built = run(
+        &capture,
+        &rules(&[
+            ("exclude.toml", "maps = [3]\n"),
+            ("shops.toml", "[names]\n200 = \"Shop\"\n"),
+        ]),
+    );
+    assert!(!built.files.contains_key("shops/1.toml"));
+    assert_eq!(built.counts.recipes, 0);
+    assert_eq!(built.excluded["shop"], BTreeMap::from([(3, 2)]));
+    assert_eq!(built.excluded["recipe list"], BTreeMap::from([(3, 1)]));
+}
+
+/// `capture.md` §5: an item row is read whole: every field a number, the short form with its `-1`.
+#[test]
+fn an_item_row_not_read_whole_is_refused() {
+    let capture = [
+        "at 1 1 5 5 2 0 0 1 -1".to_owned(),
+        "c_map 0 1 1".to_owned(),
+        seen(2, 2, 200, 20, 20, 0, 0),
+        "n_inv 2 200 0 100 1.0.1.-1.100 1.1.2.0.100 1.2.3.-1.100.x 1.3.x.-1.100 0.4.4.0.0.100".to_owned(),
+    ]
+    .join("\n");
+    let built = run(&capture, &rules(&[("shops.toml", "[names]\n200 = \"Shop\"\n")]));
+    let shops = file(&built, "shops/1.toml");
+    assert!(
+        shops.contains("items = [\n    { item = 1 },\n    { item = 4 },\n]\n"),
+        "{shops}"
+    );
+    assert_eq!(reasons(&built), [("shop", "item row not understood"); 3]);
+}
+
+/// `capture.md` §6: a recipe naming one material twice is refused before the content sees it.
+#[test]
+fn a_recipe_with_a_material_twice_is_refused() {
+    let capture = [
+        "at 1 1 5 5 2 0 0 1 -1".to_owned(),
+        "c_map 0 1 1".to_owned(),
+        seen(2, 2, 200, 20, 20, 0, 0),
+        "n_run 14 17 2 200".to_owned(),
+        "m_list 2 1 -100".to_owned(),
+        "pdtse 1 1".to_owned(),
+        "m_list 3 1 4 5 4 2 -1".to_owned(),
+    ]
+    .join("\n");
+    let built = run(&capture, &Rules::default());
+    assert_eq!(built.counts.recipes, 0);
+    assert_eq!(reasons(&built), [("recipe", "a material twice")]);
+}
+
+/// `capture.md` §5: an empty listing never wins over one with rows.
+#[test]
+fn an_item_tab_keeps_a_listing_with_rows() {
+    let capture = [
+        "at 1 1 5 5 2 0 0 1 -1".to_owned(),
+        "c_map 0 1 1".to_owned(),
+        seen(2, 2, 200, 20, 20, 0, 0),
+        "shopping 0 0 2 200".to_owned(),
+        "n_inv 2 200 0 100".to_owned(),
+        "shopping 0 0 2 200".to_owned(),
+        "n_inv 2 200 0 110 1.0.1.-1.110".to_owned(),
+    ]
+    .join("\n");
+    let built = run(&capture, &rules(&[("shops.toml", "[names]\n200 = \"Shop\"\n")]));
+    let shops = file(&built, "shops/1.toml");
+    assert!(shops.contains("tab = 0\nitems = [\n    { item = 1 },\n]\n"), "{shops}");
+}
+
+/// `capture.md` §6: only an `m_list 2` answers an NPC's `n_run 14`; another list in between ends it.
+#[test]
+fn another_list_ends_the_producer_npc() {
+    let capture = [
+        "at 1 1 5 5 2 0 0 1 -1".to_owned(),
+        "c_map 0 1 1".to_owned(),
+        seen(2, 2, 200, 20, 20, 0, 0),
+        "n_run 14 17 2 200".to_owned(),
+        "m_list 4 6 7 -100".to_owned(),
+        "m_list 2 1 -100".to_owned(),
+        "pdtse 1 1".to_owned(),
+        "m_list 3 1 4 5 -1".to_owned(),
+    ]
+    .join("\n");
+    let parsed = parse::read(&capture);
+    assert_eq!(parsed.lists.len(), 1);
+    assert_eq!(parsed.lists[0].npc, None);
+    assert_eq!(run(&capture, &Rules::default()).counts.recipes, 0);
+}
+
+/// `capture.md` §5: a listing by hand that replaces a captured skill tab leaves an item shop, not a mixed one.
+#[test]
+fn a_listing_by_hand_over_a_skill_tab_leaves_an_item_shop() {
+    let capture = [
+        "at 1 1 5 5 2 0 0 1 -1".to_owned(),
+        "c_map 0 1 1".to_owned(),
+        seen(2, 2, 200, 20, 20, 0, 0),
+        "shop 2 200 1 0 48 Gestion".to_owned(),
+        "n_inv 2 200 0 0 1 2".to_owned(),
+    ]
+    .join("\n");
+    let fixes = rules(&[(
+        "shops.toml",
+        "[names]\n200 = \"Family Manager\"\n\n[[shop]]\nnpc = 200\nmenu = 5\ntab = [{ tab = 0, items = [3] }]\n",
+    )]);
+    let built = run(&capture, &fixes);
+    let shops = file(&built, "shops/1.toml");
+    assert!(shops.contains("tab = 0\nitems = [\n    { item = 3 },\n]\n"), "{shops}");
+    assert!(!shops.contains("skills"), "{shops}");
+    assert!(built.refused.is_empty(), "{:?}", built.refused);
+}
+
+/// `capture.md` §3, §7: a portal whose target is an excluded map (no map of the client) is written only when a
+/// hand-written row gives the map and cell it leads to instead.
+#[test]
+fn a_portal_to_an_excluded_target_leads_where_written_by_hand() {
+    let capture = "at 1 1 5 5 2 0 0 1 -1\nc_map 0 1 1\ngp 10 10 4998 -1 0 0\ngp 11 11 4998 8 0 0\n";
+    let fixes = rules(&[
+        ("exclude.toml", "maps = [4998]\n"),
+        (
+            "portals.toml",
+            "[[portal]]\nmap = 1\nx = 10\ny = 10\nto_map = 4998\nleads_to = 2\nto_x = 30\nto_y = 31\n",
+        ),
+    ]);
+    let built = run(capture, &fixes);
+    let portals = file(&built, capture::PORTALS_FILE);
+    assert!(
+        portals.contains("map = 1\nx = 10\ny = 10\nto_map = 2\nto_x = 30\nto_y = 31\ntype = -1\n"),
+        "{portals}"
+    );
+    assert_eq!(built.counts.portals, 1);
+    assert_eq!(built.excluded["portal"], BTreeMap::from([(1, 1)]));
+    assert!(
+        Rules::parse(&[(
+            "portals.toml",
+            "[[portal]]\nmap = 1\nx = 10\ny = 10\nto_map = 4998\nleads_to = 2\n"
+        )])
+        .is_err(),
+        "a map without a cell"
+    );
+}

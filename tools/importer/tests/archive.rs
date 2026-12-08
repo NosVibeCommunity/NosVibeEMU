@@ -213,6 +213,15 @@ fn unpack_writes_each_entry_by_its_number() {
     broken[0x19..0x1D].copy_from_slice(&(-1_i32).to_le_bytes());
     assert!(unpacked(&broken, usize::MAX).1.unwrap_err().contains("entry 1"));
     assert!(unpack(b"not an archive", "", |_, _| Ok(())).is_err());
+    // A prefix that makes the name no file name (a path, a drive) is refused before anything is written.
+    for prefix in ["../", "a/", "a\\", "c:"] {
+        let mut written = 0;
+        let result = unpack(&bytes, prefix, |_, _| {
+            written += 1;
+            Ok(())
+        });
+        assert!(result.is_err() && written == 0, "{prefix}: {result:?}");
+    }
 }
 
 /// The format gives record offsets as `i32 LE`: a negative one is outside the file.

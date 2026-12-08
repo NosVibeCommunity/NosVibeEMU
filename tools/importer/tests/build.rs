@@ -61,9 +61,17 @@ fn data(scratch: &Scratch) {
         "m_list 2 4 -100".to_owned(),
         "pdtse 1 4".to_owned(),
         "m_list 3 1 1 2 -1".to_owned(),
-        "at 1 2 3 10 2 0 0 1 -1".to_owned(),
+        "at 1 2 3 10 2 0 7 1 -1".to_owned(),
         "c_map 0 2 1".to_owned(),
         "gp 2 10 1 -1 0 0".to_owned(),
+        // The field's music (the seventh field of `at`): 7 twice, 8 once.
+        "at 1 2 3 10 2 0 8 1 -1".to_owned(),
+        "c_map 0 2 1".to_owned(),
+        "at 1 2 3 10 2 0 7 1 -1".to_owned(),
+        "c_map 0 2 1".to_owned(),
+        // An instance map (excluded): not a base map.
+        "at 1 3 3 10 2 0 9 1 -1".to_owned(),
+        "c_map 0 3 1".to_owned(),
     ]
     .join("\n");
     scratch.write("data/client/packet.txt", capture);
@@ -71,6 +79,7 @@ fn data(scratch: &Scratch) {
         scratch.write(&format!("data/client/lang/{}", names::file(lang, "npctalk")), text);
     }
     scratch.write("data/importer/capture/shops.toml", "[names]\n20 = \"Town Shop\"\n");
+    scratch.write("data/importer/capture/exclude.toml", "maps = [3]\n");
     scratch.write(
         "data/importer/maps.toml",
         "[[map]]\nid = 1\nmusic = 1\nlinked = 5\n\n[[map]]\nid = 5\nclient_map = 1\nname_id = 1005\nmusic = 5\nflags = \
@@ -123,7 +132,12 @@ fn build_writes_every_generated_file_and_check_finds_any_difference() {
         maps.contains("[[map]]\nid = 1\nname_id = 10\nmusic = 1\nflags = [\"base\"]\nlinked = 5\n"),
         "{maps}"
     );
-    assert!(maps.contains("[[map]]\nid = 3\nname_id = 0\nmusic = 0\n"), "{maps}");
+    // The music the capture's `at` gave (the most frequent), the override's over it; an excluded map is no base map.
+    assert!(
+        maps.contains("[[map]]\nid = 2\nname_id = 10\nmusic = 7\nflags = [\"base\"]\n"),
+        "{maps}"
+    );
+    assert!(maps.contains("[[map]]\nid = 3\nname_id = 0\nmusic = 9\n\n"), "{maps}");
     assert!(
         maps.contains("[[map]]\nid = 5\nclient_map = 1\nname_id = 1005\n"),
         "{maps}"
@@ -150,15 +164,23 @@ fn build_writes_every_generated_file_and_check_finds_any_difference() {
     assert_eq!(changed(&before, &snapshot(&scratch.path("data"))), Vec::<String>::new());
     assert_eq!(build(&scratch, true), ExitCode::SUCCESS);
 
-    // A generated file edited, one missing, one extra: the check fails and writes nothing.
+    // A generated file edited, one missing, extra ones (one in a folder the content would refuse): the check fails
+    // and writes nothing.
     scratch.write("data/bcards.toml", "# edited\n");
     fs::remove_file(scratch.path("data/grids/2.bin")).unwrap();
     scratch.write("data/items/99.toml", "");
+    scratch.write("data/texts/xx/client.txt", "");
     let tampered = snapshot(&scratch.path("data"));
     assert_eq!(build(&scratch, true), ExitCode::FAILURE);
     assert_eq!(
         changed(&tampered, &snapshot(&scratch.path("data"))),
         Vec::<String>::new()
+    );
+    let built = importer::build::generate(&scratch.path("data")).unwrap_or_else(|problems| panic!("{problems:?}"));
+    let found = importer::build::differences(&built, &scratch.path("data")).unwrap();
+    assert!(
+        found.contains(&("texts/xx/client.txt".to_owned(), importer::build::Difference::Extra)),
+        "{found:?}"
     );
     // The build puts them back.
     assert_eq!(build(&scratch, false), ExitCode::SUCCESS);
@@ -185,9 +207,10 @@ fn a_missing_client_file_or_a_bad_override_writes_nothing() {
     assert_eq!(build(&scratch, false), ExitCode::FAILURE);
     // A capture rule that is not one, or no capture: nothing written either.
     let maps = fs::read(scratch.path("data/importer/maps.toml")).unwrap();
+    let exclude = fs::read(scratch.path("data/importer/capture/exclude.toml")).unwrap();
     scratch.write("data/importer/capture/exclude.toml", "maps = \"all\"\n");
     assert_eq!(build(&scratch, false), ExitCode::FAILURE);
-    fs::remove_file(scratch.path("data/importer/capture/exclude.toml")).unwrap();
+    scratch.write("data/importer/capture/exclude.toml", exclude);
     let capture = fs::read(scratch.path("data/client/packet.txt")).unwrap();
     fs::remove_file(scratch.path("data/client/packet.txt")).unwrap();
     assert_eq!(build(&scratch, false), ExitCode::FAILURE);
