@@ -53,7 +53,7 @@ output depends only on the inputs: maps, IDs and files in number order, keys in 
 so two runs give the same bytes. It prints the client import's report, then the capture's (counts, rows excluded,
 strays, refusals, overrides used). `importer build --check` writes nothing and lists each generated file that
 `differs`, is `missing` or is `extra` (a file in a generated folder the build does not write); exit code 1 when there
-is one. `cargo xtask check` runs it (about 3 s in a debug build). *Ours.*
+is one. `cargo xtask check` runs it (about 5 s in a debug build, measured 2026-12-08). *Ours.*
 
 **Regenerating from a new client build:**
 
