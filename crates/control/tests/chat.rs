@@ -333,6 +333,25 @@ fn a_long_line_wraps_at_a_space_within_the_width_else_is_cut() {
     );
 }
 
+/// Council R1-5: a character of more than one byte just past the width (`×`, two bytes) made the search for a space
+/// read no head at all, so the line was cut inside a word instead of at its last space.
+#[test]
+fn a_wide_character_just_past_the_width_still_wraps_at_the_last_space() {
+    let head = "a".repeat(WIDTH - 3);
+    let text = format!("{head} 22×5");
+    assert_eq!(text.chars().nth(WIDTH).unwrap(), '×');
+    assert_eq!(
+        template("{t}", &format!(r#"{{"t":"{text}"}}"#)),
+        [head, "22×5".to_owned()]
+    );
+    // A space just past the width cuts there.
+    let exact = format!("{} ×", "b".repeat(WIDTH));
+    assert_eq!(
+        template("{t}", &format!(r#"{{"t":"{exact}"}}"#)),
+        ["b".repeat(WIDTH), "×".to_owned()]
+    );
+}
+
 // --- The `$` line ---
 
 fn gm() -> PlayerCaller {

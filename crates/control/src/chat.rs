@@ -145,7 +145,14 @@ fn wrap(line: &str, width: usize) -> Vec<String> {
         }
         // The byte index of the character just past the width.
         let past = rest.char_indices().nth(width).map_or(rest.len(), |(at, _)| at);
-        let space = rest.get(..=past).and_then(|head| head.rfind(' ')).filter(|&at| at > 0);
+        // A space just past the width cuts there; else the last space within it. `past` is a character boundary, so
+        // the slices hold whatever character (one byte or more) sits at either side (council R1-5).
+        let space = if rest.get(past..).is_some_and(|after| after.starts_with(' ')) {
+            Some(past)
+        } else {
+            rest.get(..past).and_then(|head| head.rfind(' '))
+        }
+        .filter(|&at| at > 0);
         let (line, after) = match space {
             Some(at) => (rest.get(..at).unwrap_or(rest), rest.get(at + 1..).unwrap_or("")),
             None => rest.split_at(past),
