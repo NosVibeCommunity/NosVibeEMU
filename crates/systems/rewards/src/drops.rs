@@ -5,7 +5,7 @@
 
 use crate::experience::{self, Experience, ExperienceSplit};
 use crate::{Reads, ground};
-use content::{CellPos, Drop, Lang, Progression};
+use content::{CellPos, Drop, ItemAttributes, Lang, Progression};
 use game_api::{
     Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Entity, Event, MapInstanceId, NewGroundItem, Param,
     ParamKind, PlayerKey, Reach, Role, search,
@@ -334,7 +334,7 @@ const DROP_USAGE: &str = "item.drop <vnum> [amount] [<player>]";
 
 /// `item.drop <vnum> [amount] [<player>]`: lays an item on the ground at the player's feet, for anyone to pick up
 /// (no owner, no monster): `drop` to the instance, as a kill's drop (§3); `amount` default 1, at most the item's stack
-/// (1 for wearables; the gold item any amount). Picking it up makes the item (`created`, the inventory's pickup).
+/// (1 for wearables; the configured gold number any amount, with or without an item definition). Picking it up makes the item (`created`, the inventory's pickup).
 ///
 /// Source: reference server, its `drop <vnum> <amount>` (a game administrator's: the drop event at the caller's
 /// cell; it checks nothing). The target, the default amount and the stack check are ours; its role a game master's
@@ -363,17 +363,23 @@ fn drop_command(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Comm
     let vnum = ItemVnum::new(args.required_number::<u32>("vnum").map_err(usage)?);
     let amount = args.number::<u32>("amount").map_err(usage)?.unwrap_or(1);
     let view = ctx.view::<Reads>();
-    let (stats, attributes) = view
-        .item(vnum)
-        .zip(view.item_attributes(vnum))
-        .ok_or(CommandError::Refused("no item has that number"))?;
-    let gold = vnum.get() == view.progression().gold().item;
-    let most = if gold {
-        u32::MAX
-    } else if stats.kind.is_wearable() {
-        1
+    // The configured gold number first: monster gold and pickups use it without an item definition, so it needs
+    // none here either. Its name is the item text when the content has one, else `gold`.
+    let item_name = |attributes: &ItemAttributes| view.text(Lang::Uk, TextKey::new(TextTable::Item, attributes.name));
+    let (most, name) = if vnum.get() == view.progression().gold().item {
+        let name = view.item_attributes(vnum).and_then(item_name).unwrap_or("gold");
+        (u32::MAX, name)
     } else {
-        u32::from(attributes.stack.max(1))
+        let (stats, attributes) = view
+            .item(vnum)
+            .zip(view.item_attributes(vnum))
+            .ok_or(CommandError::Refused("no item has that number"))?;
+        let most = if stats.kind.is_wearable() {
+            1
+        } else {
+            u32::from(attributes.stack.max(1))
+        };
+        (most, item_name(attributes).unwrap_or(""))
     };
     if amount == 0 || amount > most {
         return Err(CommandError::Refused(
@@ -395,9 +401,6 @@ fn drop_command(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Comm
             dropped_by: None,
         },
     );
-    let name = view
-        .text(Lang::Uk, TextKey::new(TextTable::Item, attributes.name))
-        .unwrap_or("");
     let mut answer = format!(
         "{{\"player\":\"{}\",\"vnum\":{},\"amount\":{amount},\"x\":{},\"y\":{},\"name\":",
         name_of(ctx, player),

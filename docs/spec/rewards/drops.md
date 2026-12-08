@@ -67,7 +67,7 @@ world entry (`WorldEntrySlot::Gold`; no bank yet) and after each pickup of gold.
 
 | Rule | Source |
 |---|---|
-| `item.drop <vnum> [amount] [player]` (`$drop`): an item laid at the player's feet, owner-free (anyone picks it up at once), as a kill's drop (§3: `drop` to the instance, the ground's cap); `amount` default 1, at most the item's stack (1 for wearables, the gold item any amount); refused for an unknown item or a player on no map | reference server: `drop <vnum> <amount>` (the drop event at the caller's cell, nothing checked; a game administrator's): the target, default and stack check are ours, the role a game master's (D174) |
+| `item.drop <vnum> [amount] [player]` (`$drop`): an item laid at the player's feet, owner-free (anyone picks it up at once), as a kill's drop (§3: `drop` to the instance, the ground's cap); `amount` default 1, at most the item's stack (1 for wearables); the configured gold number (`progression`'s gold item) any amount whether or not an item defines it, as monster gold and pickups take it, named by its item text if any, else `gold` (`scenarios/rewards/ground.luau`); refused for an unknown item or a player on no map | reference server: `drop <vnum> <amount>` (the drop event at the caller's cell, nothing checked; a game administrator's): the target, default and stack check are ours, the role a game master's (D174) |
 | `ground.clear [radius] [player]` (`$cleardrops`): every item on the player's instance's ground, or within `radius` cells of it on each axis (1 to 30), taken off with its `out 9`; answer `removed` | reference server: `cleardrops [range]` (range 0, the default, the whole map; `out` each) |
 
 ## 6. Tests

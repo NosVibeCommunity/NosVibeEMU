@@ -21,3 +21,15 @@ assert_eq(answer.removed, 2, "both")
 a:expect("out")
 a:expect("out")
 assert_eq(world.command("ground.clear", { player = "Keeper" }).removed, 0, "nothing left")
+
+-- The configured gold number (synthetic: 1046) drops gold though no item defines it, as a kill's gold; a pickup
+-- carries it.
+k:send("$drop 1046 20")
+local coins = a:expect("drop")
+assert_eq({ coins.words[1], coins.words[5] }, { "1046", "20" }, "twenty gold on the ground")
+local said = k:expect("say")
+assert_eq({ said.color, string.find(said.message, "20 × gold (1046)", 1, true) ~= nil }, { 12, true }, said.message)
+k:received()
+k:send("get 1 " .. k.id .. " " .. coins.words[2])
+assert_eq(k:expect("get").line, "get 1 " .. k.id .. " " .. coins.words[2] .. " 0", "picked up")
+assert_eq(k:expect("gold").line, "gold 20 0", "the gold carried")
