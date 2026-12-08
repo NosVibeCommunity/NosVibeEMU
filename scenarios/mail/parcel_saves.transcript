@@ -95,7 +95,7 @@
 [    0.000] #1 < say 1 1 10 Parcel has been sent to Ada.
 [    0.000] #2 < parcel 1 1 1 4 0 7001010000 Root 900 2 1
 [    0.000] #2 < say 1 2 12 You got a parcel.
-[    0.000] #1 < say 1 1 12 {"requested":{"to":"Ada","vnum":900,"amount":2}}
+[    0.000] #1 < say 1 1 12 requested.amount: 2, requested.to: Ada, requested.vnum: 900
 [    0.000] #2 > pcl 2 1
 [    0.000] #2 < say 1 2 11 Saving is delayed; the result shows once it is stored.
 [    0.000] #2 > pcl 2 1
@@ -106,7 +106,7 @@
 [   10.000] #1 < say 1 1 10 Parcel has been sent to Ada.
 [   10.000] #2 < parcel 1 1 2 4 0 7001010000 Root 901 1 1
 [   10.000] #2 < say 1 2 12 You got a parcel.
-[   10.000] #1 < say 1 1 12 {"requested":{"to":"Ada","vnum":901,"amount":1}}
+[   10.000] #1 < say 1 1 12 requested.amount: 1, requested.to: Ada, requested.vnum: 901
 [   10.000] #2 > pcl 2 2
 [   10.000] #2 < say 1 2 11 Saving is delayed; the result shows once it is stored.
 [   10.000] #2 x client left
@@ -147,7 +147,7 @@
 [   10.000] #1 < say 1 1 10 Parcel has been sent to Crammed.
 [   10.000] #3 < parcel 1 1 1 4 0 7001010000 Root 12 1 0
 [   10.000] #3 < say 1 3 12 You got a parcel.
-[   10.000] #1 < say 1 1 12 {"requested":{"to":"Crammed","vnum":12,"amount":1}}
+[   10.000] #1 < say 1 1 12 requested.amount: 1, requested.to: Crammed, requested.vnum: 12
 [   10.000] #3 > pcl 2 1
 [   10.000] #3 < parcel 5 1 1
 [   10.000] #3 > pcl 5 1

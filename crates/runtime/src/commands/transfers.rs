@@ -3,13 +3,12 @@
 //! `realm.probe` (development) reserves a realm operation and saves its player with it (`SaveWith`). Both hold their
 //! answers until stored, so `world.fail_saves` shows the retry; `audit.check` and `audit.realm` stay clean.
 
-use content::Lang;
 use game_api::realm::{RealmAnswer, RealmAnswerKind, RealmOp, RealmRequest, RealmWrite, Refusal};
 use game_api::{
     Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind, PlayerKey, Reach,
     Registrar, Role,
 };
-use ids::{Pocket, TextKey, TextTable};
+use ids::Pocket;
 use packets::chat::{ChatColor, ChatText, Speech};
 use packets::entity::EntityRef;
 use serde_json::json;

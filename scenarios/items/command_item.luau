@@ -4,12 +4,13 @@
 local s = quick_login("smith")
 local a = quick_login("ada")
 s:received()
--- A whole answer: its chat lines (120 characters each) joined, everything after them read.
+-- A whole answer: its chat lines joined by ", " (the generic form breaks lines between two pairs), everything after
+-- them read.
 local function said(client)
     local text = client:expect("say").message
     for _, packet in client:received() do
         if packet.header == "say" then
-            text = text .. packet.message
+            text = text .. ", " .. packet.message
         end
     end
     return text
@@ -19,7 +20,7 @@ end
 s:send("$item 1")
 assert_eq(s:expect_next("ivn").line, "ivn 0 0.1.0.0.0.0", "slot 0 of the equipment pocket")
 local answer = said(s)
-assert_eq(string.find(answer, '"pocket":"equipment","slot":0', 1, true) ~= nil, true, answer)
+assert_eq(string.find(answer, 'pocket: equipment, slot: 0', 1, true) ~= nil, true, answer)
 
 -- Ten potions into the etc pocket, then five more onto the same stack.
 s:send("$item 1002 10")
@@ -27,12 +28,12 @@ assert_eq(s:expect_next("ivn").line, "ivn 2 0.1002.10.0", "a stack of 10")
 said(s)
 s:send("$item 1002 5")
 assert_eq(s:expect_next("ivn").line, "ivn 2 0.1002.15.0", "onto it")
-assert_eq(string.find(said(s), '"stacked":true', 1, true) ~= nil, true, "stacked")
+assert_eq(string.find(said(s), 'stacked: true', 1, true) ~= nil, true, "stacked")
 
 -- Rarity and upgrade: a +13 sword of rarity 7 (the shard's generator rolls its bonus).
 s:send("$item 1 1 7 13")
 assert_eq(s:expect_next("ivn").line, "ivn 0 1.1.7.13.0.0", "rarity 7, +13")
-assert_eq(string.find(said(s), '"bonus":{"min_damage":', 1, true) ~= nil, true, "a damage bonus")
+assert_eq(string.find(said(s), 'values.bonus.min_damage: ', 1, true) ~= nil, true, "a damage bonus")
 local items = s:items().items
 assert_eq(#items, 3, "three items")
 assert_eq({ items[2].rarity, items[2].upgrade }, { 7, 13 }, "kept as created")
