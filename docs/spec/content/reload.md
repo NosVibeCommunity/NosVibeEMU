@@ -702,7 +702,9 @@ exactly its part (`crates/content/tests/probe.rs`, on the synthetic content and 
   - `Cards`: the first card's duration;
   - `Skills`: the first skill's first slot that names no definition, its `first` moved away from 0 (a reference would
     name a missing card or monster), else its cooldown;
-  - `Monsters`: the first monster's level;
+  - `Monsters`: the level of the probe partner's monster (`probe::partner_monster`: the first monster with HP and
+    its own MP at least the cost of its card's debuff, so the partner can cast it; a monster without HP is a
+    placeholder), a companion's definition changed while it stands on the map;
   - `Shells`, `Cellons`: the first option's first range, its most one higher;
   - `Runes`: the first rune's first tier value;
   - `Tattoos`: the first design's skills turned by one;
@@ -734,7 +736,12 @@ rollback to the version before (the files back: a new version with the first one
   others are of the focus class (swordsman). Every probe player is **geared** (task 4.7): the probe item (a weapon
   shell line and a carved rune line), a secondary weapon, an armour with a shell line and a rune, a jewel with up to
   two cellon lines, a fairy and two tattoos, so the readers of item parts (presence's `eq`, `in`, `pairy`; the
-  inventory's `e_info`; every part the stat sheet derives from) have something to read (tasks 4.5, 4.7). A player **between maps** at a commit does not exist in this runtime:
+  inventory's `e_info`; every part the stat sheet derives from) have something to read (tasks 4.5, 4.7). The standing
+  player's partner wears `probe::partner_card`, the partner card whose cheapest ranked debuff that applies a card
+  (`probe::ranked_debuff`) costs the least MP, learned in its first slot, with that MP, and casts it (combat's read
+  of `CompanionRules`); the first client holds `probe::buff_card`, a card with a proc that applies a card when its
+  holder attacks (else one with a fixed flat attack), so the hit it explains rolls a proc whose text names a card
+  (combat's read of `Cards`). Chosen this way, the full game data exercises them as the synthetic content does. A player **between maps** at a commit does not exist in this runtime:
   every map change runs whole within one message, so between two messages every player stands on a map; the
   reconcilers skip one without a location all the same (§5). *Ours.*
 - **The client model** (`ClientModel`), per probe client, from what it was sent: its cell (`at`, its own `tp`, the

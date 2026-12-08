@@ -1219,11 +1219,12 @@ impl ProbeWorld {
         let spawned = self
             .command(channel, "monster.spawn", &args)
             .map_err(|e| ProbeFailure::setup(format!("monster.spawn {args}: {e}")))?;
-        // A card on the client and on the monster (the buffs system's reads of the cards and the monsters).
-        if let Some(card) = content.cards().iter().next() {
-            let mut calls = vec![format!("card={} player={name}", card.id.get())];
+        // A card on the client and on the monster (the buffs system's reads of the cards and the monsters): one on the
+        // flat attack, so the hit explained below shows it with its name (`content::probe::buff_card`).
+        if let Some(card) = content::probe::buff_card(&content) {
+            let mut calls = vec![format!("card={} player={name}", card.get())];
             if let Some(id) = first_id(&spawned) {
-                calls.push(format!("card={} monster={id} player={name}", card.id.get()));
+                calls.push(format!("card={} monster={id} player={name}", card.get()));
             }
             for args in calls {
                 self.command(channel, "buff.apply", &args)
@@ -1462,11 +1463,15 @@ impl ProbeFailure {
 pub const LOOT_KILLS: usize = 40;
 
 /// The slot the probe players wear the probe item in (`content::probe::probe_item`), if it is worn at all.
-/// The standing player's team: a partner of the content's first monster, whose level the `Monsters` mutation changes
-/// (a companion's definition changed while it stands on the map, plan phase 6), and a pet of the first monster with
-/// skills (the companions' read of a pet's monster skills when it attacks), the first monster when none has any.
+/// The standing player's team: a partner of [`content::probe::partner_monster`] (whose level the `Monsters` mutation
+/// changes: a companion's definition changed while it stands on the map, plan phase 6) with the MP its card's debuff
+/// costs, and a pet of the first monster with skills (the companions' read of a pet's monster skills when it
+/// attacks), the first monster when none has any.
 fn team(content: &Content) -> Vec<game_api::Companion> {
-    let Some(first) = content.monsters().iter().next() else {
+    let (Some(first), Some(partner)) = (
+        content.monsters().iter().next(),
+        content::probe::partner_monster(content),
+    ) else {
         return Vec::new();
     };
     let pet = content
@@ -1474,20 +1479,23 @@ fn team(content: &Content) -> Vec<game_api::Companion> {
         .iter()
         .find(|monster| !monster.skills.is_empty())
         .unwrap_or(first);
+    let mp = content::probe::partner_card(content)
+        .and_then(|(_, debuff)| debuff)
+        .map_or(1, |debuff| u32::from(debuff.mp_cost).max(1));
     [
-        (game_api::CompanionRef::partner(0), first.id),
-        (game_api::CompanionRef::pet(0), pet.id),
+        (game_api::CompanionRef::partner(0), partner.id, mp),
+        (game_api::CompanionRef::pet(0), pet.id, 1),
     ]
     .into_iter()
-    .map(|(at, monster)| game_api::Companion::new(at, monster, 1, 0, 1000, (1, 1), None, true, 0))
+    .map(|(at, monster, mp)| game_api::Companion::new(at, monster, 1, 0, 1000, (1, mp), None, true, 0))
     .collect()
 }
 
 /// The standing player's partner wears a copy of its owner's armour with the same shell and rune lines and the
-/// content's first partner card, and a second copy of the armour waits in the equipment pocket's first slot: a
-/// partner's sheet reads the item, shell and rune parts, its card's look the item attributes, and the partner's
-/// `wear` the monsters and the companion tables (`docs/spec/companions/stats.md`). Their numbers are the armour's
-/// plus 13 to 15.
+/// probe's partner card ([`content::probe::partner_card`]), and a second copy of the armour waits in the equipment
+/// pocket's first slot: a partner's sheet reads the item, shell and rune parts, its card's look the item attributes,
+/// and the partner's `wear` the monsters and the companion tables (`docs/spec/companions/stats.md`). Their numbers are
+/// the armour's plus 13 to 15.
 fn partner_gear(content: &Content, mut items: ItemsSnapshot, character: u64) -> ItemsSnapshot {
     let id = |k: u64| ItemInstanceId::new(1_000_000 + character * 16 + k);
     let armour = items
@@ -1510,28 +1518,15 @@ fn partner_gear(content: &Content, mut items: ItemsSnapshot, character: u64) -> 
             items.items.push((pocket, spare));
         }
     }
-    // The partner card whose ranked debuff costs the least MP (the first on a tie: a partner has little MP at level 1),
-    // else the first partner card.
-    let partner_card = |item: &&content::ItemDef| {
-        item.stats().slot == Some(EquipSlot::Specialist) && item.stats().specialist.is_some_and(|card| card.partner)
-    };
-    let debuff_of =
-        |item: &content::ItemDef| ranked_debuff(content, item.stats().specialist.map_or(0, |card| card.morph));
-    let card = content
-        .items()
-        .iter()
-        .filter(partner_card)
-        .filter_map(|item| Some((item, debuff_of(item)?.mp_cost)))
-        .min_by_key(|&(_, mp)| mp)
-        .map(|(item, _)| item)
-        .or_else(|| content.items().iter().find(partner_card));
-    if let Some(card) = card {
+    // The card learns its debuff (a ranked one that applies a card) in its first slot at rank 1: the partner casts it at
+    // the monster of [`ProbeWorld::mates_fight`].
+    if let Some((card, debuff)) = content::probe::partner_card(content) {
         let place = ItemPlace::Partner {
             mate: 0,
             part: ids::PartnerPart::Specialist,
         };
         let mut instance = ItemInstance::new(id(13), card.id(), 1);
-        if let Some(skill) = debuff_of(card) {
+        if let Some(skill) = debuff {
             instance.set_partner(PartnerProgress {
                 agility: 0,
                 skills: [
@@ -1548,22 +1543,6 @@ fn partner_gear(content: &Content, mut items: ItemsSnapshot, character: u64) -> 
     }
     items.items.sort_by_key(|(place, _)| *place);
     items
-}
-
-/// The content's cheapest partner skill (in MP, the first on a tie) of the card skills `upgrade_type` that debuffs its
-/// enemies: the card learns it
-/// in its first slot at rank 1, and the partner casts it at the monster of [`ProbeWorld::mates_fight`], so combat
-/// reads the ranked card its debuff lands as (`CompanionRules`, council P6B T6).
-fn ranked_debuff(content: &Content, upgrade_type: u16) -> Option<&content::SkillDef> {
-    content
-        .skills()
-        .iter()
-        .filter(|skill| {
-            skill.kind == content::SkillKind::Partner
-                && skill.upgrade_type == upgrade_type
-                && skill.affects == content::SkillAffects::DebuffForEnemies
-        })
-        .min_by_key(|skill| skill.mp_cost)
 }
 
 fn worn_probe_slot(content: &Content) -> Option<EquipSlot> {
