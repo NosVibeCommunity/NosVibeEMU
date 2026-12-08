@@ -14,7 +14,12 @@ assert_eq(b:expect("say").color, 12, "on, green")
 assert_eq(world.command("player.godmode", { state = "on", player = "Brawler" }).god_mode, true, "on stays on")
 local hp = world.player("Brawler").hp
 
-world.command("monster.spawn", { vnum = 1, player = "Brawler" })
+-- On map 2, standing on a monster that does not move: on a live server shared with other scripts nothing leaves this
+-- map's monster behind to wander into another script's town (the end's `$butcher` reaches it).
+world.teleport("Brawler", 2, 2, 18)
+b:expect_join()
+local spawned = world.command("monster.spawn", { vnum = 1, moves = "no", player = "Brawler" }).monsters[1]
+world.teleport("Brawler", 2, spawned.x, spawned.y)
 b:received()
 wait(6000)
 local hits = 0
