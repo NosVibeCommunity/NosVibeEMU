@@ -535,20 +535,20 @@ impl ProbeWorld {
             self.trade(walker, first)?;
         }
 
-        // A monster engages the first client: one of the first hostile kind with skills is put next to it and time
-        // passes, so the AI notices it and draws its skills (the monsters' reads of `Progression` and `Skills`) and
-        // combat answers its attacks; then the client dies and revives at its save point.
-        if let Some(&index) = open.first() {
-            self.encounter(index, partner)?;
-        }
-
-        // The standing client's team fights (task 6.6): its mates attack a monster put next to them (`suctl`: the
-        // companions' read of the pet's monster skills, combat's mate hits), then its pet falls (`mate.kill`: the
-        // companions' read of the delayed saver's name, the kennel).
+        // The standing client's team fights (task 6.6), before the encounter below can fell it: its mates attack a
+        // monster put next to them (`suctl`: the companions' read of the pet's monster skills, combat's mate hits),
+        // then its pet falls (`mate.kill`: the companions' read of the delayed saver's name, the kennel).
         if let Ok(index) = self.client("standing")
             && open.contains(&index)
         {
             self.mates_fight(index)?;
+        }
+
+        // A monster engages the first client: one of the weakest hostile kind with skills and drops is put next to it
+        // and time passes, so the AI notices it and draws its skills (the monsters' reads of `Progression` and
+        // `Skills`) and combat answers its attacks; then the client dies and revives at its save point.
+        if let Some(&index) = open.first() {
+            self.encounter(index, partner)?;
         }
 
         // The first client talks to an NPC with a dialog (task 7.3): next to it, `npc_req` and the dialog's first run
@@ -740,32 +740,59 @@ impl ProbeWorld {
     }
 
     /// Client `index` talks to the first NPC placement with a dialog `dialogs.toml` has (D131), then to the first one
-    /// with a skill shop: put on its cell by `player.teleport`, then `npc_req 2 <id>`, the dialog's first `n_run`
-    /// button, its shop sign's first service window, a potion drunk, and `npc.inspect`; with gold given
-    /// (`player.gold`), each tab of its shop listed and the tab's first row bought (an item, or a skill: the shops
-    /// system's reads, task 7.4), and its crafting list opened with its first recipe's materials asked when the dialog
-    /// has the button. Nothing when the content has none, or its NPC is not standing there.
+    /// with each of: a skill shop, an item shop, a recipe it makes (and a crafting button), the upgrade window (a
+    /// button or its sign's service), the rarity window; each once, in that order: put on its cell by
+    /// `player.teleport`, then `npc_req 2 <id>`, the dialog's first `n_run` button, its shop sign's first service
+    /// window, a potion drunk, and `npc.inspect`; with gold given (`player.gold`), each tab of its shop listed and the
+    /// tab's first row bought (an item, or a skill: the shops system's reads, task 7.4), and its crafting list opened
+    /// with its first recipe's materials asked when the dialog has the button. Each kind is looked for on its own, so
+    /// content whose first NPCs have none of them (the full game data's) is probed as the synthetic content is. Nothing
+    /// when the content has none, or its NPC is not standing there.
     fn talk(&mut self, index: usize) -> Result<(), ProbeFailure> {
         let content = Arc::clone(&self.current);
-        let with_dialog =
-            |npc: &&content::SpawnDef| npc.npc.dialog.is_some_and(|id| content.dialogs().get(id).is_some());
-        let first = content
-            .spawns()
-            .iter()
-            .find_map(|file| file.npcs().iter().find(with_dialog).map(|npc| (file.map(), npc)));
-        let teacher = content.spawns().iter().find_map(|file| {
-            file.npcs()
-                .iter()
-                .filter(with_dialog)
-                .find(|npc| {
-                    content
-                        .shops()
-                        .get(ids::SpawnId::npc(npc.id.get()))
-                        .is_some_and(|(_, shop)| shop.is_skill_shop())
-                })
-                .map(|npc| (file.map(), npc))
-        });
-        for (map, npc) in first.into_iter().chain(teacher) {
+        let dialog = |npc: &content::SpawnDef| npc.npc.dialog.and_then(|id| content.dialogs().get(id));
+        let shop = |npc: &content::SpawnDef| {
+            content
+                .shops()
+                .get(ids::SpawnId::npc(npc.id.get()))
+                .map(|(_, shop)| shop)
+        };
+        let offers = |npc: &content::SpawnDef, kind: i32, arg: i32| {
+            dialog(npc).is_some_and(|d| d.offers_run(kind, arg))
+                || shop(npc)
+                    .and_then(|shop| content.dialogs().sign(shop.sign))
+                    .is_some_and(|sign| sign.offers_run(kind, arg))
+        };
+        let wanted: [&dyn Fn(&content::SpawnDef) -> bool; 6] = [
+            &|_| true,
+            &|npc| shop(npc).is_some_and(content::ShopDef::is_skill_shop),
+            &|npc| shop(npc).is_some_and(|shop| !shop.items.is_empty()),
+            &|npc| {
+                dialog(npc).is_some_and(|d| d.offers_run_kind(14))
+                    && content
+                        .recipes()
+                        .of(content::Producer::Npc(ids::SpawnId::npc(npc.id.get())))
+                        .next()
+                        .is_some()
+            },
+            &|npc| offers(npc, 2, 0),
+            &|npc| offers(npc, 12, 7),
+        ];
+        let mut chosen: Vec<(MapId, &content::SpawnDef)> = Vec::new();
+        for wants in wanted {
+            let found = content.spawns().iter().find_map(|file| {
+                file.npcs()
+                    .iter()
+                    .find(|npc| dialog(npc).is_some() && wants(npc))
+                    .map(|npc| (file.map(), npc))
+            });
+            if let Some(found) = found
+                && !chosen.iter().any(|(_, npc)| npc.id == found.1.id)
+            {
+                chosen.push(found);
+            }
+        }
+        for (map, npc) in chosen {
             let (spawn, cell) = (ids::SpawnId::npc(npc.id.get()), npc.cell);
             let Some(dialog) = npc.npc.dialog else {
                 continue;
@@ -1165,18 +1192,25 @@ impl ProbeWorld {
             .and_then(|(_, rest)| rest.split(|c: char| !c.is_ascii_digit()).next()?.parse::<u8>().ok()))
     }
 
-    /// A monster of the content's first hostile kind with skills (`ai.hostility` 1) put next to client `index` by
-    /// `monster.spawn`, then three seconds for the AI to notice it and attack (`docs/spec/monsters/ai.md`). Nothing when
-    /// the content has no such kind.
+    /// A monster of the content's weakest hostile kind with skills and drops (`ai.hostility` 1) put next to client
+    /// `index` by `monster.spawn`, then three seconds for the AI to notice it and attack (`docs/spec/monsters/ai.md`).
+    /// Nothing when the content has no such kind.
     fn encounter(&mut self, index: usize, partner: Option<usize>) -> Result<(), ProbeFailure> {
         let content = Arc::clone(&self.current);
-        let hostile = content.monsters().iter().find(|monster| {
-            !monster.skills.is_empty()
-                && monster
-                    .ai
-                    .iter()
-                    .any(|(row, value)| &**row == "hostility" && *value == 1)
-        });
+        // The weakest such kind with a drop list (the first of the lowest level): the kills below need its drops, and
+        // a weak one leaves the players standing for the rest of the activity.
+        let hostile = content
+            .monsters()
+            .iter()
+            .filter(|monster| {
+                !monster.skills.is_empty()
+                    && content.drops().contains(monster.id)
+                    && monster
+                        .ai
+                        .iter()
+                        .any(|(row, value)| &**row == "hostility" && *value == 1)
+            })
+            .min_by_key(|monster| monster.level);
         let (Some(monster), Some(client)) = (hostile, self.clients.get(index)) else {
             return Ok(());
         };
@@ -1227,12 +1261,18 @@ impl ProbeWorld {
     /// [`ProbeWorld::activity`]). Nothing when the content has no hostile kind or the client no team on its map.
     fn mates_fight(&mut self, index: usize) -> Result<(), ProbeFailure> {
         let content = Arc::clone(&self.current);
-        let hostile = content.monsters().iter().find(|monster| {
-            monster
-                .ai
-                .iter()
-                .any(|(row, value)| &**row == "hostility" && *value == 1)
-        });
+        // The weakest hostile kind (the first of the lowest level), so the mates' hits and skills land before it fells
+        // them.
+        let hostile = content
+            .monsters()
+            .iter()
+            .filter(|monster| {
+                monster
+                    .ai
+                    .iter()
+                    .any(|(row, value)| &**row == "hostility" && *value == 1)
+            })
+            .min_by_key(|monster| monster.level);
         let (Some(monster), Some(client)) = (hostile, self.clients.get(index)) else {
             return Ok(());
         };
@@ -1422,16 +1462,25 @@ impl ProbeFailure {
 pub const LOOT_KILLS: usize = 40;
 
 /// The slot the probe players wear the probe item in (`content::probe::probe_item`), if it is worn at all.
-/// The standing player's team: a partner and a pet of the content's first monster, whose level the `Monsters`
-/// mutation changes (a companion's definition changed while it stands on the map, plan phase 6).
+/// The standing player's team: a partner of the content's first monster, whose level the `Monsters` mutation changes
+/// (a companion's definition changed while it stands on the map, plan phase 6), and a pet of the first monster with
+/// skills (the companions' read of a pet's monster skills when it attacks), the first monster when none has any.
 fn team(content: &Content) -> Vec<game_api::Companion> {
-    let Some(monster) = content.monsters().iter().next() else {
+    let Some(first) = content.monsters().iter().next() else {
         return Vec::new();
     };
-    [game_api::CompanionRef::partner(0), game_api::CompanionRef::pet(0)]
-        .into_iter()
-        .map(|at| game_api::Companion::new(at, monster.id, 1, 0, 1000, (1, 1), None, true, 0))
-        .collect()
+    let pet = content
+        .monsters()
+        .iter()
+        .find(|monster| !monster.skills.is_empty())
+        .unwrap_or(first);
+    [
+        (game_api::CompanionRef::partner(0), first.id),
+        (game_api::CompanionRef::pet(0), pet.id),
+    ]
+    .into_iter()
+    .map(|(at, monster)| game_api::Companion::new(at, monster, 1, 0, 1000, (1, 1), None, true, 0))
+    .collect()
 }
 
 /// The standing player's partner wears a copy of its owner's armour with the same shell and rune lines and the
@@ -1461,16 +1510,28 @@ fn partner_gear(content: &Content, mut items: ItemsSnapshot, character: u64) -> 
             items.items.push((pocket, spare));
         }
     }
-    let card = content.items().iter().find(|item| {
+    // The partner card whose ranked debuff costs the least MP (the first on a tie: a partner has little MP at level 1),
+    // else the first partner card.
+    let partner_card = |item: &&content::ItemDef| {
         item.stats().slot == Some(EquipSlot::Specialist) && item.stats().specialist.is_some_and(|card| card.partner)
-    });
+    };
+    let debuff_of =
+        |item: &content::ItemDef| ranked_debuff(content, item.stats().specialist.map_or(0, |card| card.morph));
+    let card = content
+        .items()
+        .iter()
+        .filter(partner_card)
+        .filter_map(|item| Some((item, debuff_of(item)?.mp_cost)))
+        .min_by_key(|&(_, mp)| mp)
+        .map(|(item, _)| item)
+        .or_else(|| content.items().iter().find(partner_card));
     if let Some(card) = card {
         let place = ItemPlace::Partner {
             mate: 0,
             part: ids::PartnerPart::Specialist,
         };
         let mut instance = ItemInstance::new(id(13), card.id(), 1);
-        if let Some(skill) = ranked_debuff(content, card.stats().specialist.map_or(0, |card| card.morph)) {
+        if let Some(skill) = debuff_of(card) {
             instance.set_partner(PartnerProgress {
                 agility: 0,
                 skills: [
@@ -1489,15 +1550,20 @@ fn partner_gear(content: &Content, mut items: ItemsSnapshot, character: u64) -> 
     items
 }
 
-/// The content's first partner skill of the card skills `upgrade_type` that debuffs its enemies: the card learns it
+/// The content's cheapest partner skill (in MP, the first on a tie) of the card skills `upgrade_type` that debuffs its
+/// enemies: the card learns it
 /// in its first slot at rank 1, and the partner casts it at the monster of [`ProbeWorld::mates_fight`], so combat
 /// reads the ranked card its debuff lands as (`CompanionRules`, council P6B T6).
 fn ranked_debuff(content: &Content, upgrade_type: u16) -> Option<&content::SkillDef> {
-    content.skills().iter().find(|skill| {
-        skill.kind == content::SkillKind::Partner
-            && skill.upgrade_type == upgrade_type
-            && skill.affects == content::SkillAffects::DebuffForEnemies
-    })
+    content
+        .skills()
+        .iter()
+        .filter(|skill| {
+            skill.kind == content::SkillKind::Partner
+                && skill.upgrade_type == upgrade_type
+                && skill.affects == content::SkillAffects::DebuffForEnemies
+        })
+        .min_by_key(|skill| skill.mp_cost)
 }
 
 fn worn_probe_slot(content: &Content) -> Option<EquipSlot> {

@@ -762,13 +762,17 @@ rollback to the version before (the files back: a new version with the first one
   4. **the standard activity**: every client walks to a walkable cell next to it, turns, sits down and stands up,
      asks the information window of its worn probe item (`eqinfo 0 <slot>`); the item commands set its lines again
      (`item.shell`, `item.cellon`, `player.tattoo`, task 4.7) and `stats.get`, `stats.show` and `monster.inspect` run
-     for it; the standing player's team fights a monster put next to it (its partner, moved to its owner's cell with
+     for it; the standing player's team (a partner of the first monster, a pet of the first monster with skills)
+     fights a monster of the weakest hostile kind put next to it (its partner, moved to its owner's cell with
      `ptctl`, casts its card's ranked debuff with `u_ps`: combat's read of `CompanionRules`; its mates attack with
-     `suctl`; its pet falls with `mate.kill`); the first client, given a NosMerchant Medal (`bazaar.medal`), gold and
+     `suctl`; its pet falls with `mate.kill`); a monster of the weakest hostile kind with skills and drops engages the
+     first client, which is killed and revives; the first client, given a NosMerchant Medal (`bazaar.medal`), gold and
      the content's first potion, opens NosBazaar where it stands (`c_skill`, a base map), lists the potion at the fee
      the rules compute (`c_reg`) and claims it back once stored (`c_scalc`) (the bazaar's reads, task 8.8); the first
-     client talks to an NPC (`npc_req`, its dialog's buttons, its
-     shop's tabs and a purchase, its crafting list, `npc.inspect`) and, when the dialog's first button opens the upgrade
+     client talks to the first NPC with a dialog, then to the first with each of a skill shop, an item shop, a recipe
+     it makes, the upgrade window and the rarity window, each NPC once (`npc_req`, its dialog's buttons, its
+     shop's tabs and a purchase, its crafting list, `npc.inspect`: found by what they offer, so the full content's
+     NPCs are probed as the synthetic ones) and, when the NPC opens the upgrade
      window, tries an upgrade on a new weapon without its materials (`up_gr 1`), uses the cellon eraser with nothing
      to point at, and, wearing the content's shell amulet, gambles a new weapon of rarity −1 in the rarity window (`n_run
      12 7`, `up_gr 7`: it always succeeds, so the amulet's shell is drawn) (the upgrades system's reads, task 7.5);
@@ -786,7 +790,10 @@ rollback to the version before (the files back: a new version with the first one
 Where it runs: `crates/testkit/tests/cases/probe.rs` on the synthetic content (every pull request: rung 1), twice
 with one seed and equal reports, and against two systems it must catch (a declaration never read; a portal
 reconciler that clears the clients' map without drawing it again); on the full content in `data/`
-(ignored: over a minute in a debug build; the nightly runs it: `.github/workflows/nightly.yml`).
+(ignored: over a minute in a debug build; the nightly runs it: `.github/workflows/nightly.yml`). On the content of
+2026-12-08 it finds 4 problems, open question below: combat's reads of `Cards` (a traced modifier whose text names a
+card: no hit of the full content's activity traces one) and of `CompanionRules` (the partner's ranked debuff never
+lands).
 
 **Live** (rung 3, and rung 2 in the simulator with its golden transcript): `scenarios/content/probe.luau` (task 3.7)
 makes the same kinds of change on the synthetic content as an operator would, through the overlay and
@@ -930,3 +937,11 @@ configuration file's folder; its folder is made when needed), and the last **64*
    players. Whether a reader needs the language in the diff is the stats system's question.
 4. **The one-item reload budget** (D71: 50 ms end to end, plan §11) is measured by task 4.6's budgets on the full
    content; the synthetic content shows only that one changed file is parsed (`crates/content/tests/data.rs`).
+5. **The probe on the full content** (§7): 4 problems left (2026-12-08), both combat's. `Cards`: combat reads a card's
+   name only to write a traced modifier whose BCard text has a card argument (template formats 4 and 7); no hit of the
+   activity traces one on the full content (the synthetic content's templates do). `CompanionRules`: combat reads it
+   when a ranked partner skill applies its buff; the standing player's partner (the first monster, a placeholder row
+   of `monster.dat` with 0 HP and MP) learns the cheapest ranked debuff of a partner card and is sent `u_ps`, but the
+   debuff never lands. Each needs the activity to choose by what the content holds (a card-naming effect on a hit, a
+   partner that can cast), or the readers to be exercised another way; until then the nightly's full-content probe
+   fails on these four.
