@@ -5,8 +5,8 @@
 
 use crate::send_gold;
 use game_api::{
-    Access, Caller, CommandCall, CommandError, CommandSpec, Ctx, ForcedOutcome, GoldRefused, MAX_FORCED, Param,
-    ParamKind, PlayerKey, Reach, Registrar, Role,
+    Access, Caller, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, ForcedOutcome, GoldRefused, MAX_FORCED,
+    Param, ParamKind, PlayerKey, Reach, Registrar, Role,
 };
 use packets::chat::{ChatColor, ChatText, Speech};
 use packets::entity::EntityRef;
@@ -67,6 +67,7 @@ pub const GOLD: CommandSpec = CommandSpec {
     },
     access: GM,
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: set_gold,
 };
 
@@ -117,6 +118,7 @@ pub const FORCE: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: force,
 };
 
@@ -171,6 +173,7 @@ pub const ATTEMPT: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: attempt,
 };
 

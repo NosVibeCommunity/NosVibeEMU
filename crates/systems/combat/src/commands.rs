@@ -7,8 +7,8 @@ use crate::{Reads, skills, trace};
 use content::SkillKind;
 use core::fmt::Write as _;
 use game_api::{
-    Access, Caller, CommandCall, CommandError, CommandSpec, Ctx, Entity, EntityKinds, Param, ParamKind, PlayerKey,
-    Reach, Registrar, Role,
+    Access, Caller, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Entity, EntityKinds, Param, ParamKind,
+    PlayerKey, Reach, Registrar, Role,
 };
 use ids::SkillVnum;
 use rules::combat::{Event, Forced};
@@ -50,6 +50,7 @@ pub const LEARN: CommandSpec = CommandSpec {
     },
     access: GM,
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: learn,
 };
 
@@ -125,6 +126,7 @@ pub const HEAL: CommandSpec = CommandSpec {
     params: const { &[Param::optional("player", ParamKind::Player, "who (in game: yourself)")] },
     access: GM,
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: heal,
 };
 
@@ -153,6 +155,7 @@ pub const DIE: CommandSpec = CommandSpec {
     params: const { &[Param::optional("player", ParamKind::Player, "who (in game: yourself)")] },
     access: GM,
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: die,
 };
 
@@ -187,6 +190,7 @@ pub const MATE_KILL: CommandSpec = CommandSpec {
     },
     access: GM,
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: mate_kill,
 };
 
@@ -233,6 +237,7 @@ pub const KILL: CommandSpec = CommandSpec {
     },
     access: GM,
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: kill,
 };
 
@@ -294,6 +299,7 @@ pub const TRACE: CommandSpec = CommandSpec {
     },
     access: GM,
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: trace_command,
 };
 
@@ -374,6 +380,7 @@ pub const EXPLAIN: CommandSpec = CommandSpec {
         changes_state: false,
     },
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: explain,
 };
 

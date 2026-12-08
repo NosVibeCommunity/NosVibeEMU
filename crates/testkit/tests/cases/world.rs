@@ -9,8 +9,8 @@
 use crate::support::{CLOSE_WAIT, both_backends};
 use control::{CallError, CommandsBuilder, Control, Mode};
 use game_api::{
-    Access, CommandError, CommandSpec, DisconnectReason, MapJoinSlot, PacketError, Param, ParamKind, Registrar,
-    RegistryBuilder, Request, Role, SystemTimer, TimerTarget,
+    Access, ChatForm, CommandError, CommandSpec, DisconnectReason, MapJoinSlot, PacketError, Param, ParamKind,
+    Registrar, RegistryBuilder, Request, Role, SystemTimer, TimerTarget,
 };
 use ids::{AccountId, ChannelId, CharacterId, CharacterSlot, MapId};
 use lobby::LobbyConfig;
@@ -216,6 +216,7 @@ fn probe(r: &mut Registrar<'_>) {
             ]
         },
         reach: game_api::Reach::Every,
+        chat: ChatForm::Generic,
         access: Access {
             role: Role::Administrator,
             changes_state: true,
@@ -242,6 +243,7 @@ fn probe(r: &mut Registrar<'_>) {
         aliases: &[],
         params: const { &[Param::required("ms", ParamKind::Integer, "when")] },
         reach: game_api::Reach::Every,
+        chat: ChatForm::Generic,
         access: Access {
             role: Role::Administrator,
             changes_state: true,
@@ -266,6 +268,7 @@ fn probe(r: &mut Registrar<'_>) {
         aliases: &[],
         params: &[],
         reach: game_api::Reach::Every,
+        chat: ChatForm::Generic,
         access: Access {
             role: Role::Administrator,
             changes_state: false,
@@ -343,6 +346,7 @@ fn probe(r: &mut Registrar<'_>) {
         aliases: &[],
         params: &[],
         reach: game_api::Reach::Every,
+        chat: ChatForm::Generic,
         access: Access {
             role: Role::Administrator,
             changes_state: false,
@@ -361,6 +365,7 @@ fn probe(r: &mut Registrar<'_>) {
         aliases: &[],
         params: &[],
         reach: game_api::Reach::Every,
+        chat: ChatForm::Generic,
         access: Access {
             role: Role::Administrator,
             changes_state: false,

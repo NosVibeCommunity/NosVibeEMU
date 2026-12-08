@@ -4,7 +4,8 @@
 use crate::look::send_look;
 use crate::visibility::{PRESENT_TO_JOINER, player_in};
 use game_api::{
-    Access, Audience, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Registrar, Role,
+    Access, Audience, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach,
+    Registrar, Role,
 };
 use packets::entity::EntityRef;
 use packets::world::EntityOut;
@@ -37,6 +38,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: invisible,
     });
 }

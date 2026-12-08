@@ -9,7 +9,7 @@
 
 use core::fmt::Write as _;
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Request, Role,
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Request, Role,
 };
 use ids::ChannelId;
 
@@ -35,6 +35,7 @@ pub const MOVE_CHANNEL: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: move_channel,
 };
 

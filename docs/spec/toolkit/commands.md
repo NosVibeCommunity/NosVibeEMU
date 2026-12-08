@@ -56,6 +56,16 @@ others. *Plan 2.10.*
   `NotFound`; else `NotFound`). A `Find` command answers `NotFound` only for its target's absence (the player), checked
   first; anything else it cannot find (a map) is another error, so the target's shard's answer is not taken for the
   other shards' "player not found". *Here: a player is on one shard; a list is the sum of the shards'; council G19.*
+- **Chat form** (`chat`, decision D171): how the answer reads in the chat of the `$` line, plain data in `game-api`
+  (`ChatForm`): `Generic` (any JSON, for tools), `Template` (a sentence from the answer's fields), `List` (a head, a
+  line per element, an empty line, a foot: `ChatList`), `Field` (a field the handler wrote for answers with several
+  outcomes) or `Lines` (an array of strings, `stats.show`). Host commands declare it the same way
+  (`control::HostSpec::chat`). Only the `$` line renders it (§6); MCP and `server control` answer the JSON. The
+  template syntax (`{path}`, `{path:n}`, `:+n`, `:len`, `:list`, `:onoff`, `:yesno`, `:utc`, `{count}` and
+  `{sum.<field>}` over an array, `[optional segments]`, doubled brackets for literal ones) is documented on
+  `game_api::ChatForm`. *Plan `docs/plan/commands.md`, D171; here (task C.0): `ChatList` adds `of` (the array's field
+  in an object answer, for the searches' `{"matches": [...]}`) and `foot` (a line after the elements, for "the next
+  page"), and literal brackets are doubled because the searches' item `[<vnum>] <name>` writes them.*
 
 Arguments reach a handler in one keyed form, whatever the front end: `name=value` words separated by one space, then,
 for a `Text` or `Json` parameter, a line break and `name=value` with the rest (`game_api::Args`). Every answer is one
@@ -168,7 +178,9 @@ JSON (a fixture with its password). *Here (council J5, L2).*
 - A player below the command's role gets **nothing**; an unknown command gets a red line. *Reference server: the
   command handler's failed role check sends nothing, so a player does not learn which commands exist.*
 - The answer comes back as `say 1 <character> <colour> <text>` lines to the caller only: colour 12 (green) for an
-  answer, 11 (red) for an error, `<command>: ` before the error. Long answers are cut into lines of 120 characters, at
+  answer, 11 (red) for an error, `<command>: ` before the error. `control` writes the lines (`GameAnswer::Done` and
+  `Failed` carry them; `control::chat::render` renders the command's chat form, §2) and `runtime` wraps each in a
+  `say`; until the renderer lands (task C.1) every form reads as the JSON below. Long answers are cut into lines of 120 characters, at
   most 20 lines, the last saying how much was left out. An answer that is a JSON array of strings is shown one string
   per line (each cut at 120 characters, 20 lines in all, counted after the cut; when lines are left out the last line
   is the array's own notice when it ends with one, `...`, else `... (<n> more lines)`: council P4B, Y16): a command that answers short lines this way (`stats.show`)

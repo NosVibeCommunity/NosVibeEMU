@@ -3,8 +3,8 @@
 
 use crate::{Reads, look, team};
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Companion, CompanionKind, CompanionRef, Ctx, Event, Param,
-    ParamKind, Player, PlayerKey, Reach, Registrar, Role,
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Companion, CompanionKind, CompanionRef, Ctx, Event,
+    Param, ParamKind, Player, PlayerKey, Reach, Registrar, Role,
 };
 use ids::MonsterVnum;
 
@@ -30,6 +30,7 @@ pub const LIST: CommandSpec = CommandSpec {
         changes_state: false,
     },
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: list,
 };
 
@@ -82,6 +83,7 @@ pub const ADD: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: add,
 };
 
@@ -159,6 +161,7 @@ pub const REMOVE: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: remove,
 };
 
@@ -208,6 +211,7 @@ pub const LEVEL: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: level,
 };
 

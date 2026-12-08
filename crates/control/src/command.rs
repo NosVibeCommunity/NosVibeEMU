@@ -3,7 +3,7 @@
 //! which run on the network runtime with the state of their crate (sessions, the clock, the logs, the database).
 
 use crate::args::check_params;
-use game_api::{Access, CommandError, Param, Reach, Registry, is_command_name};
+use game_api::{Access, ChatForm, CommandError, Param, Reach, Registry, is_command_name};
 use ids::ChannelId;
 use std::fmt;
 use std::future::Future;
@@ -86,6 +86,17 @@ pub struct HostSpec {
     pub access: Access,
     /// Where it exists.
     pub availability: Availability,
+    /// How its answer reads in the chat of the `$` line (`game_api::ChatForm`); MCP and the CLI answer the JSON.
+    pub chat: ChatForm,
+}
+
+impl HostSpec {
+    /// The same command, its answer read in the chat as `chat`: what a command declares on a spec that a
+    /// registration helper built with [`ChatForm::Generic`] (`runtime`'s `spec(..).with_chat(..)`).
+    #[must_use]
+    pub const fn with_chat(self, chat: ChatForm) -> Self {
+        Self { chat, ..self }
+    }
 }
 
 /// What runs a command.
@@ -121,6 +132,8 @@ pub struct Command {
     pub params: &'static [Param],
     /// Who may run it.
     pub access: Access,
+    /// How its answer reads in the chat of the `$` line (`crate::chat` renders it).
+    pub chat: ChatForm,
     /// What runs it.
     pub run: Run,
 }
@@ -207,6 +220,7 @@ impl CommandsBuilder {
                 summary: spec.summary,
                 params: spec.params,
                 access: spec.access,
+                chat: spec.chat,
                 run: Run::Shard(spec.reach),
             });
         }
@@ -232,6 +246,7 @@ impl CommandsBuilder {
             summary: spec.summary,
             params: spec.params,
             access: spec.access,
+            chat: spec.chat,
             run: Run::Host(handler),
         });
         self

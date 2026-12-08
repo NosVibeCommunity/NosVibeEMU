@@ -332,7 +332,7 @@ impl SimBackend {
             *self.dispatch.sim.lock().unwrap_or_else(PoisonError::into_inner) = self.sim.take();
             let answer = run_now(self.control.game_line(caller, &line));
             self.sim = self.dispatch.sim.lock().unwrap_or_else(PoisonError::into_inner).take();
-            let answer = answer.unwrap_or_else(|| GameAnswer::Failed(format!("{line}: waits for the host")));
+            let answer = answer.unwrap_or_else(|| GameAnswer::failed(&format!("{line}: waits for the host")));
             let packets = runtime::answer_packets(client.character, &answer);
             self.sim().answer_line(session, &packets)?;
         }

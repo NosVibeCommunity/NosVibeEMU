@@ -3,7 +3,9 @@
 use crate::Reads;
 use crate::json::Json;
 use content::{Lang, View};
-use game_api::{Access, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, Reach, Registrar, Role};
+use game_api::{
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, Reach, Registrar, Role,
+};
 use ids::{MonsterVnum, TextKey, TextTable};
 
 const USAGE: &str = "monster.inspect <vnum>";
@@ -21,6 +23,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: false,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: inspect,
     });
 }

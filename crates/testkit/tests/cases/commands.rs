@@ -5,7 +5,7 @@
 use crate::support::{CLOSE_WAIT, both, on_memory};
 use control::{CallError, CommandsBuilder, Control, Mode};
 use game_api::{
-    Access, CommandError, CommandSpec, Event, EventKind, Param, ParamKind, Reach, Registrar, Role as GameRole,
+    Access, ChatForm, CommandError, CommandSpec, Event, EventKind, Param, ParamKind, Reach, Registrar, Role as GameRole,
 };
 use packets::world::map::MapArrival;
 use persistence::{AccountStatus, Repositories, Role};
@@ -257,6 +257,7 @@ fn test_commands(r: &mut Registrar<'_>) {
             changes_state: false,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: |ctx, call| {
             let args = call.args();
             let usage = |_| CommandError::Usage("test.flood <player> <bytes>");
@@ -283,6 +284,7 @@ fn test_commands(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: |ctx, call| {
             let name = call
                 .args()
@@ -312,6 +314,7 @@ fn test_commands(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: |ctx, call| {
             let args = call.args();
             let name = args

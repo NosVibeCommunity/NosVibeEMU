@@ -3,7 +3,8 @@
 
 use game_api::social::Sharing;
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind, PlayerKey, Reach, Registrar, Role,
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind, PlayerKey, Reach,
+    Registrar, Role,
 };
 use std::fmt::Write as _;
 
@@ -26,6 +27,7 @@ pub const LIST: CommandSpec = CommandSpec {
         changes_state: false,
     },
     reach: Reach::Every,
+    chat: ChatForm::Generic,
     handler: list,
 };
 
@@ -74,6 +76,7 @@ pub const SHARING: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: sharing,
 };
 

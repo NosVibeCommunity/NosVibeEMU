@@ -6,7 +6,8 @@ use crate::spawning::bring_unplaced;
 use content::CellPos;
 use core::fmt::Write as _;
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Ctx, Entity, Param, ParamKind, Player, PlayerKey, Reach, Role,
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Entity, Param, ParamKind, Player, PlayerKey, Reach,
+    Role,
 };
 use ids::MonsterVnum;
 
@@ -48,6 +49,7 @@ pub const SPAWN: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: spawn,
 };
 

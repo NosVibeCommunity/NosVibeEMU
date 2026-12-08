@@ -3,7 +3,8 @@
 
 use crate::buy::send_standing;
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Registrar, Role, Standing,
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Registrar, Role,
+    Standing,
 };
 
 /// Registers the commands.
@@ -41,6 +42,7 @@ pub const REPUTATION: CommandSpec = CommandSpec {
     },
     access: GM,
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: set_reputation,
 };
 
@@ -59,6 +61,7 @@ pub const DIGNITY: CommandSpec = CommandSpec {
     },
     access: GM,
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: set_dignity,
 };
 

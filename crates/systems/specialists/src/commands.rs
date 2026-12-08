@@ -6,8 +6,8 @@ use game_api::items::{
     ItemEvent, ItemEventKind, ItemPlace, MAX_SPECIALIST_LEVEL, MIN_SPECIALIST_LEVEL, PointKind, SpecialistProgress,
 };
 use game_api::{
-    Access, Caller, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind, PlayerKey, Reach, Registrar,
-    Role,
+    Access, Caller, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind, PlayerKey, Reach,
+    Registrar, Role,
 };
 use ids::{EquipSlot, ItemKind};
 
@@ -57,6 +57,7 @@ pub const SET: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: set,
 };
 
@@ -224,6 +225,7 @@ pub const POINTS: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: set_points,
 };
 

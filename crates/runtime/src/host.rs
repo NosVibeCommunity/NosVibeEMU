@@ -45,12 +45,6 @@ use std::time::{Duration, Instant};
 use tokio::sync::oneshot;
 use world::{GameTime, Role, SessionId};
 
-/// The widest line of a command's answer in the chat, in characters.
-const CHAT_WIDTH: usize = 120;
-
-/// The most chat lines of a command's answer.
-const CHAT_LINES: usize = 20;
-
 /// The most `$` lines of one session handed to the command front end and not answered yet: beyond, the session's
 /// further lines are answered "too many commands", so one session's burst cannot take the shared queue's places
 /// (`control::game::GAME_QUEUE`) from the others.
@@ -364,26 +358,27 @@ fn command_of<'a>(line: &'a str, header: &str) -> Option<&'a str> {
     CommandLine::is_command(header).then(|| line.trim_start_matches(SEPARATORS))
 }
 
-/// The packets that answer a `$` line in its player's chat: `say` lines from the player's own character, green when
-/// it ran, red when it failed (reference server: command handler, its result colours), cut into lines of 120
-/// characters, at most 20 (`commands.md` §6); none when the player may not run the command.
+/// The packets that answer a `$` line in its player's chat: one `say` from the player's own character per line of the
+/// answer, green when it ran, red when it failed (reference server: command handler, its result colours); none when
+/// the player may not run the command. `control` rendered the lines in the command's chat form and cut them (120
+/// characters, at most 20: `control::chat`, `commands.md` §6).
 #[must_use]
 pub fn answer_packets(character: CharacterId, answer: &GameAnswer) -> Vec<String> {
     match answer {
         GameAnswer::Silent => Vec::new(),
-        GameAnswer::Done(text) => game_answer_packets(character, text, ChatColor::GREEN),
-        GameAnswer::Failed(text) => game_answer_packets(character, text, ChatColor::RED),
+        GameAnswer::Done(lines) => game_answer_packets(character, lines, ChatColor::GREEN),
+        GameAnswer::Failed(lines) => game_answer_packets(character, lines, ChatColor::RED),
     }
 }
 
-fn game_answer_packets(character: CharacterId, text: &str, color: ChatColor) -> Vec<String> {
-    control::game::chat_lines(text, CHAT_WIDTH, CHAT_LINES)
-        .into_iter()
+fn game_answer_packets(character: CharacterId, lines: &[String], color: ChatColor) -> Vec<String> {
+    lines
+        .iter()
         .map(|line| {
             let speech = Speech {
                 speaker: EntityRef::player(character).into(),
                 color,
-                message: ChatText::new(&line),
+                message: ChatText::new(line),
             };
             let mut packet = String::new();
             proto::encode_into(&speech, &mut packet);
@@ -981,7 +976,7 @@ impl ShardHost {
                 if !held.refused {
                     held.refused = true;
                     self.queues.refused.push(session);
-                    self.answer_game_line(session, &GameAnswer::Failed(TOO_MANY_LINES.into()), done);
+                    self.answer_game_line(session, &GameAnswer::failed(TOO_MANY_LINES), done);
                 } else {
                     // The step's first refusal is its answer.
                     self.complete_after_flush(done, true);

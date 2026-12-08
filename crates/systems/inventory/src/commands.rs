@@ -16,8 +16,8 @@ use game_api::items::{
     RuneLine, RuneLines, ShellLine, ShellLines, TATTOO_SLOTS, Tattoo,
 };
 use game_api::{
-    Access, Caller, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind, PlayerKey, Reach, Registrar,
-    Rng, Role,
+    Access, Caller, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind, PlayerKey, Reach,
+    Registrar, Rng, Role,
 };
 use ids::{CellonOptionId, EquipSlot, ItemKind, ItemVnum, Pocket, Rarity, ShellOptionId, SkillVnum};
 use rules::items::rarity;
@@ -59,6 +59,7 @@ pub fn register(r: &mut Registrar<'_>) {
         },
         access: GAME_MASTER,
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: create,
     });
     r.command(CommandSpec {
@@ -86,6 +87,7 @@ pub fn register(r: &mut Registrar<'_>) {
         },
         access: GAME_MASTER,
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: shell,
     });
     r.command(CommandSpec {
@@ -106,6 +108,7 @@ pub fn register(r: &mut Registrar<'_>) {
         },
         access: GAME_MASTER,
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: runes,
     });
     r.command(CommandSpec {
@@ -126,6 +129,7 @@ pub fn register(r: &mut Registrar<'_>) {
         },
         access: GAME_MASTER,
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: cellon,
     });
     r.command(CommandSpec {
@@ -138,6 +142,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: false,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: list,
     });
     r.command(CommandSpec {
@@ -154,6 +159,7 @@ pub fn register(r: &mut Registrar<'_>) {
         },
         access: GAME_MASTER,
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: tattoo,
     });
 }

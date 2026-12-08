@@ -4,7 +4,9 @@ use control::{
     Availability, Caller, Commands, CommandsBuilder, Control, Dispatch, HostCall, HostSpec, Mode, ShardAnswer,
     ShardAnswers,
 };
-use game_api::{Access, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, Reach, RegistryBuilder};
+use game_api::{
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, Reach, RegistryBuilder,
+};
 use std::sync::{Arc, Mutex};
 use world::Role;
 
@@ -72,6 +74,7 @@ pub fn registry() -> game_api::Registry {
                 changes_state: false,
             },
             reach: Reach::Every,
+            chat: ChatForm::Generic,
             handler: unreachable,
         });
         r.command(CommandSpec {
@@ -84,6 +87,7 @@ pub fn registry() -> game_api::Registry {
                 changes_state: true,
             },
             reach: Reach::Find,
+            chat: ChatForm::Generic,
             handler: unreachable,
         });
     });
@@ -110,6 +114,7 @@ pub fn commands(mode: Mode) -> Commands {
                 changes_state: true,
             },
             availability: Availability::Always,
+            chat: ChatForm::Generic,
         },
         Arc::new(echo),
     );
@@ -125,6 +130,7 @@ pub fn commands(mode: Mode) -> Commands {
                 changes_state: true,
             },
             availability: Availability::Development,
+            chat: ChatForm::Generic,
         },
         Arc::new(echo),
     );
@@ -140,6 +146,7 @@ pub fn commands(mode: Mode) -> Commands {
                 changes_state: false,
             },
             availability: Availability::Always,
+            chat: ChatForm::Generic,
         },
         Arc::new(echo),
     );

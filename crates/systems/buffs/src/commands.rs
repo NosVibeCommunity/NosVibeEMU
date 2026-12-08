@@ -3,8 +3,8 @@
 use crate::apply::land;
 use crate::end::{Why, end};
 use game_api::{
-    Access, ClientId, CommandCall, CommandError, CommandSpec, Ctx, Entity, EntityKind, Param, ParamKind, PlayerKey,
-    Reach, Registrar, Role,
+    Access, ChatForm, ClientId, CommandCall, CommandError, CommandSpec, Ctx, Entity, EntityKind, Param, ParamKind,
+    PlayerKey, Reach, Registrar, Role,
 };
 use ids::CardId;
 
@@ -51,6 +51,7 @@ pub const APPLY: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: apply,
 };
 

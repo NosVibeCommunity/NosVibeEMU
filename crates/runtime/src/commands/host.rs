@@ -9,6 +9,7 @@ use crate::hub::Answer;
 use crate::runtime::{RuntimeError, Shared};
 use content::Destination;
 use control::{Availability, CommandsBuilder, HostCall, HostFuture, HostSpec};
+use game_api::ChatForm;
 use game_api::{Access, Args, CommandError, Param, ParamKind, Role};
 use ids::MapId;
 use packets::chat::CommandLine;
@@ -215,6 +216,7 @@ pub(crate) const fn spec(
         params,
         access,
         availability,
+        chat: ChatForm::Generic,
     }
 }
 

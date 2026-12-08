@@ -5,7 +5,8 @@
 
 use game_api::realm::{RealmAnswer, RealmAnswerKind, RealmOp, RealmRequest, RealmWrite, Refusal};
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind, PlayerKey, Reach, Registrar, Role,
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Event, Param, ParamKind, PlayerKey, Reach,
+    Registrar, Role,
 };
 use ids::Pocket;
 use packets::chat::{ChatColor, ChatText, Speech};
@@ -37,6 +38,7 @@ pub(crate) fn register(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: item_transfer,
     });
     r.development_command(CommandSpec {
@@ -56,6 +58,7 @@ pub(crate) fn register(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: realm_probe,
     });
     r.realm_answer(RealmAnswerKind::Probe, probe_answered);

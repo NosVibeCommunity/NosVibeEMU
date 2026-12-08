@@ -2,6 +2,7 @@
 //! arguments into the keyed form, run it on the shards or the host, and join the answers.
 
 use crate::args::{ArgError, from_json, from_line, usage};
+use crate::chat;
 use crate::command::{Caller, Command, Commands, HostCall, Mode, PlayerCaller, Run};
 use crate::dispatch::{Dispatch, DispatchError, JoinError, join};
 use game_api::CommandError;
@@ -51,16 +52,25 @@ impl From<JoinError> for CallError {
     }
 }
 
-/// What a `$` line produced for the player.
+/// What a `$` line produced for the player: its chat lines, rendered and cut by `control` ([`chat`]); the world
+/// writes each in a `say` (`runtime::answer_packets`).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum GameAnswer {
     /// Nothing: the player may not run the command (the reference server's command handler answers a failed role
     /// check with nothing, so a player does not learn which commands exist).
     Silent,
-    /// The answer (green in the chat).
-    Done(String),
+    /// The answer, in its command's chat form (green in the chat).
+    Done(Vec<String>),
     /// Why it failed (red in the chat).
-    Failed(String),
+    Failed(Vec<String>),
+}
+
+impl GameAnswer {
+    /// A failure whose text is cut into chat lines ([`chat::error`]).
+    #[must_use]
+    pub fn failed(text: &str) -> Self {
+        Self::Failed(chat::error(text))
+    }
 }
 
 /// The command front ends' shared core: the commands, the way to the shards, the mode.
@@ -113,7 +123,7 @@ impl Control {
         let line = line.strip_prefix('$').unwrap_or(line);
         let (name, words) = line.split_once([' ', '^']).unwrap_or((line, ""));
         let Some(command) = self.commands.get(name) else {
-            return GameAnswer::Failed(format!("{}: {}", name, CallError::Unknown));
+            return GameAnswer::failed(&format!("{}: {}", name, CallError::Unknown));
         };
         if caller.role < command.access.role {
             return GameAnswer::Silent;
@@ -122,12 +132,12 @@ impl Control {
             Ok(args) => args,
             Err(error) => {
                 let error = CallError::Args(error, usage(command.name, command.params));
-                return GameAnswer::Failed(format!("{}: {error}", command.name));
+                return GameAnswer::failed(&format!("{}: {error}", command.name));
             }
         };
         match self.run(command, Caller::Player(caller), args).await {
-            Ok(answer) => GameAnswer::Done(answer),
-            Err(error) => GameAnswer::Failed(format!("{}: {error}", command.name)),
+            Ok(answer) => GameAnswer::Done(chat::render(command, &answer)),
+            Err(error) => GameAnswer::failed(&format!("{}: {error}", command.name)),
         }
     }
 

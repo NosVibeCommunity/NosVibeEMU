@@ -4,7 +4,7 @@
 use crate::Reads;
 use crate::experience::{self, Experience, Gains};
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Registrar, Role,
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Registrar, Role,
 };
 
 /// Registers the commands.
@@ -38,6 +38,7 @@ pub const LEVEL: CommandSpec = CommandSpec {
     },
     access: GM,
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: set_level,
 };
 
@@ -101,6 +102,7 @@ pub const XP: CommandSpec = CommandSpec {
     },
     access: GM,
     reach: Reach::Find,
+    chat: ChatForm::Generic,
     handler: give_xp,
 };
 

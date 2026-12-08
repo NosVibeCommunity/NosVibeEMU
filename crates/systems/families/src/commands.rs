@@ -7,7 +7,8 @@ use crate::members::ask;
 use crate::summary::{self, family};
 use game_api::realm::families::FamiliesRequest;
 use game_api::{
-    Access, Caller, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Registrar, Role,
+    Access, Caller, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach,
+    Registrar, Role,
 };
 
 const XP_USAGE: &str = "family.xp <player> <amount>";
@@ -34,6 +35,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: xp,
     });
     r.command(CommandSpec {
@@ -47,6 +49,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: false,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: inspect,
     });
 }

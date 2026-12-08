@@ -4,8 +4,8 @@ mod views;
 
 use content::reload::{ContentPart, ReloadPolicy};
 use game_api::{
-    Access, CommandSpec, EventKind, MapJoinSlot, Registrar, RegistryBuilder, RegistryError, WorldEntrySlot, decode,
-    header_of,
+    Access, ChatForm, CommandSpec, EventKind, MapJoinSlot, Registrar, RegistryBuilder, RegistryError, WorldEntrySlot,
+    decode, header_of,
 };
 use world::Role;
 
@@ -22,6 +22,7 @@ fn command(name: &'static str) -> CommandSpec {
         aliases: &[],
         params: &[],
         reach: game_api::Reach::Every,
+        chat: ChatForm::Generic,
         access: Access {
             role: Role::GameMaster,
             changes_state: false,

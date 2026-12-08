@@ -1,5 +1,5 @@
 //! The in-game front end: the `$` lines the world hands over ([`GameCommand`]), run one task each, answered through
-//! the world (`runtime` writes the answer to the player as chat lines, [`chat_lines`]).
+//! the world as chat lines (rendered by [`crate::chat`], cut by [`chat_lines`]; `runtime` writes each in a `say`).
 
 use crate::command::PlayerCaller;
 use crate::service::{Control, GameAnswer};

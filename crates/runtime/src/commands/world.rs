@@ -4,8 +4,8 @@
 
 use content::CellPos;
 use game_api::{
-    Access, Audience, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, Player, PlayerKey, Reach,
-    Registrar, Request, Role, random_open_cell,
+    Access, Audience, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, Player, PlayerKey,
+    Reach, Registrar, Request, Role, random_open_cell,
 };
 use ids::{CharacterId, MapId};
 use packets::entity::EntityRef;
@@ -43,6 +43,7 @@ pub fn register_world_commands(r: &mut Registrar<'_>) {
             changes_state: false,
         },
         reach: Reach::Every,
+        chat: ChatForm::Generic,
         handler: players_list,
     });
     r.command(CommandSpec {
@@ -55,6 +56,7 @@ pub fn register_world_commands(r: &mut Registrar<'_>) {
             changes_state: false,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: player_inspect,
     });
     r.command(CommandSpec {
@@ -80,6 +82,7 @@ pub fn register_world_commands(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: player_teleport,
     });
     r.command(CommandSpec {
@@ -92,6 +95,7 @@ pub fn register_world_commands(r: &mut Registrar<'_>) {
             changes_state: false,
         },
         reach: Reach::Every,
+        chat: ChatForm::Generic,
         handler: maps_list,
     });
 }

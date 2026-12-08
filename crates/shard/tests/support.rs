@@ -4,8 +4,8 @@
 
 use content::{CellPos, Content, ContentBuilder, Grid, MapDoc, MapFlag};
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Ctx, Event, EventKind, MapJoinSlot, PacketError, Registrar,
-    Registry, RegistryBuilder, Request, SystemTimer, TimerTarget, WorldEntrySlot,
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Event, EventKind, MapJoinSlot, PacketError,
+    Registrar, Registry, RegistryBuilder, Request, SystemTimer, TimerTarget, WorldEntrySlot,
 };
 use ids::{AccountId, ChannelId, CharacterId, Class, Gender, HairColor, HairStyle, MapId};
 use proto::Region;
@@ -475,6 +475,7 @@ pub fn probe(r: &mut Registrar<'_>) {
         aliases: &[],
         params: &[],
         reach: game_api::Reach::Every,
+        chat: ChatForm::Generic,
         access: Access {
             role: Role::GameMaster,
             changes_state: false,
@@ -487,6 +488,7 @@ pub fn probe(r: &mut Registrar<'_>) {
         aliases: &[],
         params: &[],
         reach: game_api::Reach::Every,
+        chat: ChatForm::Generic,
         access: Access {
             role: Role::GameMaster,
             changes_state: true,
@@ -499,6 +501,7 @@ pub fn probe(r: &mut Registrar<'_>) {
         aliases: &[],
         params: &[],
         reach: game_api::Reach::Every,
+        chat: ChatForm::Generic,
         access: Access {
             role: Role::Player,
             changes_state: true,

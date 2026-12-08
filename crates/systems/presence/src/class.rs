@@ -7,8 +7,8 @@
 use crate::look::{mode, send_look};
 use crate::visibility::{PRESENT_TO_JOINER, is_seen, mark_across_the_link, player_in};
 use game_api::{
-    Access, Audience, CommandCall, CommandError, CommandSpec, Ctx, Entity, Event, Param, ParamKind, PlayerKey, Reach,
-    Registrar, Role,
+    Access, Audience, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Entity, Event, Param, ParamKind,
+    PlayerKey, Reach, Registrar, Role,
 };
 use ids::{Class, HairStyle};
 use packets::chat::{ChatText, MessageKind, ScreenMessage};
@@ -60,6 +60,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: change_class,
     });
 }

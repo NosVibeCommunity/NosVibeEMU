@@ -6,7 +6,7 @@ use crate::logs::LogRing;
 use control::http::{HttpConfig, HttpLimits, RunningMcp, Token};
 use control::mcp::Mcp;
 use control::{Availability, CommandsBuilder, Control, Dispatch, HostCall, HostFuture, HostSpec, Mode};
-use game_api::{Access, Args, CommandError, Param, ParamKind, Role as CommandRole};
+use game_api::{Access, Args, ChatForm, CommandError, Param, ParamKind, Role as CommandRole};
 use ids::{CharacterSlot, Gender, HairColor, HairStyle, MapId};
 use lobby::rules::password_allowed;
 use persistence::{
@@ -116,6 +116,7 @@ fn register(commands: &mut CommandsBuilder, state: &Arc<ServerState>) {
                 changes_state: true,
             },
             availability: Availability::Development,
+            chat: ChatForm::Generic,
         },
         fixture_apply,
     );
@@ -144,6 +145,7 @@ fn register(commands: &mut CommandsBuilder, state: &Arc<ServerState>) {
                 changes_state: false,
             },
             availability: Availability::Always,
+            chat: ChatForm::Generic,
         },
         wait_log,
     );

@@ -5,8 +5,8 @@
 use crate::{Reads, messages};
 use game_api::items::WallTime;
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Ctx, Event, ItemUseCall, ItemUsed, Medal, PacketError, Param,
-    ParamKind, PlayerKey, Reach, Request, Role,
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Event, ItemUseCall, ItemUsed, Medal, PacketError,
+    Param, ParamKind, PlayerKey, Reach, Request, Role,
 };
 use packets::chat::ChatColor;
 
@@ -102,6 +102,7 @@ pub fn command() -> CommandSpec {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: medal_command,
     }
 }

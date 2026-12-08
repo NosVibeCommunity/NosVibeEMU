@@ -5,9 +5,11 @@
 //! - [`Control`]: one call, whatever the front end: lookup, role and mode, arguments ([`args`]), the run on the
 //!   shards through [`Dispatch`] (which `runtime` implements) or on the host, the answers joined.
 //! - Front ends: MCP over HTTP on a loopback address ([`mcp`], [`http`]), its client ([`client`], used by
-//!   `server control`), and the in-game `$` line ([`game`]).
+//!   `server control`), and the in-game `$` line ([`game`]), whose answers read in each command's chat form
+//!   ([`chat`]).
 
 pub mod args;
+pub mod chat;
 pub mod client;
 mod command;
 mod dispatch;

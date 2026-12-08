@@ -54,8 +54,8 @@ pub mod skills;
 pub mod stash;
 
 pub use command::{
-    Access, Args, BadArg, Caller, CommandCall, CommandError, CommandHandler, CommandSpec, Param, ParamKind, Reach,
-    SettledAnswer, is_command_name,
+    Access, Args, BadArg, Caller, ChatForm, ChatList, CommandCall, CommandError, CommandHandler, CommandSpec, Param,
+    ParamKind, Reach, SettledAnswer, is_command_name,
 };
 pub use ctx::{Busy, Ctx, CtxParts, EntityError, Hold, MoveError, NpcRefused, Outgoing, Queue, QueueMark};
 pub use event::{Event, EventKind};

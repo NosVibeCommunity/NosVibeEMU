@@ -2,7 +2,9 @@
 
 use crate::Reads;
 use game_api::realm::{MailRequest, RealmRequest};
-use game_api::{Access, Caller, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, Reach, Registrar, Role};
+use game_api::{
+    Access, Caller, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, Reach, Registrar, Role,
+};
 use ids::ItemVnum;
 use serde_free::json_name;
 
@@ -33,6 +35,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: parcel,
     });
 }

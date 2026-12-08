@@ -3,7 +3,8 @@
 use crate::messages;
 use game_api::items::WallTime;
 use game_api::{
-    Access, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Registrar, Request, Role,
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach, Registrar,
+    Request, Role,
 };
 use packets::chat::{ChatColor, ChatText, MessageKind, ScreenMessage, Speech};
 use packets::entity::EntityRef;
@@ -28,6 +29,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: false,
         },
         reach: Reach::Every,
+        chat: ChatForm::Generic,
         handler: shout,
     });
     r.command(CommandSpec {
@@ -46,6 +48,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: mute,
     });
     r.command(CommandSpec {
@@ -58,6 +61,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
+        chat: ChatForm::Generic,
         handler: unmute,
     });
 }
