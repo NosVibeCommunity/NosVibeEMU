@@ -30,4 +30,5 @@
 [    0.000] #1 < finit
 [    0.000] #1 < blinit
 [    0.000] #1 > $searchmob keeper
-[    0.000] #1 < say 1 1 12 {"text":"keeper","count":1,"page":1,"pages":1,"next_page":null,"more":0,"matches":[{"vnum":2,"name":"Signpost Keeper"}]}
+[    0.000] #1 < say 1 1 12 1 matches for "keeper" (page 1 of 1):
+[    0.000] #1 < say 1 1 12 [2] Signpost Keeper

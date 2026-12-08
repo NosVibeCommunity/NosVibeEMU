@@ -64,12 +64,12 @@
 [    0.000] #2 > $invisible on
 [    0.000] #2 < eq 2 6 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
 [    0.000] #1 < out 1 2
-[    0.000] #2 < say 1 2 12 {"player":"Keeper","invisible":true,"text":"Keeper is now invisible."}
+[    0.000] #2 < say 1 2 12 Keeper is now invisible.
 [    0.000] #1 > $invisible
 [    0.000] #2 > $nosuch
-[    0.000] #2 < say 1 2 11 nosuch: no such command
+[    0.000] #2 < say 1 2 11 Unknown command $nosuch. $help lists yours.
 [    0.000] #2 > $invisible off
 [    0.000] #2 < eq 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
 [    0.000] #2 < in 1 Keeper - 2 10 6 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
 [    0.000] #1 < in 1 Keeper - 2 10 6 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
-[    0.000] #2 < say 1 2 12 {"player":"Keeper","invisible":false,"text":"Keeper is visible again."}
+[    0.000] #2 < say 1 2 12 Keeper is visible again.

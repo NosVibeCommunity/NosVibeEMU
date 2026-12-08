@@ -62,7 +62,7 @@
 [    0.000] #2 < finit
 [    0.000] #2 < blinit
 [    0.000] #1 > $fairylevel 50
-[    0.000] #1 < say 1 1 11 item.fairy: no fairy is worn
+[    0.000] #1 < say 1 1 11 fairylevel: no fairy is worn
 [    0.000] #1 < ivn 0 0.40.0.0.0.0
 [    0.000] #1 > wear 0 0
 [    0.000] #1 < ivn 0 0.0.0.0.0
@@ -76,7 +76,7 @@
 [    0.000] #1 < equip 0 0 10.40.0.0.0.0
 [    0.000] #1 < pairy 1 1 4 1 50 0
 [    0.000] #2 < pairy 1 1 4 1 50 0
-[    0.000] #1 < say 1 1 12 {"player":"Keeper","character":1,"vnum":40,"rate":50,"extra":20,"name":"Ember Fairy"}
+[    0.000] #1 < say 1 1 12 Keeper's fairy Ember Fairy: 50%.
 [    0.000] #1 < equip 0 0 10.40.0.0.0.0
 [    0.000] #1 < pairy 1 1 4 1 70 0
 [    0.000] #2 < pairy 1 1 4 1 70 0

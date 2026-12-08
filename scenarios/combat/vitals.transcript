@@ -34,8 +34,8 @@
 [    0.000] #1 < blinit
 [    0.000] #1 > $sethp 7
 [    0.000] #1 < stat 7 221 221 60 0 66816
-[    0.000] #1 < say 1 1 12 {"player":"Brawler","hp":7,"hp_max":221}
+[    0.000] #1 < say 1 1 12 Brawler's HP: 7/221.
 [    0.000] #1 < stat 7 221 3 60 0 66816
 [    0.000] #1 > $sethp 0
-[    0.000] #1 < say 1 1 11 player.hp: the HP is outside 1 and the player's maximum
+[    0.000] #1 < say 1 1 11 sethp: the HP is outside 1 and the player's maximum
 [    0.000] #1 < stat 221 221 60 60 0 66816

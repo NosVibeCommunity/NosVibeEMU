@@ -96,26 +96,31 @@
 [    0.000] #3 < finit
 [    0.000] #3 < blinit
 [    0.000] #1 > $help
-[    0.000] #1 < say 1 1 12 Your commands (2); $help <command> or <topic> for more:
+[    0.000] #1 < say 1 1 12 Your commands (5); $help <command> or <topic> for more:
 [    0.000] #1 < say 1 1 12 World: unstuck
+[    0.000] #1 < say 1 1 12 Social: bl, fl, pinv
 [    0.000] #1 < say 1 1 12 Server: help
 [    0.000] #2 > $help
-[    0.000] #2 < say 1 2 12 Your commands (56); $help <command> or <topic> for more:
+[    0.000] #2 < say 1 2 12 Your commands (82); $help <command> or <topic> for more:
 [    0.000] #2 < say 1 2 12 World: changechannel, goto, kick, maps, players, pos, summon, teleport, unstuck
-[    0.000] #2 < say 1 2 12 Character: class, die, gold, heal, inspect, invisible, items, level, player.dignity, rep, tattoo, xp
-[    0.000] #2 < say 1 2 12 Items: cellon, give, item, runes, shell
-[    0.000] #2 < say 1 2 12 Combat: buff, combat.explain, kill, mob, monster.inspect, skill, trace
-[    0.000] #2 < say 1 2 12 Companions: mate, mate.kill, mate.level, mate.list, mate.remove, sp, sppoints
-[    0.000] #2 < say 1 2 12 Social: family, fxp, groups, medal, mute, npc.inspect, parcel, sharing, shout, unmute
+[    0.000] #2 < say 1 2 12 Character: class, dignity, godmode, gold, haircolor, hairstyle, heal, hlvl, inspect, invisible, items, jlvl, kill,
+[    0.000] #2 < say 1 2 12 level, rep, sethp, setmp, sex, size, speed, tattoo, xp, zoom
+[    0.000] #2 < say 1 2 12 Items: cellon, cleardrops, drop, fairylevel, give, item, runes, searchitem, shell
+[    0.000] #2 < say 1 2 12 Combat: buff, butcher, combat.explain, eff, mob, monster.inspect, searchbuff, searchmonster, searchskill, skill, sr,
+[    0.000] #2 < say 1 2 12 trace
+[    0.000] #2 < say 1 2 12 Companions: mate, mate.kill, mate.level, mate.list, mate.remove, perf, sp, spcd, splvl, sppoints
+[    0.000] #2 < say 1 2 12 Social: bl, family, fl, fxp, groups, medal, mute, npc.inspect, parcel, pinv, sharing, shout, unmute
 [    0.000] #2 < say 1 2 12 Server: content.check, content.status, help, stats, stats.get, stats.schema
 [    0.000] #3 > $help
-[    0.000] #3 < say 1 3 12 Your commands (63); $help <command> or <topic> for more:
+[    0.000] #3 < say 1 3 12 Your commands (92); $help <command> or <topic> for more:
 [    0.000] #3 < say 1 3 12 World: changechannel, goto, kick, maps, players, pos, summon, teleport, unstuck
-[    0.000] #3 < say 1 3 12 Character: class, die, gold, heal, inspect, invisible, items, level, player.dignity, rep, tattoo, xp
-[    0.000] #3 < say 1 3 12 Items: cellon, give, item, runes, shell
-[    0.000] #3 < say 1 3 12 Combat: buff, combat.explain, kill, mob, monster.inspect, skill, trace
-[    0.000] #3 < say 1 3 12 Companions: mate, mate.kill, mate.level, mate.list, mate.remove, sp, sppoints
-[    0.000] #3 < say 1 3 12 Social: family, fxp, groups, medal, mute, npc.inspect, parcel, sharing, shout, unmute
+[    0.000] #3 < say 1 3 12 Character: class, dignity, godmode, gold, haircolor, hairstyle, heal, hlvl, inspect, invisible, items, jlvl, kill,
+[    0.000] #3 < say 1 3 12 level, rep, sethp, setmp, sex, size, speed, tattoo, xp, zoom
+[    0.000] #3 < say 1 3 12 Items: cellon, cleardrops, clearinv, drop, fairylevel, give, item, removeitem, runes, searchitem, shell
+[    0.000] #3 < say 1 3 12 Combat: buff, butcher, combat.explain, eff, mob, monster.inspect, searchbuff, searchmonster, searchskill, skill, sr,
+[    0.000] #3 < say 1 3 12 trace
+[    0.000] #3 < say 1 3 12 Companions: mate, mate.kill, mate.level, mate.list, mate.remove, perf, sp, spcd, splvl, sppoints
+[    0.000] #3 < say 1 3 12 Social: bl, family, familycooldown, fl, fxp, groups, medal, mute, npc.inspect, parcel, pinv, sharing, shout, unmute
 [    0.000] #3 < say 1 3 12 Server: content.check, content.overlay, content.plan, content.rollback, content.status, economy.attempt, help,
 [    0.000] #3 < say 1 3 12 realm.probe, reload, stats, stats.get, stats.schema, upgrade.force
 [    0.000] #2 > $help TP

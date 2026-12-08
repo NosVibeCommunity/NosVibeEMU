@@ -31,9 +31,7 @@
 [    0.000] #1 < blinit
 [    0.000] #1 > $item 1 1 1
 [    0.000] #1 < ivn 0 0.1.1.0.0.0
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"instance":1,"vnum":1,"amount":1,"pocket":"equipment","slot":0,"stacked":false,"values":
-[    0.000] #1 < say 1 1 12 {"rarity":1,"upgrade":0,"bonus":{"min_damage":1,"max_damage":1}},"added":1,"name":"Practice Sword","upgrade":null,"rarit
-[    0.000] #1 < say 1 1 12 y":1}
+[    0.000] #1 < say 1 1 12 Created 1 × Practice Sword (1) r1 for Smith: equipment slot 0.
 [    0.000] #1 > wear 0 0
 [    0.000] #1 < ivn 0 0.0.0.0.0
 [    0.000] #1 < equip 1 0 0.1.1.0.0.0
@@ -42,8 +40,7 @@
 [    0.000] #1 < sc 0 0 34 43 36 3 60 1 0 19 19 38 0 0 0 9 19 9 19 9 0 0 0 0
 [    0.000] #1 > $item 30
 [    0.000] #1 < ivn 0 0.30.0.0.0.0
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"instance":2,"vnum":30,"amount":1,"pocket":"equipment","slot":0,"stacked":false,"values"
-[    0.000] #1 < say 1 1 12 :{"rarity":0,"upgrade":0,"bonus":{}},"added":1,"name":"Copper Ring","upgrade":null,"rarity":null}
+[    0.000] #1 < say 1 1 12 Created 1 × Copper Ring (30) for Smith: equipment slot 0.
 [    0.000] #1 > wear 0 0
 [    0.000] #1 < ivn 0 0.0.0.0.0
 [    0.000] #1 < equip 1 0 0.1.1.0.0.0 7.30.0.0.0.0
@@ -51,109 +48,103 @@
 [    0.000] #1 < sc 0 0 39 48 36 3 60 1 0 24 24 38 0 0 0 9 19 9 19 9 0 0 0 0
 [    0.000] #1 > $item 12
 [    0.000] #1 < ivn 0 0.12.0.0.0.0
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"instance":3,"vnum":12,"amount":1,"pocket":"equipment","slot":0,"stacked":false,"values"
-[    0.000] #1 < say 1 1 12 :{"rarity":0,"upgrade":0,"bonus":{}},"added":1,"name":"Linen Tunic","upgrade":null,"rarity":null}
+[    0.000] #1 < say 1 1 12 Created 1 × Linen Tunic (12) for Smith: equipment slot 0.
 [    0.000] #1 > $shell main random
 [    0.000] #1 < equip 1 0 0.1.1.0.0.0 7.30.0.0.0.0
 [    0.000] #1 < sc 0 0 40 49 36 3 60 1 0 24 24 38 0 0 0 9 19 9 19 9 0 0 0 0
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn main_weapon","shell":{"level":1,"lines":[{"grade":"c","option":1,"name":"e
-[    0.000] #1 < say 1 1 12 nhanced_damage","value":1}]},"text":"Smith's worn main_weapon: shell level 1, 1 lines.\u000ac enhanced_damage 1"}
+[    0.000] #1 < say 1 1 12 Smith's worn main_weapon: shell level 1, 1 lines.
+[    0.000] #1 < say 1 1 12 c enhanced_damage 1
 [    0.000] #1 > $shell main set c 100 enhanced_damage:15
 [    0.000] #1 < equip 1 0 0.1.1.0.0.0 7.30.0.0.0.0
 [    0.000] #1 < sc 0 0 54 63 36 3 60 1 0 24 24 38 0 0 0 9 19 9 19 9 0 0 0 0
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn main_weapon","shell":{"level":100,"lines":[{"grade":"c","option":1,"name":
-[    0.000] #1 < say 1 1 12 "enhanced_damage","value":15}]},"text":"Smith's worn main_weapon: shell level 100, 1 lines.\u000ac enhanced_damage 15"}
+[    0.000] #1 < say 1 1 12 Smith's worn main_weapon: shell level 100, 1 lines.
+[    0.000] #1 < say 1 1 12 c enhanced_damage 15
 [    0.000] #1 > $shell main set level=100 lines=enhanced_damage:15,9:8
 [    0.000] #1 < equip 1 0 0.1.1.0.0.0 7.30.0.0.0.0
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn main_weapon","shell":{"level":100,"lines":[{"grade":"c","option":1,"name":
-[    0.000] #1 < say 1 1 12 "enhanced_damage","value":15},{"grade":"b","option":9,"name":"vs_plant","value":8}]},"text":"Smith's worn main_weapon: s
-[    0.000] #1 < say 1 1 12 hell level 100, 2 lines.\u000ac enhanced_damage 15\u000ab vs_plant 8"}
+[    0.000] #1 < say 1 1 12 Smith's worn main_weapon: shell level 100, 2 lines.
+[    0.000] #1 < say 1 1 12 c enhanced_damage 15
+[    0.000] #1 < say 1 1 12 b vs_plant 8
 [    0.000] #1 > $shell main random pvp
-[    0.000] #1 < say 1 1 11 item.shell: no shell option can be drawn at that grade for this item's side: the shell is unchanged
+[    0.000] #1 < say 1 1 11 shell: no shell option can be drawn at that grade for this item's side: the shell is unchanged
 [    0.000] #1 > $shell main clear
 [    0.000] #1 < equip 1 0 0.1.1.0.0.0 7.30.0.0.0.0
 [    0.000] #1 < sc 0 0 39 48 36 3 60 1 0 24 24 38 0 0 0 9 19 9 19 9 0 0 0 0
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn main_weapon","shell":null,"text":"Smith's worn main_weapon: shell cleared.
-[    0.000] #1 < say 1 1 12 "}
+[    0.000] #1 < say 1 1 12 Smith's worn main_weapon: shell cleared.
 [    0.000] #1 > $shell 0 set c 100 51:16
 [    0.000] #1 < ivn 0 0.12.0.0.0.0
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"equipment 0","shell":{"level":100,"lines":[{"grade":"c","option":51,"name":"mel
-[    0.000] #1 < say 1 1 12 ee_defence","value":16}]},"text":"Smith's equipment 0: shell level 100, 1 lines.\u000ac melee_defence 16"}
+[    0.000] #1 < say 1 1 12 Smith's equipment 0: shell level 100, 1 lines.
+[    0.000] #1 < say 1 1 12 c melee_defence 16
 [    0.000] #1 > $shell main set c 100 51:16
-[    0.000] #1 < say 1 1 11 item.shell: that shell option is not for this item's side
+[    0.000] #1 < say 1 1 11 shell: that shell option is not for this item's side
 [    0.000] #1 > $shell main set c 100 enhanced_damage:500
-[    0.000] #1 < say 1 1 11 item.shell: a value is outside its option's range at the shell's level
+[    0.000] #1 < say 1 1 11 shell: a value is outside its option's range at the shell's level
 [    0.000] #1 > $shell main set pvp 100 enhanced_damage:15
-[    0.000] #1 < say 1 1 11 item.shell: that shell option has no range at that grade
+[    0.000] #1 < say 1 1 11 shell: that shell option has no range at that grade
 [    0.000] #1 > $shell ring random
-[    0.000] #1 < say 1 1 11 item.shell: only a weapon or an armour takes a shell
+[    0.000] #1 < say 1 1 11 shell: only a weapon or an armour takes a shell
 [    0.000] #1 > $shell hat random
-[    0.000] #1 < say 1 1 11 item.shell: no item there
+[    0.000] #1 < say 1 1 11 shell: no item there
 [    0.000] #1 > $runes main 3
 [    0.000] #1 < equip 1 0 0.1.1.0.0.3 7.30.0.0.0.0
 [    0.000] #1 < sc 0 0 46 55 36 6 60 1 0 31 31 38 3 0 0 9 19 9 19 9 0 0 0 0
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn main_weapon","runes":{"level":3,"lines":[{"rune":2,"bcard":"5.1","tier":1}
-[    0.000] #1 < say 1 1 12 ,{"rune":1,"bcard":"3.1","tier":1}]},"text":"Smith's worn main_weapon: runes level 3, 2 lines.\u000arune 2 (5.1) tier 1\
-[    0.000] #1 < say 1 1 12 u000arune 1 (3.1) tier 1"}
+[    0.000] #1 < say 1 1 12 Smith's worn main_weapon: runes level 3, 2 lines.
+[    0.000] #1 < say 1 1 12 rune 2 (5.1) tier 1
+[    0.000] #1 < say 1 1 12 rune 1 (3.1) tier 1
 [    0.000] #1 > $runes main random
 [    0.000] #1 < equip 1 0 0.1.1.0.0.2 7.30.0.0.0.0
 [    0.000] #1 < sc 0 0 39 48 36 8 60 1 0 24 24 38 5 0 0 9 19 9 19 9 0 0 0 0
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn main_weapon","runes":{"level":2,"lines":[{"rune":2,"bcard":"5.1","tier":2}
-[    0.000] #1 < say 1 1 12 ]},"text":"Smith's worn main_weapon: runes level 2, 1 lines.\u000arune 2 (5.1) tier 2"}
+[    0.000] #1 < say 1 1 12 Smith's worn main_weapon: runes level 2, 1 lines.
+[    0.000] #1 < say 1 1 12 rune 2 (5.1) tier 2
 [    0.000] #1 > $runes main clear
 [    0.000] #1 < equip 1 0 0.1.1.0.0.0 7.30.0.0.0.0
 [    0.000] #1 < sc 0 0 39 48 36 3 60 1 0 24 24 38 0 0 0 9 19 9 19 9 0 0 0 0
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn main_weapon","runes":{"level":0,"lines":[]},"text":"Smith's worn main_weap
-[    0.000] #1 < say 1 1 12 on: runes cleared."}
+[    0.000] #1 < say 1 1 12 Smith's worn main_weapon: runes cleared.
 [    0.000] #1 > $runes main 4
-[    0.000] #1 < say 1 1 11 item.runes: the level is above the content's highest carving level
+[    0.000] #1 < say 1 1 11 runes: the level is above the content's highest carving level
 [    0.000] #1 > $runes ring 1
-[    0.000] #1 < say 1 1 11 item.runes: only a weapon or an armour takes carved runes
+[    0.000] #1 < say 1 1 11 runes: only a weapon or an armour takes carved runes
 [    0.000] #1 > $cellon ring 0 90
 [    0.000] #1 < equip 1 0 0.1.1.0.0.0 7.30.0.0.0.0
 [    0.000] #1 < stat 221 500 155 155 0 66816
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn ring","cellons":[{"option":0,"name":"hp","value":90}],"text":"Smith's worn
-[    0.000] #1 < say 1 1 12  ring: 1 cellon lines.\u000ahp 90"}
+[    0.000] #1 < say 1 1 12 Smith's worn ring: 1 cellon lines.
+[    0.000] #1 < say 1 1 12 hp 90
 [    0.000] #1 > $cellon ring 1 100
 [    0.000] #1 < equip 1 0 0.1.1.0.0.0 7.30.0.0.0.0
 [    0.000] #1 < stat 221 500 155 255 0 66816
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn ring","cellons":[{"option":0,"name":"hp","value":90},{"option":1,"name":"m
-[    0.000] #1 < say 1 1 12 p","value":100}],"text":"Smith's worn ring: 2 cellon lines.\u000ahp 90\u000amp 100"}
+[    0.000] #1 < say 1 1 12 Smith's worn ring: 2 cellon lines.
+[    0.000] #1 < say 1 1 12 hp 90
+[    0.000] #1 < say 1 1 12 mp 100
 [    0.000] #1 > $cellon ring 0 80
-[    0.000] #1 < say 1 1 11 item.cellon: the jewel's cellon slots are full
+[    0.000] #1 < say 1 1 11 cellon: the jewel's cellon slots are full
 [    0.000] #1 > $cellon ring clear
 [    0.000] #1 < equip 1 0 0.1.1.0.0.0 7.30.0.0.0.0
 [    0.000] #1 < stat 221 410 155 155 0 66816
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"place":"worn ring","cellons":[],"text":"Smith's worn ring: 0 cellon lines."}
+[    0.000] #1 < say 1 1 12 Smith's worn ring: 0 cellon lines.
 [    0.000] #1 > $cellon ring 0 100
-[    0.000] #1 < say 1 1 11 item.cellon: the value is outside the option's range at the jewel's cellon level
+[    0.000] #1 < say 1 1 11 cellon: the value is outside the option's range at the jewel's cellon level
 [    0.000] #1 > $cellon main 0 80
-[    0.000] #1 < say 1 1 11 item.cellon: only a jewel with cellon slots takes cellons
+[    0.000] #1 < say 1 1 11 cellon: only a jewel with cellon slots takes cellons
 [    0.000] #1 > $tattoo 700 3
 [    0.000] #1 < sc 0 0 49 58 36 3 60 1 0 34 34 38 0 0 0 9 19 9 19 9 0 0 0 0
 [    0.000] #1 < ski 0 200 201 700|3
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"tattoos":[{"skill":700,"level":3},null],"text":"Smith's tattoos: Fern Mark (700) lv 3, 
-[    0.000] #1 < say 1 1 12 none."}
+[    0.000] #1 < say 1 1 12 Smith's tattoos: Fern Mark (700) lv 3, none.
 [    0.000] #1 > $tattoo 702 9
 [    0.000] #1 < sc 0 0 64 73 36 3 60 1 0 34 34 38 0 0 0 9 19 9 19 9 0 0 0 0
 [    0.000] #1 < ski 0 200 201 700|3 702|9
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"tattoos":[{"skill":700,"level":3},{"skill":702,"level":9}],"text":"Smith's tattoos: Fer
-[    0.000] #1 < say 1 1 12 n Mark (700) lv 3, Wave Mark (702) lv 9."}
+[    0.000] #1 < say 1 1 12 Smith's tattoos: Fern Mark (700) lv 3, Wave Mark (702) lv 9.
 [    0.000] #1 > $tattoo 701 5
 [    0.000] #1 < sc 0 0 74 83 36 3 60 1 0 44 44 38 0 0 0 9 19 9 19 9 0 0 0 0
 [    0.000] #1 < ski 0 200 201 701|5 702|9
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"tattoos":[{"skill":701,"level":5},{"skill":702,"level":9}],"text":"Smith's tattoos: Fer
-[    0.000] #1 < say 1 1 12 n Mark II (701) lv 5, Wave Mark (702) lv 9."}
+[    0.000] #1 < say 1 1 12 Smith's tattoos: Fern Mark II (701) lv 5, Wave Mark (702) lv 9.
 [    0.000] #1 > $tattoo 1 1
-[    0.000] #1 < say 1 1 11 player.tattoo: that skill is not a tattoo
+[    0.000] #1 < say 1 1 11 tattoo: that skill is not a tattoo
 [    0.000] #1 > $tattoo 700 10
-[    0.000] #1 < say 1 1 11 player.tattoo: a tattoo's level is 0 to 9
+[    0.000] #1 < say 1 1 11 tattoo: a tattoo's level is 0 to 9
 [    0.000] #1 > $tattoo clear 702
 [    0.000] #1 < sc 0 0 59 68 36 3 60 1 0 44 44 38 0 0 0 9 19 9 19 9 0 0 0 0
 [    0.000] #1 < ski 0 200 201 701|5
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"tattoos":[{"skill":701,"level":5},null],"text":"Smith's tattoos: Fern Mark II (701) lv 
-[    0.000] #1 < say 1 1 12 5, none."}
+[    0.000] #1 < say 1 1 12 Smith's tattoos: Fern Mark II (701) lv 5, none.
 [    0.000] #1 > $tattoo clear
 [    0.000] #1 < sc 0 0 39 48 36 3 60 1 0 24 24 38 0 0 0 9 19 9 19 9 0 0 0 0
 [    0.000] #1 < ski 0 200 201
-[    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"tattoos":[null,null],"text":"Smith's tattoos: none, none."}
+[    0.000] #1 < say 1 1 12 Smith's tattoos: none, none.

@@ -64,7 +64,7 @@
 [    0.000] #1 > $speed 40
 [    0.000] #1 < stat 221 221 60 60 0 66816
 [    0.000] #1 < cond 1 1 0 0 40
-[    0.000] #1 < say 1 1 12 {"player":"Keeper","speed":40,"own":14}
+[    0.000] #1 < say 1 1 12 Keeper's speed: 40 (own 14).
 [    0.000] #1 > walk 12 6 0 40
 [    0.000] #2 < mv 1 1 12 6 40
 [    0.000] #1 < cond 1 1 0 0 40
@@ -93,9 +93,10 @@
 [    0.000] #2 < out 1 1
 [    0.000] content.check {"unchecked":[],"version":1,"violations":[]}
 [    0.000] #1 > $speed 60
-[    0.000] #1 < say 1 1 11 player.speed: usage: player.speed [<1-59>|off] [<player>]
+[    0.000] #1 < say 1 1 11 speed: wrong arguments
+[    0.000] #1 < say 1 1 11 Usage: $speed [<1-59>|off] [<player>]
 [    0.000] #1 > $speed
 [    0.000] #1 < cond 1 1 0 0 14
-[    0.000] #1 < say 1 1 12 {"player":"Keeper","speed":14,"own":null}
+[    0.000] #1 < say 1 1 12 Keeper's speed: 14.
 [    0.000] #2 < cond 1 2 0 0 14
 [    0.000] #2 > $speed 50

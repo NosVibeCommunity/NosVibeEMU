@@ -36,25 +36,24 @@
 [    0.000] #1 < ski 0 200 201 204
 [    0.000] #1 < stat 221 221 60 60 0 66816
 [    0.000] #1 < sc 0 0 17 17 10 0 0 1 0 17 17 20 0 0 0 5 10 5 10 5 0 0 0 0
-[    0.000] #1 < say 1 1 12 {"player":"Brawler","text":"Brawler learned Plain Strike (204).","learned":[204]}
+[    0.000] #1 < say 1 1 12 Brawler learned Plain Strike (204).
 [    0.000] #1 > $skill 203
 [    0.000] #1 < ski 0 200 201 203 204
-[    0.000] #1 < say 1 1 12 {"player":"Brawler","text":"Brawler learned Plain Strike (203).","learned":[203]}
+[    0.000] #1 < say 1 1 12 Brawler learned Plain Strike (203).
 [    0.000] #1 > $skill 200
 [    0.000] #1 < ski 0 200 201 200 203 204
-[    0.000] #1 < say 1 1 12 {"player":"Brawler","text":"Brawler learned Plain Strike (200).","learned":[200]}
+[    0.000] #1 < say 1 1 12 Brawler learned Plain Strike (200).
 [    0.000] #1 > $tattoo 700 4
 [    0.000] #1 < sc 0 0 27 27 10 0 0 1 0 27 27 20 0 0 0 5 10 5 10 5 0 0 0 0
 [    0.000] #1 < ski 0 200 201 700|4 200 203 204
-[    0.000] #1 < say 1 1 12 {"player":"Brawler","character":1,"tattoos":[{"skill":700,"level":4},null],"text":"Brawler's tattoos: Fern Mark (700) lv
-[    0.000] #1 < say 1 1 12  4, none."}
+[    0.000] #1 < say 1 1 12 Brawler's tattoos: Fern Mark (700) lv 4, none.
 [    0.000] #1 > $skill forget 203
 [    0.000] #1 < ski 0 200 201 700|4 200 204
-[    0.000] #1 < say 1 1 12 {"player":"Brawler","forgotten":203,"text":"Forgot Plain Strike (203)."}
+[    0.000] #1 < say 1 1 12 Forgot Plain Strike (203).
 [    0.000] #1 > $tattoo clear
 [    0.000] #1 < sc 0 0 17 17 10 0 0 1 0 17 17 20 0 0 0 5 10 5 10 5 0 0 0 0
 [    0.000] #1 < ski 0 200 201 200 204
-[    0.000] #1 < say 1 1 12 {"player":"Brawler","character":1,"tattoos":[null,null],"text":"Brawler's tattoos: none, none."}
+[    0.000] #1 < say 1 1 12 Brawler's tattoos: none, none.
 [    0.000] #1 > qset 1 0 2 1 0
 [    0.000] #1 < qset 0 2 1.1.0.0
 [    0.000] #1 > qset 2 0 5 0 2

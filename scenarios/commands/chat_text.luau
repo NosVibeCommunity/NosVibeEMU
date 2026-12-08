@@ -24,7 +24,7 @@ local function line_starting(prefix)
 end
 
 keeper:send("$maps 1")
-assert_eq(string.match(line_starting("map 1 ch 1 "), "^map 1 ch 1 #.+: 2 players, active$") ~= nil, true, "a map")
+assert_eq(string.match(line_starting("map 1 ch 1, "), "^map 1 ch 1, instance .+: 2 players, active$") ~= nil, true, "a map")
 
 keeper:send("$pos Ada")
 assert_eq(line_starting("Ada:"), "Ada: map 1 (12, 6), facing 2, channel 1.")

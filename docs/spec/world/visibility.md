@@ -109,9 +109,9 @@ alone when it is an invisible game master (§4) or on no map.
 
 | Command | Does | Source |
 |---|---|---|
-| `player.gender [male\|female] [<player>]` (`$sex`, `$gender`) | the other gender without a value, else the one named; then `msg 0 Your gender has been changed.`, `eq` and `p_sex <gender>` to the player, its `in` to the others of its map (and across the link with its `cl`), `c_mode` and `eff 1 <id> 196` to the map. Refused while transformed (as `player.class`). Saved with the character: **not yet** (question 5) | reference server: its `sex` (a toggle; `msg 0`, `eq`, `p_sex`, `in` to the others, `gidx`, `c_mode`, effect 196); `gidx` not sent (the family tag does not show the gender); its `c_mode` always sends morph 200 (a defect not copied: ours draws the player's form) |
-| `player.hair_color <0-127> [<player>]` (`$haircolor`) | the colour, `eq` to the map | reference server: its `haircolor` (the hair colour enum, 0 to 127; `eq` to the map) |
-| `player.hair_style <style> [<player>]` (`$hairstyle`) | a style of the reference's enum (0 to 4, 10 to 15), an adventurer's 0 or 1 (refused above); `eq` to the map; saved with the character (`../world/saves.md`: the class and hair style) | *here* (the reference has no such command): its hair style enum, its class change's adventurer rule, `eq` as its `haircolor` |
+| `player.gender [male\|female] [<player>]` (`$sex`, `$gender`) | the other gender without a value, else the one named; then `msg 0 Your gender has been changed.`, `eq` and `p_sex <gender>` to the player, its `in` to the others of its map (and across the link with its `cl`), `c_mode` and `eff 1 <id> 196` to the map. Refused while transformed (as `player.class`). Saved with the character (`../world/saves.md`: the looks; question 5 settled) | reference server: its `sex` (a toggle; `msg 0`, `eq`, `p_sex`, `in` to the others, `gidx`, `c_mode`, effect 196); `gidx` not sent (the family tag does not show the gender); its `c_mode` always sends morph 200 (a defect not copied: ours draws the player's form) |
+| `player.hair_color <0-127> [<player>]` (`$haircolor`) | the colour, `eq` to the map; saved with the character (as the gender) | reference server: its `haircolor` (the hair colour enum, 0 to 127; `eq` to the map) |
+| `player.hair_style <style> [<player>]` (`$hairstyle`) | a style of the reference's enum (0 to 4, 10 to 15), an adventurer's 0 or 1 (refused above); `eq` to the map; saved with the character (`../world/saves.md`: the looks) | *here* (the reference has no such command): its hair style enum, its class change's adventurer rule, `eq` as its `haircolor` |
 | `player.size <1-255\|off> [<player>]` (`$size`) | a game master override (D175): `char_sc 1 <id> <size>` to the map; the size is in the player's `in` (field `size`) for the players who see it later and in its own `c_mode`; `off` back to 100 (`char_sc … 100`); kept across map changes (the join's `c_mode` and a `char_sc` to the player), gone when it leaves the world; 0 refused | reference server: its `size` (any byte, `char_sc` to the map); the player entity's size, 100 by default, written by its `in` and `c_mode` generators (question 6 settled) |
 | `player.zoom <1-255\|off> [<player>]` (`$zoom`) | a game master override (D175): `guri 15 <zoom> 0 0` to the player, again at each map join while set; `off`: `guri 15 0 0 0` (the client's own) | reference server: its `zoom` (the zoom kept, `guri 15`), its map join (the zoom sent at every join, 0 when never set) |
 | `effect.play <effect> [<player>]` (`$eff`) | `eff 1 <id> <effect>` to the map; 0 to 32767 | reference server: its `eff` (a 16-bit number, the effect in range of the caller) |
@@ -134,11 +134,11 @@ alone when it is an invisible game master (§4) or on no map.
    game master's mates are not shown to the others.
 4. **Anonymous players on faction maps.** On Act 4 maps the reference server sends players of the other faction
    under a fixed name and without family; with the faction phase.
-5. **Gender and hair colour are not saved yet.** The save snapshot carries the class and hair style only
-   (`SaveSnapshot::class`, `hair_style`; `persistence::SavedLooks`); `player.gender` and `player.hair_color` change
-   the live character until it leaves the world. Saving them is a change of `shard`, `runtime` and `persistence`
-   (the snapshot, the save conversion, `SavedLooks` and its query): owned by another task of this batch, to do once
-   it lands (*plan `commands.md`, "Saved changes": they ride the character snapshot*).
+5. *Settled (task C.4):* **gender and hair colour are saved** with the class and hair style: the save snapshot
+   carries them (`SaveSnapshot::gender`, `hair_color`), `persistence::SavedLooks` writes the existing `characters`
+   columns (no migration), and a relog shows them (`scenarios/presence/{gender,hair}.luau`; the repository suite's
+   `a_save_with_looks_writes_the_class_gender_and_hair`) (*plan `commands.md`, "Saved changes": they ride the
+   character snapshot*).
 6. *Settled:* **The size field of `in` and `c_mode` is 100** for a player at its normal size, not 10: the reference
    server's player entity has size 100 by default (monsters, NPCs and mates 10), and its `in` and `c_mode` generators
    write that size; `player.size` changes it (*reference server: the player entity, the `in`, `c_mode` and `char_sc`

@@ -40,7 +40,7 @@
 [    0.000] #1 < ivn 2 0.1002.3.0
 [    0.000] #1 > $removeitem etc 0
 [    0.000] #1 < ivn 2 0.0.0.0.0
-[    0.000] #1 < say 1 1 12 {"player":"Root","character":1,"place":"etc 0","vnum":1002,"removed":3,"left":0,"name":"River Pebble"}
+[    0.000] #1 < say 1 1 12 Removed 3 × River Pebble (1002) from Root's etc 0.
 [    0.000] #1 < equip 0 0
 [    0.000] #1 < eq 1 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
 [    0.000] #1 < sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0

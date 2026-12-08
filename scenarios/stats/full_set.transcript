@@ -66,7 +66,7 @@
 [    0.000] #2 < say 1 2 12 main: 241-250 hit 27 crit 3% 60% +13
 [    0.000] #2 < say 1 2 12 secondary: 42-46 hit 35 crit 0% 0% +0
 [    0.000] #2 < say 1 2 12 defence: melee 17 ranged 15 magic 13 dodge 16/16 +5; resistances 0/0/0/0
-[    0.000] #2 < say 1 2 12 offence: attack.flat.all 22, attack.flat.melee 25, attack.flat.ranged 10, attack.flat.magic 10, attack.flat.weapon 180,
+[    0.000] #2 < say 1 2 12 offence: attack.flat.all 22, attack.flat.melee 25, attack.flat.ranged 10, attack.flat.magic 10, attack.flat.weapon 180, 
 [    0.000] #2 < say 1 2 12 hit.flat.melee 10, hit.flat.ranged 20
 [    0.000] #2 < say 1 2 12 defence: defence.flat.melee 17, defence.flat.ranged 15, defence.flat.magic 13, dodge.flat.melee 16, dodge.flat.ranged 16
 [    0.000] #2 < say 1 2 12 vitals: hp.max.flat 400

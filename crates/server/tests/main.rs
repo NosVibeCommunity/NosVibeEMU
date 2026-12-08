@@ -3,8 +3,8 @@
 mod cases {
     mod admin;
     mod args;
-    mod chat_forms;
     mod budgets;
+    mod chat_forms;
     mod commands;
     mod config;
     mod isolation;

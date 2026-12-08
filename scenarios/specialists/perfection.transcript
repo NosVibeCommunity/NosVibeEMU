@@ -41,8 +41,8 @@
 [    0.000] #1 < eq 1 2 0 0 0 1 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
 [    0.000] #1 > $perf 12 1 2 3 4 5 6 7 8
 [    0.000] #1 < slinfo 0 9050 1 1 0 0 0 2 0 0 0 0 0 5 0 0 0 0 0 100 303 1 0 0 0 0 0 0 -1 0 0 0 0 0 0 12 1 2 3 4 5 6 7 8 0 0 0 0
-[    0.000] #1 < say 1 1 12 {"player":"Spec","vnum":9050,"count":12,"values":[1,2,3,4,5,6,7,8]}
+[    0.000] #1 < say 1 1 12 Spec's card 9050 perfection: 12 done, values 1, 2, 3, 4, 5, 6, 7, 8.
 [    0.000] #1 < slinfo 0 9050 1 1 0 0 0 2 0 0 0 0 0 5 0 0 0 0 0 100 303 1 0 0 0 0 0 0 -1 0 0 0 0 0 0 100 50 0 0 0 0 0 0 50 0 0 0 0
 [    0.000] #1 > $perf 1 51 0 0 0 0 0 0 0
-[    0.000] #1 < say 1 1 11 sp.perfection: usage: sp.perfection <count> <attack> <defence> <element> <hp_mp> <fire> <water> <light> <shadow> [<playe
-[    0.000] #1 < say 1 1 11 r>]
+[    0.000] #1 < say 1 1 11 perf: wrong arguments
+[    0.000] #1 < say 1 1 11 Usage: $perf <count> <attack> <defence> <element> <hp_mp> <fire> <water> <light> <shadow> [<player>]

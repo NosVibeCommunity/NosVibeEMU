@@ -67,7 +67,7 @@
 [    2.000] #1 < sd 10
 [    2.000] #1 > $spcd
 [    2.000] #1 < sd 0
-[    2.000] #1 < say 1 1 12 {"player":"Spec","was_cooling":true}
+[    2.000] #1 < say 1 1 12 Spec may transform again.
 [    2.000] #1 > sl 0
 [    2.000] #1 < delay 2000 3 #sl^1
 [    2.000] #1 < guri 2 1 1 0

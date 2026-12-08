@@ -64,7 +64,7 @@
 [    0.000] #1 > $drop 1002 3
 [    0.000] #1 < drop 1002 2 10 6 3 0 -1
 [    0.000] #2 < drop 1002 2 10 6 3 0 -1
-[    0.000] #1 < say 1 1 12 {"player":"Keeper","vnum":1002,"amount":3,"x":10,"y":6,"name":"River Pebble"}
+[    0.000] #1 < say 1 1 12 Dropped 3 × River Pebble (1002) at Keeper's feet.
 [    0.000] #1 < drop 1 3 10 6 1 0 -1
 [    0.000] #2 < drop 1 3 10 6 1 0 -1
 [    0.000] #1 < out 9 2

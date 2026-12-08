@@ -96,16 +96,19 @@
 [    0.000] #3 < blinit
 [    0.000] #1 > $fl bo
 [    0.000] #2 < dlg #fins^2^1 #fins^0^1 Do you want to become friends with Ada?
-[    0.000] #1 < say 1 1 12 {"found":true,"text":""}
 [    0.000] #1 > $pinv Bo
 [    0.000] #2 < dlg #pjoin^3^1 #pjoin^4^1 Player Ada has sent you a group request.
 [    0.000] #1 < info Group request sent to player Bo.
-[    0.000] #1 < say 1 1 12 {"found":true,"text":""}
 [    0.000] #1 > $bl Cy
 [    0.000] #1 < finit
 [    0.000] #1 < blinit 3|Cy
 [    0.000] #1 < info Player Cy added to blacklist!
-[    0.000] #1 < say 1 1 12 {"found":true,"text":""}
 [    0.000] #1 > $fl Nobody
 [    0.000] #1 < msg 0 User not found!
-[    0.000] #1 < say 1 1 12 {"found":false,"text":""}
+[    0.000] #1 > $help
+[    0.000] #1 < say 1 1 12 Your commands (5); $help <command> or <topic> for more:
+[    0.000] #1 < say 1 1 12 World: unstuck
+[    0.000] #1 < say 1 1 12 Social: bl, fl, pinv
+[    0.000] #1 < say 1 1 12 Server: help
+[    0.000] #1 > $help tp
+[    0.000] #1 < say 1 1 11 help: no command tp

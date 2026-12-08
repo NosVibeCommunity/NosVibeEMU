@@ -35,3 +35,12 @@ a:received()
 k:send("$hairstyle 13")
 assert_eq(a:expect("eq").hair_style, 13)
 assert_eq(world.player("Keeper").class, 3, "a mage")
+
+-- Saved with the character (visibility.md §5): after a relog, Keeper keeps the colour and style, and Ada hers.
+k:received()
+k:leave()
+local again = login("keeper")
+local info = find(again.join, "c_info")
+assert_eq({ info.hair_style, info.hair_color }, { 13, 12 }, "the style and colour after the relog")
+a:leave()
+assert_eq(find(login("ada").join, "c_info").hair_color, 127, "Ada's colour after hers")

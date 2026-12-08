@@ -4,8 +4,8 @@
 //! fall back to the generic form.
 
 use super::admin::{World, on_memory, world};
-use control::chat::{MAX_LINES, WIDTH, lines};
 use control::Mode;
+use control::chat::{MAX_LINES, WIDTH, lines};
 use game_api::ChatForm;
 use std::collections::BTreeSet;
 
@@ -92,8 +92,16 @@ const CASES: &[Case] = &[
         r#"{"player":"Ada","muted_until":720001000}"#,
         Some(&["Ada is muted until 1970-01-01 00:12 UTC."]),
     ),
-    ("chat.shout", r#"[{"reached":2},{"reached":1}]"#, Some(&["Shout sent to 3 players."])),
-    ("chat.unmute", r#"{"player":"Ada","muted_until":null}"#, Some(&["Ada may chat again."])),
+    (
+        "chat.shout",
+        r#"[{"reached":2},{"reached":1}]"#,
+        Some(&["Shout sent to 3 players."]),
+    ),
+    (
+        "chat.unmute",
+        r#"{"player":"Ada","muted_until":null}"#,
+        Some(&["Ada may chat again."]),
+    ),
     (
         "family.cooldown",
         r#"{"player":"Ada","had_cooldown":true}"#,
@@ -104,7 +112,11 @@ const CASES: &[Case] = &[
         r#"{"id":1,"name":"Hearth","level":1,"rank":0,"warehouse":2,"faction":2,"upgrades":[],"attack_defence":0,"potion":0,"capacity":5,"stash":0}"#,
         None,
     ),
-    ("family.xp", r#"{"family":"Vault","amount":150}"#, Some(&["150 FXP for family Vault."])),
+    (
+        "family.xp",
+        r#"{"family":"Vault","amount":150}"#,
+        Some(&["150 FXP for family Vault."]),
+    ),
     // The friends' and groups' own packets answer: no chat line (`$fl`, `$bl`, `$pinv`).
     ("friend.add", r#"{"found":true,"text":""}"#, Some(&[])),
     ("friend.block", r#"{"found":true,"text":""}"#, Some(&[])),
@@ -133,7 +145,11 @@ const CASES: &[Case] = &[
     (
         "buff.search",
         r#"{"text":"vigour","count":2,"page":1,"pages":1,"next_page":null,"more":0,"matches":[{"vnum":6,"name":"Vigour"},{"vnum":25,"name":"Vigour II"}]}"#,
-        Some(&["2 matches for \"vigour\" (page 1 of 1):", "[6] Vigour", "[25] Vigour II"]),
+        Some(&[
+            "2 matches for \"vigour\" (page 1 of 1):",
+            "[6] Vigour",
+            "[25] Vigour II",
+        ]),
     ),
     (
         "combat.explain",
@@ -144,7 +160,11 @@ const CASES: &[Case] = &[
     (
         "combat.trace",
         r#"["Brawler -> #1(5): normal 3","  roll hit 7942..10000 -> 1","hit 1 (floor) chance=7942 magic=0"]"#,
-        Some(&["Brawler -> #1(5): normal 3", "roll hit 7942..10000 -> 1", "hit 1 (floor) chance=7942 magic=0"]),
+        Some(&[
+            "Brawler -> #1(5): normal 3",
+            "roll hit 7942..10000 -> 1",
+            "hit 1 (floor) chance=7942 magic=0",
+        ]),
     ),
     (
         "effect.play",
@@ -228,7 +248,11 @@ const CASES: &[Case] = &[
         r#"{"player":"Smith","character":1,"place":"worn ring","cellons":[{"option":0,"name":"hp","value":90}],"text":"Smith's worn ring: 1 cellon lines.\nhp 90"}"#,
         Some(&["Smith's worn ring: 1 cellon lines.", "hp 90"]),
     ),
-    ("item.clear", r#"{"player":"Root","items":2}"#, Some(&["Cleared 2 items from Root."])),
+    (
+        "item.clear",
+        r#"{"player":"Root","items":2}"#,
+        Some(&["Cleared 2 items from Root."]),
+    ),
     (
         "item.create",
         r#"{"player":"Ada","character":1,"instance":2,"vnum":1200,"amount":9,"pocket":"etc","slot":0,"stacked":false,"values":{"rarity":0,"upgrade":0,"bonus":{}},"added":9,"name":"River Pebble","upgrade":null,"rarity":null}"#,
@@ -272,7 +296,11 @@ const CASES: &[Case] = &[
     (
         "player.items",
         r#"{"player":"Hib","character":1,"items":[],"tattoos":[null,null],"text":"Hib's items (2):\nequipment 0: 1 × Practice Sword (1)\netc 0: 3 × River Pebble (1002)"}"#,
-        Some(&["Hib's items (2):", "equipment 0: 1 × Practice Sword (1)", "etc 0: 3 × River Pebble (1002)"]),
+        Some(&[
+            "Hib's items (2):",
+            "equipment 0: 1 × Practice Sword (1)",
+            "etc 0: 3 × River Pebble (1002)",
+        ]),
     ),
     (
         "player.tattoo",
@@ -381,7 +409,11 @@ const CASES: &[Case] = &[
         r#"{"player":"Ada","reputation":12000}"#,
         Some(&["Ada's reputation: 12,000."]),
     ),
-    ("player.size", r#"{"player":"Keeper","size":30}"#, Some(&["Keeper's size: 30."])),
+    (
+        "player.size",
+        r#"{"player":"Keeper","size":30}"#,
+        Some(&["Keeper's size: 30."]),
+    ),
     (
         "player.speed",
         r#"{"player":"Keeper","speed":40,"own":14}"#,
@@ -392,11 +424,18 @@ const CASES: &[Case] = &[
         r#"{"player":"Ada","amount":5,"kind":"hero","level":1,"level_xp":0,"job":1,"job_xp":0,"hero":0,"hero_xp":0}"#,
         Some(&["Ada got 5 hero XP: level 1, job 1, hero 0."]),
     ),
-    ("player.zoom", r#"{"player":"Keeper","zoom":40}"#, Some(&["Keeper's zoom: 40."])),
+    (
+        "player.zoom",
+        r#"{"player":"Keeper","zoom":40}"#,
+        Some(&["Keeper's zoom: 40."]),
+    ),
     (
         "stats.show",
         r#"["attack.flat.weapon = 180","+180 main_weapon shell 0: Enhanced damage: 180"]"#,
-        Some(&["attack.flat.weapon = 180", "+180 main_weapon shell 0: Enhanced damage: 180"]),
+        Some(&[
+            "attack.flat.weapon = 180",
+            "+180 main_weapon shell 0: Enhanced damage: 180",
+        ]),
     ),
     // --- World ---
     (
@@ -466,7 +505,11 @@ const CASES: &[Case] = &[
         None,
     ),
     ("content.check", r#"{"unchecked":[],"version":9,"violations":[]}"#, None),
-    ("content.overlay", r#"{"overlay":[{"bytes":73,"path":"items/08.toml"}]}"#, None),
+    (
+        "content.overlay",
+        r#"{"overlay":[{"bytes":73,"path":"items/08.toml"}]}"#,
+        None,
+    ),
     (
         "content.plan",
         r#"{"caller":"operator","diff":{"parts":{"map_attributes":{"changed":[1],"maps":[1]}},"text":"map attributes: changed 1"},"digest":"9717654a9ac59e33","files":[{"bytes":385,"path":"maps/maps.toml"}],"plan":1,"result":"planned"}"#,
@@ -483,16 +526,32 @@ const CASES: &[Case] = &[
         None,
     ),
     ("economy.attempt", r#"{"gold":66,"held":true}"#, None),
-    ("fixture.apply", r#"{"account":1,"characters":[{"slot":0,"character":4,"name":"Tester"}]}"#, None),
-    ("memory", r#"{"resident":104857600,"allocator":{"shard":1024,"net":512},"grid_bytes":1336}"#, None),
-    ("metrics", r#"[{"shard":0,"steps":{"count":10,"p99":1200},"players":1}]"#, None),
+    (
+        "fixture.apply",
+        r#"{"account":1,"characters":[{"slot":0,"character":4,"name":"Tester"}]}"#,
+        None,
+    ),
+    (
+        "memory",
+        r#"{"resident":104857600,"allocator":{"shard":1024,"net":512},"grid_bytes":1336}"#,
+        None,
+    ),
+    (
+        "metrics",
+        r#"[{"shard":0,"steps":{"count":10,"p99":1200},"players":1}]"#,
+        None,
+    ),
     ("metrics.reset", r#"{"reset":true}"#, None),
     (
         "npc.inspect",
         r#"{"npc":1,"map":1,"instance":"instance 0#0","id":1,"vnum":2,"cell":[20,2],"dialog":100,"known":true,"runs":[[12,0],[14,0]],"shop":{"name":"Synthetic Goods","items":5},"recipes":[1]}"#,
         None,
     ),
-    ("packets.capture", r#"{"lines":[{"n":1,"dir":"out","text":"say 1 1 12 Done."}],"last":1}"#, None),
+    (
+        "packets.capture",
+        r#"{"lines":[{"n":1,"dir":"out","text":"say 1 1 12 Done."}],"last":1}"#,
+        None,
+    ),
     ("packets.inject", r#"{"injected":true,"answered":true}"#, None),
     ("packets.mark_joins", r#"{"player":"Ada","state":"on"}"#, None),
     ("realm.probe", r#"{"requested":7}"#, None),
@@ -507,7 +566,11 @@ const CASES: &[Case] = &[
         r#"{"schema":1,"player":"Brawler","character":1,"class":"adventurer","level":1,"window":{"main":{"min":10,"max":10}},"buckets":[]}"#,
         None,
     ),
-    ("stats.schema", r#"{"schema":1,"stats":[{"name":"hp","group":"vitals","unit":"points"}]}"#, None),
+    (
+        "stats.schema",
+        r#"{"schema":1,"stats":[{"name":"hp","group":"vitals","unit":"points"}]}"#,
+        None,
+    ),
     ("time.advance", r#"{"now_ms":5000}"#, None),
     ("time.freeze", r#"{"frozen":true,"now_ms":0}"#, None),
     ("upgrade.force", r#"{"forced":[["destroy",2]]}"#, None),
@@ -570,7 +633,11 @@ fn only_the_tools_keep_the_generic_form() {
         assert_eq!(generic, TOOLS);
         for &(name, _, expected) in CASES {
             let tool = TOOLS.contains(&name) || name == "help";
-            assert_eq!(expected.is_none(), tool, "{name}: a tool has no fixed text, any other command has");
+            assert_eq!(
+                expected.is_none(),
+                tool,
+                "{name}: a tool has no fixed text, any other command has"
+            );
         }
         world.server.stop().await;
     });

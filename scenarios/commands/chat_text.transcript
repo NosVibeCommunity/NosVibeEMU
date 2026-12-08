@@ -70,6 +70,6 @@
 [    0.000] #2 < tp 1 2 11 6 0
 [    0.000] #2 < say 1 2 12 Teleported Keeper to map 1 (11, 6).
 [    0.000] #2 > $maps 1
-[    0.000] #2 < say 1 2 12 map 1 ch 1 #instance 0#0: 2 players, active
+[    0.000] #2 < say 1 2 12 map 1 ch 1, instance 0#0: 2 players, active
 [    0.000] #2 > $pos Ada
 [    0.000] #2 < say 1 2 12 Ada: map 1 (12, 6), facing 2, channel 1.

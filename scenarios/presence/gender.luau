@@ -32,3 +32,10 @@ assert_eq(world.player("Keeper").class, before.class, "nothing else changed")
 a:send("$sex")
 a:expect_none("p_sex")
 a:expect_none("say")
+
+-- Saved with the character (visibility.md §5): after a relog, Keeper is still the gender last set.
+world.command("player.gender", { gender = "female", player = "Keeper" })
+k:received()
+k:leave()
+local again = login("keeper")
+assert_eq(find(again.join, "c_info").gender, 1, "female after the relog")

@@ -30,8 +30,11 @@
 [    0.000] #1 < finit
 [    0.000] #1 < blinit
 [    0.000] #1 > $searchitem sword page=1
-[    0.000] #1 < say 1 1 12 {"text":"sword","count":4,"page":1,"pages":1,"next_page":null,"more":0,"matches":[{"vnum":1,"name":"Practice Sword"},{"v
-[    0.000] #1 < say 1 1 12 num":75,"name":"Practice Sword"},{"vnum":1080,"name":"Practice Sword"},{"vnum":1084,"name":"Practice Sword"}]}
+[    0.000] #1 < say 1 1 12 4 matches for "sword" (page 1 of 1):
+[    0.000] #1 < say 1 1 12 [1] Practice Sword
+[    0.000] #1 < say 1 1 12 [75] Practice Sword
+[    0.000] #1 < say 1 1 12 [1080] Practice Sword
+[    0.000] #1 < say 1 1 12 [1084] Practice Sword
 [    0.000] #2 < ski 0 200 201
 [    0.000] #2 < exts 0 48 48 48 0
 [    0.000] #2 < sc_p_stc 0 0
