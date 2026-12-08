@@ -128,7 +128,7 @@ pub const MAPS_LIST: CommandSpec = CommandSpec {
     access: read(Role::GameMaster),
     reach: Reach::Every,
     chat: ChatForm::List(ChatList::new(
-        "map {map} ch {channel} #{instance}: {players} players, {state}",
+        "map {map} ch {channel}, {instance}: {players} players, {state}",
         "No open map.",
     )),
     handler: maps_list,

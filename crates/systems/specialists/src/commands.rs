@@ -70,7 +70,10 @@ pub const SET: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
-    chat: ChatForm::Template("{player}'s card: level {level}, XP {xp:n}, points {points:list}, wings {wings}."),
+    // The progress (`level`, `xp`, `points`, `wings`), or a partner card's `agility`.
+    chat: ChatForm::Template(
+        "{player}'s card[: level {level}, XP {xp:n}, points {points:list}, wings {wings}][: agility {agility}].",
+    ),
     handler: set,
 };
 

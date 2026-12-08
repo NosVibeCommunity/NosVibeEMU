@@ -6,7 +6,9 @@
 //!   inside an object as a line `<path> (<n>):` and one `- ` line per element; an answer that is an array as one line
 //!   per element; a string as itself. Never raw JSON.
 //! - [`ChatForm::Template`] and the lines of a [`ChatForm::List`]: the templates `game_api::ChatForm` documents.
-//! - [`ChatForm::Field`]: the handler's text field; [`ChatForm::Lines`]: the handler's lines.
+//! - [`ChatForm::Field`]: the handler's text field; [`ChatForm::Lines`]: the handler's lines. A field that is an
+//!   empty string (or an empty array) shows **no** line: the handler says so when the system's own packets answer
+//!   (`$fl`, `$bl`, `$pinv`); every other empty rendering reads [`DONE`].
 //!
 //! Every rendering ends with the chat's cut ([`fit`]): a line longer than [`WIDTH`] characters wraps at its last space
 //! within the width (or is cut there when it has none), and at most [`MAX_LINES`] lines are shown, the last saying how
@@ -96,7 +98,8 @@ pub fn lines(form: ChatForm, answer: &str) -> Result<Vec<String>, ChatError> {
         ChatForm::Generic => fit(generic(&value), Vec::new()),
         ChatForm::Template(template) => fit(template_lines(template, &value)?, Vec::new()),
         ChatForm::List(list) => render_list(list, &value)?,
-        ChatForm::Field(name) => field(name, &value, answer)?,
+        // The handler's own text: empty means the system's packets answered, so no line (`$fl`, `$bl`, `$pinv`).
+        ChatForm::Field(name) => return field(name, &value, answer),
         ChatForm::Lines => string_lines(&value, answer)?,
     };
     Ok(if lines.is_empty() { vec![DONE.to_owned()] } else { lines })

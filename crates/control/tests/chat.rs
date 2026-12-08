@@ -287,6 +287,9 @@ fn a_field_reads_the_handlers_text() {
     assert_eq!(ok(form, r#"{"text":["one","two"]}"#), ["one", "two"]);
     // An answer that is lines reads as lines (`combat.trace`'s hit).
     assert_eq!(ok(form, r#"["a","b"]"#), ["a", "b"]);
+    // An empty text is no line: the system's own packets answered (`$fl`, `$bl`, `$pinv`).
+    assert!(ok(form, r#"{"found":true,"text":""}"#).is_empty());
+    assert!(ok(form, r#"{"text":[]}"#).is_empty());
     assert_eq!(lines(form, r#"{"skill":240}"#), Err(ChatError::Missing("text".into())));
     assert_eq!(lines(form, r#"{"text":5}"#), Err(ChatError::Shape));
 }

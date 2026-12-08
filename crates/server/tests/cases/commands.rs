@@ -57,10 +57,10 @@ fn the_world_and_host_commands_read_as_sentences_and_lists() {
             chat(
                 &world,
                 "maps.list",
-                json!([{ "map": 1, "channel": 1, "instance": "1:0", "players": 2, "state": "active",
+                json!([{ "map": 1, "channel": 1, "instance": "instance 0#0", "players": 2, "state": "active",
                 "warm_since_ms": null }])
             ),
-            ["map 1 ch 1 #1:0: 2 players, active"]
+            ["map 1 ch 1, instance 0#0: 2 players, active"]
         );
         assert_eq!(chat(&world, "maps.list", json!([])), ["No open map."]);
         assert_eq!(
@@ -248,8 +248,9 @@ fn help_lists_each_roles_commands_by_topic_within_the_chat() {
         assert_eq!(
             help(&world, Role::Player, "$help"),
             [
-                "Your commands (2); $help <command> or <topic> for more:",
+                "Your commands (5); $help <command> or <topic> for more:",
                 "World: unstuck",
+                "Social: bl, fl, pinv",
                 "Server: help"
             ]
         );

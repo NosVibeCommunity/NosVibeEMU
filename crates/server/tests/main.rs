@@ -3,6 +3,7 @@
 mod cases {
     mod admin;
     mod args;
+    mod chat_forms;
     mod budgets;
     mod commands;
     mod config;
