@@ -1,1 +1,4 @@
 * text=auto eol=lf
+# The game's own files, byte for byte as the client ships them: no line-ending or encoding changes. After the
+# catch-all above, which would otherwise win over the root's rule for data/client/.
+client/** -text
