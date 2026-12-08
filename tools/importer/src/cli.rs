@@ -57,6 +57,12 @@ commands:
   portals <map_portals-dir> <content-dir>
       Converts the reference server's portal files (every .yaml and .yml file under <map_portals-dir>)
       to <content-dir>/portals/imported.toml. Nothing is written if any file is refused.
+  capture <packet.txt> <importer-dir> <content-dir>
+      Writes the portals, monster and NPC placements, shops and recipes the capture shows (packet.txt; the
+      English shop names from the lang/ folder beside it), with the rules of <importer-dir>/capture/, into
+      <content-dir>: portals/portals.toml, spawns/, shops/ and recipes.toml are replaced whole. Rows the
+      content would refuse are listed, not written; nothing is written if the result is refused. Prints the
+      counts, the rows excluded and refused, and the overrides used (docs/spec/content/capture.md).
   grid-from-text <drawing.txt> <grid.bin>
       Writes the grid of a drawing ('.' walkable, '#' blocked; one line per row).
   check <content-dir>
@@ -113,6 +119,7 @@ pub fn run(args: &[OsString]) -> ExitCode {
         (Some("social-data"), [reference, content]) => import_social(reference, content),
         (Some("maps"), [archive, content]) => import_maps(archive, content),
         (Some("portals"), [folder, content]) => import_portals(folder, content),
+        (Some("capture"), [packet, importer, content]) => import_capture(packet, importer, content),
         (Some("grid-from-text"), [drawing, grid]) => grid_from_text(drawing, grid),
         (Some("check"), [content]) => check(content),
         (Some("diff"), [old, new]) => diff(old, new).map(|text| println!("{text}")),
@@ -356,6 +363,16 @@ fn yaml_files(top: &Path, relative: &Path, out: &mut Vec<SourceFile>) -> io::Res
             });
         }
     }
+    Ok(())
+}
+
+fn import_capture(packet: &Path, importer: &Path, content: &Path) -> Result<(), String> {
+    let loaded = content::load(content).map_err(|refused| format!("{}: {refused}", content.display()))?;
+    let lang = packet.parent().unwrap_or(Path::new(".")).join("lang");
+    let built = crate::capture::from_folders(packet, importer, &lang, &loaded)?;
+    print!("{built}");
+    publish::replace(content, &built.files, &crate::capture::OWNED)?;
+    println!("{} files written to {}", built.files.len(), content.display());
     Ok(())
 }
 

@@ -3,6 +3,7 @@
 //! repository; its tests build small synthetic inputs.
 
 pub mod archive;
+pub mod capture;
 pub mod cli;
 pub mod dat;
 pub mod economy;
