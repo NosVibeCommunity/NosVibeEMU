@@ -396,15 +396,17 @@ fn stand_on(
                 .collect()
         })
         .unwrap_or_default();
-    let mut entities = vec![EntityRef::player(character)];
+    let mut entities = vec![(EntityRef::player(character), Audience::Map(instance))];
     for mate in mates {
         if ctx.move_mate(mate, cell).is_ok()
             && let Some(mate) = ctx.mate(mate)
         {
-            entities.push(EntityRef::npc(mate.client_id().get()));
+            // A mate's client number is its instance's: the linked map's players know none by it
+            // (`visibility.md` §1), so its `tp` stays on the instance (council R1-3).
+            entities.push((EntityRef::npc(mate.client_id().get()), Audience::Instance(instance)));
         }
     }
-    for entity in entities {
+    for (entity, audience) in entities {
         let teleported = Teleported {
             entity,
             x: cell.x,
@@ -416,7 +418,7 @@ fn stand_on(
         if invisible {
             ctx.send(key, &teleported);
         } else {
-            ctx.broadcast(Audience::Map(instance), &teleported);
+            ctx.broadcast(audience, &teleported);
         }
     }
     Ok(())
