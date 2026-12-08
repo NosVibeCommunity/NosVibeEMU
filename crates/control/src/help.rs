@@ -142,7 +142,7 @@ fn find_topic(word: &str) -> Option<&'static str> {
 }
 
 /// Page `page` (from 1; 0 the first, past the last the last) of `listed`: the page shown, the pages, its commands.
-fn page_of<'a, T>(listed: &'a [T], page: usize) -> (usize, usize, &'a [T]) {
+fn page_of<T>(listed: &[T], page: usize) -> (usize, usize, &[T]) {
     let pages = listed.len().div_ceil(PER_PAGE).max(1);
     let page = page.clamp(1, pages);
     let start = ((page - 1) * PER_PAGE).min(listed.len());
