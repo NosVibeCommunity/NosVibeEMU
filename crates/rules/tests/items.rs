@@ -1,4 +1,4 @@
-//! `rules::items`: the rarity a reputation-priced item rolls at a shop (owner question 4 of `docs/plan/phase-7.md`).
+//! `rules::items`: the rarity a reputation-priced item rolls at a shop (owner question 4 of plan phase 7).
 
 use rules::items::Draw;
 use rules::items::rarity::reputation_rarity;

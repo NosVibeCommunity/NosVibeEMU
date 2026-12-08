@@ -1,5 +1,5 @@
 //! Everything before the world: sessions, the login, the server list, the channel handshake and the character screen
-//! (decision 0004, `docs/decisions/0004-lobby-crate.md`).
+//! (decision 0004).
 //!
 //! [`Lobby::start`] binds the login port and one port per channel (through `net`) and runs the flows of
 //! `docs/spec/connection/login.md`, `docs/spec/connection/sessions.md` and `docs/spec/characters/selection.md` on

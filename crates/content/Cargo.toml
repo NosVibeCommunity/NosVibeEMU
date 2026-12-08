@@ -19,12 +19,12 @@ workspace = true
 # The kinds and the pieces they are built from; this crate loads, checks, versions and serves them, and re-exports
 # the kinds crate whole.
 content-kinds.workspace = true
-# Definitions carry their decoded effects (docs/plan/phase-4.md, D58): the decode table is `effects`'.
+# Definitions carry their decoded effects (plan phase 4, D58): the decode table is `effects`'.
 effects.workspace = true
 ids.workspace = true
 workspace-hack.workspace = true
 
-# Content documents are TOML (decision D20 in docs/plan/phase-2.md), read into typed structs with serde, as the
+# Content documents are TOML (decision D20 in plan phase 2), read into typed structs with serde, as the
 # server's configuration is. `display` writes TOML too (phase 3): `ContentBuilder` writes its documents as the files
 # of a source, and the probe's mutations edit documents by key (`docs/spec/content/reload.md` §1).
 serde = { version = "1", default-features = false, features = ["derive", "std"] }

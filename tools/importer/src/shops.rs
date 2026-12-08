@@ -1,5 +1,5 @@
 //! `importer reference-data`, Phase 7: the NPC placements' shops into `shops/<map>.toml` and the recipe lists into
-//! `recipes.toml` (decision D134 of `docs/plan/phase-7.md`; `docs/spec/content/import.md` §18). Converted once (D69's
+//! `recipes.toml` (decision D134 of plan phase 7; `docs/spec/content/import.md` §18). Converted once (D69's
 //! rule), then ours.
 //!
 //! A shop is the `item_shop` or `skill_shop` mapping of an NPC placement (`systems/map_npc_placement/`): `name`,

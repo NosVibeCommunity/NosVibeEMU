@@ -1,4 +1,4 @@
--- Phase 8, task 8.2 (docs/plan/phase-8.md, D155, D157; docs/spec/economy/audit.md): items move between characters
+-- Phase 8, task 8.2 (plan phase 8, D155, D157; docs/spec/economy/audit.md): items move between characters
 -- with their IDs, and characters relate to each other.
 
 -- An item that left a character whole (`sent`: detail `{"to": <character id> | "bazaar" | "mail" | "family",

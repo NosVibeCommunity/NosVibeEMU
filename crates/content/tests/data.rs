@@ -1,4 +1,4 @@
-//! The game-data kinds of format 2 (`docs/spec/content/format.md` §2–§3, `docs/plan/phase-4.md`): the synthetic
+//! The game-data kinds of format 2 (`docs/spec/content/format.md` §2–§3, plan phase 4): the synthetic
 //! content of every kind, files read into chunks (D58), every validation rule, the texts and their report, the diff
 //! of each new part, the views.
 

@@ -1,6 +1,6 @@
 # Pull request gate (task 0.6, plan §13.2): `cargo xtask check` on the crates a pull request touches and their
 # dependents; the whole workspace on every push to `dev`. Runs on Blacksmith (D14, task 1.2); the nightly workflow
-# stays on the self-hosted runner (docs/process/self-hosted-runner.md).
+# stays on the self-hosted runner.
 # A contract file: changes go in their own commit and are listed in the pull request (AGENTS.md §1.4).
 name: ci
 

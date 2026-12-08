@@ -70,15 +70,6 @@ mod args {
     #[test]
     fn other_commands() {
         assert_eq!(
-            parse(&words("council prepare")),
-            Ok(Command::CouncilPrepare { branch: None })
-        );
-        let branch = Some("feature/x".to_owned());
-        assert_eq!(
-            parse(&words("council prepare feature/x")),
-            Ok(Command::CouncilPrepare { branch })
-        );
-        assert_eq!(
             parse(&words("buildtime --check")),
             Ok(Command::Buildtime {
                 check: true,
@@ -95,7 +86,6 @@ mod args {
         assert!(parse(&words("buildtime --check --check")).is_err());
         assert!(parse(&words("buildtime --jobs")).is_err());
         assert_eq!(parse(&[]), Ok(Command::Help));
-        assert!(parse(&words("council prepare a b")).is_err());
         assert!(parse(&words("verify --fast")).is_err());
     }
 }
@@ -201,7 +191,7 @@ mod affected {
             "clippy.toml",
             "deny.toml",
         ] {
-            assert_eq!(scope(&["docs/plan.md", file]), Scope::Workspace, "{file}");
+            assert_eq!(scope(&["docs/later.md", file]), Scope::Workspace, "{file}");
         }
         assert_eq!(scope(&["rust-toolchain.toml"]), Scope::Workspace);
         assert_eq!(scope(&[".github/workflows/ci.yml"]), Scope::Workspace);
@@ -210,7 +200,7 @@ mod affected {
     #[test]
     fn the_crate_graph_document_is_read_by_the_xtask_tests() {
         assert_eq!(
-            scope(&["docs/architecture/crate-graph.md", "docs/plan.md"]),
+            scope(&["docs/architecture/crate-graph.md", "docs/later.md"]),
             packages(&["xtask"])
         );
         assert_eq!(scope(&["docs/architecture/other.md"]), packages(&[]));
@@ -219,7 +209,7 @@ mod affected {
     #[test]
     fn documentation_alone_needs_nothing() {
         assert_eq!(
-            scope(&["docs/plan.md", "AGENTS.md", "README.md", "LICENSE"]),
+            scope(&["docs/later.md", "AGENTS.md", "README.md", "LICENSE"]),
             packages(&[])
         );
         assert_eq!(scope(&[]), packages(&[]));
@@ -342,10 +332,10 @@ mod deps_check {
     }
 
     #[test]
-    fn every_member_is_unpublished_and_agpl() {
+    fn every_member_is_unpublished_and_mit() {
         let errors = errors("deps/publish-licence.json");
         assert_eq!(errors.len(), 2, "{errors:#?}");
-        assert!(errors[0].contains("`effects` has licence Some(\"MIT\")"));
+        assert!(errors[0].contains("`effects` has licence Some(\"Apache-2.0\")"));
         assert!(errors[1].contains("`ids` can be published"));
     }
 
@@ -644,66 +634,6 @@ mod deps_check {
             assert_eq!(strict, level("**Strict**"));
             assert_eq!(relaxed, level("**Relaxed**"));
         }
-    }
-}
-
-mod council {
-    use super::{read, set};
-    use xtask::council::{check_evidence, count_lines, generated_paths, is_excluded, numstat_path};
-
-    #[test]
-    fn a_moved_file_counts_only_its_changes() {
-        assert_eq!(numstat_path("xtask/src/{old.rs => new.rs}"), "xtask/src/new.rs");
-        assert_eq!(numstat_path("{a => b}/fixtures/x.json"), "b/fixtures/x.json");
-        assert_eq!(numstat_path("crates/{a => }/lib.rs"), "crates/lib.rs");
-        assert_eq!(numstat_path("old.rs => new.rs"), "new.rs");
-        assert_eq!(numstat_path("plain.rs"), "plain.rs");
-        // A pure move reports 0 0; a move into fixtures/ is excluded by its new path.
-        let numstat = "0\t0\tsrc/{a.rs => b.rs}\n5\t0\t{src => tests/fixtures}/c.json\n";
-        assert_eq!(count_lines(numstat, &Default::default()), 0);
-    }
-
-    #[test]
-    fn generated_files_are_set_or_true() {
-        let generated = generated_paths(&read("council/check-attr.txt"));
-        assert_eq!(generated, set(&["crates/packets/src/generated.rs"]));
-    }
-
-    #[test]
-    fn counts_reviewed_lines_only() {
-        let generated = generated_paths(&read("council/check-attr.txt"));
-        // council.rs 123 + fixtures.rs 10 (a file name, not a fixtures/ folder) + the spec 8; the binary file has none.
-        assert_eq!(count_lines(&read("council/numstat.txt"), &generated), 141);
-    }
-
-    fn evidence(commit: &str, check: &str) -> String {
-        format!("### Evidence\n- Commit: {commit}   Branch: feature/x\n- xtask check: {check} (1.0s): fmt 0.1s\n")
-    }
-
-    #[test]
-    fn evidence_must_come_from_the_reviewed_head_clean_and_passing() {
-        let head = "a1b2c3";
-        assert_eq!(check_evidence(&evidence(head, "pass"), head), Ok(()));
-        let other = check_evidence(&evidence("ffff00", "pass"), head).unwrap_err();
-        assert!(
-            other.contains("for commit ffff00, not the reviewed head a1b2c3"),
-            "{other}"
-        );
-        let dirty = check_evidence(&evidence("a1b2c3 (plus uncommitted changes)", "pass"), head).unwrap_err();
-        assert!(dirty.contains("uncommitted changes"), "{dirty}");
-        let failed = check_evidence(&evidence(head, "fail"), head).unwrap_err();
-        assert!(failed.contains("failing"), "{failed}");
-        assert!(check_evidence("### Evidence\n", head).is_err(), "no commit line");
-    }
-
-    #[test]
-    fn exclusions() {
-        let none = set(&[]);
-        assert!(is_excluded("Cargo.lock", &none));
-        assert!(is_excluded("tools/x/Cargo.lock", &none));
-        assert!(is_excluded("crates/a/tests/fixtures/b/c.json", &none));
-        assert!(!is_excluded("crates/a/src/fixtures", &none), "a file named fixtures");
-        assert!(!is_excluded("crates/a/Cargo.lock.md", &none));
     }
 }
 

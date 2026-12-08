@@ -352,7 +352,7 @@ pub fn probe_item(content: &Content) -> Option<ItemVnum> {
 }
 
 /// The change set that removes an item definition (while the probe players wear it: its instances become inert,
-/// `docs/plan/phase-4.md`, D67), the tattoo designs it is, the starting items that give it (`world.toml`'s
+/// plan phase 4, D67), the tattoo designs it is, the starting items that give it (`world.toml`'s
 /// `[[start.items]]`, which must name an item that exists), and the drops that drop it.
 ///
 /// # Errors

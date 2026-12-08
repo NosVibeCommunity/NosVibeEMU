@@ -1,5 +1,5 @@
 //! The cost and rate tables format 5 adds to the upgrade files (decisions D147–D149 and D150 of
-//! `docs/plan/phase-7.md`): the shell identification, application and upgrade (`upgrades/shells.toml`), rune carving
+//! plan phase 7): the shell identification, application and upgrade (`upgrades/shells.toml`), rune carving
 //! (`upgrades/runes.toml`), cellon costs and chances (`upgrades/cellons.toml`) and tattoo learning, upgrading and
 //! changing (`upgrades/tattoos.toml`). Each file's new tables are checked with the file; the items they name are
 //! checked with the whole candidate. Every rate is in parts of 10,000.

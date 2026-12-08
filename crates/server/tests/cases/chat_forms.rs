@@ -9,7 +9,7 @@ use control::chat::{MAX_LINES, WIDTH, lines};
 use game_api::ChatForm;
 use std::collections::BTreeSet;
 
-/// The tools: the commands whose chat form is `Generic`, the plan's "Generic" rows (`docs/plan/commands.md`, command
+/// The tools: the commands whose chat form is `Generic`, the plan's "Generic" rows (the commands plan, command
 /// table: dumps, metrics, content, packets, recordings, the clock, fixtures and test switches). `help` renders
 /// itself (§6a) and is not in this list.
 const TOOLS: &[&str] = &[

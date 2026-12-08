@@ -1,4 +1,4 @@
-//! The `recipe` kind: what crafting makes and from what (`recipes.toml`; decision D137 of `docs/plan/phase-7.md`).
+//! The `recipe` kind: what crafting makes and from what (`recipes.toml`; decision D137 of plan phase 7).
 //! A recipe makes an amount of an item from materials, at an NPC placement, at every NPC of a vnum, or with a producer
 //! item. Server data the client does not hold: converted once from the reference data (D69's rule), then ours.
 

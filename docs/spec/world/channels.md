@@ -7,7 +7,7 @@ ticket and `DAC`). The handshake on the target channel is [`../connection/sessio
 §3.1; `mz`, `it` and `DAC` are in [`packets.md`](packets.md) §5; saves are [`saves.md`](saves.md).
 
 Sources are named per rule: **reference server** (the working server the owner provides; handler named in prose),
-**game** (the client), **plan** (`docs/plan/phase-2.md`), **ours** (a choice made in this task, with its reason).
+**game** (the client), **plan** (plan phase 2), **ours** (a choice made in this task, with its reason).
 
 ## 1. The flow
 

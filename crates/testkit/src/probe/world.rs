@@ -1423,7 +1423,7 @@ pub const LOOT_KILLS: usize = 40;
 
 /// The slot the probe players wear the probe item in (`content::probe::probe_item`), if it is worn at all.
 /// The standing player's team: a partner and a pet of the content's first monster, whose level the `Monsters`
-/// mutation changes (a companion's definition changed while it stands on the map, `docs/plan/phase-6.md`).
+/// mutation changes (a companion's definition changed while it stands on the map, plan phase 6).
 fn team(content: &Content) -> Vec<game_api::Companion> {
     let Some(monster) = content.monsters().iter().next() else {
         return Vec::new();

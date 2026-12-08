@@ -1,12 +1,12 @@
 # Chat
 
-Task 8.3 (`docs/plan/phase-8.md`, D159, D160): what players say and where it goes. Code: `crates/systems/chat`
+Task 8.3 (plan phase 8, D159, D160): what players say and where it goes. Code: `crates/systems/chat`
 (`map.rs`, `whisper.rs`, `speaker.rs`, `commands.rs`, `messages.rs`), `crates/realm/src/chat.rs` (the receivers' side
 of whispers and shouts), the packets in `crates/packets/src/chat.rs` (`say`, `spk`, `sayitemt`, `hero`, `msg`).
 Scenarios: `scenarios/chat/`.
 
 Sources are named per rule: **reference** (the two reference servers whose chat is official behaviour, D160; never the
-third, whose chat is custom), **plan** (a decision of `docs/plan/phase-8.md`), **ours** (a choice made here, with its
+third, whose chat is custom), **plan** (a decision of plan phase 8), **ours** (a choice made here, with its
 reason). Texts are the references' English texts, by key, in `messages.rs`.
 
 ## 1. Lines and their text
@@ -67,9 +67,9 @@ reason). Texts are the references' English texts, by key, in `messages.rs`.
 
 | Rule | Source |
 |---|---|
-| `chat.mute <player> <minutes> [reason]` (1 to a year): `muted_until` = now + minutes, saved (a save requested), the realm's directory told, the player told `You are muted.` in the middle; a running mute is replaced (a moderator shortens or lengthens it) | plan (GM commands table); reference text `MUTE_SHOUTMESSAGE_YOU_ARE_MUTED`; the reference refuses a muted player (`docs/plan/commands.md` mismatch 8) |
+| `chat.mute <player> <minutes> [reason]` (1 to a year): `muted_until` = now + minutes, saved (a save requested), the realm's directory told, the player told `You are muted.` in the middle; a running mute is replaced (a moderator shortens or lengthens it) | plan (GM commands table); reference text `MUTE_SHOUTMESSAGE_YOU_ARE_MUTED`; the reference refuses a muted player (the commands plan mismatch 8) |
 | `chat.unmute <player> [reason]`: cleared the same way | plan; reference server `unmute <target> <reason>` |
-| Both are a **moderator's** (and above) | `docs/plan/commands.md` owner question 2 (the reference opens them to its controlled game masters) |
+| Both are a **moderator's** (and above) | the commands plan owner question 2 (the reference opens them to its controlled game masters) |
 | The `reason` is repeated in the answer (`reason`), not stored (open question 7) | reference server: the reason kept with the account's penalty |
 | Both find the player on its shard (`Reach::Find`); an offline player is not muted (open question 4) | ours |
 

@@ -1,4 +1,4 @@
-//! The game: every system, in one list (decision D17 in `docs/plan/phase-2.md`). `server` and `testkit` both build
+//! The game: every system, in one list (decision D17 in plan phase 2). `server` and `testkit` both build
 //! their shards on [`registry`], so the simulator runs the same systems as the server.
 //!
 //! Adding a system: a normal dependency in `Cargo.toml` and one line in [`SYSTEMS`]; `xtask deps-check` fails when a

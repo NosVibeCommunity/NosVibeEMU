@@ -1,6 +1,6 @@
 # NPC shops
 
-Task 7.4 (`docs/plan/phase-7.md`, D135, D136): what an NPC's shop lists, sells, teaches and takes back. Code:
+Task 7.4 (plan phase 7, D135, D136): what an NPC's shop lists, sells, teaches and takes back. Code:
 `crates/systems/shops` (`listing`, `buy`, `sell`, `price`, `items`, `commands`), `crates/packets/src/shops`,
 `crates/world/src/progress.rs` (`Standing`). The shop sign over the NPC is the monsters system's
 ([`../npcs/dialogs.md`](../npcs/dialogs.md) §1); the window record is [`../npcs/windows.md`](../npcs/windows.md)'s;

@@ -108,7 +108,7 @@ pub enum ReloadPolicy {
 
 /// A part of the content: a kind, or a group of a kind's fields that live state derives from differently. Each reader
 /// declares every part it reads, with its own policy ([`ReadDeclaration`]); what a change of each part does to the
-/// live world is in `docs/spec/content/reload.md` §2 and `docs/plan/phase-3.md`, "Every kind and what a reload does
+/// live world is in `docs/spec/content/reload.md` §2 and plan phase 3, "Every kind and what a reload does
 /// to it".
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum ContentPart {

@@ -1,4 +1,4 @@
-//! The server data of format 3 (`docs/spec/content/format.md` §2–§3, `docs/plan/phase-5.md` D80): placements, drop
+//! The server data of format 3 (`docs/spec/content/format.md` §2–§3, plan phase 5 D80): placements, drop
 //! lists and the progression tables on the synthetic content, every validation rule, the diff of each new part and the
 //! sharing of a one-map edit, the views.
 

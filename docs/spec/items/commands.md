@@ -2,14 +2,14 @@
 
 `item.create` (`$item`), `item.shell` (`$shell`), `item.runes` (`$runes`), `item.cellon` (`$cellon`),
 `player.tattoo` (`$tattoo`) and `player.items` (`$items`): a game master makes items and sets their lines and
-tattoos by hand until the upgrade systems come (Phase 6). Task 4.7 of `docs/plan/phase-4.md` ("GM commands", D68).
+tattoos by hand until the upgrade systems come (Phase 6). Task 4.7 of plan phase 4 ("GM commands", D68).
 
 Code: `crates/systems/inventory/src/commands.rs`, `crates/rules/src/items/rarity.rs` (the rarity bonus roll, shared
 with the shops and the upgrades since task 7.4: unchanged). Tests: `crates/systems/inventory/tests/rarity.rs`,
 `scenarios/items/command_item.luau`, `scenarios/items/command_lines.luau`, `scenarios/stats/sources.luau`; the probe's
 activity runs `item.shell`, `item.cellon` and `player.tattoo` (`docs/spec/content/reload.md` §7).
 
-**Sources.** *ref* = the reference server (`AGENTS.md` §1.1); *plan* = `docs/plan/phase-4.md`; *ours* = a choice
+**Sources.** *ref* = the reference server (`AGENTS.md` §1.1); *plan* = plan phase 4; *ours* = a choice
 made here, with its reason.
 
 ## 1. Common rules
@@ -161,4 +161,4 @@ Items by a part of their English name or `text=<number>`, paged ([`../toolkit/co
 5. **Rarity on non-weapons.** Fashion, jewellery and specialist cards take a rarity and roll no bonus (the reference
    server rolls only weapons and armour); shells take one for their draw table.
 6. **`pairy` after `item.fairy`**: to the map here, to the caller alone in the reference server
-   (`docs/plan/commands.md` open question 3); the play test should show whether the client of another player needs it.
+   (the commands plan open question 3); the play test should show whether the client of another player needs it.

@@ -8,7 +8,7 @@ use ids::{CellonOptionId, CharacterId, ItemInstanceId, ItemVnum, Rarity, RuneId,
 ///
 /// Source: the official game (+11, +12 and +13 add 220 %, 245 % and 300 %: +11 read in game by the owner, 2026-12-06;
 /// +12, +13 the Act 10 patch notes); the reference server
-/// stops at +10, and the official game wins (`docs/plan/phase-4.md`, Sources).
+/// stops at +10, and the official game wins (plan phase 4, Sources).
 pub const MAX_EQUIPMENT_UPGRADE: u8 = 13;
 
 /// An item: its definition, how many, and the values this one carries. Live state holds the definition's number

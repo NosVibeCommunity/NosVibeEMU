@@ -132,7 +132,7 @@ pub enum Touched<'d> {
 /// | `WorldSettings` | any world setting but the base speeds | all |
 /// | `BaseSpeed` | a class's base speed | all |
 ///
-/// The parts of the game data (`docs/plan/phase-4.md`, "Parts, the diff and the reconcile table") touch every map
+/// The parts of the game data (plan phase 4, "Parts, the diff and the reconcile table") touch every map
 /// (`Touched::All`: any map may hold a wearer); their reconcilers check their players against the changed IDs:
 ///
 /// | Part | Changed when |
@@ -150,7 +150,7 @@ pub enum Touched<'d> {
 /// | `Formula` | any constant or switch of the damage pipeline |
 /// | `Texts` | a text of any language is added, removed or changes (by key); a BCard template changes (by sub-type) |
 ///
-/// The server data of format 3 (`docs/plan/phase-5.md`, "Reload"):
+/// The server data of format 3 (plan phase 5, "Reload"):
 ///
 /// | Part | Changed when | Maps touched |
 /// |---|---|---|
@@ -158,14 +158,14 @@ pub enum Touched<'d> {
 /// | `Drops` | a monster's drop list is added, removed or changes (by vnum); a map drop (by its number) | all |
 /// | `Progression` | any value of `progression.toml` | all |
 ///
-/// The server data of format 4 (`docs/plan/phase-6.md`, "Reload"):
+/// The server data of format 4 (plan phase 6, "Reload"):
 ///
 /// | Part | Changed when | Maps touched |
 /// |---|---|---|
 /// | `SpecialistRules` | any value of `specialists.toml` | all |
 /// | `CompanionRules` | any value of `companions.toml` | all |
 ///
-/// The economy data of format 5 (`docs/plan/phase-7.md`, "Reload"):
+/// The economy data of format 5 (plan phase 7, "Reload"):
 ///
 /// | Part | Changed when | Maps touched |
 /// |---|---|---|
@@ -174,7 +174,7 @@ pub enum Touched<'d> {
 /// | `Recipes` | a recipe is added, removed or changes (by its number) | all |
 /// | `UpgradeRules` | any value of `upgrades/equipment.toml` | all |
 ///
-/// The social and economy rules of format 6 (`docs/plan/phase-8.md`, "Content and Reload"):
+/// The social and economy rules of format 6 (plan phase 8, "Content and Reload"):
 ///
 /// | Part | Changed when | Maps touched |
 /// |---|---|---|

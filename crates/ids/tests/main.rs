@@ -138,7 +138,7 @@ fn rarity_is_minus_two_to_eight() {
     assert_eq!(i8::from(Rarity::NORMAL), 0);
 }
 
-/// Text tables name the content's text files (`texts/<lang>/<table>.txt`, `docs/plan/phase-4.md` D59): each name
+/// Text tables name the content's text files (`texts/<lang>/<table>.txt`, plan phase 4 D59): each name
 /// reads back as its table and no two tables share one.
 #[test]
 fn text_table_names_read_back() {

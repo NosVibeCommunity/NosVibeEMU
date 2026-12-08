@@ -1,4 +1,4 @@
-//! What the economy tables share (format 5, `docs/plan/phase-7.md` D143, D150): materials (an item and an amount)
+//! What the economy tables share (format 5, plan phase 7 D143, D150): materials (an item and an amount)
 //! and rates in parts of 10,000, with their checks.
 
 use crate::problem::{Location, Problem, Reason};

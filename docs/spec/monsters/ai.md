@@ -17,7 +17,7 @@ Each rule names its source:
 
 - **reference server**: the working server the owner provides; its map's monster and NPC systems, path finder and
   position helpers, named in prose.
-- **plan**: `docs/plan/phase-5.md`, "AI and pathfinding", D84–D87.
+- **plan**: plan phase 5, "AI and pathfinding", D84–D87.
 - **ours**: a choice made in this task, with its reason.
 
 ## 1. When a monster thinks

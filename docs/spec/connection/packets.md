@@ -252,6 +252,6 @@ Packets of these flows that the reference server handles but Phase 1 does not ne
    a limit on the number of channels or the length of the line?
 8. **Launcher token.** *Settled:* `NoS0577`'s token stays hex text in the packet; the login decodes and checks it,
    and reads the optional fields leniently ([`login.md`](login.md) §3 and §3.1).
-9. *Later (owner, 2026-12-04; [`../../later.md`](../../later.md)):* **`Char_NEW_JOB` buttons.** The client sends the index (1 to 4) of the class button pressed. Which class does each
+9. *Later (owner, 2026-12-04):* **`Char_NEW_JOB` buttons.** The client sends the index (1 to 4) of the class button pressed. Which class does each
    button stand for, and should a button other than the martial artist's create another class or be refused? No
    source settles it; the server creates a martial artist whatever the index.

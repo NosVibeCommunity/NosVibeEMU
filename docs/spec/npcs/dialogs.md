@@ -1,6 +1,6 @@
 # NPC dialogs
 
-Task 7.3 (`docs/plan/phase-7.md`, D131, D132, D134): talking to an NPC and the buttons of its dialog. Code:
+Task 7.3 (plan phase 7, D131, D132, D134): talking to an NPC and the buttons of its dialog. Code:
 `crates/systems/npcs` (`talk`, `run`, `commands`), `crates/game-api/src/ctx.rs` (`Ctx::npc_at_hand`,
 `Ctx::npc_in_reach`, `Ctx::npc_dialog`, `Ctx::dispatch_npc_run`), `crates/game-api/src/registry.rs`
 (`Registrar::npc_run`), `crates/packets/src/npcs`, the sign in `crates/systems/monsters/src/listing.rs`. The windows

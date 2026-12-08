@@ -24,7 +24,7 @@ pub const KEPT_ON_DEATH: [u16; 1] = [684];
 /// server-side data, the reference server's buffs given with "not removed on specialist change" (the Act 10 armours'
 /// and bracelets' owner-only buffs 4310–4316). Its "big" buffs (the saved cards and the kept-on-death card) survive
 /// the change as well: its removal keeps them; the content's `kept_on_specialist_change` follows from `saved` and
-/// `kept_on_death` (decision D114 of `docs/plan/phase-6.md`).
+/// `kept_on_death` (decision D114 of plan phase 6).
 pub const KEPT_ON_SPECIALIST_CHANGE: [u16; 7] = [4310, 4311, 4312, 4313, 4314, 4315, 4316];
 
 /// A card's document from its block.

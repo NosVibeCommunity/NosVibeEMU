@@ -4,7 +4,7 @@ Which players a player is told of, and when. Code: `crates/systems/presence` (`v
 receives is [`entry.md`](entry.md); the `in`, `out` and `mapout` packets are in [`packets.md`](packets.md).
 
 Sources are named per rule: **reference server** (the working server the owner provides; handler named in prose),
-**plan** (`docs/plan/phase-2.md`, decision number), **here** (a choice made in this task, with its reason).
+**plan** (plan phase 2, decision number), **here** (a choice made in this task, with its reason).
 
 ## 1. The audience is the map instance, and its linked instance
 
@@ -122,7 +122,7 @@ alone when it is an invisible game master (§4) or on no map.
    joiner's `in` the others receive; its packet definition comments the field as "0 when the in effect is shown".
    What the client draws with each is for the live rung.
 2. **Hiding and showing: `cl`.** *Owner's play test, 2026-12-04:* others stop seeing an invisible game master, but
-   the game master still sees itself drawn as visible; to fix later ([`../../later.md`](../../later.md)). The reference server's `invisible` command also sends the game master a `cl` (its
+   the game master still sees itself drawn as visible; to fix later. The reference server's `invisible` command also sends the game master a `cl` (its
    character, invisible, game master invisible), which this command does not send yet (`packets` has it now, §1);
    without it the client may not draw the game master as hidden to itself. To add with the game master commands, checked
    on the live rung. Its showing `in` also reaches the game master itself, as here; what the client does with its own

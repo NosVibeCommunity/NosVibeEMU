@@ -1,4 +1,4 @@
-//! The server data of format 4 (`docs/spec/content/format.md` §2–§3, `docs/plan/phase-6.md` D125): the specialist and
+//! The server data of format 4 (`docs/spec/content/format.md` §2–§3, plan phase 6 D125): the specialist and
 //! companion tables on the synthetic content, their accessors at the boundaries, the new fields of items, skills and
 //! cards, the validation rules, the whole-content references, the diff of each new part.
 

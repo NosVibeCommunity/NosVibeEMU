@@ -3,7 +3,7 @@
 //!
 //! It also holds the game's small code tables that both the wire and the database use ([`Class`], [`Gender`],
 //! [`HairStyle`], [`HairColor`], and the item codes [`Pocket`], [`EquipSlot`], [`ItemKind`], [`Rarity`]), so `packets` and `persistence` share one definition of each
-//! (`docs/decisions/0004-lobby-crate.md`).
+//! (decision 0004).
 //!
 //! This crate is the root of the graph and has no dependencies.
 

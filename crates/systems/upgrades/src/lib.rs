@@ -50,7 +50,7 @@ use packets::upgrades::guri_kind;
 pub const NAME: &str = "upgrades";
 
 content::declare_reads!(
-    /// What the upgrades read, every part at use (`docs/plan/phase-7.md`, the reload table: an attempt reads one
+    /// What the upgrades read, every part at use (plan phase 7, the reload table: an attempt reads one
     /// version): nothing derived from content is kept.
     pub struct Reads {
         ItemStats: ReadAtUse, // the item's kind, slot, level, classes, heroic mark, cellon slots, resistances

@@ -1,6 +1,6 @@
 # Friends and the blacklist
 
-Task 8.3 (`docs/plan/phase-8.md`, D162): the realm holds every relation and decides; the shard keeps what is local.
+Task 8.3 (plan phase 8, D162): the realm holds every relation and decides; the shard keeps what is local.
 Code: `crates/realm/src/friends.rs` (the relations and the decisions), `crates/systems/friends` (the packets, the
 invitation, the blacklist cache), `crates/packets/src/friends.rs`, `crates/persistence` (`named_relations`, the
 relations written in one transaction), `crates/runtime/src/realm_host.rs` (the load through the write-behind).

@@ -2,14 +2,14 @@
 
 Every packet of the inventory and the equipment, as the server writes it and the client sends it: the pockets
 (`exts`, `inv`, `ivn`), what is worn (`equip`, `eq`, the items of `in`, `pairy`), the information window (`e_info` in
-each form, `slinfo`), the questions (`qna`, `dlg`) and the client's requests. Task 4.5 of `docs/plan/phase-4.md`
+each form, `slinfo`), the questions (`qna`, `dlg`) and the client's requests. Task 4.5 of plan phase 4
 ("Client packets"). The rules that send them are [`inventory.md`](inventory.md) and [`equipment.md`](equipment.md).
 
 Code: `crates/packets/src/items/` (`pocket.rs`, `requests.rs`, `info.rs`), `crates/packets/src/world/appearance.rs`
 (`eq`, `equip`, `pairy`), `crates/packets/src/ui.rs` (`qna`, `dlg`). Round trips: `crates/packets/tests/cases/items.rs`.
 
 **Sources.** *ref* = the reference server (`AGENTS.md` §1.1), its part named in prose; *client notes* = the client
-reverse-engineering notes kept with it; *plan* = `docs/plan/phase-4.md`; *ours* = a choice made here, with its reason.
+reverse-engineering notes kept with it; *plan* = plan phase 4; *ours* = a choice made here, with its reason.
 Every field below is written as the reference server writes it; a field whose value we do not keep yet is written as
 it writes it for an item without that value, and is listed in §7.
 

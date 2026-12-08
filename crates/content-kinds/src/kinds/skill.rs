@@ -86,7 +86,7 @@ pub struct SkillDoc {
     #[serde(default)]
     pub upgrade_type: u16,
     /// A player specialist skill's specialist level: the card level it opens at (server data, written once by the
-    /// importer; decision D111 of `docs/plan/phase-6.md`). 0 for every other skill.
+    /// importer; decision D111 of plan phase 6). 0 for every other skill.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub specialist_level: u8,
     /// A passive skill's bonus to attack, defence, hit rate and dodge (the client stores it where an upgrade stores its

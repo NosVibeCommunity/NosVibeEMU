@@ -2,7 +2,7 @@
 
 The sheet on each player, the character window sent from it, the reconcilers of the parts it derives from, and the
 API that shows every number with its sources: `stats.get`, `stats.show` (`$stats`) and `stats.schema`, and
-`monster.inspect`. Task 4.7 of `docs/plan/phase-4.md` ("Character stats": D62, D64, D70; "GM commands": D68). The sheet
+`monster.inspect`. Task 4.7 of plan phase 4 ("Character stats": D62, D64, D70; "GM commands": D68). The sheet
 itself (sources, stacking, the window's values, texts) is `docs/spec/stats/sheet.md` (task 4.6).
 
 Code: `crates/systems/stats/` (`window.rs`, `reconcile.rs`, `api.rs`, `monster.rs`, `json.rs`), `crates/world/src/
@@ -10,7 +10,7 @@ player.rs` (`CharacterStats`, `Player::rebuild_stats`), `crates/control/src/game
 `crates/systems/stats/tests/`, `scenarios/stats/`, the probe (`crates/testkit/src/probe/`).
 
 **Sources.** *ref* = the reference server (`AGENTS.md` §1.1), named by the part of it in prose; *plan* =
-`docs/plan/phase-4.md` with its decision; *ours* = a choice made here, with its reason.
+plan phase 4 with its decision; *ours* = a choice made here, with its reason.
 
 ## 1. The sheet on the player
 

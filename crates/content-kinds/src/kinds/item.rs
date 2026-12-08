@@ -379,7 +379,7 @@ pub struct Specialist {
     /// A partner specialist's partner class.
     #[serde(default)]
     pub partner_class: u8,
-    /// The experience table its levels follow (server data; decision D112 of `docs/plan/phase-6.md`).
+    /// The experience table its levels follow (server data; decision D112 of plan phase 6).
     #[serde(default, skip_serializing_if = "XpTable::is_normal")]
     pub xp_table: XpTable,
     /// The fairy elements it may be worn with besides none; empty: its own element only (server data, the reference

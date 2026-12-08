@@ -1,5 +1,5 @@
 //! The server: composes every crate into one process. The systems come through `game` (decision D17 in
-//! `docs/plan/phase-2.md`).
+//! plan phase 2).
 //!
 //! `server run` loads the content, starts the world (`runtime`, with `game`'s systems), the lobby on PostgreSQL
 //! (`persistence`) handing characters to the world, and stops them in order. The binary is in `main.rs`; the library

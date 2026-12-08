@@ -1,6 +1,6 @@
 //! The `drop` kind: what monsters drop (`drops/monsters/<nn>.toml`, `[[monster]]`, by the monster's vnum in files of
 //! 1,000) and what any monster of a map drops (`drops/maps.toml`, `[[drop]]`); `docs/spec/content/format.md` §2,
-//! decisions D80 and D100 of `docs/plan/phase-5.md`. Each file writes its chance unit (`chance_in`): a chance is
+//! decisions D80 and D100 of plan phase 5. Each file writes its chance unit (`chance_in`): a chance is
 //! `chance` in `chance_in`. How drops are rolled (rates, the level penalty, gold) is `progression.toml`'s and the
 //! rewards system's; this kind holds the lists.
 

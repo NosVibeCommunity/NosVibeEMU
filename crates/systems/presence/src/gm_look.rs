@@ -1,5 +1,5 @@
 //! A game master's commands on how a character looks (`docs/spec/world/visibility.md` §5,
-//! `docs/plan/commands.md` C.2): its gender (`player.gender`, `$sex`), hair colour and style (`player.hair_color`,
+//! the commands plan C.2): its gender (`player.gender`, `$sex`), hair colour and style (`player.hair_color`,
 //! `player.hair_style`), size (`player.size`), camera zoom (`player.zoom`), and an effect played on it
 //! (`effect.play`, `$eff`).
 //!

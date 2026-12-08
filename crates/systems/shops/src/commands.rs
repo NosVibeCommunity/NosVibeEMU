@@ -29,7 +29,7 @@ pub const MAX_DIGNITY: i32 = 200;
 
 /// `player.reputation <value> [<player>]`: sets the reputation; `fd`.
 ///
-/// Source: plan (`docs/plan/phase-7.md`, "GM commands").
+/// Source: plan (phase 7, "GM commands").
 pub const REPUTATION: CommandSpec = CommandSpec {
     name: "player.reputation",
     aliases: &["rep", "reput"],
@@ -48,7 +48,7 @@ pub const REPUTATION: CommandSpec = CommandSpec {
 
 /// `player.dignity <value> [<player>]`: sets the dignity, from −1000 to 200; `fd`.
 ///
-/// Source: plan (`docs/plan/phase-7.md`, "GM commands"); the range is the reference server's dignity limits.
+/// Source: plan (phase 7, "GM commands"); the range is the reference server's dignity limits.
 pub const DIGNITY: CommandSpec = CommandSpec {
     name: "player.dignity",
     aliases: &["dignity"],

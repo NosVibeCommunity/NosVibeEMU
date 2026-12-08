@@ -20,7 +20,7 @@ its monster at run time is in [`placement.md`](placement.md). The AI is in [`ai.
 Each rule names its source:
 
 - **reference server**: the working server the owner provides; handler named in prose.
-- **plan**: `docs/plan/phase-5.md` and its decisions D80–D101.
+- **plan**: plan phase 5 and its decisions D80–D101.
 - **ours**: a choice made in this task, with its reason.
 
 ## 1. Client IDs

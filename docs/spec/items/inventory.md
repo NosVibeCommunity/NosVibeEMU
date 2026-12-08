@@ -2,14 +2,14 @@
 
 What a player sees of its pockets and does with them: the listing at world entry, moves within a pocket (`mvi`) and
 between the special pockets (`mve`), destroying an item (`b_i`), the information window (`eqinfo`), inert items and
-what the system reads. Task 4.5 of `docs/plan/phase-4.md` ("Inventory and equipment"). Wearing and taking off are
+what the system reads. Task 4.5 of plan phase 4 ("Inventory and equipment"). Wearing and taking off are
 [`equipment.md`](equipment.md); the packets are [`packets.md`](packets.md); the instance and its pure moves are
 [`instances.md`](instances.md).
 
 Code: `crates/systems/inventory` (`listing.rs`, `moves.rs`, `destroy.rs`, `info.rs`, `messages.rs`). Tests:
 `crates/systems/inventory/tests/` (`handlers.rs`: each handler through the simulator). Scenarios: `scenarios/items/`.
 
-**Sources.** *ref* = the reference server (`AGENTS.md` §1.1), its part named in prose; *plan* = `docs/plan/phase-4.md`
+**Sources.** *ref* = the reference server (`AGENTS.md` §1.1), its part named in prose; *plan* = plan phase 4
 with its decision; *ours* = a choice made here, with its reason.
 
 ## 1. The listing

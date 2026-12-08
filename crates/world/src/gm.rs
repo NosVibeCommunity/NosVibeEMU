@@ -1,4 +1,4 @@
-//! Game master overrides (decision D175, `docs/plan/commands.md`): the states a game master's command puts on a player
+//! Game master overrides (decision D175, the commands plan): the states a game master's command puts on a player
 //! for a while: a speed, a size, a camera zoom, god mode. Transient: never saved, kept across map changes on the
 //! shard, dropped when the player leaves the shard's world (logout, a channel move: the row goes, and its overrides
 //! with it, [`crate::World::remove_player`]).

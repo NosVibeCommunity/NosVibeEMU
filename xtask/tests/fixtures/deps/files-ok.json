@@ -1,8 +1,8 @@
 {
   "workspace_root": "$ROOT",
   "packages": [
-    {"name": "ids", "manifest_path": "$ROOT/crates/ids/Cargo.toml", "license": "AGPL-3.0-only", "publish": [], "dependencies": []},
-    {"name": "proto", "manifest_path": "$ROOT/crates/proto/Cargo.toml", "license": "AGPL-3.0-only", "publish": [], "dependencies": []},
-    {"name": "net", "manifest_path": "$ROOT/crates/net/Cargo.toml", "license": "AGPL-3.0-only", "publish": [], "dependencies": []}
+    {"name": "ids", "manifest_path": "$ROOT/crates/ids/Cargo.toml", "license": "MIT", "publish": [], "dependencies": []},
+    {"name": "proto", "manifest_path": "$ROOT/crates/proto/Cargo.toml", "license": "MIT", "publish": [], "dependencies": []},
+    {"name": "net", "manifest_path": "$ROOT/crates/net/Cargo.toml", "license": "MIT", "publish": [], "dependencies": []}
   ]
 }

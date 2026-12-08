@@ -5,7 +5,7 @@ test. Task 2.12; content commits (format 5) task 3.4; items (format 6) task 4.4;
 and `commands/record.rs` (the commands, the files), `crates/testkit/src/replay.rs` (replay of a file with the server's
 systems), `Simulator::start_recording`.
 
-Sources are named per rule: **plan** (`docs/plan/phase-2.md`, "Agent toolkit", D25; `docs/plan/phase-3.md`, "The
+Sources are named per rule: **plan** (plan phase 2, "Agent toolkit", D25; plan phase 3, "The
 recorder across a reload", D46), **here** (a choice made in this task, with its reason). The recorder has no client
 behaviour of its own; the reference server has no recorder.
 

@@ -2,10 +2,10 @@
 
 How a running server changes its content: versions, change sets, the diff, views and policies, the commit, the
 reconcilers, the commands, the proof. Code: `crates/content` (§1–3), `crates/game-api` and `crates/shard` (§4–5),
-`crates/runtime` (§4, §6, §8), `crates/testkit` (§7). The design is [phase 3](../../plan/phase-3.md) (decisions
+`crates/runtime` (§4, §6, §8), `crates/testkit` (§7). The design is phase 3 (decisions
 D34–D55); the file format is [`format.md`](format.md).
 
-Sources: **plan** (`docs/plan.md` §7, `docs/plan/phase-3.md`), **reference server** (file and method in prose),
+Sources: **plan** (the plan §7, plan phase 3), **reference server** (file and method in prose),
 **ours** (a choice of this repository, with its reason), **brain** (a decision taken while the phase was built).
 
 ## 1. The model
@@ -343,7 +343,7 @@ attack cost table's first step; `CompanionRules` a partner's experience share by
 The server data of format 5 (Phase 7, D150; the parts and their diff are task 7.1's, the readers tasks 7.2–7.7'):
 `Dialogs`, `Shops`, `Recipes`, `UpgradeRules` and the cost tables of `Shells`, `Runes`, `Cellons`, `Tattoos` and
 `SpecialistRules` are read at use (an attempt, a purchase or a craft reads one version from its check to its answer,
-`docs/plan/phase-7.md`, the reload table); no reconciler. A placement's `dialog` is `Spawns` as before (the `in 2`
+plan phase 7, the reload table); no reconciler. A placement's `dialog` is `Spawns` as before (the `in 2`
 carries it). The probe's mutations: `Dialogs` removes the first dialog's first `n_run` (else its first tab);
 `Shops` changes the first item row's price; `Recipes` raises the first material's amount; `UpgradeRules` changes the
 first upgrade row's failure rate. Removing a map removes its shops and the recipes of its NPCs; removing an item

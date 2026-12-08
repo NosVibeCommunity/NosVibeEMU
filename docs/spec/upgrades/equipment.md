@@ -1,6 +1,6 @@
 # Upgrades: the system, equipment, the sum, partner conversion, perfume
 
-Task 7.5 (`docs/plan/phase-7.md`, D141–D146): the upgrades system's routing and the shape of every attempt, and the
+Task 7.5 (plan phase 7, D141–D146): the upgrades system's routing and the shape of every attempt, and the
 upgrades of weapons, armour, gloves and boots. Code: `crates/systems/upgrades` (`route`, `attempt`, `amulet`,
 `equipment`, `sum`, `conversion`, `perfume`, `items`), `crates/packets/src/upgrades`. Rarity gambling:
 [`rarity.md`](rarity.md); cellons: [`jewels.md`](jewels.md). Content: `upgrades/equipment.toml`

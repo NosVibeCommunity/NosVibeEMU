@@ -1,6 +1,6 @@
 # Using items (`u_i`)
 
-Task 7.3 (`docs/plan/phase-7.md`, D134): the item use packet, its dispatch and the uses built here. Code:
+Task 7.3 (plan phase 7, D134): the item use packet, its dispatch and the uses built here. Code:
 `crates/systems/inventory/src/usage.rs` (`use_item`, `potion`), `crates/systems/inventory/src/equip.rs`
 (`wear_from`), `crates/systems/specialists/src/points.rs` (`use_item`), `crates/game-api/src/registry.rs`
 (`Registrar::item_use`, `ItemUseCall`, `ItemUsed`).

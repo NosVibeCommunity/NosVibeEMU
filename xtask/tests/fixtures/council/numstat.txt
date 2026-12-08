@@ -1,7 +1,0 @@
-120	3	xtask/src/council.rs
-40	0	Cargo.lock
-300	0	xtask/tests/fixtures/deps/workspace.json
-5	5	crates/fixtures.rs
--	-	docs/diagram.png
-900	10	crates/packets/src/generated.rs
-7	1	docs/spec/combat/damage.md

@@ -6,7 +6,7 @@ modes: in the simulator (in process, virtual time, twice, against a golden trans
 (the runner and its binary); scripts, fixtures and transcripts in `scenarios/`. The functions, one by one, are in
 [`scenario-api.md`](scenario-api.md), generated from the runner's registration table.
 
-Sources are named per rule: **plan** (`docs/plan.md` §10.2, `docs/plan/phase-2.md`, its decisions), **commands**
+Sources are named per rule: **plan** (the plan §10.2, plan phase 2, its decisions), **commands**
 ([`commands.md`](commands.md)), **here** (a choice made in this task, with its reason). The world's behaviour a
 scenario checks has its own spec (`docs/spec/world/`); this one is about the tool.
 
@@ -21,7 +21,7 @@ scenario checks has its own spec (`docs/spec/world/`); this one is about the too
 | `docs/spec/toolkit/scenario-api.md` | the API's document; generated |
 
 *Plan 2.11 and §10.2.4; here: the transcript beside its script, so a review sees both.* The generated files and the
-transcripts are `linguist-generated` (`.gitattributes`): `xtask council` leaves them out of a batch's size.
+transcripts are `linguist-generated` (`.gitattributes`): a review counts them as tool output.
 
 `cargo run -p scenario -- api` writes both generated files from the registration table (`crates/scenario/src/api.rs`
 and `shapes.rs`); a test of `scenario` fails when they are not current, so they cannot drift from what runs. *Plan

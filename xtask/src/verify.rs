@@ -6,10 +6,18 @@ use crate::buildtime::Measurements;
 use crate::scenarios::{Outcome, Rung};
 use std::path::Path;
 
-/// Marks the commit line of an evidence block from a tree with uncommitted changes; `council prepare` refuses it.
+/// Marks the commit line of an evidence block from a tree with uncommitted changes.
 pub const DIRTY: &str = "(plus uncommitted changes)";
+/// The branch the evidence block's spec line compares with.
+const BASE: &str = "dev";
 /// The build-time measurement the evidence block reports.
 const MEASURED: &str = crate::buildtime::INCREMENTAL_SYSTEM;
+
+/// The specs a range touches, for the evidence block.
+fn touched_specs(root: &Path, range: &str) -> crate::Result<Vec<String>> {
+    let names = crate::proc::git(root, &["diff", "--name-only", range, "--", "docs/spec/"])?;
+    Ok(names.lines().map(str::to_owned).collect())
+}
 
 pub fn run(root: &Path) -> crate::Result<()> {
     let git = |args: &[&str]| crate::proc::git(root, args);
@@ -42,11 +50,11 @@ pub fn run(root: &Path) -> crate::Result<()> {
         crate::proc::secs(report.total),
         report.step_summary()
     );
-    let range = format!("{}...HEAD", crate::council::BASE);
-    let specs = match crate::council::touched_specs(root, &range) {
-        Ok(specs) if specs.is_empty() => "none touched (name the spec or plan task this implements)".to_owned(),
+    let range = format!("{BASE}...HEAD");
+    let specs = match touched_specs(root, &range) {
+        Ok(specs) if specs.is_empty() => "none touched (name the spec this implements)".to_owned(),
         Ok(specs) => specs.join(", "),
-        Err(_) => format!("unknown: no `{}` branch to compare with", crate::council::BASE),
+        Err(_) => format!("unknown: no `{BASE}` branch to compare with"),
     };
     let budget = crate::buildtime::load_budgets(root)?.get(MEASURED).copied();
     let measured = crate::buildtime::load_measurements(root);

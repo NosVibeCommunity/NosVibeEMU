@@ -1,5 +1,5 @@
 //! `importer reference-data`, Phase 7: the reference data's upgrade tables into the tables format 5 adds (decisions
-//! D143–D150 of `docs/plan/phase-7.md`; `docs/spec/content/import.md` §18). Converted once (D69's rule), then ours.
+//! D143–D150 of plan phase 7; `docs/spec/content/import.md` §18). Converted once (D69's rule), then ours.
 //!
 //! Each upgrade file also holds tables that live in the reference server's code (the scrolls, amulets and protection
 //! items, the cellon chances, the identification and application of shells, the card blessing, free scrolls and
@@ -63,7 +63,7 @@ const HEROIC_RARITIES: std::ops::RangeInclusive<i8> = 0..=8;
 pub struct Others<'a> {
     /// The destination content folder: the upgrade files whose hand-written tables are kept.
     pub destination: Option<&'a dyn Files>,
-    /// The second reference server's content folder: its shell upgrade (owner, `docs/plan/phase-7.md` question 2).
+    /// The second reference server's content folder: its shell upgrade (owner, plan phase 7 question 2).
     pub second: Option<&'a dyn Files>,
 }
 
@@ -451,7 +451,7 @@ fn equipment(files: &dyn Files, content: &Content, economy: &mut Economy, errors
 }
 
 const EQUIPMENT_HEADER: &str = "The equipment upgrade rules (docs/spec/content/format.md §2, D143–D146 of \
-docs/plan/phase-7.md). Rates are parts of 10,000.\nWritten by hand once from the reference server's code \
+plan phase 7). Rates are parts of 10,000.\nWritten by hand once from the reference server's code \
 ([protection], [rarity] scroll and amulets,\n[partner_conversion], [perfume] item); the upgrade, rarity, sum and \
 perfume tables converted once from its data\nby `importer reference-data` (docs/spec/content/import.md §18). Ours \
 from then on.";

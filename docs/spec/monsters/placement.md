@@ -7,7 +7,7 @@ packets and their lifecycle are in [`entities.md`](entities.md). Code: `crates/s
 `reconcile`).
 
 Sources are named per rule: **reference server** (the working server the owner provides; handler named in prose),
-**plan** (`docs/plan/phase-5.md`, D80–D101), **ours** (a choice made in this task, with its reason).
+**plan** (plan phase 5, D80–D101), **ours** (a choice made in this task, with its reason).
 
 ## 1. Which instances
 
