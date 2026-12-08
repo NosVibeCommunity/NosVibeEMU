@@ -40,7 +40,7 @@ exceptions = [
 ]
 
 [licenses.private]
-# Our own crates are AGPL-3.0-only and unpublished (`publish = false`), so the allowlist does not apply to them.
+# Our own crates are MIT and unpublished (`publish = false`), so the allowlist does not apply to them.
 ignore = true
 
 [bans]

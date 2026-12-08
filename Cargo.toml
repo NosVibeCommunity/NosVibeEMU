@@ -36,7 +36,7 @@ members = [
 version = "0.0.0"
 edition = "2024"
 rust-version = "1.100"
-license = "AGPL-3.0-only"
+license = "MIT"
 publish = false
 
 # Every internal library crate, so members write `ids.workspace = true`. The allowed edges are in

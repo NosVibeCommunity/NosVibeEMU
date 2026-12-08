@@ -342,10 +342,10 @@ mod deps_check {
     }
 
     #[test]
-    fn every_member_is_unpublished_and_agpl() {
+    fn every_member_is_unpublished_and_mit() {
         let errors = errors("deps/publish-licence.json");
         assert_eq!(errors.len(), 2, "{errors:#?}");
-        assert!(errors[0].contains("`effects` has licence Some(\"MIT\")"));
+        assert!(errors[0].contains("`effects` has licence Some(\"Apache-2.0\")"));
         assert!(errors[1].contains("`ids` can be published"));
     }
 

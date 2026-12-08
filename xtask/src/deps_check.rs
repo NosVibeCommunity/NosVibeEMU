@@ -30,7 +30,7 @@ pub const HACK_EXCLUDED: &[&str] = &["ids", "packets", "proto", "proto-derive", 
 pub const GAME: &str = "game";
 /// The only crate that may use `sqlx` (database queries only in `persistence`, plan §5.1).
 pub const DATABASE: &str = "persistence";
-pub const LICENSE: &str = "AGPL-3.0-only";
+pub const LICENSE: &str = "MIT";
 
 /// The library crates of the table, in its order ("every library crate above" for `server` and `testkit`).
 pub const LIBRARIES: &[&str] = &[

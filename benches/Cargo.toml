@@ -7,7 +7,7 @@
 name = "nosvibe-benches"
 version = "0.0.0"
 edition = "2024"
-license = "AGPL-3.0-only"
+license = "MIT"
 publish = false
 
 [dependencies]
