@@ -1,0 +1,422 @@
+# The placements of map 81: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 6683
+vnum = 368
+x = 4
+y = 104
+
+[[monster]]
+id = 6684
+vnum = 368
+x = 3
+y = 107
+
+[[monster]]
+id = 6685
+vnum = 368
+x = 5
+y = 103
+
+[[monster]]
+id = 6686
+vnum = 368
+x = 6
+y = 106
+
+[[monster]]
+id = 6687
+vnum = 368
+x = 7
+y = 104
+
+[[monster]]
+id = 6688
+vnum = 368
+x = 23
+y = 4
+
+[[monster]]
+id = 6689
+vnum = 368
+x = 23
+y = 48
+
+[[monster]]
+id = 6690
+vnum = 368
+x = 25
+y = 23
+
+[[monster]]
+id = 6691
+vnum = 368
+x = 25
+y = 26
+
+[[monster]]
+id = 6692
+vnum = 368
+x = 25
+y = 44
+
+[[monster]]
+id = 6693
+vnum = 368
+x = 49
+y = 9
+
+[[monster]]
+id = 6694
+vnum = 368
+x = 27
+y = 9
+
+[[monster]]
+id = 6695
+vnum = 368
+x = 49
+y = 9
+
+[[monster]]
+id = 6696
+vnum = 368
+x = 49
+y = 9
+
+[[monster]]
+id = 6697
+vnum = 368
+x = 27
+y = 5
+
+[[monster]]
+id = 6698
+vnum = 368
+x = 25
+y = 7
+
+[[monster]]
+id = 6699
+vnum = 368
+x = 49
+y = 9
+
+[[monster]]
+id = 6700
+vnum = 368
+x = 31
+y = 105
+
+[[monster]]
+id = 6701
+vnum = 368
+x = 36
+y = 4
+
+[[monster]]
+id = 6702
+vnum = 368
+x = 36
+y = 105
+
+[[monster]]
+id = 6703
+vnum = 368
+x = 34
+y = 105
+
+[[monster]]
+id = 6704
+vnum = 368
+x = 34
+y = 108
+
+[[monster]]
+id = 6705
+vnum = 368
+x = 36
+y = 106
+
+[[monster]]
+id = 6706
+vnum = 368
+x = 42
+y = 4
+
+[[monster]]
+id = 6707
+vnum = 368
+x = 54
+y = 80
+
+[[monster]]
+id = 6708
+vnum = 368
+x = 56
+y = 85
+
+[[monster]]
+id = 6709
+vnum = 368
+x = 57
+y = 81
+
+[[monster]]
+id = 6710
+vnum = 368
+x = 57
+y = 6
+
+[[monster]]
+id = 6711
+vnum = 368
+x = 59
+y = 84
+
+[[monster]]
+id = 6712
+vnum = 368
+x = 61
+y = 80
+
+[[monster]]
+id = 6713
+vnum = 368
+x = 63
+y = 6
+
+[[monster]]
+id = 6714
+vnum = 368
+x = 68
+y = 105
+
+[[monster]]
+id = 6715
+vnum = 368
+x = 67
+y = 106
+
+[[monster]]
+id = 6716
+vnum = 368
+x = 73
+y = 107
+
+[[monster]]
+id = 6717
+vnum = 368
+x = 79
+y = 108
+
+[[monster]]
+id = 6718
+vnum = 368
+x = 81
+y = 105
+
+[[monster]]
+id = 6719
+vnum = 368
+x = 83
+y = 4
+
+[[monster]]
+id = 6720
+vnum = 368
+x = 84
+y = 63
+
+[[monster]]
+id = 6721
+vnum = 368
+x = 86
+y = 80
+
+[[monster]]
+id = 6722
+vnum = 368
+x = 86
+y = 105
+
+[[monster]]
+id = 6723
+vnum = 368
+x = 88
+y = 106
+
+[[monster]]
+id = 6724
+vnum = 368
+x = 86
+y = 68
+
+[[monster]]
+id = 6725
+vnum = 368
+x = 90
+y = 75
+
+[[monster]]
+id = 6726
+vnum = 368
+x = 89
+y = 83
+
+[[monster]]
+id = 6727
+vnum = 368
+x = 92
+y = 3
+
+[[monster]]
+id = 6728
+vnum = 368
+x = 92
+y = 101
+
+[[monster]]
+id = 6729
+vnum = 368
+x = 91
+y = 105
+
+[[monster]]
+id = 6730
+vnum = 368
+x = 107
+y = 9
+
+[[monster]]
+id = 6731
+vnum = 368
+x = 56
+y = 9
+
+[[monster]]
+id = 6732
+vnum = 368
+x = 108
+y = 5
+
+[[monster]]
+id = 6733
+vnum = 368
+x = 109
+y = 6
+
+[[monster]]
+id = 6734
+vnum = 368
+x = 108
+y = 79
+
+[[monster]]
+id = 6735
+vnum = 368
+x = 109
+y = 30
+
+[[monster]]
+id = 6736
+vnum = 368
+x = 109
+y = 33
+
+[[monster]]
+id = 6737
+vnum = 368
+x = 110
+y = 3
+
+[[monster]]
+id = 6738
+vnum = 368
+x = 112
+y = 6
+
+[[monster]]
+id = 6739
+vnum = 368
+x = 110
+y = 9
+
+[[monster]]
+id = 6740
+vnum = 368
+x = 112
+y = 32
+
+[[monster]]
+id = 6741
+vnum = 368
+x = 111
+y = 80
+
+[[monster]]
+id = 6742
+vnum = 368
+x = 112
+y = 82
+
+[[monster]]
+id = 6743
+vnum = 368
+x = 30
+y = 9
+
+[[monster]]
+id = 6744
+vnum = 391
+x = 27
+y = 39
+
+[[monster]]
+id = 6745
+vnum = 391
+x = 49
+y = 106
+
+[[monster]]
+id = 6746
+vnum = 391
+x = 68
+y = 83
+
+[[monster]]
+id = 6747
+vnum = 391
+x = 75
+y = 5
+
+[[monster]]
+id = 6748
+vnum = 391
+x = 110
+y = 61
+
+[[monster]]
+id = 6749
+vnum = 391
+x = 110
+y = 105
+
+[[npc]]
+id = 6750
+vnum = 868
+x = 5
+y = 52
+dir = 2
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 6751
+vnum = 868
+x = 5
+y = 78
+dir = 2
+dialog = 1
+effect_delay = 4750

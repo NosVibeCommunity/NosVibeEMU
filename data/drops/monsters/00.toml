@@ -1,0 +1,1523 @@
+# The monsters' drop lists (ITEM) imported from the client's monster.dat by `importer game-data` (docs/spec/content/import.md).
+# A re-import rewrites this file.
+chance_in = 100000
+
+[[monster]]
+id = 0
+drops = [{ chance = 9000, item = 2000 }, { chance = 800, item = 16 }]
+
+[[monster]]
+id = 1
+drops = [{ chance = 9000, item = 2000 }, { chance = 600, item = 69 }, { chance = 600, item = 79 }, { chance = 600, item = 87 }]
+
+[[monster]]
+id = 2
+drops = [{ chance = 10000, item = 2000 }, { chance = 700, item = 505 }]
+
+[[monster]]
+id = 3
+drops = [{ chance = 13000, item = 2000 }, { chance = 1000, item = 501 }]
+
+[[monster]]
+id = 4
+drops = [{ amount = 2, chance = 11000, item = 2000 }, { chance = 600, item = 20 }, { chance = 600, item = 34 }, { chance = 600, item = 48 }]
+
+[[monster]]
+id = 5
+drops = [{ amount = 2, chance = 13000, item = 2000 }]
+
+[[monster]]
+id = 6
+drops = [{ chance = 9000, item = 2000 }]
+
+[[monster]]
+id = 7
+drops = [{ chance = 10000, item = 2000 }, { chance = 3000, item = 2010 }, { chance = 400, item = 165 }, { chance = 400, item = 171 }, { chance = 400, item = 177 }]
+
+[[monster]]
+id = 8
+drops = [{ amount = 2, chance = 7000, item = 2000 }, { chance = 2000, item = 2010 }, { chance = 240, item = 705 }]
+
+[[monster]]
+id = 9
+drops = [{ chance = 14000, item = 2002 }]
+
+[[monster]]
+id = 10
+drops = [{ chance = 15000, item = 2002 }, { chance = 1750, item = 4 }]
+
+[[monster]]
+id = 11
+drops = [{ chance = 14000, item = 2002 }, { chance = 600, item = 69 }, { chance = 600, item = 79 }, { chance = 600, item = 87 }]
+
+[[monster]]
+id = 12
+drops = [{ chance = 6000, item = 2002 }, { chance = 550, item = 20 }, { chance = 550, item = 34 }, { chance = 550, item = 48 }]
+
+[[monster]]
+id = 13
+drops = [{ chance = 5000, item = 2002 }]
+
+[[monster]]
+id = 14
+drops = [{ chance = 12000, item = 2002 }, { chance = 650, item = 97 }, { chance = 650, item = 110 }, { chance = 650, item = 123 }]
+
+[[monster]]
+id = 15
+drops = [{ chance = 9000, item = 2002 }]
+
+[[monster]]
+id = 16
+drops = [{ amount = 2, chance = 8000, item = 2002 }, { chance = 500, item = 512 }, { chance = 700, item = 702 }]
+
+[[monster]]
+id = 17
+drops = [{ chance = 5000, item = 2002 }, { chance = 360, item = 22 }, { chance = 360, item = 36 }, { chance = 360, item = 50 }]
+
+[[monster]]
+id = 18
+drops = [{ chance = 50000, item = 2003 }, { chance = 600, item = 501 }]
+
+[[monster]]
+id = 19
+drops = [{ chance = 50000, item = 2003 }, { chance = 1780, item = 17 }]
+
+[[monster]]
+id = 20
+drops = [{ chance = 50000, item = 2003 }]
+
+[[monster]]
+id = 21
+drops = [{ amount = 2, chance = 50000, item = 2003 }]
+
+[[monster]]
+id = 22
+drops = [{ amount = 2, chance = 50000, item = 2003 }, { chance = 600, item = 702 }]
+
+[[monster]]
+id = 23
+drops = [{ amount = 2, chance = 50000, item = 2003 }, { chance = 380, item = 22 }, { chance = 380, item = 36 }, { chance = 380, item = 50 }]
+
+[[monster]]
+id = 24
+drops = [{ chance = 14000, item = 2004 }]
+
+[[monster]]
+id = 25
+drops = [{ chance = 14000, item = 2004 }]
+
+[[monster]]
+id = 26
+drops = [{ chance = 10000, item = 2004 }]
+
+[[monster]]
+id = 27
+drops = [{ chance = 14000, item = 2004 }]
+
+[[monster]]
+id = 28
+drops = [{ chance = 15000, item = 2004 }]
+
+[[monster]]
+id = 29
+drops = [{ chance = 15000, item = 2004 }]
+
+[[monster]]
+id = 30
+drops = [{ chance = 14000, item = 2005 }]
+
+[[monster]]
+id = 31
+drops = [{ chance = 10000, item = 2005 }, { chance = 3000, item = 201 }]
+
+[[monster]]
+id = 32
+drops = [{ chance = 7000, item = 2005 }, { chance = 3000, item = 201 }]
+
+[[monster]]
+id = 33
+drops = [{ chance = 10000, item = 2005 }]
+
+[[monster]]
+id = 34
+drops = [{ chance = 7000, item = 2005 }, { chance = 1350, item = 17 }]
+
+[[monster]]
+id = 35
+drops = [{ chance = 15000, item = 2005 }]
+
+[[monster]]
+id = 36
+drops = [{ chance = 50000, item = 2006 }, { chance = 2500, item = 9 }]
+
+[[monster]]
+id = 37
+drops = [{ chance = 50000, item = 2006 }, { chance = 2000, item = 4 }]
+
+[[monster]]
+id = 38
+drops = [{ chance = 55000, item = 2006 }]
+
+[[monster]]
+id = 39
+drops = [{ chance = 50000, item = 2006 }]
+
+[[monster]]
+id = 40
+drops = [{ chance = 50000, item = 2006 }]
+
+[[monster]]
+id = 41
+drops = [{ chance = 50000, item = 2006 }]
+
+[[monster]]
+id = 42
+drops = [{ amount = 2, chance = 9000, item = 2006 }, { chance = 500, item = 532 }]
+
+[[monster]]
+id = 43
+drops = [{ chance = 7000, item = 2006 }]
+
+[[monster]]
+id = 44
+drops = [{ chance = 8000, item = 2006 }]
+
+[[monster]]
+id = 54
+drops = [{ chance = 15000, item = 2009 }]
+
+[[monster]]
+id = 55
+drops = [{ chance = 15000, item = 2009 }]
+
+[[monster]]
+id = 56
+drops = [{ chance = 8000, item = 2009 }]
+
+[[monster]]
+id = 57
+drops = [{ amount = 2, chance = 9000, item = 2009 }]
+
+[[monster]]
+id = 58
+drops = [{ amount = 2, chance = 9000, item = 2009 }]
+
+[[monster]]
+id = 59
+drops = [{ amount = 2, chance = 6000, item = 2009 }]
+
+[[monster]]
+id = 60
+drops = [{ amount = 2, chance = 7000, item = 2009 }]
+
+[[monster]]
+id = 61
+drops = [{ amount = 2, chance = 13000, item = 2009 }, { chance = 340, item = 524 }]
+
+[[monster]]
+id = 62
+drops = [{ amount = 2, chance = 15000, item = 2009 }, { chance = 378, item = 713 }]
+
+[[monster]]
+id = 63
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 64
+drops = [{ chance = 7000, item = 2010 }]
+
+[[monster]]
+id = 65
+drops = [{ amount = 2, chance = 7000, item = 2010 }]
+
+[[monster]]
+id = 66
+drops = [{ chance = 8000, item = 2010 }]
+
+[[monster]]
+id = 67
+drops = [{ chance = 15000, item = 2010 }]
+
+[[monster]]
+id = 68
+drops = [{ chance = 9000, item = 2010 }, { chance = 550, item = 139 }]
+
+[[monster]]
+id = 69
+drops = [{ chance = 6000, item = 2010 }, { chance = 270, item = 525 }]
+
+[[monster]]
+id = 70
+drops = [{ amount = 2, chance = 15000, item = 2010 }, { chance = 400, item = 140 }, { chance = 400, item = 147 }, { chance = 400, item = 154 }]
+
+[[monster]]
+id = 71
+drops = [{ amount = 2, chance = 14000, item = 2010 }, { chance = 530, item = 140 }, { chance = 530, item = 147 }, { chance = 530, item = 154 }]
+
+[[monster]]
+id = 72
+drops = [{ chance = 14000, item = 2008 }]
+
+[[monster]]
+id = 73
+drops = [{ chance = 13000, item = 2008 }, { chance = 300, item = 524 }]
+
+[[monster]]
+id = 74
+drops = [{ amount = 2, chance = 14000, item = 2008 }, { chance = 600, item = 146 }]
+
+[[monster]]
+id = 75
+drops = [{ amount = 2, chance = 13000, item = 2008 }, { chance = 220, item = 705 }]
+
+[[monster]]
+id = 76
+drops = [{ chance = 11000, item = 2008 }, { chance = 450, item = 166 }, { chance = 450, item = 172 }, { chance = 450, item = 178 }]
+
+[[monster]]
+id = 77
+drops = [{ chance = 11000, item = 2008 }, { chance = 222, item = 166 }, { chance = 222, item = 172 }, { chance = 222, item = 178 }]
+
+[[monster]]
+id = 78
+drops = [{ chance = 5000, item = 2008 }, { chance = 500, item = 166 }, { chance = 500, item = 172 }, { chance = 500, item = 178 }]
+
+[[monster]]
+id = 79
+drops = [{ amount = 2, chance = 8000, item = 2008 }, { chance = 500, item = 105 }]
+
+[[monster]]
+id = 80
+drops = [{ chance = 10000, item = 2008 }, { chance = 350, item = 532 }]
+
+[[monster]]
+id = 81
+drops = [{ chance = 20000, item = 2007 }]
+
+[[monster]]
+id = 82
+drops = [{ chance = 20000, item = 2007 }, { chance = 380, item = 711 }]
+
+[[monster]]
+id = 83
+drops = [{ chance = 20000, item = 2007 }]
+
+[[monster]]
+id = 84
+drops = [{ chance = 20000, item = 2007 }]
+
+[[monster]]
+id = 85
+drops = [{ chance = 20000, item = 2007 }]
+
+[[monster]]
+id = 86
+drops = [{ chance = 20000, item = 2007 }, { chance = 444, item = 528 }]
+
+[[monster]]
+id = 87
+drops = [{ amount = 2, chance = 20000, item = 2007 }]
+
+[[monster]]
+id = 88
+drops = [{ chance = 20000, item = 2007 }]
+
+[[monster]]
+id = 89
+drops = [{ chance = 20000, item = 2007 }, { chance = 600, item = 528 }]
+
+[[monster]]
+id = 90
+drops = [{ chance = 13000, item = 2011 }]
+
+[[monster]]
+id = 91
+drops = [{ amount = 2, chance = 15000, item = 2011 }, { chance = 400, item = 532 }]
+
+[[monster]]
+id = 92
+drops = [{ chance = 6000, item = 2011 }, { chance = 370, item = 715 }]
+
+[[monster]]
+id = 93
+drops = [{ amount = 2, chance = 10000, item = 2011 }]
+
+[[monster]]
+id = 94
+drops = [{ chance = 14000, item = 2011 }, { chance = 500, item = 131 }]
+
+[[monster]]
+id = 95
+drops = [{ chance = 14000, item = 2011 }]
+
+[[monster]]
+id = 96
+drops = [{ chance = 16000, item = 2001 }, { chance = 1670, item = 500 }]
+
+[[monster]]
+id = 97
+drops = [{ chance = 6000, item = 2001 }, { chance = 1850, item = 500 }]
+
+[[monster]]
+id = 98
+drops = [{ chance = 12000, item = 2001 }, { chance = 1000, item = 16 }]
+
+[[monster]]
+id = 99
+drops = [{ chance = 14000, item = 2001 }, { chance = 500, item = 20 }, { chance = 500, item = 34 }, { chance = 500, item = 48 }]
+
+[[monster]]
+id = 100
+drops = [{ chance = 15000, item = 2001 }, { chance = 600, item = 97 }, { chance = 600, item = 110 }, { chance = 600, item = 123 }]
+
+[[monster]]
+id = 101
+drops = [{ chance = 12000, item = 2001 }]
+
+[[monster]]
+id = 102
+drops = [{ chance = 10000, item = 2001 }]
+
+[[monster]]
+id = 103
+drops = [{ chance = 12000, item = 2001 }, { chance = 500, item = 24 }, { chance = 500, item = 38 }, { chance = 500, item = 52 }]
+
+[[monster]]
+id = 104
+drops = [{ chance = 6000, item = 2001 }, { chance = 400, item = 713 }]
+
+[[monster]]
+id = 105
+drops = [{ chance = 14000, item = 2012 }, { chance = 1000, item = 60 }, { chance = 600, item = 64 }]
+
+[[monster]]
+id = 106
+drops = [{ amount = 2, chance = 8000, item = 2012 }, { chance = 500, item = 19 }, { chance = 500, item = 33 }, { chance = 500, item = 47 }]
+
+[[monster]]
+id = 107
+drops = [{ chance = 6000, item = 2012 }, { chance = 600, item = 19 }, { chance = 600, item = 33 }, { chance = 600, item = 47 }]
+
+[[monster]]
+id = 108
+drops = [{ chance = 13000, item = 2013 }, { chance = 800, item = 60 }, { chance = 1000, item = 64 }]
+
+[[monster]]
+id = 109
+drops = [{ chance = 13000, item = 2013 }, { chance = 600, item = 700 }]
+
+[[monster]]
+id = 110
+drops = [{ amount = 2, chance = 9000, item = 2013 }, { chance = 400, item = 21 }, { chance = 400, item = 35 }, { chance = 400, item = 49 }]
+
+[[monster]]
+id = 111
+drops = [{ amount = 2, chance = 11000, item = 2014 }, { chance = 800, item = 708 }]
+
+[[monster]]
+id = 112
+drops = [{ amount = 2, chance = 9000, item = 2014 }, { chance = 550, item = 21 }, { chance = 550, item = 35 }, { chance = 550, item = 49 }]
+
+[[monster]]
+id = 113
+drops = [{ chance = 12000, item = 2014 }, { chance = 400, item = 722 }]
+
+[[monster]]
+id = 115
+drops = [{ chance = 6000, item = 2010 }, { chance = 460, item = 73 }, { chance = 460, item = 81 }, { chance = 460, item = 89 }]
+
+[[monster]]
+id = 116
+drops = [{ chance = 6000, item = 2010 }, { chance = 360, item = 516 }]
+
+[[monster]]
+id = 118
+drops = [{ chance = 6000, item = 2010 }, { chance = 500, item = 73 }, { chance = 500, item = 81 }, { chance = 500, item = 89 }]
+
+[[monster]]
+id = 119
+drops = [{ chance = 6000, item = 2010 }, { chance = 360, item = 711 }]
+
+[[monster]]
+id = 120
+drops = [{ chance = 500, item = 509 }]
+
+[[monster]]
+id = 121
+drops = [{ chance = 6000, item = 2010 }, { chance = 340, item = 22 }, { chance = 340, item = 36 }, { chance = 340, item = 50 }]
+
+[[monster]]
+id = 122
+drops = [{ chance = 6000, item = 2010 }]
+
+[[monster]]
+id = 123
+drops = [{ amount = 2, chance = 9000, item = 2011 }]
+
+[[monster]]
+id = 129
+drops = [{ chance = 15000, item = 2009 }]
+
+[[monster]]
+id = 130
+drops = [{ chance = 15000, item = 2009 }]
+
+[[monster]]
+id = 131
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 132
+drops = [{ chance = 600, item = 153 }]
+
+[[monster]]
+id = 133
+drops = [{ chance = 12000, item = 2010 }, { chance = 240, item = 103 }, { chance = 240, item = 116 }, { chance = 240, item = 129 }]
+
+[[monster]]
+id = 134
+drops = [{ chance = 12000, item = 2010 }, { chance = 700, item = 140 }, { chance = 700, item = 147 }, { chance = 700, item = 154 }]
+
+[[monster]]
+id = 135
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 136
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 137
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 138
+drops = [{ chance = 12000, item = 2010 }, { chance = 400, item = 516 }]
+
+[[monster]]
+id = 139
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 140
+drops = [{ chance = 70000, item = 1076 }]
+
+[[monster]]
+id = 141
+drops = [{ chance = 70000, item = 1076 }]
+
+[[monster]]
+id = 142
+drops = [{ chance = 70000, item = 1076 }]
+
+[[monster]]
+id = 143
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 144
+drops = [{ chance = 12000, item = 2010 }, { chance = 550, item = 24 }, { chance = 550, item = 38 }, { chance = 550, item = 52 }]
+
+[[monster]]
+id = 145
+drops = [{ chance = 12000, item = 2010 }, { chance = 300, item = 100 }, { chance = 300, item = 113 }, { chance = 300, item = 126 }]
+
+[[monster]]
+id = 146
+drops = [{ chance = 12000, item = 2010 }, { chance = 500, item = 165 }, { chance = 500, item = 171 }, { chance = 500, item = 177 }]
+
+[[monster]]
+id = 147
+drops = [{ chance = 12000, item = 2010 }, { chance = 400, item = 139 }, { chance = 400, item = 146 }, { chance = 400, item = 153 }]
+
+[[monster]]
+id = 148
+drops = [{ chance = 12000, item = 2010 }, { chance = 300, item = 100 }, { chance = 300, item = 113 }, { chance = 300, item = 126 }]
+
+[[monster]]
+id = 149
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 150
+drops = [{ chance = 12000, item = 2010 }, { chance = 450, item = 139 }, { chance = 450, item = 146 }, { chance = 450, item = 153 }]
+
+[[monster]]
+id = 151
+drops = [{ chance = 12000, item = 2010 }, { chance = 500, item = 24 }, { chance = 500, item = 38 }, { chance = 500, item = 52 }]
+
+[[monster]]
+id = 152
+drops = [{ chance = 12000, item = 2010 }, { chance = 240, item = 525 }]
+
+[[monster]]
+id = 153
+drops = [{ chance = 12000, item = 2010 }, { chance = 240, item = 103 }, { chance = 240, item = 116 }, { chance = 240, item = 129 }]
+
+[[monster]]
+id = 156
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 157
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 158
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 159
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 168
+drops = [{ amount = 2, chance = 20000, item = 2007 }]
+
+[[monster]]
+id = 172
+drops = [{ chance = 2500, item = 2177 }, { chance = 50, item = 1236 }]
+
+[[monster]]
+id = 173
+drops = [{ chance = 2000, item = 2179 }, { chance = 50, item = 301 }, { chance = 50, item = 299 }, { chance = 50, item = 300 }, { chance = 50, item = 1236 }]
+
+[[monster]]
+id = 174
+drops = [{ chance = 1900, item = 2177 }, { chance = 50, item = 1236 }]
+
+[[monster]]
+id = 175
+drops = [{ chance = 1900, item = 2179 }, { chance = 50, item = 1236 }]
+
+[[monster]]
+id = 177
+drops = [{ chance = 11000, item = 2246 }]
+
+[[monster]]
+id = 179
+drops = [{ chance = 7000, item = 2270 }]
+
+[[monster]]
+id = 180
+drops = [{ chance = 1000, item = 1313 }]
+
+[[monster]]
+id = 181
+drops = [{ chance = 1000, item = 1314 }]
+
+[[monster]]
+id = 182
+drops = [{ chance = 2500, item = 2248 }, { chance = 7500, item = 2218 }, { chance = 1500, item = 2268 }]
+
+[[monster]]
+id = 184
+drops = [{ chance = 9000, item = 2217 }, { chance = 3000, item = 2268 }]
+
+[[monster]]
+id = 186
+drops = [{ chance = 10500, item = 2224 }, { chance = 2500, item = 2268 }]
+
+[[monster]]
+id = 187
+drops = [{ chance = 2700, item = 2233 }]
+
+[[monster]]
+id = 188
+drops = [{ chance = 7000, item = 1317 }, { chance = 1000, item = 419 }]
+
+[[monster]]
+id = 190
+drops = [{ chance = 7000, item = 1319 }]
+
+[[monster]]
+id = 191
+drops = [{ chance = 7000, item = 1318 }, { chance = 10000, item = 2260 }, { chance = 10000, item = 2267 }, { chance = 10000, item = 2256 }]
+
+[[monster]]
+id = 192
+drops = [{ chance = 3500, item = 2230 }, { chance = 3500, item = 2225 }, { chance = 3500, item = 2221 }]
+
+[[monster]]
+id = 193
+drops = [{ chance = 3500, item = 2221 }, { chance = 3500, item = 2243 }]
+
+[[monster]]
+id = 194
+drops = [{ chance = 10000, item = 1008 }, { chance = 10000, item = 507 }]
+
+[[monster]]
+id = 198
+drops = [{ chance = 50000, item = 1161 }]
+
+[[monster]]
+id = 199
+drops = [{ chance = 50000, item = 1163 }]
+
+[[monster]]
+id = 200
+drops = [{ chance = 7000, item = 2073 }, { chance = 400, item = 715 }]
+
+[[monster]]
+id = 201
+drops = [{ chance = 7000, item = 2073 }, { chance = 280, item = 77 }, { chance = 280, item = 85 }, { chance = 280, item = 93 }]
+
+[[monster]]
+id = 202
+drops = [{ chance = 7000, item = 2073 }]
+
+[[monster]]
+id = 203
+drops = [{ chance = 7000, item = 2073 }, { chance = 400, item = 106 }, { chance = 400, item = 119 }, { chance = 400, item = 132 }]
+
+[[monster]]
+id = 204
+drops = [{ chance = 20000, item = 2074 }, { chance = 440, item = 105 }, { chance = 440, item = 118 }, { chance = 440, item = 131 }]
+
+[[monster]]
+id = 205
+drops = [{ chance = 20000, item = 2074 }]
+
+[[monster]]
+id = 206
+drops = [{ chance = 20000, item = 2075 }, { chance = 440, item = 105 }, { chance = 440, item = 118 }, { chance = 440, item = 131 }]
+
+[[monster]]
+id = 207
+drops = [{ chance = 20000, item = 2075 }]
+
+[[monster]]
+id = 208
+drops = [{ chance = 20000, item = 2076 }]
+
+[[monster]]
+id = 209
+drops = [{ chance = 20000, item = 2076 }]
+
+[[monster]]
+id = 212
+drops = [{ chance = 20000, item = 2090 }, { chance = 500, item = 118 }]
+
+[[monster]]
+id = 213
+drops = [{ chance = 20000, item = 2090 }, { chance = 550, item = 141 }, { chance = 550, item = 148 }, { chance = 550, item = 155 }]
+
+[[monster]]
+id = 214
+drops = [{ chance = 7000, item = 2091 }, { chance = 240, item = 77 }, { chance = 240, item = 85 }, { chance = 240, item = 93 }]
+
+[[monster]]
+id = 215
+drops = [{ chance = 7000, item = 2091 }]
+
+[[monster]]
+id = 216
+drops = [{ chance = 7000, item = 2091 }]
+
+[[monster]]
+id = 217
+drops = [{ chance = 7000, item = 2091 }, { chance = 440, item = 715 }]
+
+[[monster]]
+id = 218
+drops = [{ chance = 7000, item = 2091 }]
+
+[[monster]]
+id = 219
+drops = [{ chance = 7000, item = 2091 }]
+
+[[monster]]
+id = 220
+drops = [{ chance = 20000, item = 2092 }, { chance = 950, item = 106 }, { chance = 950, item = 119 }, { chance = 950, item = 132 }]
+
+[[monster]]
+id = 221
+drops = [{ chance = 20000, item = 2092 }, { chance = 700, item = 141 }, { chance = 700, item = 148 }, { chance = 700, item = 155 }]
+
+[[monster]]
+id = 222
+drops = [{ chance = 20000, item = 2092 }]
+
+[[monster]]
+id = 223
+drops = [{ chance = 7000, item = 2093 }, { chance = 550, item = 77 }, { chance = 550, item = 85 }, { chance = 550, item = 93 }]
+
+[[monster]]
+id = 224
+drops = [{ chance = 7000, item = 2093 }]
+
+[[monster]]
+id = 225
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 226
+drops = [{ chance = 7000, item = 2093 }, { chance = 400, item = 105 }, { chance = 400, item = 118 }, { chance = 400, item = 131 }]
+
+[[monster]]
+id = 227
+drops = [{ chance = 7000, item = 2093 }, { chance = 550, item = 106 }, { chance = 550, item = 119 }, { chance = 550, item = 132 }]
+
+[[monster]]
+id = 228
+drops = [{ chance = 7000, item = 2093 }, { chance = 600, item = 141 }, { chance = 600, item = 148 }, { chance = 600, item = 155 }]
+
+[[monster]]
+id = 235
+drops = [{ chance = 7000, item = 2094 }, { chance = 266, item = 105 }, { chance = 266, item = 118 }]
+
+[[monster]]
+id = 236
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 237
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 241
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 242
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 243
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 244
+drops = [{ chance = 7000, item = 2094 }, { chance = 310, item = 131 }]
+
+[[monster]]
+id = 245
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 246
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 247
+drops = [{ chance = 400, item = 106 }, { chance = 400, item = 119 }, { chance = 400, item = 132 }, { chance = 10000, item = 2172 }, { chance = 350, item = 303 }]
+
+[[monster]]
+id = 248
+drops = [{ chance = 10000, item = 2172 }, { chance = 300, item = 305 }]
+
+[[monster]]
+id = 249
+drops = [{ chance = 300, item = 141 }, { chance = 300, item = 148 }, { chance = 300, item = 155 }, { chance = 10000, item = 2172 }, { chance = 350, item = 303 }]
+
+[[monster]]
+id = 250
+drops = [{ chance = 10000, item = 2172 }, { chance = 300, item = 305 }]
+
+[[monster]]
+id = 251
+drops = [{ amount = 2, chance = 10000, item = 2172 }, { chance = 200, item = 305 }, { chance = 400, item = 312 }, { chance = 40, item = 304 }]
+
+[[monster]]
+id = 252
+drops = [{ amount = 2, chance = 10000, item = 2172 }, { chance = 200, item = 305 }, { chance = 400, item = 313 }, { chance = 40, item = 306 }]
+
+[[monster]]
+id = 253
+drops = [{ amount = 2, chance = 10000, item = 2172 }]
+
+[[monster]]
+id = 254
+drops = [{ amount = 3, chance = 10000, item = 2172 }]
+
+[[monster]]
+id = 255
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 256
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 257
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 261
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 262
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 263
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 264
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 267
+drops = [{ chance = 10000, item = 2172 }, { chance = 30, item = 304 }, { chance = 30, item = 306 }, { chance = 30, item = 308 }]
+
+[[monster]]
+id = 268
+drops = [{ amount = 2, chance = 10000, item = 2172 }, { chance = 200, item = 305 }, { chance = 400, item = 314 }, { chance = 30, item = 308 }]
+
+[[monster]]
+id = 270
+drops = [{ chance = 50000, item = 2010 }, { chance = 10000, item = 1013 }]
+
+[[monster]]
+id = 271
+drops = [{ chance = 5000, item = 2094 }, { amount = 10, chance = 13000, item = 1027 }, { chance = 5000, item = 1013 }]
+
+[[monster]]
+id = 272
+drops = [{ chance = 50, item = 1236 }]
+
+[[monster]]
+id = 274
+drops = [{ chance = 2000, item = 2094 }, { chance = 50, item = 1236 }]
+
+[[monster]]
+id = 275
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 276
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 277
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 278
+drops = [{ chance = 1500, item = 104 }, { chance = 1500, item = 117 }, { chance = 1500, item = 130 }, { chance = 2000, item = 712 }, { chance = 2000, item = 713 }, { chance = 2000, item = 724 }, { chance = 2000, item = 714 }]
+
+[[monster]]
+id = 279
+drops = [{ chance = 7000, item = 2094 }]
+
+[[monster]]
+id = 295
+drops = [{ chance = 1500, item = 2179 }]
+
+[[monster]]
+id = 296
+drops = [{ chance = 1400, item = 2180 }, { chance = 80, item = 301 }, { chance = 80, item = 299 }, { chance = 80, item = 300 }]
+
+[[monster]]
+id = 297
+drops = [{ chance = 900, item = 1096 }, { chance = 2000, item = 2179 }, { chance = 50, item = 300 }, { chance = 50, item = 299 }, { chance = 50, item = 301 }]
+
+[[monster]]
+id = 298
+drops = [{ chance = 1500, item = 1096 }, { chance = 1800, item = 2180 }, { chance = 100, item = 300 }, { chance = 100, item = 299 }, { chance = 100, item = 301 }]
+
+[[monster]]
+id = 399
+drops = [{ chance = 50, item = 1236 }]
+
+[[monster]]
+id = 400
+drops = [{ chance = 50, item = 1236 }]
+
+[[monster]]
+id = 401
+drops = [{ chance = 50, item = 1236 }]
+
+[[monster]]
+id = 402
+drops = [{ chance = 50, item = 1236 }]
+
+[[monster]]
+id = 404
+drops = [{ chance = 50, item = 1236 }]
+
+[[monster]]
+id = 405
+drops = [{ chance = 50, item = 1236 }]
+
+[[monster]]
+id = 406
+drops = [{ chance = 50, item = 1236 }]
+
+[[monster]]
+id = 407
+drops = [{ chance = 50, item = 1236 }]
+
+[[monster]]
+id = 410
+drops = [{ chance = 10000, item = 1013 }, { chance = 7000, item = 1010 }, { chance = 900, item = 1015 }, { chance = 2000, item = 1016 }, { chance = 50, item = 1078 }]
+
+[[monster]]
+id = 434
+drops = [{ amount = 45000, chance = 50000, item = 1046 }, { chance = 10000, item = 1078 }, { chance = 3000, item = 299 }, { chance = 500, item = 264 }, { chance = 100, item = 1236 }]
+
+[[monster]]
+id = 435
+drops = [{ amount = 45000, chance = 50000, item = 1046 }, { chance = 10000, item = 1078 }, { chance = 500, item = 267 }, { chance = 3000, item = 300 }, { chance = 100, item = 1236 }]
+
+[[monster]]
+id = 436
+drops = [{ amount = 45000, chance = 50000, item = 1046 }, { chance = 10000, item = 1078 }, { chance = 3000, item = 301 }, { chance = 500, item = 270 }, { chance = 100, item = 1236 }]
+
+[[monster]]
+id = 439
+drops = [{ chance = 200, item = 141 }, { chance = 200, item = 148 }, { chance = 200, item = 155 }]
+
+[[monster]]
+id = 440
+drops = [{ chance = 600, item = 315 }, { chance = 600, item = 319 }, { chance = 1000, item = 300 }, { chance = 400, item = 227 }]
+
+[[monster]]
+id = 441
+drops = [{ chance = 600, item = 316 }, { chance = 600, item = 320 }, { chance = 900, item = 301 }, { chance = 400, item = 227 }]
+
+[[monster]]
+id = 442
+drops = [{ chance = 900, item = 318 }, { chance = 900, item = 322 }, { chance = 1200, item = 299 }, { chance = 700, item = 227 }, { chance = 100, item = 1236 }]
+
+[[monster]]
+id = 443
+drops = [{ chance = 10000, item = 264 }, { chance = 10000, item = 267 }, { chance = 10000, item = 270 }, { chance = 2000, item = 9354 }]
+
+[[monster]]
+id = 444
+drops = [{ chance = 500, item = 317 }, { chance = 500, item = 321 }]
+
+[[monster]]
+id = 446
+drops = [{ chance = 6500, item = 2227 }, { chance = 6500, item = 2271 }, { chance = 6500, item = 2253 }]
+
+[[monster]]
+id = 447
+drops = [{ chance = 1000, item = 416 }, { chance = 1700, item = 1312 }]
+
+[[monster]]
+id = 467
+drops = [{ chance = 6000, item = 2276 }, { chance = 1500, item = 2264 }]
+
+[[monster]]
+id = 468
+drops = [{ chance = 5000, item = 2275 }, { chance = 3000, item = 2264 }]
+
+[[monster]]
+id = 469
+drops = [{ chance = 2000, item = 422 }, { chance = 12000, item = 2263 }, { chance = 12000, item = 2264 }]
+
+[[monster]]
+id = 470
+drops = [{ chance = 15000, item = 2269 }, { chance = 6000, item = 2278 }]
+
+[[monster]]
+id = 472
+drops = [{ chance = 6000, item = 1320 }, { chance = 4000, item = 2247 }]
+
+[[monster]]
+id = 473
+drops = [{ chance = 1800, item = 2247 }, { chance = 3000, item = 2274 }, { chance = 3000, item = 2273 }]
+
+[[monster]]
+id = 474
+drops = [{ chance = 9000, item = 2266 }, { chance = 9000, item = 2244 }]
+
+[[monster]]
+id = 475
+drops = [{ chance = 22000, item = 2232 }, { chance = 900, item = 1316 }]
+
+[[monster]]
+id = 476
+drops = [{ chance = 1500, item = 2278 }, { chance = 6000, item = 2277 }]
+
+[[monster]]
+id = 478
+drops = [{ chance = 13000, item = 2265 }]
+
+[[monster]]
+id = 479
+drops = [{ chance = 2700, item = 2228 }]
+
+[[monster]]
+id = 480
+drops = [{ chance = 3000, item = 2234 }]
+
+[[monster]]
+id = 481
+drops = [{ chance = 12000, item = 2259 }]
+
+[[monster]]
+id = 484
+drops = [{ chance = 10000, item = 2257 }, { chance = 5500, item = 2278 }]
+
+[[monster]]
+id = 487
+drops = [{ chance = 30000, item = 2254 }]
+
+[[monster]]
+id = 488
+drops = [{ chance = 30000, item = 2255 }]
+
+[[monster]]
+id = 489
+drops = [{ chance = 30000, item = 2252 }]
+
+[[monster]]
+id = 490
+drops = [{ chance = 20000, item = 2241 }, { chance = 20000, item = 2237 }, { chance = 20000, item = 2240 }]
+
+[[monster]]
+id = 491
+drops = [{ chance = 20000, item = 2272 }, { chance = 20000, item = 2236 }, { chance = 20000, item = 2235 }]
+
+[[monster]]
+id = 492
+drops = [{ chance = 20000, item = 2258 }, { chance = 20000, item = 2238 }, { chance = 20000, item = 2239 }]
+
+[[monster]]
+id = 493
+drops = [{ chance = 100000, item = 2250 }]
+
+[[monster]]
+id = 494
+drops = [{ chance = 100000, item = 2249 }]
+
+[[monster]]
+id = 495
+drops = [{ chance = 100000, item = 2251 }]
+
+[[monster]]
+id = 496
+drops = [{ chance = 22000, item = 2222 }, { chance = 22000, item = 2220 }]
+
+[[monster]]
+id = 497
+drops = [{ chance = 20000, item = 2219 }, { chance = 20000, item = 2279 }, { chance = 20000, item = 2223 }]
+
+[[monster]]
+id = 498
+drops = [{ chance = 20000, item = 2245 }, { chance = 20000, item = 2262 }, { chance = 20000, item = 2229 }]
+
+[[monster]]
+id = 543
+drops = [{ chance = 1500, item = 138 }, { chance = 1500, item = 145 }, { chance = 1500, item = 152 }, { chance = 1500, item = 74 }, { chance = 1500, item = 82 }, { chance = 1500, item = 90 }, { chance = 1500, item = 591 }, { chance = 1500, item = 657 }]
+
+[[monster]]
+id = 544
+drops = [{ chance = 1000, item = 101 }, { chance = 1000, item = 114 }, { chance = 1000, item = 127 }, { chance = 1000, item = 171 }, { chance = 1000, item = 165 }, { chance = 1000, item = 177 }, { chance = 1000, item = 656 }]
+
+[[monster]]
+id = 545
+drops = [{ chance = 1000, item = 22 }, { chance = 1000, item = 36 }, { chance = 1000, item = 50 }, { chance = 1000, item = 73 }, { chance = 1000, item = 81 }, { chance = 1000, item = 89 }, { chance = 1000, item = 590 }]
+
+[[monster]]
+id = 546
+drops = [{ chance = 1500, item = 129 }, { chance = 1500, item = 116 }, { chance = 1500, item = 103 }, { chance = 1500, item = 530 }, { chance = 1500, item = 531 }, { chance = 1500, item = 532 }]
+
+[[monster]]
+id = 547
+drops = [{ chance = 3000, item = 705 }, { chance = 3000, item = 706 }, { chance = 3000, item = 719 }, { chance = 3000, item = 704 }, { chance = 2500, item = 77 }, { chance = 2500, item = 85 }, { chance = 2500, item = 93 }]
+
+[[monster]]
+id = 549
+drops = [{ chance = 2000, item = 566 }, { chance = 2000, item = 578 }, { chance = 400, item = 771 }, { chance = 500, item = 412 }, { chance = 500, item = 414 }]
+
+[[monster]]
+id = 551
+drops = [{ chance = 1500, item = 26 }, { chance = 1500, item = 40 }, { chance = 1500, item = 54 }, { chance = 1500, item = 102 }, { chance = 1500, item = 115 }, { chance = 1500, item = 128 }]
+
+[[monster]]
+id = 552
+drops = [{ chance = 2500, item = 777 }, { chance = 2500, item = 779 }, { chance = 2500, item = 781 }, { chance = 2000, item = 761 }, { chance = 2000, item = 763 }, { chance = 2000, item = 765 }]
+
+[[monster]]
+id = 555
+drops = [{ chance = 1200, item = 141 }, { chance = 1200, item = 148 }, { chance = 1200, item = 155 }, { chance = 1500, item = 106 }, { chance = 1500, item = 119 }, { chance = 1500, item = 132 }, { chance = 1500, item = 533 }, { chance = 1500, item = 534 }, { chance = 1500, item = 535 }, { chance = 700, item = 565 }, { chance = 700, item = 577 }]
+
+[[monster]]
+id = 557
+drops = [{ chance = 2000, item = 568 }, { chance = 2000, item = 580 }, { chance = 2000, item = 571 }, { chance = 2000, item = 583 }, { amount = 3, chance = 15000, item = 1429 }]
+
+[[monster]]
+id = 559
+drops = [{ chance = 500, item = 568 }, { chance = 500, item = 571 }, { chance = 700, item = 565 }, { chance = 1200, item = 594 }]
+
+[[monster]]
+id = 560
+drops = [{ chance = 500, item = 580 }, { chance = 500, item = 583 }, { chance = 700, item = 577 }, { chance = 1200, item = 660 }]
+
+[[monster]]
+id = 561
+drops = [{ chance = 700, item = 566 }, { chance = 1200, item = 596 }, { chance = 500, item = 569 }, { chance = 500, item = 572 }]
+
+[[monster]]
+id = 562
+drops = [{ chance = 700, item = 578 }, { chance = 1200, item = 662 }, { chance = 500, item = 581 }, { chance = 500, item = 584 }]
+
+[[monster]]
+id = 573
+drops = [{ chance = 2000, item = 2282 }, { chance = 1000, item = 2283 }, { amount = 3, chance = 700, item = 1429 }, { chance = 700, item = 567 }, { chance = 500, item = 570 }, { chance = 500, item = 573 }, { chance = 1200, item = 598 }]
+
+[[monster]]
+id = 574
+drops = [{ chance = 3000, item = 2282 }, { chance = 1000, item = 2284 }, { chance = 300, item = 2285 }, { chance = 1000, item = 1022 }, { chance = 200, item = 1078 }, { chance = 700, item = 579 }, { chance = 500, item = 582 }, { chance = 500, item = 585 }, { chance = 1200, item = 663 }]
+
+[[monster]]
+id = 575
+drops = [{ chance = 700, item = 566 }, { chance = 500, item = 581 }, { chance = 500, item = 584 }, { chance = 1200, item = 658 }]
+
+[[monster]]
+id = 576
+drops = [{ chance = 3000, item = 2282 }, { chance = 1000, item = 2284 }, { chance = 300, item = 2285 }, { chance = 1000, item = 1022 }, { chance = 200, item = 1078 }, { chance = 700, item = 566 }, { chance = 500, item = 569 }, { chance = 500, item = 572 }, { chance = 1200, item = 590 }]
+
+[[monster]]
+id = 579
+drops = [{ chance = 1500, item = 565 }, { chance = 1500, item = 577 }, { chance = 400, item = 755 }, { chance = 400, item = 761 }]
+
+[[monster]]
+id = 586
+drops = [{ amount = 2, chance = 10000, item = 5035 }, { amount = 2, chance = 15000, item = 5036 }, { chance = 5000, item = 5038 }]
+
+[[monster]]
+id = 588
+drops = [{ chance = 9000, item = 589 }, { chance = 20000, item = 1429 }]
+
+[[monster]]
+id = 589
+drops = [{ chance = 9000, item = 599 }, { chance = 20000, item = 1429 }]
+
+[[monster]]
+id = 590
+drops = [{ chance = 9000, item = 590 }, { chance = 30000, item = 1429 }]
+
+[[monster]]
+id = 591
+drops = [{ chance = 9000, item = 656 }, { chance = 30000, item = 1429 }]
+
+[[monster]]
+id = 592
+drops = [{ chance = 9000, item = 591 }, { chance = 2000, item = 565 }, { amount = 2, chance = 20000, item = 1429 }]
+
+[[monster]]
+id = 593
+drops = [{ chance = 9000, item = 657 }, { chance = 2000, item = 577 }, { amount = 2, chance = 20000, item = 1429 }]
+
+[[monster]]
+id = 594
+drops = [{ chance = 9000, item = 592 }, { chance = 2000, item = 565 }, { amount = 2, chance = 30000, item = 1429 }]
+
+[[monster]]
+id = 595
+drops = [{ chance = 9000, item = 658 }, { chance = 2000, item = 577 }, { amount = 2, chance = 30000, item = 1429 }]
+
+[[monster]]
+id = 596
+drops = [{ chance = 9000, item = 593 }, { chance = 2000, item = 565 }, { amount = 3, chance = 20000, item = 1429 }]
+
+[[monster]]
+id = 597
+drops = [{ chance = 9000, item = 659 }, { chance = 2000, item = 577 }, { chance = 10000, item = 2172 }, { amount = 2, chance = 20000, item = 1429 }]
+
+[[monster]]
+id = 598
+drops = [{ chance = 9000, item = 594 }, { chance = 2000, item = 566 }, { amount = 3, chance = 30000, item = 1429 }]
+
+[[monster]]
+id = 599
+drops = [{ chance = 9000, item = 660 }, { chance = 2000, item = 578 }, { chance = 10000, item = 2172 }, { amount = 3, chance = 30000, item = 1429 }]
+
+[[monster]]
+id = 600
+drops = [{ chance = 9000, item = 595 }, { chance = 2000, item = 566 }, { amount = 3, chance = 40000, item = 1429 }]
+
+[[monster]]
+id = 601
+drops = [{ chance = 9000, item = 661 }, { chance = 2000, item = 578 }, { amount = 3, chance = 40000, item = 1429 }]
+
+[[monster]]
+id = 602
+drops = [{ chance = 9000, item = 596 }, { chance = 2000, item = 566 }, { amount = 3, chance = 50000, item = 1429 }]
+
+[[monster]]
+id = 603
+drops = [{ chance = 9000, item = 662 }, { chance = 2000, item = 578 }, { amount = 3, chance = 50000, item = 1429 }]
+
+[[monster]]
+id = 604
+drops = [{ chance = 9000, item = 597 }, { chance = 2000, item = 567 }, { amount = 4, chance = 30000, item = 1429 }]
+
+[[monster]]
+id = 605
+drops = [{ chance = 9000, item = 663 }, { chance = 2000, item = 579 }, { amount = 4, chance = 30000, item = 1429 }]
+
+[[monster]]
+id = 606
+drops = [{ chance = 9000, item = 598 }, { chance = 2000, item = 567 }, { amount = 4, chance = 40000, item = 1429 }]
+
+[[monster]]
+id = 607
+drops = [{ chance = 9000, item = 664 }, { chance = 2000, item = 579 }, { amount = 4, chance = 40000, item = 1429 }]
+
+[[monster]]
+id = 609
+drops = [{ chance = 3500, item = 566 }, { chance = 4000, item = 596 }, { chance = 2500, item = 569 }, { chance = 2500, item = 572 }]
+
+[[monster]]
+id = 610
+drops = [{ chance = 3500, item = 578 }, { chance = 4000, item = 662 }, { chance = 2500, item = 581 }, { chance = 2500, item = 584 }]
+
+[[monster]]
+id = 611
+drops = [{ chance = 15000, item = 5038 }, { chance = 5000, item = 5039 }]
+
+[[monster]]
+id = 615
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 616
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 617
+drops = [{ amount = 2, chance = 8000, item = 2397 }, { chance = 1500, item = 2396 }, { chance = 300, item = 2395 }, { chance = 1000, item = 2283 }, { chance = 1000, item = 2284 }, { chance = 100, item = 989 }, { chance = 100, item = 994 }, { chance = 100, item = 993 }, { chance = 700, item = 567 }, { chance = 500, item = 570 }, { chance = 500, item = 573 }, { chance = 1200, item = 592 }]
+
+[[monster]]
+id = 618
+drops = [{ amount = 2, chance = 5000, item = 2397 }, { chance = 2000, item = 2396 }, { chance = 300, item = 2395 }, { chance = 1000, item = 2283 }, { chance = 1000, item = 2284 }, { chance = 100, item = 989 }, { chance = 200, item = 994 }, { chance = 100, item = 993 }, { chance = 700, item = 579 }, { chance = 500, item = 582 }, { chance = 500, item = 585 }, { chance = 1200, item = 657 }]
+
+[[monster]]
+id = 619
+drops = [{ chance = 15000, item = 2397 }, { chance = 1000, item = 2396 }, { chance = 300, item = 2395 }, { chance = 1000, item = 2283 }, { chance = 1000, item = 2284 }, { chance = 200, item = 989 }, { chance = 100, item = 994 }, { chance = 100, item = 993 }, { chance = 700, item = 566 }, { chance = 500, item = 569 }, { chance = 500, item = 572 }, { chance = 1200, item = 591 }]
+
+[[monster]]
+id = 620
+drops = [{ chance = 10000, item = 2397 }, { chance = 1000, item = 2396 }, { chance = 300, item = 2395 }, { chance = 1000, item = 2283 }, { chance = 1000, item = 2284 }, { chance = 100, item = 989 }, { chance = 100, item = 994 }, { chance = 200, item = 993 }, { chance = 700, item = 578 }, { chance = 500, item = 581 }, { chance = 500, item = 584 }, { chance = 1200, item = 656 }]
+
+[[monster]]
+id = 625
+drops = [{ chance = 200, item = 947 }, { chance = 400, item = 949 }, { chance = 300, item = 948 }, { chance = 700, item = 567 }, { chance = 500, item = 570 }, { chance = 500, item = 573 }, { chance = 1200, item = 592 }]
+
+[[monster]]
+id = 626
+drops = [{ chance = 400, item = 947 }, { chance = 200, item = 949 }, { chance = 300, item = 948 }, { chance = 700, item = 579 }, { chance = 500, item = 582 }, { chance = 500, item = 585 }, { chance = 1200, item = 657 }]
+
+[[monster]]
+id = 627
+drops = [{ chance = 300, item = 947 }, { chance = 300, item = 949 }, { chance = 300, item = 948 }, { chance = 700, item = 566 }, { chance = 500, item = 569 }, { chance = 500, item = 572 }, { chance = 1200, item = 591 }]
+
+[[monster]]
+id = 628
+drops = [{ chance = 300, item = 947 }, { chance = 200, item = 949 }, { chance = 400, item = 948 }, { chance = 700, item = 578 }, { chance = 500, item = 581 }, { chance = 500, item = 584 }, { chance = 1200, item = 656 }]
+
+[[monster]]
+id = 630
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 631
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 632
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 633
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 634
+drops = [{ chance = 12000, item = 2010 }]
+
+[[monster]]
+id = 665
+drops = [{ chance = 3000, item = 30 }, { chance = 3000, item = 44 }, { chance = 3000, item = 58 }, { chance = 3000, item = 167 }, { chance = 3000, item = 173 }, { chance = 3000, item = 179 }, { chance = 3000, item = 565 }, { chance = 3000, item = 577 }]
+
+[[monster]]
+id = 666
+drops = [{ chance = 1200, item = 164 }, { chance = 1200, item = 170 }, { chance = 1200, item = 176 }, { chance = 1200, item = 701 }, { chance = 1200, item = 718 }, { chance = 1200, item = 702 }, { chance = 1200, item = 703 }]
+
+[[monster]]
+id = 668
+drops = [{ chance = 600, item = 299 }, { chance = 600, item = 300 }, { chance = 600, item = 301 }, { chance = 600, item = 761 }, { chance = 600, item = 763 }, { chance = 600, item = 765 }]
+
+[[monster]]
+id = 727
+drops = [{ chance = 1200, item = 164 }, { chance = 1200, item = 170 }, { chance = 1200, item = 176 }, { chance = 1200, item = 722 }, { chance = 1200, item = 710 }, { chance = 1200, item = 723 }, { chance = 1200, item = 711 }]
+
+[[monster]]
+id = 728
+drops = [{ chance = 1200, item = 157 }, { chance = 1200, item = 159 }, { chance = 1200, item = 161 }, { chance = 1200, item = 28 }, { chance = 1200, item = 42 }, { chance = 1200, item = 56 }, { chance = 1000, item = 592 }, { chance = 1000, item = 658 }]
+
+[[monster]]
+id = 729
+drops = [{ chance = 1500, item = 140 }, { chance = 1500, item = 147 }, { chance = 1500, item = 154 }, { chance = 1500, item = 76 }, { chance = 1500, item = 84 }, { chance = 1500, item = 92 }, { chance = 1000, item = 593 }, { chance = 1000, item = 659 }]
+
+[[monster]]
+id = 732
+drops = [{ chance = 7000, item = 1585 }]
+
+[[monster]]
+id = 733
+drops = [{ chance = 10000, item = 1585 }]
+
+[[monster]]
+id = 734
+drops = [{ chance = 7000, item = 1585 }]
+
+[[monster]]
+id = 735
+drops = [{ chance = 10000, item = 1585 }]
+
+[[monster]]
+id = 736
+drops = [{ chance = 7000, item = 1585 }]
+
+[[monster]]
+id = 737
+drops = [{ chance = 10000, item = 1585 }]
+
+[[monster]]
+id = 738
+drops = [{ chance = 7000, item = 1585 }]
+
+[[monster]]
+id = 739
+drops = [{ chance = 10000, item = 1585 }]
+
+[[monster]]
+id = 740
+drops = [{ chance = 7000, item = 1585 }]
+
+[[monster]]
+id = 741
+drops = [{ chance = 7000, item = 1585 }]
+
+[[monster]]
+id = 742
+drops = [{ chance = 7000, item = 1585 }]
+
+[[monster]]
+id = 743
+drops = [{ chance = 7000, item = 1585 }]
+
+[[monster]]
+id = 744
+drops = [{ chance = 7000, item = 1585 }]
+
+[[monster]]
+id = 745
+drops = [{ chance = 10000, item = 1585 }]
+
+[[monster]]
+id = 746
+drops = [{ chance = 7000, item = 1585 }]
+
+[[monster]]
+id = 749
+drops = [{ chance = 10000, item = 1585 }]
+
+[[monster]]
+id = 750
+drops = [{ chance = 7000, item = 1585 }]
+
+[[monster]]
+id = 751
+drops = [{ chance = 7000, item = 1585 }]
+
+[[monster]]
+id = 753
+drops = [{ chance = 1200, item = 755 }, { chance = 1200, item = 757 }, { chance = 1200, item = 759 }, { chance = 1200, item = 412 }, { chance = 1200, item = 414 }, { chance = 1200, item = 767 }, { chance = 1200, item = 769 }, { chance = 1200, item = 771 }, { chance = 1000, item = 566 }, { chance = 1000, item = 578 }]
+
+[[monster]]
+id = 754
+drops = [{ chance = 1000, item = 754 }, { chance = 1000, item = 756 }, { chance = 1000, item = 758 }, { chance = 1000, item = 774 }, { chance = 1000, item = 775 }, { chance = 1000, item = 772 }, { chance = 1000, item = 773 }, { chance = 800, item = 595 }, { chance = 800, item = 661 }]
+
+[[monster]]
+id = 755
+drops = [{ chance = 1000, item = 141 }, { chance = 1000, item = 148 }, { chance = 1000, item = 155 }, { chance = 1000, item = 106 }, { chance = 1000, item = 119 }, { chance = 1000, item = 132 }, { chance = 1000, item = 303 }, { chance = 1000, item = 305 }, { chance = 1000, item = 307 }, { chance = 800, item = 594 }, { chance = 800, item = 660 }]
+
+[[monster]]
+id = 858
+drops = [{ chance = 80000, item = 1153 }]
+
+[[monster]]
+id = 859
+drops = [{ chance = 35000, item = 1154 }]
+
+[[monster]]
+id = 862
+drops = [{ chance = 80000, item = 1162 }]
+
+[[monster]]
+id = 866
+drops = [{ chance = 70000, item = 1177 }]
+
+[[monster]]
+id = 869
+drops = [{ chance = 100000, item = 1180 }]
+
+[[monster]]
+id = 880
+drops = [{ chance = 100000, item = 1178 }]
+
+[[monster]]
+id = 881
+drops = [{ chance = 100000, item = 1179 }]
+
+[[monster]]
+id = 895
+drops = [{ chance = 50000, item = 2181 }]
+
+[[monster]]
+id = 896
+drops = [{ amount = 2, chance = 80000, item = 2181 }, { amount = 10, chance = 10000, item = 1012 }, { amount = 5, chance = 5000, item = 1013 }, { amount = 2, chance = 2000, item = 1015 }, { chance = 1000, item = 1078 }]
+
+[[monster]]
+id = 912
+drops = [{ chance = 20000, item = 1233 }]
+
+[[monster]]
+id = 914
+drops = [{ chance = 35000, item = 1199 }]
+
+[[monster]]
+id = 928
+drops = [{ chance = 75000, item = 1255 }]
+
+[[monster]]
+id = 929
+drops = [{ chance = 75000, item = 1256 }]
+
+[[monster]]
+id = 939
+drops = [{ chance = 50000, item = 1267 }]
+
+[[monster]]
+id = 941
+drops = [{ chance = 80000, item = 1265 }]
+
+[[monster]]
+id = 942
+drops = [{ chance = 45000, item = 1292 }]
+
+[[monster]]
+id = 943
+drops = [{ chance = 40000, item = 1293 }]
+
+[[monster]]
+id = 944
+drops = [{ chance = 35000, item = 1294 }]
+
+[[monster]]
+id = 949
+drops = [{ chance = 35000, item = 1307 }]
+
+[[monster]]
+id = 985
+drops = [{ chance = 80000, item = 1409 }]

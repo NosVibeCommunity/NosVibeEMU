@@ -1,0 +1,451 @@
+# The placements of map 229: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 11449
+vnum = 2501
+x = 208
+y = 86
+
+[[monster]]
+id = 11450
+vnum = 2501
+x = 210
+y = 154
+
+[[monster]]
+id = 11451
+vnum = 2501
+x = 212
+y = 85
+
+[[monster]]
+id = 11452
+vnum = 2502
+x = 40
+y = 140
+
+[[monster]]
+id = 11453
+vnum = 2502
+x = 70
+y = 134
+
+[[monster]]
+id = 11454
+vnum = 2502
+x = 72
+y = 179
+
+[[monster]]
+id = 11455
+vnum = 2502
+x = 76
+y = 80
+
+[[monster]]
+id = 11456
+vnum = 2502
+x = 94
+y = 165
+
+[[monster]]
+id = 11457
+vnum = 2502
+x = 122
+y = 122
+
+[[monster]]
+id = 11458
+vnum = 2502
+x = 120
+y = 170
+
+[[monster]]
+id = 11459
+vnum = 2502
+x = 125
+y = 215
+
+[[monster]]
+id = 11460
+vnum = 2502
+x = 160
+y = 155
+
+[[monster]]
+id = 11461
+vnum = 2502
+x = 173
+y = 131
+
+[[monster]]
+id = 11462
+vnum = 2502
+x = 185
+y = 90
+
+[[monster]]
+id = 11463
+vnum = 2502
+x = 203
+y = 157
+
+[[monster]]
+id = 11464
+vnum = 2502
+x = 208
+y = 153
+
+[[monster]]
+id = 11465
+vnum = 2502
+x = 212
+y = 88
+
+[[monster]]
+id = 11466
+vnum = 2503
+x = 51
+y = 118
+
+[[monster]]
+id = 11467
+vnum = 2503
+x = 126
+y = 53
+
+[[monster]]
+id = 11468
+vnum = 2503
+x = 134
+y = 162
+
+[[monster]]
+id = 11469
+vnum = 2503
+x = 147
+y = 50
+
+[[monster]]
+id = 11470
+vnum = 2503
+x = 148
+y = 48
+
+[[monster]]
+id = 11471
+vnum = 2503
+x = 204
+y = 213
+
+[[monster]]
+id = 11472
+vnum = 2503
+x = 220
+y = 129
+
+[[monster]]
+id = 11473
+vnum = 2521
+x = 49
+y = 161
+
+[[monster]]
+id = 11474
+vnum = 2521
+x = 64
+y = 113
+
+[[monster]]
+id = 11475
+vnum = 2521
+x = 72
+y = 68
+
+[[monster]]
+id = 11476
+vnum = 2521
+x = 105
+y = 151
+
+[[monster]]
+id = 11477
+vnum = 2521
+x = 121
+y = 76
+
+[[monster]]
+id = 11478
+vnum = 2521
+x = 129
+y = 72
+
+[[monster]]
+id = 11479
+vnum = 2521
+x = 129
+y = 238
+
+[[monster]]
+id = 11480
+vnum = 2521
+x = 130
+y = 73
+
+[[monster]]
+id = 11481
+vnum = 2521
+x = 137
+y = 99
+
+[[monster]]
+id = 11482
+vnum = 2521
+x = 169
+y = 128
+
+[[monster]]
+id = 11483
+vnum = 2521
+x = 149
+y = 219
+
+[[monster]]
+id = 11484
+vnum = 2521
+x = 150
+y = 193
+
+[[monster]]
+id = 11485
+vnum = 2521
+x = 183
+y = 149
+
+[[monster]]
+id = 11486
+vnum = 2521
+x = 181
+y = 220
+
+[[monster]]
+id = 11487
+vnum = 2521
+x = 195
+y = 82
+
+[[monster]]
+id = 11488
+vnum = 2521
+x = 214
+y = 136
+
+[[monster]]
+id = 11489
+vnum = 2522
+x = 53
+y = 130
+
+[[monster]]
+id = 11490
+vnum = 2522
+x = 83
+y = 154
+
+[[monster]]
+id = 11491
+vnum = 2522
+x = 86
+y = 83
+
+[[monster]]
+id = 11492
+vnum = 2522
+x = 128
+y = 75
+
+[[monster]]
+id = 11493
+vnum = 2522
+x = 134
+y = 198
+
+[[monster]]
+id = 11494
+vnum = 2522
+x = 140
+y = 136
+
+[[monster]]
+id = 11495
+vnum = 2522
+x = 147
+y = 234
+
+[[monster]]
+id = 11496
+vnum = 2522
+x = 145
+y = 209
+
+[[monster]]
+id = 11497
+vnum = 2522
+x = 148
+y = 70
+
+[[monster]]
+id = 11498
+vnum = 2522
+x = 208
+y = 100
+
+[[monster]]
+id = 11499
+vnum = 2522
+x = 216
+y = 149
+
+[[monster]]
+id = 11500
+vnum = 2523
+x = 47
+y = 160
+
+[[monster]]
+id = 11501
+vnum = 2523
+x = 61
+y = 131
+
+[[monster]]
+id = 11502
+vnum = 2523
+x = 93
+y = 196
+
+[[monster]]
+id = 11503
+vnum = 2523
+x = 97
+y = 89
+
+[[monster]]
+id = 11504
+vnum = 2523
+x = 124
+y = 78
+
+[[monster]]
+id = 11505
+vnum = 2523
+x = 143
+y = 108
+
+[[monster]]
+id = 11506
+vnum = 2523
+x = 192
+y = 217
+
+[[monster]]
+id = 11507
+vnum = 2523
+x = 192
+y = 150
+
+[[npc]]
+id = 11508
+vnum = 2505
+x = 128
+y = 74
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 11509
+vnum = 2505
+x = 104
+y = 70
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 11510
+vnum = 2505
+x = 145
+y = 49
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 11511
+vnum = 2505
+x = 126
+y = 77
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 11512
+vnum = 2505
+x = 127
+y = 74
+effect_delay = 4750
+
+[[npc]]
+id = 11513
+vnum = 2505
+x = 149
+y = 72
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 11514
+vnum = 2505
+x = 126
+y = 77
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 11515
+vnum = 2505
+x = 146
+y = 49
+effect_delay = 4750
+
+[[npc]]
+id = 11516
+vnum = 2505
+x = 147
+y = 47
+effect_delay = 4750
+
+[[npc]]
+id = 11517
+vnum = 2505
+x = 128
+y = 52
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 11518
+vnum = 2505
+x = 150
+y = 69
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 11519
+vnum = 2546
+x = 47
+y = 155
+dir = 6
+moves = true
+dialog = 9776
+effect_delay = 4750

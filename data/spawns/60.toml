@@ -1,0 +1,106 @@
+# The placements of map 60: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 6238
+vnum = 375
+x = 24
+y = 32
+dir = 6
+
+[[monster]]
+id = 6239
+vnum = 375
+x = 28
+y = 23
+dir = 3
+
+[[monster]]
+id = 6240
+vnum = 375
+x = 34
+y = 14
+dir = 5
+
+[[monster]]
+id = 6241
+vnum = 375
+x = 6
+y = 16
+dir = 3
+
+[[monster]]
+id = 6242
+vnum = 375
+x = 21
+y = 29
+dir = 1
+
+[[monster]]
+id = 6243
+vnum = 375
+x = 11
+y = 34
+dir = 7
+
+[[monster]]
+id = 6244
+vnum = 375
+x = 17
+y = 9
+
+[[monster]]
+id = 6245
+vnum = 375
+x = 8
+y = 8
+dir = 3
+
+[[monster]]
+id = 6246
+vnum = 375
+x = 28
+y = 21
+dir = 1
+
+[[monster]]
+id = 6247
+vnum = 375
+x = 24
+y = 32
+dir = 6
+
+[[monster]]
+id = 6248
+vnum = 375
+x = 38
+y = 15
+dir = 4
+
+[[monster]]
+id = 6249
+vnum = 375
+x = 29
+y = 23
+dir = 4
+
+[[monster]]
+id = 6250
+vnum = 375
+x = 5
+y = 18
+dir = 3
+
+[[monster]]
+id = 6251
+vnum = 375
+x = 13
+y = 10
+dir = 5
+
+[[monster]]
+id = 6252
+vnum = 375
+x = 28
+y = 20
+dir = 1

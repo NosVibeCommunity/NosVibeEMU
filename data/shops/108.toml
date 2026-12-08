@@ -1,0 +1,15 @@
+# The shops of map 108's NPCs: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §18); ours from then on. A price is the item's own unless written.
+
+[[shop]]
+npc = 7389
+name = "Forestore"
+sign = 251
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 2122, price = 300 },
+    { item = 2296, price = 500 },
+    { item = 2133, price = 1000 },
+]

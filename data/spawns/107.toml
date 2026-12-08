@@ -1,0 +1,11 @@
+# The placements of map 107: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[npc]]
+id = 7387
+vnum = 459
+x = 4
+y = 5
+dir = 2
+dialog = 18
+effect_delay = 4750

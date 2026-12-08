@@ -1,0 +1,38 @@
+# The shops of map 145's NPCs: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §18); ours from then on. A price is the item's own unless written.
+
+[[shop]]
+npc = 8892
+name = "Ticket Booth"
+
+[[shop]]
+npc = 8893
+name = "Power of Protection"
+sign = 30
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 1624 },
+    { item = 1625 },
+    { item = 1626 },
+    { item = 1627 },
+]
+
+[[shop]]
+npc = 8894
+name = "NosBazar"
+sign = 45
+
+[[shop]]
+npc = 8895
+name = "Warp Tower"
+
+[[shop]]
+npc = 8896
+name = "Mortaz-Transport"
+
+[[shop]]
+npc = 8897
+name = "Benito Butler"
+sign = 42

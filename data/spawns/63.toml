@@ -1,0 +1,11 @@
+# The placements of map 63: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[npc]]
+id = 6269
+vnum = 389
+x = 7
+y = 7
+dir = 1
+dialog = 315
+effect_delay = 4750

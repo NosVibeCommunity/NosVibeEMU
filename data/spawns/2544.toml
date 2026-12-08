@@ -1,0 +1,21 @@
+# The placements of map 2544: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[npc]]
+id = 13106
+vnum = 822
+x = 11
+y = 11
+dir = 6
+moves = true
+dialog = 509
+effect_delay = 4750
+
+[[npc]]
+id = 13107
+vnum = 1504
+x = 11
+y = 31
+dir = 6
+dialog = 463
+effect_delay = 4750

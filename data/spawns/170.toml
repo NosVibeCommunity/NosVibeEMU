@@ -1,0 +1,127 @@
+# The placements of map 170: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[npc]]
+id = 9402
+vnum = 1061
+x = 128
+y = 63
+dir = 3
+dialog = 102
+effect_delay = 4750
+
+[[npc]]
+id = 9403
+vnum = 1062
+x = 62
+y = 82
+dir = 1
+dialog = 100
+effect_delay = 4750
+
+[[npc]]
+id = 9404
+vnum = 1074
+x = 13
+y = 67
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 9405
+vnum = 1074
+x = 95
+y = 59
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 9406
+vnum = 1379
+x = 13
+y = 123
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 9407
+vnum = 1379
+x = 30
+y = 104
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 9408
+vnum = 1380
+x = 27
+y = 28
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 9409
+vnum = 1380
+x = 70
+y = 109
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 9410
+vnum = 1380
+x = 77
+y = 22
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 9411
+vnum = 955
+x = 89
+y = 45
+dialog = 452
+effect = 857
+effect_delay = 4750
+
+[[npc]]
+id = 9412
+vnum = 1350
+x = 145
+y = 44
+dir = 1
+dialog = 446
+effect_delay = 4750
+
+[[npc]]
+id = 9413
+vnum = 1363
+x = 45
+y = 78
+dialog = 449
+effect_delay = 4750
+
+[[npc]]
+id = 9414
+vnum = 1364
+x = 29
+y = 50
+dir = 3
+dialog = 450
+effect_delay = 4750
+
+[[npc]]
+id = 9415
+vnum = 1365
+x = 48
+y = 57
+dir = 2
+dialog = 451
+effect_delay = 4750

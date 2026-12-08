@@ -1,0 +1,99 @@
+# The placements of map 52: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[npc]]
+id = 6136
+vnum = 321
+x = 17
+y = 22
+dir = 2
+effect_delay = 4750
+
+[[npc]]
+id = 6137
+vnum = 321
+x = 17
+y = 27
+dir = 7
+effect_delay = 4750
+
+[[npc]]
+id = 6138
+vnum = 321
+x = 20
+y = 26
+dir = 2
+effect_delay = 4750
+
+[[npc]]
+id = 6139
+vnum = 321
+x = 20
+y = 29
+dir = 7
+effect_delay = 4750
+
+[[npc]]
+id = 6140
+vnum = 321
+x = 23
+y = 22
+dir = 2
+effect_delay = 4750
+
+[[npc]]
+id = 6141
+vnum = 321
+x = 24
+y = 26
+dir = 2
+effect_delay = 4750
+
+[[npc]]
+id = 6142
+vnum = 321
+x = 27
+y = 26
+dir = 2
+effect_delay = 4750
+
+[[npc]]
+id = 6143
+vnum = 321
+x = 28
+y = 29
+dir = 6
+effect_delay = 4750
+
+[[npc]]
+id = 6144
+vnum = 321
+x = 30
+y = 28
+dir = 6
+effect_delay = 4750
+
+[[npc]]
+id = 6145
+vnum = 321
+x = 31
+y = 22
+dir = 2
+effect_delay = 4750
+
+[[npc]]
+id = 6146
+vnum = 321
+x = 33
+y = 26
+dir = 6
+effect_delay = 4750
+
+[[npc]]
+id = 6147
+vnum = 358
+x = 18
+y = 33
+dir = 2
+dialog = 99
+effect_delay = 4750

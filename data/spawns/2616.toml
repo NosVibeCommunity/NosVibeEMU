@@ -1,0 +1,272 @@
+# The placements of map 2616: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 14203
+vnum = 2646
+x = 69
+y = 9
+
+[[monster]]
+id = 14204
+vnum = 2646
+x = 36
+y = 56
+
+[[monster]]
+id = 14205
+vnum = 2646
+x = 74
+y = 9
+
+[[monster]]
+id = 14206
+vnum = 2646
+x = 32
+y = 121
+dir = 4
+
+[[monster]]
+id = 14207
+vnum = 2646
+x = 47
+y = 13
+
+[[monster]]
+id = 14208
+vnum = 2647
+x = 44
+y = 24
+dir = 5
+
+[[monster]]
+id = 14209
+vnum = 2647
+x = 60
+y = 35
+dir = 6
+
+[[monster]]
+id = 14210
+vnum = 2647
+x = 111
+y = 82
+
+[[monster]]
+id = 14211
+vnum = 2647
+x = 32
+y = 22
+dir = 1
+
+[[monster]]
+id = 14213
+vnum = 2648
+x = 79
+y = 111
+dir = 5
+
+[[monster]]
+id = 14214
+vnum = 2648
+x = 11
+y = 66
+
+[[monster]]
+id = 14215
+vnum = 2648
+x = 122
+y = 82
+
+[[monster]]
+id = 14216
+vnum = 2648
+x = 118
+y = 113
+dir = 5
+
+[[monster]]
+id = 14217
+vnum = 2648
+x = 103
+y = 75
+dir = 5
+
+[[monster]]
+id = 14218
+vnum = 2648
+x = 71
+y = 22
+
+[[monster]]
+id = 14219
+vnum = 2648
+x = 29
+y = 54
+dir = 5
+
+[[monster]]
+id = 14220
+vnum = 2648
+x = 18
+y = 121
+
+[[monster]]
+id = 14221
+vnum = 2648
+x = 6
+y = 72
+dir = 3
+
+[[monster]]
+id = 14223
+vnum = 2665
+x = 30
+y = 73
+dir = 6
+
+[[monster]]
+id = 14224
+vnum = 2665
+x = 120
+y = 109
+
+[[monster]]
+id = 14225
+vnum = 2665
+x = 43
+y = 95
+
+[[monster]]
+id = 14227
+vnum = 2665
+x = 112
+y = 117
+dir = 6
+
+[[monster]]
+id = 14228
+vnum = 2665
+x = 97
+y = 77
+dir = 6
+
+[[monster]]
+id = 14229
+vnum = 2665
+x = 100
+y = 75
+
+[[monster]]
+id = 14230
+vnum = 2665
+x = 11
+y = 70
+dir = 4
+
+[[monster]]
+id = 14231
+vnum = 2665
+x = 31
+y = 126
+dir = 6
+
+[[monster]]
+id = 14232
+vnum = 2665
+x = 51
+y = 61
+
+[[monster]]
+id = 14233
+vnum = 2665
+x = 47
+y = 90
+dir = 1
+
+[[monster]]
+id = 14234
+vnum = 2665
+x = 101
+y = 72
+dir = 1
+
+[[monster]]
+id = 14235
+vnum = 2666
+x = 61
+y = 44
+dir = 6
+
+[[monster]]
+id = 14236
+vnum = 2666
+x = 82
+y = 80
+
+[[monster]]
+id = 14237
+vnum = 2666
+x = 53
+y = 14
+dir = 1
+
+[[monster]]
+id = 14238
+vnum = 2666
+x = 120
+y = 34
+dir = 4
+
+[[monster]]
+id = 14239
+vnum = 2666
+x = 110
+y = 110
+dir = 1
+
+[[monster]]
+id = 14240
+vnum = 2666
+x = 36
+y = 50
+dir = 1
+
+[[monster]]
+id = 14241
+vnum = 2666
+x = 72
+y = 61
+
+[[monster]]
+id = 14242
+vnum = 2666
+x = 105
+y = 84
+
+[[monster]]
+id = 14243
+vnum = 2666
+x = 24
+y = 117
+dir = 5
+
+[[monster]]
+id = 14246
+vnum = 2667
+x = 95
+y = 39
+dir = 7
+
+[[monster]]
+id = 14247
+vnum = 2667
+x = 116
+y = 110
+
+[[monster]]
+id = 14248
+vnum = 2667
+x = 44
+y = 67
+dir = 7

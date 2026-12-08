@@ -1,0 +1,53 @@
+# The shops of map 2628's NPCs: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §18); ours from then on. A price is the item's own unless written.
+
+[[shop]]
+npc = 14846
+name = "Rainbow Shop"
+sign = 82
+
+[[shop]]
+npc = 14847
+name = "NosBazaar"
+sign = 45
+
+[[shop]]
+npc = 14848
+name = "Tower of Heaven Guard"
+sign = 92
+
+[[shop]]
+npc = 14849
+name = "Tattoo Artist"
+sign = 83
+
+[[shop]]
+npc = 14850
+name = "Equipment Shop"
+sign = 84
+
+[[shop]]
+npc = 14851
+name = "Stallman's Shop"
+sign = 85
+
+[[shop]]
+npc = 14852
+name = "Supermarket"
+sign = 86
+
+[[shop]]
+npc = 14853
+name = "Alchemic"
+sign = 87
+
+[[shop]]
+npc = 14854
+name = "Run Forge"
+sign = 88
+
+[[shop]]
+npc = 14855
+name = "Family Manager"
+menu = 5
+sign = 48

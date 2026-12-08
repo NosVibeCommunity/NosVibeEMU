@@ -1,0 +1,226 @@
+# The placements of map 2615: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 14166
+vnum = 2647
+x = 103
+y = 68
+dir = 5
+
+[[monster]]
+id = 14167
+vnum = 2647
+x = 23
+y = 87
+
+[[monster]]
+id = 14168
+vnum = 2647
+x = 5
+y = 105
+dir = 4
+
+[[monster]]
+id = 14169
+vnum = 2647
+x = 88
+y = 113
+
+[[monster]]
+id = 14172
+vnum = 2648
+x = 87
+y = 31
+dir = 3
+
+[[monster]]
+id = 14173
+vnum = 2648
+x = 82
+y = 74
+dir = 3
+
+[[monster]]
+id = 14174
+vnum = 2648
+x = 116
+y = 9
+dir = 6
+
+[[monster]]
+id = 14175
+vnum = 2648
+x = 35
+y = 31
+dir = 5
+
+[[monster]]
+id = 14176
+vnum = 2648
+x = 26
+y = 71
+
+[[monster]]
+id = 14178
+vnum = 2648
+x = 43
+y = 125
+dir = 3
+
+[[monster]]
+id = 14179
+vnum = 2665
+x = 71
+y = 67
+
+[[monster]]
+id = 14180
+vnum = 2665
+x = 65
+y = 89
+
+[[monster]]
+id = 14181
+vnum = 2665
+x = 9
+y = 65
+dir = 4
+
+[[monster]]
+id = 14182
+vnum = 2665
+x = 10
+y = 55
+dir = 6
+
+[[monster]]
+id = 14183
+vnum = 2665
+x = 96
+y = 29
+dir = 7
+
+[[monster]]
+id = 14184
+vnum = 2665
+x = 27
+y = 21
+dir = 3
+
+[[monster]]
+id = 14185
+vnum = 2665
+x = 47
+y = 65
+
+[[monster]]
+id = 14186
+vnum = 2665
+x = 39
+y = 54
+dir = 6
+
+[[monster]]
+id = 14187
+vnum = 2665
+x = 24
+y = 44
+dir = 7
+
+[[monster]]
+id = 14188
+vnum = 2665
+x = 81
+y = 94
+dir = 6
+
+[[monster]]
+id = 14189
+vnum = 2665
+x = 119
+y = 84
+dir = 5
+
+[[monster]]
+id = 14190
+vnum = 2665
+x = 4
+y = 72
+
+[[monster]]
+id = 14191
+vnum = 2665
+x = 74
+y = 101
+dir = 4
+
+[[monster]]
+id = 14193
+vnum = 2666
+x = 39
+y = 89
+dir = 3
+
+[[monster]]
+id = 14194
+vnum = 2666
+x = 107
+y = 46
+dir = 1
+
+[[monster]]
+id = 14195
+vnum = 2666
+x = 37
+y = 44
+dir = 6
+
+[[monster]]
+id = 14196
+vnum = 2666
+x = 52
+y = 113
+dir = 7
+
+[[monster]]
+id = 14197
+vnum = 2666
+x = 55
+y = 92
+dir = 1
+
+[[monster]]
+id = 14198
+vnum = 2667
+x = 41
+y = 26
+dir = 6
+
+[[monster]]
+id = 14199
+vnum = 2667
+x = 111
+y = 23
+dir = 6
+
+[[monster]]
+id = 14200
+vnum = 2667
+x = 62
+y = 92
+dir = 6
+
+[[monster]]
+id = 14201
+vnum = 2667
+x = 32
+y = 55
+dir = 7
+
+[[monster]]
+id = 14202
+vnum = 2667
+x = 113
+y = 73
+dir = 6

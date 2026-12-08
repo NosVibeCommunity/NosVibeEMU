@@ -1,0 +1,7 @@
+# The shops of map 2544's NPCs: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §18); ours from then on. A price is the item's own unless written.
+
+[[shop]]
+npc = 13107
+name = "Captain Jack"
+sign = 49

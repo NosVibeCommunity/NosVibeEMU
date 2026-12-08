@@ -1,0 +1,22 @@
+# The shops of map 228's NPCs: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §18); ours from then on. A price is the item's own unless written.
+
+[[shop]]
+npc = 11419
+name = "Medical Center"
+sign = 73
+
+[[shop.tab]]
+tab = 14
+items = [
+    { item = 2082 },
+    { item = 2083 },
+    { item = 2078 },
+    { item = 2079 },
+    { item = 1585 },
+]
+
+[[shop]]
+npc = 11420
+name = "Material transformation"
+sign = 74

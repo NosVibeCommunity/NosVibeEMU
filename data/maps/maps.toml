@@ -1,0 +1,4681 @@
+# Every map of the client: one per grid of NStcData.NOS (importer maps).
+# name_id: the name text of the client's MapIDData range that holds the map. music: 0 (none) until the music of each
+# map is known. Every map is a base map for now.
+
+[[map]]
+id = 0
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 1
+name_id = 1
+music = 0
+flags = ["base"]
+# Linked to its sea twin: the players of each see those of the other (owner, 2026-12-04).
+linked = 228
+
+[[map]]
+id = 2
+name_id = 2
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 3
+name_id = 3
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4
+name_id = 4
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5
+name_id = 5
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 6
+name_id = 6
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 7
+name_id = 7
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 8
+name_id = 8
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 9
+name_id = 7
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 10
+name_id = 9
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 11
+name_id = 10
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 12
+name_id = 11
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 13
+name_id = 12
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 14
+name_id = 13
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 15
+name_id = 14
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 16
+name_id = 15
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 17
+name_id = 16
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 18
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 20
+name_id = 17
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 21
+name_id = 18
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 22
+name_id = 19
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 23
+name_id = 20
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 24
+name_id = 21
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 25
+name_id = 22
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 26
+name_id = 23
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 27
+name_id = 24
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 28
+name_id = 25
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 29
+name_id = 26
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 30
+name_id = 27
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 31
+name_id = 28
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 32
+name_id = 29
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 33
+name_id = 30
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 34
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 41
+name_id = 31
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 42
+name_id = 32
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 43
+name_id = 33
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 44
+name_id = 34
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 46
+name_id = 119
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 47
+name_id = 120
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 49
+name_id = 35
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 50
+name_id = 36
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 51
+name_id = 37
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 52
+name_id = 38
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 53
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 54
+name_id = 39
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 55
+name_id = 40
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 56
+name_id = 41
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 57
+name_id = 42
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 58
+name_id = 43
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 59
+name_id = 44
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 60
+name_id = 45
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 61
+name_id = 46
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 62
+name_id = 47
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 63
+name_id = 48
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 64
+name_id = 49
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 65
+name_id = 50
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 66
+name_id = 51
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 67
+name_id = 52
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 68
+name_id = 53
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 69
+name_id = 54
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 70
+name_id = 55
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 71
+name_id = 56
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 72
+name_id = 57
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 73
+name_id = 58
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 74
+name_id = 59
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 75
+name_id = 60
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 76
+name_id = 61
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 77
+name_id = 62
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 78
+name_id = 63
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 79
+name_id = 64
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 80
+name_id = 65
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 81
+name_id = 66
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 82
+name_id = 67
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 83
+name_id = 68
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 84
+name_id = 69
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 85
+name_id = 103
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 86
+name_id = 103
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 87
+name_id = 104
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 88
+name_id = 105
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 89
+name_id = 106
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 90
+name_id = 106
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 91
+name_id = 106
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 92
+name_id = 106
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 93
+name_id = 107
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 94
+name_id = 108
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 95
+name_id = 109
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 96
+name_id = 110
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 97
+name_id = 111
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 98
+name_id = 112
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 99
+name_id = 113
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 100
+name_id = 114
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 101
+name_id = 115
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 102
+name_id = 116
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 103
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 104
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 105
+name_id = 121
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 106
+name_id = 122
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 107
+name_id = 123
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 108
+name_id = 124
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 109
+name_id = 125
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 110
+name_id = 126
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 111
+name_id = 127
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 112
+name_id = 128
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 113
+name_id = 129
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 114
+name_id = 130
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 115
+name_id = 131
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 116
+name_id = 132
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 117
+name_id = 132
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 118
+name_id = 133
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 119
+name_id = 134
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 120
+name_id = 135
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 121
+name_id = 136
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 122
+name_id = 137
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 123
+name_id = 138
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 124
+name_id = 139
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 125
+name_id = 140
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 126
+name_id = 141
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 127
+name_id = 142
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 128
+name_id = 143
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 129
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 130
+name_id = 146
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 131
+name_id = 146
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 132
+name_id = 155
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 133
+name_id = 156
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 134
+name_id = 149
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 135
+name_id = 150
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 136
+name_id = 151
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 137
+name_id = 161
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 138
+name_id = 162
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 139
+name_id = 165
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 140
+name_id = 164
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 141
+name_id = 202
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 142
+name_id = 203
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 145
+name_id = 152
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 146
+name_id = 153
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 147
+name_id = 71
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 148
+name_id = 154
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 149
+name_id = 154
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 150
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 151
+name_id = 157
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 152
+name_id = 157
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 153
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 154
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 170
+name_id = 166
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 171
+name_id = 167
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 172
+name_id = 168
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 173
+name_id = 169
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 174
+name_id = 170
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 175
+name_id = 171
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 176
+name_id = 172
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 177
+name_id = 173
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 178
+name_id = 210
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 179
+name_id = 211
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 180
+name_id = 174
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 181
+name_id = 175
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 182
+name_id = 176
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 183
+name_id = 177
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 184
+name_id = 178
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 185
+name_id = 179
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 186
+name_id = 193
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 187
+name_id = 180
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 188
+name_id = 181
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 189
+name_id = 182
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 190
+name_id = 192
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 191
+name_id = 194
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 192
+name_id = 195
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 193
+name_id = 183
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 194
+name_id = 184
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 195
+name_id = 185
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 196
+name_id = 186
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 197
+name_id = 187
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 198
+name_id = 188
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 199
+name_id = 189
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 200
+name_id = 190
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 201
+name_id = 191
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 202
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 203
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 204
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 205
+name_id = 212
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 206
+name_id = 213
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 207
+name_id = 214
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 208
+name_id = 215
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 209
+name_id = 216
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 210
+name_id = 217
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 211
+name_id = 218
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 212
+name_id = 219
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 213
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 214
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 215
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 216
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 217
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 218
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 219
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 220
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 228
+name_id = 240
+music = 0
+flags = ["base"]
+# The town's sea twin, linked to it (owner, 2026-12-04).
+linked = 1
+
+[[map]]
+id = 229
+name_id = 241
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 230
+name_id = 242
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 231
+name_id = 243
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 232
+name_id = 244
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 233
+name_id = 245
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 234
+name_id = 246
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 235
+name_id = 247
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 236
+name_id = 248
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 237
+name_id = 249
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 238
+name_id = 250
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 239
+name_id = 251
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 240
+name_id = 252
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 241
+name_id = 253
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 242
+name_id = 254
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 243
+name_id = 255
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 244
+name_id = 256
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 245
+name_id = 257
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 246
+name_id = 258
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 247
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 248
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 249
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 250
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 251
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 260
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 261
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 262
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 263
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 264
+name_id = 280
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 265
+name_id = 16550
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 266
+name_id = 16551
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 267
+name_id = 16552
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 268
+name_id = 16553
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 269
+name_id = 16554
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 270
+name_id = 16555
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 271
+name_id = 16556
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 272
+name_id = 16557
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 273
+name_id = 16558
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 274
+name_id = 16559
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 275
+name_id = 16560
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 276
+name_id = 16561
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 277
+name_id = 16562
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 278
+name_id = 16563
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 279
+name_id = 16566
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 280
+name_id = 16564
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 281
+name_id = 16565
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 282
+name_id = 16567
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 283
+name_id = 16568
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 284
+name_id = 16570
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 285
+name_id = 16571
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 286
+name_id = 16572
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 287
+name_id = 16573
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 288
+name_id = 16574
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 289
+name_id = 16575
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 290
+name_id = 16576
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 291
+name_id = 16577
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 292
+name_id = 16578
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 293
+name_id = 16580
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 294
+name_id = 16581
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 295
+name_id = 16582
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 296
+name_id = 16583
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 297
+name_id = 16584
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 298
+name_id = 16585
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 299
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 300
+name_id = 16586
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 301
+name_id = 16587
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 302
+name_id = 16588
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 303
+name_id = 16589
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 304
+name_id = 16590
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 305
+name_id = 16591
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 306
+name_id = 16592
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 307
+name_id = 16593
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 400
+name_id = 281
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 401
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 402
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 403
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 404
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 405
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 406
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 407
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 408
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 409
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 410
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 411
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 412
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 413
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2004
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2005
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2006
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2009
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2010
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2012
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2013
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2014
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2015
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2100
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2101
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2102
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2103
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2104
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2105
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2106
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2107
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2304
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2500
+name_id = 76
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2501
+name_id = 77
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2502
+name_id = 78
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2506
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2508
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2509
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2510
+name_id = 79
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2511
+name_id = 77
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2512
+name_id = 80
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2514
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2517
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2520
+name_id = 81
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2521
+name_id = 77
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2522
+name_id = 82
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2524
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2525
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2526
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2527
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2530
+name_id = 83
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2531
+name_id = 77
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2532
+name_id = 84
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2536
+name_id = 224
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2537
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2538
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2539
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2540
+name_id = 85
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2541
+name_id = 77
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2542
+name_id = 86
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2544
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2545
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2546
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2547
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2550
+name_id = 87
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2551
+name_id = 88
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2552
+name_id = 89
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2553
+name_id = 227
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2554
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2555
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2556
+name_id = 222
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2557
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2558
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2560
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2561
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2562
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2563
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2564
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2565
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2566
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2580
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2581
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2583
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2584
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2586
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2587
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2588
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2589
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2590
+name_id = 196
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2591
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2592
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2593
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2600
+name_id = 249
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2601
+name_id = 250
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2602
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2603
+name_id = 251
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2604
+name_id = 252
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2605
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2610
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2611
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2612
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2613
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2614
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2615
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2616
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2617
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2618
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2619
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2620
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2621
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2622
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2623
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2624
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2625
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2626
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2627
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2628
+name_id = 293
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2629
+name_id = 294
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2630
+name_id = 295
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2631
+name_id = 296
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2632
+name_id = 297
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2633
+name_id = 298
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2634
+name_id = 299
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2635
+name_id = 300
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2636
+name_id = 301
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2637
+name_id = 302
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2638
+name_id = 303
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2639
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2640
+name_id = 304
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2641
+name_id = 305
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2642
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2643
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2644
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2649
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2650
+name_id = 313
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2654
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2655
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2700
+name_id = 16532
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2701
+name_id = 16533
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2702
+name_id = 16534
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2703
+name_id = 16535
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2704
+name_id = 16536
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2705
+name_id = 16537
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2706
+name_id = 16538
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2707
+name_id = 16539
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2708
+name_id = 16540
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2709
+name_id = 16541
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2710
+name_id = 16542
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2711
+name_id = 16543
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2712
+name_id = 16544
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2713
+name_id = 16545
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2714
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2715
+name_id = 16546
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2716
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2717
+name_id = 16547
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2718
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2719
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2720
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2721
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2722
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2723
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2750
+name_id = 16548
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2751
+name_id = 16549
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2752
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2753
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2754
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2755
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2756
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2757
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2758
+name_id = 16569
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2759
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2760
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2761
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2762
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2763
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2764
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2765
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2766
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2767
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 2768
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4000
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4001
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4002
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4003
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4004
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4005
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4006
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4007
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4008
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4009
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4010
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4011
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4012
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4013
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4014
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4015
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4016
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4100
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4101
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4102
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4103
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4104
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4105
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4106
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4107
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4108
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4109
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4110
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4111
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4112
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4113
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4114
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4200
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4201
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4202
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4203
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4204
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4205
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4206
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4207
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4208
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4209
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4210
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4211
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4212
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4213
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4214
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4300
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4301
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4302
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4303
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4304
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4305
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4306
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4307
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4308
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4309
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4310
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4311
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4312
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4313
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4314
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4315
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4316
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4317
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4318
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4319
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4320
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4400
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4401
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4402
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4403
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4404
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4405
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4406
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4407
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4408
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4409
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4410
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4411
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4412
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4413
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4414
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4415
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4416
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4417
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4418
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4419
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4420
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4421
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4500
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4501
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4502
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4503
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4600
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4601
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4602
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4603
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4604
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4605
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4606
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4607
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4608
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4609
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4610
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4611
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4612
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4613
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4614
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4615
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4616
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4617
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4618
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4619
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4620
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4621
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4622
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4623
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4624
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4625
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4626
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4627
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4630
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4631
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4632
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4633
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4634
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4635
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4636
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4637
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4638
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4639
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4640
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4641
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4642
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4643
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4644
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4645
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4646
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4647
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4648
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4649
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4650
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4651
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4652
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4653
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4654
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4655
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4656
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4657
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4658
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4659
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4660
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4661
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4662
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4663
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4664
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4665
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4666
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4667
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4668
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4669
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4670
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4671
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4672
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4673
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4674
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4675
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4676
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4677
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4680
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4681
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4682
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4683
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4700
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4701
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4702
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4703
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4704
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4705
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4706
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4707
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4708
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4709
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4710
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4711
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4712
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4713
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4714
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4715
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4716
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4717
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4800
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4801
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4802
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4803
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4804
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4805
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4806
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4807
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4808
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4809
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4810
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4811
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4812
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4813
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4814
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4815
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4816
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 4817
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5002
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5003
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5004
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5005
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5006
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5007
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5008
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5009
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5100
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5201
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5202
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5203
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5204
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5205
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5206
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5207
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5208
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5301
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5302
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5303
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5304
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5305
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5306
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5307
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5308
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5400
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5401
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5402
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5403
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5404
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5410
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5411
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5412
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5413
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5414
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5415
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5416
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5417
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5418
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5419
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5420
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5421
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5422
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5423
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5424
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5425
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5426
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5427
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5428
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5429
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5430
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5431
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5432
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5433
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5434
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5435
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5436
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5437
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5438
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5439
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5440
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5441
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5442
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5443
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5500
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5501
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5502
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5503
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5504
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5505
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5506
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5507
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5508
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5510
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5511
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5512
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5513
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5514
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5515
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5516
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5517
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5520
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5521
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5522
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5523
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5524
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5525
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5526
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5527
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5528
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5529
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5600
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5601
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5602
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5603
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5604
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5605
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5606
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5607
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5608
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5609
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5610
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5611
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5612
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5613
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5614
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5615
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5616
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5617
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5618
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5619
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 5759
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 9305
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 9307
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 9990
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 9995
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 9998
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 9999
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 10000
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 15000
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 15001
+name_id = 0
+music = 0
+flags = ["base"]
+
+[[map]]
+id = 20001
+name_id = 0
+music = 0
+flags = ["base"]

@@ -1,0 +1,24 @@
+# The shops of map 88's NPCs: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §18); ours from then on. A price is the item's own unless written.
+
+[[shop]]
+npc = 7206
+name = "NosCamp Training"
+menu = 1
+sign = 12
+
+[[shop.tab]]
+tab = 0
+skills = [
+    22, 26, 30, 38, 42, 46, 50, 54, 58, 60, 86,
+]
+
+[[shop.tab]]
+tab = 1
+skills = [
+    200, 301, 201, 302, 202, 300, 203, 303, 204, 304, 205, 305,
+    206, 207, 208, 210, 306, 209, 220, 221, 224, 225, 226, 227,
+    229, 232, 233, 238, 299, 295, 235, 240, 242, 243, 246, 248,
+    249, 254, 256, 369, 236, 260, 262, 264, 265, 266, 267, 269,
+    271, 272, 273, 274, 275, 276, 277, 391, 393, 237,
+]

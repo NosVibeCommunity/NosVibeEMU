@@ -1,0 +1,56 @@
+# The placements of map 130: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[npc]]
+id = 8203
+vnum = 538
+x = 40
+y = 49
+dialog = 437
+
+[[npc]]
+id = 8204
+vnum = 539
+x = 101
+y = 45
+dir = 3
+dialog = 438
+
+[[npc]]
+id = 8205
+vnum = 613
+x = 12
+y = 44
+dialog = 429
+
+[[npc]]
+id = 8206
+vnum = 565
+x = 3
+y = 16
+dir = 2
+dialog = 431
+
+[[npc]]
+id = 8207
+vnum = 566
+x = 62
+y = 8
+dir = 1
+dialog = 432
+
+[[npc]]
+id = 8208
+vnum = 568
+x = 15
+y = 44
+dir = 2
+dialog = 427
+
+[[npc]]
+id = 8209
+vnum = 793
+x = 44
+y = 14
+dir = 2
+dialog = 460

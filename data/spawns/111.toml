@@ -1,0 +1,255 @@
+# The placements of map 111: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 7527
+vnum = 467
+x = 17
+y = 90
+
+[[monster]]
+id = 7528
+vnum = 467
+x = 18
+y = 68
+
+[[monster]]
+id = 7529
+vnum = 467
+x = 25
+y = 49
+
+[[monster]]
+id = 7530
+vnum = 467
+x = 32
+y = 78
+
+[[monster]]
+id = 7531
+vnum = 467
+x = 29
+y = 104
+
+[[monster]]
+id = 7532
+vnum = 467
+x = 30
+y = 24
+
+[[monster]]
+id = 7533
+vnum = 467
+x = 42
+y = 103
+
+[[monster]]
+id = 7534
+vnum = 467
+x = 54
+y = 20
+
+[[monster]]
+id = 7535
+vnum = 467
+x = 62
+y = 95
+
+[[monster]]
+id = 7536
+vnum = 467
+x = 64
+y = 10
+
+[[monster]]
+id = 7537
+vnum = 467
+x = 78
+y = 107
+
+[[monster]]
+id = 7538
+vnum = 467
+x = 83
+y = 19
+
+[[monster]]
+id = 7539
+vnum = 467
+x = 89
+y = 56
+
+[[monster]]
+id = 7540
+vnum = 467
+x = 91
+y = 76
+
+[[monster]]
+id = 7541
+vnum = 467
+x = 95
+y = 40
+
+[[monster]]
+id = 7542
+vnum = 467
+x = 102
+y = 46
+
+[[monster]]
+id = 7543
+vnum = 467
+x = 98
+y = 63
+
+[[monster]]
+id = 7544
+vnum = 476
+x = 18
+y = 60
+
+[[monster]]
+id = 7545
+vnum = 476
+x = 22
+y = 84
+
+[[monster]]
+id = 7546
+vnum = 476
+x = 24
+y = 103
+
+[[monster]]
+id = 7547
+vnum = 476
+x = 27
+y = 95
+
+[[monster]]
+id = 7548
+vnum = 476
+x = 29
+y = 58
+
+[[monster]]
+id = 7549
+vnum = 476
+x = 29
+y = 21
+
+[[monster]]
+id = 7550
+vnum = 476
+x = 29
+y = 70
+
+[[monster]]
+id = 7551
+vnum = 476
+x = 39
+y = 107
+
+[[monster]]
+id = 7552
+vnum = 476
+x = 43
+y = 22
+
+[[monster]]
+id = 7553
+vnum = 476
+x = 52
+y = 100
+
+[[monster]]
+id = 7554
+vnum = 476
+x = 54
+y = 12
+
+[[monster]]
+id = 7555
+vnum = 476
+x = 65
+y = 103
+
+[[monster]]
+id = 7556
+vnum = 476
+x = 70
+y = 20
+
+[[monster]]
+id = 7557
+vnum = 476
+x = 77
+y = 99
+
+[[monster]]
+id = 7558
+vnum = 476
+x = 79
+y = 12
+
+[[monster]]
+id = 7559
+vnum = 476
+x = 86
+y = 107
+
+[[monster]]
+id = 7560
+vnum = 476
+x = 92
+y = 43
+
+[[monster]]
+id = 7561
+vnum = 476
+x = 91
+y = 69
+
+[[monster]]
+id = 7562
+vnum = 476
+x = 92
+y = 88
+
+[[monster]]
+id = 7563
+vnum = 476
+x = 94
+y = 19
+
+[[monster]]
+id = 7564
+vnum = 476
+x = 93
+y = 31
+
+[[monster]]
+id = 7565
+vnum = 476
+x = 95
+y = 96
+
+[[monster]]
+id = 7566
+vnum = 476
+x = 98
+y = 79
+
+[[monster]]
+id = 7567
+vnum = 476
+x = 98
+y = 58
+
+[[monster]]
+id = 7568
+vnum = 602
+x = 59
+y = 101
+dir = 3

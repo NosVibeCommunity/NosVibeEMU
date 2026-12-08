@@ -1,0 +1,19 @@
+# The placements of map 199: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[npc]]
+id = 11044
+vnum = 1066
+x = 40
+y = 31
+dialog = 78
+effect_delay = 4750
+
+[[npc]]
+id = 11045
+vnum = 1067
+x = 32
+y = 20
+dir = 1
+dialog = 82
+effect_delay = 4750

@@ -1,0 +1,199 @@
+# The placements of map 2589: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[npc]]
+id = 19030
+vnum = 2100
+x = 42
+y = 35
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19031
+vnum = 2100
+x = 30
+y = 26
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19032
+vnum = 2100
+x = 22
+y = 26
+dir = 2
+effect_delay = 4750
+
+[[npc]]
+id = 19033
+vnum = 2100
+x = 41
+y = 33
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19034
+vnum = 2100
+x = 29
+y = 28
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19035
+vnum = 2100
+x = 35
+y = 32
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19036
+vnum = 2100
+x = 28
+y = 26
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19037
+vnum = 2100
+x = 28
+y = 26
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19038
+vnum = 2101
+x = 32
+y = 28
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19039
+vnum = 2101
+x = 24
+y = 27
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19040
+vnum = 2101
+x = 20
+y = 27
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19041
+vnum = 2101
+x = 32
+y = 25
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19042
+vnum = 2101
+x = 28
+y = 29
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19043
+vnum = 2102
+x = 29
+y = 27
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19044
+vnum = 2102
+x = 34
+y = 31
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19045
+vnum = 2102
+x = 35
+y = 32
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19046
+vnum = 2102
+x = 30
+y = 30
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19047
+vnum = 2102
+x = 28
+y = 26
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19048
+vnum = 2102
+x = 40
+y = 32
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19049
+vnum = 2102
+x = 37
+y = 30
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19050
+vnum = 2102
+x = 20
+y = 29
+dir = 2
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 19051
+vnum = 2102
+x = 22
+y = 28
+dir = 2
+moves = true
+effect_delay = 4750

@@ -1,0 +1,19 @@
+# The placements of map 200: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[npc]]
+id = 11046
+vnum = 1068
+x = 7
+y = 16
+dir = 6
+dialog = 87
+effect_delay = 4750
+
+[[npc]]
+id = 11047
+vnum = 1069
+x = 21
+y = 25
+dialog = 85
+effect_delay = 4750

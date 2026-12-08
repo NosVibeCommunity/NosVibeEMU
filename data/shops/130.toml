@@ -1,0 +1,60 @@
+# The shops of map 130's NPCs: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §18); ours from then on. A price is the item's own unless written.
+
+[[shop]]
+npc = 8206
+name = "Hemil's Wizard Guild"
+sign = 23
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 2072, price = 800 },
+    { item = 2156 },
+    { item = 2311 },
+    { item = 1446 },
+    { item = 1447 },
+    { item = 1379 },
+    { item = 1386 },
+    { item = 1390 },
+    { item = 1391 },
+    { item = 1392 },
+    { item = 1389 },
+    { item = 1393 },
+    { item = 1394 },
+    { item = 1398 },
+]
+
+[[shop]]
+npc = 8207
+name = "Cold Ice Store"
+sign = 24
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 2301, price = 160 },
+    { item = 2302, price = 500 },
+    { item = 2306, price = 1800 },
+    { item = 2176, price = 1600 },
+    { item = 2294 },
+    { item = 2120, price = 170 },
+    { item = 2308, price = 500 },
+    { item = 2082 },
+    { item = 2083 },
+    { item = 2085 },
+    { item = 2086 },
+    { item = 2171 },
+    { item = 2077, price = 3000 },
+    { item = 2078, price = 10000 },
+    { item = 2088, price = 50000 },
+]
+
+[[shop]]
+npc = 8208
+name = "Go to Port Alveus"
+
+[[shop]]
+npc = 8209
+name = "NosBazaar"
+sign = 45

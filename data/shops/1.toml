@@ -1,0 +1,327 @@
+# The shops of map 1's NPCs: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §18); ours from then on. A price is the item's own unless written.
+
+[[shop]]
+npc = 1892
+name = "Armor Shop"
+sign = 3
+
+[[shop.tab]]
+tab = 10
+items = [
+    { item = 2 },
+    { item = 4 },
+    { item = 9 },
+    { item = 18 },
+    { item = 32 },
+    { item = 46 },
+    { item = 19 },
+    { item = 21 },
+    { item = 23 },
+    { item = 25 },
+    { item = 69 },
+    { item = 73 },
+    { item = 75 },
+    { item = 77 },
+    { item = 33 },
+    { item = 35 },
+    { item = 37 },
+    { item = 39 },
+    { item = 79 },
+    { item = 81 },
+    { item = 83 },
+    { item = 85 },
+    { item = 47 },
+    { item = 49 },
+    { item = 51 },
+    { item = 53 },
+    { item = 87 },
+    { item = 89 },
+    { item = 91 },
+    { item = 93 },
+]
+
+[[shop.tab]]
+tab = 11
+items = [
+    { item = 13 },
+    { item = 15 },
+    { item = 120 },
+    { item = 107 },
+    { item = 94 },
+    { item = 95 },
+    { item = 97 },
+    { item = 99 },
+    { item = 108 },
+    { item = 110 },
+    { item = 112 },
+    { item = 121 },
+    { item = 123 },
+    { item = 125 },
+]
+
+[[shop.tab]]
+tab = 12
+items = [
+    { item = 1035 },
+    { item = 1039 },
+    { item = 1040 },
+    { item = 1041 },
+    { item = 1073 },
+    { item = 1083 },
+    { item = 1219, price = 100000 },
+    { item = 2081 },
+    { item = 2082 },
+    { item = 2083 },
+    { item = 71 },
+    { item = 72 },
+    { item = 60 },
+    { item = 61 },
+    { item = 62 },
+    { item = 63 },
+    { item = 64 },
+    { item = 65 },
+    { item = 700 },
+    { item = 701 },
+    { item = 703 },
+    { item = 705 },
+    { item = 708 },
+    { item = 710 },
+    { item = 712 },
+]
+
+[[shop]]
+npc = 1893
+name = "Skill Teacher"
+menu = 1
+sign = 2
+
+[[shop.tab]]
+tab = 0
+skills = [
+    20, 24, 28, 36, 40, 44, 48, 52, 56,
+]
+
+[[shop.tab]]
+tab = 1
+skills = [
+    200, 301, 201, 302, 202, 300, 203, 303, 204, 304, 205, 305,
+    206, 207, 208, 210, 306, 209, 220, 221, 222, 223, 224, 225,
+    226, 227, 228, 229, 230, 231, 232, 233, 234, 238, 235, 240,
+    241, 242, 243, 244, 245, 246, 247, 248, 249, 251, 252, 253,
+    254, 255, 236, 260, 261, 262, 263, 264, 265, 266, 267, 268,
+    269, 270, 271, 272, 273, 274, 275, 276, 277, 237,
+]
+
+[[shop]]
+npc = 1894
+name = "NosVille Information"
+menu = 4
+sign = 1
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 3117 },
+    { item = 3118 },
+    { item = 3119 },
+    { item = 3120 },
+    { item = 3113 },
+    { item = 3114 },
+    { item = 3000 },
+    { item = 3002 },
+    { item = 3069 },
+    { item = 3103 },
+    { item = 3001 },
+    { item = 3003 },
+    { item = 3104 },
+    { item = 3004 },
+    { item = 3005 },
+    { item = 3020 },
+    { item = 3021 },
+    { item = 3022 },
+    { item = 3023 },
+    { item = 3028 },
+    { item = 3029 },
+    { item = 3030 },
+    { item = 3031 },
+    { item = 3032 },
+    { item = 3033 },
+    { item = 3034 },
+    { item = 3035 },
+    { item = 3055 },
+    { item = 3086 },
+    { item = 3087 },
+    { item = 3088 },
+    { item = 3089 },
+    { item = 3110 },
+    { item = 3111 },
+    { item = 3090 },
+    { item = 3091 },
+    { item = 3092 },
+    { item = 3093 },
+    { item = 3094 },
+    { item = 3095 },
+    { item = 3056 },
+    { item = 3098 },
+    { item = 3099 },
+    { item = 3059 },
+    { item = 3063 },
+    { item = 3064 },
+    { item = 3096 },
+    { item = 3097 },
+    { item = 3057 },
+]
+
+[[shop]]
+npc = 1895
+name = "NosVille Market"
+sign = 6
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 1084, price = 3000 },
+    { item = 1085, price = 5000 },
+    { item = 2028, price = 300 },
+    { item = 2015, price = 250 },
+    { item = 2016, price = 250 },
+    { item = 2017, price = 160 },
+    { item = 2018, price = 210 },
+    { item = 2019, price = 2500 },
+    { item = 2023, price = 14 },
+    { item = 2024, price = 30 },
+    { item = 2025, price = 80 },
+    { item = 2026, price = 160 },
+    { item = 2027, price = 160 },
+    { item = 2119, price = 120 },
+    { item = 2123, price = 80 },
+    { item = 2124, price = 50 },
+    { item = 2125, price = 480 },
+    { item = 2295, price = 750 },
+]
+
+[[shop]]
+npc = 1896
+name = "Fashion Shop"
+sign = 5
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 1047 },
+    { item = 200 },
+    { item = 201 },
+    { item = 500 },
+    { item = 504 },
+    { item = 505 },
+    { item = 506 },
+    { item = 511 },
+    { item = 512 },
+    { item = 513 },
+    { item = 519 },
+    { item = 520 },
+    { item = 521 },
+    { item = 2050 },
+    { item = 2051 },
+    { item = 2052 },
+    { item = 2053 },
+    { item = 2054 },
+    { item = 2055 },
+    { item = 2056 },
+    { item = 2057 },
+    { item = 2058 },
+]
+
+[[shop]]
+npc = 1897
+name = "Alchemy Association"
+sign = 7
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 1036, price = 500 },
+    { item = 1037, price = 500 },
+    { item = 1038, price = 500 },
+    { item = 2070, price = 300 },
+    { item = 2071, price = 600 },
+    { item = 2085, price = 680 },
+    { item = 2086, price = 230 },
+    { item = 2087, price = 1200 },
+    { item = 2098, price = 100 },
+    { item = 2130, price = 1000 },
+    { item = 2170, price = 25000 },
+    { item = 331, price = 12000 },
+    { item = 1176, price = 5000 },
+    { item = 1191, price = 9000 },
+    { item = 1192, price = 9000 },
+    { item = 1193, price = 9000 },
+    { item = 1194, price = 9000 },
+    { item = 347, price = 120 },
+]
+
+[[shop]]
+npc = 1898
+name = "Bet shop"
+sign = 4
+
+[[shop]]
+npc = 1899
+name = "Time Circle"
+sign = 82
+
+[[shop]]
+npc = 1900
+name = "Teleporter"
+
+[[shop]]
+npc = 1901
+name = "Wandering Sam"
+menu = 4
+sign = 29
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 3002 },
+    { item = 3069 },
+]
+
+[[shop]]
+npc = 1902
+name = "Wanted List"
+
+[[shop]]
+npc = 1903
+name = "Ranking"
+
+[[shop]]
+npc = 1904
+name = "Family Manager"
+menu = 5
+sign = 48
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 9679 },
+    { item = 9680 },
+    { item = 9681 },
+    { item = 9682 },
+    { item = 9683 },
+    { item = 9684 },
+    { item = 9685 },
+    { item = 9686 },
+    { item = 9687 },
+    { item = 9688 },
+    { item = 9689 },
+    { item = 9690 },
+    { item = 9691 },
+    { item = 9692 },
+    { item = 9693 },
+    { item = 9694 },
+    { item = 9695 },
+    { item = 9696 },
+    { item = 9697 },
+]

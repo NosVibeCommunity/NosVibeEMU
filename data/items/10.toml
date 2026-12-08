@@ -1,0 +1,1875 @@
+# Items imported from the client's Item.dat by `importer game-data` (docs/spec/content/import.md).
+# A re-import rewrites this file.
+
+[[item]]
+id = 10001
+name = 932
+description = 933
+icon = 2015
+price = 120
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 300, mp = 300 }
+morph = -1
+unknown = { index = [10, 1, 0, 0, 2015, -1], linedesc = [3] }
+
+[[item]]
+id = 10002
+name = 934
+description = 933
+icon = 2016
+price = 200
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 500, mp = 500 }
+morph = -1
+unknown = { index = [10, 1, 0, 0, 2016, -1], linedesc = [3] }
+
+[[item]]
+id = 10003
+name = 935
+description = 933
+icon = 2017
+price = 280
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 700, mp = 700 }
+morph = -1
+unknown = { index = [10, 1, 0, 0, 2017, -1], linedesc = [3] }
+
+[[item]]
+id = 10004
+name = 936
+description = 933
+icon = 2018
+price = 400
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 1000, mp = 1000 }
+morph = -1
+unknown = { index = [10, 1, 0, 0, 2018, -1], linedesc = [3] }
+
+[[item]]
+id = 10005
+name = 937
+description = 933
+icon = 2019
+price = 500
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 100, mp = 150 }
+morph = -1
+effects = [{ bcard = "25.1", first = 100, second = 14 }]
+unknown = { index = [10, 1, 0, 0, 2019, -1], linedesc = [3] }
+
+[[item]]
+id = 10006
+name = 938
+description = 933
+icon = 2020
+price = 700
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 400, mp = 20 }
+morph = -1
+effects = [{ bcard = "25.1", first = 100, second = 14 }]
+unknown = { index = [10, 1, 0, 0, 2020, -1], linedesc = [3] }
+
+[[item]]
+id = 10007
+name = 939
+description = 933
+icon = 2021
+price = 900
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 150, mp = 300 }
+morph = -1
+effects = [{ bcard = "25.1", first = 100, second = 14 }]
+unknown = { index = [10, 1, 0, 0, 2021, -1], linedesc = [3] }
+
+[[item]]
+id = 10008
+name = 945
+description = 942
+icon = 2026
+price = 60
+pocket = "etc"
+kind = "snack"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 100, mp = 300 }
+morph = -1
+unknown = { index = [10, 2, 0, 0, 2026, -1], linedesc = [2] }
+
+[[item]]
+id = 10009
+name = 946
+description = 942
+icon = 2027
+price = 100
+pocket = "etc"
+kind = "snack"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 250, mp = 250 }
+morph = -1
+unknown = { index = [10, 2, 0, 0, 2027, -1], linedesc = [2] }
+
+[[item]]
+id = 10010
+name = 993
+description = 4989
+icon = 2070
+price = 300
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "limited"]
+usage = { effect = 1, value = 0 }
+morph = -1
+unknown = { index = [10, 4, 0, 0, 2070, -1], linedesc = [2] }
+
+[[item]]
+id = 10011
+name = 995
+description = 996
+icon = 2071
+price = 600
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "limited"]
+usage = { effect = 1, value = 1 }
+morph = -1
+unknown = { index = [10, 4, 0, 0, 2071, -1], linedesc = [2] }
+
+[[item]]
+id = 10012
+name = 997
+description = 998
+icon = 2072
+price = 400
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "limited"]
+usage = { effect = 1, value = 2 }
+morph = -1
+unknown = { index = [10, 4, 0, 0, 2072, -1], linedesc = [2] }
+
+[[item]]
+id = 10013
+name = 1007
+description = 1008
+icon = 2077
+price = 300
+pocket = "etc"
+kind = "pet_partner_item"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+usage = { effect = 10, value = 50 }
+morph = -1
+unknown = { data = [10, 0, 50, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], index = [10, 6, 0, 0, 2077, -1], linedesc = [2] }
+
+[[item]]
+id = 10014
+name = 1009
+description = 1010
+icon = 2078
+price = 1000
+pocket = "etc"
+kind = "pet_partner_item"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+usage = { effect = 10, value = 200 }
+morph = -1
+unknown = { data = [10, 0, 200, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], index = [10, 6, 0, 0, 2078, -1], linedesc = [2] }
+
+[[item]]
+id = 10015
+name = 1028
+description = 1029
+icon = 2088
+price = 5000
+pocket = "etc"
+kind = "pet_partner_item"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "limited"]
+usage = { effect = 1000, value = 0 }
+morph = -1
+unknown = { data = [1000, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], index = [10, 6, 0, 0, 2088, -1], linedesc = [2] }
+
+[[item]]
+id = 10016
+name = 1030
+description = 1031
+icon = 2089
+price = 2500
+pocket = "etc"
+kind = "pet_partner_item"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+morph = -1
+unknown = { index = [10, 6, 0, 0, 2089, -1], linedesc = [3] }
+
+[[item]]
+id = 10017
+name = 1090
+description = 1091
+icon = 2129
+price = 5000
+pocket = "etc"
+kind = "pet_partner_item"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+morph = -1
+effects = [{ bcard = "26.3", first = 1, second = 160 }]
+unknown = { index = [10, 6, 0, 0, 2129, -1], linedesc = [4] }
+
+[[item]]
+id = 10018
+name = 1094
+description = 1095
+icon = 2131
+price = 500
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+morph = -1
+effects = [{ bcard = "23.5", first = -200, second = 20 }]
+unknown = { data = [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], index = [10, 1, 0, 0, 2131, -1], linedesc = [2] }
+
+[[item]]
+id = 10019
+name = 1096
+description = 1097
+icon = 2132
+price = 540
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+morph = -1
+effects = [{ bcard = "23.5", first = 200, second = 20 }]
+unknown = { data = [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], index = [10, 1, 0, 0, 2132, -1], linedesc = [2] }
+
+[[item]]
+id = 10020
+name = 1098
+description = 1099
+icon = 2133
+price = 800
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+morph = -1
+effects = [{ bcard = "23.5", first = 400, second = 20 }]
+unknown = { data = [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], index = [10, 1, 0, 0, 2133, -1], linedesc = [2] }
+
+[[item]]
+id = 10021
+name = 1100
+description = 1101
+icon = 2134
+price = 850
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+morph = -1
+effects = [{ bcard = "23.5", first = -400, second = 20 }]
+unknown = { data = [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], index = [10, 1, 0, 0, 2134, -1], linedesc = [2] }
+
+[[item]]
+id = 10022
+name = 1123
+description = 1124
+icon = 1064
+price = 90000
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+usage = { effect = 14, value = 100 }
+morph = -1
+unknown = { index = [10, 4, 0, 0, 1064, -1] }
+
+[[item]]
+id = 10023
+name = 1125
+description = 1126
+icon = 2157
+price = 8000
+pocket = "etc"
+kind = "pet_partner_item"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "show_description_on_hover", "limited"]
+usage = { effect = 13, value = 0 }
+morph = -1
+unknown = { data = [13, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], flag = [0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 6, 0, 0, 2157, -1], linedesc = [4] }
+
+[[item]]
+id = 10024
+name = 1127
+description = 1128
+icon = 2158
+price = 4000
+pocket = "etc"
+kind = "pet_partner_item"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "show_description_on_hover", "limited"]
+usage = { effect = 11, value = 0 }
+morph = -1
+unknown = { data = [11, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], flag = [0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 6, 0, 0, 2158, -1], linedesc = [5] }
+
+[[item]]
+id = 10025
+name = 1133
+description = 1134
+icon = 2161
+price = 6000
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "show_description_on_hover", "limited"]
+usage = { effect = 11, value = 2 }
+morph = -1
+unknown = { flag = [0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 4, 0, 0, 2161, -1], linedesc = [2] }
+
+[[item]]
+id = 10026
+name = 1135
+description = 1136
+icon = 2162
+price = 6000
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "show_description_on_hover", "limited"]
+usage = { effect = 11, value = 3 }
+morph = -1
+unknown = { flag = [0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 4, 0, 0, 2162, -1], linedesc = [2] }
+
+[[item]]
+id = 10027
+name = 1147
+description = 1148
+icon = 2168
+price = 8000
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "show_description_on_hover", "limited"]
+usage = { effect = 14, value = 2000 }
+morph = -1
+unknown = { flag = [0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 4, 0, 0, 2168, -1] }
+
+[[item]]
+id = 10028
+name = 1157
+description = 1158
+icon = 2173
+price = 3000
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "show_description_on_hover", "limited"]
+usage = { effect = 15, value = 0 }
+morph = -1
+unknown = { flag = [0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 4, 0, 0, 2173, -1], linedesc = [4] }
+
+[[item]]
+id = 10029
+name = 1159
+description = 2508
+icon = 2174
+price = 3000
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "show_description_on_hover", "limited"]
+usage = { effect = 16, value = 0 }
+morph = -1
+unknown = { flag = [0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 4, 0, 0, 2174, -1], linedesc = [3] }
+
+[[item]]
+id = 10030
+name = 1462
+description = 1463
+icon = 2187
+price = 10000
+pocket = "etc"
+kind = "pet_partner_item"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "show_description_on_hover", "limited"]
+usage = { effect = 14, value = 0 }
+morph = -1
+unknown = { data = [14, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], flag = [0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 6, 0, 0, 2187, -1], linedesc = [7] }
+
+[[item]]
+id = 10031
+name = 1905
+description = 1906
+icon = 2280
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "limited"]
+usage = { effect = 30, value = 0 }
+morph = -1
+unknown = { flag = [0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 4, 0, 0, 2280, -1], linedesc = [2] }
+
+[[item]]
+id = 10032
+name = 2010
+description = 942
+icon = 2288
+price = 300
+pocket = "etc"
+kind = "snack"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 400, mp = 400 }
+morph = -1
+unknown = { index = [10, 2, 0, 0, 2288, -1], linedesc = [2] }
+
+[[item]]
+id = 10033
+name = 2011
+description = 933
+icon = 2289
+price = 500
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 1500, mp = 1500 }
+morph = -1
+unknown = { index = [10, 1, 0, 0, 2289, -1], linedesc = [3] }
+
+[[item]]
+id = 10034
+name = 1106
+description = 2012
+icon = 2290
+price = 500
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+morph = -1
+unknown = { data = [0, 0, 0, 0, 400, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], index = [10, 1, 0, 0, 2290, -1], linedesc = [2] }
+
+[[item]]
+id = 10035
+name = 2013
+description = 2012
+icon = 2291
+price = 1000
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+morph = -1
+unknown = { data = [0, 0, 0, 0, 1500, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], index = [10, 1, 0, 0, 2291, -1], linedesc = [2] }
+
+[[item]]
+id = 10036
+name = 2014
+description = 942
+icon = 2292
+price = 500
+pocket = "etc"
+kind = "snack"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 500, mp = 500 }
+morph = -1
+unknown = { index = [10, 2, 0, 0, 2292, -1], linedesc = [2] }
+
+[[item]]
+id = 10037
+name = 2015
+description = 933
+icon = 2293
+price = 1000
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 2000, mp = 2000 }
+morph = -1
+unknown = { index = [10, 1, 0, 0, 2293, -1], linedesc = [3] }
+
+[[item]]
+id = 10038
+name = 2262
+description = 2263
+icon = 2298
+price = 100
+pocket = "etc"
+kind = "snack"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 700, mp = 700 }
+morph = -1
+unknown = { index = [10, 2, 0, 0, 2298, -1] }
+
+[[item]]
+id = 10039
+name = 2509
+description = 942
+icon = 1801
+price = 150
+pocket = "etc"
+kind = "snack"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 300, mp = 300 }
+morph = -1
+unknown = { index = [10, 2, 0, 0, 1801, -1], linedesc = [2] }
+
+[[item]]
+id = 10040
+name = 2510
+description = 942
+icon = 1802
+price = 200
+pocket = "etc"
+kind = "snack"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 350, mp = 350 }
+morph = -1
+unknown = { index = [10, 2, 0, 0, 1802, -1], linedesc = [2] }
+
+[[item]]
+id = 10041
+name = 2511
+description = 942
+icon = 1803
+price = 250
+pocket = "etc"
+kind = "snack"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 400, mp = 400 }
+morph = -1
+unknown = { index = [10, 2, 0, 0, 1803, -1], linedesc = [2] }
+
+[[item]]
+id = 10042
+name = 2512
+description = 942
+icon = 1804
+price = 320
+pocket = "etc"
+kind = "snack"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 450, mp = 450 }
+morph = -1
+unknown = { index = [10, 2, 0, 0, 1804, -1], linedesc = [2] }
+
+[[item]]
+id = 10043
+name = 2514
+description = 933
+icon = 2304
+price = 500
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 1250, mp = 1250 }
+morph = -1
+unknown = { index = [10, 1, 0, 0, 2304, -1], linedesc = [3] }
+
+[[item]]
+id = 10044
+name = 2515
+description = 933
+icon = 2305
+price = 700
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 1500, mp = 1500 }
+morph = -1
+unknown = { index = [10, 1, 0, 0, 2305, -1], linedesc = [3] }
+
+[[item]]
+id = 10045
+name = 2516
+description = 933
+icon = 2306
+price = 850
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 1800, mp = 1800 }
+morph = -1
+unknown = { index = [10, 1, 0, 0, 2306, -1], linedesc = [3] }
+
+[[item]]
+id = 10046
+name = 2693
+description = 2012
+icon = 2309
+price = 700
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+morph = -1
+unknown = { data = [0, 0, 0, 0, 1000, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], index = [10, 1, 0, 0, 2309, -1], linedesc = [2] }
+
+[[item]]
+id = 10047
+name = 2694
+description = 933
+icon = 2310
+price = 500
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 2000, mp = 2000 }
+morph = -1
+unknown = { index = [10, 1, 0, 0, 2310, -1], linedesc = [3] }
+
+[[item]]
+id = 10048
+name = 1131
+description = 1132
+icon = 2160
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "show_description_on_hover", "limited"]
+morph = -1
+unknown = { flag = [0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 4, 0, 0, 2160, -1], linedesc = [5] }
+
+[[item]]
+id = 10049
+name = 1129
+description = 1130
+icon = 2159
+price = 15000
+pocket = "etc"
+kind = "pet_partner_item"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "show_description_on_hover", "limited"]
+usage = { effect = 12, value = 0 }
+morph = -1
+unknown = { data = [12, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], flag = [0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 6, 0, 0, 2159, -1], linedesc = [5] }
+
+[[item]]
+id = 10050
+name = 3228
+description = 3229
+icon = 1453
+price = 2500
+pocket = "etc"
+kind = "pet_partner_item"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "play_sound_on_pickup", "limited"]
+morph = -1
+unknown = { index = [10, 6, 0, 0, 1453, -1], linedesc = [2] }
+
+[[item]]
+id = 10051
+name = 4004
+description = 4596
+icon = 2350
+price = 1500
+pocket = "etc"
+kind = "snack"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 700, mp = 700 }
+morph = -1
+unknown = { index = [10, 2, 0, 0, 2350, -1], linedesc = [3] }
+
+[[item]]
+id = 10052
+name = 4526
+description = 4597
+icon = 2351
+price = 1000
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 2500, mp = 0 }
+morph = -1
+unknown = { index = [10, 1, 0, 0, 2351, -1], linedesc = [4] }
+
+[[item]]
+id = 10053
+name = 4553
+description = 4598
+icon = 2373
+price = 1100
+pocket = "etc"
+kind = "snack"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 700, mp = 300 }
+morph = -1
+unknown = { index = [10, 2, 0, 0, 2373, -1], linedesc = [3] }
+
+[[item]]
+id = 10054
+name = 4555
+description = 4599
+icon = 2374
+price = 1100
+pocket = "etc"
+kind = "snack"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 300, mp = 700 }
+morph = -1
+unknown = { index = [10, 2, 0, 0, 2374, -1], linedesc = [3] }
+
+[[item]]
+id = 10055
+name = 4557
+description = 4600
+icon = 2375
+price = 1800
+pocket = "etc"
+kind = "snack"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 1000, mp = 500 }
+morph = -1
+unknown = { index = [10, 2, 0, 0, 2375, -1], linedesc = [3] }
+
+[[item]]
+id = 10056
+name = 4559
+description = 4601
+icon = 2376
+price = 1800
+pocket = "etc"
+kind = "snack"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 500, mp = 1000 }
+morph = -1
+unknown = { index = [10, 2, 0, 0, 2376, -1], linedesc = [3] }
+
+[[item]]
+id = 10057
+name = 4561
+description = 4602
+icon = 2377
+price = 1000
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 0, mp = 2500 }
+morph = -1
+unknown = { index = [10, 1, 0, 0, 2377, -1], linedesc = [4] }
+
+[[item]]
+id = 10058
+name = 4563
+description = 4603
+icon = 2378
+price = 2000
+pocket = "etc"
+kind = "food"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+heal = { hp = 2500, mp = 2500 }
+morph = -1
+unknown = { index = [10, 1, 0, 0, 2378, -1], linedesc = [4] }
+
+[[item]]
+id = 10059
+name = 17110
+description = 17111
+icon = 2399
+price = 400
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "show_description_on_hover", "limited"]
+usage = { effect = 10, value = 99 }
+morph = -1
+unknown = { flag = [0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 4, 0, 0, 2399, -1], linedesc = [2] }
+
+[[item]]
+id = 10060
+name = 17473
+description = 17474
+icon = 2580
+price = 1000
+pocket = "etc"
+kind = "pet_partner_item"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "show_description_on_hover", "limited"]
+usage = { effect = 18, value = 0 }
+morph = -1
+unknown = { data = [18, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], flag = [0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 6, 0, 0, 2580, -1], linedesc = [5] }
+
+[[item]]
+id = 10061
+name = 19587
+description = 19588
+icon = 2987
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "limited"]
+usage = { effect = 31, value = 14 }
+morph = -1
+unknown = { data = [31, 0, 14, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], flag = [0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 4, 0, 0, 2987, -1], linedesc = [5] }
+
+[[item]]
+id = 10062
+name = 19589
+description = 19590
+icon = 2983
+price = 6000
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "show_description_on_hover", "limited"]
+usage = { effect = 11, value = 15 }
+morph = -1
+unknown = { data = [11, 0, 15, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], flag = [0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 4, 0, 0, 2983, -1], linedesc = [4] }
+
+[[item]]
+id = 10063
+name = 19591
+description = 19592
+icon = 2984
+price = 6000
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "show_description_on_hover", "limited"]
+usage = { effect = 11, value = 13 }
+morph = -1
+unknown = { data = [11, 0, 13, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], flag = [0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 4, 0, 0, 2984, -1], linedesc = [4] }
+
+[[item]]
+id = 10064
+name = 19593
+description = 19594
+icon = 2985
+price = 6000
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "show_description_on_hover", "limited"]
+usage = { effect = 11, value = 10 }
+morph = -1
+unknown = { data = [11, 0, 10, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], flag = [0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 4, 0, 0, 2985, -1], linedesc = [4] }
+
+[[item]]
+id = 10065
+name = 19595
+description = 19596
+icon = 2986
+price = 6000
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "warn_on_use", "show_description_on_hover", "limited"]
+usage = { effect = 11, value = 11 }
+morph = -1
+unknown = { data = [11, 0, 11, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], flag = [0, 0, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0], index = [10, 4, 0, 0, 2986, -1], linedesc = [4] }
+
+[[item]]
+id = 10066
+name = 19617
+description = 19618
+icon = 2992
+pocket = "etc"
+kind = "magical"
+flags = ["cannot_sell", "cannot_drop", "cannot_trade", "limited"]
+morph = -1
+unknown = { index = [10, 4, 0, 0, 2992, -1], linedesc = [6] }
+
+[[item]]
+id = 10400
+name = 20980
+description = 21173
+icon = 4338
+price = 900
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 0, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10401
+name = 20982
+description = 21174
+icon = 4339
+price = 750
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 1, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10402
+name = 20984
+description = 21175
+icon = 4340
+price = 900
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 2, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10403
+name = 20986
+description = 21176
+icon = 4341
+price = 950
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 3, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10404
+name = 20988
+description = 21177
+icon = 4342
+price = 900
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 4, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10405
+name = 20990
+description = 21178
+icon = 4343
+price = 860
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 5, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10406
+name = 20992
+description = 21179
+icon = 4344
+price = 950
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 6, value = 1 }
+morph = -1
+unknown = { linedesc = [2] }
+
+[[item]]
+id = 10407
+name = 20994
+description = 21180
+icon = 4345
+price = 2800
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 7, value = 1 }
+morph = -1
+unknown = { linedesc = [4] }
+
+[[item]]
+id = 10408
+name = 20996
+description = 21181
+icon = 4346
+price = 1500
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 8, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10409
+name = 20998
+description = 21182
+icon = 4347
+price = 3500
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 9, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10410
+name = 21000
+description = 21183
+icon = 4348
+price = 860
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 10, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10411
+name = 21002
+description = 21184
+icon = 4349
+price = 1100
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 11, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10412
+name = 21004
+description = 21185
+icon = 4350
+price = 4500
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 12, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10413
+name = 21006
+description = 21186
+icon = 4351
+price = 6000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 13, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10414
+name = 21008
+description = 21187
+icon = 4352
+price = 5500
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 14, value = 1 }
+morph = -1
+unknown = { linedesc = [4] }
+
+[[item]]
+id = 10415
+name = 21010
+description = 21188
+icon = 4353
+price = 5000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 15, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10416
+name = 21012
+description = 21189
+icon = 4354
+price = 4500
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 16, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10417
+name = 21014
+description = 21190
+icon = 4355
+price = 6500
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 17, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10418
+name = 21016
+description = 21191
+icon = 4356
+price = 3518
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 18, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10419
+name = 21018
+description = 21192
+icon = 4357
+price = 6500
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 19, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10420
+name = 21020
+description = 21193
+icon = 4358
+price = 6500
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 20, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10421
+name = 21022
+description = 21194
+icon = 4359
+price = 2650
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 21, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10422
+name = 21024
+description = 21195
+icon = 4360
+price = 6500
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 22, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10423
+name = 21026
+description = 21196
+icon = 4361
+price = 6000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 23, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10424
+name = 21028
+description = 21197
+icon = 4362
+price = 6500
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 24, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10425
+name = 21030
+description = 21198
+icon = 4363
+price = 6500
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 25, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10426
+name = 21032
+description = 21199
+icon = 4364
+price = 7000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 26, value = 2 }
+morph = -1
+unknown = { linedesc = [2] }
+
+[[item]]
+id = 10427
+name = 21034
+description = 21200
+icon = 4365
+price = 6500
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 27, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10428
+name = 21036
+description = 21201
+icon = 4366
+price = 6500
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 28, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10429
+name = 21165
+description = 21202
+icon = 4367
+price = 6500
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 29, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10430
+name = 21040
+description = 21203
+icon = 4368
+price = 7000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 30, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10431
+name = 21042
+description = 21204
+icon = 4407
+price = 175000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 31, value = 3 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10432
+name = 21044
+description = 21205
+icon = 4408
+price = 190000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 32, value = 3 }
+morph = -1
+unknown = { linedesc = [4] }
+
+[[item]]
+id = 10433
+name = 21046
+description = 21206
+icon = 4369
+price = 35000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 33, value = 3 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10434
+name = 21048
+description = 21207
+icon = 4370
+price = 170000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 34, value = 3 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10435
+name = 21050
+description = 21208
+icon = 4371
+price = 60000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 35, value = 3 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10436
+name = 21052
+description = 21209
+icon = 4372
+price = 135000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 36, value = 3 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10437
+name = 21054
+description = 21210
+icon = 4373
+price = 135000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 37, value = 3 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10438
+name = 21056
+description = 21211
+icon = 4374
+price = 190000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 38, value = 3 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10439
+name = 21058
+description = 21212
+icon = 4375
+price = 175000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 39, value = 3 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10440
+name = 21060
+description = 21213
+icon = 4376
+price = 900
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 40, value = 1 }
+morph = -1
+unknown = { linedesc = [4] }
+
+[[item]]
+id = 10441
+name = 21062
+description = 21214
+icon = 4377
+price = 1200
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 41, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10442
+name = 21064
+description = 21215
+icon = 4378
+price = 2900
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 42, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10443
+name = 21066
+description = 21216
+icon = 4379
+price = 800
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 43, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10444
+name = 21068
+description = 21217
+icon = 4380
+price = 950
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 44, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10445
+name = 21070
+description = 21218
+icon = 4381
+price = 1200
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 45, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10446
+name = 21072
+description = 21219
+icon = 4382
+price = 1300
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 46, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10447
+name = 21074
+description = 21220
+icon = 4383
+price = 900
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 47, value = 1 }
+morph = -1
+unknown = { linedesc = [4] }
+
+[[item]]
+id = 10448
+name = 21076
+description = 21221
+icon = 4384
+price = 1400
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 48, value = 1 }
+morph = -1
+unknown = { linedesc = [4] }
+
+[[item]]
+id = 10449
+name = 21078
+description = 21222
+icon = 4385
+price = 2900
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 49, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10450
+name = 21080
+description = 21223
+icon = 4386
+price = 900
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 50, value = 2 }
+morph = -1
+unknown = { linedesc = [4] }
+
+[[item]]
+id = 10451
+name = 21082
+description = 21224
+icon = 4387
+price = 3400
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 51, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10452
+name = 21084
+description = 21225
+icon = 4388
+price = 5000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 52, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10453
+name = 21086
+description = 21225
+icon = 4389
+price = 5500
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 53, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10454
+name = 21087
+description = 21226
+icon = 4390
+price = 5800
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 54, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10455
+name = 21089
+description = 21227
+icon = 4391
+price = 5300
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 55, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10456
+name = 21091
+description = 21228
+icon = 4392
+price = 5300
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 56, value = 2 }
+morph = -1
+unknown = { linedesc = [2] }
+
+[[item]]
+id = 10457
+name = 21093
+description = 21229
+icon = 4393
+price = 70000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 57, value = 3 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10458
+name = 21095
+description = 21230
+icon = 4394
+price = 55000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 58, value = 3 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10459
+name = 21097
+description = 21231
+icon = 4395
+price = 80000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 59, value = 3 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10460
+name = 21099
+description = 21232
+icon = 4396
+price = 100000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 60, value = 3 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10461
+name = 21101
+description = 21233
+icon = 4397
+price = 100000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 61, value = 3 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10462
+name = 21103
+description = 21234
+icon = 4398
+price = 80000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 62, value = 3 }
+morph = -1
+unknown = { linedesc = [2] }
+
+[[item]]
+id = 10463
+name = 21105
+description = 21235
+icon = 4409
+price = 700
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 63, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10464
+name = 21107
+description = 21236
+icon = 4410
+price = 1000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 64, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10465
+name = 21109
+description = 21237
+icon = 4411
+price = 700
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 65, value = 1 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10466
+name = 21111
+description = 21238
+icon = 4412
+price = 1500
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 66, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10467
+name = 21113
+description = 21239
+icon = 4413
+price = 2000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 67, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10468
+name = 21115
+description = 21240
+icon = 4414
+price = 3000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 68, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10469
+name = 21117
+description = 21241
+icon = 4415
+price = 7000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 69, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10470
+name = 21119
+description = 21242
+icon = 4416
+price = 8000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 70, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10471
+name = 21121
+description = 21243
+icon = 4417
+price = 7000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 71, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10472
+name = 21123
+description = 21244
+icon = 4418
+price = 8000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 72, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10473
+name = 21125
+description = 21245
+icon = 4421
+price = 7000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 73, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10474
+name = 21127
+description = 21246
+icon = 4419
+price = 8000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 74, value = 2 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10475
+name = 21129
+description = 21247
+icon = 4399
+price = 170000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 75, value = 3 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10476
+name = 21131
+description = 21248
+icon = 4420
+price = 170000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 76, value = 3 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10477
+name = 21133
+description = 21249
+icon = 4400
+price = 170000
+pocket = "etc"
+kind = "fish"
+flags = ["cannot_drop"]
+usage = { effect = 77, value = 3 }
+morph = -1
+unknown = { linedesc = [3] }
+
+[[item]]
+id = 10478
+name = 21250
+description = 21251
+icon = 4422
+pocket = "etc"
+kind = "fish"
+morph = -1

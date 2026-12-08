@@ -1,0 +1,138 @@
+# World settings (docs/spec/content/format.md in the emulator, "world"). Every value but the places is the reference
+# server's.
+
+# New characters appear around NosVille's centre (provisional: the reference server's own point is not known yet).
+[start]
+map = 1
+x = 79
+y = 116
+radius = 2
+
+# What new characters get (emulator decision D77): the reference server's starting inventory, converted once
+# (adventurer: a weapon, an armour and a secondary weapon worn, ten of 2024 and one 2081; martial artist: 5826 and
+# 5832). Ours from then on.
+[[start.items]]
+class = "adventurer"
+item = 1
+worn = true
+
+[[start.items]]
+class = "adventurer"
+item = 12
+worn = true
+
+[[start.items]]
+class = "adventurer"
+item = 8
+worn = true
+
+[[start.items]]
+class = "adventurer"
+item = 2024
+amount = 10
+
+[[start.items]]
+class = "adventurer"
+item = 2081
+
+[[start.items]]
+class = "martial_artist"
+item = 5826
+
+[[start.items]]
+class = "martial_artist"
+item = 5832
+
+# Where players whose map is lost go: NosVille.
+# The skills new characters know (NosVibeEMU task 5.6): the reference server's starting skills (an adventurer's
+# basic attack, second base skill and 209; a martial artist's 1525 to 1528 and 54).
+[start.skills]
+adventurer = [200, 201, 209]
+martial_artist = [1525, 1526, 1527, 1528, 54]
+
+# The save points of the dead (NosVibeEMU task 5.6): NosVille's revive there without the revival dialog, with half
+# their HP and MP, as the reference server's NosVille revival does; the dead of every other map revive at the start
+# point after the dialog, with 1 HP and 1 MP.
+[[respawn]]
+maps = [1]
+map = 1
+x = 79
+y = 116
+radius = 2
+ask = false
+percent = 50
+
+[safe]
+map = 1
+x = 80
+y = 116
+
+[base_speed]
+adventurer = 14
+swordsman = 14
+archer = 15
+mage = 13
+martial_artist = 14
+
+[walk]
+base_distance = 5
+distance_per_10_speed = 4
+vehicle_margin = 3
+cell_ms_at_speed_1 = 2500
+
+[portals]
+cooldown_ms = 2000
+reach = 1
+
+[maps]
+idle_seconds = 300
+
+[saves]
+interval_seconds = 300
+
+# The economy (format 5, docs/spec/content/format.md "world"): NPC reach, the gold limit, the sale divisor and the
+# shop tax by dignity are the reference server's (its NPC distance check, gold limit, sell handler and dignity tax);
+# the durable retry is the emulator's (D141).
+[economy]
+npc_reach = 5
+max_gold = 1_000_000_000
+sell_divisor = 20
+durable_retry_ms = 10_000
+tax = [
+    { dignity = -200, percent = 110 },
+    { dignity = -400, percent = 120 },
+    { dignity = -600, percent = 150 },
+    { dignity = -800, percent = 150 },
+]
+
+# The potions that fill a pool to its maximum (format 5, NosVibeEMU council P7A N8): the reference's full HP (1242),
+# full MP (1243) and full HP and MP potions (1244, 9129), by number in its potion handler.
+[[full_potion]]
+item = 1242
+hp = true
+
+[[full_potion]]
+item = 1243
+mp = true
+
+[[full_potion]]
+item = 1244
+hp = true
+mp = true
+
+[[full_potion]]
+item = 9129
+hp = true
+mp = true
+
+# Map chat heard on a linked map (format 6, docs/spec/content/format.md §2; D160 of docs/plan/phase-8.md): NosVille's map
+# chat reaches its sea twin in colour 30, and the twin's NosVille in colour 31 (the chat references hard-code both).
+[[chat_links]]
+from = 1
+to = 228
+color = 30
+
+[[chat_links]]
+from = 228
+to = 1
+color = 31

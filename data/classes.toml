@@ -1,0 +1,38 @@
+# The class constants of the base-stat formula (docs/spec/content/format.md §2, `classes.toml`; decision D63).
+# Server-side data the client does not hold: the reference server's values (its battle entity algorithms: per class
+# the growth of melee, ranged and magic values in tenths per level, the values added to attack, hit rate, defence and
+# dodge, and the HP and MP curve modifiers), written by hand once (docs/spec/content/import.md §11). Ours from then on.
+
+[[class]]
+class = "adventurer"
+
+[[class]]
+class = "swordsman"
+growth = { melee = 8, ranged = 2 }
+hit_rate = { melee = 15 }
+hp = 8
+
+[[class]]
+class = "archer"
+growth = { melee = 3, ranged = 6, magic = 1 }
+attack = { ranged = 50 }
+hit_rate = { melee = 15, ranged = 15 }
+dodge = { melee = 10, ranged = 10 }
+hp = 3
+mp = 1
+
+[[class]]
+class = "mage"
+growth = { ranged = 2, magic = 8 }
+defence = { ranged = 20 }
+dodge = { melee = 10 }
+mp = 8
+
+[[class]]
+class = "martial_artist"
+growth = { melee = 5, ranged = 3, magic = 2 }
+attack = { ranged = 20 }
+defence = { ranged = 10 }
+dodge = { melee = 20, ranged = 10 }
+hp = 5
+mp = 2

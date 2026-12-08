@@ -1,0 +1,372 @@
+# The placements of map 234: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 11806
+vnum = 2510
+x = 99
+y = 150
+
+[[monster]]
+id = 11807
+vnum = 2510
+x = 101
+y = 146
+
+[[monster]]
+id = 11808
+vnum = 2510
+x = 179
+y = 153
+
+[[monster]]
+id = 11809
+vnum = 2510
+x = 239
+y = 93
+
+[[monster]]
+id = 11810
+vnum = 2510
+x = 320
+y = 151
+
+[[monster]]
+id = 11811
+vnum = 2510
+x = 321
+y = 85
+
+[[monster]]
+id = 11812
+vnum = 2510
+x = 318
+y = 162
+
+[[monster]]
+id = 11813
+vnum = 2510
+x = 331
+y = 86
+
+[[monster]]
+id = 11814
+vnum = 2511
+x = 173
+y = 119
+
+[[monster]]
+id = 11815
+vnum = 2511
+x = 181
+y = 121
+
+[[monster]]
+id = 11816
+vnum = 2511
+x = 181
+y = 159
+
+[[monster]]
+id = 11817
+vnum = 2511
+x = 200
+y = 133
+
+[[monster]]
+id = 11818
+vnum = 2511
+x = 206
+y = 130
+
+[[monster]]
+id = 11819
+vnum = 2511
+x = 208
+y = 93
+
+[[monster]]
+id = 11820
+vnum = 2511
+x = 215
+y = 90
+
+[[monster]]
+id = 11821
+vnum = 2511
+x = 220
+y = 137
+
+[[monster]]
+id = 11822
+vnum = 2511
+x = 314
+y = 139
+
+[[monster]]
+id = 11823
+vnum = 2511
+x = 315
+y = 87
+
+[[monster]]
+id = 11824
+vnum = 2511
+x = 365
+y = 148
+
+[[monster]]
+id = 11825
+vnum = 2511
+x = 373
+y = 144
+
+[[monster]]
+id = 11826
+vnum = 2512
+x = 87
+y = 152
+
+[[monster]]
+id = 11827
+vnum = 2512
+x = 93
+y = 143
+
+[[monster]]
+id = 11828
+vnum = 2512
+x = 189
+y = 161
+
+[[monster]]
+id = 11829
+vnum = 2512
+x = 225
+y = 132
+
+[[monster]]
+id = 11830
+vnum = 2512
+x = 261
+y = 138
+
+[[monster]]
+id = 11831
+vnum = 2512
+x = 266
+y = 92
+
+[[monster]]
+id = 11832
+vnum = 2512
+x = 263
+y = 138
+
+[[monster]]
+id = 11833
+vnum = 2512
+x = 291
+y = 156
+
+[[monster]]
+id = 11834
+vnum = 2512
+x = 303
+y = 154
+
+[[monster]]
+id = 11835
+vnum = 2512
+x = 314
+y = 171
+
+[[monster]]
+id = 11836
+vnum = 2512
+x = 341
+y = 87
+
+[[monster]]
+id = 11837
+vnum = 2512
+x = 345
+y = 132
+
+[[monster]]
+id = 11838
+vnum = 2512
+x = 347
+y = 153
+
+[[monster]]
+id = 11839
+vnum = 2512
+x = 351
+y = 157
+
+[[monster]]
+id = 11840
+vnum = 2513
+x = 107
+y = 165
+
+[[monster]]
+id = 11841
+vnum = 2513
+x = 123
+y = 147
+
+[[monster]]
+id = 11842
+vnum = 2513
+x = 138
+y = 179
+
+[[monster]]
+id = 11843
+vnum = 2513
+x = 169
+y = 134
+
+[[monster]]
+id = 11844
+vnum = 2513
+x = 192
+y = 173
+
+[[monster]]
+id = 11845
+vnum = 2513
+x = 245
+y = 114
+
+[[monster]]
+id = 11846
+vnum = 2513
+x = 267
+y = 184
+
+[[monster]]
+id = 11847
+vnum = 2513
+x = 291
+y = 136
+
+[[monster]]
+id = 11848
+vnum = 2513
+x = 317
+y = 96
+
+[[monster]]
+id = 11849
+vnum = 2513
+x = 322
+y = 192
+
+[[monster]]
+id = 11850
+vnum = 2513
+x = 349
+y = 111
+
+[[monster]]
+id = 11851
+vnum = 2513
+x = 375
+y = 140
+
+[[monster]]
+id = 11852
+vnum = 2520
+x = 246
+y = 106
+
+[[monster]]
+id = 11853
+vnum = 2525
+x = 84
+y = 163
+
+[[monster]]
+id = 11854
+vnum = 2525
+x = 89
+y = 140
+
+[[monster]]
+id = 11855
+vnum = 2525
+x = 161
+y = 139
+
+[[monster]]
+id = 11856
+vnum = 2525
+x = 148
+y = 113
+
+[[monster]]
+id = 11857
+vnum = 2525
+x = 154
+y = 179
+
+[[monster]]
+id = 11858
+vnum = 2525
+x = 254
+y = 109
+
+[[monster]]
+id = 11859
+vnum = 2525
+x = 257
+y = 181
+
+[[monster]]
+id = 11860
+vnum = 2525
+x = 259
+y = 178
+
+[[monster]]
+id = 11861
+vnum = 2525
+x = 269
+y = 129
+
+[[monster]]
+id = 11862
+vnum = 2525
+x = 331
+y = 100
+
+[[monster]]
+id = 11863
+vnum = 2525
+x = 338
+y = 194
+
+[[monster]]
+id = 11864
+vnum = 2525
+x = 276
+y = 174
+
+[[monster]]
+id = 11865
+vnum = 2525
+x = 266
+y = 172
+
+[[npc]]
+id = 11866
+vnum = 2544
+x = 120
+y = 109
+dir = 6
+moves = true
+dialog = 9774
+effect_delay = 4750

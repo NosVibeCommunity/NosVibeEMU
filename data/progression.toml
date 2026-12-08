@@ -1,0 +1,135 @@
+# The progression tables and constants (NosVibeEMU: docs/spec/content/format.md §2, `progression.toml`; decisions
+# D85, D98-D100 of docs/plan/phase-5.md). Written once by hand from the reference server's code and configuration
+# (D69's rule: ours from then on); the source of each section is in its comment. Rates are the official game's (1).
+
+# The reference server's character algorithm (experience per level, job level, hero level) and its experience handler
+# (the penalty by level difference, job experience without penalty from monster level 70, a third for a killer that is
+# not the owner, the refill every tenth of the bar up to level 20); the highest levels: level 99 (the official game;
+# the reference server's own configuration allows 110), job level 99, an adventurer's job level 20, hero level 60.
+[experience]
+max_level = 99
+max_job_level = 99
+max_adventurer_job_level = 20
+max_hero_level = 60
+refill_tenths_up_to_level = 20
+level = [300, 840, 1800, 3300, 5460, 8400, 12240, 17100, 23100, 30360, 39000, 49140, 60900, 74400, 105120, 139800, 178680,
+  222000, 270000, 322920, 381000, 444480, 513600, 588600, 669720, 757200, 851280, 952200, 1060200, 1175520,
+  1298400, 1429080, 1567800, 1714800, 1870320, 2034600, 2207880, 2390400, 2582400, 3221180, 3891500, 4594120,
+  5329800, 6099300, 6903380, 7742800, 8618320, 9530700, 10480700, 11469080, 12496600, 13564020, 14672100, 15821600,
+  17013280, 18247900, 19526220, 20849000, 22217000, 27426400, 32808000, 38364600, 44099000, 50014000, 56112400,
+  62397000, 68870600, 75536000, 82396000, 89453400, 96711000, 104171600, 111838000, 119713000, 127799400,
+  136100000, 144617600, 153355000, 162315000, 195120000, 228740000, 263185000, 326689000, 391714000, 487862000,
+  586259000, 755624100, 947884800, 1163765200, 1403999800, 1669333500, 1960521600, 2278329800, 2623534200,
+  3154654000, 3739216800, 4793630400, 5972157000]
+job = [14500, 19000, 23500, 28000, 32500, 37000, 41500, 46000, 50500, 55000, 59500, 64000, 68500, 73000, 77500, 82000,
+  86500, 91000, 95500, 100000, 104500, 109000, 113500, 118000, 122500, 127000, 131500, 136000, 140500, 145000,
+  149500, 154000, 158500, 163000, 167500, 172000, 176500, 181000, 185500, 190000, 205000, 220000, 235000, 250000,
+  265000, 280000, 295000, 310000, 325000, 340000, 355000, 370000, 385000, 400000, 415000, 430000, 445000, 460000,
+  475000, 490000, 505000, 520000, 535000, 550000, 565000, 580000, 595000, 610000, 625000, 640000, 655000, 670000,
+  685000, 700000, 715000, 730000, 745000, 760000, 775000, 790000, 805000, 820000, 835000, 850000, 865000, 880000,
+  895000, 910000, 925000, 940000, 955000, 970000, 985000, 1000000, 1015000, 1030000, 1045000, 1060000]
+adventurer_job = [2200, 2900, 3600, 4300, 5000, 5700, 6400, 7100, 7800, 8500, 9200, 9900, 10600, 11300, 12000, 12700, 13400, 14100,
+  14800]
+hero = [1068540, 1187520, 1306500, 1425480, 1544460, 1663440, 1782420, 1901400, 2020380, 2139360, 2139360, 2377320,
+  2615280, 2853240, 3091200, 3329160, 3567120, 3805080, 4043040, 4281000, 4518960, 5113860, 5708760, 6303660,
+  6898560, 7493460, 8088360, 8683260, 9278160, 9873060, 10467960, 11538780, 12609600, 13680420, 14751240, 15822060,
+  16892880, 17963700, 19034520, 20105340, 21176160, 23079840, 24983520, 26887200, 28790880, 30694560, 32598240,
+  34501920, 36405600, 38309280, 40212960, 42116640, 44020320, 45924000, 47827680, 49731360, 51635040, 53538720,
+  55442400]
+penalty = { free = 5, steps = [90, 70, 50, 30], beyond = 10, job_free_from_monster_level = 70, not_owner_divisor = 3 }
+# The reference server's experience extension: a low-level character's experience x3 up to level 5, x2 up to 18; its
+# job experience x3 up to level 12, x2 up to 20 (NosVibeEMU task 5.8; whether the official game has them is open).
+low_level = [{ up_to_level = 5, times = 3 }, { up_to_level = 18, times = 2 }]
+low_job = [{ up_to_level = 12, times = 3 }, { up_to_level = 20, times = 2 }]
+
+# The reference server's kill handler: rand(6 x level, 12 x level) gold, a 50 % chance, on base maps only, none from the
+# races "other" (7) and "fixed" (8); gold lies on the ground as the client's gold item 1046.
+[gold]
+item = 1046
+min_per_level = 6
+max_per_level = 12
+chance_percent = 50
+base_maps_only = true
+no_gold_races = [7, 8]
+
+# The reference server's kill handler: a player more than 10 levels above a monster below level 70 gets each drop's
+# chance x 0.1 and no gold.
+[drops]
+penalty_level_gap = 10
+penalty_below_monster_level = 70
+penalty_percent = 10
+
+[rates]
+
+# The reference server's character algorithm (each class's HP and MP per regeneration sitting; standing, a share by
+# level band) and its regeneration timings (every 2 s, 1.5 s sitting; none for 4 s after damage, 2 s after a skill).
+[regeneration]
+interval_ms = 2000
+sitting_interval_ms = 1500
+after_damage_ms = 4000
+after_skill_ms = 2000
+standing = [{ up_to_level = 20, percent = 50 }, { up_to_level = 40, percent = 40 }, { up_to_level = 60, percent = 30 }, { up_to_level = 255, percent = 20 }]
+
+[[regeneration.class]]
+class = "adventurer"
+hp = 30
+mp = 10
+
+[[regeneration.class]]
+class = "swordsman"
+hp = 80
+mp = 30
+
+[[regeneration.class]]
+class = "archer"
+hp = 60
+mp = 50
+
+[[regeneration.class]]
+class = "mage"
+hp = 30
+mp = 80
+
+[[regeneration.class]]
+class = "martial_artist"
+hp = 70
+mp = 40
+
+# The reference server's revival configuration: the dialog after 2 s, the save point after 30 s; free in place up to
+# level 20, above it 10 Seeds of Power (item 1012) for half the HP and MP (owner question 1 of docs/plan/phase-5.md).
+[revive]
+dialog_delay_ms = 2000
+forced_delay_ms = 30000
+free_up_to_level = 20
+item = 1012
+item_amount = 10
+paid_percent = 50
+
+# The reference server's map items: owner-only for 30 s, gone after 180 s, at most 200 per map.
+[ground]
+lifetime_ms = 180000
+owner_ms = 30000
+per_instance = 200
+
+# The reference server's monster AI (docs/plan/phase-5.md, "AI and pathfinding"; task 5.3 checks each against it): an
+# idle think about every second, a chase step batch about every second, 200 ms repositioning, wandering within 4 cells
+# of the spawn, a 15 s attention window, 1.5 x speed chasing or returning, a step batch of ceil(speed x 0.4) cells,
+# giving up after 5 blocked steps home.
+[ai]
+idle_think_ms = 1000
+chase_think_ms = 1000
+reposition_ms = 200
+wander_radius = 4
+attention_ms = 15000
+chase_speed_percent = 150
+step_batch_percent = 40
+return_blocked_steps = 5
+
+# How a group shares a kill's experience (format 6, docs/spec/content/format.md §2; D161 of docs/plan/phase-8.md): written
+# by hand once from the reference servers' experience generation (the official formula one of them keeps): two members
+# on the map share 69/120 of the level experience and 75/120 of the job experience, three 52/120 and 60/120; a monster
+# whose first damager is outside the group gives a third.
+[groups]
+denominator = 120
+outside_owner_divisor = 3
+share = [{ members = 2, level = 69, job = 75 }, { members = 3, level = 52, job = 60 }]

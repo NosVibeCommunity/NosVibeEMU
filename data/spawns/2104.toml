@@ -1,0 +1,239 @@
+# The placements of map 2104: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 11414
+vnum = 280
+x = 16
+y = 9
+dir = 4
+
+[[monster]]
+id = 11415
+vnum = 280
+x = 24
+y = 27
+
+[[monster]]
+id = 11416
+vnum = 280
+x = 19
+y = 38
+dir = 7
+
+[[monster]]
+id = 11417
+vnum = 280
+x = 10
+y = 41
+
+[[monster]]
+id = 11418
+vnum = 280
+x = 40
+y = 8
+dir = 7
+
+[[monster]]
+id = 11419
+vnum = 280
+x = 12
+y = 16
+dir = 3
+
+[[monster]]
+id = 11420
+vnum = 280
+x = 40
+y = 24
+dir = 7
+
+[[monster]]
+id = 11421
+vnum = 280
+x = 29
+y = 10
+
+[[monster]]
+id = 11422
+vnum = 280
+x = 16
+y = 38
+dir = 4
+
+[[monster]]
+id = 11423
+vnum = 280
+x = 9
+y = 26
+dir = 1
+
+[[monster]]
+id = 11424
+vnum = 280
+x = 18
+y = 43
+dir = 6
+
+[[monster]]
+id = 11425
+vnum = 280
+x = 13
+y = 35
+dir = 6
+
+[[monster]]
+id = 11426
+vnum = 280
+x = 24
+y = 10
+dir = 3
+
+[[monster]]
+id = 11427
+vnum = 280
+x = 42
+y = 27
+dir = 7
+
+[[monster]]
+id = 11428
+vnum = 280
+x = 32
+y = 35
+dir = 4
+
+[[monster]]
+id = 11429
+vnum = 340
+x = 30
+y = 13
+dir = 3
+
+[[monster]]
+id = 11430
+vnum = 340
+x = 17
+y = 25
+dir = 4
+
+[[monster]]
+id = 11431
+vnum = 340
+x = 41
+y = 27
+
+[[monster]]
+id = 11432
+vnum = 340
+x = 34
+y = 31
+dir = 1
+
+[[monster]]
+id = 11433
+vnum = 340
+x = 36
+y = 42
+dir = 6
+
+[[monster]]
+id = 11434
+vnum = 340
+x = 11
+y = 27
+dir = 3
+
+[[monster]]
+id = 11435
+vnum = 340
+x = 37
+y = 31
+
+[[monster]]
+id = 11436
+vnum = 340
+x = 28
+y = 36
+dir = 3
+
+[[monster]]
+id = 11437
+vnum = 340
+x = 36
+y = 17
+
+[[monster]]
+id = 11438
+vnum = 340
+x = 12
+y = 36
+dir = 1
+
+[[monster]]
+id = 11439
+vnum = 340
+x = 34
+y = 28
+dir = 5
+
+[[monster]]
+id = 11440
+vnum = 340
+x = 14
+y = 10
+dir = 5
+
+[[monster]]
+id = 11441
+vnum = 340
+x = 21
+y = 37
+dir = 4
+
+[[monster]]
+id = 11442
+vnum = 340
+x = 21
+y = 28
+dir = 1
+
+[[monster]]
+id = 11443
+vnum = 340
+x = 17
+y = 37
+
+[[monster]]
+id = 11444
+vnum = 340
+x = 19
+y = 24
+
+[[monster]]
+id = 11445
+vnum = 340
+x = 10
+y = 12
+dir = 6
+
+[[monster]]
+id = 11446
+vnum = 340
+x = 14
+y = 9
+dir = 6
+
+[[monster]]
+id = 11447
+vnum = 340
+x = 18
+y = 11
+dir = 1
+
+[[monster]]
+id = 11448
+vnum = 340
+x = 38
+y = 30
+dir = 7

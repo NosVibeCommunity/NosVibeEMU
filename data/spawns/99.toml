@@ -1,0 +1,110 @@
+# The placements of map 99: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 7209
+vnum = 399
+x = 25
+y = 152
+
+[[monster]]
+id = 7210
+vnum = 399
+x = 30
+y = 10
+
+[[monster]]
+id = 7211
+vnum = 399
+x = 34
+y = 116
+
+[[monster]]
+id = 7212
+vnum = 399
+x = 33
+y = 132
+
+[[monster]]
+id = 7213
+vnum = 399
+x = 37
+y = 49
+
+[[monster]]
+id = 7214
+vnum = 399
+x = 36
+y = 88
+
+[[monster]]
+id = 7215
+vnum = 399
+x = 37
+y = 70
+
+[[monster]]
+id = 7216
+vnum = 399
+x = 38
+y = 53
+
+[[monster]]
+id = 7217
+vnum = 399
+x = 40
+y = 49
+
+[[monster]]
+id = 7218
+vnum = 399
+x = 43
+y = 64
+
+[[monster]]
+id = 7219
+vnum = 399
+x = 43
+y = 31
+
+[[monster]]
+id = 7220
+vnum = 399
+x = 42
+y = 81
+
+[[monster]]
+id = 7221
+vnum = 399
+x = 41
+y = 101
+
+[[monster]]
+id = 7222
+vnum = 399
+x = 42
+y = 22
+
+[[monster]]
+id = 7223
+vnum = 399
+x = 45
+y = 114
+
+[[monster]]
+id = 7224
+vnum = 399
+x = 47
+y = 4
+
+[[monster]]
+id = 7225
+vnum = 399
+x = 48
+y = 144
+
+[[monster]]
+id = 45000
+vnum = 435
+x = 36
+y = 15

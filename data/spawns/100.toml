@@ -1,0 +1,532 @@
+# The placements of map 100: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 7227
+vnum = 400
+x = 5
+y = 25
+
+[[monster]]
+id = 7228
+vnum = 400
+x = 3
+y = 63
+
+[[monster]]
+id = 7229
+vnum = 400
+x = 13
+y = 4
+
+[[monster]]
+id = 7230
+vnum = 400
+x = 10
+y = 48
+
+[[monster]]
+id = 7231
+vnum = 400
+x = 21
+y = 9
+
+[[monster]]
+id = 7232
+vnum = 400
+x = 34
+y = 63
+
+[[monster]]
+id = 7233
+vnum = 400
+x = 38
+y = 31
+
+[[monster]]
+id = 7234
+vnum = 400
+x = 54
+y = 84
+
+[[monster]]
+id = 7235
+vnum = 400
+x = 54
+y = 7
+
+[[monster]]
+id = 7236
+vnum = 400
+x = 61
+y = 60
+
+[[monster]]
+id = 7237
+vnum = 400
+x = 65
+y = 27
+
+[[monster]]
+id = 7238
+vnum = 400
+x = 80
+y = 84
+
+[[monster]]
+id = 7239
+vnum = 400
+x = 81
+y = 7
+
+[[monster]]
+id = 7240
+vnum = 400
+x = 81
+y = 77
+
+[[monster]]
+id = 7241
+vnum = 400
+x = 83
+y = 49
+
+[[monster]]
+id = 7242
+vnum = 401
+x = 8
+y = 36
+
+[[monster]]
+id = 7243
+vnum = 401
+x = 7
+y = 58
+
+[[monster]]
+id = 7244
+vnum = 401
+x = 10
+y = 10
+
+[[monster]]
+id = 7245
+vnum = 401
+x = 15
+y = 16
+
+[[monster]]
+id = 7246
+vnum = 401
+x = 25
+y = 43
+
+[[monster]]
+id = 7247
+vnum = 401
+x = 30
+y = 72
+
+[[monster]]
+id = 7248
+vnum = 401
+x = 31
+y = 85
+
+[[monster]]
+id = 7249
+vnum = 401
+x = 43
+y = 11
+
+[[monster]]
+id = 7250
+vnum = 401
+x = 47
+y = 63
+
+[[monster]]
+id = 7251
+vnum = 401
+x = 51
+y = 21
+
+[[monster]]
+id = 7252
+vnum = 401
+x = 57
+y = 30
+
+[[monster]]
+id = 7253
+vnum = 401
+x = 74
+y = 16
+
+[[monster]]
+id = 7254
+vnum = 401
+x = 76
+y = 30
+
+[[monster]]
+id = 7255
+vnum = 401
+x = 83
+y = 32
+
+[[monster]]
+id = 7256
+vnum = 402
+x = 3
+y = 3
+
+[[monster]]
+id = 7257
+vnum = 402
+x = 8
+y = 19
+
+[[monster]]
+id = 7258
+vnum = 402
+x = 17
+y = 67
+
+[[monster]]
+id = 7259
+vnum = 402
+x = 20
+y = 83
+
+[[monster]]
+id = 7260
+vnum = 402
+x = 28
+y = 57
+
+[[monster]]
+id = 7261
+vnum = 402
+x = 28
+y = 50
+
+[[monster]]
+id = 7262
+vnum = 402
+x = 32
+y = 23
+
+[[monster]]
+id = 7263
+vnum = 402
+x = 34
+y = 14
+
+[[monster]]
+id = 7264
+vnum = 402
+x = 39
+y = 48
+
+[[monster]]
+id = 7265
+vnum = 402
+x = 42
+y = 36
+
+[[monster]]
+id = 7266
+vnum = 402
+x = 43
+y = 83
+
+[[monster]]
+id = 7267
+vnum = 402
+x = 52
+y = 69
+
+[[monster]]
+id = 7268
+vnum = 402
+x = 63
+y = 21
+
+[[monster]]
+id = 7269
+vnum = 402
+x = 61
+y = 42
+
+[[monster]]
+id = 7270
+vnum = 402
+x = 64
+y = 54
+
+[[monster]]
+id = 7271
+vnum = 402
+x = 65
+y = 10
+
+[[monster]]
+id = 7272
+vnum = 402
+x = 71
+y = 77
+
+[[monster]]
+id = 7273
+vnum = 434
+x = 48
+y = 44
+
+[[monster]]
+id = 50316
+vnum = 402
+x = 82
+y = 69
+
+[[monster]]
+id = 50317
+vnum = 402
+x = 83
+y = 57
+
+[[monster]]
+id = 50318
+vnum = 402
+x = 82
+y = 40
+
+[[monster]]
+id = 50319
+vnum = 402
+x = 80
+y = 26
+
+[[monster]]
+id = 50320
+vnum = 402
+x = 40
+y = 63
+
+[[monster]]
+id = 50321
+vnum = 402
+x = 16
+y = 11
+
+[[monster]]
+id = 50322
+vnum = 402
+x = 11
+y = 41
+
+[[monster]]
+id = 50323
+vnum = 402
+x = 23
+y = 34
+
+[[monster]]
+id = 50324
+vnum = 402
+x = 78
+y = 11
+
+[[monster]]
+id = 50325
+vnum = 402
+x = 64
+y = 33
+
+[[monster]]
+id = 50326
+vnum = 402
+x = 70
+y = 24
+
+[[npc]]
+id = 7274
+vnum = 2350
+x = 81
+y = 27
+dir = 7
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 7275
+vnum = 2350
+x = 9
+y = 47
+dir = 7
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 7276
+vnum = 2350
+x = 16
+y = 78
+dir = 4
+dialog = 1
+effect = 3002
+effect_delay = 4750
+
+[[npc]]
+id = 7277
+vnum = 2350
+x = 29
+y = 29
+dir = 7
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 7278
+vnum = 2350
+x = 50
+y = 19
+dir = 6
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 7279
+vnum = 2350
+x = 52
+y = 57
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 7280
+vnum = 2350
+x = 82
+y = 75
+dir = 4
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 7281
+vnum = 2350
+x = 6
+y = 58
+dir = 6
+dialog = 1
+effect = 3002
+effect_delay = 4750
+
+[[npc]]
+id = 7282
+vnum = 2350
+x = 85
+y = 56
+dir = 7
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 7283
+vnum = 2350
+x = 52
+y = 22
+dir = 7
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 7284
+vnum = 2350
+x = 11
+y = 53
+dialog = 1
+effect = 3002
+effect_delay = 4750
+
+[[npc]]
+id = 7285
+vnum = 2350
+x = 40
+y = 49
+dir = 6
+dialog = 1
+effect = 3002
+effect_delay = 4750
+
+[[npc]]
+id = 7286
+vnum = 2350
+x = 52
+y = 8
+dir = 1
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 7287
+vnum = 2350
+x = 63
+y = 38
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 7288
+vnum = 2350
+x = 5
+y = 62
+dir = 5
+dialog = 1
+effect = 3002
+effect_delay = 4750
+
+[[npc]]
+id = 7289
+vnum = 2350
+x = 14
+y = 78
+dir = 2
+dialog = 1
+effect = 3002
+effect_delay = 4750
+
+[[npc]]
+id = 7290
+vnum = 2350
+x = 54
+y = 5
+dir = 6
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 7291
+vnum = 2350
+x = 64
+y = 78
+dir = 6
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 7292
+vnum = 2350
+x = 84
+y = 79
+dir = 5
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 7293
+vnum = 2350
+x = 15
+y = 13
+dialog = 1
+effect_delay = 4750

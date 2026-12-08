@@ -1,0 +1,283 @@
+# The placements of map 206: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 1300
+vnum = 1042
+x = 141
+y = 51
+
+[[monster]]
+id = 1301
+vnum = 1042
+x = 132
+y = 64
+
+[[monster]]
+id = 1302
+vnum = 1045
+x = 149
+y = 82
+
+[[monster]]
+id = 1303
+vnum = 1042
+x = 149
+y = 82
+
+[[monster]]
+id = 1304
+vnum = 1045
+x = 145
+y = 117
+
+[[monster]]
+id = 1305
+vnum = 1042
+x = 162
+y = 121
+
+[[monster]]
+id = 1306
+vnum = 1045
+x = 152
+y = 151
+
+[[monster]]
+id = 11082
+vnum = 1042
+x = 33
+y = 83
+
+[[monster]]
+id = 11083
+vnum = 1042
+x = 34
+y = 68
+
+[[monster]]
+id = 11084
+vnum = 1042
+x = 36
+y = 148
+
+[[monster]]
+id = 11085
+vnum = 1042
+x = 41
+y = 162
+
+[[monster]]
+id = 11086
+vnum = 1042
+x = 52
+y = 83
+
+[[monster]]
+id = 11087
+vnum = 1042
+x = 64
+y = 50
+
+[[monster]]
+id = 11088
+vnum = 1042
+x = 83
+y = 148
+
+[[monster]]
+id = 11089
+vnum = 1042
+x = 85
+y = 67
+
+[[monster]]
+id = 11090
+vnum = 1042
+x = 90
+y = 70
+
+[[monster]]
+id = 11091
+vnum = 1042
+x = 93
+y = 39
+
+[[monster]]
+id = 11092
+vnum = 1042
+x = 101
+y = 60
+
+[[monster]]
+id = 11093
+vnum = 1042
+x = 105
+y = 42
+
+[[monster]]
+id = 11094
+vnum = 1042
+x = 122
+y = 131
+
+[[monster]]
+id = 11095
+vnum = 1042
+x = 113
+y = 56
+
+[[monster]]
+id = 11096
+vnum = 1042
+x = 99
+y = 79
+
+[[monster]]
+id = 11097
+vnum = 1042
+x = 127
+y = 36
+
+[[monster]]
+id = 11098
+vnum = 1042
+x = 129
+y = 159
+
+[[monster]]
+id = 11099
+vnum = 1042
+x = 128
+y = 120
+
+[[monster]]
+id = 11100
+vnum = 1042
+x = 83
+y = 46
+dir = 5
+
+[[monster]]
+id = 11101
+vnum = 1042
+x = 68
+y = 62
+dir = 6
+
+[[monster]]
+id = 11102
+vnum = 1042
+x = 58
+y = 82
+dir = 3
+
+[[monster]]
+id = 11103
+vnum = 1042
+x = 140
+y = 135
+dir = 4
+
+[[monster]]
+id = 11104
+vnum = 1045
+x = 79
+y = 156
+
+[[monster]]
+id = 11105
+vnum = 1045
+x = 62
+y = 135
+
+[[monster]]
+id = 11106
+vnum = 1045
+x = 67
+y = 71
+
+[[monster]]
+id = 11107
+vnum = 1045
+x = 77
+y = 126
+
+[[monster]]
+id = 11108
+vnum = 1045
+x = 81
+y = 49
+
+[[monster]]
+id = 11109
+vnum = 1045
+x = 97
+y = 128
+
+[[monster]]
+id = 11110
+vnum = 1045
+x = 104
+y = 110
+
+[[monster]]
+id = 11111
+vnum = 1045
+x = 107
+y = 140
+
+[[monster]]
+id = 11112
+vnum = 1045
+x = 117
+y = 107
+
+[[monster]]
+id = 11113
+vnum = 1045
+x = 120
+y = 154
+
+[[monster]]
+id = 11114
+vnum = 1045
+x = 128
+y = 141
+
+[[monster]]
+id = 11115
+vnum = 1045
+x = 99
+y = 79
+
+[[monster]]
+id = 11116
+vnum = 1045
+x = 114
+y = 53
+
+[[monster]]
+id = 11117
+vnum = 1045
+x = 99
+y = 79
+
+[[monster]]
+id = 11118
+vnum = 1045
+x = 140
+y = 135
+
+[[monster]]
+id = 11119
+vnum = 1906
+x = 61
+y = 133
+dir = 4
+
+[[monster]]
+id = 16000
+vnum = 1904
+x = 103
+y = 118

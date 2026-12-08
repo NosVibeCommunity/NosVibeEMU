@@ -1,0 +1,188 @@
+# The placements of map 64: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 6270
+vnum = 61
+x = 22
+y = 47
+
+[[monster]]
+id = 6271
+vnum = 61
+x = 25
+y = 47
+
+[[monster]]
+id = 6272
+vnum = 61
+x = 26
+y = 46
+
+[[monster]]
+id = 6273
+vnum = 61
+x = 37
+y = 41
+
+[[monster]]
+id = 6274
+vnum = 61
+x = 39
+y = 42
+
+[[monster]]
+id = 6275
+vnum = 61
+x = 38
+y = 45
+
+[[monster]]
+id = 6276
+vnum = 61
+x = 40
+y = 46
+
+[[monster]]
+id = 6277
+vnum = 61
+x = 46
+y = 44
+
+[[monster]]
+id = 6278
+vnum = 61
+x = 48
+y = 47
+
+[[monster]]
+id = 6279
+vnum = 61
+x = 49
+y = 45
+
+[[monster]]
+id = 6280
+vnum = 61
+x = 49
+y = 44
+
+[[monster]]
+id = 6281
+vnum = 62
+x = 6
+y = 21
+
+[[monster]]
+id = 6282
+vnum = 62
+x = 11
+y = 33
+
+[[monster]]
+id = 6283
+vnum = 62
+x = 17
+y = 6
+
+[[monster]]
+id = 6284
+vnum = 62
+x = 27
+y = 4
+
+[[monster]]
+id = 6285
+vnum = 62
+x = 31
+y = 30
+
+[[monster]]
+id = 6286
+vnum = 69
+x = 8
+y = 9
+
+[[monster]]
+id = 6287
+vnum = 69
+x = 6
+y = 11
+
+[[monster]]
+id = 6288
+vnum = 69
+x = 8
+y = 21
+
+[[monster]]
+id = 6289
+vnum = 69
+x = 10
+y = 31
+
+[[monster]]
+id = 6290
+vnum = 69
+x = 13
+y = 9
+
+[[monster]]
+id = 6291
+vnum = 69
+x = 16
+y = 31
+
+[[monster]]
+id = 6292
+vnum = 69
+x = 17
+y = 8
+
+[[monster]]
+id = 6293
+vnum = 69
+x = 23
+y = 32
+
+[[monster]]
+id = 6294
+vnum = 69
+x = 30
+y = 6
+
+[[monster]]
+id = 6295
+vnum = 69
+x = 31
+y = 12
+
+[[monster]]
+id = 6296
+vnum = 69
+x = 34
+y = 30
+
+[[monster]]
+id = 6297
+vnum = 152
+x = 18
+y = 57
+
+[[monster]]
+id = 6298
+vnum = 152
+x = 25
+y = 61
+
+[[monster]]
+id = 6299
+vnum = 152
+x = 29
+y = 73
+
+[[monster]]
+id = 6300
+vnum = 152
+x = 30
+y = 63

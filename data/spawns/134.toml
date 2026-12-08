@@ -1,0 +1,1031 @@
+# The placements of map 134: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 8403
+vnum = 552
+x = 241
+y = 129
+dir = 1
+
+[[monster]]
+id = 8404
+vnum = 552
+x = 38
+y = 130
+
+[[monster]]
+id = 8405
+vnum = 552
+x = 242
+y = 131
+dir = 1
+
+[[monster]]
+id = 8406
+vnum = 552
+x = 86
+y = 57
+dir = 3
+
+[[monster]]
+id = 8407
+vnum = 668
+x = 18
+y = 46
+
+[[monster]]
+id = 8408
+vnum = 668
+x = 15
+y = 137
+
+[[monster]]
+id = 8409
+vnum = 668
+x = 23
+y = 114
+
+[[monster]]
+id = 8410
+vnum = 668
+x = 28
+y = 50
+
+[[monster]]
+id = 8411
+vnum = 668
+x = 40
+y = 20
+
+[[monster]]
+id = 8412
+vnum = 668
+x = 50
+y = 105
+
+[[monster]]
+id = 8413
+vnum = 668
+x = 57
+y = 65
+
+[[monster]]
+id = 8414
+vnum = 668
+x = 62
+y = 133
+
+[[monster]]
+id = 8415
+vnum = 668
+x = 68
+y = 10
+
+[[monster]]
+id = 8416
+vnum = 668
+x = 75
+y = 102
+
+[[monster]]
+id = 8417
+vnum = 668
+x = 76
+y = 165
+
+[[monster]]
+id = 8418
+vnum = 668
+x = 85
+y = 137
+
+[[monster]]
+id = 8419
+vnum = 668
+x = 91
+y = 83
+
+[[monster]]
+id = 8420
+vnum = 668
+x = 91
+y = 36
+
+[[monster]]
+id = 8421
+vnum = 668
+x = 101
+y = 110
+
+[[monster]]
+id = 8422
+vnum = 668
+x = 109
+y = 151
+
+[[monster]]
+id = 8423
+vnum = 668
+x = 114
+y = 186
+
+[[monster]]
+id = 8424
+vnum = 668
+x = 119
+y = 14
+
+[[monster]]
+id = 8425
+vnum = 668
+x = 126
+y = 54
+
+[[monster]]
+id = 8426
+vnum = 668
+x = 128
+y = 131
+
+[[monster]]
+id = 8427
+vnum = 668
+x = 138
+y = 30
+
+[[monster]]
+id = 8428
+vnum = 668
+x = 138
+y = 168
+
+[[monster]]
+id = 8429
+vnum = 668
+x = 149
+y = 70
+
+[[monster]]
+id = 8430
+vnum = 668
+x = 149
+y = 94
+
+[[monster]]
+id = 8431
+vnum = 668
+x = 157
+y = 39
+
+[[monster]]
+id = 8432
+vnum = 668
+x = 165
+y = 18
+
+[[monster]]
+id = 8433
+vnum = 668
+x = 165
+y = 184
+
+[[monster]]
+id = 8434
+vnum = 668
+x = 165
+y = 113
+
+[[monster]]
+id = 8435
+vnum = 668
+x = 167
+y = 154
+
+[[monster]]
+id = 8436
+vnum = 668
+x = 181
+y = 44
+
+[[monster]]
+id = 8437
+vnum = 668
+x = 185
+y = 92
+
+[[monster]]
+id = 8438
+vnum = 668
+x = 183
+y = 140
+
+[[monster]]
+id = 8439
+vnum = 668
+x = 197
+y = 132
+
+[[monster]]
+id = 8440
+vnum = 668
+x = 210
+y = 18
+
+[[monster]]
+id = 8441
+vnum = 668
+x = 215
+y = 112
+
+[[monster]]
+id = 8442
+vnum = 668
+x = 220
+y = 70
+
+[[monster]]
+id = 8443
+vnum = 668
+x = 221
+y = 46
+
+[[monster]]
+id = 8444
+vnum = 668
+x = 235
+y = 93
+
+[[monster]]
+id = 8445
+vnum = 668
+x = 238
+y = 19
+
+[[monster]]
+id = 8446
+vnum = 668
+x = 256
+y = 104
+
+[[monster]]
+id = 8447
+vnum = 668
+x = 255
+y = 118
+
+[[monster]]
+id = 8448
+vnum = 668
+x = 259
+y = 145
+
+[[monster]]
+id = 8449
+vnum = 668
+x = 268
+y = 92
+
+[[monster]]
+id = 8450
+vnum = 679
+x = 3
+y = 155
+
+[[monster]]
+id = 8451
+vnum = 679
+x = 15
+y = 174
+
+[[monster]]
+id = 8452
+vnum = 679
+x = 16
+y = 161
+
+[[monster]]
+id = 8453
+vnum = 680
+x = 264
+y = 159
+
+[[monster]]
+id = 8454
+vnum = 680
+x = 269
+y = 170
+
+[[monster]]
+id = 8455
+vnum = 680
+x = 274
+y = 152
+
+[[monster]]
+id = 8456
+vnum = 753
+x = 37
+y = 104
+
+[[monster]]
+id = 8457
+vnum = 753
+x = 55
+y = 72
+
+[[monster]]
+id = 8458
+vnum = 753
+x = 65
+y = 151
+
+[[monster]]
+id = 8459
+vnum = 753
+x = 73
+y = 84
+
+[[monster]]
+id = 8460
+vnum = 753
+x = 72
+y = 184
+
+[[monster]]
+id = 8461
+vnum = 753
+x = 89
+y = 166
+
+[[monster]]
+id = 8462
+vnum = 753
+x = 114
+y = 119
+
+[[monster]]
+id = 8463
+vnum = 753
+x = 115
+y = 171
+
+[[monster]]
+id = 8464
+vnum = 753
+x = 126
+y = 144
+
+[[monster]]
+id = 8465
+vnum = 753
+x = 143
+y = 182
+
+[[monster]]
+id = 8466
+vnum = 753
+x = 148
+y = 155
+
+[[monster]]
+id = 8467
+vnum = 753
+x = 156
+y = 61
+
+[[monster]]
+id = 8468
+vnum = 753
+x = 166
+y = 132
+
+[[monster]]
+id = 8469
+vnum = 753
+x = 174
+y = 169
+
+[[monster]]
+id = 8470
+vnum = 753
+x = 202
+y = 107
+
+[[monster]]
+id = 8471
+vnum = 753
+x = 209
+y = 144
+
+[[monster]]
+id = 8472
+vnum = 753
+x = 217
+y = 177
+
+[[monster]]
+id = 8473
+vnum = 753
+x = 226
+y = 86
+
+[[monster]]
+id = 8474
+vnum = 754
+x = 39
+y = 33
+
+[[monster]]
+id = 8475
+vnum = 754
+x = 45
+y = 88
+
+[[monster]]
+id = 8476
+vnum = 754
+x = 59
+y = 115
+
+[[monster]]
+id = 8477
+vnum = 754
+x = 60
+y = 28
+
+[[monster]]
+id = 8478
+vnum = 754
+x = 73
+y = 44
+
+[[monster]]
+id = 8479
+vnum = 754
+x = 78
+y = 148
+
+[[monster]]
+id = 8480
+vnum = 754
+x = 86
+y = 116
+
+[[monster]]
+id = 8481
+vnum = 754
+x = 89
+y = 178
+
+[[monster]]
+id = 8482
+vnum = 754
+x = 97
+y = 69
+
+[[monster]]
+id = 8483
+vnum = 754
+x = 100
+y = 131
+
+[[monster]]
+id = 8484
+vnum = 754
+x = 109
+y = 23
+
+[[monster]]
+id = 8485
+vnum = 754
+x = 116
+y = 67
+
+[[monster]]
+id = 8486
+vnum = 754
+x = 126
+y = 157
+
+[[monster]]
+id = 8487
+vnum = 754
+x = 128
+y = 106
+
+[[monster]]
+id = 8488
+vnum = 754
+x = 138
+y = 17
+
+[[monster]]
+id = 8489
+vnum = 754
+x = 141
+y = 51
+
+[[monster]]
+id = 8490
+vnum = 754
+x = 142
+y = 79
+
+[[monster]]
+id = 8491
+vnum = 754
+x = 149
+y = 137
+
+[[monster]]
+id = 8492
+vnum = 754
+x = 154
+y = 104
+
+[[monster]]
+id = 8493
+vnum = 754
+x = 154
+y = 171
+
+[[monster]]
+id = 8494
+vnum = 754
+x = 167
+y = 28
+
+[[monster]]
+id = 8495
+vnum = 754
+x = 177
+y = 122
+
+[[monster]]
+id = 8496
+vnum = 754
+x = 178
+y = 72
+
+[[monster]]
+id = 8497
+vnum = 754
+x = 181
+y = 154
+
+[[monster]]
+id = 8498
+vnum = 754
+x = 188
+y = 34
+
+[[monster]]
+id = 8499
+vnum = 754
+x = 201
+y = 182
+
+[[monster]]
+id = 8500
+vnum = 754
+x = 211
+y = 123
+
+[[monster]]
+id = 8501
+vnum = 754
+x = 215
+y = 94
+
+[[monster]]
+id = 8502
+vnum = 754
+x = 220
+y = 9
+
+[[monster]]
+id = 8503
+vnum = 754
+x = 220
+y = 42
+
+[[monster]]
+id = 8504
+vnum = 754
+x = 242
+y = 36
+
+[[monster]]
+id = 8505
+vnum = 755
+x = 15
+y = 148
+
+[[monster]]
+id = 8506
+vnum = 755
+x = 15
+y = 105
+
+[[monster]]
+id = 8507
+vnum = 755
+x = 22
+y = 72
+
+[[monster]]
+id = 8508
+vnum = 755
+x = 24
+y = 131
+
+[[monster]]
+id = 8509
+vnum = 755
+x = 27
+y = 33
+
+[[monster]]
+id = 8510
+vnum = 755
+x = 30
+y = 53
+
+[[monster]]
+id = 8511
+vnum = 755
+x = 49
+y = 11
+
+[[monster]]
+id = 8512
+vnum = 755
+x = 59
+y = 56
+
+[[monster]]
+id = 8513
+vnum = 755
+x = 72
+y = 20
+
+[[monster]]
+id = 8514
+vnum = 755
+x = 94
+y = 154
+
+[[monster]]
+id = 8515
+vnum = 755
+x = 104
+y = 9
+
+[[monster]]
+id = 8516
+vnum = 755
+x = 106
+y = 96
+
+[[monster]]
+id = 8517
+vnum = 755
+x = 109
+y = 49
+
+[[monster]]
+id = 8518
+vnum = 755
+x = 129
+y = 25
+
+[[monster]]
+id = 8519
+vnum = 755
+x = 131
+y = 172
+
+[[monster]]
+id = 8520
+vnum = 755
+x = 137
+y = 121
+
+[[monster]]
+id = 8521
+vnum = 755
+x = 152
+y = 22
+
+[[monster]]
+id = 8522
+vnum = 755
+x = 167
+y = 97
+
+[[monster]]
+id = 8523
+vnum = 755
+x = 165
+y = 9
+
+[[monster]]
+id = 8524
+vnum = 755
+x = 170
+y = 49
+
+[[monster]]
+id = 8525
+vnum = 755
+x = 199
+y = 97
+
+[[monster]]
+id = 8526
+vnum = 755
+x = 197
+y = 159
+
+[[monster]]
+id = 8527
+vnum = 755
+x = 203
+y = 14
+
+[[monster]]
+id = 8528
+vnum = 755
+x = 202
+y = 41
+
+[[monster]]
+id = 8529
+vnum = 755
+x = 211
+y = 63
+
+[[monster]]
+id = 8530
+vnum = 755
+x = 217
+y = 25
+
+[[monster]]
+id = 8531
+vnum = 755
+x = 249
+y = 25
+
+[[monster]]
+id = 8532
+vnum = 755
+x = 249
+y = 47
+
+[[monster]]
+id = 8533
+vnum = 755
+x = 252
+y = 127
+
+[[monster]]
+id = 8534
+vnum = 755
+x = 261
+y = 77
+
+[[monster]]
+id = 8535
+vnum = 755
+x = 260
+y = 108
+
+[[monster]]
+id = 8536
+vnum = 755
+x = 262
+y = 139
+
+[[monster]]
+id = 8537
+vnum = 972
+x = 12
+y = 92
+
+[[monster]]
+id = 8538
+vnum = 972
+x = 14
+y = 144
+
+[[monster]]
+id = 8539
+vnum = 972
+x = 18
+y = 77
+
+[[monster]]
+id = 8540
+vnum = 972
+x = 20
+y = 110
+
+[[monster]]
+id = 8541
+vnum = 972
+x = 21
+y = 136
+
+[[monster]]
+id = 8542
+vnum = 972
+x = 21
+y = 144
+
+[[monster]]
+id = 8543
+vnum = 972
+x = 27
+y = 123
+
+[[monster]]
+id = 8544
+vnum = 972
+x = 29
+y = 62
+
+[[monster]]
+id = 8545
+vnum = 972
+x = 32
+y = 47
+
+[[monster]]
+id = 8546
+vnum = 972
+x = 33
+y = 22
+
+[[monster]]
+id = 8547
+vnum = 972
+x = 36
+y = 33
+
+[[monster]]
+id = 8548
+vnum = 973
+x = 245
+y = 24
+
+[[monster]]
+id = 8549
+vnum = 973
+x = 248
+y = 49
+
+[[monster]]
+id = 8550
+vnum = 973
+x = 250
+y = 34
+
+[[monster]]
+id = 8551
+vnum = 973
+x = 256
+y = 71
+
+[[monster]]
+id = 8552
+vnum = 973
+x = 256
+y = 138
+
+[[monster]]
+id = 8553
+vnum = 973
+x = 257
+y = 129
+
+[[monster]]
+id = 8554
+vnum = 973
+x = 258
+y = 59
+
+[[monster]]
+id = 8555
+vnum = 973
+x = 261
+y = 115
+
+[[monster]]
+id = 8556
+vnum = 973
+x = 263
+y = 84
+
+[[monster]]
+id = 8557
+vnum = 973
+x = 266
+y = 142
+
+[[monster]]
+id = 8558
+vnum = 973
+x = 268
+y = 103
+
+[[npc]]
+id = 8559
+vnum = 2004
+x = 131
+y = 13
+dir = 4
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 8560
+vnum = 2004
+x = 104
+y = 66
+dir = 1
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 8561
+vnum = 2004
+x = 229
+y = 91
+dir = 4
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 8562
+vnum = 2004
+x = 13
+y = 181
+dir = 1
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 8563
+vnum = 2004
+x = 256
+y = 64
+dir = 7
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 8564
+vnum = 2004
+x = 49
+y = 97
+dir = 3
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 8565
+vnum = 2004
+x = 113
+y = 46
+dir = 3
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 8566
+vnum = 2004
+x = 48
+y = 93
+dir = 6
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 8567
+vnum = 2004
+x = 185
+y = 86
+dir = 5
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 8568
+vnum = 2004
+x = 203
+y = 100
+dir = 5
+dialog = 1
+effect_delay = 4750

@@ -1,0 +1,263 @@
+# The placements of map 2632: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 14925
+vnum = 3000
+x = 2
+y = 15
+
+[[monster]]
+id = 14926
+vnum = 3000
+x = 4
+y = 31
+
+[[monster]]
+id = 14927
+vnum = 3000
+x = 6
+y = 54
+
+[[monster]]
+id = 14928
+vnum = 3000
+x = 5
+y = 85
+
+[[monster]]
+id = 14929
+vnum = 3000
+x = 7
+y = 43
+
+[[monster]]
+id = 14930
+vnum = 3000
+x = 9
+y = 22
+
+[[monster]]
+id = 14931
+vnum = 3000
+x = 11
+y = 73
+
+[[monster]]
+id = 14932
+vnum = 3000
+x = 14
+y = 16
+
+[[monster]]
+id = 14933
+vnum = 3000
+x = 19
+y = 50
+
+[[monster]]
+id = 14934
+vnum = 3000
+x = 20
+y = 57
+
+[[monster]]
+id = 14935
+vnum = 3000
+x = 19
+y = 68
+
+[[monster]]
+id = 14936
+vnum = 3000
+x = 21
+y = 96
+
+[[monster]]
+id = 14937
+vnum = 3000
+x = 32
+y = 54
+
+[[monster]]
+id = 14938
+vnum = 3000
+x = 31
+y = 74
+
+[[monster]]
+id = 14939
+vnum = 3001
+x = 3
+y = 75
+
+[[monster]]
+id = 14940
+vnum = 3001
+x = 4
+y = 86
+
+[[monster]]
+id = 14941
+vnum = 3001
+x = 5
+y = 24
+
+[[monster]]
+id = 14942
+vnum = 3001
+x = 4
+y = 43
+
+[[monster]]
+id = 14943
+vnum = 3001
+x = 9
+y = 61
+
+[[monster]]
+id = 14944
+vnum = 3001
+x = 10
+y = 47
+
+[[monster]]
+id = 14945
+vnum = 3001
+x = 9
+y = 79
+
+[[monster]]
+id = 14946
+vnum = 3001
+x = 14
+y = 109
+
+[[monster]]
+id = 14947
+vnum = 3001
+x = 15
+y = 87
+
+[[monster]]
+id = 14948
+vnum = 3001
+x = 20
+y = 21
+
+[[monster]]
+id = 14949
+vnum = 3001
+x = 20
+y = 45
+
+[[monster]]
+id = 14950
+vnum = 3001
+x = 23
+y = 78
+
+[[monster]]
+id = 14951
+vnum = 3001
+x = 23
+y = 63
+
+[[monster]]
+id = 14952
+vnum = 3001
+x = 25
+y = 99
+
+[[monster]]
+id = 14953
+vnum = 3001
+x = 25
+y = 52
+
+[[monster]]
+id = 14954
+vnum = 3019
+x = 20
+y = 90
+
+[[monster]]
+id = 14955
+vnum = 3019
+x = 31
+y = 96
+
+[[monster]]
+id = 14956
+vnum = 3019
+x = 35
+y = 65
+
+[[monster]]
+id = 14957
+vnum = 3019
+x = 36
+y = 43
+
+[[monster]]
+id = 14958
+vnum = 3019
+x = 38
+y = 38
+
+[[monster]]
+id = 14959
+vnum = 3019
+x = 38
+y = 77
+
+[[monster]]
+id = 14960
+vnum = 3019
+x = 44
+y = 52
+
+[[monster]]
+id = 14961
+vnum = 3019
+x = 43
+y = 60
+
+[[monster]]
+id = 14962
+vnum = 3019
+x = 47
+y = 74
+
+[[monster]]
+id = 14963
+vnum = 3019
+x = 49
+y = 76
+
+[[monster]]
+id = 14964
+vnum = 3019
+x = 49
+y = 82
+
+[[npc]]
+id = 14965
+vnum = 3064
+x = 2
+y = 48
+effect_delay = 4750
+
+[[npc]]
+id = 14966
+vnum = 3064
+x = 5
+y = 26
+effect_delay = 4750
+
+[[npc]]
+id = 14967
+vnum = 3065
+x = 12
+y = 74
+effect_delay = 4750

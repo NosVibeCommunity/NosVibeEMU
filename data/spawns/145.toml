@@ -1,0 +1,55 @@
+# The placements of map 145: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[npc]]
+id = 8892
+vnum = 540
+x = 48
+y = 41
+dir = 2
+dialog = 426
+effect_delay = 4750
+
+[[npc]]
+id = 8893
+vnum = 613
+x = 70
+y = 39
+dir = 3
+dialog = 428
+effect_delay = 4750
+
+[[npc]]
+id = 8894
+vnum = 793
+x = 70
+y = 44
+dir = 3
+dialog = 460
+effect_delay = 4750
+
+[[npc]]
+id = 8895
+vnum = 955
+x = 59
+y = 124
+dir = 2
+dialog = 441
+effect = 857
+effect_delay = 4750
+
+[[npc]]
+id = 8896
+vnum = 1351
+x = 48
+y = 44
+dir = 1
+dialog = 445
+
+[[npc]]
+id = 8897
+vnum = 534
+x = 59
+y = 167
+dialog = 418
+effect_delay = 4750

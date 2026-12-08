@@ -1,0 +1,488 @@
+# The placements of map 117: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 7801
+vnum = 472
+x = 15
+y = 61
+
+[[monster]]
+id = 7802
+vnum = 472
+x = 43
+y = 34
+
+[[monster]]
+id = 7803
+vnum = 472
+x = 47
+y = 10
+
+[[monster]]
+id = 7804
+vnum = 472
+x = 74
+y = 36
+
+[[monster]]
+id = 7805
+vnum = 472
+x = 104
+y = 31
+
+[[monster]]
+id = 7806
+vnum = 480
+x = 6
+y = 102
+
+[[monster]]
+id = 7807
+vnum = 480
+x = 8
+y = 64
+
+[[monster]]
+id = 7808
+vnum = 480
+x = 8
+y = 90
+
+[[monster]]
+id = 7809
+vnum = 480
+x = 14
+y = 52
+
+[[monster]]
+id = 7810
+vnum = 480
+x = 21
+y = 91
+
+[[monster]]
+id = 7811
+vnum = 480
+x = 22
+y = 109
+
+[[monster]]
+id = 7812
+vnum = 480
+x = 22
+y = 66
+
+[[monster]]
+id = 7813
+vnum = 480
+x = 27
+y = 52
+
+[[monster]]
+id = 7814
+vnum = 480
+x = 28
+y = 21
+
+[[monster]]
+id = 7815
+vnum = 480
+x = 28
+y = 102
+
+[[monster]]
+id = 7816
+vnum = 480
+x = 34
+y = 47
+
+[[monster]]
+id = 7817
+vnum = 480
+x = 34
+y = 32
+
+[[monster]]
+id = 7818
+vnum = 480
+x = 38
+y = 8
+
+[[monster]]
+id = 7819
+vnum = 480
+x = 39
+y = 17
+
+[[monster]]
+id = 7820
+vnum = 480
+x = 43
+y = 108
+
+[[monster]]
+id = 7821
+vnum = 480
+x = 47
+y = 110
+
+[[monster]]
+id = 7824
+vnum = 480
+x = 55
+y = 41
+
+[[monster]]
+id = 7826
+vnum = 480
+x = 60
+y = 107
+
+[[monster]]
+id = 7827
+vnum = 480
+x = 63
+y = 37
+
+[[monster]]
+id = 7828
+vnum = 480
+x = 66
+y = 104
+
+[[monster]]
+id = 7830
+vnum = 480
+x = 69
+y = 66
+
+[[monster]]
+id = 7831
+vnum = 480
+x = 72
+y = 45
+
+[[monster]]
+id = 7832
+vnum = 480
+x = 74
+y = 106
+
+[[monster]]
+id = 7833
+vnum = 480
+x = 78
+y = 52
+
+[[monster]]
+id = 7834
+vnum = 480
+x = 80
+y = 64
+
+[[monster]]
+id = 7835
+vnum = 480
+x = 83
+y = 38
+
+[[monster]]
+id = 7836
+vnum = 480
+x = 85
+y = 103
+
+[[monster]]
+id = 7837
+vnum = 480
+x = 88
+y = 111
+
+[[monster]]
+id = 7838
+vnum = 480
+x = 91
+y = 32
+
+[[monster]]
+id = 7839
+vnum = 480
+x = 95
+y = 64
+
+[[monster]]
+id = 7840
+vnum = 480
+x = 97
+y = 99
+
+[[monster]]
+id = 7841
+vnum = 480
+x = 98
+y = 92
+
+[[monster]]
+id = 7842
+vnum = 480
+x = 98
+y = 21
+
+[[monster]]
+id = 7843
+vnum = 480
+x = 102
+y = 82
+
+[[monster]]
+id = 7844
+vnum = 480
+x = 104
+y = 113
+
+[[monster]]
+id = 7845
+vnum = 480
+x = 105
+y = 41
+
+[[monster]]
+id = 7846
+vnum = 480
+x = 106
+y = 72
+
+[[monster]]
+id = 7847
+vnum = 480
+x = 111
+y = 17
+
+[[monster]]
+id = 7848
+vnum = 481
+x = 14
+y = 104
+
+[[monster]]
+id = 7850
+vnum = 481
+x = 75
+y = 61
+
+[[monster]]
+id = 7851
+vnum = 481
+x = 96
+y = 107
+
+[[monster]]
+id = 7852
+vnum = 481
+x = 102
+y = 67
+
+[[monster]]
+id = 7853
+vnum = 607
+x = 57
+y = 84
+
+[[monster]]
+id = 25902
+vnum = 507
+x = 49
+y = 80
+
+[[monster]]
+id = 25903
+vnum = 507
+x = 49
+y = 88
+
+[[monster]]
+id = 25904
+vnum = 508
+x = 57
+y = 80
+
+[[monster]]
+id = 25905
+vnum = 508
+x = 57
+y = 88
+
+[[monster]]
+id = 25906
+vnum = 509
+x = 65
+y = 80
+
+[[monster]]
+id = 25907
+vnum = 509
+x = 65
+y = 88
+
+[[monster]]
+id = 40222
+vnum = 481
+x = 21
+y = 56
+
+[[monster]]
+id = 40223
+vnum = 481
+x = 38
+y = 40
+
+[[monster]]
+id = 40224
+vnum = 481
+x = 97
+y = 33
+
+[[monster]]
+id = 40225
+vnum = 481
+x = 33
+y = 20
+
+[[monster]]
+id = 40226
+vnum = 481
+x = 54
+y = 107
+
+[[monster]]
+id = 40227
+vnum = 481
+x = 33
+y = 106
+
+[[monster]]
+id = 40228
+vnum = 480
+x = 50
+y = 36
+
+[[monster]]
+id = 40229
+vnum = 480
+x = 70
+y = 35
+
+[[monster]]
+id = 40230
+vnum = 480
+x = 82
+y = 32
+
+[[monster]]
+id = 40231
+vnum = 480
+x = 99
+y = 37
+
+[[monster]]
+id = 40232
+vnum = 480
+x = 86
+y = 61
+
+[[monster]]
+id = 40233
+vnum = 480
+x = 101
+y = 75
+
+[[monster]]
+id = 40234
+vnum = 480
+x = 91
+y = 102
+
+[[monster]]
+id = 40235
+vnum = 480
+x = 101
+y = 104
+
+[[monster]]
+id = 40236
+vnum = 480
+x = 80
+y = 108
+
+[[monster]]
+id = 40237
+vnum = 480
+x = 26
+y = 96
+
+[[monster]]
+id = 40238
+vnum = 480
+x = 16
+y = 109
+
+[[monster]]
+id = 40239
+vnum = 480
+x = 14
+y = 90
+
+[[monster]]
+id = 40240
+vnum = 480
+x = 9
+y = 96
+
+[[monster]]
+id = 40241
+vnum = 480
+x = 10
+y = 106
+
+[[monster]]
+id = 40242
+vnum = 480
+x = 23
+y = 105
+
+[[monster]]
+id = 40243
+vnum = 480
+x = 27
+y = 107
+
+[[monster]]
+id = 40244
+vnum = 480
+x = 25
+y = 92
+
+[[monster]]
+id = 40245
+vnum = 480
+x = 17
+y = 89
+
+[[monster]]
+id = 40246
+vnum = 480
+x = 15
+y = 67
+
+[[monster]]
+id = 40247
+vnum = 480
+x = 10
+y = 57
+
+[[monster]]
+id = 40248
+vnum = 480
+x = 52
+y = 15

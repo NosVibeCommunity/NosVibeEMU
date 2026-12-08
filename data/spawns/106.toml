@@ -1,0 +1,11 @@
+# The placements of map 106: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[npc]]
+id = 7386
+vnum = 461
+x = 10
+y = 6
+dir = 2
+dialog = 99
+effect_delay = 4750

@@ -1,0 +1,1398 @@
+1	Atak specjalny
+2	Przerwanie ataku
+3	Nieskuteczny atak krótkodystansowy.
+4	Nieskuteczny atak długodystansowy.
+5	Nie można używać magii.
+6	Celowanie wyłączone.
+7	Nie można atakować
+8	Ataki krótkodystansowe są zakazane.
+9	Ataki długodystansowe są niemożliwe.
+10	Ataki magiczne są zakazane.
+11	Ataki krótkodystansowe i długodystansowe zawsze chybiają. (Nie dotyczy ataków magicznych.)
+12	Specjalna obrona
+13	Przerwij obronę
+14	Obrona ataków krótkodystansowych została dezaktywowana.
+15	Obrona ataków długodystansowych została dezaktywowana.
+16	Obrona magiczna nie działa.
+17	Przerwij unik
+18	Wszystkie obrony zostały dezaktywowane.
+19	Obrona ataków krótkodystansowych została dezaktywowana.
+20	Obrona ataków długodystansowych została dezaktywowana.
+21	Obrona magiczna została dezaktywowana.
+22	Brak możliwości obrony
+23	Zmiana siły ataku.
+24	Zmiana wszystkich ataków.
+25	Zmiana ataku krótkodystansowego.
+26	Zmiana ataku długodystansowego.
+27	Zmiana magicznych ataków.
+28	Zmiana poziomu ataku.
+29	Wszystkie siły ataku zostają zwiększone o %s.
+30	Wszystkie ataki zostają zmniejszone o %s.
+31	Atak krótkodystansowy zostaje zwiększony o %s.
+32	Atak krótkodystansowy zostaje zmniejszony o %s.
+33	Atak długodystansowy zostaje zwiększony o %s.
+34	Atak długodystansowy zostaje zmniejszony o %s.
+35	Siła ataków magicznych zostaje zwiększona o %s.
+36	Siła magicznych ataków skierowanych w twoją stronę zostaje zmniejszona o %s.
+37	Poziom ataku zostaje zwiększony o %s.
+38	Poziom ataku zostaje zmniejszony o %s.
+39	Zmiana celu.
+40	Zmienia wszystkie cele.
+41	Zmiana bliskiego celu.
+42	Zmienia daleki cel.
+43	Zmienia koncentrację.
+44	Celność wszystkich ataków zostaje zwiększona o %s.
+45	Celność wszystkich ataków zostaje zmniejszona o %s.
+46	Celność wszystkich ataków krótkodystansowych zostaje zwiększona o %s.
+47	Celność wszystkich ataków krótkodystansowych zostaje zmniejszona o %s.
+48	Celność wszystkich ataków długodystansowych zostaje zwiększona o %s.
+49	Celność wszystkich ataków długodystansowych zostaje zmniejszona o %s.
+50	Poziom skupienia podczas magicznego ataku zostaje zwiększony o %s.
+51	Poziom skupienia podczas magicznego ataku zostaje zmniejszony o %s.
+52	Zmiana krytycznego ataku.
+53	Zmienia prawdopodobieństwo zadania trafienia krytycznego.
+54	Zmiana obrażeń od ataku krytycznego.
+55	Podwójne obrażenia
+56	Zmiana prawdopodobieństwa krytycznego ataku przeciwnika.
+57	Zmienia krytyczne obrażenia od ataku przeciwnika.
+58	Prawdopodobieństwo zadania ciosu krytycznego zostaje zwiększone o %s%%.
+59	Prawdopodobieństwo zadania ciosu krytycznego zostaje zmniejszone o %s%%.
+60	Zwiększa obrażenia na skutek ciosu krytycznego o %s%%.
+61	Jeśli zadasz cios krytyczny, zmniejszą się obrażenia o %s%%.
+62	Zwiększa obrażenia z prawdopodobieństwem %s%% o %s%%.
+63	Obrażenia od ataku zostają zmniejszone z prawdopodobieństwem %s%% o %s%%.
+64	Prawdopodobieństwo otrzymania ciosu krytycznego zostaje zwiększone o %s%%.
+65	Prawdopodobieństwo otrzymania ciosu krytycznego zostaje zmniejszone o %s%%.
+66	Doznawane obrażenia od ciosów krytycznych zostają zwiększone o %s%%.
+67	Obrażenia od ciosu krytycznego zostają zmniejszone o %s%%.
+68	Specjalny krytyczny atak
+69	Przypuszcza krytyczny atak.
+70	Nie można przypuścić bezwarunkowego ataku krytycznego.
+71	Zawsze otrzymuje ciosy krytyczny.
+72	Czasami otrzymuje trafienie krytyczne.
+73	Regularna szansa na trafienie krytyczne.
+74	Zawsze zadaje cios krytyczny.
+75	Nigdy nie zadaje ciosu krytycznego.
+76	Zawsze otrzymuje cios krytyczny.
+77	Nigdy nie otrzymuje ciosu krytycznego.
+78	Zawsze zadaje cios krytyczny z prawdopodobieństwem %s%%.
+79	Otrzymuje cios krytyczny z prawdopodobieństwem %s%%.
+80	Zmiana żywiołu.
+81	Zmiana żywiołu ognia.
+82	Zmiana żywiołu wody.
+83	Zmiana żywiołu światła.
+84	Zmiana żywiołu mroku.
+85	Zmiana wszystkich żywiołów.
+86	Żywioł ognia zostaje zwiększony o %s.
+87	Żywioł ognia został zmniejszony o %s.
+88	Żywioł wody zostaje zwiększony o %s.
+89	Żywioł wody zostaje zmniejszony o %s.
+90	Żywioł światła zostaje zwiększony o %s.
+91	Żywioł światła zostaje zmniejszony o %s.
+92	Żywioł mroku zostaje zwiększony o %s.
+93	Żywioł mroku zostaje zmniejszony o %s.
+94	Wszystkie żywioły zostają zwiększone o %s.
+95	Wszystkie żywioły zostają zmniejszone o %s.
+96	Zwiększa obrażenia.
+97	Zwiększa prawdopodobieństwo.
+98	Z prawdopodobieństwem %s%% zwiększa siłę ataku o %s%%.
+99	Zmniejsza obrażenia z prawdopodobieństwem %s%% o %s%%.
+100	Żywioł ognia zostaje zwiększony o %s.
+101	Żywioł ognia zostaje zmniejszony o %s.
+102	Żywioł wody zostaje zwiększony o %s.
+103	Żywioł wody zostaje zmniejszony o %s.
+104	Żywioł światła zostaje zwiększony o %s.
+105	Żywioł światła zostaje zmniejszony o %s.
+106	Żywioł mroku zostaje zwiększony o %s.
+107	Żywioł mroku zostaje zmniejszony o %s.
+108	Zmiana siły obrony.
+109	Zmiana wszystkich sił obrony.
+110	Zmiana obrony ataków krótkodystansowych.
+111	Zmiana obrony ataków długodystansowych.
+112	Zmiana obrony magicznej.
+113	Zmiana poziomu obrony.
+114	Wszystkie obrony zostają zwiększone o %s.
+115	Wszystkie obrony zostają zmniejszone o %s.
+116	Obrona ataków krótkodystansowych zostaje zwiększona o %s.
+117	Obrona ataków krótkodystansowych zostaje zmniejszona o %s.
+118	Obrona ataków długodystansowych zostaje zwiększona o %s.
+119	Obrona ataków długodystansowych zostaje zmniejszona o %s.
+120	Obrona magiczna zostaje zwiększona o %s.
+121	Obrona magiczna zostaje zmniejszona o %s.
+122	Poziom obrony zostaje zwiększony o %s.
+123	Poziom obrony zostaje zmniejszony o %s.
+124	Zmiany uniku i % siły obrony.
+125	Zmiany wszystkich uników.
+126	Zmiana uniku ataków krótkodystansowych.
+127	Zmiana uniku ataków długodystansowych.
+128	Zmiana % siły obrony.
+129	Unik zostaje zwiększony o %s.
+130	Unik zostaje zmniejszony o %s.
+131	Unik ataków krótkodystansowych zostaje zwiększony o %s.
+132	Unik ataków krótkodystansowych zostaje zmniejszony o %s.
+133	Unik ataków długodystansowych zostaje zwiększony o %s.
+134	Unik ataków długodystansowych zostaje zmniejszony o %s.
+135	Obrona zostaje zwiększona o %s%%.
+136	Obrona zostaje zmniejszona o %s%%.
+137	Zmiana obrony.
+138	Zmiana wszystkich wariantów obrony.
+139	Zmiana obrony ataków krótkodystansowych.
+140	Zmiana obrony ataków długodystansowych.
+141	Zmiana obrony ataków magicznych.
+142	Doznawane obrażenia od wszystkich ataków zostają zwiększone z prawdopodobieństwem %s%% o %s%%.
+143	Obrażenia od wszystkich ataków zostają zmniejszone z prawdopodobieństwem %s%% o %s%%.
+144	Doznawane obrażenia od ataków krótkodystansowych zostają zwiększone z prawdopodobieństwem %s%% o %s%%.
+145	Obrażenia od ataków krótkodystansowych zostają zmniejszone z prawdopodobieństwem %s%% o %s%%.
+146	Doznawane obrażenia od ataków długodystansowych zostają zwiększone z prawdopodobieństwem %s%% o %s%%.
+147	Obrażenia od ataków długodystansowych zostają zmniejszone z prawdopodobieństwem %s%% o %s%%.
+148	Doznawane obrażenia od ataków magicznych zostają zwiększone z prawdopodobieństwem %s%% o %s%%.
+149	Obrażenia od ataków magicznych zostają zmniejszone z prawdopodobieństwem %s%% o %s%%.
+150	Zmiana absorpcji.
+151	Zmiany wszystkich absorpcji.
+152	Zmiana absorpcji krótkodystansowej.
+153	Zmiana absorpcji długodystansowej.
+154	Zmiana magicznej absorpcji.
+155	Obrażenia od wszystkich ataków poniżej poziomu (+%s) zostają zwiększone o %s%%.
+156	Wszystkie ataki poniżej poz. (+%s) zadają %s%% mniej obrażeń.
+157	Obrażenia od ataków krótkodystansowych poniżej poziomu (+%s) zostają zwiększone o %s%%.
+158	Obrażenia od ataków krótkodystansowych poniżej poziomu (+%s) zostają zmniejszone o %s%%.
+159	Obrażenia od ataków długodystansowych poniżej poziomu (+%s) zostają zwiększone o %s%%.
+160	Obrażenia od ataków długodystansowych poniżej poziomu (+%s) zostają zmniejszone o %s%%.
+161	Obrażenia od ataków magicznych poniżej poziomu (+%s) zostają zwiększone o %s%%.
+162	Obrażenia od magicznych ataków poniżej poziomu (+%s) zostają zmniejszone o %s%%.
+163	Zmiana odporności żywiołu.
+164	Zmiana wszystkich odporności.
+165	Zmiana odporności na ogień.
+166	Zmiana odporności na wodę.
+167	Zmiana odporności na światło.
+168	Zmiana odporności na mrok.
+169	Odporność na wszystkie żywioły zostaje zwiększona o %s.
+170	Odporność na wszystkie żywioły jest zmniejszona o %s.
+171	Odporność na ogień zostaje zwiększona o %s.
+172	Odporność na ogień zostaje zmniejszona o %s.
+173	Odporność na wodę zostaje zwiększona o %s.
+174	Odporność na wodę zostaje zmniejszona o %s.
+175	Odporność na światło zostaje zwiększona o %s.
+176	Odporność na światło zostaje zmniejszona o %s.
+177	Odporność na mrok zostaje zwiększona o %s.
+178	Odporność na mrok zostaje zmniejszona o %s.
+179	Zmiana odporności przeciwnika.
+180	Zmiana wszystkich odporności przeciwnika.
+181	Zmiana odporności przeciwnika na ogień.
+182	Zmiana odporności przeciwnika na wodę.
+183	Zmiana odporności przeciwnika na światło.
+184	Zmiana odporności przeciwnika na mrok.
+185	Zwiększa odporność na żywioł przeciwnika o %s.
+186	Każda odporność żywiołu przeciwnika zostaje zmniejszona o %s.
+187	Zwiększa odporność przeciwnika na ogień o %s.
+188	Zmniejsza odporność przeciwnika na ogień o %s.
+189	Zwiększa odporność przeciwnika na wodę o %s.
+190	Zmniejsza odporność przeciwnika na wodę o %s.
+191	Zwiększa odporność przeciwnika na światło o %s.
+192	Zmniejsza odporność przeciwnika na światło o %s.
+193	Zwiększa odporność przeciwnika na mrok o %s.
+194	Zmniejsza odporność przeciwnika na mrok o %s.
+195	Zmiana obrażeń.
+196	Zmiana wszystkich obrażeń.
+197	Zmiana obrażeń od ataków krótkodystansowych.
+198	Zmiana obrażeń od ataków długodystansowych.
+199	Zmiana magicznych obrażeń.
+200	Doznawane obrażenia od wszystkich ataków zostają zwiększone o %s%%.
+201	Doznawane obrażenia zostają zmniejszone o %s%%.
+202	Doznawane obrażenia od ataków krótkodystansowych zostają zwiększone o %s%%.
+203	Obrażenia od ataków krótkodystansowych zostają zmniejszone o %s%%.
+204	Doznawane obrażenia od ataków długodystansowych zostają zwiększone o %s%%.
+205	Obrażenia od ataków długodystansowych zostają zmniejszone o %s%%.
+206	Doznawane obrażenia od ataków magicznych zostają zwiększone o %s%%.
+207	Obrażenia od ataków magicznych zostają zmniejszone o %s%%.
+208	Blokuje zmianę skupienia i umożliwia uniki ataków długodystansowych.
+209	Zmiana bezwarunkowego skupienia.
+210	Zmiana % bezwarunkowego uniku.
+211	Brak kary dla dużych odległości
+212	Im większa odległość, tym większe obrażenia.
+213	Zawsze trafia z prawdopodobieństwem %s%%.
+214	Zawsze chybia celu z prawdopodobieństwem %s%%.
+215	Brak kary przy ataku długodystansowym ze zbyt bliska
+216	Siła ataku długodystansowego zwiększa się ustawicznie wraz ze zwiększaniem się odległości od przeciwnika.
+217	Zmiana morale.
+218	Zmiana wartości morale.
+219	Podwaja wartość morale.
+220	Bez wpływu na morale
+221	Zmiana czasu odnowy.
+222	Ignoruje morale.
+223	Wartość morale zostaje zwiększona o %s.
+224	Wartość morale zostaje zmniejszona o %s.
+225	Wartość morale zostaje podwojona.
+226	Wartość morale zostaje zmniejszona o połowę.
+227	Bez wpływu na wartość morale
+228	Czas odnowy umiejętności zostaje zwiększony o %s%%.
+229	Skraca czas regeneracji umiejętności o %s%% (maks. 80%%).
+230	Podczas ataku ignoruje wartość morale przeciwnika.
+231	Rzucanie czarów
+232	Zmiana czasu rzucania czarów.
+233	Zmiana zużycia many.
+234	Zmiana szybkości ataku.
+235	Rzucanie czarów nie powiodło się
+236	Przerwij rzucanie czarów
+237	Czas rzucania czarów zostaje zwiększony o %s%%.
+238	Czas rzucania czarów zostaje zmniejszony o %s%%.
+239	Zużycie many podczas zastosowania umiejętności zostaje zwiększone o %s%%. (Dotyczy tylko magii.)
+240	Zużycie many podczas zastosowania umiejętności zostaje zmniejszone o %s%%. (Dotyczy tylko magii.)
+241	Szybkość ataku zostaje zwiększona o %s%%.
+242	Szybkość ataku zostaje zmniejszona o %s%%.
+243	Użycie umiejętności nie powiodło się (Dotyczy także magii.)
+244	Przerwij działanie (dotyczy także magii)
+245	Ruch
+246	Przerywa ruch
+247	Zmiana szybkości poruszania się.
+248	Zmiana szybkości poruszania się.
+249	Zwiększenie/zmniejszenie szybkości poruszania się.
+250	Ruch niemożliwy
+251	Szybkość poruszania się zostaje zwiększona o %s%%.
+252	Szybkość poruszania się zostaje zmniejszona o %s%%.
+253	Szybkość poruszania się wynosi %s.
+254	Szybkość poruszania się zostaje zwiększona o %s.
+255	Szybkość poruszania się zostaje zmniejszona o %s.
+256	Odbicie
+257	Zmienia PŻ odpowiednio do doznanych procentowo obrażeń.
+258	Zmienia PM odpowiednio do doznanych procentowo obrażeń.
+259	Zmiana PŻ zgodnie z % otrzymanych obrażeń.
+260	Zmiana PM zgodnie z % otrzymanych obrażeń.
+261	PŻ zostały zwiększone o %s%% zadanych obrażeń.
+262	PŻ zostały zmniejszone o %s%% zadanych obrażeń.
+263	PM zostały zwiększone o %s%% zadanych obrażeń.
+264	PM zostały zmniejszone o %s%% zadanych obrażeń.
+265	PŻ przeciwnika zostają zwiększone o %s%% otrzymanych przeze mnie obrażeń.
+266	PŻ przeciwnika zostają zmniejszone o %s%% otrzymanych przeze mnie obrażeń.
+267	PM przeciwnika zostają zwiększone o %s%% otrzymanych przeze mnie obrażeń.
+268	PM przeciwnika zostają zmniejszone o %s%% otrzymanych przeze mnie obrażeń.
+269	Absorbuj i skradnij
+270	Zmiana PM na PŻ.
+271	Zmiana PŻ na PM.
+272	Kradzież PŻ.
+273	Kradzież PM.
+274	Kradzież PŻ i absorpcja PM.
+275	Pozyskaj %s PŻ poprzez zużycie %s PM.
+276	Pozyskaj %s PM poprzez zużycie %s PŻ.
+277	Daje przeciwnikowi %s PŻ z prawdopodobieństwem %s%%.
+278	Zabiera przeciwnikowi z prawdopodobieństwem %s%% %s PŻ.
+279	Przekazuje przeciwnikowi %s PM z prawdopodobieństwem %s%%.
+280	Zabiera przeciwnikowi z prawdopodobieństwem %s%% %s PM.
+281	Zamienia %s PM przeciwnika na PŻ przeciwnika.
+282	Zamienia %s PŻ przeciwnika na własne PM.
+283	Leczenie/Spalanie i rzucanie czarów
+284	Leczenie PŻ/Spalanie
+285	Leczenie PM/Spalanie
+286	Zmiana PŻ podczas rzucaniu czarów.
+287	Zmiana PŻ podczas zaburzeń koncentracji.
+288	Przemiana tylu PŻ w PM, ile zostało zużytych podczas rzucania czarów.
+289	Regeneracja %s PŻ.
+290	PŻ zostaną zmniejszone o %s.
+291	Odnowa %s PM.
+292	Zmniejszenie PM o %s.
+293	Przywrócenie %s PŻ podczas rzucania czarów.
+294	Utrata %s PŻ podczas rzucania czarów.
+295	Przywrócenie %s PM w przypadku przerwania czaru.
+296	Utrata %s PŻ w przypadku przerwania czaru.
+297	%s%% PŻ zostaje przywróconych podczas zużycia PM.
+298	PŻ zostaną zmniejszone o %s%% zużytych PM.
+299	Zmiana PŻ/PM.
+300	Zmiana pozostałych PŻ.
+301	Zmiana pozostałych PM.
+302	Zmiana tymczasowych PŻ.
+303	Zmiana tymczasowych PM.
+304	Otrzymanie dodatkowych PŻ/PM
+305	Regeneracja %s%% utraconych PŻ.
+306	Utrata pozostałych PŻ o %s%%.
+307	Regeneracja %s%% utraconych PM.
+308	Zmniejsza pozostałe PM o %s%%.
+309	Regeneracja %s PŻ.
+310	Utrata %s PŻ.
+311	Regeneracja %s PM.
+312	Zmniejszenie PM o %s.
+313	Otrzymujesz %s dodatkowych PŻ. (Nie można przekroczyć %s%% twoich maks. PŻ.)
+314	Otrzymujesz dodatkowe %s PM. (Nie mogą przekroczyć %s%% twoich maksymalnych PM.)
+315	Specjalna procedura
+316	Specjalne obrażenia
+317	Prawdopodobieństwo szczególnie krytycznego ataku.
+318	Zwiększa obrażenia przeciwko: %s o %s.
+319	Jeśli %s zaatakuje gracza, obrażenia zostaną zmniejszone o %s.
+320	Szansa na cios krytyczny w %s zostaje zwiększona o %s.
+321	Gdy %s zaatakuje gracza, szansa na cios krytyczny maleje o %s.
+322	Wzmocnienie
+323	Zastosuj/Przerwij wzmocnienie
+324	Odporność na określone grupy wzmocnień
+325	Przeniesienie wzmocnienia w celu zwiększenia określonego poziomu.
+326	Specjalna odporność
+327	Rozwiąż określoną grupę
+328	Z prawdopodobieństwem %s%% powoduje [%s].
+329	Z prawdopodobieństwem %s%% zostanie usunięty %s.
+330	Wysokie prawdopodobieństwo zapobieżenia negatywnemu efektowi.
+331	Zadaje %s obiektom w pobliżu powyżej poziomu %s.
+332	Zadaje %s obiektom w pobliżu poniżej poziomu %s.
+333	Generuje odporność na konkretny efekt.
+334	Usuń efekty dla konkretnej grupy.
+335	Usuwa skutki zatrucia dla wybranego celu lub grupy.
+336	Przywołania
+337	Przywołania śmierci
+338	Przywołania potworów
+339	Przywołanie atrapy treningowej
+340	Czasowe przywołania
+341	Przywołania duchów
+342	Przywołuje po śmierci %s z %s potworów.
+343	Przywołuje po śmierci %s z prawdopodobieństwem %s%.
+344	Przywołuje %s razy %s.
+345	Z prawdopodobieństwem %s%% zostanie przywołany %s.
+346	Przywołuje %s z %s potworów. (Atrapa do ćwiczeń)
+347	Z prawdopodobieństwem %s%% zostanie przywołany %s. (Atrapa treningowa)
+348	Przywołuje %s z %s potworów. (Znikają po jakimś czasie.)
+349	Z prawdopodobieństwem %s%% zostanie przywołany %s. (Znika po jakimś czasie.)
+350	Przywołuje ducha z %s PM z %s potworów.
+351	Przywołuje ducha z %s PM z prawdopodobieństwem %s%%.
+352	Specjalne efekty
+353	Krzyk
+354	Zmiana nielubianych ataków.
+355	Kac
+356	Tryb PvP
+357	Opuścić tło.
+358	O %s%% zmniejsza PŻ przeciwnika, który cię pokonał.
+359	O %s%% zwiększa PŻ przeciwnika, który cię pokonał.
+360	Zmiana na ulubiony atak z prawdopodobieństwem %s%%.
+361	Zmiana na nielubiany atak z prawdopodobieństwem %s%%.
+362	wygadywane są głupoty
+363	Możliwość walki z graczami w trybie PvP
+364	Pojawia się zarys postaci.
+365	Schwytanie
+366	Chwytanie zwierząt
+367	Chwytaj zwierzęta o niższym poziomie od twojego, aby następnie stały się twoimi domowymi zwierzakami.
+368	Specjalny atrybut: Obrażenia i Wybuchy
+369	Ognisty wybuch
+370	Wybuch otoczenia
+371	Atak otoczenia
+372	Z prawdopodobieństwem %s%% dojdzie do eksplozji, która zada %s pkt obrażeń.
+373	Wybuch zadaje obrażenia w obrębie %s pól w wysokości %s.
+374	Z prawdopodobieństwem %s%% zadaje obrażenia w pobliskich %s komórkach.
+375	Specjalne efekty 2
+376	Kpina
+377	Teleport
+378	Wzmocnienie broni głównej
+379	Wzmocnienie broni dodatkowej
+380	Zły towarzysz
+381	Skupia na tobie uwagę przeciwnika.
+382	Uwolnij się od zainteresowania przeciwnika.
+383	Teleportuje cię na dystans %s komórek.
+384	Przy użyciu broni głównej z prawdopodobieństwem %s%% generuje %s.
+385	Przy użyciu broni drugorzędnej z prawdopodobieństwem %s%% generuje %s .
+386	Pewne grupy potworów omyłkowo uznają cię za przyjaciela.
+387	Obliczanie poziomu
+388	Poziom ataku 0
+389	Poziom obrony 0
+390	Obliczony poziom ataku 0
+391	Obliczony poziom obrony 0
+392	Regeneracja
+393	Zmiana regeneracji PŻ.
+394	Zmiana regeneracji PM.
+395	Regeneracja PŻ zostaje zwiększona o %s.
+396	Regeneracja PŻ zostaje zmniejszona o %s.
+397	Regeneracja PM zostaje zwiększona o %s.
+398	Regeneracja PM zostaje zmniejszona o %s.
+399	Maksymalne PŻ/PM
+400	Zmiana maksymalnych PŻ.
+401	Zmiana maksymalnych PM.
+402	Maksymalna ilość PŻ zostaje zwiększona o %s.
+403	Maksymalna ilość PŻ zostaje zmniejszona o %s.
+404	Maksymalna ilość PM zostaje zwiększona o %s.
+405	Maksymalna ilość PM zostaje zmniejszona o %s.
+406	Potęguje siłę ataku.
+407	Potęguje łączną siłę ataków.
+408	Potęguje siłę ataków krótkodystansowych.
+409	Potęguje siłę ataków długodystansowych.
+410	Potęguje siłę magicznych ataków.
+411	Siła ataku zostaje zwiększona %s-krotnie.
+412	Siła ataku zostaje zmniejszona %s-krotnie.
+413	Siła ataków krótkodystansowych zostaje zwiększona %s-krotnie.
+414	Siła ataków krótkodystansowych zostaje zmniejszona %s-krotnie.
+415	Siła ataków długodystansowych zostaje zwiększona %s-krotnie.
+416	Siła ataków długodystansowych zostaje zmniejszona %s-krotnie.
+417	Siła ataków magicznych zostaje zwiększona %s-krotnie.
+418	Siła ataków magicznych zostaje zmniejszona %s-krotnie.
+419	Potęguje siłę obrony.
+420	Potęguje wszystkie siły obrony.
+421	Pomnaża obronę ataków krótkodystansowych.
+422	Pomnaża obronę ataków długodystansowych.
+423	Pomnaża obronę magiczną.
+424	Wszystkie obrony zostają zwiększone %s-krotnie.
+425	Wszystkie obrony zostają zmniejszone %s-krotnie.
+426	Obrona ataków krótkodystansowych zostaje zwiększona %s-krotnie.
+427	Obrona ataków krótkodystansowych zostaje zmniejszona %s-krotnie.
+428	Obrona ataków długodystansowych zostaje zwiększona %s-krotnie.
+429	Obrona ataków długodystansowych zostaje zmniejszona %s-krotnie.
+430	Obrona magiczna zostaje zwiększona %s-krotnie.
+431	Obrona magiczna zostaje zmniejszona %s-krotnie.
+432	Umiejętności kręgu czasu
+433	Zbierz energię
+434	Zabezpiecz PŻ
+435	Zabezpiecz PM
+436	Anuluj wszystkie wzmocnienia
+437	Nie można użyć przedmiotu.
+438	Zbierz %s pkt do następnego ataku.
+439	Brak zużycia PŻ
+440	Brak regeneracji PŻ
+441	Brak zużycia PM
+442	Brak regeneracji PM
+443	Przerywa wszystkie wzmocnienia.
+444	Nie można użyć przedmiotu.
+446	Odnowa PŻ w %
+447	Regeneracja PM w %
+448	Odzyskano %s%% PŻ.
+449	PŻ zostają zmniejszone o %s%%.
+450	Odzyskano %s%% PM.
+451	PM zostają zmniejszone o %s%%.
+452	Liczenie
+453	Po policzeniu przywołaj potwory.
+454	Przywołuje %s z %s potworów, gdy PM spadną do 0.
+455	Przywołuje %s z prawdopodobieństwem %s%%, gdy PM spadną do 0.
+456	Brak porażek i zero obrażeń
+457	To nie zwycięstwo i nie klęska
+458	Niemożność otrzymywania i zadawania obrażeń
+459	Siła obserwacji
+460	Zmniejsza PŻ, ale nie umiera.
+461	Zmniejsza PŻ, ale nie zabija.
+462	Nigdy nie otrzymuje obrażeń.
+463	Nigdy nie zadaje obrażeń.
+464	Siła ataku przeciwnika staje się twoją siłą.
+465	Specjalne akcje
+466	Przepychanka
+467	Pociągnij
+468	Pośpiech
+469	Ucieczka
+470	Ukrycie
+471	Odepchnij swojego przeciwnika %s komórki w tył.
+472	Przyciągnij do siebie przeciwnika, który znajduje się w zasięgu %s x komórki.
+473	Szarżuj na przeciwników w zasięgu %s komórek.
+474	Uciekaj przed przeciwnikiem.
+475	Podkradnięcie się
+476	Zobacz ukryte rzeczy
+477	Zmień tryb
+478	Zmiana zasięgu
+479	Jedyny efekt
+480	Zmiana szybkości ataku.
+481	Zmiana trybu.
+482	Wskocz na inne potwory.
+483	Zasięg zmieniony na %s.
+484	Zasięg znów normalny.
+485	Używa efektów, ale nie zadaje obrażeń.
+486	Zadaje bezpośrednie obrażenia.
+487	Czas ataku zostaje zwiększony o %s.
+488	Czas ataku zostaje zmniejszony o %s.
+489	Zmiana trybu z prawdopodobieństwem %s%%.
+490	Z prawdopodobieństwem %s%% pojawi się %s.
+491	Brak charakterystycznej wartości
+492	Brak charakterystycznej wartości
+493	Brak charakterystycznej wartości dla ognia
+494	Brak charakterystycznej wartości dla wody
+495	Brak charakterystycznej wartości dla światła
+496	Brak charakterystycznej wartości dla mroku
+497	Wszystkie charakterystyczne siły zostały dezaktywowane.
+498	Wszystkie charakterystyczne odporności zostały dezaktywowane.
+499	Żywioł ognia został dezaktywowany.
+500	Odporność na ogień została dezaktywowana.
+501	Żywioł wody został dezaktywowany.
+502	Odporność na wodę została dezaktywowana.
+503	Żywioł światła został dezaktywowany.
+504	Odporność na światło została dezaktywowana.
+505	Żywioł mroku został dezaktywowany.
+506	Odporność na mrok została dezaktywowana.
+507	Światło i mrok
+508	Tarcza many
+509	Uleczenie
+510	Zostań nieumarłym
+511	Ukryj się i atakuj
+512	Leczy %s%% otrzymanych obrażeń zużywając PM.
+513	Zwiększa PM poprzez absorpcję %s%% zadanych obrażeń.
+514	Usuwa wszystkie negatywne efekty do poziomu %s.
+515	Usuwa wszystkie pozytywne efekty do poziomu %s.
+516	Zadaje obrażenia nieumarłym o niższym poziomie.
+517	Leczy nieumarłych o niższym poziomie.
+518	Ataki z ukrycia zadają %s dodatkowych obrażeń.
+519	Ataki na ukrytych wrogów zadają %s dodatkowych obrażeń.
+520	Przedmiot
+521	Zwiększa ilość punktów doświadczenia.
+522	Zwiększa atak.
+523	Upuszczone przedmioty
+524	Liczba zdobywanych punktów doświadczenia zostaje zwiększona o %s%%.
+525	Wszystkie siły ataku zostają zwiększone o %s%%.
+526	Przez %s rund przy każdym ataku na ciebie będą upadały przedmioty.
+527	Odporność na negatywny efekt
+528	Nienormalna odporność na negatywne efekty
+529	Normalna odporność na negatywne efekty
+530	Nienormalna odporność magiczna
+531	Odporność na truciznę
+532	Nienormalna odporność na choroby
+533	Poniżej poziomu %s prawdopodobieństwo negatywnego efektu zostaje zwiększone o %s%%.
+534	Do poziomu %s włącznie prawdopodobieństwo nieotrzymania negatywnego efektu wynosi %s%%.
+535	Poniżej poziomu %s prawdopodobieństwo otrzymania ogólnego negatywnego efektu zostaje zwiększone o %s%%.
+536	Poniżej poziomu %s prawdopodobieństwo nieotrzymania ogólnego negatywnego efektu wynosi %s%%.
+537	Poniżej poziomu %s prawdopodobieństwo otrzymania negatywnego magicznego efektu zostaje zwiększone o %s%%.
+538	Poniżej poziomu %s prawdopodobieństwo nieotrzymania negatywnego magicznego efektu wynosi %s%%.
+539	Poniżej poziomu %s prawdopodobieństwo otrzymania bardzo toksycznego efektu zostaje zwiększone o %s%%.
+540	Poniżej poziomu %s prawdopodobieństwo nieotrzymania bardzo toksycznego efektu wynosi %s%%.
+541	Poniżej poziomu %s prawdopodobieństwo otrzymania efektu choroby zostaje zwiększone o %s%%.
+542	Poniżej poziomu %s prawdopodobieństwo nieotrzymania efektu choroby wynosi %s%%.
+543	Specjalne zachowanie
+544	Przypadkowy teleport
+545	Wskocz na obszar.
+546	Zaraź wszystkich wokoło.
+547	Teleportuje cię w losowe miejsce na mapie.
+548	Wskocz na każdy obiekt w odległości %s pól.
+549	W odległości %s pola(-ól) rzuca %s na sojuszników.
+550	W odległości %s pola(-ól) rzuca %s na wrogów.
+551	Zadanie
+552	Zleceniodawca
+553	Przywołuje potwory zgodnie z regułami.
+554	% uzdrowienia i obrażeń
+555	% obrażeń
+556	Zmniejsza PŻ przeciwnika o %s%%.
+557	Obrażenia spowodowały zmniejszenie PŻ o %s%%.
+558	Transformacja otoczenia.
+559	Przekształca %s w %s.
+560	Zapłacony przedmiot
+561	Dodano moc zwoju.
+562	Pomnaża złoto.
+563	Zwiększa pozyskiwanie złota o %s%%.
+564	Zmienia maksymalny % PŻ. (Używa tylko wzmocnień.)
+565	Zmienia maksymalny % PM. (Używa tylko wzmocnień.)
+566	Zwiększa maksymalne PŻ o %s%%.
+567	Zmniejsza maks. PŻ o %s%%.
+568	Zwiększa maksymalne PM o %s%%.
+569	Zmniejsza maks. PM o %s%%.
+570	Wszystkie obrony zostały zwiększone o %s%%.
+571	Druga karta specjalisty.
+572	Podłóż bombę
+573	Zdetonuj bombę
+574	Podłóż coś wybuchowego przy ataku.
+575	Niszczy otoczenie.
+576	Przyzywa bombę. Po ponownym aktywowaniu bomba zostaje użyta.
+577	Przywołuje 3 ogniste miny.
+578	Święty oddech
+579	Nakłada na atakującego wzmocnienie.
+580	Zmniejsza umiejętności wrogów nie posługujących się żywiołem światła.
+581	Z prawdopodobieństwem %s%% trafia w napastnika %s.
+582	Ulepszanie karty specjalisty
+583	Zwój Ochrony Karty Specjalisty Niskiego Poziomu
+584	Zwój Ochrony Karty Specjalisty Wysokiego Poziomu
+585	Użyj niskiego zwoju ochrony karty SP.
+586	Użyj wysokiego zwoju ochrony karty SP.
+587	Duży bałwan
+588	Chłód 1
+589	Chłód 2
+590	Zamieć śnieżna. Wszyscy stojący gracze otrzymują do 99% obrażeń.
+591	Trzęsienie ziemi. Wszyscy leżący gracze otrzymują do 99% obrażeń.
+592	Absorpcja
+593	Nakierowanie absorbcji
+594	Absorpcja PŻ
+595	Nakłada na przeciwnika absorpcję.
+596	PŻ przeciwnika zostają zredukowane o %s i o tyle samo zwiększają się PŻ gracza.
+597	Umiejętność bossa
+598	Mistrz Morcos
+599	Zadaje %s%% obrażeń graczowi, który jest oddalony od ciebie o więcej niż %s komórek.
+600	Zmniejszenie odbicia i PM.
+601	Utrata z pewnym prawdopodobieństwem pozostałych PM.
+602	Nie używaj tej części.
+603	Utrata z prawdopodobieństwem %s%% %s%% pozostałych PM.
+604	Specjalizacja i odporność na wzmocnienia
+605	Odporność na wzmocnienia
+606	Specjalizacja PvP
+607	Zdejmuje wzmocnienie poniżej pewnego poziomu.
+608	%s%% odporności na efekt: %s i niższego poziomu.
+609	Zwiększa obrażenia w PvP o %s.
+610	Zmniejsza obrażenia w PvP o %s.
+611	Z prawdopodobieństwem %s%% usuwa negatywne efekty poziomu %s lub niżej.
+612	Wybuch zadaje w otoczeniu %s komórek %s%% obrażeń.
+613	Mistrz Hatus
+614	Atak smoczą głową
+615	Zadaje graczowi w określonym miejscu %s%% dodatkowych obrażeń.
+616	Lady Calvinas
+617	Przywołaj węża
+618	Specjalista SE
+619	Energia tarczy
+620	Rozprzestrzenienie się wzmocnienia
+621	Poruszanie się aury
+622	Śmierć i życie
+623	Podaj liczbę wzmocnień i wartość obrażeń (1/1000).
+624	Podaj liczbę wzmocnień.
+625	Ruch aury ma wpływ na otoczenie.
+626	Nie musisz niczego wkładać.
+627	Im mniej masz PŻ, tym silniejszy będzie efekt.
+628	4. rodzinny rajd w Glacernon
+629	4. umiejętność Glacernon
+630	Wszyscy przeciwnicy, przebywający w obrębie %s pól, doznają obrażeń w wysokości %s%%.
+631	Wszystkim przeciwnikom przebywającym w promieniu %s komórek zadaje obrażenia w wysokości %s%%.
+632	Atak przywołanego potwora
+633	Pokonaj przywołanego potwora.
+634	Zadaje %s %s%% obrażeń.
+638	Zwiększa maksymalne PŻ o %s%%, jednak nie więcej niż 5000 PŻ.
+639	Zmniejsza maks. PŻ o %s%%, jednak nie więcej niż o 5000 PŻ.
+651	Dopalacz prędkości zwiększa twoją prędkość.
+652	Na krótki czas maksymalizuje twoją prędkość.
+657	Skryj się w beczce rumu
+663	Przywołuje 1 %s z prawdopodobieństwem %s%%.
+664	Przywołuje 1 %s z prawdopodobieństwem %s%%. (Znika po pewny czasie.)
+668	Skupia na tobie uwagę przeciwników w pobliżu.
+671	Siła wszystkich ataków zostaje zwiększona o %s%%.
+672	Siła wszystkich ataków zostaje zmniejszona o %s%%.
+673	Cała siła obrony zostaje zwiększona o %s%%.
+674	Cała siła obrony zostaje zmniejszona o %s%%.
+675	Zmiana maksymalnych PM. (Duch Niedźwiedzia)
+676	Zwiększa maks. PM o %s%%, jednak nie można mieć więcej niż 5000 PM.
+677	Zmniejsza maks. PM o %s%%, jednak nie więcej niż o 5000 PM.
+678	Zmniejsza umiejętności wszystkich przeciwników.
+685	Odbicie maksymalnie otrzymanych obrażeń od %s.
+686	Obrażenia od wszystkich ataków zostają zwiększone o %s%% z prawdopodobieństwem %s%%. Jeśli obrona się powiedzie, energia zostanie naładowana.
+687	Obrażenia od wszystkich ataków zostają zmniejszone o %s%% z prawdopodobieństwem %s%%. Jeśli obrona się powiedzie, energia zostanie naładowana.
+688	Jeśli uda się pokonać przeciwnika za pomocą tej umiejętności, z prawdopodobieństwem %s%% wystąpi %s.
+689	Jeśli wyszydzisz przeciwnika będącego w stanie knockdown, z prawdopodobieństwem %s%% wystąpi %s.
+690	Jeśli wyszydzisz przeciwnika będącego w stanie normalnym, z prawdopodobieństwem %s%% pojawi się %s.
+691	Odbija negatywny efekt przeciwnika z pewnym prawdopodobieństwem.
+694	Promień ataku jest zwiększony o %s.
+695	Atak obszarowy ognistego kanoniera zostaje zmniejszony o %s.
+696	Unik przed %s blokami przeciwnika.
+699	Ogniste umiejętności Vulkano zostają podwyższone o %s.
+700	Ogniste umiejętności Vulkano zostają zmniejszone o %s.
+704	Zmniejsza skuteczność wzmacniających atak efektów przeciwnika.
+705	Jeśli uda się uciec przed atakiem wroga, wzmocnienie zwiększy się z pewnym prawdopodobieństwem.
+706	Maksymalne otrzymane obrażenia krytyczne: %s
+713	Osoba posiadająca to wzmocnienie otrzymuje %s%% mniej obrażeń, zaś osoba, która rzuciła to wzmocnienie, otrzyma %s%% obrażeń zadanych pierwszej osobie.
+714	Zwiększa obrażenia przekazane przez gracza o %s%%.
+715	Zmniejsza obrażenia przekazane przez gracza o %s%%.
+716	Regeneracja PŻ zostaje zwiększona o %s%%.
+717	Regeneracja PŻ zostaje zmniejszona o %s%%.
+718	Dodatkowo otrzymane obrażenia przez umiejętność kombo: %s%%
+728	Z prawdopodobieństwem %s%% wywołuje poświęcenie %s.
+732	W wyznaczonym miejscu z prawdopodobieństwem %s%% wytworzy się %s.
+733	W wyznaczonym miejscu z prawdopodobieństwem %s%% zostanie usunięte %s.
+734	Na chwilę znika bez śladu.
+741	Z prawdopodobieństwem %s%% nie doznasz żadnych obrażeń. Ponadto %s%% obrażeń, które powinieneś doznać, zostanie dodanych do twoich PŻ.
+742	Z prawdopodobieństwem %s%% nie doznasz żadnych obrażeń. Zamiast tego %s%% obrażeń, które powinieneś doznać, zostanie odjętych od twoich PŻ.
+745	Obrażenia zostają zwiększone o %s%% dzięki użyciu umiejętności %s.
+746	Obrażenia zostają zmniejszone o %s%% dzięki użyciu umiejętności %s.
+747	Szansa na cios krytyczny zostaje zwiększona o %s%% dzięki użyciu umiejętności %s.
+748	Szanse na cios krytyczny zostaje zmniejszona o %s%% dzięki użyciu umiejętności %s.
+752	Zwiększa obrażenia przeciw %s o %s%%.
+753	Jeśli %s zaatakuje gracza, obrażenia zmniejszą się o %s%%.
+754	Efektywność przedmiotów do regeneracji zwiększa się o %s%%.
+755	Efektywność przedmiotów do regeneracji zmniejsza się o %s%%.
+757	Jeśli Leona nosi przy sobie kartę specjalisty partnera, z prawdopodobieństwem %s%% zostanie stworzony %s.
+758	Jeśli Leona nosi przy sobie kartę specjalisty partnera, z prawdopodobieństwem %s%% zostanie usunięty %s.
+764	Zaatakuj przeciwnika z zasadzki.
+765	Twój wróg jest ścigany przez sokoła i może zostać zaatakowany z powietrza.
+766	Dzięki swoim wyostrzonym zmysłom sokół jest w stanie zidentyfikować i zaatakować gracza o najniższej liczbie PŻ. Gracz ten zostanie oznaczony i inni będą go mogli częściej atakować.
+767	Zwiększenie obrony w PvP.
+768	Obniża doznawane obrażenia w PvP o %s%% (maks. 75%%).
+769	Zmniejszenie obrony w PvP o %s%%.
+776	Regeneruje %s%% pozostałych PŻ przeciwnika.
+777	Zmniejsza %s%% pozostałych PŻ przeciwnika.
+778	Jeśli użyje się %s razy, wytworzy się %s. Maksymalnie może wzrosnąć do poziomu 2.
+779	Zasięg ataku zwiększył się o %s.
+780	Zasięg ataku zmniejszył się o %s.
+781	Wbrew woli gracza idź w innym kierunku przez %s sek.
+782	Dzięki zasadzce z prawdopodobieństwem zostanie wytworzony %s%% %s.
+787	Po ataku snajperskim z prawdopodobieństwem %s%% zostanie usunięty %s.
+788	Po ataku snajperskim z prawdopodobieństwem %s%% zostanie usunięty %s.
+789	Zasięg ataku z zasadzki zwiększył się o %s.
+790	Po ataku z zasadzki z prawdopodobieństwem %s%% zostanie wytworzony %s.
+793	Utrata kontroli nad ciałem. Inni gracze mogą cię uwolnić z wiecznego lodu.
+794	Krótka medytacja wywołuje %s z prawdopodobieństwem %s%%.
+795	Regularna medytacja wywołuje %s z prawdopodobieństwem %s%%.
+796	Długotrwała medytacja wywołuje %s z prawdopodobieństwem %s%%.
+799	Istnieje %s%% szansy, że doznasz cios krytyczny przez snajperski atak.
+808	%s%% szansy na cofnięcie się o %s komórek po udanym ataku.
+809	%s%% szansy na cofnięcie się o %s komórek po udanym ataku.
+810	Odpycha przeciwnika z prawdopodobieństwem %s%% o %s x pole.
+811	Czas działania ataku krótkodystansowego zostaje zwiększony o %s.
+812	Czas działania ataku krótkodystansowego zostaje zmniejszony się o %s.
+813	Czas działania ataku długodystansowego zostaje zwiększony o %s.
+814	Czas działania ataku długodystansowego zostaje zmniejszony o %s.
+815	Czas działania ataku magicznego zwiększył się o %s.
+816	Czas działania ataku magicznego zmniejszył się o %s.
+817	Jeśli zostaniesz zabity przez innego gracza, jego PŻ zmniejszą się o %s%% jego brakujących PŻ.
+818	Jeśli zostaniesz zabity przez innego gracza, jego PŻ zwiększając się o %s%% jego brakujących PŻ.
+819	Zwiększa siłę ataku w PvP.
+820	Zwiększa siłę ataku w PvP o %s%%.
+821	Zmniejsza siłę ataku w PvP o %s%%.
+823	Teleportuje do wybranego miejsca.
+827	Z prawdopodobieństwem %s%% przywołuje %s.
+828	Regeneracja %s%% twoich PŻ.
+829	Zmniejsza twoje PŻ o %s%%.
+831	Można polować na owce.
+832	Wzmocnienie areny drużynowej
+833	Siła obrony areny drużynowej
+834	Siła ataku areny drużynowej
+835	Z prawdopodobieństwem %s%% o %s%% zwiększą się obrażenia odniesione na arenie drużynowej.
+836	Z prawdopodobieństwem %s%% o %s%% zmniejszą się obrażenia odniesione na arenie drużynowej.
+837	Z prawdopodobieństwem %s%% o %s%% zwiększy się siła ataku podczas ataku na arenie drużynowej.
+838	Z prawdopodobieństwem %s%% o %s%% zmniejszy się siła ataku podczas ataku na arenie drużynowej.
+840	Przywołaj nr 1
+841	Przywołaj nr 2
+842	Przywołaj nr 3
+843	Podgląd widza
+844	Przywołaj uczestnika numer 1
+845	Przywołaj uczestnika numer 2
+846	Przywołaj uczestnika numer 3
+847	Zamienia podgląd własnej postaci na podgląd walczącego uczestnika.
+849	Możesz teraz widzieć ukryte w pobliżu postacie.
+850	Zwiększenie punktów doświadczenia twojej wróżki
+851	Liczba zdobywanych punktów doświadczenia twojej wróżki zostaje zwiększona o %s%%.
+853	Rzuca żołędziem ze wszystkich sił.
+860	Z prawdopodobieństwem %s%% zostanie przywołanych do %s mrocznych klonów.
+861	Z prawdopodobieństwem %s%% efekty regenerujące PŻ zostaną zamienione w obrażenia.
+862	Przemienia obrażenia wroga w efekt uleczający z prawdopodobieństwem powodzenia %s%%. Odzyskane PŻ i zebrane obrażenia znikają po %s sek.
+863	Z prawdopodobieństwem powodzenia %s%% czas odnowy umiejętności przeciwnika zostanie zwiększony o %s%%. Jeśli użycie umiejętności się powiedzie, twój czas odnowy umiejętności zostanie skrócony.
+864	Z prawdopodobieństwem %s%% otrzymane od żywiołu mroku obrażenia zostaną zwiększone o %s%%, o ile towarzyszy ci Wróżka Mroku.
+865	Z prawdopodobieństwem %s%% otrzymane od żywiołu mroku obrażenia zostaną zmniejszone o %s%%.
+869	Z prawdopodobieństwem %s%% zostanie zastosowany efekt %s, przy założeniu, że obecny jest wchłonięty duch.
+870	Z prawdopodobieństwem %s%% zostanie zastosowany efekt %s, przy założeniu, że nieobecny jest wchłonięty duch.
+871	Z prawdopodobieństwem %s%% opiera się wymuszonym ruchom.
+873	Wskaźnik czasu odnowy magicznych umiejętności wzrasta o %s%%.
+874	Wskaźnik czasu odnowy magicznych umiejętności jest zmniejszony o %s%% (maks. o 80%%).
+877	Atakuje wszystkich wrogów w zasięgu wzroku. Poza pewną lokalizacją.
+878	Zmniejsza PŻ przeciwnika o %s%% z prawdopodobieństwem %s%%.
+879	PŻ zostają zmniejszone o %s%% spowodowanych obrażeń z prawdopodobieństwem %s%%.
+883	Przywołuje Cierniogona w zasięgu wzroku.
+884	Przemienia cel.
+886	Z prawdopodobieństwem %s%% nie można zastosować pozytywnych efektów poniżej poziomu %s.
+890	Szybko teleportuje o %s pola do przodu.
+891	Sprawia, że spada dziesięć meteorów i dodatkowo %s kolejnych.
+892	Teleportuje ciebie oraz %s członków w zapamiętane miejsce.
+894	Przez złość zdolny przypuścić jedynie normalny atak.
+895	Skupia na tobie uwagę przeciwników w zasięgu 5 pól.
+900	Z prawdopodobieństwem %s%% %s%% obrony celu zostanie zignorowane.
+901	Z prawdopobieństwem %s%% otrzymane obrażenia krytyczne zostaną zmniejszone o %s%%.
+904	Przemiana w bohatera. Zmiana % maks. PM.
+905	Pojawienie się Ancelloan. Zwiększa maks. PŻ i PM o %s%%.
+906	Pojawienie się Ancelloan. Zmniejsza maks. PŻ i PM o %s%%.
+908	Podczas ataku z prawdopodobieństwem %s%% zostanie przywołany mroczny klon, by zadać dodatkowy atak.
+909	Kradzież efektu
+910	Przy pomyślnym ataku celowi zostanie skradziony dobry efekt poniżej poziomu %s. Maks. liczba efektów: %s.
+912	Gdy atak jest pomyślny, dobre efekty poniżej poziomu %s mogą zostać skradzione od partnera celu i transferowane do sprzymierzeńców w obrębie 3 pól. Maks. liczba skradzionych efektów: %s.
+913	Przerwanie przemiany
+914	Przemiana zostanie przerwana z prawdopodobieństwem %s%%. Jeśli efekt zniknie, powraca do poprzedniego stanu.
+916	Przez %s sek. nie może atakować.
+917	Istnieje %s%% szansy, że przemiana zostanie przerwana. Po przerwaniu przez %s sek. nie może być atakowany. Cel wraca do poprzedniego stanu.
+919	Zmiana miejsca
+920	Zamienia się z celem na miejsca. Po zakończeniu efektu postać wraca do pierwotnej pozycji.
+923	Jeśli umrzesz, ilość punktów reputacji, które utracisz, zostanie zwiększona o %s%%.
+924	Jeśli umrzesz, ilość punktów reputacji, które utracisz, zostanie zmniejszona o %s%%.
+925	Jeśli umrzesz, ilość punktów doświadczenia poziomu bohatera, które utracisz, zostanie zwiększona o %s%%.
+926	Jeśli umrzesz, ilość punktów doświadczenia poziomu bohatera, które utracisz, zostanie zmniejszona o %s%%.
+928	Kara zostanie wykonana, czeka cię śmierć.
+931	Zwiększa obrażenia zadawane graczom frakcji aniołów o %s%%.
+932	Gdy atakujesz anioły, twoje maksymalne obrażenia zmniejszają się do %s%%.
+933	Zwiększa obrażenia zadawane graczom frakcji demonów o %s%%.
+934	Gdy atakujesz demony, twoje maksymalne obrażenia zmniejszają się do %s%%.
+937	Z prawdopodobieństwem %s%% czas regeneracji użytej umiejętności ataku jest resetowany.
+938	Z prawdopodobieństwem %s%% efekt [%s] jest stosowany względem sojuszu w obrębie 5 pól.
+939	Z prawdopodobieństwem %s%% efekt [%s] jest usuwany z sojuszu w obrębie 5 pól.
+940	Z prawdopodobieństwem %s%% usunięte zostaną pozytywne efekty poziomu %s.
+942	Jeżeli potwór ma taki sam poziom walki jak twoja postać lub jego poziom jest wyższy, obrażenia są zwiększane z prawdopodobieństwem %s%% o %s%%.
+943	Jeśli potwór ma wyższy poziom niż postać, obrażenia zostaną zmniejszone z prawdopodobieństwem %s%% o %s%%.
+945	Blokuje %s negatywne efekty poniżej poziomu %s.
+947	Podczas ukrycia twoja szybkość poruszania się zostanie zwiększona o %s.
+948	Podczas ukrycia twoja szybkość poruszania się zostanie zmniejszona o %s.
+955	Otrzymana sława zostaje zwiększona o %s%%.
+956	Otrzymana sława zostaje zmniejszona o %s%%.
+957	Otrzymane doświadczenie bohatera zostaje zwiększone o %s%%.
+958	Otrzymane doświadczenie bohatera zostaje zmniejszone o %s%%.
+959	Podczas gdy ktoś ci towarzyszy, możesz zawsze otrzymać po %s godz. nieznane przedmioty w liczbie: %s.
+960	%s%% szansa na usunięcie efektu wzmacniającego z przeciwnika.
+961	Tworzy za pomocą magii licz kościstego smoka i daje stosującemu ten efekt graczowi "Siłę życia smoka".
+962	Tworzy za pomocą magii licz kościstego smoka i daje stosującemu ten efekt graczowi "Siłę życia silnego smoka".
+970	Ataki na ukrytych wrogów zadają %s dodatkowych obrażeń.
+972	Obrażenia od ukrytych wrogów zostają zwiększone o %s%%.
+973	Obrażenia od ukrytych wrogów zostają zmniejszone o %s%%.
+974	Wykrywa ukrytych wrogów w zasięgu %s pól.
+977	Powróć do mini-landu i zregeneruj %s%% swoich PŻ. Jeśli posiadasz maks. liczbę PŻ, otrzymasz dodatkowych %s%% PŻ.
+980	Pozwala %s-krotnie użyć umiejętności bez odczekiwania czasu regeneracji.
+985	Przemienia się i zajmuje postawę smoka, dzięki czemu możesz przeprowadzać ataki płomieniami.
+986	Przemienia się i zajmuje postawę Haetae, dzięki czemu możesz przeprowadzać ataki z siłą bestii.
+987	Z prawdopodobieństwem %s%% resetuje czas odnowienia [%s].
+988	Z prawdopodobieństwem %s%% resetuje czas odnowienia [%s].
+991	Zdobyta liczba punktów doświadczenie w walce oraz profesji zostaje zwiększona o %s%%.
+993	Z prawdopodobieństwem %s%% wypuścisz magiczną strzałę, jeśli używasz magii lub umiejętności ataku długodystansowego.
+997	Zwiększa z prawdopodobieństwem %s%% obrażenia od ataku od ognia o %s%%.
+998	Zmniejsza z prawdopodobieństwem %s%% obrażenia od ataku od ognia o %s%%.
+999	W towarzystwie: o %s%% zwiększone ataki w walce z potworami z zapieczętowanego pojemnika oraz o %s%% zwiększone ataki w walce z potworami w Krainie Śmierci.
+1000	W towarzystwie: o %s%% zmniejszone ataki w walce z potworami z zapieczętowanego pojemnika oraz o %s%% zmniejszone ataki w walce z potworami w Krainie Śmierci.
+1002	Odskok
+1003	Oświecenie
+1004	Absorpcja Światła Księżyca
+1005	Gromadzenie Kwiatów
+1006	Znak Księżyca
+1007	Unikasz ataków i wytwarzasz z prawdopodobieństwem %s%% %s.
+1008	Jeżeli użyjesz umiejętności wzmocnienia, gdy oświecenie jest aktywne, otrzymasz dodatkowe efekty.
+1010	Możesz użyć umiejętności pełni księżyca.
+1012	Możesz użyć umiejętności kwiatu lotosu.
+1014	Następne obrażenie, jakie zadasz przeciwnikowi przy użyciu znaku, zostanie zwiększone o %s%% i zużyje znak księżyca.
+1015	Następne obrażenie przeciwnika zostanie zmniejszone o %s%% i zużyje znak księżyca.
+1016	Obrażenia w walce z potworami z zapieczętowanych pojemników zwiększone o %s%% i obrażenia w walce z potworami w Krainie Śmierci zwiększone o %s%%.
+1017	Obrażenia w walce z potworami z zapieczętowanych pojemników zmniejszone o %s%% i obrażenia w walce z potworami w Krainie Śmierci zmniejszone o %s%%.
+1019	Stawianie Oporu
+1020	Możliwość Ataku
+1021	Znak Pełni Księżyca
+1022	Związanie Mocą Pełni Księżyca
+1023	Gdy ktoś cię atakuje, masz %s%% prawdopodobieństwa na osiągnięcie %s.
+1024	Po użyciu umiejętności ataku istnieje szansa na otrzymanie dodatkowej możliwości ataku.
+1025	Następne obrażenie, jakie zadasz przeciwnikowi oznaczonemu przy pomocy znaku, zostanie zwiększone o %s%% i zużyje Znak Pełni Księżyca.
+1026	Gdy efekt "Związanie Mocą Światła Księżyca" działa na przeciwnika, wywołujesz "Związanie Mocą Pełni Księżyca".
+1027	Zmienia wartość procentową żywiołu.
+1028	Zmienia wartość procentową żywiołu ognia.
+1029	Zmienia wartość procentową żywiołu wody.
+1030	Zmienia wartość procentową żywiołu światła.
+1031	Zmienia wartość procentową żywiołu mroku.
+1032	Zmienia wartość procentową wszystkich żywiołów.
+1033	Obrażenia bonus żywiołu ognia zostają zwiększone o %s%%.
+1034	Żywioł ognia zostaje zmniejszony o %s%%.
+1035	Żywioł wody zostaje zwiększony o %s%%.
+1036	Żywioł wody zostaje zmniejszony o %s%%.
+1037	Żywioł światła zostaje zwiększony o %s%%.
+1038	Żywioł światła zostaje zmniejszony o %s%%.
+1039	Żywioł mroku zostaje zwiększony o %s%%.
+1040	Żywioł mroku zostaje zmniejszony o %s%%.
+1041	Wszystkie żywioły zostają zwiększone o %s%%.
+1042	Wszystkie żywioły zostają zmniejszone o %s%%.
+1043	Zmienia wartość procentową odporności na żywioły.
+1044	Zmienia wartość procentową wszystkich odporności.
+1045	Zmienia wartość procentową odporności na ogień.
+1046	Zmienia wartość procentową odporności na wodę.
+1047	Zmienia wartość procentową odporności na światło.
+1048	Zmienia wartość procentową odporności na mrok.
+1049	Wszystkie odporności na żywioły zostają zwiększone o %s%%.
+1050	Wszystkie odporności na żywioły zostają zmniejszone o %s%%.
+1051	Odporność na ogień zostaje zwiększona o %s%%.
+1052	Odporność na ogień zostaje zmniejszona o %s%%.
+1053	Odporność na wodę zostaje zwiększona o %s%%.
+1054	Odporność na wodę zostaje zmniejszona o %s%%.
+1055	Odporność na światło zostaje zwiększona o %s%%.
+1056	Odporność na światło zostaje zmniejszona o %s%%.
+1057	Odporność na mrok zostaje zwiększona o %s%%.
+1058	Odporność na mrok zostaje zmniejszona o %s%%.
+1060	Upuszczony przedmiot zostanie z pewnym prawdopodobieństwem ponownie upuszczony. Ten efekt działa tylko wtedy, gdy upuszczony przedmiot zostaje przypisany do gracza, a nie, gdy jest współdzielony w grupie.
+1061	Jeśli polujesz na potwora i ten upuści przedmiot, istnieje %s%% szansy, że upuści on ten sam przedmiot jeszcze raz. Ten efekt działa tylko wtedy, gdy upuszczony przedmiot zostaje przypisany do gracza, a nie, gdy jest współdzielony w grupie.
+1064	Zwiększa żywioł wyposażonej wróżki o %s.
+1065	Żywioł wyposażonej wróżki zmniejsza się o %s.
+1070	Z prawdopodobieństwem wynoszącym (chwil. PŻ / maks. PŻ*%s)%% przeciwnik uzyskuje efekt [%s].
+1071	Z prawdopodobieństwem wynoszącym (utrac. PŻ / maks. PŻ*%s)%% przeciwnik uzyskuje efekt [%s].
+1072	Jeżeli atak powiedzie się, otrzymasz punkty ultymatywne w liczbie %s.
+1073	W przypadku zaatakowania ciebie podczas aktywnego zablokowania otrzymasz punkty ultymatywne w liczbie %s.
+1074	Możesz zastosować umiejętności ultymatywne.
+1075	Efekt kończą obrażenia zadane przez przeciwników.
+1078	Siła ataku PvP jest zwiększona podczas Bitwy Tęczowego Kryształu o %s%%. Szybkość poruszania się jest zwiększona podczas Bitwy Tęczowego Kryształu o %s.
+1079	Siła ataku PvP jest zmniejszona podczas Bitwy Tęczowego Kryształu o %s%%. Szybkość poruszania się jest zmniejszona podczas Bitwy Tęczowego Kryształu o %s.
+1086	Wszystkie obrażenia od żywiołu zostaną zwiększone z prawdopodobieństwem %s%% o %s%%.
+1087	Wszystkie obrażenia od żywiołu zostaną zmniejszone z prawdopodobieństwem %s%% o %s%%.
+1088	Obrażenia od ataku od ognia zostaną zwiększone z prawdopodobieństwem %s%% o %s%%.
+1089	Obrażenia od ataku od ognia zostaną zmniejszone z prawdopodobieństwem %s%% o %s%%.
+1090	Doznawane obrażenia od ataku od wody zostaną zwiększone z prawdopodobieństwem %s%% o %s%%.
+1091	Obrażenia od ataku od wody zostaną zmniejszone z prawdopodobieństwem %s%% o %s%%.
+1092	Obrażenia od ataku od światła zostaną zwiększone z prawdopodobieństwem %s%% o %s%%.
+1093	Obrażenia od ataku od światła zostaną zmniejszone z prawdopodobieństwem %s%% o %s%%.
+1094	Obrażenia od ataku od mroku zostaną zwiększone z prawdopodobieństwem %s%% o %s%%.
+1095	Obrażenia od ataku od mroku zostaną zmniejszone z prawdopodobieństwem %s%% o %s%%.
+1102	Obrażenia zadawane roślinom niskiego poziomu zostały zwiększone o %s%%.
+1103	Obrażenia zadawane roślinom niskiego poziomu zostały zmniejszone o %s%%.
+1104	Obrażenia zadawane zwierzętom niskiego poziomu zostały zwiększone o %s%%.
+1105	Obrażenia zadawane zwierzętom niskiego poziomu zostały zmniejszone o %s%%.
+1106	Obrażenia zadawane potworom niskiego poziomu zostały zwiększone o %s%%.
+1107	Obrażenia zadawane potworom niskiego poziomu zostały zmniejszone o %s%%.
+1108	Obrażenia zadawane Kovoltom zostały zwiększone o %s%%.
+1109	Obrażenia zadawane Kovoltom zostały zmniejszone o %s%%.
+1110	Obrażenia zadawane Catsy zostały zwiększone o %s%%.
+1111	Obrażenia zadawane Catsy zostały zmniejszone o %s%%.
+1116	Obrażenia zadawane duszom niskiego poziomu zostały zmniejszone o %s%%.
+1117	Obrażenia zadawane aniołom zostały zwiększone o %s%%.
+1118	Obrażenia zadawane aniołom zostały zmniejszone o %s%%.
+1119	Obrażenia zadawane demonom zostały zwiększone o %s%%.
+1120	Obrażenia zadawane demonom zostały zmniejszone o %s%%.
+1126	Obrażenia zadawane potworom w Krainie Śmierci zostały zmniejszone o %s%%.
+1127	Obrażenia zadawane potworom z zapieczętowanych pojemników zostały zwiększone o %s%%.
+1128	Obrażenia zadawane potworom z zapieczętowanych pojemników zostały zmniejszone o %s%%.
+1129	Pozyskiwanie doświadczenia zostało zwiększone o %s%%.
+1130	Pozyskiwanie doświadczenia zostało zmniejszone o %s%%.
+1131	Pozyskiwanie doświadczenia profesji zostało zwiększone o %s%%.
+1132	Pozyskiwanie doświadczenia profesji zostało zmniejszone o %s%%.
+1138	Punkty umiejętności ataku twojego specjalisty zostały zmniejszone o %s.
+1139	Punkty umiejętności obrony twojego specjalisty zostały zwiększone o %s.
+1140	Punkty umiejętności obrony twojego specjalisty zostały zmniejszone o %s.
+1141	Punkty umiejętności żywiołów twojego specjalisty zostały zwiększone o %s.
+1142	Punkty umiejętności żywiołów twojego specjalisty zostały zmniejszone o %s.
+1143	Punkty umiejętności PŻ/PM twojego specjalisty zostały zwiększone o %s.
+1144	Punkty umiejętności PŻ/PM twojego specjalisty zostały zmniejszone o %s.
+1150	Wszystkie siły ataku zostały zwiększone o %s%%.
+1151	Wszystkie siły ataku zostały zmniejszone o %s%%.
+1152	Ataki krótkodystansowe zostały zwiększone o %s%%.
+1153	Ataki krótkodystansowe zostały zmniejszone o %s%%.
+1154	Ataki długodystansowe zostały zwiększone o %s%%.
+1155	Atak długodystansowe zostały zmniejszone o %s%%.
+1156	Magiczne ataki zostały zwiększone o %s%%.
+1157	Magiczne ataki zostały zmniejszone o %s%%.
+1158	Obrażenia zadawane duszom niskiego poziomu zostały zwiększone o %s%%.
+1159	Obrażenia zadawane potworom w Krainie Śmierci zostały zwiększone o %s%%.
+1160	Punkty umiejętności ataku twojego specjalisty zostały zwiększone o %s.
+1162	Przy ataku żywioł wyposażonej wróżki zwiększa się z prawdopodobieństwem %s%% o %s.
+1163	Przy ataku żywioł wyposażonej wróżki zmniejsza się z prawdopodobieństwem %s%% o %s.
+1169	Podczas ataku przeciwnik otrzyma z prawdopodobieństwem %s%% efekt [%s].
+1170	Podczas ataku otrzymasz z prawdopodobieństwem %s%% efekt [%s].
+1171	Podczas twojej obrony przeciwnik otrzyma z prawdopodobieństwem %s%% efekt [%s].
+1172	Podczas twojej obrony otrzymasz z prawdopodobieństwem %s%% efekt [%s].
+1176	Jeśli zaatakujesz używając do tego umiejętność żywiołu mroku, zostanie aktywowany z prawdopodobieństwem %s%% efekt [%s].
+1177	Jeśli działają na ciebie debuffy, siła ataku i obrony na debuff zwiększą się o %s%%.
+1178	Jeśli działają na ciebie buffy, siła ataku i obrony na buff zwiększą się o %s%%.
+1180	Z prawdopodobieństwem %s%% przeciwnik otrzyma w obrębie 2 pól "%s".
+1181	Usuwa z prawdopodobieństwem %s%% w obrębie 2 pól z przeciwnika "%s".
+1190	Podczas twojej obrony, zostanie przywołany z prawdopodobieństwem %s%% "%s".
+1191	Podczas twojej obrony, zostaną przywołane z prawdopodobieństwem %s%% 2 "%s".
+1198	Podczas twojego ataku, zostanie wywołane z prawdopodobieństwem %s%% "Uderzenie meteoru".
+1199	Podczas twojej obrony, zostanie odbitych z prawdopodobieństwem %s%% na przeciwników %s%% obrażeń.
+1200	Podczas twojego ataku, zostanie wywołany z prawdopodobieństwem %s%% "Atak wilka".
+1201	Podczas twojej obrony, przeciwnik zostanie odepchnięty z prawdopodobieństwem %s%%.
+1210	Podczas twojego ataku, zostanie wywołana z prawdopodobieństwem %s%% "Błyskawica".
+1211	Podczas twojego ataku, zostanie wywołana z prawdopodobieństwem %s%% "Moc klątwy".
+1212	Podczas twojego ataku, zostanie wywołany z prawdopodobieństwem %s%% "Atak niedźwiedzia".
+1213	Podczas twojego ataku, zostanie wywołana z prawdopodobieństwem %s%% "Moc zimna".
+1215	Obrażenia zadawane potworom nieumarlakom niskiego poziomu zostały zwiększone o %s%%.
+1216	Obrażenia zadawane potworom nieumarlakom niskiego poziomu zostały zmniejszone o %s%%.
+1220	Obrona ataków krótkodystansowych zostaje zwiększona o %s%%.
+1221	Obrona ataków krótkodystansowych zostaje zmniejszona o %s%%.
+1222	Obrona ataków długodystansowych zostaje zwiększona o %s%%.
+1223	Obrona ataków długodystansowych zostaje zmniejszona o %s%%.
+1224	Obrona magiczna zostaje zwiększona o %s%%.
+1225	Obrona magiczna zostaje zmniejszona o %s%%.
+1227	Regeneracja PM zostaje zwiększona o %s%%.
+1228	Regeneracja PM zostaje zmniejszona o %s%%.
+1231	Obrażenia zadawane potworom zostały zwiększone o %s%%.
+1232	Obrażenia zadawane potworom zostały zmniejszone o %s%%.
+1234	Zużycie punktów produkcji zostaje zmniejszone o %s%%.
+1235	Zużycie punktów produkcji zostaje zmniejszone o %s%%.
+1237	Wartość unikania jest zwiększona o %s%%.
+1238	Unik zostaje zmniejszony o %s%%.
+1246	Podczas twojej obrony, zostanie odbitych z prawdopodobieństwem %s%% na przeciwników %s%% obrażeń.
+1247	Zadaje wszystkim przeciwnikom w obrębie %s pola/pól co 4 sekundy %s obrażeń.
+1248	Siła ataku twojego NosKumpla zwiększa się o %s%%.
+1249	Działa na wszystkich przeciwników w obrębie %s pola/pól co 4 sekundy "%s".
+1250	Podczas twojego ataku, przeciwnik dozna z prawdopodobieństwem %s%% (poziom działania * 18) obrażenia przez "Moc apokalipsy". Ponadto otrzyma on przynależny debuff.
+1251	Podczas twojego ataku, otrzymasz z prawdopodobieństwem %s%% "Moc odbicia ".
+1252	Podczas twojego ataku, przeciwnik dozna z prawdopodobieństwem %s%% (poziom działania * 15) obrażenia przez "Moc wilka". Ponadto otrzyma on przynależny debuff.
+1253	Podczas twojego ataku, przeciwnik zostanie odepchnięty z prawdopodobieństwem %s%% 4 pola dalej.
+1254	Podczas twojej obrony, przeciwnik zostanie odepchnięty z prawdopodobieństwem %s%% 4 pola dalej.
+1255	Istnieje %s%% szansy (poziom działania * 17), że podczas ataku przeciwnik doznaje obrażenia przez "Moc wybuchu". Ponadto otrzyma on przynależny debuff.
+1257	Podczas twojego ataku, otrzymasz z prawdopodobieństwem %s%% "Moc zwinności ".
+1258	Podczas twojego ataku, przeciwnik dozna z prawdopodobieństwem %s%% (poziom działania * 18) obrażenia przez "Moc błyskawicy ". Ponadto otrzyma on przynależny debuff.
+1259	Podczas twojego ataku, zostanie wywołana u przeciwnika z prawdopodobieństwem %s%% "Moc klątwy".
+1260	Podczas twojego ataku, przeciwnik dozna z prawdopodobieństwem %s%% (poziom działania * 23) obrażenia przez "Moc niedźwiedzia". Ponadto otrzyma on przynależny debuff.
+1261	Podczas twojego ataku, otrzymasz z prawdopodobieństwem %s%% "Moc zimna".
+1268	Magiczna zbroja zapobiega obrażeniom w wysokości %s.
+1269	Podczas twojej obrony, zwiększa się odporność na żywioł, którym atakuje przeciwnik, z prawdopodobieństwem %s%% o %s.
+1270	Podczas twojej obrony, zmniejsza się odporność na żywioł, którym atakuje przeciwnik, z prawdopodobieństwem %s%% o %s.
+1271	Maksymalne dodatkowe PŻ zwiększą się o %s%%.
+1272	Maksymalne dodatkowe PŻ zmniejszą się o %s%%.
+1273	Podczas blokady twojego ataku, zignorujesz blok z prawdopodobieństwem %s%%.
+1274	Wartość unikania jest zwiększona o %s%%.
+1275	Celność wszystkich ataków zostaje zwiększona o %s%%.
+1282	Jeśli doznasz obrażeń krytycznych, zostanie odbitych z prawdopodobieństwem %s%% na przeciwnika %s%% obrażeń.
+1283	Z prawdopodobieństwem (stracone PŻ / maks. PŻ * 100 / %s%% * %s%%) unikniesz ataku.
+1284	Końcowe obrażenia ciosów krytycznych wzrastają o %s%% co cios krytyczny (mak. %s trafień).
+1285	Podczas twojej obrony, zostanie odjętych z prawdopodobieństwem %s%% %s%% obrażeń od PM zamiast od PŻ.
+1286	Siła wszystkich ataków zwiększa się o %s%% obrony magicznej.
+1293	Podczas ataku zostanie zadanych przez Lwa Loa z prawdopodobieństwem %s%% %s%% dodatkowych obrażeń.
+1294	Podczas ataku zostanie zadanych przez Orła Loa z prawdopodobieństwem %s%% %s%% dodatkowych obrażeń.
+1295	Podczas ataku zostanie zadanych przez Węża Loa z prawdopodobieństwem %s%% %s%% dodatkowych obrażeń.
+1296	Podczas ataku zostanie zadanych przez Niedźwiedzia Loa z prawdopodobieństwem %s%% %s%% dodatkowych obrażeń.
+1297	Jeśli otrzymasz debuff, zwiększy się z prawdopodobieństwem %s%% każdy żywioł o %s%%.
+1299	Celność zostaje zwiększona o %s%%.
+1300	Celność zostaje zmniejszona o %s%%.
+1302	Koncentracja zostaje zwiększona o %s%%.
+1303	Koncentracja zostaje zmniejszona o %s%%.
+1306	Król Bestii wybrał ciebie jako cel swoich ataków ukąszenia.
+1307	Zawsze gdy zrobisz unik, zwiększą się twoje PŻ o %s
+1310	Maks. PŻ zostaje zwiększona o %s%%.
+1311	Maks. PŻ zostaje zmniejszona o %s%%.
+1312	Maks. PM zostaje zwiększona o %s%%.
+1313	Maks. PM zostaje zmniejszona o %s%%.
+1315	Siła ataku w walce z potworami z zapieczętowanych pojemników zostanie zwiększona o %s%% a w walce z potworami w Glacernon o %s%%.
+1316	Siła ataku w walce z potworami z zapieczętowanych pojemników zostanie zmniejszona o %s%% a w walce z potworami w Glacernon o %s%%.
+1317	Zadaje wszystkim przeciwnikom w obrębie %s pola/pól co sekundę %s obrażeń.
+1318	Działa na wszystkich przeciwników w obrębie %s pola/pól co sekundę "%s".
+1320	Atakujący otrzymuje z prawdopodobieństwem %s%% efekt [%s].
+1321	Gdy przeciwnik cię zaatakuje, dozna z prawdopodobieństwem %s%% efektu [%s].
+1322	Z prawdopodobieństwem %s%% sojusznik otrzyma w obrębie 2 pól "%s".
+1323	Usuwa z prawdopodobieństwem %s%% w obrębie 2 pól z sojusznika "%s".
+1325	Belial odbija twoje ataki i zadaje w ten sposób twoim sprzymierzeńcom obrażenia.
+1327	Końcowe obrażenia od ciosu krytycznego zostaną zwiększone o %s%%.
+1328	Końcowe obrażenia od ciosu krytycznego zostaną zmniejszone o %s%%.
+1329	Podczas twojej obrony, końcowe obrażenia od ciosu krytycznego zostaną zwiększone o %s%%.
+1330	Podczas twojej obrony, końcowe obrażenia od ciosu krytycznego zostaną zmniejszone o %s%%.
+1341	Gdy pokonasz potwora, z prawdopodobieństwem %s%% zadziała na ciebie [%s].
+1353	Gdy ktoś cię pokona, na wszystkich przeciwników w obrębie %s pól zadziała [%s].
+1361	Gdy ty lub jeden z twoich NosKumpli pokonacie potwora, twoi aktualnie aktywni NosKumple odzyskają %s%% PŻ.
+1362	Gdy ty lub jeden z twoich NosKumpli pokonacie potwora, twoi aktualnie aktywni NosKumple odzyskają %s%% PŻ.
+1363	Gdy jeden z twoich NosKumpli zostanie pokonany, odzyskasz %s%% PŻ.
+1364	Gdy jeden z twoich NosKumpli zostanie pokonany, twoi aktualnie aktywni NosKumple odzyskają %s%% PŻ.
+1365	Gdy pokonasz potwora, z prawdopodobieństwem %s%% na twoich NosKumpli zadziała [%s].
+1366	Gdy pokonasz potwora, siła ataku twoich NosKumpli wzrośnie z prawdopodobieństwem %s%% o [%s%%].
+1367	Gdy pokonasz potwora, wszystkie obrony twoich NosKumpli wzrosną z prawdopodobieństwem %s%% o [%s%%].
+1368	Gdy pokonasz potwora, wszyscy twoi NosKumple odzyskają z prawdopodobieństwem %s%% %s%% PŻ.
+1373	Gdy twoi NosKumple pokonają potwora, twoja siła ataku wzrośnie o %s%%.
+1374	Gdy twoi NosKumple pokonają potwora, twoje obrony wzrosną o %s%%.
+1375	Gdy ktoś cię pokona, na wszystkich twoich NosKumpli w obrębie %s pól zadziała [%s].
+1376	Gdy wszyscy twoi NosKumple zostaną pokonani, z prawdopodobieństwem %s%% zadziała na ciebie [%s].
+1377	Gdy pokonasz potwora, na wszystkich twoich NosKumpli w obrębie %s pól zadziała [%s].
+1378	Przywołuje %s. jednostkę.
+1380	Gdy jeden z twoich NosKumpli zostanie pokonany, twoi aktualnie aktywni NosKumple odzyskają %s%% PŻ.
+1383	Zwiększono siłę ataku twojej jednostki (poziom x %s).
+1384	Zwiększono wszystkie obrony twojej jednostki (poziom x %s).
+1386	Zwiększono siłę ataku twojej jednostki (%s + poziom x %s).
+1387	Zwiększono wszystkie obrony twojej jednostki (%s + poziom x %s).
+1389	Doznaje przy ataku maksymalnie %s obrażeń krytycznych (%s razy).
+1391	Z %s%% prawdopodobieństwem twoi NosKumple otrzymają [%s].
+1397	Jeśli doznasz ataku żywiołem ognia, istnieje %s%% prawdopodobieństwo, że obrażenia zwiększą się o %s%%.
+1398	Jeśli doznasz ataku żywiołem ognia, istnieje %s%% prawdopodobieństwo, że obrażenia mniejszą się o %s%%.
+1399	Jeśli doznasz ataku żywiołem wody, istnieje %s%% prawdopodobieństwo, że obrażenia zwiększą się o %s%%.
+1400	Jeśli doznasz ataku żywiołem wody, istnieje %s%% prawdopodobieństwo, że obrażenia zmniejszą się o %s%%.
+1401	Jeśli doznasz ataku żywiołem światła, istnieje %s%% prawdopodobieństwo, że obrażenia zwiększą się o %s%%.
+1402	Jeśli doznasz ataku żywiołem światła, istnieje %s%% prawdopodobieństwo, że obrażenia zmniejszą się o %s%%.
+1403	Jeśli doznasz ataku żywiołem mroku, istnieje %s%% prawdopodobieństwo, że obrażenia zwiększą się o %s%%.
+1404	Jeśli doznasz ataku żywiołem mroku, istnieje %s%% prawdopodobieństwo, że obrażenia zmniejszą się o %s%%.
+1406	Możesz wędkować w spokoju, ponieważ jesteś niewidzialny dla potworów. Inni gracze mogą cię jednak widzieć.
+1408	Jeśli użyjesz "teleportacja do łowiska", zostaniesz teleportowany do wcześniej wybranego przez ciebie miejsca.
+1415	Szansa na złowienie ryby została zwiększona o %s%%.
+1416	Szansa na złowienie ryby została zmniejszona o %s%%.
+1417	Szansa, że żyłka wędkarska pęknie została zwiększona o %s%%.
+1418	Szansa, że żyłka wędkarska pęknie została zmniejszona o %s%%.
+1419	Jeśli zarzucisz wędkę, istnieje %s%% szansy, że przynęta nie zostanie zużyta.
+1420	Istnieje %%%s szansy, że wymiar złowionej ryby zostanie zwiększony o %s%%.
+1421	Istnieje %%%s szansy, że wymiar złowionej ryby zostanie zmniejszony o %s%%.
+1422	Liczba otrzymanych punktów wędkarskich została zwiększona o %s%%.
+1423	Liczba otrzymanych punktów wędkarskich została zmniejszona o %s%%.
+1426	Kocham wędkarstwo!
+1429	Potwory na ogólnych mapach zauważą cię tylko wtedy, gdy je zaatakujesz.
+1433	Pozyskiwanie doświadczenia kulinarnego zwiększa się o %s%%.
+1434	Pozyskiwanie doświadczenia kulinarnego zmniejsza się o %s%%.
+1435	Szansa na wielki sukces kulinarny zostaje zwiększona o %s%%.
+1436	Szansa na wielki sukces kulinarny zostaje zmniejszona o %s%%.
+1437	Daje %s%% szansy na otrzymanie dodatkowych składników.
+1438	Daje %s%% szansy na otrzymanie dodatkowych potraw.
+1442	Daje %s%% szansy, by nie zużyć przypraw podczas gotowania.
+1443	Daje %s%% szansy na zużycie dodatkowej przypraw podczas gotowania.
+1444	Zwiększa efekt sytości %s o %s pkt sytości.
+1445	Zmniejsza efekt sytości %s o %s pkt sytości.
+1446	Tracisz %s%% pkt sytości na wszystkie efekty sytości i nie jesz w tym okresie żadnych innych potraw.
+1447	Pozyskanie punktów sytości zwiększa się o %s%%.
+1448	Liczba punktów sytości wzrosła o %s. Można użyć tylko, gdy stopień sytość wynosi poniżej %s.
+1449	Liczba punktów sytości spadła o %s. Można użyć tylko, gdy stopień sytość wynosi poniżej %s.
+1450	Liczba punktów sytości wzrośnie o %s lub zmaleje o %s.
+1451	Daje %s%% szansy na otrzymanie dodatkowo %s%% pkt sytości.
+1452	Liczba punktów sytości wzrośnie o %s lub zmaleje o %s.
+1457	Regeneruje PŻ w wysokości %s%% zadanych obrażeń (maks. %s na atak).
+1458	Regeneruje PM w wysokości %s%% zadanych obrażeń (maks. %s na atak).
+1459	Możesz zobaczyć ukryte postacie w zasięgu %s pól od siebie.
+1460	Dodatkowe PŻ wzrosną o %s%%.
+1461	Daje %s%% szansy na otrzymanie dodatkowych składników.
+1462	Daje %s%% szansy na otrzymanie dodatkowych potraw.
+1467	Z prawdopodobieństwem %s%% zostanie dwukrotnie wykonany twój atak podstawowy.
+1468	Regeneruje PŻ w wysokości %s%% maks. PŻ (min. %s).
+1469	Regeneruje PM w wysokości %s%% maks. PM (min. %s).
+1470	Jeśli liczba PŻ spadnie poniżej %s%%, doznane obrażenia zmniejszą się o %s%%.
+1471	Jeśli liczba PŻ spadnie poniżej %s%%, wszystkie ataki zwiększą się o %s%%.
+1473	Szansa na złowienie rzadkiej ryby została zwiększona o %s%%.
+1474	Szansa na złowienie rzadkiej ryby została zmniejszona o %s%%.
+1476	Dodatkowe PŻ zostaną zwiększone o %s%%, ale nie mogą przekroczyć %s%% maks. PŻ.
+1477	Jeśli wykonasz atak podstawowy, istnieje %s%% szansy na przeprowadzenie kolejnego ataku podstawowego, który zada %s%%obrażeń.
+1479	Daje %s%% szansy, że przy złowieniu jednej ryby, otrzymasz dodatkową rybę.
+1485	Jeśli zostaniesz zaatakowany przez Słonecznego Wilka, istnieje %s %% szansy, że czas trwania zostanie przedłużony o 2 sek. (maks. %s).
+1486	Jeśli zostaniesz zaatakowany przez Słonecznego Wilka, istnieje %s %% szansy, że czas trwania zostanie skrócony o 2 sek. (maks. %s).
+1487	Jeśli zostaniesz zaatakowany przez Słonecznego Wilka, istnieje %s%% szansy, że zadziała [%s].
+1488	Jeśli zostaniesz zaatakowany przez Słonecznego Wilka, obrażenia zwiększą się o %s%%.
+1494	Otrzymujesz dodatkowo PŻ w wysokości %s%% PŻ Słonecznego Wilka. (Nie można przekroczyć %s%% maks. PŻ.)
+1495	Z %s%% prawdopodobieństwem Słoneczny Wilk i rzucający zaklęcie otrzymają [%s].
+1496	Po pokonaniu Słonecznego Wilka, zostanie on ożywiony przy użyciu %s%% PŻ.
+1497	Jeśli Słoneczny Wilk posiada więcej niż %s%% PŻ, zwiększa się siła ataku Słonecznego Łowcy o %s%%.
+1500	Z %s%% prawdopodobieństwem Słoneczny Wilk otrzyma rozkaz działania na cel [%s].
+1504	Zwiększa ilość PŻ aktualnego paska wściekłości o %s%%.
+1505	Jeśli użyjesz umiejętności ataku, twoje obecne PŻ zmniejszą się o %s%%.
+1509	Obrażenia kolejnej umiejętności ataku zostaną zwiększone o ilość zapisanych obrażeń (maks. %s obrażeń).
+1510	Jeśli cel jest potworem, doznane obrażenia zadane przez wszystkie ataki zwiększa się o %s%%. Jeśli nie, twoja postać zostanie zmuszona przemienić się w [%s].
+1514	Przemieniasz się w silnego niedźwiedzia brunatnego.
+1515	Przemieniasz się z powrotem w druida.
+1516	Jeśli doznasz wybuchu wściekłości lub furii, zwiększą się obrażenia aktualnego paska wściekłości o %s%% a ten z kolei zmniejszy się o %s%%.
+1522	Pasek wściekłości zwiększa się o %s %%.
+1523	Pasek wściekłości zmiesza się o %s %%.
+1524	Daje %s%% szansy, że czas regeneracji użytej umiejętności zostanie resetowany.
+1525	Zmniejsza ilość PŻ aktualnego paska wściekłości o %s%%.
+1526	Pasek wściekłości zmiesza się o %s %%.
+1532	Doznane obrażenia trwającego debuffu zostaną zwiększone o %s%%.
+1533	Doznane obrażenia trwającego debuffu zostaną zmniejszone o %s%%.
+1534	Daje %s%% szansy na przemienienie się w [%s].
+1535	Jeśli doznasz %sx obrażeń, [%s] zniknie. (Z wyjątkiem obrażeń czasowych)
+1536	Obrażenia zostaną zwiększone o (ilość buffów na cel x %s) (maks. %s).
+1537	Obrażenia zostaną zwiększone o (ilość debuffów na cel x %s) (maks. %s).
+1543	W zależności od odległości obrażenia zostaną zwiększone o %s%%.
+1544	Daje (ilość twoich buffów x %s)%% szansy, że nigdy nie otrzymasz negatywnego efektu do poziomu %s (maks. 60%%).
+1545	Daje (ilość twoich buffów x %s)%% szansy, że otrzymasz negatywny efekt do poziomu %s (maks. 60%%).
+1546	Regeneruje PŻ (ilość buffów, które oddziałują na daną postać x %s). (maks. %s).
+1547	Zmniejsza PŻ (ilość buffów, które oddziałują na daną postać x %s). (maks. %s).
+1548	Działa tylko na wrogów, posiadających buffy powyżej poziomu %s.
+1549	Działa tylko na wrogów, posiadających debuffy powyżej poziomu %s.
+1552	Zapisuje obrażenia o %s%%.
+1553	Jeśli doznasz wybuchu wściekłości lub furii, zwiększą się obrażenia o %s%%.
+1556	Przywołuje %s NPC [%s]
+1557	Siła ataku zostaje zwiększona o %s%% paska wściekłości.
+1558	Pasek wściekłości wzrasta o %s %%.
+1561	Przy trafieniu zostanie usunięty negatywny efekt do poziomu %s na każdy atak z prawdopodobieństwem %s%%.
+1562	PŻ zostały zwiększone o (brakujące PŻ/%s)%% zadanych obrażeń.
+1563	Obrażenia następnej umiejętności zostaną zwiększone przez obrażenia zgromadzone przez aborcję duszy (min. %s, maks %s).
+1564	Jeśli doznasz stanu "Złość Wodospadu", zwiększą się obrażenia o %s%% aktualnego paska wściekłości, a ten z kolei spadnie o %s%%.
+1565	Doznane obrażenia trwającego debuffu zostaną zwiększone o (ilość debuffu x %s%%) (maks. %s%%).
+1566	Doznane obrażenia trwającego debuffu zostaną zmniejszone o (ilość debuffu x %s%%) (maks. %s%%).
+1567	Daje (ilość twoich buffów x %s)%% szansy, że nigdy nie otrzymasz negatywnego efektu do poziomu %s (maks. 30%%).
+1568	Daje (ilość twoich buffów x %s)%% szansy, że nie otrzymasz negatywnego efektu do poziomu %s (maks. 30%%).
+1569	Obrażenia następnego ataku zostaną zwiększone na trafionego przeciwnika o %s.
+1570	Brak zużycia PŻ
+1571	Brak regeneracji PŻ
+1572	Jeśli zostaniesz trafiony umiejętnością innej postaci, istnieje %s%% szansy, że czas regeneracji użytej umiejętności zostanie resetowany.
+1573	Jeśli użyjesz umiejętności ataku, twoje obecne PŻ zmniejszą się o %s%%.
+1574	Zapisuje %s%% obrażeń, które zostają zadane przez tę umiejętność (maks. %s na cel).
+1577	W PvP wszystkie odporności na żywioły są zwiększone o %s.
+1578	W PvP wszystkie odporności na żywioły są zmniejszone o %s.
+1579	Jesteś niewidoczny. Stan ten nie zostanie zdezaktywowany, jeśli zostaniesz zaatakowany.
+1581	Brak zużycia PŻ i PM
+1582	Brak regeneracji PŻ i PM
+1584	Gracze jest niewidoczny, mogą zauważyć go jednak przeciwnicy z zasięgu 5 pól.
+1591	Podczas twojego ataku, istnieje %s%% szansy, że zostanie przywołany smok, który zaatakuje twój cel i zada mu ponownie %s%% zadanych przez ciebie obrażeń.
+1592	Podczas twojego ataku, istnieje %s%% szansy, że zostanie przywołany ognisty smok, który zaatakuje twój cel i zada mu ponownie %s%% zadanych przez ciebie obrażeń.
+1593	Podczas twojego ataku, istnieje %s%% szansy, że zostanie przywołany lodowy smok, który zaatakuje twój cel i zada mu ponownie %s%% zadanych przez ciebie obrażeń.
+1594	Podczas twojego ataku, istnieje %s%% szansy, że zostanie przywołany smok światła księżyca, który zaatakuje twój cel i zada mu ponownie %s%% zadanych przez ciebie obrażeń.
+1597	Podczas twojego ataku, istnieje %s%% szansy, że zostanie przywołany świetlisty smok, który zaatakuje twój cel i zada mu ponownie %s%% zadanych przez ciebie obrażeń.
+1599	Jeśli doznasz %s obrażeń, zniknie %s (obrażenia czasowe nie wliczają się do nich).
+1601	PŻ zostaną zregenerowane o %s%% doznanych obrażeń (maks. %s na atak).
+1602	PM zostały zwiększone o %s%% doznanych obrażeń (maks. %s na atak).
+1605	Obrażenia zadawane potworom niższego poziomu w Niebiańskim Gnieździe zostały zwiększone o %s%%.
+1606	Obrażenia doznawane od potworów niższego poziomu w Niebiańskim Gnieździe zostały zmniejszone o %s%%.
+1608	Obrażenia zadawane smokom wyższego poziomu zostały zwiększone o %s%%.
+1609	Obrażenia zadawane smokom wyższego poziomu zostały zmniejszone o %s%%.
+1610	Dodatkowe PM zostaną zwiększone o %s%%, ale nie mogą przekroczyć %s%% maks. PM.
+1614	Obrażenia zadawane potworom zostały zwiększone o %s%%.
+1616	Obrażenia zadawane potworom niższego poziomu w Niebiańskim Gnieździe i Krainie Żyjących zostały zwiększone o %s%%.
+1618	Obrażenia od doznanego ciosów krytycznych zostają zmniejszone o %s%% na cios krytyczny (maks. %s ciosów).
+1620	Absorbuje %s%% twoich maks. PŻ jako obrażeń.
+1622	Zwiększono obrażenia wyposażonej wróżki na debuff o %s.
+1624	Zmniejszono obrażenia o (procentowa utrata PŻ/%s)%%.
+1625	Zwiększono obrażenia o (procentowa utrata PŻ/%s)%%.
+1627	Zmniejszono obrażenia na nałożenie debuffu o %s%% (maks. %s%%).
+1628	Zwiększono obrażenia na nałożenie debuffu o %s%% (maks. %s%%).
+1631	Zwiększono PŻ na nałożenie debuffu o %s%% (maks. %s%%).
+1632	Zmniejszono PŻ na nałożenie debuffu o %s%% (maks. %s%%).
+1633	PŻ przeciwnika są zmniejszone o %s. %s%% tej utraty zyskuje użytkownik.
+1634	PM przeciwnika są zmniejszone o (poziom działania * 2). %s%% tej utraty zyskuje użytkownik.
+1635	Unikasz ataków z prawdopodobieństwem (procentowa utrata PŻ *%s /100)%%.
+1637	Jeżeli unikasz ataków, twoje PŻ zwiększą się o %s%% twoich brakujących PŻ.
+1644	Istnieje %s%% szansy, że podczas obrony zostanie wywołany efekt "Moc Oczyszczającej Zbroi".
+1645	Istnieje %s%% szansy, że podczas obrony zostanie wywołany efekt "Moc Regeneracji".
+1646	Istnieje %s%% szansy, że podczas obrony zostanie wywołany efekt "Moc Płomiennego Kręgu".
+1647	Istnieje %s%% szansy, że podczas obrony zostanie wywołany efekt "Moc Czystości".
+1648	Istnieje %s%% szansy, że podczas obrony zostanie wywołany efekt "Moc Odporności na Klątwę".
+1655	Istnieje %s%% szansy, że podczas obrony zostanie wywołany efekt "Moc Klątwy Wampira".
+1656	Istnieje %s%% szansy, że podczas obrony zostanie wywołany efekt "Moc Przemiany".
+1657	Istnieje %s%% szansy, że podczas obrony zostanie wywołany efekt "Moc Nieustępliwości".
+1658	Istnieje %s%% szansy, że podczas obrony zostanie wywołany efekt "Moc Instynktu".
+1659	Istnieje %s%% szansy, że podczas obrony zostanie wywołany efekt "Moc Leczenia".
+1660	Doznawane obrażenia są zmniejszone o (procentowa utrata PŻ/%s)%%.
+1661	Zwiększono obrażenia o (procentowa utrata PŻ/%s)%%.
+1663	Wszystkie ataki w Niebiańskim Gnieździe i Krainie Żyjących są zwiększone o 5%.
+1665	Zwiększa obrażenia zadawane wszystkim potworom w Akcie 8 (oprócz rajdów) oraz w Akcie 8, Kraina Żyjących o %s%%.
+1666	Zmniejsza obrażenia doznawane od wszystkich potworów w Akcie 8 (oprócz rajdów) oraz w Akcie 8, Kraina Żyjących o %s%%.
+1668	Zwiększa PŻ o %s%% maks. PŻ na doznany cios (maks. %s razy).
+1669	Zwiększa PM o %s%% maks. PM na doznany cios (maks. %s razy).
+1672	Nie wpływają na to efekty skracające regenerację.
+1673	Po %s atakach efekt [%s] zostaje usunięty.
+1678	Nie możesz zadać przeciwnikom więcej niż %s obrażeń.
+1679	Zadawane obrażenia są zwiększone o (procentowa utrata PŻ/%s)%%.
+1681	Istnieje %s%% szansy, że %s zada cios krytyczny.
+1683	Szybkość poruszania się zostaje zwiększona o %s (maks. %s).
+1684	Szybkość poruszania się zostaje zmniejszona o %s (maks. %s).
+1685	Odpycha przeciwnika z prawdopodobieństwem %s%% o %s x pole (tylko w PvP).
+1687	Szansa na złowienie rzadkiej ryby została zwiększona o %s%%.
+1688	Podczas twojego ataku, przeciwnik zostanie odepchnięty do tyłu z prawdopodobieństwem %s%% o 4 pola (tylko w PvP).
+1689	Podczas twojej obrony, przeciwnik zostanie odepchnięty do tyłu z prawdopodobieństwem %s%% o 4 pola (tylko w PvP).
+1690	Z prawdopodobieństwem %s%% wypuścisz magiczną strzałę, gdy użyjesz umiejętności ataku.
+1691	Promień wszystkich ataków powierzchniowych jest zwiększany o %s.
+1692	Promień wszystkich ataków powierzchniowych jest zmniejszany o %s.
+1695	Szansa na cios krytyczny jest zwiększana zgodnie z twoimi punktami upału z %s%% na %s%%.
+1696	Zostanie zużyte całe paliwo. Na każde %s zużytych pkt. paliwa zostanie przywrócone %s%% PŻ.
+1697	Możliwe są jedynie ataki podstawowe.
+1699	Dostępne w przypadku buffu na poziomie [%s] lub wyższym.
+1700	Nie możesz użyć umiejętności zwiększających liczbę punktów upału.
+1707	Zbroja zostanie przewiercona. Zwiększa obrażenia od precyzyjnych pchnięć.
+1708	Zbroja zostanie przewiercona na wylot. Znacznie zwiększa obrażenia od precyzyjnych pchnięć.
+1709	Liczy się jako precyzyjne pchnięcie. Obrażenia celów z przewierconą zbroją zostaną zwiększone o %s%%.
+1710	Zwiększa obrażenia krytyczne o %s%%, gdy efekt [%s] jest aktywny.
+1711	Zmniejsza obrażenia krytyczne o %s%%, gdy efekt [%s] jest aktywny.
+1712	Gdy efekt [%s] jest aktywny, prawdopodobieństwo spowodowania ciosu krytycznego rośnie o %s%%.
+1713	Gdy efekt [%s] jest aktywny, prawdopodobieństwo spowodowania ciosu krytycznego maleje o %s%%.
+1714	Gdy się bronisz, a [%s] jest aktywny, otrzymujesz [%s].
+1715	Gdy atakujesz, a [%s] jest aktywny, cel otrzymuje [%s].
+1722	Siła ataku jest zwiększana zgodnie z twoimi punktami upału z %s%% na %s%%.
+1723	Zasięg ataku jest zwiększany zgodnie z twoimi punktami upału z %s na %s.
+1724	Promień ataku jest zwiększany zgodnie z twoimi punktami upału z %s%% na %s%%.
+1725	Jeżeli efekt [Przegrzany] jest aktywny, przeciwnicy z %s pól wokół celu zostaną ściągnięci w jedno miejsce.
+1726	Ściąga przeciwników z %s pól wokół celu w jedno miejsce.
+1727	Jeżeli efekt [Przegrzany] jest aktywny, PŻ przeciwników zostanie zmniejszone o %s%% odniesionych przez ciebie obrażeń.
+1734	Zużywane są wszystkie punkty upału. Obrażenia wzrastają o %s%% zużytych punktów upału.
+1735	Otrzymujesz następującą liczbę punktów ostrości: %s.
+1736	Tracisz następującą liczbę punktów ostrości: %s.
+1737	Otrzymujesz następującą liczbę punktów grawitacji: %s i tracisz następującą liczbę punktów antygrawitacji: %s.
+1738	Otrzymujesz następującą liczbę punktów antygrawitacji: %s i tracisz następującą liczbę punktów grawitacji: %s.
+1739	Obrażenia umiejętności grawitacji zostaną zwiększone o %s%%.
+1740	Obrażenia umiejętności antygrawitacji zostaną zwiększone o %s%%.
+1741	Obrażenia zostaną zwiększone o (liczba aktualnych punktów grawitacji i antygrawitacji) * %s%%. Zostaną zużyte wszystkie punkty grawitacji i antygrawitacji.
+1748	Zwiększa obrażenia o %s%%, gdy efekt [%s] jest aktywny.
+1749	Zużycie PM umiejętności (w tym magii) zwiększa się o %s%%, gdy efekt [%s] jest aktywny.
+1750	Zużycie PM umiejętności (w tym magii) zmniejsza się o %s%%, gdy efekt [%s] jest aktywny.
+1751	Żywioł wody zostaje zwiększony o %s%%, gdy efekt [%s] jest aktywny.
+1752	Wszystkie odporności na żywioły zostają zwiększone o %s%%, gdy efekt [%s] jest aktywny.
+1753	Tracisz %s PM i otrzymujesz następującą liczbę punktów paliwa: %s.
+1754	Zużywasz następującą liczbę punktów paliwa: %s. Twoje obrażenia wzrastają o %s %%.
+1761	Zużywasz następującą liczbę punktów paliwa: %s. Twój żywioł mroku wzrasta o %s %%.
+1762	Zużywasz następującą liczbę punktów paliwa: %s i otrzymujesz efekt [%s].
+1763	Zużywasz następującą liczbę punktów paliwa: %s. Regeneracja użytych umiejętności zostanie zresetowana z prawdopodobieństwem %s%%.
+1764	Zużywasz następującą liczbę punktów paliwa: %s i ignorujesz %s%% obrony przeciwnika.
+1765	Otrzymujesz następującą liczbę punktów upału: %s.
+1766	Tracisz następującą liczbę punktów upału: %s.
+1770	Po każdym ataku podstawowym punkty grawitacji są redukowane o %s.
+1771	Po każdym ataku podstawowym punkty antygrawitacji są redukowane o %s.
+1772	Żadne umiejętności grawitacji nie są dostępne.
+1773	Żadne umiejętności antygrawitacji nie są dostępne.
+1774	Punkty grawitacji są redukowane o %s.
+1775	Punkty antygrawitacji są redukowane o %s.
+1778	Gdy efekt [%s] jest już aktywny, aktywuje się [%s].
+1779	Żywioł wyposażonej wróżki zwiększa się o %s, gdy efekt [%s] jest aktywny.
+1780	Tracisz %s punktów paliwa i powodujesz u celu [%s].
+1781	Tracisz %s%% swoich maks. PM i otrzymujesz %s pkt. paliwa.
+1782	Jeżeli efekt [Rozżarzony] jest aktywny, przeciwnicy z %s pól wokół celu zostaną ściągnięci w jedno miejsce.
+1786	Pasek "Święta Energia" zostanie napełniony o %s%%.
+1787	Pasek "Święta Energia" zostanie opróżniony o %s%%.
+1788	Przywraca %s%% maks. PŻ użytkownika jako PŻ.
+1789	Przywraca %s%% maks. PŻ użytkownika jako PŻ. Ten efekt nie działa na samego użytkownika.
+1790	Obrażenia od ultymatywnych umiejętności zostaną zwiększone o %s%%.
+1792	Jeżeli cel ma mniej niż %s%% PŻ, pasek "Święta Energia" napełnia się o %s%%.
+1793	Obdarza sojuszników w obrębie %s pola(pól) co sekundę efektem [%s].
+1794	Przeciwnicy w obrębie %s pola(pól) doznają co 1.5 sekundy %s obrażeń.
+1795	Przeciwnicy w obrębie %s pola(pól) doznają co 1.5 sekundy %s.
+1796	Wszyscy sojusznicy w obrębie %spola(pól) otrzymują co 1.5 sekundy [%s].
+1797	Jeżeli cel ma mniej niż %s%% swoich PŻ, pasek "Święta Energia" napełnia się o %s%% (nie dotyczy NosKumpli).
+1799	Z prawdopodobieństwem 100%% potwory otrzymają [%s], a gracze [%s].
+1801	Wszystkie punkty umiejętności twojego specjalisty zostały zwiększone o %s.
+1804	Doświadczenie szkoleniowe zwierzaka zwiększone o %s%%.
+1805	Jeśli ekstrahujesz esencję zwierzaków %s-gwiazdkowych (lub niższych), z prawdopodobieństwem %s%% otrzymasz dodatkową esencję.
+1807	Pozyskiwanie doświadczenia specjalisty-tresera zwierzątek zostało zwiększone o %s%%.
+1810	Oswaja zwierzaki %s-gwiazdkowe z prawdopodobieństwem %s%%.
+1811	Z prawdopodobieństwem %s%% otrzymasz dodatkową esencję, jeśli ekstrahujesz esencję ze zwierzaków %s-gwiazdkowych.
+1816	Ten debuff zniknie, jeśli inni gracze trafią cię %s razy.
+1817	Nastąpi przywrócenie %s%% PŻ użytkownika.
+1818	Zginiesz, jak tylko się poruszysz, zaatakujesz albo posłużysz się umiejętnością.
+1828	Obniża obrażenia Softcrit otrzymywane od przeciwników o %s%%.
+1830	Obrażenia zadawane wszystkim potworom w Akcie 9 (oprócz rajdów) są zwiększone o %s%%.
+1831	Obrażenia otrzymywane od wszystkich potworów w Akcie 9 (oprócz rajdów) są zmniejszone o %s%%.
+1832	Zwiększa obrażenia zadawane wszystkim potworom w Akcie 9 (oprócz rajdów) oraz w Akcie 9, Kraina Żyjących o %s%%.
+1833	Zmniejsza obrażenia doznawane od wszystkich potworów w Akcie 9 (oprócz rajdów) oraz w Akcie 9, Kraina Żyjących o %s%%.
+1840	Można użyć tylko wtedy, jeśli masz %s odznak(i).
+1841	Zapewnia szansę %s%% na otrzymanie %s odznak(i).
+1842	Efekt wzmocnienia po użyciu odznak aktywny.
+1843	Pasek odznak jest zwiększany o %s.
+1844	Pasek odznak jest zmniejszany o %s.
+1845	Jeśli wydasz %s odznak(i), istnieje 100%% prawdopodobieństwo otrzymania [%s].
+1846	Jeśli wydasz %s odznak(i), istnieje 100%% prawdopodobieństwo zadania celowi [%s].
+1852	Jeśli wydasz %s odznak(i), siła ataku zostanie zwiększona o %s%%.
+1853	Jeśli wydasz %s odznak(i), pierwotny żywioł twojego specjalisty zostanie zwiększony o %s%%.
+1854	Jeśli posiadasz %s odznak(i) minerałów, siła ataku zostanie zwiększona o %s%%.
+1855	Jeśli posiadasz %s odznak(i) minerałów, siła obrony zostanie zwiększona o %s%%.
+1856	Jeśli doznasz obrażeń, pasek odznak zostanie zwiększony o %s. (maks. %s)
+1857	Jeśli posiadasz %s odznak(i) ładunków wybuchowych, siła ataku zostanie zwiększona o %s%%.
+1858	Jeśli posiadasz %s odznak(i) ładunków wybuchowych, wartość uniku zostanie zwiększona o %s%%.
+1862	Jeśli użyjesz umiejętności ataku, zadawane obrażenia zostaną zwiększone o %s%% siły ataku twojej broni głównej.
+1863	Jeśli użyjesz umiejętności ataku, zadawane obrażenia zostaną zwiększone o %s%% siły ataku twojej broni drugorzędnej.
+1864	Jeśli posiadasz %s odznak(i) magicznej kuli ognia, siła ataku zostanie zwiększona o %s%%.
+1865	Jeśli posiadasz %s odznak(i) magicznej kuli ognia, żywioł ognia zostanie zwiększony o %s%%.
+1868	Jeśli posiadasz %s odznak(i) zapasowej baterii, siła ataku zostanie zwiększona o %s%%.
+1869	Jeśli posiadasz %sodznak(i) zapasowej baterii, celność zostanie zwiększona o %s%%.
+1871	Podczas ataku z prawdopodobieństwem %s%% zostaną aktywowane [%s] u przeciwnika.
+1872	Podczas ataku z prawdopodobieństwem %s%% zostanie aktywowane [%s].
+1873	Jeśli doznasz obrażeń, pasek odznak zostanie zwiększony o %s. (maks. %s razy)
+1875	Z prawdopodobieństwem %s%% wywoła %s u siebie i posiadacza.
+1876	Z prawdopodobieństwem %s%% wywoła %s u siebie i posiadacza.
+1879	Z prawdopodobieństwem %s%% otrzymasz dodatkowe tokeny rajdu (oprócz odznak rajdu hardkorowego).
+1880	Z prawdopodobieństwem %s%% otrzymasz dodatkowe pudełko rajdu.
+1882	W rajdzie i rajdzie hardkorowym "%s" wszystkie ataki są zwiększone o %s%%.
+1883	W rajdzie i rajdzie hardkorowym "%s" wszystkie obrony są zwiększone o %s%%.
+1885	We wszystkich rajdach hardkorowych wszystkie ataki są zwiększone o %s%%.
+1886	We wszystkich rajdach hardkorowych wszystkie obrony są zwiększone o %s%%.
+1889	Siła ataku w walce z potworami z zapieczętowanych pojemników jest zwiększana o %s%%, a w walce z normalnymi potworami w Glacernon o %s%%.
+1890	Siła ataku w walce z potworami z zapieczętowanych pojemników jest obniżana o %s%%, a w walce z normalnymi potworami w Glacernon o %s%%.
+1891	Zwiększa siłę ataku PvP w Glacernon o %s%%.
+1892	Zmniejsza siłę ataku PvP w Glacernon o %s%%.
+1895	Obrażenia w Glacernon są zwiększane o %s%%.
+1896	Obrażenia w Glacernon są zmniejszane o %s%%.
+1897	Obrażenia w PvP w Glacernon są zwiększane o %s%%.
+1898	Zmniejsza doznawane obrażenia w PvP w Glacernon o %s%%.
+1899	Jeśli zaatakuje cię Słoneczny Wilk, istnieje %s%% szansy, że czas trwania zostanie zwiększony o 3 sek. (maksymalnie %s)
+1900	Jeśli zaatakuje cię Słoneczny Wilk, istnieje %s%% szansy, że czas trwania zostanie skrócony o 3 sek. (maksymalnie %s)
+1901	Z prawdopodobieństwem %s%% otrzymasz dodatkową odznakę rajdu (w tym odznaki rajdów hardkorowych).
+1903	Wszystkie ataki w Katakumbach Wieży Nieba zwiększone o %s%%.
+1904	Wszystkie obrony w Katakumbach Wieży Nieba zwiększone o %s%%.
+1906	Obrażenia zadawane potworom niskiego poziomu w innych wymiarach są zwiększone o %s%%.
+1909	Zwiększa obrażenia zadawane wszystkim potworom w Akcie 10 (oprócz rajdów) o %s%%.
+1910	Zmniejsza obrażenia doznawane od wszystkich potworów w Akcie 10 (oprócz rajdów) o %s%%.
+1911	Istnieje 100%% szans na otrzymanie %s.
+1912	Istnieje %s%% szans na uniknięcie ataku przeciwnika (maks. %s razy).
+1913	Istnieje %s%% szans, że twój następny atak trafi dokładnie w cel (maks. %s razy).
+1916	Zwiększa unik w PvP o %s%%.
+1917	Zmniejsza unik w PvP o %s%%.
+1918	Istnieje 100%% szans na otrzymanie %s. Jeśli partner posiada ten efekt, jego mistrz otrzymuje buff.
+1919	Istnieje 100%% szans na otrzymanie %s. Ten efekt jest przyznawany tylko wtedy, gdy ty (a nie twój zwierzak) nim dysponujesz.
+1922	Zwiększa obrażenia zadawane wszystkim potworom w rajdzie Nezaruna i rajdzie Miażdżyciela Nezaruna o %s%%.
+1923	Nie można otrzymać jakichkolwiek punktów doświadczenia.
+1926	Z prawdopodobieństwem %s%% daje sojusznikowi %s.
+1927	PŻ przeciwnika zostają zmniejszone o %s%% otrzymanych przeze mnie obrażeń (maks. 50%% maks. PŻ gracza z aktywnym buffem).
+1928	Podczas twojej obrony istnieje %s%% prawdopodobieństwo odbicia %s%% obrażeń na przeciwnika (maks. 50%% maks. PŻ gracza z aktywnym buffem).
+1929	PŻ zostają zmniejszone o %s%% zadawanych obrażeń (maks. 50%% maks. PŻ gracza z aktywnym buffem).
+1930	Gdy polujesz na potwory, istnieje %s%% szansy na to, że nie upuszczą one łupów.
+1932	Wszystkie ataki są zwiększone o %s%% na każdy atak (maks. %s nałożeń).
+1933	Wszystkie obrony są zwiększone o %s%% na każdy atak (maks. %s nałożeń).
+1934	Zmniejsza obrażenia o %s%%, gdy [%s] jest aktywny.
+1941	Jeśli używasz umiejętności ataku, istnieje %s%% szansy na przywołanie bohatera, który zaatakuje twój cel i zada mu ponownie %s%% zadanych przez ciebie obrażeń.
+1942	Zwiększa szansę na przywołanie bohatera o %s%%.
+1943	Zwiększa atak przywołanego bohatera o %s%%.
+1944	Usuwa wszelką Synchronizację Wymiarową. Zamiast tego obrażenia są zwiększone o %s%% (poziomu buffu).
+1945	Jeśli posiadasz buffy Synchronizacji Wymiarowej, wszystkie ataki są zwiększone o %s%% (poziomu buffu).
+1946	Jeśli posiadasz buffy Synchronizacji Wymiarowej, wszystkie obrony są zwiększone o %s%% (poziomu buffu).
+1949	Wszystkie ataki w rajdach są zwiększone o %s%%.
+1950	Z prawdopodobieństwem %s%% poruszasz się %s pole/pola/pól z powrotem (nie odwracając się).
+1951	Z prawdopodobieństwem %s%% regeneracja zastosowanej umiejętności ataku zostaje cofnięta o 80%%.
+1953	Na każdy poziom synchronizacji buffu obrażenia końcowe zostają zwiększone o %s%%.
+1956	W przypadku wywołanego ogłuszenia czas trwania zostaje skrócony o %s sek.
+1957	Zapisuje %s%% obrażeń zadanych w trakcie trwania debuffu. Po zakończeniu działania debuffu PŻ zostają zredukowane o tę wartość (do %s%% maks. PŻ).
+1958	Obrażenia od następnej umiejętności zostają zwiększone przez obrażenia zmagazynowane przez Uwaga, Góra Lodowa! (Minimalnie %s, maksymalnie %s)
+1959	Z prawdopodobieństwem %s%% regeneracja zastosowanej umiejętności ataku zostaje cofnięta (maks. 80%%).
+1960	Zapisuje %s%% obrażeń doznanych w trakcie trwania debuffu. Po zakończeniu działania debuffu PŻ zostają zredukowane o tę wartość (do %s%% maks. PŻ).
+1961	W stanie gniewu może wykonać tylko zwykły atak (nie dotyczy potworów).
+1962	Żywioł wody zostaje zwiększony o %s, gdy efekt [%s] jest aktywny.
+1963	Wszystkie odporności na żywioły zostają zwiększone o %s, gdy efekt [%s] jest aktywny.
+1965	Władasz mrocznym mieczem mroku przenikniętym żywiołem mroku.
+1966	Władasz świętym mieczem przenikniętym żywiołem światła.
+1968	Usuwa łącznie %s negatywne(-ych) efekty(-ów) do poziomu %s.
+1971	Obrażenia zadawane celom z mniej niż %s%% PŻ zostają zwiększone o %s%%.
+1972	Twoje PŻ zostają zwiększone o %s%% zadawanych obrażeń (maks. 5%% maks. PŻ gracza z aktywnym buffem).
+1973	Twoje PM zostają zwiększone o %s%% zadawanych obrażeń (maks. 5%% maks. PM gracza z aktywnym buffem).
+1974	Twoje PŻ zostają zwiększone o %s%% zadawanych obrażeń (maks. 5%% maks. PŻ gracza z aktywnym buffem na atak).
+1975	Twoje PM zostają zwiększone o %s%% zadawanych obrażeń (maks. 5%% maks. PM gracza z aktywnym buffem na atak).
+1978	Twoje PŻ zostają zwiększone o %s%% zadawanych obrażeń (maks. 10%% maks. PŻ gracza z aktywnym buffem na atak).
+1979	Twoje PM zostają zwiększone o %s%% zadawanych obrażeń (maks. 10%% maks. PM gracza z aktywnym buffem na atak).

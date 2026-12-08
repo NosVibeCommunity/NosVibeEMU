@@ -1,0 +1,35 @@
+# The social rules (docs/spec/content/format.md §2, D159-D162, D165 and D168 of docs/plan/phase-8.md). Written by hand
+# once from the reference servers' chat, group, friend and note handlers and the client's texts; the scopes, the group
+# invitation timeout, the blacklist limit and the blacklisted notes are the plan's answers to its owner questions 3 and
+# 7 and the references' defects. Ours from then on.
+
+[chat]
+say_max_chars = 60
+whisper_max_chars = 60
+group_max_chars = 60
+family_max_chars = 60
+friend_max_chars = 60
+hero_max_chars = 60
+speaker_max_chars = 120
+speaker_cooldown_ms = 20000
+speaker_scope = "realm"
+hero_scope = "realm"
+# The limited speaker first.
+speaker_items = [10028, 2173]
+
+[group]
+invite_timeout_ms = 60000
+max_members = 3
+drop_owner_lock_ms = 30000
+
+[friends]
+max_friends = 50
+max_blacklist = 50
+
+[notes]
+title_max_chars = 30
+body_max_chars = 200
+send_cooldown_ms = 5000
+max_inbox = 50
+max_outbox = 50
+block_blacklisted = true

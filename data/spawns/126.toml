@@ -1,0 +1,92 @@
+# The placements of map 126: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 8185
+vnum = 485
+x = 8
+y = 12
+
+[[monster]]
+id = 8186
+vnum = 485
+x = 7
+y = 21
+
+[[monster]]
+id = 8187
+vnum = 485
+x = 17
+y = 20
+
+[[monster]]
+id = 8188
+vnum = 485
+x = 19
+y = 30
+
+[[monster]]
+id = 8189
+vnum = 485
+x = 22
+y = 5
+
+[[monster]]
+id = 8190
+vnum = 485
+x = 32
+y = 12
+
+[[monster]]
+id = 8191
+vnum = 485
+x = 35
+y = 27
+
+[[monster]]
+id = 8192
+vnum = 485
+x = 35
+y = 8
+
+[[monster]]
+id = 8193
+vnum = 485
+x = 43
+y = 21
+
+[[monster]]
+id = 40296
+vnum = 485
+x = 26
+y = 20
+
+[[monster]]
+id = 40297
+vnum = 485
+x = 35
+y = 19
+
+[[monster]]
+id = 40298
+vnum = 485
+x = 21
+y = 12
+
+[[monster]]
+id = 40299
+vnum = 485
+x = 41
+y = 13
+
+[[monster]]
+id = 40300
+vnum = 485
+x = 13
+y = 27
+
+[[monster]]
+id = 40301
+vnum = 485
+x = 27
+y = 27

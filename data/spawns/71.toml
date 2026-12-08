@@ -1,0 +1,11 @@
+# The placements of map 71: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[npc]]
+id = 6409
+vnum = 864
+x = 21
+y = 22
+dir = 2
+dialog = 99
+effect_delay = 4750

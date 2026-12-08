@@ -1,0 +1,3278 @@
+# Buff cards imported from the client's Card.dat by `importer game-data` (docs/spec/content/import.md).
+# A re-import rewrites this file.
+
+[[card]]
+id = 3000
+name = 1472
+description = 1473
+level = 10
+group = 3000
+icon = 2810
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 5 }]
+
+[[card]]
+id = 3001
+name = 1474
+description = 1473
+level = 10
+group = 3000
+icon = 2810
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 7 }]
+
+[[card]]
+id = 3002
+name = 1475
+description = 1473
+level = 10
+group = 3000
+icon = 2810
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 9 }]
+
+[[card]]
+id = 3003
+name = 1476
+description = 1473
+level = 10
+group = 3000
+icon = 2810
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 11 }]
+
+[[card]]
+id = 3004
+name = 1477
+description = 1473
+level = 10
+group = 3000
+icon = 2810
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 13 }]
+
+[[card]]
+id = 3005
+name = 1478
+description = 1473
+level = 10
+group = 3000
+icon = 2810
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 15 }]
+
+[[card]]
+id = 3006
+name = 1479
+description = 1473
+level = 10
+group = 3000
+icon = 2810
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 20 }]
+
+[[card]]
+id = 3007
+name = 1593
+description = 1473
+level = 10
+group = 3000
+icon = 2943
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 1 }]
+
+[[card]]
+id = 3008
+name = 1594
+description = 1473
+level = 10
+group = 3000
+icon = 2943
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 3 }]
+
+[[card]]
+id = 3009
+name = 1595
+description = 1473
+level = 10
+group = 3000
+icon = 2943
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 5 }]
+
+[[card]]
+id = 3010
+name = 1596
+description = 1473
+level = 10
+group = 3000
+icon = 2943
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 7 }]
+
+[[card]]
+id = 3011
+name = 1597
+description = 1473
+level = 10
+group = 3000
+icon = 2943
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 9 }]
+
+[[card]]
+id = 3012
+name = 1598
+description = 1473
+level = 10
+group = 3000
+icon = 2943
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 11 }]
+
+[[card]]
+id = 3013
+name = 1599
+description = 1473
+level = 10
+group = 3000
+icon = 2943
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 15 }]
+
+[[card]]
+id = 3014
+name = 1714
+description = 1473
+level = 10
+group = 3000
+icon = 10445
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 2 }, { bcard = "87.2", first = 2 }]
+
+[[card]]
+id = 3015
+name = 1715
+description = 1473
+level = 10
+group = 3000
+icon = 10445
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 3 }, { bcard = "87.2", first = 3 }]
+
+[[card]]
+id = 3016
+name = 1716
+description = 1473
+level = 10
+group = 3000
+icon = 10445
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 4 }, { bcard = "87.2", first = 4 }]
+
+[[card]]
+id = 3017
+name = 1717
+description = 1473
+level = 10
+group = 3000
+icon = 10445
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 5 }, { bcard = "87.2", first = 5 }]
+
+[[card]]
+id = 3018
+name = 1718
+description = 1473
+level = 10
+group = 3000
+icon = 10445
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 6 }, { bcard = "87.2", first = 6 }]
+
+[[card]]
+id = 3019
+name = 1719
+description = 1473
+level = 10
+group = 3000
+icon = 10445
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 7 }, { bcard = "87.2", first = 7 }]
+
+[[card]]
+id = 3020
+name = 1720
+description = 1473
+level = 10
+group = 3000
+icon = 10445
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 10 }, { bcard = "87.2", first = 10 }]
+
+[[card]]
+id = 3021
+name = 20017
+description = 1473
+level = 10
+group = 3000
+icon = 10475
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 3 }, { bcard = "11.1", first = -5, second = 10 }]
+
+[[card]]
+id = 3022
+name = 20018
+description = 1473
+level = 10
+group = 3000
+icon = 10475
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 4 }, { bcard = "11.1", first = -5, second = 15 }]
+
+[[card]]
+id = 3023
+name = 20019
+description = 1473
+level = 10
+group = 3000
+icon = 10475
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 5 }, { bcard = "11.1", first = -7, second = 20 }]
+
+[[card]]
+id = 3024
+name = 20020
+description = 1473
+level = 10
+group = 3000
+icon = 10475
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 6 }, { bcard = "11.1", first = -7, second = 25 }]
+
+[[card]]
+id = 3025
+name = 20021
+description = 1473
+level = 10
+group = 3000
+icon = 10475
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 7 }, { bcard = "11.1", first = -9, second = 30 }]
+
+[[card]]
+id = 3026
+name = 20022
+description = 1473
+level = 10
+group = 3000
+icon = 10475
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 10 }, { bcard = "11.1", first = -9, second = 35 }]
+
+[[card]]
+id = 3027
+name = 20023
+description = 1473
+level = 10
+group = 3000
+icon = 10475
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.1", first = 15 }, { bcard = "11.1", first = -15, second = 50 }]
+
+[[card]]
+id = 3028
+name = 20137
+description = 1473
+level = 10
+group = 3000
+icon = 31737
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 5 }, { bcard = "15.1", first = -5 }]
+
+[[card]]
+id = 3029
+name = 20138
+description = 1473
+level = 10
+group = 3000
+icon = 31737
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 7 }, { bcard = "15.1", first = -7 }]
+
+[[card]]
+id = 3030
+name = 20139
+description = 1473
+level = 10
+group = 3000
+icon = 31737
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 9 }, { bcard = "15.1", first = -9 }]
+
+[[card]]
+id = 3031
+name = 20140
+description = 1473
+level = 10
+group = 3000
+icon = 31737
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 11 }, { bcard = "15.1", first = -11 }]
+
+[[card]]
+id = 3032
+name = 20141
+description = 1473
+level = 10
+group = 3000
+icon = 31737
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 13 }, { bcard = "15.1", first = -13 }]
+
+[[card]]
+id = 3033
+name = 20142
+description = 1473
+level = 10
+group = 3000
+icon = 31737
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 15 }, { bcard = "15.1", first = -15 }]
+
+[[card]]
+id = 3034
+name = 20143
+description = 1473
+level = 10
+group = 3000
+icon = 31737
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 20 }, { bcard = "15.1", first = -20 }]
+
+[[card]]
+id = 3035
+name = 20903
+description = 1473
+level = 10
+group = 3000
+icon = 31359
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 5 }, { bcard = "114.4", first = -30, second = 10 }]
+
+[[card]]
+id = 3036
+name = 20904
+description = 1473
+level = 10
+group = 3000
+icon = 31359
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 7 }, { bcard = "114.4", first = -30, second = 10 }]
+
+[[card]]
+id = 3037
+name = 20905
+description = 1473
+level = 10
+group = 3000
+icon = 31359
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 9 }, { bcard = "114.4", first = -30, second = 10 }]
+
+[[card]]
+id = 3038
+name = 20906
+description = 1473
+level = 10
+group = 3000
+icon = 31359
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 11 }, { bcard = "114.4", first = -30, second = 10 }]
+
+[[card]]
+id = 3039
+name = 20907
+description = 1473
+level = 10
+group = 3000
+icon = 31359
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 13 }, { bcard = "114.4", first = -30, second = 10 }]
+
+[[card]]
+id = 3040
+name = 20908
+description = 1473
+level = 10
+group = 3000
+icon = 31359
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 15 }, { bcard = "114.4", first = -30, second = 10 }]
+
+[[card]]
+id = 3041
+name = 20909
+description = 1473
+level = 10
+group = 3000
+icon = 31359
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 20 }, { bcard = "114.4", first = -30, second = 10 }]
+
+[[card]]
+id = 3042
+name = 21460
+description = 1473
+level = 10
+group = 3000
+icon = 31550
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 1 }]
+
+[[card]]
+id = 3043
+name = 21461
+description = 1473
+level = 10
+group = 3000
+icon = 31550
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 2 }]
+
+[[card]]
+id = 3044
+name = 21462
+description = 1473
+level = 10
+group = 3000
+icon = 31550
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 3 }]
+
+[[card]]
+id = 3045
+name = 21463
+description = 1473
+level = 10
+group = 3000
+icon = 31550
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 4 }]
+
+[[card]]
+id = 3046
+name = 21464
+description = 1473
+level = 10
+group = 3000
+icon = 31550
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 6 }]
+
+[[card]]
+id = 3047
+name = 21465
+description = 1473
+level = 10
+group = 3000
+icon = 31550
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 9 }, { bcard = "96.1", first = 5 }]
+
+[[card]]
+id = 3048
+name = 21466
+description = 1473
+level = 10
+group = 3000
+icon = 31550
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 12 }, { bcard = "96.1", first = 10 }]
+
+[[card]]
+id = 3049
+name = 21467
+description = 1473
+level = 10
+group = 3000
+icon = 31551
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 2 }, { bcard = "44.1", first = 4 }]
+
+[[card]]
+id = 3050
+name = 21468
+description = 1473
+level = 10
+group = 3000
+icon = 31551
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 3 }, { bcard = "44.1", first = 5 }]
+
+[[card]]
+id = 3051
+name = 21469
+description = 1473
+level = 10
+group = 3000
+icon = 31551
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 4 }, { bcard = "44.1", first = 6 }]
+
+[[card]]
+id = 3052
+name = 21470
+description = 1473
+level = 10
+group = 3000
+icon = 31551
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 5 }, { bcard = "44.1", first = 7 }]
+
+[[card]]
+id = 3053
+name = 21471
+description = 1473
+level = 10
+group = 3000
+icon = 31551
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 6 }, { bcard = "44.1", first = 8 }]
+
+[[card]]
+id = 3054
+name = 21472
+description = 1473
+level = 10
+group = 3000
+icon = 31551
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 8 }, { bcard = "44.1", first = 10 }, { bcard = "96.1", first = 5 }]
+
+[[card]]
+id = 3055
+name = 21473
+description = 1473
+level = 10
+group = 3000
+icon = 31551
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 10 }, { bcard = "44.1", first = 15 }, { bcard = "96.1", first = 10 }]
+
+[[card]]
+id = 3056
+name = 21699
+description = 1473
+level = 10
+group = 3000
+icon = 31627
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 5 }]
+
+[[card]]
+id = 3057
+name = 21700
+description = 1473
+level = 10
+group = 3000
+icon = 31627
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 7 }]
+
+[[card]]
+id = 3058
+name = 21701
+description = 1473
+level = 10
+group = 3000
+icon = 31627
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 9 }]
+
+[[card]]
+id = 3059
+name = 21702
+description = 1473
+level = 10
+group = 3000
+icon = 31627
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 11 }]
+
+[[card]]
+id = 3060
+name = 21703
+description = 1473
+level = 10
+group = 3000
+icon = 31627
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 13 }]
+
+[[card]]
+id = 3061
+name = 21704
+description = 1473
+level = 10
+group = 3000
+icon = 31627
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 17 }, { bcard = "44.2", first = 3 }]
+
+[[card]]
+id = 3062
+name = 21705
+description = 1473
+level = 10
+group = 3000
+icon = 31627
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 25 }, { bcard = "44.2", first = 7 }]
+
+[[card]]
+id = 3063
+name = 21899
+description = 21900
+level = 4
+group = 3063
+icon = 31725
+visual_effect = -1
+duration = 300
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "19.4", first = 1 }, { bcard = "37.1", first = 3, interval = 2, second = 100 }]
+
+[[card]]
+id = 3064
+name = 21901
+description = 21900
+level = 4
+group = 3063
+icon = 31725
+visual_effect = -1
+duration = 300
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "19.4", first = 1 }, { bcard = "37.1", first = 4, interval = 2, second = 100 }]
+
+[[card]]
+id = 3065
+name = 21902
+description = 21900
+level = 4
+group = 3063
+icon = 31725
+visual_effect = -1
+duration = 300
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "19.4", first = 1 }, { bcard = "37.1", first = 5, interval = 2, second = 100 }]
+
+[[card]]
+id = 3066
+name = 21903
+description = 21900
+level = 4
+group = 3063
+icon = 31725
+visual_effect = -1
+duration = 300
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "19.4", first = 1 }, { bcard = "37.1", first = 6, interval = 2, second = 100 }]
+
+[[card]]
+id = 3067
+name = 21904
+description = 21900
+level = 4
+group = 3063
+icon = 31725
+visual_effect = -1
+duration = 300
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "19.4", first = 1 }, { bcard = "37.1", first = 8, interval = 2, second = 100 }]
+
+[[card]]
+id = 3068
+name = 21905
+description = 21900
+level = 4
+group = 3063
+icon = 31725
+visual_effect = -1
+duration = 300
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "19.4", first = 1 }, { bcard = "37.1", first = 10, interval = 2, second = 100 }]
+
+[[card]]
+id = 3069
+name = 21906
+description = 21900
+level = 4
+group = 3063
+icon = 31726
+visual_effect = -1
+duration = 300
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "19.4", first = 1 }, { bcard = "37.1", first = 15, interval = 2, second = 100 }, { bcard = "17.4", first = -20 }]
+
+[[card]]
+id = 3070
+name = 21907
+description = 21908
+level = 4
+group = 2567
+icon = 31727
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = -3 }, { bcard = "13.5", first = -5 }, { bcard = "19.4", first = -1 }]
+
+[[card]]
+id = 3071
+name = 21909
+description = 21908
+level = 4
+group = 2567
+icon = 31727
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = -4 }, { bcard = "13.5", first = -5 }, { bcard = "19.4", first = -1 }]
+
+[[card]]
+id = 3072
+name = 21910
+description = 21908
+level = 4
+group = 2567
+icon = 31727
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = -5 }, { bcard = "13.5", first = -5 }, { bcard = "19.4", first = -1 }]
+
+[[card]]
+id = 3073
+name = 21911
+description = 21908
+level = 4
+group = 2567
+icon = 31727
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = -6 }, { bcard = "13.5", first = -5 }, { bcard = "19.4", first = -1 }]
+
+[[card]]
+id = 3074
+name = 21912
+description = 21908
+level = 4
+group = 2567
+icon = 31727
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = -7 }, { bcard = "13.5", first = -5 }, { bcard = "19.4", first = -1 }]
+
+[[card]]
+id = 3075
+name = 21913
+description = 21908
+level = 4
+group = 2567
+icon = 31727
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = -8 }, { bcard = "13.1", first = -10 }, { bcard = "19.4", first = -1 }]
+
+[[card]]
+id = 3076
+name = 21914
+description = 21908
+level = 4
+group = 2567
+icon = 31728
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = -10 }, { bcard = "13.1", first = -15 }, { bcard = "19.4", first = -1 }]
+
+[[card]]
+id = 3077
+name = 21915
+description = 21916
+level = 4
+group = 3077
+icon = 31729
+visual_effect = -1
+duration = 20
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "19.1" }, { bcard = "102.5", first = -3 }]
+
+[[card]]
+id = 3078
+name = 21917
+description = 21916
+level = 4
+group = 3077
+icon = 31729
+visual_effect = -1
+duration = 20
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "19.1" }, { bcard = "102.5", first = -4 }]
+
+[[card]]
+id = 3079
+name = 21918
+description = 21916
+level = 4
+group = 3077
+icon = 31729
+visual_effect = -1
+duration = 20
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "19.1" }, { bcard = "102.5", first = -5 }]
+
+[[card]]
+id = 3080
+name = 21919
+description = 21916
+level = 4
+group = 3077
+icon = 31729
+visual_effect = -1
+duration = 20
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "19.1" }, { bcard = "102.5", first = -6 }]
+
+[[card]]
+id = 3081
+name = 21920
+description = 21916
+level = 4
+group = 3077
+icon = 31729
+visual_effect = -1
+duration = 20
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "19.1" }, { bcard = "102.5", first = -7 }]
+
+[[card]]
+id = 3082
+name = 21921
+description = 21916
+level = 4
+group = 3077
+icon = 31729
+visual_effect = -1
+duration = 30
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "19.1" }, { bcard = "102.5", first = -10 }]
+
+[[card]]
+id = 3083
+name = 21922
+description = 21916
+level = 5
+group = 3077
+icon = 31730
+visual_effect = -1
+duration = 40
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+on_expiry = { card = 4197, chance = 100 }
+effects = [{ bcard = "19.1" }, { bcard = "102.5", first = -15 }]
+
+[[card]]
+id = 3084
+name = 21923
+description = 21924
+level = 4
+group = 3084
+icon = 31731
+visual_effect = 8365
+duration = 200
+disposition = "bad"
+category = "disease"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "9.5", first = -1 }, { bcard = "22.1", first = -2, interval = 1, scale = "level" }]
+unknown = { 1st = [9, 4, 0, 0, -4, 0, -1, 0, 0, 0, 0, 0, 22, 0, 0, 1, -7, 0] }
+
+[[card]]
+id = 3085
+name = 21925
+description = 21924
+level = 4
+group = 3084
+icon = 31731
+visual_effect = 8365
+duration = 200
+disposition = "bad"
+category = "disease"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "9.5", first = -1 }, { bcard = "22.1", first = -3, interval = 1, scale = "level" }]
+unknown = { 1st = [9, 4, 0, 0, -4, 0, -1, 0, 0, 0, 0, 0, 22, 0, 0, 1, -11, 0] }
+
+[[card]]
+id = 3086
+name = 21926
+description = 21924
+level = 4
+group = 3084
+icon = 31731
+visual_effect = 8365
+duration = 200
+disposition = "bad"
+category = "disease"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "9.5", first = -1 }, { bcard = "22.1", first = -4, interval = 1, scale = "level" }]
+unknown = { 1st = [9, 4, 0, 0, -4, 0, -1, 0, 0, 0, 0, 0, 22, 0, 0, 1, -15, 0] }
+
+[[card]]
+id = 3087
+name = 21927
+description = 21924
+level = 4
+group = 3084
+icon = 31731
+visual_effect = 8365
+duration = 200
+disposition = "bad"
+category = "disease"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "9.5", first = -1 }, { bcard = "22.1", first = -5, interval = 1, scale = "level" }]
+unknown = { 1st = [9, 4, 0, 0, -4, 0, -1, 0, 0, 0, 0, 0, 22, 0, 0, 1, -19, 0] }
+
+[[card]]
+id = 3088
+name = 21928
+description = 21924
+level = 4
+group = 3084
+icon = 31731
+visual_effect = 8365
+duration = 200
+disposition = "bad"
+category = "disease"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "9.5", first = -1 }, { bcard = "22.1", first = -6, interval = 1, scale = "level" }]
+unknown = { 1st = [9, 4, 0, 0, -4, 0, -1, 0, 0, 0, 0, 0, 22, 0, 0, 1, -23, 0] }
+
+[[card]]
+id = 3089
+name = 21929
+description = 21924
+level = 4
+group = 3084
+icon = 31731
+visual_effect = 8365
+duration = 200
+disposition = "bad"
+category = "disease"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "9.5", first = -1 }, { bcard = "13.1", first = -5 }, { bcard = "22.1", first = -8, interval = 1, scale = "level" }]
+unknown = { 2st = [-1, 0, 0, 0, -16, 0, 0, 0, 0, 0, 0, 0] }
+
+[[card]]
+id = 3090
+name = 21930
+description = 21924
+level = 4
+group = 3084
+icon = 31732
+visual_effect = 8365
+duration = 200
+disposition = "bad"
+category = "disease"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "9.5", first = -1 }, { bcard = "13.1", first = -10 }, { bcard = "22.1", first = -15, interval = 1, scale = "level" }]
+unknown = { 2st = [-1, 0, 0, 0, -24, 0, 0, 0, 0, 0, 0, 0] }
+
+[[card]]
+id = 3091
+name = 21931
+description = 1473
+level = 10
+group = 3000
+icon = 31733
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 5 }]
+
+[[card]]
+id = 3092
+name = 21932
+description = 1473
+level = 10
+group = 3000
+icon = 31733
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 7 }]
+
+[[card]]
+id = 3093
+name = 21933
+description = 1473
+level = 10
+group = 3000
+icon = 31733
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 9 }]
+
+[[card]]
+id = 3094
+name = 21934
+description = 1473
+level = 10
+group = 3000
+icon = 31733
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 11 }]
+
+[[card]]
+id = 3095
+name = 21935
+description = 1473
+level = 10
+group = 3000
+icon = 31733
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 13 }]
+
+[[card]]
+id = 3096
+name = 21936
+description = 1473
+level = 10
+group = 3000
+icon = 31733
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 15 }, { bcard = "44.2", first = 5 }]
+
+[[card]]
+id = 3097
+name = 21937
+description = 1473
+level = 10
+group = 3000
+icon = 31733
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 20 }, { bcard = "44.2", first = 10 }, { bcard = "47.2", first = 5, second = 200 }]
+
+[[card]]
+id = 3098
+name = 22029
+description = 22030
+level = 5
+group = 3098
+icon = 31795
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "93.5", first = 10 }]
+
+[[card]]
+id = 3099
+name = 22031
+description = 22030
+level = 5
+group = 3098
+icon = 31795
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "93.5", first = 11 }]
+unknown = { 1st = [93, 4, 0, 0, 44, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, -4, 0] }
+
+[[card]]
+id = 3100
+name = 22032
+description = 22030
+level = 5
+group = 3098
+icon = 31795
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "93.5", first = 13 }]
+unknown = { 1st = [93, 4, 0, 0, 52, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, -4, 0] }
+
+[[card]]
+id = 3101
+name = 22033
+description = 22030
+level = 5
+group = 3098
+icon = 31795
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "93.5", first = 15 }]
+unknown = { 1st = [93, 4, 0, 0, 60, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, -4, 0] }
+
+[[card]]
+id = 3102
+name = 22034
+description = 22030
+level = 5
+group = 3098
+icon = 31795
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "93.5", first = 20 }]
+
+[[card]]
+id = 3103
+name = 22035
+description = 22030
+level = 5
+group = 3098
+icon = 31795
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "93.5", first = 25 }, { bcard = "44.2", first = 5 }, { bcard = "19.4", first = 1 }]
+
+[[card]]
+id = 3104
+name = 22036
+description = 22030
+level = 5
+group = 3098
+icon = 31796
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "93.5", first = 30 }, { bcard = "44.2", first = 10 }, { bcard = "19.4", first = 2 }]
+
+[[card]]
+id = 3105
+name = 22037
+description = 22038
+level = 4
+group = 2567
+icon = 31797
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "94.1", first = -5 }]
+
+[[card]]
+id = 3106
+name = 22039
+description = 22038
+level = 4
+group = 2567
+icon = 31797
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "94.1", first = -7 }]
+
+[[card]]
+id = 3107
+name = 22040
+description = 22038
+level = 4
+group = 2567
+icon = 31797
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "94.1", first = -10 }]
+
+[[card]]
+id = 3108
+name = 22041
+description = 22038
+level = 4
+group = 2567
+icon = 31797
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "94.1", first = -13 }]
+
+[[card]]
+id = 3109
+name = 22042
+description = 22038
+level = 4
+group = 2567
+icon = 31797
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "94.1", first = -15 }]
+
+[[card]]
+id = 3110
+name = 22043
+description = 22038
+level = 4
+group = 2567
+icon = 31797
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "94.1", first = -17 }, { bcard = "98.4", first = 15, second = 15 }]
+
+[[card]]
+id = 3111
+name = 22044
+description = 22038
+level = 4
+group = 2567
+icon = 31798
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "94.1", first = -20 }, { bcard = "98.4", first = 30, second = 30 }]
+
+[[card]]
+id = 3112
+name = 22045
+description = 22046
+level = 5
+group = 3112
+icon = 31799
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = -5 }, { bcard = "70.1", first = 3, second = 5 }]
+
+[[card]]
+id = 3113
+name = 22047
+description = 22046
+level = 5
+group = 3112
+icon = 31799
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = -7 }, { bcard = "70.1", first = 5, second = 10 }]
+
+[[card]]
+id = 3114
+name = 22048
+description = 22046
+level = 5
+group = 3112
+icon = 31799
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = -10 }, { bcard = "70.1", first = 7, second = 15 }]
+
+[[card]]
+id = 3115
+name = 22049
+description = 22046
+level = 5
+group = 3112
+icon = 31799
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = -13 }, { bcard = "70.1", first = 10, second = 20 }]
+
+[[card]]
+id = 3116
+name = 22050
+description = 22046
+level = 5
+group = 3112
+icon = 31799
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = -15 }, { bcard = "70.1", first = 12, second = 25 }]
+
+[[card]]
+id = 3117
+name = 22051
+description = 22046
+level = 5
+group = 3112
+icon = 31799
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = -20 }, { bcard = "70.1", first = 15, second = 30 }]
+
+[[card]]
+id = 3118
+name = 22052
+description = 22046
+level = 5
+group = 3112
+icon = 31800
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = -25 }, { bcard = "70.1", first = 20, second = 50 }]
+
+[[card]]
+id = 3119
+name = 22053
+description = 22054
+level = 4
+group = 3119
+icon = 31801
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "103.1", first = -3 }, { bcard = "10.4", first = -5 }]
+
+[[card]]
+id = 3120
+name = 22055
+description = 22054
+level = 4
+group = 3119
+icon = 31801
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "103.1", first = -5 }, { bcard = "10.4", first = -7 }]
+
+[[card]]
+id = 3121
+name = 22056
+description = 22054
+level = 4
+group = 3119
+icon = 31801
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "103.1", first = -7 }, { bcard = "10.4", first = -10 }]
+
+[[card]]
+id = 3122
+name = 22057
+description = 22054
+level = 4
+group = 3119
+icon = 31801
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "103.1", first = -10 }, { bcard = "10.4", first = -12 }]
+
+[[card]]
+id = 3123
+name = 22058
+description = 22054
+level = 4
+group = 3119
+icon = 31801
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "103.1", first = -15 }, { bcard = "10.4", first = -15 }]
+
+[[card]]
+id = 3124
+name = 22059
+description = 22054
+level = 4
+group = 3119
+icon = 31801
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "103.1", first = -20 }, { bcard = "10.4", first = -20 }, { bcard = "45.1", first = 4, second = 5 }]
+
+[[card]]
+id = 3125
+name = 22060
+description = 22054
+level = 4
+group = 3119
+icon = 31802
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "103.1", first = -30 }, { bcard = "10.4", first = -30 }, { bcard = "45.1", first = 4, second = 10 }]
+
+[[card]]
+id = 3126
+name = 22061
+description = 1473
+level = 10
+group = 3000
+icon = 31803
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 5 }, { bcard = "10.4", first = 2 }]
+
+[[card]]
+id = 3127
+name = 22062
+description = 1473
+level = 10
+group = 3000
+icon = 31803
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 7 }, { bcard = "10.4", first = 4 }]
+
+[[card]]
+id = 3128
+name = 22063
+description = 1473
+level = 10
+group = 3000
+icon = 31803
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 9 }, { bcard = "10.4", first = 6 }]
+
+[[card]]
+id = 3129
+name = 22064
+description = 1473
+level = 10
+group = 3000
+icon = 31803
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 11 }, { bcard = "10.4", first = 8 }]
+
+[[card]]
+id = 3130
+name = 22065
+description = 1473
+level = 10
+group = 3000
+icon = 31803
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 13 }, { bcard = "10.4", first = 10 }]
+
+[[card]]
+id = 3131
+name = 22066
+description = 1473
+level = 10
+group = 3000
+icon = 31803
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 18 }, { bcard = "44.2", first = 5 }, { bcard = "15.1", first = -5 }]
+
+[[card]]
+id = 3132
+name = 22067
+description = 1473
+level = 10
+group = 3000
+icon = 31803
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 25 }, { bcard = "44.2", first = 10 }, { bcard = "15.1", first = -10 }]
+
+[[card]]
+id = 3133
+name = 22173
+description = 22174
+level = 4
+group = 2567
+icon = 31848
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "94.1", first = -5 }, { bcard = "93.5", first = -20 }]
+
+[[card]]
+id = 3134
+name = 22175
+description = 22174
+level = 4
+group = 2567
+icon = 31848
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "94.1", first = -7 }, { bcard = "93.5", first = -25 }]
+
+[[card]]
+id = 3135
+name = 22176
+description = 22174
+level = 4
+group = 2567
+icon = 31848
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "94.1", first = -10 }, { bcard = "93.5", first = -30 }]
+
+[[card]]
+id = 3136
+name = 22177
+description = 22174
+level = 4
+group = 2567
+icon = 31848
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "94.1", first = -13 }, { bcard = "93.5", first = -35 }]
+
+[[card]]
+id = 3137
+name = 22178
+description = 22174
+level = 4
+group = 2567
+icon = 31848
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "94.1", first = -15 }, { bcard = "93.5", first = -40 }]
+
+[[card]]
+id = 3138
+name = 22179
+description = 22174
+level = 4
+group = 2567
+icon = 31848
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 4
+effects = [{ bcard = "94.1", first = -17 }, { bcard = "93.5", first = -40 }, { bcard = "103.1", first = -5 }]
+side_effects = [{ bcard = "98.4", first = 15, second = 15 }]
+
+[[card]]
+id = 3139
+name = 22180
+description = 22174
+level = 4
+group = 2567
+icon = 31849
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 4
+effects = [{ bcard = "94.1", first = -20 }, { bcard = "93.5", first = -50 }, { bcard = "103.1", first = -10 }]
+side_effects = [{ bcard = "98.4", first = 30, second = 30 }]
+
+[[card]]
+id = 3140
+name = 22181
+description = 22182
+level = 4
+group = 3140
+icon = 31850
+visual_effect = 8523
+duration = 150
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = 5 }, { bcard = "101.5", first = -5 }, { bcard = "102.5", first = -5 }]
+
+[[card]]
+id = 3141
+name = 22183
+description = 22182
+level = 4
+group = 3140
+icon = 31850
+visual_effect = 8523
+duration = 150
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = 5 }, { bcard = "101.5", first = -10 }, { bcard = "102.5", first = -10 }]
+
+[[card]]
+id = 3142
+name = 22184
+description = 22182
+level = 4
+group = 3140
+icon = 31850
+visual_effect = 8523
+duration = 150
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = 5 }, { bcard = "101.5", first = -15 }, { bcard = "102.5", first = -15 }]
+
+[[card]]
+id = 3143
+name = 22185
+description = 22182
+level = 4
+group = 3140
+icon = 31850
+visual_effect = 8523
+duration = 150
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = 5 }, { bcard = "101.5", first = -20 }, { bcard = "102.5", first = -20 }]
+
+[[card]]
+id = 3144
+name = 22186
+description = 22182
+level = 4
+group = 3140
+icon = 31850
+visual_effect = 8523
+duration = 150
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = 8 }, { bcard = "101.5", first = -20 }, { bcard = "102.5", first = -20 }]
+
+[[card]]
+id = 3145
+name = 22187
+description = 22182
+level = 4
+group = 3140
+icon = 31850
+visual_effect = 8523
+duration = 150
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = 10 }, { bcard = "101.5", first = -20 }, { bcard = "102.5", first = -20 }]
+
+[[card]]
+id = 3146
+name = 22188
+description = 22182
+level = 5
+group = 3140
+icon = 31850
+visual_effect = 8523
+duration = 150
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = true
+side_effects_delay = 4
+effects = [{ bcard = "15.1", first = 5 }, { bcard = "101.5", first = -20 }, { bcard = "102.5", first = -20 }]
+side_effects = [{ bcard = "48.4", first = 15, second = 4323 }]
+
+[[card]]
+id = 3147
+name = 22189
+description = 22190
+level = 5
+group = 3147
+icon = 31852
+visual_effect = 4732
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "93.3", first = 5 }]
+unknown = { 1st = [93, 2, 0, 0, 20, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, -40, 0] }
+
+[[card]]
+id = 3148
+name = 22191
+description = 22190
+level = 5
+group = 3147
+icon = 31852
+visual_effect = 4732
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "93.3", first = 10 }]
+unknown = { 1st = [93, 2, 0, 0, 40, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, -40, 0] }
+
+[[card]]
+id = 3149
+name = 22192
+description = 22190
+level = 5
+group = 3147
+icon = 31852
+visual_effect = 4732
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "93.3", first = 20 }]
+unknown = { 1st = [93, 2, 0, 0, 80, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, -40, 0] }
+
+[[card]]
+id = 3150
+name = 22193
+description = 22190
+level = 5
+group = 3147
+icon = 31852
+visual_effect = 4732
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "93.3", first = 25 }]
+
+[[card]]
+id = 3151
+name = 22194
+description = 22190
+level = 5
+group = 3147
+icon = 31852
+visual_effect = 4732
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "93.3", first = 30 }]
+unknown = { 1st = [93, 2, 0, 0, 120, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, -40, 0] }
+
+[[card]]
+id = 3152
+name = 22195
+description = 22190
+level = 5
+group = 3147
+icon = 31852
+visual_effect = 4732
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "93.3", first = 40 }, { bcard = "44.2", first = 7 }]
+unknown = { 1st = [93, 2, 0, 0, 160, 0, 44, 1, 0, 0, 28, 0, -1, 0, 0, 0, -40, 0] }
+
+[[card]]
+id = 3153
+name = 22196
+description = 22190
+level = 5
+group = 3147
+icon = 31853
+visual_effect = 4732
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "14.4", first = -5 }, { bcard = "44.2", first = 13 }, { bcard = "19.4", first = 2 }]
+
+[[card]]
+id = 3154
+name = 22197
+description = 22198
+level = 4
+group = 3154
+icon = 31854
+visual_effect = 4467
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "98.5", first = -50, second = 12 }, { bcard = "37.1", first = 2, interval = 2, second = 100 }]
+
+[[card]]
+id = 3155
+name = 22199
+description = 22198
+level = 4
+group = 3154
+icon = 31854
+visual_effect = 4467
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "98.5", first = -50, second = 15 }, { bcard = "37.1", first = 3, interval = 2, second = 100 }]
+
+[[card]]
+id = 3156
+name = 22200
+description = 22198
+level = 4
+group = 3154
+icon = 31854
+visual_effect = 4467
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "98.5", first = -50, second = 20 }, { bcard = "37.1", first = 5, interval = 2, second = 100 }]
+
+[[card]]
+id = 3157
+name = 22201
+description = 22198
+level = 4
+group = 3154
+icon = 31854
+visual_effect = 4467
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "98.5", first = -50, second = 25 }, { bcard = "37.1", first = 6, interval = 2, second = 100 }]
+
+[[card]]
+id = 3158
+name = 22202
+description = 22198
+level = 4
+group = 3154
+icon = 31854
+visual_effect = 4467
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "98.5", first = -50, second = 30 }, { bcard = "37.1", first = 8, interval = 2, second = 100 }]
+
+[[card]]
+id = 3159
+name = 22203
+description = 22198
+level = 4
+group = 3154
+icon = 31854
+visual_effect = 4467
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "98.1", first = -50, second = 30 }, { bcard = "37.1", first = 10, interval = 2, second = 100 }, { bcard = "44.2", first = 2 }]
+unknown = { 2st = [-1, 0, 0, 0, 20, 0, 0, 0, 0, 0, 0, 0] }
+
+[[card]]
+id = 3160
+name = 22204
+description = 22198
+level = 4
+group = 3154
+icon = 31855
+visual_effect = 4467
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 2
+effects = [{ bcard = "98.1", first = -50, second = 40 }, { bcard = "37.1", first = 15, interval = 2, second = 100 }, { bcard = "44.2", first = 5 }]
+side_effects = [{ bcard = "19.4", first = 1 }]
+
+[[card]]
+id = 3161
+name = 22205
+description = 1473
+level = 10
+group = 3000
+icon = 31856
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 5 }]
+unknown = { 1st = [87, 1, 0, 0, 20, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, -40, 0] }
+
+[[card]]
+id = 3162
+name = 22206
+description = 1473
+level = 10
+group = 3000
+icon = 31856
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 7 }]
+unknown = { 1st = [87, 1, 0, 0, 28, 0, -1, 0, 0, 0, 0, 0, -1, 0, 0, 0, -40, 0] }
+
+[[card]]
+id = 3163
+name = 22207
+description = 1473
+level = 10
+group = 3000
+icon = 31856
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 9 }]
+
+[[card]]
+id = 3164
+name = 22208
+description = 1473
+level = 10
+group = 3000
+icon = 31856
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 11 }]
+
+[[card]]
+id = 3165
+name = 22209
+description = 1473
+level = 10
+group = 3000
+icon = 31856
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 13 }]
+
+[[card]]
+id = 3166
+name = 22210
+description = 1473
+level = 10
+group = 3000
+icon = 31856
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 20 }, { bcard = "44.2", first = 7 }]
+
+[[card]]
+id = 3167
+name = 22211
+description = 1473
+level = 10
+group = 3000
+icon = 31856
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "87.2", first = 30 }, { bcard = "44.2", first = 13 }, { bcard = "129.2", first = 5 }]
+
+[[card]]
+id = 3168
+name = 22397
+description = 22398
+level = 4
+group = 3168
+icon = 31929
+visual_effect = -1
+duration = 150
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = 5 }, { bcard = "5.4", first = 2 }]
+
+[[card]]
+id = 3169
+name = 22399
+description = 22398
+level = 4
+group = 3168
+icon = 31929
+visual_effect = -1
+duration = 150
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = 5 }, { bcard = "5.4", first = 3 }]
+
+[[card]]
+id = 3170
+name = 22400
+description = 22398
+level = 4
+group = 3168
+icon = 31929
+visual_effect = -1
+duration = 150
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = 5 }, { bcard = "5.4", first = 4 }]
+
+[[card]]
+id = 3171
+name = 22401
+description = 22398
+level = 4
+group = 3168
+icon = 31929
+visual_effect = -1
+duration = 150
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = 5 }, { bcard = "5.4", first = 5 }]
+
+[[card]]
+id = 3172
+name = 22402
+description = 22398
+level = 4
+group = 3168
+icon = 31929
+visual_effect = -1
+duration = 150
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = 5 }, { bcard = "5.4", first = 6 }]
+
+[[card]]
+id = 3173
+name = 22403
+description = 22398
+level = 4
+group = 3168
+icon = 31929
+visual_effect = -1
+duration = 150
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = 5 }, { bcard = "5.4", first = 7 }]
+
+[[card]]
+id = 3174
+name = 22404
+description = 22398
+level = 5
+group = 3168
+icon = 31930
+visual_effect = -1
+duration = 150
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 4
+effects = [{ bcard = "15.1", first = 7 }, { bcard = "5.4", first = 5 }, { bcard = "48.4", first = 20, second = 4418 }]
+side_effects = [{ bcard = "98.3", first = 10, second = 15 }]
+
+[[card]]
+id = 3175
+name = 22405
+description = 22406
+level = 4
+group = 3175
+icon = 31931
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "13.1", first = -2 }, { bcard = "98.3", first = 100, second = 5 }]
+
+[[card]]
+id = 3176
+name = 22407
+description = 22406
+level = 4
+group = 3175
+icon = 31931
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "13.1", first = -3 }, { bcard = "98.3", first = 100, second = 7 }]
+
+[[card]]
+id = 3177
+name = 22408
+description = 22406
+level = 4
+group = 3175
+icon = 31931
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "13.1", first = -3 }, { bcard = "98.3", first = 100, second = 8 }]
+
+[[card]]
+id = 3178
+name = 22409
+description = 22406
+level = 4
+group = 3175
+icon = 31931
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "13.1", first = -4 }, { bcard = "98.3", first = 100, second = 9 }]
+
+[[card]]
+id = 3179
+name = 22410
+description = 22406
+level = 4
+group = 3175
+icon = 31931
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "13.1", first = -4 }, { bcard = "98.3", first = 100, second = 10 }]
+
+[[card]]
+id = 3180
+name = 22411
+description = 22406
+level = 4
+group = 3175
+icon = 31931
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "13.1", first = -5 }, { bcard = "98.3", first = 100, second = 11 }]
+
+[[card]]
+id = 3181
+name = 22412
+description = 22406
+level = 4
+group = 3175
+icon = 31932
+visual_effect = -1
+duration = 200
+disposition = "bad"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "13.1", first = -5 }, { bcard = "98.1", first = 100, second = 15 }]
+
+[[card]]
+id = 3182
+name = 22413
+description = 22414
+level = 4
+group = 3182
+icon = 31933
+visual_effect = 8726
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = 2 }, { bcard = "13.1", first = 2 }]
+
+[[card]]
+id = 3183
+name = 22415
+description = 22414
+level = 4
+group = 3182
+icon = 31933
+visual_effect = 8726
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = 3 }, { bcard = "13.1", first = 3 }]
+
+[[card]]
+id = 3184
+name = 22416
+description = 22414
+level = 4
+group = 3182
+icon = 31933
+visual_effect = 8726
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = 4 }, { bcard = "13.1", first = 4 }]
+
+[[card]]
+id = 3185
+name = 22417
+description = 22414
+level = 4
+group = 3182
+icon = 31933
+visual_effect = 8726
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = 5 }, { bcard = "13.1", first = 5 }]
+
+[[card]]
+id = 3186
+name = 22418
+description = 22414
+level = 4
+group = 3182
+icon = 31933
+visual_effect = 8726
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = 6 }, { bcard = "13.1", first = 6 }]
+
+[[card]]
+id = 3187
+name = 22419
+description = 22414
+level = 4
+group = 3182
+icon = 31933
+visual_effect = 8726
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = true
+side_effects_delay = 0
+effects = [{ bcard = "15.1", first = -3 }, { bcard = "13.1", first = 8 }, { bcard = "44.2", first = 7 }]
+
+[[card]]
+id = 3188
+name = 22420
+description = 22414
+level = 4
+group = 3182
+icon = 31934
+visual_effect = 8726
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = true
+side_effects_delay = 4
+effects = [{ bcard = "15.1", first = -5 }, { bcard = "13.1", first = 10 }, { bcard = "44.2", first = 13 }]
+side_effects = [{ bcard = "14.3", first = -5 }]
+
+[[card]]
+id = 3189
+name = 22421
+description = 22422
+level = 5
+group = 3189
+icon = 31935
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = 10 }, { bcard = "53.3", first = 20, second = 2000 }]
+
+[[card]]
+id = 3190
+name = 22423
+description = 22422
+level = 5
+group = 3189
+icon = 31935
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = 11 }, { bcard = "53.3", first = 25, second = 2000 }]
+
+[[card]]
+id = 3191
+name = 22424
+description = 22422
+level = 5
+group = 3189
+icon = 31935
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = 13 }, { bcard = "53.3", first = 30, second = 2500 }]
+
+[[card]]
+id = 3192
+name = 22425
+description = 22422
+level = 5
+group = 3189
+icon = 31935
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = 15 }, { bcard = "53.3", first = 30, second = 3000 }]
+
+[[card]]
+id = 3193
+name = 22426
+description = 22422
+level = 5
+group = 3189
+icon = 31935
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = 20 }, { bcard = "53.3", first = 40, second = 3000 }]
+
+[[card]]
+id = 3194
+name = 22427
+description = 22422
+level = 5
+group = 3189
+icon = 31935
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 4
+effects = [{ bcard = "15.1", first = -20 }, { bcard = "53.3", first = 40, second = 4000 }, { bcard = "110.3", first = 20 }]
+side_effects = [{ bcard = "37.1", first = 20, second = 100 }]
+
+[[card]]
+id = 3195
+name = 22428
+description = 22422
+level = 5
+group = 3189
+icon = 31935
+visual_effect = -1
+duration = 200
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 4
+effects = [{ bcard = "15.1", first = -30 }, { bcard = "53.3", first = 50, second = 5500 }, { bcard = "110.3", first = 50 }]
+side_effects = [{ bcard = "37.1", first = 50, second = 100 }]
+
+[[card]]
+id = 3196
+name = 22429
+description = 1473
+level = 10
+group = 3000
+icon = 31939
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = 3 }]
+
+[[card]]
+id = 3197
+name = 22430
+description = 1473
+level = 10
+group = 3000
+icon = 31939
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = 5 }]
+
+[[card]]
+id = 3198
+name = 22431
+description = 1473
+level = 10
+group = 3000
+icon = 31939
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = 7 }]
+
+[[card]]
+id = 3199
+name = 22432
+description = 1473
+level = 10
+group = 3000
+icon = 31939
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = 9 }]
+
+[[card]]
+id = 3200
+name = 22433
+description = 1473
+level = 10
+group = 3000
+icon = 31939
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "10.4", first = 12 }]
+
+[[card]]
+id = 3201
+name = 22434
+description = 1473
+level = 10
+group = 3000
+icon = 31939
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 0
+effects = [{ bcard = "44.2", first = 7 }, { bcard = "15.1", first = -5 }]
+
+[[card]]
+id = 3202
+name = 22435
+description = 1473
+level = 10
+group = 3000
+icon = 31939
+visual_effect = -1
+duration = 3000
+disposition = "good"
+category = "none"
+partner_level = 0
+constant = false
+side_effects_delay = 2
+effects = [{ bcard = "44.2", first = 13 }, { bcard = "15.1", first = -10 }, { bcard = "25.1", first = 100, interval = 15, second = 4419 }]
+side_effects = [{ bcard = "126.4", first = 5 }]

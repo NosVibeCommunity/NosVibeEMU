@@ -1,0 +1,214 @@
+# The shops of map 146's NPCs: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §18); ours from then on. A price is the item's own unless written.
+
+[[shop]]
+npc = 8898
+name = "Powerful Weapon Store"
+sign = 15
+
+[[shop.tab]]
+tab = 12
+items = [
+    { item = 2082 },
+    { item = 2083 },
+]
+
+[[shop.tab]]
+tab = 10
+items = [
+    { item = 27 },
+    { item = 41 },
+    { item = 55 },
+    { item = 29 },
+    { item = 43 },
+    { item = 57 },
+    { item = 754 },
+    { item = 756 },
+    { item = 758 },
+    { item = 760 },
+    { item = 762 },
+    { item = 764 },
+]
+
+[[shop]]
+npc = 8899
+name = "Heavy Duty Armor Store"
+sign = 16
+
+[[shop.tab]]
+tab = 11
+items = [
+    { item = 101 },
+    { item = 114 },
+    { item = 127 },
+    { item = 103 },
+    { item = 116 },
+    { item = 129 },
+    { item = 105 },
+    { item = 118 },
+    { item = 131 },
+    { item = 766 },
+    { item = 768 },
+    { item = 770 },
+]
+
+[[shop]]
+npc = 8900
+name = "Noel's Miscellaneous Store"
+sign = 17
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 1084 },
+    { item = 1085 },
+    { item = 2028 },
+    { item = 1047 },
+    { item = 1073 },
+    { item = 1039 },
+    { item = 1040 },
+    { item = 1041 },
+]
+
+[[shop]]
+npc = 8901
+name = "Magic Alchemist"
+sign = 18
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 2070, price = 300 },
+    { item = 2071, price = 600 },
+    { item = 2072, price = 800 },
+    { item = 2170, price = 25000 },
+    { item = 2130, price = 1000 },
+]
+
+[[shop]]
+npc = 8902
+name = "Alice's Beauty Shop"
+sign = 19
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 2050 },
+    { item = 2051 },
+    { item = 2052 },
+    { item = 2053 },
+    { item = 2054 },
+    { item = 2055 },
+    { item = 2056 },
+    { item = 2057 },
+    { item = 2058 },
+    { item = 780 },
+    { item = 778 },
+    { item = 776 },
+]
+
+[[shop]]
+npc = 8903
+name = "Hot Bakery"
+sign = 20
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 2023, price = 17 },
+    { item = 2024, price = 20 },
+    { item = 2018, price = 200 },
+    { item = 2026, price = 160 },
+    { item = 2121, price = 130 },
+    { item = 2299, price = 180 },
+    { item = 2300, price = 120 },
+    { item = 2304, price = 250 },
+    { item = 2305, price = 600 },
+    { item = 2020, price = 750 },
+]
+
+[[shop]]
+npc = 8904
+name = "North Mate Land"
+menu = 4
+sign = 21
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 3000 },
+    { item = 3069 },
+    { item = 3001 },
+    { item = 3002 },
+    { item = 3003 },
+    { item = 3103 },
+    { item = 3104 },
+    { item = 3004 },
+    { item = 3005 },
+    { item = 3114 },
+    { item = 3117 },
+    { item = 3118 },
+    { item = 3119 },
+    { item = 3120 },
+    { item = 3057 },
+    { item = 3059 },
+    { item = 3063 },
+    { item = 3064 },
+    { item = 3086 },
+    { item = 3087 },
+    { item = 3088 },
+    { item = 3089 },
+    { item = 3090 },
+    { item = 3091 },
+    { item = 3092 },
+    { item = 3093 },
+    { item = 3094 },
+    { item = 3095 },
+    { item = 3096 },
+    { item = 3097 },
+    { item = 3098 },
+    { item = 3099 },
+    { item = 3110 },
+    { item = 3111 },
+    { item = 3113 },
+    { item = 3032 },
+    { item = 3033 },
+    { item = 3034 },
+    { item = 3035 },
+    { item = 3020 },
+    { item = 3021 },
+    { item = 3022 },
+    { item = 3023 },
+    { item = 3028 },
+    { item = 3029 },
+    { item = 3030 },
+    { item = 3031 },
+    { item = 3056 },
+    { item = 3055 },
+]
+
+[[shop]]
+npc = 8905
+name = "Port Alveus Technology Service"
+menu = 1
+sign = 22
+
+[[shop.tab]]
+tab = 0
+skills = [
+    21, 25, 29, 37, 41, 45, 49, 53, 57,
+]
+
+[[shop.tab]]
+tab = 1
+skills = [
+    200, 301, 201, 302, 202, 300, 203, 303, 204, 304, 205, 305,
+    206, 207, 208, 210, 306, 209, 220, 221, 223, 225, 228, 229,
+    232, 233, 238, 297, 296, 298, 235, 240, 241, 244, 246, 249,
+    250, 251, 385, 236, 261, 263, 264, 265, 268, 269, 271, 272,
+    274, 275, 276, 277, 394, 237,
+]
+
+[[shop]]
+npc = 8906
+name = "Port Alveus Public Service Center"

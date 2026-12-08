@@ -1,0 +1,207 @@
+# The placements of map 211: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 11280
+vnum = 1048
+x = 49
+y = 166
+
+[[monster]]
+id = 11281
+vnum = 1048
+x = 32
+y = 116
+
+[[monster]]
+id = 11282
+vnum = 1048
+x = 34
+y = 79
+
+[[monster]]
+id = 11283
+vnum = 1048
+x = 38
+y = 27
+
+[[monster]]
+id = 11284
+vnum = 1048
+x = 95
+y = 153
+
+[[monster]]
+id = 11285
+vnum = 1048
+x = 59
+y = 125
+
+[[monster]]
+id = 11286
+vnum = 1048
+x = 68
+y = 45
+
+[[monster]]
+id = 11287
+vnum = 1048
+x = 75
+y = 95
+
+[[monster]]
+id = 11288
+vnum = 1048
+x = 79
+y = 149
+
+[[monster]]
+id = 11289
+vnum = 1048
+x = 82
+y = 137
+
+[[monster]]
+id = 11290
+vnum = 1048
+x = 98
+y = 30
+
+[[monster]]
+id = 11291
+vnum = 1049
+x = 74
+y = 142
+
+[[monster]]
+id = 11292
+vnum = 1049
+x = 88
+y = 113
+
+[[monster]]
+id = 11293
+vnum = 1049
+x = 103
+y = 162
+
+[[monster]]
+id = 11294
+vnum = 1049
+x = 118
+y = 136
+
+[[monster]]
+id = 11295
+vnum = 1049
+x = 132
+y = 159
+
+[[monster]]
+id = 11296
+vnum = 1049
+x = 142
+y = 102
+
+[[monster]]
+id = 11297
+vnum = 1049
+x = 169
+y = 121
+
+[[monster]]
+id = 11298
+vnum = 1051
+x = 64
+y = 95
+
+[[monster]]
+id = 11299
+vnum = 1051
+x = 76
+y = 32
+
+[[monster]]
+id = 11300
+vnum = 1051
+x = 95
+y = 52
+
+[[monster]]
+id = 11301
+vnum = 1051
+x = 121
+y = 57
+
+[[monster]]
+id = 11302
+vnum = 1051
+x = 112
+y = 82
+
+[[monster]]
+id = 11303
+vnum = 1051
+x = 166
+y = 88
+
+[[monster]]
+id = 11304
+vnum = 1051
+x = 168
+y = 34
+
+[[monster]]
+id = 11305
+vnum = 1053
+x = 105
+y = 72
+
+[[monster]]
+id = 11306
+vnum = 1053
+x = 111
+y = 30
+
+[[monster]]
+id = 11307
+vnum = 1053
+x = 127
+y = 141
+
+[[monster]]
+id = 11308
+vnum = 1053
+x = 139
+y = 58
+
+[[monster]]
+id = 11309
+vnum = 1053
+x = 150
+y = 97
+
+[[monster]]
+id = 11310
+vnum = 1053
+x = 156
+y = 38
+
+[[monster]]
+id = 11311
+vnum = 1053
+x = 165
+y = 68
+
+[[monster]]
+id = 11312
+vnum = 1053
+x = 164
+y = 169
+
+[[monster]]
+id = 11313
+vnum = 1906
+x = 42
+y = 79
+dir = 5

@@ -1,0 +1,404 @@
+# The partners' and pets' rules and tables (docs/spec/content/format.md §2, D125 of docs/plan/phase-6.md).
+# Written by hand once from the reference server's code ([[stats]], [experience], [regeneration], [partner_gear],
+# [partner_cards] but the rank chances, the revival's delays and percents: docs/spec/content/import.md §17); the
+# limits, the rank chances, the savers, [[partner_card]] and [[pet_buffs]] converted once from its data by
+# `importer reference-data`. Ours from then on.
+
+[experience]
+level = [
+    300, 840, 1800, 3300, 5460, 8400, 12240, 17100, 23100, 30360,
+    39000, 49140, 60900, 74400, 105120, 139800, 178680, 222000, 270000, 322920,
+    381000, 444480, 513600, 588600, 669720, 757200, 851280, 952200, 1060200, 1175520,
+    1298400, 1429080, 1567800, 1714800, 1870320, 2034600, 2207880, 2390400, 2582400, 3221180,
+    3891500, 4594120, 5329800, 6099300, 6903380, 7742800, 8618320, 9530700, 10480700, 11469080,
+    12496600, 13564020, 14672100, 15821600, 17013280, 18247900, 19526220, 20849000, 22217000, 27426400,
+    32808000, 38364600, 44099000, 50014000, 56112400, 62397000, 68870600, 75536000, 82396000, 89453400,
+    96711000, 104171600, 111838000, 119713000, 127799400, 136100000, 144617600, 153355000, 162315000, 195120000,
+    228740000, 263185000, 326689000, 391714000, 487862000, 586259000, 755624100, 947884800, 1163765200, 1403999800,
+    1669333500, 1960521600, 2278329800, 2623534200, 3154654000, 3739216800, 4793630400, 5972157000, 7286681500, 2214522000,
+    2349774000, 2487691000, 2628299000, 2771624000, 2917692000, 3066529000, 3218161000, 3372614000, 3529914000,
+]
+owner = { both_alive = 1.08, both_dead = 0.8, partner_alive = 1.0625, partner_dead = 0.85, pet_alive = 1.045, pet_alive_partner_dead = 0.88, pet_dead = 0.95, pet_dead_partner_alive = 1 }
+partner_factor = 0.2
+pet_factor = 0.05
+share = { partner = 0.1875, partner_with_pet = 0.2025, pet = 0.055, pet_with_partner = 0.0675 }
+
+[limits]
+level_up_loyalty = 100
+max_level = 110
+max_loyalty = 1000
+order_distance = 20
+
+[partner_cards]
+agility = [
+    { gain = 2, within = 15 },
+    { gain = 1, within = 30 },
+]
+bar_ms = 5000
+cooldown_ms = 30000
+learn_bar_ms = 5000
+learn_level = 30
+max_agility = 100
+ranked_buffs_from = 2000
+ranks = [
+    { chance = 10, rank = 1, scale = 0.3 },
+    { chance = 15, rank = 2, scale = 0.5 },
+    { chance = 30, rank = 3, scale = 0.8 },
+    { chance = 20, rank = 4, scale = 1 },
+    { chance = 10, rank = 5, scale = 1.2 },
+    { chance = 5, rank = 6, scale = 1.5 },
+    { chance = 2, rank = 7, scale = 2.5 },
+]
+
+[partner_gear]
+armours = [995, 996, 997, 4780, 4781, 4782]
+heroic_level = 80
+weapons = [990, 991, 992, 4777, 4778, 4779]
+
+[regeneration]
+after_damage_ms = 4000
+after_skill_ms = 2000
+interval_ms = 2000
+sitting = 50
+sitting_interval_ms = 1500
+standing = 20
+
+[revival]
+delayed_delay_ms = 180000
+delayed_percent = 50
+delayed_saver = 1012
+delayed_saver_amount = 5
+instant_delay_ms = 1500
+instant_percent = 100
+kennel_hp = 1
+partner_savers = [10050, 2329]
+pet_savers = [10016, 2089]
+saver_amount = 1
+
+[[partner_card]]
+attack_effect = 4357
+morph = 2043
+
+[[partner_card]]
+attack_effect = 4222
+morph = 2044
+
+[[partner_card]]
+attack_effect = 3626
+morph = 2046
+
+[[partner_card]]
+attack_effect = 3630
+morph = 2047
+
+[[partner_card]]
+attack_effect = 3635
+morph = 2048
+
+[[partner_card]]
+attack_effect = 3461
+morph = 2310
+
+[[partner_card]]
+attack_effect = 4035
+morph = 2317
+
+[[partner_card]]
+attack_effect = 4035
+morph = 2323
+
+[[partner_card]]
+attack_effect = 4071
+morph = 2333
+
+[[partner_card]]
+attack_effect = 4071
+morph = 2334
+
+[[partner_card]]
+attack_effect = 4085
+morph = 2343
+
+[[partner_card]]
+attack_effect = 7133
+morph = 2368
+
+[[partner_card]]
+attack_effect = 3461
+morph = 2371
+
+[[partner_card]]
+buff = 3000
+morph = 2378
+
+[[partner_card]]
+buff = 3014
+morph = 2379
+
+[[partner_card]]
+buff = 3007
+morph = 2537
+
+[[partner_card]]
+buff = 3021
+morph = 2716
+
+[[partner_card]]
+buff = 3028
+morph = 2731
+
+[[partner_card]]
+buff = 3035
+morph = 2740
+
+[[partner_card]]
+buff = 3042
+morph = 2777
+
+[[partner_card]]
+buff = 3049
+morph = 2778
+
+[[partner_card]]
+buff = 3056
+morph = 2789
+
+[[pet_buffs]]
+cards = [162]
+pet = 178
+
+[[pet_buffs]]
+cards = [167]
+pet = 567
+
+[[pet_buffs]]
+cards = [374]
+pet = 670
+
+[[pet_buffs]]
+cards = [687]
+pet = 671
+
+[[pet_buffs]]
+cards = [739]
+pet = 682
+
+[[pet_buffs]]
+cards = [742]
+pet = 683
+
+[[pet_buffs]]
+cards = [842]
+pet = 687
+
+[[pet_buffs]]
+cards = [840]
+pet = 709
+
+[[pet_buffs]]
+cards = [844]
+pet = 714
+
+[[pet_buffs]]
+cards = [937]
+pet = 806
+
+[[pet_buffs]]
+cards = [938]
+pet = 807
+
+[[pet_buffs]]
+cards = [994]
+pet = 808
+
+[[pet_buffs]]
+cards = [377]
+pet = 829
+
+[[pet_buffs]]
+cards = [381]
+pet = 836
+
+[[pet_buffs]]
+cards = [385]
+pet = 838
+
+[[pet_buffs]]
+cards = [442]
+pet = 840
+
+[[pet_buffs]]
+cards = [399]
+pet = 842
+
+[[pet_buffs]]
+cards = [403]
+pet = 843
+
+[[pet_buffs]]
+cards = [391]
+pet = 844
+
+[[pet_buffs]]
+cards = [825]
+pet = 997
+
+[[pet_buffs]]
+cards = [828]
+pet = 1456
+
+[[pet_buffs]]
+cards = [827]
+pet = 1470
+
+[[pet_buffs]]
+cards = [1458]
+pet = 1488
+
+[[pet_buffs]]
+cards = [4079]
+pet = 1547
+
+[[pet_buffs]]
+cards = [383]
+pet = 2105
+
+[[pet_buffs]]
+cards = [647]
+pet = 2683
+
+[[pet_buffs]]
+cards = [646]
+pet = 2684
+
+[[pet_buffs]]
+cards = [710]
+pet = 2704
+
+[[pet_buffs]]
+cards = [711]
+pet = 2709
+
+[[pet_buffs]]
+cards = [4018]
+pet = 2731
+
+[[pet_buffs]]
+cards = [4214]
+pet = 2748
+
+[[pet_buffs]]
+cards = [4215]
+pet = 2749
+
+[[pet_buffs]]
+cards = [4216]
+pet = 2750
+
+[[pet_buffs]]
+cards = [4217]
+pet = 2751
+
+[[pet_buffs]]
+cards = [4219]
+pet = 2753
+
+[[pet_buffs]]
+cards = [4220]
+pet = 2754
+
+[[pet_buffs]]
+cards = [4221]
+pet = 2755
+
+[[pet_buffs]]
+cards = [855]
+pet = 3128
+
+[[pet_buffs]]
+cards = [992]
+pet = 3150
+
+[[pet_buffs]]
+cards = [946]
+pet = 3203
+
+[[stats]]
+attack = { magic = [25, 0], melee = [35, 0], ranged = [30, 0] }
+defence_base = { magic = 11, melee = 16, ranged = 13.5 }
+defence_growth = { magic = 50, melee = 50, ranged = 50 }
+dodge = [26, 0]
+hit_rate = { melee = [22, 0], ranged = [28, 0] }
+hp = { a = 0, b = 2, c = 138 }
+mp = { a = 0, d = 4.75, g = 0, z = 0 }
+race = 0
+
+[[stats]]
+attack = { magic = [41, 10], melee = [43, 10], ranged = [38, 10] }
+defence_base = { magic = 19, melee = 20, ranged = 17 }
+defence_growth = { magic = 100, melee = 100, ranged = 100 }
+dodge = [34, 10]
+hit_rate = { melee = [30, 10], ranged = [44, 10] }
+hp = { a = 10, b = 10, c = 610 }
+mp = { a = 10, d = 178.75, g = 8, z = 0 }
+race = 1
+
+[[stats]]
+attack = { magic = [33, -2], melee = [33, 5], ranged = [33, 0] }
+defence_base = { magic = 15, melee = 15, ranged = 15 }
+defence_growth = { magic = 40, melee = 75, ranged = 50 }
+dodge = [29, 0]
+hit_rate = { melee = [25, 0], ranged = [34, 0] }
+hp = { a = 5, b = 0, c = 105 }
+mp = { a = -2, d = 50.75, g = 4, z = 0 }
+race = 2
+
+[[stats]]
+attack = { magic = [33, 0], melee = [33, 0], ranged = [33, 0] }
+defence_base = { magic = 15, melee = 15, ranged = 15 }
+defence_growth = { magic = 50, melee = 50, ranged = 50 }
+dodge = [29, 0]
+hit_rate = { melee = [25, 0], ranged = [34, 0] }
+hp = { a = 0, b = 0, c = 205 }
+mp = { a = 0, d = 50.75, g = 4, z = 0 }
+race = 3
+
+[[stats]]
+attack = { magic = [38, 10], melee = [38, 2], ranged = [38, 2] }
+defence_base = { magic = 17.4, melee = 17.4, ranged = 17.4 }
+defence_growth = { magic = 100, melee = 60, ranged = 60 }
+dodge = [34, 2]
+hit_rate = { melee = [30, 2], ranged = [44, 2] }
+hp = { a = 2, b = 5, c = 695 }
+mp = { a = 10, d = 385.75, g = 6, z = 1 }
+race = 4
+
+[[stats]]
+attack = { magic = [30, -2], melee = [30, -2], ranged = [30, -2] }
+defence_base = { magic = 13.4, melee = 13.4, ranged = 13.4 }
+defence_growth = { magic = 40, melee = 40, ranged = 40 }
+dodge = [26, -2]
+hit_rate = { melee = [22, -2], ranged = [28, -2] }
+hp = { a = -2, b = -3, c = 263 }
+mp = { a = -2, d = 23.75, g = 2, z = 1 }
+race = 5
+
+[[stats]]
+attack = { magic = [53, 5], melee = [26, 0], ranged = [33, 0] }
+defence_base = { magic = 25, melee = 11.5, ranged = 15 }
+defence_growth = { magic = 75, melee = 50, ranged = 50 }
+dodge = [29, 0]
+hit_rate = { melee = [25, 0], ranged = [34, 0] }
+hp = { a = 0, b = -7, c = 21 }
+mp = { a = 5, d = 705.75, g = 14, z = 0 }
+race = 6
+
+[[stats]]
+attack = { magic = [23, 0], melee = [23, 0], ranged = [23, 0] }
+defence_base = { magic = 10, melee = 10, ranged = 10 }
+defence_growth = { magic = 100, melee = 100, ranged = 100 }
+dodge = [19, 0]
+hit_rate = { melee = [15, 0], ranged = [15, 0] }
+hp = { a = 0, b = 0, c = 0, fixed = 7 }
+mp = { a = 0, d = 0, fixed = 4, g = 0, z = 0 }
+race = 8

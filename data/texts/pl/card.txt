@@ -1,0 +1,4193 @@
+1	Efekt ogólny
+2	Efekt magiczny
+3	Rodzaje trucizn
+4	Seria chorób
+5	Seria ładowania
+6	Dobrze
+7	Neutralny
+8	Kiepsko
+9	Czas trwania: %.1f sek.
+10	Co %d sek.:
+11	Z prawdopodobieństwem %d%%
+12	Efekty uboczne po %.1f sek.
+13	Po odblokowaniu wytwarza %s z prawdopodobieństwem %d%%.
+14	(Poziom działania / %d)
+15	(Poziom działania * %d)
+16	Doładowanie
+17	Energia do następnego ataku w pełni naładowana.
+18	Lekkie krwawienie
+19	Zostałeś lekko ranny.
+20	Toksyczny cierń
+21	Zatruty toksycznym cierniem.
+22	Zawód miłosny
+23	Jesteś głęboko przygnębiony.
+24	Gniew
+25	Twoim skoncentrowanym atakiem kieruje gniew.
+26	Wściekłość
+27	Skupiasz się na ataku i zadajesz przeciwnikowi tylko ciosy krytyczne.
+28	Szał
+29	Skupia się wyłącznie na szturmie i przypuszcza szybkie ataki.
+30	Zamroczenie
+31	Wywołuje zamroczenie. Nie możesz się bronić, bo straciłeś przytomność.
+32	Demoralizacja
+33	Zniechęcony przez siłę przeciwnika.
+34	Klej
+35	Przyczepia się do ciała i przerywa atak.
+36	Silny klej
+37	Przykleja się do ciała i utrudnia poruszanie się.
+38	Strach
+39	Wywołuje prawdziwe przerażenie i odbiera wszelką przyjemność z walki.
+40	Okrzyk bojowy
+41	Zainspirowany żądzą walki, zwiększa siłę ataku.
+42	Okrzyk pokrzepienia
+43	Zainspirowany przez dobry nastrój masz poczucie bezpieczeństwa.
+44	Pijacki bełkot
+45	W stanie podchmielenia po spożyciu alkoholu.
+46	Tryb PvP
+47	W dowolnym momencie możesz rozpocząć przyjacielski pojedynek z innymi graczami.
+48	Zmniejszony poziom ataku.
+49	Otrzymujesz karę, bo twój atak został odparty.
+50	Klątwa krwi
+51	Przysięgnij na krew i bądź odważny.
+52	Zastraszony
+53	Całkowite załamanie, kompletnie tracisz chęć do walki.
+54	Zraniona noga
+55	Zostałeś zraniony w nogę lub w skrzydło, dlatego poruszasz się wolniej.
+56	Krwawienie
+57	Niegroźna rana, która jednak może się pogłębić, jeśli nikt jej nie opatrzy.
+58	Paraliżująca trucizna
+59	Paraliżuje mięśnie.
+60	Trucizna neutralizująca obronę
+61	Odczuwasz ból nawet po najsłabszych atakach i łatwo cię zranić.
+62	Trucizna odurzająca
+63	Często masz zawroty głowy.
+64	Śmiertelna trucizna
+65	Sprawia, że poruszasz się wolniej i doznajesz szoku na kilka sekund.
+66	Przerwij ruch
+67	Zostaje ciężko ranny i nie może się poruszać.
+68	Mróz
+69	Przeciwnik zamarza i nie może się poruszać.
+70	Tempo
+71	Porusza się w pośpiechu.
+72	Zmniejsza masę ciała, dzięki czemu można się szybciej poruszać.
+73	Rytuał sokoła
+74	Niesamowicie poprawia wzrok, co umożliwia skuteczniejsze ataki.
+75	Mroźna tarcza
+76	Mroźna tarcza wytwarza lodowy pancerz, który otacza ciało i blokuje ataki długodystansowe.
+77	Aura regeneracji
+78	Otacza ciało ciepłą energią i pozwala odpocząć.
+79	Światło Ochronne
+80	Otacza ciało jasną osłoną świetlną.
+81	Sen
+82	Natychmiast zapada w głęboki sen, ale budzi się, jeśli dozna obrażeń.
+83	Oślepienie
+84	Na kilka sekund uszkadza wzrok.
+85	Zatruta strzała
+86	Nakłada truciznę na grot strzały, aby zatruć wroga.
+87	Zatruty sztylet
+88	Nakłada truciznę na sztylet, aby zatruć wroga.
+89	Silne krwawienie
+90	Poważna rana, która zmniejsza PŻ.
+91	Niemoc
+92	Uniemożliwia atak lub obronę.
+93	Kara po wskrzeszeniu
+94	Zwiększa siłę ataku.
+95	Zwiększa siłę obrony.
+96	Zwiększa siłę ataku krótkodystansowego.
+97	Zwiększa obronę ataku długodystansowego.
+98	Wzmacnia obronę magiczną.
+99	Nieograniczone PM
+100	Silna energia
+101	Przyspiesz
+102	Tarcza niezwyciężenia
+103	Paraliżująca trucizna
+104	Dezaktywuje atak. Może być zamroczony do czasu neutralizacji trucizny.
+105	Pomarszczona ręka
+106	Marszczy rękę i zmniejsza siłę ataku.
+107	Efekt uboczny kichnięcia
+108	Chwila słabości Kukukeena to może dobry moment do ataku?
+109	Silny toksyczny kolec
+110	Zatruty przez silny toksyczny kolec.
+111	Ciemność KLĘSKI
+112	Im słabszy żywioł mroku, tym mniejszy będzie efekt ataku krytycznego.
+113	Ręka śmierci
+114	Śmiertelna trucizna
+115	Czas oczekiwania na misję
+116	Po upłynięciu czasu oczekiwania możesz ponownie wykonać misję.
+117	Czas działania magicznych przedmiotów
+118	Wyświetla informacje o czasie działania magicznych przedmiotów. Gdy czas się skończy, przedmioty znikają.
+119	Zatamuj krwawienie
+120	Tamuje krwawienie do maks. poziomu 4 z prawdopodobieństwem 80%.
+121	Spalenie
+122	Osłabienie przez ogień, liczba PŻ spada.
+123	Śmiertelne spalenie
+124	Śmiertelne zamroczenie
+125	Nie można się poruszać, ani używać przedmiotów.
+126	Błogosławieństwo ognia
+127	Otrzymuje żywioł ognia i zwiększa odporność na ogień.
+128	Osłabienie siły obrony
+129	Spada poziom obrony i zmniejsza się siła obrony.
+130	Zniszcz tarczę
+131	Na kilka sekund traci całą siłę obrony.
+132	Szok
+133	Niespodziewany szok przerywa atak.
+134	Stalowa skóra
+135	Na krótki czas poprawia twoją siłę obrony.
+136	Zwiększenie morale
+137	Podnosi morale.
+138	Ucieczka
+139	Uciekaj jak najdalej!
+140	Sokole oko
+141	Zwiększa prawdopodobieństwo na zadanie skutecznego ataku.
+142	Pędziwiatr
+143	Zwiększa poruszania się.
+144	Uderzenie pioruna
+145	Na chwilę przerywa atak.
+146	Szybka Regeneracja
+147	Zmniejsza czas odnowy umiejętności.
+148	Zsiądź
+149	Spowalnia czas rzucania czarów oraz szybkość poruszania się.
+150	Absorpcja siły ataku
+151	Zmniejsza siłę ataku przeciwnika i zwiększa własną.
+152	Ostre ostrze
+153	Ostrzy klingę broni.
+154	Cięcie
+155	Zmniejsza PM i redukuje obronę do połowy.
+156	Śmiertelne krwawienie
+157	Zmniejsza PŻ i dezaktywuje trafienia krytyczne.
+158	Mgła
+159	Zmniejsza celność.
+160	Trucizna umysłu
+161	Zdaje tyle obrażeń, ile zużyto PM.
+162	Kryjówka
+163	Ukryj się przed wrogiem.
+164	Trucizna wzmocnienia
+165	Redukuje wszystkie odporności, a ty otrzymujesz wszystkie ciosy krytyczne.
+166	Magiczne światło
+167	Zmniejsza celność i PŻ żywiołu mroku.
+168	Tarcza many
+169	Zastępuje część obrażeń punktami many.
+170	Święta broń
+171	Wzmacnia żywioł światła i zwiększa odporność na mrok.
+172	Dezaktywacja mroku
+173	Dezaktywuje żywioł mroku.
+174	Błogosławieństwo
+175	Zwiększa obronę i odporność.
+176	Cios krytyczny
+177	Zwiększa koncentrację i szansę na cios krytyczny.
+178	Sprint
+179	Umożliwia natychmiastowe szybkie ruchy.
+180	Błogosławieństwo Solaris
+181	Zmniejsza zużycie many.
+182	Zwiększenie liczbę punktów doświadczenia.
+183	Na pewien czas zwiększa liczbę punktów doświadczenia.
+184	Zwiększona siła ataku
+185	Na pewien czas zwiększa siłę ataku.
+186	Doskonała ochrona
+187	Przez pewien czas nie możesz atakować ani być atakowanym.
+188	Zwątpienie
+189	Walcz zdesperowany.
+190	Spętanie
+191	Zaskoczony pojmaniem.
+192	Krótkie zamroczenie
+193	Krótkie zamroczenie
+194	Odkryj słaby punkt
+195	Odkrywa słabe punkty i zawsze otrzymuje trafienia krytyczne.
+196	Stężenie
+197	Paraliżuje ciało.
+198	Utlenienie
+199	Silny kwas uszkadza ubranie i broń.
+200	Infekcja zombie
+201	Staje się głupim zombie, wydającym nieartykułowane odgłosy. Silnie zaraźliwe.
+202	Szczepionka na zombie
+203	Uodparnia na infekcję zombie.
+204	Niebiańska pieśń
+205	Zauroczenie piękną pieśnią sprawia, że zanika chęć to walki.
+206	Błogosławieństwo świnki szczęścia
+207	Zwiększa liczbę punktów doświadczenia o 10%.
+208	Noworoczne błogosławieństwo
+209	Zwiększa siłę ataku i obrony o 10%.
+210	Walentynkowe błogosławieństwo
+211	Płacz & szloch
+212	Rozdzierający serce szloch.
+213	Błogosławieństwo białego dnia
+214	Bezgłośnie
+215	Użyj zwoju ochrony karty
+216	Chroni wyposażenie podczas ulepszania i utrzymuje aktualny poziom unikalności.
+217	Mglista trucizna
+218	Gęsta mgła uniemożliwia jakiekolwiek ruchy.
+219	Pachnąca kieszonka
+220	Za sezonowe eventy. Zwiększa zdobywanie punktów doświadczenia o 30%.
+221	Energia tęczy
+222	Moc zdobyta dzięki zwycięstwu w Bitwie Tęczowego Kryształu. PS nie zostają zmniejszone!
+223	Energia tęczy
+224	Usprawnienie pancerza
+225	Zwiększenie energii
+226	Maksymalne PŻ/PM zostają na pewien czas zwiększone.
+227	Zwiększa zdobywanie liczby punktów doświadczenia o 20%.
+228	Błogosławieństwo Altair i Wega
+229	Błogosławieństwo Ancelloan
+230	Zdobyte punkty doświadczenia zostają zwiększone o 100%.
+231	Błogosławieństwo Anioła Stróża
+232	Zwiększa liczbę punktów doświadczenia NosKumpla o 100%.
+233	Porażenie prądem
+234	Zostałeś porażony prądem i nie możesz się poruszać.
+235	Silne porażenie prądem
+236	Zostałeś dotkliwie porażony prądem i nie możesz się poruszać.
+237	Skamienienie
+238	Na skutek skamienienia nie możesz się poruszać.
+239	Ćmia trucizna
+240	Ćmia trucizna spowolniła cię i sprawiła, że otrzymałeś niszczycielskie trafienie.
+241	Plaga
+242	Choroba poważnie uszkodziła rośliny. Można temu zaradzić dzięki szczepionce na zombie.
+243	Wysysanie krwi
+244	Pozwala wyssać PŻ przeciwnika i zadać mu w ten sposób obrażenia.
+245	Kontrola umysłu
+246	Ktoś kontroluje twój umysł, a to powoduje poważne obrażenia.
+247	Czar ukochanej
+248	Punkty produkcji zostają zmniejszone o 20%.
+249	Plaga poważnie uszkodziła rośliny.
+250	Wzmacniacz wróżki
+251	Żywioł wróżki został dodatkowo zwiększony o 30.
+253	Na 10 minut zwiększa siłę wszystkich żywiołów i szybkość poruszania się.
+254	Dreszcze
+255	Szybkość poruszania się zostaje silnie ograniczona, gdyż twoje ciało zdrętwiało z zimna.
+256	Błogosławieństwo wody
+257	Otrzymuje żywioł wody i zwiększa odporność na wodę.
+258	Zamrożenie
+259	Nie możesz atakować, bo otrzymałeś cios krytyczny i zimno sparaliżowało twoje ciało.
+260	Wzmacniacz
+261	Z dopalaczem poruszasz się bardzo szybko.
+262	Trujący gaz
+263	Tracisz obronę i nie możesz używać umiejętności.
+264	Modlitwa obrony
+265	Zwiększa poziom obrony oraz maksymalne PŻ/PM partnera.
+266	Modlitwa ataku
+267	Zwiększa poziom ataku i wzmacnia morale.
+268	1. potrójne ładowanie
+269	Pobłogosławiony. Zwiększa na jakiś czas siłę ataku.
+270	2. potrójne ładowanie
+271	3. potrójne ładowanie
+272	2. trujący gaz
+273	Nie możesz używać umiejętności.
+274	Lodowa tarcza
+275	Ochrania siebie i nakłada mróz na przeciwnika.
+276	Święty oddech
+277	Redukuje moc wszystkich przeciwników, nie posługujących się żywiołem światła.
+278	Przez pewien czas zwiększa obronę.
+279	Odbija otrzymane obrażenia.
+280	Airwaves
+281	Błogosławieństwo kamienia duszy
+282	Nosząc kartę specjalisty, zwiększa się dodatkowo pozyskiwanie doświadczenia karty specjalisty o 50%.
+283	Użyj zwoju ochrony karty SP dla niskiego poziomu.
+284	Po użyciu gracz może ulepszyć swoją kartę specjalisty w stopniu 0-9.
+285	Użyj zwoju specjalisty dla wysokiego poziomu.
+286	Po użyciu gracz może ulepszyć swoją kartę specjalisty w stopniu 10-14.
+287	Berserk
+288	Zwiększa szybkość ataku i poruszania się, jednocześnie zmniejszając obronę.
+289	Zniszcz pancerz
+290	Zmniejsza obronę przeciwnika, poprzez zniszczenie jego pancerza.
+291	Duch orła
+292	Budzi w tobie ducha orła.
+293	Światło żywiołu
+294	Duch lasu zwiększa twoją odporność na światło.
+295	Duch wilka
+296	Budzi w tobie ducha wilka.
+297	Utrata żywiołów
+298	Wywołuje negatywne efekty i cierpienie lasu.
+299	Duch niedźwiedzia
+300	Budzi w tobie ducha niedźwiedzia.
+301	Duch strażnika
+302	Na pewien czas bożek otacza maga, ochraniając go.
+303	Mroczna klątwa
+304	Bożek zwiększa siłę żywiołu mroku.
+305	Opętanie
+306	Bożek kontroluje ducha przeciwnika.
+307	Eliksir zła
+308	Bożek przejmuje ciało przeciwnika.
+309	Msza żałobna
+310	Przeciwnik drży, przerażony pieśnią bożka.
+311	Życie i śmierć
+312	Na pewien czas zwiększa siłę ataku i obrony o 10%.
+313	Błogosławieństwo noworoczne
+314	Na pewien czas zwiększa doświadczenie w walce oraz profesji o 10%.
+315	Zużywa PŻ, by zwiększyć siłę ataku.
+316	Przeziębienie
+317	Otrzymujesz zły chłód i tracisz kontrolę nad swoim ciałem.
+318	Zaraza
+319	Nie możesz unikać ataków wrogów, gdyż jesteś zamroczony.
+320	Wzmocnienie na 1. rocznicę
+321	Twoje maks. PŻ i PM zostają zwiększone o 10% na 1 godzinę.
+322	Ożywienie
+323	Ożywienie bez kary po wskrzeszeniu.
+324	Błogosławieństwo białego dnia
+325	Niepokonany w PvP
+326	Mimo ataków przeciwnika, przez 5 sekund nie będziesz tracił PŻ.
+327	Święte światło zmniejsza umiejętności wszystkich przeciwników.
+328	Zwiększa siłę ataku w PvP.
+329	Gdy gracz znajduje się w trybie PvP, jego siła ataku zwiększa się na godzinę o 50%. Działa tylko w Glacernon.
+330	Zwiększa obronę w PvP.
+331	Gdy gracz znajduje się w trybie PvP, jego obrona zwiększa się na godzinę o 50%. Działa tylko w Glacernon.
+332	Zwiększa odporność w PvP.
+333	Gdy gracz znajduje się w trybie PvP, jego obrona zwiększa się na godzinę o 20%. Działa tylko w Glacernon.
+334	Po bloku zamraża napastnika.
+335	Poziom gracza/%d
+336	Poziom gracza*%d
+337	Poziom/%d
+338	Poziom*%d
+339	Ochrona przyrody
+340	Ulepszona odporność na żywioły.
+341	Podniesienie odporności na żywioły
+342	Mały toksyczny kolec
+343	Śmiertelny toksyczny kolec
+344	Rozcieńczona śmiertelna trucizna
+345	Śmiertelna trucizna
+346	Mały gaz nerwowy
+347	Gaz nerwowy
+348	Silny gaz nerwowy
+349	Śmiertelny gaz nerwowy
+350	Mały chłód
+351	Zły chłód
+352	Śmiertelny chłód
+353	Małe podpalenie
+354	Poważne podpalenie
+355	Małe zamroczenie
+356	Śmiertelne zamroczenie
+357	Uszkodzone opancerzenie
+358	Zniszczenie broni obronnej
+359	Osłabienie broni
+360	Uszkodzenie broni
+361	Strzaskanie broni
+362	Zniszczenie broni
+363	Lekki paraliż
+364	Paraliż
+365	Znaczny paraliż
+366	Rozległy paraliż
+367	Mała desperacja
+368	Poważna desperacja
+369	Śmiertelna desperacja
+370	Mały strach
+371	Większy strach
+372	Śmiertelny strach
+373	Mały horror
+374	Horror
+375	Większy horror
+376	Śmiertelny horror
+377	Mała niezdolność
+378	Znaczna niezdolność
+379	Większa niezdolność
+380	Lekkie osłabienie odporności
+381	Osłabienie odporności
+382	Znaczne osłabienie odporności
+383	Większe osłabienie odporności
+384	Nieznaczne osłabienie atakującego żywiołu
+385	Osłabienie atakującego żywiołu
+386	Znaczne osłabienie atakującego żywiołu
+387	Znaczne osłabienie atakującego żywiołu
+388	Mały mróz
+389	Duży mróz
+390	Znaczny mróz
+391	Małe skamienienie
+392	Większe skamienienie
+393	Znaczne skamienienie
+394	Stężenie
+395	Nie jesteś w stanie kontrolować swojego ciała.
+396	Magiczna bariera
+397	Lekka trucizna odurzająca
+398	Większa trucizna odurzająca
+399	Śmiertelna trucizna odurzająca
+400	Przy ataku świętym światłem odporność na światło zostaje zmniejszona.
+401	Nie do zaatakowania
+402	Ciemny batonik czekoladowy
+403	Na 30 minut twoja siła ataku zostaje zwiększona o 10%.
+404	Biały batonik czekoladowy
+405	Na 30 minut twoja siła obrony zostaje zwiększona o 10%.
+406	Gwiazda
+407	Przez 50 minut zdobywasz o 10% więcej punktów doświadczenia.
+408	Znaczne osłabienie atakującego żywiołu
+409	Poważne osłabienie atakującego żywiołu
+410	Złość Krzakogona Byka
+411	Krzakogon Byk złości się, co zwiększa jego siłę ataku.
+412	Zwiększa obronę.
+413	Na pewny czas zwiększa siłę obrony.
+414	Zwiększa szansę na cios krytyczny.
+415	Na pewien czas zwiększa szansę na cios krytyczny.
+416	Maksymalizuje magiczne ataki.
+417	Maksymalizuje siłę magicznych ataków na pewien czas.
+418	Elektryczny mrok
+419	Zwiększa siłę obrony.
+420	Zwiększa obronę ataków krótkodystansowych.
+421	Przez pewien czas zwiększa obrażenia od ciosu krytycznego.
+422	Medal premiowy (10 dni)
+423	Możesz używać efektu tak długo, jak długo się utrzymuje.
+424	Medal premiowy (30 dni)
+425	Medal premiowy (1 dzień)
+426	Oddech pokonanego
+427	Poziom ataku i obrony wyniesie 0.
+428	Poziom ataku i obrony wyniesie 0, a szybkość poruszania się zmniejszy się o 2.
+429	Poziom ataku i obrony wyniesie 0, a celność zmniejszy się o 20.
+430	Lodowy łańcuch
+431	Szybkość poruszania się zostaje zmniejszona o 3.
+432	Przekazanie many
+433	Zwiększa twoją siłę obrony i zmniejsza jednocześnie otrzymane obrażenia o 30%, jednocześnie zużywając twoją manę.
+434	Dzięki wzmocnieniu przez 10 minut otrzymasz 30% więcej punktów doświadczenia w walce i profesji.
+437	Razem ze swoim przyjacielem otrzymujesz podwójne doświadczenie. Wzmocnienie zniknie, gdy przyjaciel się wyloguje.
+439	Klątwa Calvinas
+440	Calvinas rzuciła na ciebie klątwę. Twoja szybkość poruszania zostaje zmniejszona.
+441	Absorpcja many
+442	Kradnie manę twojemu przeciwnikowi.
+443	Słabość
+444	Ujawnia przeciwnikowi twój słaby punkt.
+445	Nie możesz się poruszać, ponieważ zostałeś porażony prądem.
+446	Zużywa PŻ, aby zwiększyć siłę ataku.
+447	Klątwa komendanta
+448	Klątwa komendanta. Wartość ataku i obrony zostaje zmniejszona na 60 sekund.
+449	Szok wybuchowy
+450	Szybkość poruszania się zostaje zmniejszona i nie można wykonać uniku przed atakiem.
+451	Klątwa elitarnego komendanta
+452	Klątwa elitarnego komendanta. Zmniejsza siłę ataku i obrony na 120 sekund.
+453	Zdobyte punkty doświadczenia zostają zwiększone o 100%. Można użyć z błogosławieństwem Ancelloan.
+454	Zdobyte punkty doświadczenia zostają zwiększone o 50%. Można użyć z błogosławieństwem Ancelloan.
+455	Zdobyte punkty doświadczenia zostają zwiększone o 20%. Można użyć z błogosławieństwem Ancelloan.
+456	Gniew komendanta
+457	Komendant jest rozgniewany.
+458	Błogosławieństwo ochronne
+459	Błogosławieństwo ochronne zwiększa siłę obrony komendanta.
+460	Klątwa komendanta. Zmniejsza siłę ataku i obrony na 90 sekund.
+462	Zwiększa PŻ/PM na 3200 sek. o 10%.
+463	Zmniejsza atak przeciwnika dzięki lodowej tarczy
+464	Małe błogosławieństwo walentynkowe
+465	Twoja siła ataku i obrony zostaje zwiększona o 5%.
+466	Błogosławieństwo walentynkowe
+467	Duże Błogosławieństwo Walentynkowe
+468	Twoja siła ataku i obrony zostaje zwiększona o 20%.
+469	Małe błogosławieństwo białego dnia
+470	Duże błogosławieństwo białego dnia
+475	Wesele
+476	Otrzymane punkty doświadczenia zostaną zwiększone o 5%.
+477	Błogosławieństwo upiora
+478	Zwiększa siłę ataku. Wszystkie ataki +100%
+479	Klątwa upiora
+480	Zmniejsza siłę ataku. Wszystkie ataki -100%
+481	Warczenie psa wartowniczego
+482	Okrzyk wojenny straży
+483	Wściekłość upiora
+484	Dyniowa klątwa
+485	Jeśli doznasz jeszcze więcej obrażeń mroku, nie będziesz mógł przez krótki czas atakować.
+486	Klątwa oddziałów eskorty
+487	Poprzez klątwę oddziałów eskorty tracisz PŻ.
+495	Zwiększa się twoja siła obrony oraz celność. 30% zadanych tobie obrażeń zostanie odjętych od twoich PM zamiast od PŻ.
+496	Żołnierska Wola
+497	Hartuje ciało, by zwiększyć obronę.
+501	Gigantyczne noworoczne błogosławieństwo
+502	Szczęśliwego Nowego Roku
+503	W tym roku będziesz miał wiele szczęścia.
+506	Zdezorientowany
+507	Twój NosKumpel jest zszokowany i przez 30 minut zdezorientowany.
+508	Bardzo zdezorientowany
+509	Twój NosKumpel jest zszokowany i na 50 minut zdezorientowany.
+512	Dopalacz prędkości
+513	Maksymalizacja prędkości przez krótki czas.
+514	Po wygranej w Bitwie Tęczowego kKyształu otrzymasz moc, która przyda ci się w Glacernon.
+515	Rana postrzałowa
+516	Odniosłeś ciężką ranę postrzałową.
+517	Skryj się w beczce rumu
+518	Szukasz ochrony przed atakami wroga.
+519	Żar płonącego miecza
+520	Żar nieprzerwanie spala energię życiową.
+521	Olej z lodowych kwiatów
+522	Dzięki mrożącemu olejowi z lodowych kwiatów będziesz w stanie wytrzymać ten olbrzymi upał.
+523	Błogosławieństwo Kertosa
+524	Błogosławieństwo Kertosa zwiększa siłę ataku.
+525	Spalenie
+526	Znajdziesz się w wielkim niebezpieczeństwie, jeśli otrzymasz obrażenia w wyniku ataku krótkodystansowego.
+527	Pajęczyna
+528	Zaplątujesz się w pajęczynie, stając się łatwą ofiarą dla wroga.
+529	Uszkodzenie wzroku
+530	Promieniowanie na pewien czas uszkadza ci wzrok.
+531	Tarcza Żaru
+532	Twoja odporność wzrasta dzięki tarczy połyskującego żaru.
+533	Erupcja lawy
+534	Płomienny żar lawy zadaje wrogom potężne obrażenia.
+535	Wielka erupcja lawy
+536	Płomienny żar lawy zadaje wrogom potężne obrażenia.
+537	Płomienna trucizna
+538	Stopniowo tracisz PŻ wskutek działania płomiennej trucizny.
+539	Płomienne tchnienie Feniksa
+540	Wskutek płomiennego tchnienia Feniksa tracisz ducha walki.
+541	Mieniące się znamię
+542	Wskutek mieniącego się znamienia nie możesz się poruszać ani atakować.
+543	Klątwa czerwonego płomienia
+544	Wskutek klątwy czerwonego płomienia zmniejsza się twoja odporność na płomienną aurę. Poza tym wzrasta prawdopodobieństwo odniesienia trafienia krytycznego.
+546	Przejściowy stan zamroczenia wskutek wtórnego wstrząsu powybuchowego.
+547	Rana we wrażliwym miejscu
+548	Poważnie zraniony w wyniku rany we wrażliwym miejscu.
+549	Wściekły krzakogon Rudolf
+550	Krzakogon Rudolf wścieka się i jego siła ataku zwiększa się.
+551	Okrzyk bojowy Centuriona
+552	Okrzyk bojowy Centuriona sprawia, że przeciwnik zawsze otrzymuje trafienie krytyczne.
+553	Kajdany
+554	Silny rozkład
+555	Uszkadza pancerz i broń za pomocą silnego kwasu.
+556	Podczas działania kajdan nie możesz się poruszać.
+557	Zwiększone pozyskiwanie doświadczenia
+558	Na jedną godzinę zwiększa pozyskiwanie doświadczenia (20% dla członków rodziny, 10% dla innych graczy).
+559	Zwiększone pozyskiwanie złota
+560	Na jedną godzinę zwiększa pozyskiwanie złota (20% dla członków rodziny, 10% dla innych graczy).
+561	Efekt "Wielka Wytrzymałość"
+562	Zapewnia na jedną godzinę efekt "wielka wytrzymałość". Przez ten czas możesz otrzymywać przedmioty i doświadczenie, tak jakbyś był w normalnym stanie.
+565	Szansa na kontratak
+566	Możliwość pojedynczego krytycznego kontrataku.
+567	Knockdown
+568	Gdy przeciwnik jest w stanie zamroczenia lub zostanie zaatakowany, stan knockdown zostanie usunięty. W kombinacji z umiejętnością "Egzekucja" przeciwnik otrzyma 30% dodatkowych obrażeń.
+569	Stan skrajnego rozdrażnienia
+570	Stan skrajnego rozdrażnienia występuje wskutek ekstremalnej prowokacji ze strony przeciwnika i prowadzi do powiększenia otrzymywanych obrażeń.
+571	Magiczne odbicie
+572	Magiczne odbicie z pewnym prawdopodobieństwem odbija wszystkie negatywne efekty przeciwnika. Umiejętności, które wywołują jedynie negatywny efekt i nie zadają żadnych obrażeń, nie są odbijane.
+573	Stan rozdrażnienia
+574	Stan rozdrażnienia występuje wskutek ekstremalnej prowokacji ze strony przeciwnika.
+575	Wzburzenie krwi
+576	Wskutek łaknienia krwi zostaje podwyższona siła ataku i szybkość poruszania się.
+577	Westchnienie pokonanego
+578	Westchnienie pokonanego zniechęca cię przez porażkę. W kombinacji z umiejętnością "Egzekucja" otrzymujesz 70% dodatkowych obrażeń.
+579	Wiwaty tłumu
+580	Wiwaty tłumu krzepią twego ducha walki, który cieszy się z porażki przeciwnika.
+581	Wzmocnienie eksplozji
+582	Wzmocnienie eksplozji zwiększa celność oraz zasięg ataku.
+583	Okrzyk zwycięstwa
+584	Okrzyk zwycięstwa demonstruje uczestnictwo w walce z silną wolą zwycięstwa.
+585	Pierwsza fala uderzeniowa
+586	Przeciwnik znajduje się w stanie szoku wskutek potężnego uderzenia pioruna.
+587	Tarcza magmy
+588	Tarcza magmy absorbuje siłę ataku przeciwnika i zużywa przy tym PM.
+589	Trujący gaz wulkaniczny
+590	Trujący gaz wulkaniczny zadaje przeciwnikowi obrażenia.
+591	Moc wulkanu
+592	Moc wulkanu maksymalizuje wszystkie umiejętności Vulkano.
+593	Bagno lawy
+594	Bagno lawy zmniejsza zdolność do ataku.
+595	Strumień lawy
+596	Strumień lawy powoduje, że przeciwnik z małym prawdopodobieństwem stężeje w twardniejącej lawie.
+597	Wielki strumień lawy
+598	Wielki strumień lawy powoduje, że przeciwnik z pewnym prawdopodobieństwem grzęźnie w twardniejącej lawie.
+599	Kipiący strumień lawy
+600	Kipiący strumień lawy powoduje, że przeciwnik z dużym prawdopodobieństwem stężeje w twardniejącej lawie.
+601	Płonący strumień lawy
+602	Płonący strumień lawy powoduje, że przeciwnicy szybko tężeją w twardniejącej lawie.
+603	Stężenie Lawy
+604	Przeciwnik nie ma szans wydostania się ze stężenia lawy.
+605	Powalenie z nóg
+606	Fala uderzeniowa powala przeciwnika z nóg.
+607	Potężna fala uderzeniowa
+608	Potężna fala uderzeniowa burzy wszystko na swej drodze.
+609	Turbo-doładowanie
+610	Turbo-doładowanie zwiększa wydajność poprzez ulepszenie działa.
+611	Zahamowanie ładowania
+612	Wydajność działa spada wskutek niefachowo przeprowadzonej modyfikacji.
+613	Pancerz magmy
+614	Pancerz magmy pokrywa twoją zbroję i nadaje jej ekstremalnie wysoką siłę obrony.
+615	Druga fala uderzeniowa
+616	Trzecia fala uderzeniowa
+617	Strach przed smokiem
+618	Zastygnięcie w bezruchu wskutek ogromnego strachu przed smokiem.
+619	Szok wskutek złego lądowania
+620	Wprawia w stan szoku wskutek złego lądowania.
+621	Długotrwała fala uderzeniowa
+622	Wprawia przeciwnika w przewlekły stan szoku.
+623	Gdy przeciwnik znajdzie się w stanie zamroczenia lub zostanie zaatakowany, stan knockdown zostanie usunięty. W kombinacji z umiejętnością "Egzekucja" przeciwnik otrzyma 20% dodatkowych obrażeń.
+624	Wydajność ciała zwiększa się przez wzburzenie krwi.
+625	Westchnienie pokonanego zniechęca cię przez porażkę. W kombinacji z umiejętnością "Egzekucja" otrzymujesz 40% dodatkowych obrażeń.
+626	Płonący strumień lawy powoduje, że przeciwnik szybko tężeje w twardniejącej lawie.
+627	Obrona bronią
+628	Obrona przed atakiem przeciwnika za pomocą działa.
+629	Płonący ogień piekielny
+630	Przeciwnik zostanie osłabiony za pomocą płonącego ognia piekielnego, a liczba jego PŻ nieustannie spada.
+631	Śmiertelne krwawienie punktowe
+632	Błogosławieństwo sowy
+633	Odporność na wodę oraz siła ataku zostają zwiększone.
+634	Halloweenowe błogosławieństwo
+635	Halloweenowe błogosławieństwo zwiększa twoje PD o 10%.
+636	Drakula krwiopijca
+637	Dzięki niej wysysasz z przeciwnika PŻ, a twoja energia życiowa rośnie.
+638	Błogosławieństwo Rudiego
+639	Zwiększa efektywność przedmiotów do regeneracji oraz zwiększa siłę ataku przy atakach na potwory niskiego poziomu.
+640	Błogosławieństwo kwiatu dźwięku
+641	To niezwykłe błogosławieństwo zostało uzyskane dzięki wypełnieniu misji z Kwiatu Dźwięku.
+642	Gorączka kwiatu dźwięku
+643	Tarcza Rudiego
+644	Niewidzialna tarcza Fafnira przez chwilę stanowi ochronę.
+645	Szlachetny gest
+646	Przejmujesz obrażenia innego gracza.
+648	Duch zostaje uwolniony dzięki medytacji.
+652	Stan ten spowodował powstanie wewnętrznej rany.
+655	Pętająca trauma
+656	Stan szoku wywołany pchnięciem ostrza.
+657	Niedobór energii
+658	Z pewnym prawdopodobieństwem zapobiega negatywnemu efektowi.
+659	Znaczny niedobór energii
+660	Krytyczny niedobór energii
+661	Syndrom Kundalini
+662	Ten stan znacznie ogranicza twoją fizyczną i duchową energię.
+663	Trauma
+664	Silna Trauma
+665	Krytyczna Trauma
+666	Duch poświęcenia
+667	Bańka wodna
+668	Otacza cię bańka wodna, zapewniając ci ochronę przed atakami.
+669	Pieśń syren
+670	Pieśń syren powoduje utratę wszelkiej samokontroli.
+671	Mały wodospad
+672	Wodospad przyczynia się do spowolnienia szybkości poruszania się.
+673	Wodospad
+674	Duży wodospad
+675	Mały elektrowstrząs
+676	Elektrowstrząs powoduje chwilowy paraliż wszystkiego.
+677	Elektrowstrząs
+678	Wielki elektrowstrząs
+679	Ciśnienie wodne
+680	Dzięki wysokiemu ciśnieniu wody wszystko jest przez chwilę sparaliżowane.
+681	Błogosławieństwo oceanu
+682	Błogosławieństwa świętego oceanu chroni cię przed obrażeniami zadanymi przez przeciwnika.
+683	Gniew wikinga (F)
+684	Wybucha gniew wikinga.
+685	Gniew wikinga (E)
+686	Gniew wikinga (D)
+687	Gniew wikinga (C)
+688	Gniew wikinga (B)
+689	Gniew wikinga (A)
+690	Gniew wikinga (S)
+691	Strzał niegrzecznego chłopca (F)
+692	Wywiedź w pole przeciwnika odwagą i męstwem.
+693	Strzał niegrzecznego chłopca (E)
+694	Strzał niegrzecznego chłopca (D)
+695	Strzał niegrzecznego chłopca (C)
+696	Strzał niegrzecznego chłopca (B)
+697	Strzał niegrzecznego chłopca (A)
+698	Strzał niegrzecznego chłopca (S)
+699	Matczyna miłość (F)
+700	Miłość matczyna budzi silny instynkt opiekuńczy.
+701	Matczyna miłość (E)
+702	Matczyna miłość (D)
+703	Matczyna miłość (C)
+704	Matczyna miłość (B)
+705	Matczyna miłość (A)
+706	Matczyna miłość (S)
+707	Matczyna mądrość (F)
+708	Kobiety są silne, lecz matki silniejsze.
+709	Matczyna mądrość (E)
+710	Matczyna mądrość (D)
+711	Matczyna mądrość (C)
+712	Matczyna mądrość (B)
+713	Matczyna mądrość (A)
+714	Matczyna mądrość (S)
+715	Silne krwawienie (F)
+716	Silne krwawienie (E)
+717	Silne krwawienie (D)
+718	Silne krwawienie (C)
+719	Silne krwawienie (B)
+720	Silne krwawienie (A)
+721	Silne krwawienie (S)
+722	Zapowiedź Freyi (F)
+723	Zapowiedź Freyi (E)
+724	Zapowiedź Freyi (D)
+725	Zapowiedź Freyi (C)
+726	Zapowiedź Freyi (B)
+727	Zapowiedź Freyi (A)
+728	Zapowiedź Freyi (S)
+729	Superprecyzyjny strzał Wikinga (F)
+730	Superprecyzyjny strzał Wikinga (E)
+731	Superprecyzyjny strzał Wikinga (D)
+732	Superprecyzyjny strzał Wikinga (C)
+733	Superprecyzyjny strzał Wikinga (B)
+734	Superprecyzyjny strzał Wikinga (A)
+735	Superprecyzyjny strzał Wikinga (S)
+736	Błogosławieństwo Leony
+737	Błogosławieństwo Leony umożliwia efektowny atak.
+738	Specjalność Leony
+739	Specjalność Leony umożliwia ci skuteczny atak.
+740	Zwiększenie odporności na żywioł wody i siły ataku.
+741	Błogosławieństwo Puszka Kłębuszka
+742	Twoja zdolność do walki zwiększa się dzięki błogosławieństwu Puszka Kłębuszka.
+743	Z handikapem
+744	Zmniejszenie siły ataku przeciwnika.
+746	Duch oświecenia
+747	Duch powściągliwości
+748	Duchowa moc
+749	Rana wewnętrzna I stopnia
+750	Rana wewnętrzna II stopnia
+751	Rana wewnętrzna III stopnia
+752	Nic nie możesz zrobić przy niedoborze energii.
+753	Ruchoma pułapka
+754	Jeśli dostałeś się w szpony ruchomej pułapki, to przez chwilę nie możesz się poruszać.
+755	Ślepota
+756	Mgła zmniejsza celność i opóźnia czas działania twojego magicznego ataku.
+757	Zasadzka
+758	Stań na czatach i czekaj na odpowiednią chwilę, aby zaatakować.
+759	Napad z zasadzki
+760	Zaatakuj przeciwnika z zasadzki.
+761	Witalność
+762	Wzmocnij swoją witalność za pomocą energii lasu.
+763	Zasadzka - pozycja 1
+764	Dzięki prawie bezszelestnemu ruchowi możesz szybko zadać cios i zaatakować.
+765	Zasadzka - pozycja 2
+766	Snajper - pozycja 1
+767	Znajdź właściwą pozycję na atak snajpera. Pozycja możliwa również z zasadzki.
+768	Snajper - pozycja 2
+769	Strzał w głowę
+770	Na skutek zadania skutecznego strzału w głowę cel doznaje szoku.
+771	Zasadzka - przygotowanie 1
+772	Przygotowanie na skuteczny atak z zasadzki.
+773	Zasadzka - przygotowanie 2
+774	Wieczny lód
+775	Zostałeś uwięziony w wiecznym lodzie i przez pewien czas nic nie możesz zrobić.
+776	Głośny ryk
+777	Głośny ryk wywołuje przez krótki czas stan słabości.
+778	Stężenie Mandry
+779	Stężenie Mandry wywołuje przejściową niemożność kontroli nerwów.
+780	Słaba trucizna Mandry
+781	Trucizna Mandry atakuje w poważnym stopniu system nerwowy.
+782	Trucizna Mandry
+783	Silna trucizna Mandry
+784	Śmiertelna trucizna Mandry
+785	Szybki unik
+786	Robisz szybki obrót i dzięki temu unikasz ciosu.
+787	Na celowniku snajpera
+788	Doznajesz poważnych obrażeń na skutek ataku snajpera.
+789	Sokole oko
+790	Sokole oko umożliwia bardzo dokładny atak na odległy cel.
+791	Ryk bestii
+792	Ryk wzmacnia siłę ataku bestii.
+793	Furia bestii
+794	Glacerus szaleje.
+795	Część otrzymanych obrażeń przechodzi na innego gracza.
+796	Wprawdzie przejmujesz obrażenia innego gracza, ale za to zwiększa się twoja siła obrony.
+797	Błogosławieństwo lisa
+798	Błogosławieństwo lisa zwiększa odporność na żywioł ognia.
+799	Pieśń syren (PvP)
+800	Faza 1: Odrodzenie areny drużynowej
+801	Podczas odrodzenia/fazy 1 na pewien czas zwiększa się umiejętność przeżycia.
+802	Faza 2: Odrodzenie areny drużynowej
+803	Podczas odrodzenia/fazy 2 na pewien czas zwiększa się siła ataku.
+804	Faza 3: Odrodzenie areny drużynowej
+805	Podczas odrodzenia/fazy 3 na pewien czas zwiększa się umiejętność przeżycia, siła ataku oraz szybkość poruszania się.
+806	Słaba kombinacja
+807	Mocna kombinacja
+808	Zwiększenie siły ataku na arenie drużynowej.
+809	Zwiększenie siły obrony na arenie drużynowej.
+810	Zwiększenie energii na arenie drużynowej.
+811	Zwiększenie prędkości poruszania się na arenie drużynowej.
+812	Spostrzegawczość
+813	Spostrzegawczość ujawnia na krótki czas ukrytą postać.
+814	Jeśli wszyscy członkowie drużyny należą do tej samej klasy, tworzą oni słabą kombinację.
+815	Jeśli wszyscy członkowie drużyny należą do różnych klas, tworzą oni mocną kombinację.
+816	Na krótki czas zwiększona zostaje szybkość poruszania się.
+817	Bomba wodna
+819	Marynarskie błogosławieństwo
+820	Zwiększenie siły obrony i odporności na wodę.
+821	Błogosławieństwo Erenii
+822	Błogosławieństwo Erenii uodparnia cię na wszystkie negatywne efekty z prawdopodobieństwem 50%.
+823	Błogosławieństwo Zenas
+824	Błogosławieństwo zenas odbija otrzymane obrażenia. Ty jednak nie możesz się poruszać ani atakować.
+825	Astralna energia
+826	Astralna energia szybko uzupełnia twoje PM.
+827	Czapka kamuflażu
+828	Masz znakomity kamuflaż, nikt nie jest w stanie cię rozpoznać.
+829	Rewanż
+830	Przez krótki moment możesz się błyskawicznie poruszać.
+832	Użycie bomby wodnej zmniejsza siłę ataku i odporność na wodę.
+835	Zwiększenie punktów doświadczenia twojej wróżki
+836	Liczba zdobywanych punktów doświadczenia twojej wróżki zostaje zwiększona.
+837	Mgła
+838	Zamglony
+841	Skrzydła tytana
+842	Wzmocnienie tytana
+843	Bieg ciemności (F)
+844	Zwiększa siłę żywiołu mroku.
+845	Bieg ciemności (E)
+846	Bieg ciemności (D)
+847	Bieg ciemności (C)
+848	Bieg ciemności (B)
+849	Bieg ciemności (A)
+850	Bieg ciemności (S)
+851	Fascynacja (F)
+852	Wywołuje stan zwabienia.
+853	Fascynacja (E)
+854	Fascynacja (D)
+855	Fascynacja (C)
+856	Fascynacja (B)
+857	Fascynacja (A)
+858	Fascynacja (S)
+859	Potęga ciemności (F)
+860	Rozbudza wszechmocną niszczycielską siłę.
+861	Potęga ciemności (E)
+862	Potęga ciemności (D)
+863	Potęga ciemności (C)
+864	Potęga ciemności (B)
+865	Potęga ciemności (A)
+866	Potęga ciemności (S)
+867	Wabik (F)
+868	Postać narażona na zwabienie przez przeciwnika.
+869	Wabik (E)
+870	Wabik (D)
+871	Wabik (C)
+872	Wabik (B)
+873	Wabik (A)
+874	Wabik (S)
+875	Złośliwość (F)
+876	W mgnieniu oka załatwia przeciwnika.
+877	Złośliwość (E)
+878	Złośliwość (D)
+879	Złośliwość (C)
+880	Złośliwość (B)
+881	Złośliwość (A)
+882	Złośliwość (S)
+883	Szkic (F)
+884	W stanie milczenia.
+885	Szkic (E)
+886	Szkic (D)
+887	Szkic (C)
+888	Szkic (B)
+889	Szkic (A)
+890	Szkic (S)
+891	Taniec płomieni (F)
+892	Zmniejsza odporność przeciwnika.
+893	Taniec płomieni (E)
+894	Taniec płomieni (D)
+895	Taniec płomieni (C)
+896	Taniec płomieni (B)
+897	Taniec płomieni (A)
+898	Taniec płomieni (S)
+899	Czarodziejski rewolwer
+900	Wzmacnia żywioł światła i przywraca PŻ.
+901	Błogosławieństwo kowboja
+902	Zwiększa odporność na żywioł światła.
+903	Koń trojański
+904	Przywołuje konia trojańskiego do ataku na wielu wrogów na raz.
+905	Błogosławieństwo ninja
+906	Zwiększa odporność na żywioł mroku.
+907	Skrzydła archanioła
+908	Skrzydła arcydemona
+909	Słabe boskie uderzenie
+910	Boski los
+911	Boskie uderzenie
+912	Silne boskie uderzenie
+913	Potężne boskie uderzenie
+914	Zamęt
+915	Zadaje przeciwnikowi obrażenia w formie erozji umysłu.
+916	Zbroja ciemności
+917	Umożliwia krótkotrwałą ucieczkę przed niebezpieczeństwem.
+918	Słaba mroczna energia
+919	Zadaje obrażenia od mrocznej energii wewnątrz ciała.
+920	Mroczna energia
+921	Silna mroczna energia
+922	Ręce klątwy
+923	Otrzymuje potężne obrażenia z rąk klątwy.
+924	Iluzja
+925	Iluzja wywołuje uczucie strachu i rozczarowania.
+926	Mentalna absorpcja
+927	Mentalna absorpcja możliwa jest poprzez wyćwiczenie umiejętności krótkotrwałej samohipnozy.
+928	Silna próżnia czasowa
+929	Zatrzymuje przeciwnika poprzez kontrolę jego poczucia czasu.
+930	Próżnia czasowa
+931	Łagodna próżnia czasowa
+932	Silne koło fortuny
+933	Wywołuje pozytywny efekt poprzez zakłócenie poczucia czasu u przeciwnika.
+934	Koło fortuny
+935	Łagodne koło fortuny
+936	Konwerter ostrza
+937	Konwerter ostrza redukuje wydajność przedmiotów uleczających.
+938	Duchowa absorpcja
+939	Duchowa absorpcja umożliwia wchłonięcie wyssanych duchów.
+940	Znak śmierci
+941	Zadaje dodatkowe obrażenia osobie noszącej ten znak i wystawionej na działanie [Duchowego rozszczepienia].
+942	Uwolnienie duchów
+943	Uwolnienie duchów oswabadza wchłonięte duchy i zmniejsza czas odnowy umiejętności.
+944	Silne uwolnienie duchów
+945	Ultymatywny pancerz
+946	Ultymatywny pancerz zwiększa obronę i pomaga oprzeć się wymuszonym ruchom.
+947	Słaby duch furii
+948	Rozniecona przez ducha furii złość zwiększa siłę.
+949	Duch furii
+950	Silny duch furii
+951	Opętanie
+952	Opętanie zadaje obrażenia podczas trwania efektu, a następnie przenosi efekt na przeciwnika, stojącego najbliżej pierwszego celu.
+953	Wahadło grozy
+954	Na moment zwiększa zdolności obronne.
+955	Silne opętanie
+956	Zostaje gospodarzem i otrzymuje obrażenia podczas trwania efektu. Efekt przenosi się na przeciwników w pobliżu po tym, jak zakończy się czas jego trwania na gospodarzu.
+957	Efekt przenoszony przez gospodarza. Podczas trwania efektu bez przerwy otrzymujesz obrażenia.
+958	Światło Sarakaela
+959	Potęga Sarakaela została umocniona.
+960	Gorejące skrzydła płomieni
+961	Lodowate skrzydła mrozu
+963	Błogosławieństwo Indianina
+964	Zwiększa odporność na żywioł ognia i zmniejsza otrzymywane obrażenia krytyczne.
+965	Więzy krwi Apaczów
+966	Wzmacniają żywioł ognia i dopiekają jednocześnie wielu przeciwnikom w pobliżu.
+967	Urok Foxy
+968	Całkowicie mimowolny i spokojny na skutek działania uroku Foxy.
+969	Czerwona buteleczka
+970	W tej filigranowej flaszce kryje się wyjątkowy efekt specjalny.
+971	Ulec urokowi (F)
+972	Foxy zawróci każdemu w głowie, bo jest słodka i urocza.
+973	Ulec urokowi (E)
+974	Ulec urokowi (D)
+975	Ulec urokowi (C)
+976	Ulec urokowi (B)
+977	Ulec urokowi (A)
+978	Ulec urokowi (S)
+979	Puszysty ogonek (F)
+980	Dziewięć puszystych ogonków, które są taaakie mięciutkie.
+981	Puszysty ogonek (E)
+982	Puszysty ogonek (D)
+983	Puszysty ogonek (C)
+984	Puszysty ogonek (B)
+985	Puszysty ogonek (A)
+986	Puszysty ogonek (S)
+987	Przenikliwe zawodzenie (F)
+988	Przenikliwe i głośne zawodzenie lisicy Foxy.
+989	Przenikliwe zawodzenie (E)
+990	Przenikliwe zawodzenie (D)
+991	Przenikliwe zawodzenie (C)
+992	Przenikliwe zawodzenie (B)
+993	Przenikliwe zawodzenie (A)
+994	Przenikliwe zawodzenie (S)
+995	Błogosławieństwo Odina
+996	Zwiększa odporność na żywioł wody, zmniejsza czas odnowy umiejętności i co pewien czas odnawia PM.
+997	Złość Odina
+998	Zwiększa odporność na negatywne efekty oraz obrażenia od ataku.
+999	Panowanie tygrysa
+1000	Tygrys powstaje.
+1001	Zmniejsza szybkość poruszania się.
+1002	Olej sezamowy
+1003	Stary olej sezamowy
+1004	Szaleństwo
+1005	Czuje zawroty głowy.
+1006	Znaczna utrata krwi (F)
+1007	Nastąpiła znaczna utrata krwi.
+1008	Znaczna utrata krwi (E)
+1009	Znaczna utrata krwi (D)
+1010	Znaczna utrata krwi (C)
+1011	Znaczna utrata krwi (B)
+1012	Znaczna utrata krwi (A)
+1013	Znaczna utrata krwi (S)
+1014	Szkwały potworów (F)
+1015	Tornado tygrysa nie ma wpływu na potwory lub postacie wysokiego poziomu.
+1016	Szkwały potworów (E)
+1017	Szkwały potworów (D)
+1018	Szkwały potworów (C)
+1019	Szkwały potworów (B)
+1020	Szkwały potworów (A)
+1021	Szkwały potworów (S)
+1022	Panowanie tygrysa (F)
+1023	Tygrys powstaje.
+1024	Panowanie tygrysa (E)
+1025	Panowanie tygrysa (D)
+1026	Panowanie tygrysa (C)
+1027	Panowanie tygrysa (B)
+1028	Panowanie tygrysa (A)
+1029	Panowanie tygrysa (S)
+1030	Zręczna rączka
+1031	Z każdym atakiem zadaje cios krytyczny podczas trwania efektu.
+1033	Czerwona zupa fasolowa
+1034	Mój skarb, twój skarb
+1035	Cheongbi i Hongbi stają się silniejsi, gdy są razem.
+1036	Diabelskie błogosławieństwo
+1037	Otrzymuje niedoskonałe błogosławieństwo.
+1038	Cierniogon
+1039	Przeklęta magia Laureny unieruchamia cel kolcami.
+1040	Zapach klątwy (Robak)
+1041	Przeklęta magia Laureny przemienia cel w robaka.
+1042	Zapach klątwy (Szczur)
+1043	Przeklęta magia Laureny przekształca cel w szczura.
+1044	Kolczasta maczuga (F)
+1045	Uwaga, strasznie boli!
+1046	Kolczasta maczuga (E)
+1047	Kolczasta maczuga (D)
+1048	Kolczasta maczuga (C)
+1049	Kolczasta maczuga (B)
+1050	Kolczasta maczuga (A)
+1051	Kolczasta maczuga (S)
+1052	Klon diabełka (F)
+1053	Przywołuje agresywnego klona diabełka.
+1054	Klon diabełka (E)
+1055	Klon diabełka (D)
+1056	Klon diabełka (C)
+1057	Klon diabełka (B)
+1058	Klon diabełka (A)
+1059	Klon diabełka (S)
+1060	Kapelusz diabełka (F)
+1061	Używa sztuczki diabełka, umożliwiającej rozpływanie się w powietrzu.
+1062	Kapelusz diabełka (E)
+1063	Kapelusz diabełka (D)
+1064	Kapelusz diabełka (C)
+1065	Kapelusz diabełka (B)
+1066	Kapelusz diabełka (A)
+1067	Kapelusz diabełka (S)
+1068	Jaśniejący wyrok (F)
+1069	Ukarz wroga za pomocą jasnego światła.
+1070	Jaśniejący wyrok (E)
+1071	Jaśniejący wyrok (D)
+1072	Jaśniejący wyrok (C)
+1073	Jaśniejący wyrok (B)
+1074	Jaśniejący wyrok (A)
+1075	Jaśniejący wyrok (S)
+1076	Znak światła (F)
+1077	Znak, który bardzo jasno świeci.
+1078	Znak światła (E)
+1079	Znak światła (D)
+1080	Znak światła (C)
+1081	Znak światła (B)
+1082	Znak światła (A)
+1083	Znak światła (S)
+1084	W Imię Boga (F)
+1085	Boska moc osłabiająca wroga.
+1086	W Imię Boga (E)
+1087	W Imię Boga (D)
+1088	W Imię Boga (C)
+1089	W Imię Boga (B)
+1090	W Imię Boga (A)
+1091	W Imię Boga (S)
+1092	Energia oczyszczenia
+1093	Działanie proszku wprowadza koszmarny nastrój.
+1094	Koszmarny nastrój
+1095	Potęga wiedźmy Laureny wysysa życiową moc.
+1096	Zapach klątwy (Krzakogon)
+1097	Przeklęta magiczna moc Laureny zamienia cel w krzakogona.
+1098	Czarodziejskie okowy
+1099	W przypadku wrogiego ataku umożliwia użycie umiejętności przeciwnika przypisanych do konkretnego żywiołu.
+1100	Płomień
+1101	Energia ognia
+1102	Lód
+1103	Energia wody
+1104	Aureola
+1105	Energia światła
+1106	Bez żywiołu
+1107	Neutralna energia
+1108	Zaćmienie
+1109	Pas do wyprzedzania 1
+1110	W razie ataku efekt zostanie usunięty i zadasz dodatkowe obrażenia.
+1111	Pas do wyprzedzania 2
+1112	Pas do wyprzedzania 3
+1113	Czarodziejskie zaklęcie
+1114	Mistrz czarodziejskich ksiąg
+1115	Na pewien czas zwiększa zdolność do maksimum.
+1116	Świecący proszek
+1117	Zafarbowany Świecącym Proszkiem. Otrzymuje dodatkowe obrażenia w wyniku Świętej Eksplozji.
+1118	Memoriał
+1119	Zapamiętuje miejsce pobytu do teleportacji.
+1120	Oświecenie
+1121	Boskie błogosławieństwo
+1122	Ziemny brzeszczot
+1123	Spowolnienie przez ranę.
+1124	Wyrok potępienia
+1125	Unieruchomiony przez moc potępienia.
+1126	Wyrok
+1127	Przez pewien czas nie może unikać ataków.
+1128	Relikwia
+1129	Znacznie redukuje regenerację.
+1130	Zapłon
+1131	Święta moc ogarnia miecz i zwiększa tym samym obrażenia od ataku.
+1132	Antyzapłon
+1133	Święta moc ogarnia ciało i zwiększa tym samym obronę.
+1134	Zepsucie
+1135	Wiąże energię zepsucia i wywołuje dodatkowe obrażenia poprzez nawrócenie.
+1136	Mroczny bieg
+1137	Maksymalizacja energii sprintu.
+1138	Uderzenie światła (F)
+1139	Trafiony potężnym uderzeniem światła.
+1140	Uderzenie światła (E)
+1141	Uderzenie światła (D)
+1142	Uderzenie światła (C)
+1143	Uderzenie światła (B)
+1144	Uderzenie światła (A)
+1145	Uderzenie światła (S)
+1146	Cierniogon (F)
+1147	Unieruchamia za pomocą cierni.
+1148	Cierniogon (E)
+1149	Cierniogon (D)
+1150	Cierniogon (C)
+1151	Cierniogon (B)
+1152	Cierniogon (A)
+1153	Cierniogon (S)
+1154	Zapach klątwy (F)
+1155	Osłabiony przez zapach klątwy.
+1156	Zapach klątwy (E)
+1157	Zapach klątwy (D)
+1158	Zapach klątwy (C)
+1159	Zapach klątwy (B)
+1160	Zapach klątwy (A)
+1161	Zapach klątwy (S)
+1162	Jest unieruchomiony przez Cierniogon.
+1163	Jesteś osłabiony przez zapach klątwy.
+1164	Błogosławieństwo wiedźmy
+1165	Zawiera błogosławieństwo wiedźmy Laureny.
+1166	Zapowiedź walki
+1167	Prowokuje wroga swawolną akcją.
+1168	Zbrodnia
+1169	Bardzo rozzłoszczony i wściekły.
+1170	Piekielny płomień (F)
+1171	Piekielny płomień
+1172	Piekielny płomień (E)
+1173	Piekielny płomień (D)
+1174	Piekielny płomień (C)
+1175	Piekielny płomień (B)
+1176	Piekielny płomień (A)
+1177	Piekielny płomień (S)
+1178	Kipiel (F)
+1179	Kipiel
+1180	Kipiel (E)
+1181	Kipiel (D)
+1182	Kipiel (C)
+1183	Kipiel (B)
+1184	Kipiel (A)
+1185	Kipiel (S)
+1186	Czarodziejska zgorzelina (F)
+1187	Zmniejsza obrażenia poprzez zastosowanie silnej czarodziejskiej zgorzeliny.
+1188	Czarodziejska zgorzelina (E)
+1189	Czarodziejska zgorzelina (D)
+1190	Czarodziejska zgorzelina (C)
+1191	Czarodziejska zgorzelina (B)
+1192	Czarodziejska zgorzelina (A)
+1193	Czarodziejska zgorzelina (S)
+1194	Pakt Mroku
+1195	Pakt Mroku umożliwia szybszy atak.
+1196	Cień Łotra
+1197	Pozwala ci pokonać wroga za pomocą śmiertelnego ataku.
+1198	Zwinne Stopy
+1199	Maksymalizuje zdolność uniku ataków fizycznych.
+1200	Święta Tarcza
+1201	Chroń się z boską pomocą przed wrogimi atakami.
+1202	Ukrywa cię z określonym prawdopodobieństwem na losowy okres czasu, dzięki czemu wrogowie nie mogą cię wytropić.
+1203	Wymach biodrem
+1204	Atakuje tanecznym krokiem, swobodnie i z zamachem.
+1205	Trawa swądka
+1206	Trawa, która sprawia, że swędzi skóra.
+1207	Marchewkowa trucizna
+1208	Marchewkowa trucizna Loli jest bardzo skuteczna.
+1209	Skurcz ze strachu
+1210	Brak poczucia czasu
+1211	Talent żółwia, który żyje już sporo lat.
+1212	Marchewkowa miłość
+1213	Zwabia króliczki za pomocą ogromnej marchewki. Znika zaraz po zniszczeniu ogromnego warzywa.
+1214	Trawa swądka (F)
+1215	Trawa swądka (E)
+1216	Trawa swądka (D)
+1217	Trawa swądka (C)
+1218	Trawa swądka (B)
+1219	Trawa swądka (A)
+1220	Trawa swądka (S)
+1221	Marchewkowa trucizna (F)
+1222	Marchewkowa trucizna (E)
+1223	Marchewkowa trucizna (D)
+1224	Marchewkowa trucizna (C)
+1225	Marchewkowa trucizna (B)
+1226	Marchewkowa trucizna (A)
+1227	Marchewkowa trucizna (S)
+1228	Wymach biodrem (F)
+1229	Wymach biodrem (E)
+1230	Wymach biodrem (D)
+1231	Wymach biodrem (C)
+1232	Wymach biodrem (B)
+1233	Wymach biodrem (A)
+1234	Wymach biodrem (S)
+1235	Nacelowanie (F)
+1236	W niebezpieczeństwie przez namierzenie celu.
+1237	Nacelowanie (E)
+1238	Nacelowanie (D)
+1239	Nacelowanie (C)
+1240	Nacelowanie (B)
+1241	Nacelowanie (A)
+1242	Nacelowanie (S)
+1243	Sidła (F)
+1244	W wyniku ataku swoboda ruchów została na pewien ograniczona.
+1245	Sidła (E)
+1246	Sidła (D)
+1247	Sidła (C)
+1248	Sidła (B)
+1249	Sidła (A)
+1250	Sidła (S)
+1251	Ogień wspomagający (F)
+1252	Pomoc w formie przydatnej mocy ognia.
+1253	Ogień wspomagający (E)
+1254	Ogień wspomagający (D)
+1255	Ogień wspomagający (C)
+1256	Ogień wspomagający (B)
+1257	Ogień wspomagający (A)
+1258	Ogień wspomagający (S)
+1259	Modlitwa Ancelloan
+1260	Pobłogosławiony mocą Ancelloan.
+1261	Pojawienie się Ancelloan
+1263	Złote Skrzydła
+1264	Onyksowe Skrzydła
+1265	Punkt zerowy (F)
+1266	Liczba PM gwałtownie spada.
+1267	Punkt zerowy (E)
+1268	Punkt zerowy (D)
+1269	Punkt zerowy (C)
+1270	Punkt zerowy (B)
+1271	Punkt zerowy (A)
+1272	Punkt zerowy (S)
+1273	Wybuchowa Bańka (F)
+1274	Liczba PŻ gwałtownie spada.
+1275	Wybuchowa Bańka (E)
+1276	Wybuchowa Bańka (D)
+1277	Wybuchowa Bańka (C)
+1278	Wybuchowa Bańka (B)
+1279	Wybuchowa Bańka (A)
+1280	Wybuchowa Bańka (S)
+1281	Liczba PŻ gwałtownie spada. Otrzymujesz ogromne obrażenia od ciosu krytycznego.
+1282	Błyskawiczne Ochłodzenie (F)
+1283	Nie można używać magii wskutek nagłego stężenia z zimna.
+1284	Błyskawiczne Ochłodzenie (E)
+1285	Nie można używać umiejętności wskutek nagłego stężenia z zimna.
+1286	Błyskawiczne Ochłodzenie (D)
+1287	Błyskawiczne Ochłodzenie (C)
+1288	Błyskawiczne Ochłodzenie (B)
+1289	Błyskawiczne Ochłodzenie (A)
+1290	Błyskawiczne Ochłodzenie (S)
+1291	Nie można używać umiejętności wskutek nagłego stężenia z zimna. Wszystkie odporności zostają zmniejszone.
+1292	Lodowa Mgła (F)
+1293	Słaba widoczność utrudnia znalezienie przeciwnika.
+1294	Lodowa Mgła (E)
+1295	Lodowa Mgła (D)
+1296	Lodowa Mgła (C)
+1297	Lodowa Mgła (B)
+1298	Lodowa Mgła (A)
+1299	Lodowa Mgła (S)
+1300	Ugryzienie Mrozu (F)
+1301	Nie da się uniknąć kąsającego mrozu.
+1302	Ugryzienie Mrozu (E)
+1303	Ugryzienie Mrozu (D)
+1304	Ugryzienie Mrozu (C)
+1305	Ugryzienie Mrozu (B)
+1306	Ugryzienie Mrozu (A)
+1307	Ugryzienie Mrozu (S)
+1308	Zasłona (F)
+1309	Tworzy cienką lodową powłokę, by ukraść dobry efekt przeciwnika.
+1310	Zasłona (E)
+1311	Zasłona (D)
+1312	Zasłona (C)
+1313	Zasłona (B)
+1314	Zasłona (A)
+1315	Zasłona (S)
+1316	Rana Cięta (F)
+1317	Głęboka, groźna rana. Trudno ją wyleczyć.
+1318	Rana Cięta (E)
+1319	Rana Cięta (D)
+1320	Rana Cięta (C)
+1321	Rana Cięta (B)
+1322	Rana Cięta (A)
+1323	Rana Cięta (S)
+1324	Plądrowanie (F)
+1325	Likwiduje przeciwnika w celu wzbogacenia się.
+1326	Plądrowanie (E)
+1327	Plądrowanie (D)
+1328	Plądrowanie (C)
+1329	Plądrowanie (B)
+1330	Plądrowanie (A)
+1331	Plądrowanie (S)
+1332	Upiorne Odrętwienie (F)
+1333	W szoku ze strachu przed upiornym statkiem.
+1334	Upiorne Odrętwienie (E)
+1335	Upiorne Odrętwienie (D)
+1336	Upiorne Odrętwienie (C)
+1337	Upiorne Odrętwienie (B)
+1338	Upiorne Odrętwienie (A)
+1339	Upiorne Odrętwienie (S)
+1340	Tryb Wściekłości
+1341	Miara wściekłości została kompletnie naładowana.
+1342	Beksa
+1343	Zapominalska Erenia
+1344	Nadęta Zenas
+1345	Gdzie jest mój róg?
+1346	Zapominalska Erenia zapomniała, że już użyła swego rogu.
+1347	Oddawaj moje buty!
+1348	Żałuje, że rzuciła własnym butem.
+1349	Wykonany Ręcznie Róg
+1350	Łaska Erenii
+1351	Luksusowe Buty
+1352	Łaska Zenas
+1353	Namiętna Walka
+1354	Błogosławieństwo Ancelloan
+1355	Łaska Ancelloan
+1356	Otrzymujesz łaskę Ancelloan, ponieważ udało ci się uratować Krzyżowca.
+1357	Skarga Krzyżowca
+1358	Żyje dzięki urazie Krzyżowca
+1359	Klątwa Erenii
+1360	Klątwa Erenii
+1361	Klątwa Zenas
+1362	Klątwa Zenas
+1363	Ochrona Ancelloan
+1364	Klątwa Ancelloan
+1365	Klątwa Ancelloan jest potężna i pełna przemocy.
+1366	Oburzenie Zenas
+1367	Zenas jest bardzo rozzłoszczona i wściekła.
+1368	Tryb Wściekłości
+1369	Miara wściekłości jest kompletnie naładowana.
+1370	Podchody
+1371	Zniknięcie w mgnieniu oka.
+1376	Wstrząs Mózgu (F)
+1377	Zawroty głowy, wskutek zderzenia z misiem.
+1378	Wstrząs Mózgu (E)
+1379	Wstrząs Mózgu (D)
+1380	Wstrząs Mózgu (C)
+1381	Wstrząs Mózgu (B)
+1382	Wstrząs Mózgu (A)
+1383	Wstrząs Mózgu (S)
+1384	Mistrz Marionetek (F)
+1385	Transformacja przez siłę Lalkarza.
+1386	Mistrz Marionetek (E)
+1387	Mistrz Marionetek (D)
+1388	Mistrz Marionetek (C)
+1389	Mistrz Marionetek (B)
+1390	Mistrz Marionetek (A)
+1391	Mistrz Marionetek (S)
+1392	Gigantomania (F)
+1393	Olbrzymi miś czerpie siłę życiową z duszy swego właściciela.
+1394	Gigantomania (E)
+1395	Gigantomania (D)
+1396	Gigantomania (C)
+1397	Gigantomania (B)
+1398	Gigantomania (A)
+1399	Gigantomania (S)
+1400	Rosyjska Ruletka (F)
+1401	Gra śmierci.
+1402	Rosyjska Ruletka (E)
+1403	Rosyjska Ruletka (D)
+1404	Rosyjska Ruletka (C)
+1405	Rosyjska Ruletka (B)
+1406	Rosyjska Ruletka (A)
+1407	Rosyjska Ruletka (S)
+1408	Czar Arlekina (F)
+1409	Figiel cyrkowego fantomu.
+1410	Czar Arlekina (E)
+1411	Czar Arlekina (D)
+1412	Czar Arlekina (C)
+1413	Czar Arlekina (B)
+1414	Czar Arlekina (A)
+1415	Czar Arlekina (S)
+1416	Zaskoczenie (F)
+1417	Tracisz przytomność przez zaskoczenie.
+1418	Zaskoczenie (E)
+1419	Zaskoczenie (D)
+1420	Zaskoczenie (C)
+1421	Zaskoczenie (B)
+1422	Zaskoczenie (A)
+1423	Zaskoczenie (S)
+1424	Megamandra (F)
+1425	Przywołuje Megamandrę, aby zaatakować przeciwnika.
+1426	Megamandra (E)
+1427	Megamandra (D)
+1428	Megamandra (C)
+1429	Megamandra (B)
+1430	Megamandra (A)
+1431	Megamandra (S)
+1432	Korzenne Pęta (F)
+1433	Krępujące korzenie uniemożliwiają jakikolwiek ruch.
+1434	Korzenne Pęta (E)
+1435	Korzenne Pęta (D)
+1436	Korzenne Pęta (C)
+1437	Korzenne Pęta (B)
+1438	Korzenne Pęta (A)
+1439	Korzenne Pęta (S)
+1440	Zmiana Miejsca (F)
+1441	Na krótki czas zamienia się z celem miejscami.
+1442	Zmiana Miejsca (E)
+1443	Zmiana Miejsca (D)
+1444	Zmiana Miejsca (C)
+1445	Zmiana Miejsca (B)
+1446	Zmiana Miejsca (A)
+1447	Zmiana Miejsca (S)
+1448	Ślad Miecza (F)
+1449	Nieznany cios wywołuje krytyczne krwawienie.
+1450	Ślad Miecza (E)
+1451	Ślad Miecza (D)
+1452	Ślad Miecza (C)
+1453	Ślad Miecza (B)
+1454	Ślad Miecza (A)
+1455	Ślad Miecza (S)
+1456	Fiasko (F)
+1457	Rozległe obrażenia ściągają na ciebie niebezpieczeństwo.
+1458	Fiasko (E)
+1459	Fiasko (D)
+1460	Fiasko (C)
+1461	Fiasko (B)
+1462	Fiasko (A)
+1463	Fiasko (S)
+1464	Kwiecisty Reflektor (F)
+1465	Jeśli doznasz obrażeń, ulegniesz częściowemu odbiciu. Umiejętności, które wywołują wyłącznie negatywny efekt, nie mogą ulec odbiciu.
+1466	Kwiecisty Reflektor (E)
+1467	Kwiecisty Reflektor (D)
+1468	Kwiecisty Reflektor (C)
+1469	Kwiecisty Reflektor (B)
+1470	Kwiecisty Reflektor (A)
+1471	Kwiecisty Reflektor (S)
+1472	Księżniczka Venus (F)
+1473	Efekt partnera
+1474	Księżniczka Venus (E)
+1475	Księżniczka Venus (D)
+1476	Księżniczka Venus (C)
+1477	Księżniczka Venus (B)
+1478	Księżniczka Venus (A)
+1479	Księżniczka Venus (S)
+1480	Ego Krem (Broń Główna)
+1481	Broń, posiadająca własne ego. Gdybyś połączył ją z inną bronią Krem...
+1482	Ego Kremu (Broń Drugorzędna)
+1483	Azrael, Anioł Śmierci
+1484	Został wchłonięty przez skrzydła Fernon.
+1485	Esencja Seli Lusha
+1486	Lustrzana esencja drzewna.
+1487	Zmierzch Rumialu
+1488	Lśniący klejnot wzywający poranek.
+1489	Zmierzch Lortena
+1490	Mrok zwiastujący noc.
+1491	Bojowy Okrzyk Sharesa
+1492	Energia dzielnego Sharesa.
+1493	Echo Glacernon
+1494	Echo Srebrnej Duszy Glacernon
+1495	Bystrość Mukraju
+1496	Duża wiedza maga Mukraju
+1497	Stworzycielka Ancelloan
+1498	Ancelloan, od której wszystko się zaczęło.
+1499	Niszczycielka Fernon
+1500	Fernon, z którą wszystko znajdzie swój finał.
+1501	Wola Bogów
+1502	Prawdopodobieństwo spowodowania obrażeń krytycznych wzrosło.
+1503	Autorytet Bogów
+1504	Odbija wszystkie ataki.
+1505	Jasna Energia Krem
+1506	Możesz poczuć energię Krem.
+1507	Kara
+1508	Magia leczenia duszy, której używał Anioł Śmierci. Fernon może jej teraz użyć, pobierając energię.
+1509	Żywioł Mroku Krem
+1510	Potężny Cios Ogłuszający Krem
+1511	Śmiech Bogini
+1512	Przywraca szybko PŻ.
+1513	Gniew Bogini
+1514	Redukuje szybko PŻ.
+1515	Klątwa Bogini
+1516	Wyrzuca różne klątwy.
+1517	Zazdrość Bogini
+1518	Odbija obrażenia.
+1519	Stworzycielka Ancelloan
+1520	Zwiększa mocno obronę PvP.
+1521	Fernon Niszczyciel
+1522	Zwiększa mocno obrażenia PvP.
+1523	Mróz Glacernon
+1524	Zmniejsza mocno szybkość poruszania się.
+1525	Klątwa Glacernon
+1526	Przez krótki czas nie można przeprowadzić ataku.
+1527	Błogosławieństwo Leo
+1528	Odjazdowa Aura Plażowa
+1529	Skrzydła Wróżki
+1531	Klątwa Fafnira
+1532	Drżyj przed siłą chciwego, złego smoka!
+1533	Błogosławieństwo Odina
+1534	Poczuj siłę Odina!
+1535	Reputacja wikinga
+1536	Złam swoich wrogów za pomocą siły woli.
+1537	Wola wojownika
+1538	Powstań, wojowniku!
+1539	Błogosławieństwo Anioła Zemsty
+1540	Przyjmij błogosławieństwo Anioła Zemsty.
+1541	Strażniczka Dusz
+1542	Anioł Zemsty zanosi dusze poległych do Walhalli.
+1543	Błogosławieństwo Matki Natury
+1544	Niech błogosławieństwo natury cię orzeźwi.
+1545	Podmuch wiatru
+1546	Nie każdy stawi czoła tak silnemu wiatrowi.
+1547	Lepka ślina
+1548	Ta ślina jest gorsza od kleju błyskawicznego.
+1549	Pułapka
+1550	Zmniejsza szybkość poruszania się. Utrudnia trafienie w cel atakiem fizycznym.
+1551	Ulepszona blokada
+1552	Blokuje negatywny efekt na czas użytkowania.
+1553	Błogosławieństwo Pirata
+1554	Możesz otrzymać nieznany przedmiot, podczas gdy ktoś ci towarzyszy.
+1555	Błogosławieństwo Admirała
+1556	Otrzymujesz więcej doświadczenia bohatera i sławy.
+1557	Magia Licza
+1558	Zwiększa ciemną moc za pomocą magii Licza.
+1559	Magia Silnego Licza
+1560	Zwiększa mocno ciemną moc za pomocą magii Licza.
+1561	Siła Życia Smoka
+1562	Regeneruje ciało za pomocą siły życia smoka.
+1563	Siła życia silnego smoka
+1564	Regeneruje szybko ciało za pomocą siły życia smoka.
+1565	Całkowita Ochrona
+1566	Uniemożliwia wszystkie obrażenia.
+1567	Zakazany Czar
+1568	Tworzy nieumarlaka, gdy cała siła woli zostanie wyssana.
+1569	Uderzenie Upiora (F)
+1570	Uczysz się uderzenia upiora.
+1571	Uderzenie Upiora (E)
+1572	Uderzenie Upiora (D)
+1573	Uderzenie Upiora (C)
+1574	Uderzenie Upiora (B)
+1575	Uderzenie Upiora (A)
+1576	Uderzenie Upiora (S)
+1577	Zmniejszenie Ciemności (F)
+1578	Powoduje eksplozję przez silny żywioł mroku.
+1579	Zmniejszenie Ciemności (E)
+1580	Zmniejszenie Ciemności (D)
+1581	Zmniejszenie Ciemności (C)
+1582	Zmniejszenie Ciemności (B)
+1583	Zmniejszenie Ciemności (A)
+1584	Zmniejszenie Ciemności (S)
+1585	Duma Wikinga (F)
+1586	Zwiększa Dumę Wikinga.
+1587	Duma Wikinga (E)
+1588	Duma Wikinga (D)
+1589	Duma Wikinga (C)
+1590	Duma Wikinga (B)
+1591	Duma Wikinga (A)
+1592	Duma Wikinga (S)
+1593	Towarzysz Kościstego Wojownika Ragnara (F)
+1594	Towarzysz Kościstego Wojownika Ragnara (E)
+1595	Towarzysz Kościstego Wojownika Ragnara (D)
+1596	Towarzysz Kościstego Wojownika Ragnara (C)
+1597	Towarzysz Kościstego Wojownika Ragnara (B)
+1598	Towarzysz Kościstego Wojownika Ragnara (A)
+1599	Towarzysz Kościstego Wojownika Ragnara (S)
+1600	Ambitny
+1601	Wizja sukcesu dodaje ci skrzydeł.
+1602	Siła życiowa
+1603	Tego małego diabełka trudno schwytać.
+1604	Inspiracja
+1605	Dzięki ukrytemu talentowi można odkryć to, co jest niewidoczne.
+1606	Wzmocnienie na 10. rocznicę
+1607	Bilet do Krainy Snów
+1608	Magiczny sen, któremu nikt nie może się oprzeć.
+1609	Magiczna kostka [Niejawność]
+1610	Możesz niepostrzeżenie się poruszać, chociaż nie posiadasz potrzebnych do tego magicznych umiejętności.
+1611	Magiczna kostka [Odporność]
+1612	Możesz oprzeć się negatywnym efektom, chociaż nie posiadasz potrzebnych do tego magicznych umiejętności.
+1613	Magiczna kostka [Szybkość poruszania się]
+1614	Twoja szybkość poruszania się zostanie zwiększona, chociaż nie posiadasz potrzebnych do tego magicznych umiejętności.
+1615	Magiczna kostka [Zamroczenie]
+1616	Możesz wytworzyć zamroczenie, chociaż nie posiadasz potrzebnych do tego magicznych umiejętności.
+1617	Walec (F)
+1618	Uderz przeciwnika barkiem i powal go na ziemię.
+1619	Walec (E)
+1620	Walec (D)
+1621	Walec (C)
+1622	Walec (B)
+1623	Walec (A)
+1624	Walec (S)
+1625	Wytrzymałość (F)
+1626	Już nie musisz obawiać się śmierci.
+1627	Wytrzymałość (E)
+1628	Wytrzymałość (D)
+1629	Wytrzymałość (C)
+1630	Wytrzymałość (B)
+1631	Wytrzymałość (A)
+1632	Wytrzymałość (S)
+1633	Elektrostatyczne wyładowanie (F)
+1634	Niech twój przeciwnik zastygnie w bezruchu na skutek silnego wyładowania.
+1635	Elektrostatyczne wyładowanie (E)
+1636	Elektrostatyczne wyładowanie (D)
+1637	Elektrostatyczne wyładowanie (C)
+1638	Elektrostatyczne wyładowanie (B)
+1639	Elektrostatyczne wyładowanie (A)
+1640	Elektrostatyczne wyładowanie (S)
+1641	Mega Skrzydła Tytana
+1642	Transformacja Tytana
+1643	Specjalne Umiejętności Mega Skrzydeł Tytana
+1644	Mega Wzmacniacz Tytana.  Gdy wartość ulepszenia karty PS wynosi +15, istnieje szansa na przeprowadzenie transformacji tytana.
+1645	Wielkie Noworoczne Błogosławieństwo
+1646	Zwiększa zdobywanie punktów doświadczenia o 30% na 30 minut.
+1647	Noworoczne Błogosławieństwo
+1648	Zwiększa zdobywanie punktów doświadczenia o 10% na 30 minut.
+1649	Mroczny Wędrowiec
+1650	Możesz się szybko poruszać w ukryciu. Gdy zsiądziesz, efekt zakończy się.
+1651	Blok Krawędzią Ręki
+1652	Blokuje ataki przeciwników.
+1653	Stalowa Skóra
+1654	Odbija w przeciwnika cały jego atak.
+1655	Potężne Ciało
+1656	Zwiększa siłę ataku za pomocą energii.
+1657	Zwinne Ciało
+1658	Zwiększa szybkość ruchu za pomocą energii.
+1659	Przyczajenie
+1660	Pozwala 3-krotnie użyć umiejętności bez odczekiwania czasu regeneracji.
+1661	Chór Aniołów
+1662	Sprawia, że rozbrzmiewają niebiańskie głosy aniołów.
+1663	Brama Niebios
+1664	Duch zostaje oddalony i pojawia się brama niebios.
+1665	Jestem Mistrzem.
+1666	Ukazuje dumę mistrza.
+1667	Duch
+1668	Posiadasz nieograniczoną energię.
+1669	Klątwa Narzeczonej
+1670	Otrzymujesz jeszcze tylko rzadko pozytywne efekty.
+1671	Transformacja
+1672	Zmienia styl walki.
+1673	Energia Haetae
+1674	Ulepsza fizyczne umiejętności.
+1675	Smocza energia
+1676	Ulepsza ataki płomieniami.
+1677	Sprint bestii
+1678	Umożliwia szybkie poruszanie się.
+1679	Falowanie gorąca
+1680	Blokuje ataki przeciwnika za pomocą fali upałów.
+1681	Ostatni płomień
+1682	Roznieca cudowny fajerwerk.
+1683	Technika walki z Tart Hapendam
+1684	Karabin maszynowy
+1685	Potężny karabin maszynowy.
+1686	Skrzydła Wiatru
+1687	Błogosławieństwo Ognistego Diabła
+1688	10% dodatkowych obrażeń w walce z potworami z zapieczętowanego pojemnika, 5% dodatkowych obrażeń w walce z potworami w Krainie Śmierci
+1689	Wzmocnienie na 11. rocznicę
+1690	Uszkodzenie Wzroku (F)
+1691	Uszkodzenie wzroku ogranicza pole widzenia i sprawia, że jest się bardziej narażony na zranienie.
+1692	Uszkodzenie Wzroku (E)
+1693	Uszkodzenie Wzroku (D)
+1694	Uszkodzenie Wzroku (C)
+1695	Uszkodzenie Wzroku (B)
+1696	Uszkodzenie Wzroku (A)
+1697	Uszkodzenie Wzroku (S)
+1698	Rana Drapana (F)
+1699	Pazury kocie zadają głębokie rany.
+1700	Rana Drapana (E)
+1701	Rana Drapana (D)
+1702	Rana Drapana (C)
+1703	Rana Drapana (B)
+1704	Rana Drapana (A)
+1705	Rana Drapana (S)
+1706	Bicie Serca (F)
+1707	Ogarnęło mnie niesamowite podekscytowanie! Czuję się o wiele lepiej!
+1708	Bicie Serca (E)
+1709	Bicie Serca (D)
+1710	Bicie Serca (C)
+1711	Bicie Serca (B)
+1712	Bicie Serca (A)
+1713	Bicie Serca (S)
+1714	Towarzysz Yuny, Uczennicy Czarnoksiężnika  (F)
+1715	Towarzysz Yuny, Uczennicy Czarnoksiężnika (E)
+1716	Towarzysz Yuny, Uczennicy Czarnoksiężnika (D)
+1717	Towarzysz Yuny, Uczennicy Czarnoksiężnika (C)
+1718	Towarzysz Yuny, Uczennicy Czarnoksiężnika (B)
+1719	Towarzysz Yuny, Uczennicy Czarnoksiężnika (A)
+1720	Towarzysz Yuny, Uczennicy Czarnoksiężnika (S)
+19951	Odskok
+19952	Odpierasz umiejętności poprzez odskok i zbliżasz się do oświecenia.
+19953	Oświecenie
+19954	Jeżeli użyjesz umiejętności wzmocnienia, gdy oświecenie jest aktywne, otrzymasz dodatkowe efekty.
+19955	Absorpcja Światła Księżyca
+19956	Umożliwia ci użycie umiejętności pełni księżyca.
+19957	Znak Księżyca
+19958	Ochroń się przed mocą Mistycznego Artysty, nosząc znak księżyca.
+19959	Znak Pełni Księżyca
+19960	Jeśli użyjesz zaćmienia księżyca, gdy możliwość ataku jest aktywna, twój przeciwnik otrzyma znak pełni zamiast znaku księżyca.
+19961	Pułapka Lotosu
+19962	Schwytani przeciwnicy nie mogą się poruszać.
+19963	Stawianie Oporu
+19964	Gdy użyjesz stawiania oporu podczas ataku przeciwnika, uzyskasz efekt możliwość ataku.
+19965	Obrażenia Wewnętrzne
+19966	Z obrażeniami wewnętrznymi wykorzystanie umiejętności i czarowanie jest bardzo trudne.
+19967	Lekkość Piórka
+19968	Twoje ciało stanie się lekkie jak piórko, dlatego możesz się szybciej poruszać i trudniej cię trafić.
+19969	Gromadzenie Kwiatów
+19970	Możesz użyć umiejętności kwiatu lotosu.
+19971	Cień Sierpowatego Księżyca
+19972	Możesz się ukryć w cieniu księżyca.
+19973	Związanie Mocą Światła Księżyca
+19974	Twój przeciwnik nie może się poruszać, gdy zostanie związany mocą światła księżyca.
+19975	Związanie Mocą Światła Pełni Księżyca
+19976	Twój przeciwnik nie może się poruszać, gdy zostanie związany mocą światła pełni księżyca.
+19977	Miny Kwiatów
+19978	Unieruchomienie. Redukcja PŻ i PM.
+19979	Klątwa Kwiatu Lotosu
+19980	Unieruchomienie. Poważna redukcja PŻ i PM.
+19981	Możliwość ataku
+19982	Możesz ponownie zaatakować po użyciu umiejętności ataku.
+19983	Zanurzenie w Świetle Księżyca
+19984	Jeżeli użyjesz absorpcji światła księżyca, gdy oświecenie jest aktywne, otrzymasz ten efekt.
+19985	Otoczenie kwiatami lotosu
+19986	Jeżeli użyjesz gromadzenia kwiatów, gdy oświecenie jest aktywne, otrzymasz ten efekt.
+19987	Oślepianie
+19988	Czerwony nos nagle zaczyna jasno świecić.
+19989	Magia Czerwonego Nosa
+19990	Uzdrawiająca magia czerwonego nos przywraca PŻ.
+19991	Szał Berserka
+19992	Przemień się w Polarnego Prychacza.
+19993	Ociężałość (F)
+19994	Uch, zupełnie nie mam siły.
+19995	Ociężałość (E)
+19996	Ociężałość (D)
+19997	Ociężałość (C)
+19998	Ociężałość (B)
+19999	Ociężałość (A)
+20000	Ociężałość (S)
+20001	Mistrzostwo Łucznictwa (F)
+20002	Zostań prawdziwym mistrzem łucznictwa!
+20003	Mistrzostwo Łucznictwa (E)
+20004	Mistrzostwo Łucznictwa (D)
+20005	Mistrzostwo Łucznictwa (C)
+20006	Mistrzostwo Łucznictwa (B)
+20007	Mistrzostwo Łucznictwa (A)
+20008	Mistrzostwo Łucznictwa (S)
+20009	Ból Serca (F)
+20010	Nie mogę się zregenerować, moje serce ledwo bije!
+20011	Ból Serca (E)
+20012	Ból Serca (D)
+20013	Ból Serca (C)
+20014	Ból Serca (B)
+20015	Ból Serca (A)
+20016	Ból Serca (S)
+20017	Towarzysz Amory (F)
+20018	Towarzysz Amory (E)
+20019	Towarzysz Amory (D)
+20020	Towarzysz Amory (C)
+20021	Towarzysz Amory (B)
+20022	Towarzysz Amory (A)
+20023	Towarzysz Amory (S)
+20024	Zwiększa siłę ataku i obrony.
+20025	Odwracanie uwagi
+20026	Jestem tak zajęty zbieraniem monet, że nie mogę się koncentrować na walce!
+20027	Talizman!
+20028	Umiejętność Krzakogona Szczęścia, przynosząca szczęście.
+20029	Supertalizman!
+20030	Umiejętność Krzakogona Superszczęścia, przynosząca superszczęście.
+20031	Weselny buff
+20032	Potęgę miłości...
+20033	Deszcz konfetti
+20034	Buff okazujący uznanie i szacunek dla gości.
+20035	Szalona Jajo-Bomba
+20036	Możesz przesunąć bombę poprzez zaatakowanie jej. Jeżeli bomba zada obrażenia Szalonemu Królikowi Wielkanocnemu, z 100% prawdopodobieństwa wywoła [zamroczenie].
+20037	Przemiana w Jajo
+20038	"Rozgorączkowanie" dla wszystkich! (poziom 1)
+20039	Efekt ten aktywuje się, gdy w pobliżu Szalonego Królika Wielkanocnego eksplodują jednocześnie 3 szalone jajo-bomby.
+20040	"Rozgorączkowanie" dla wszystkich! (poziom 2)
+20041	Efekt ten aktywuje się, gdy w pobliżu Szalonego Królika Wielkanocnego eksplodują jednocześnie 4 szalone jajo-bomby.
+20042	"Rozgorączkowanie" dla wszystkich! (poziom 3)
+20043	Efekt ten aktywuje się, gdy w pobliżu Szalonego Królika Wielkanocnego eksploduje jednocześnie 5 szalonych jajo-bomb.
+20044	Obdarza energią zająca.
+20045	Złota Wełniana Zbroja
+20046	Chroni dzięki złotej wełnie.
+20047	Rozkojarzenie (F)
+20048	Cel zachowuje się dziwacznie, bo jest rozkojarzony.
+20049	Rozkojarzenie (E)
+20050	Rozkojarzenie (D)
+20051	Rozkojarzenie (C)
+20052	Rozkojarzenie (B)
+20053	Rozkojarzenie (A)
+20054	Rozkojarzenie (S)
+20055	Silniejsza Wola (F)
+20056	Silniejsza Wola (E)
+20057	Silniejsza Wola (D)
+20058	Silniejsza Wola (C)
+20059	Silniejsza Wola (B)
+20060	Silniejsza Wola (A)
+20061	Silniejsza Wola (S)
+20062	Mdłości (F)
+20063	Mdłości (E)
+20064	Mdłości (D)
+20065	Mdłości (C)
+20066	Mdłości (B)
+20067	Mdłości (A)
+20068	Mdłości (S)
+20069	Twój zwierzak jest zszokowany i przez 10 minut zdezorientowany.
+20070	Twój zwierzak jest bardzo zszokowany i przez 20 minut zdezorientowany.
+20071	Podskakiwać
+20072	Powalenie
+20073	Przeciwnik jest niezdolny do ruchu i nie może się bronić.
+20074	Nokaut
+20075	Przeciwnik jest niezdolny do ruchu i do walki. W przypadku znokautowanych przeciwników szansa na cios krytyczny jest zwiększona.
+20076	Święta energia
+20077	Wszystkie żywioły są zwiększone i twoje ciało zostaje uwolnione od wszystkich negatywnych efektów.
+20078	Zablokowanie
+20079	Możesz odpierać ataki przeciwników. Jeżeli zablokowanie się uda, otrzymasz więcej punktów ultymatywnych.
+20080	Niezłomny duch
+20081	Medytacja zapewni ci harmonię ducha i ciała.
+20082	Mrok śmierci
+20083	Przeciwnik jest bliski śmierci. Jeżeli nie zostanie pokonany, podczas gdy [Mrok śmierci] jest aktywny, uzyska efekt [Wymigania się od śmierci].
+20084	Ultymatywna aura (poziom 1)
+20086	Ultymatywna aura (poziom 2)
+20088	Ultymatywna aura (poziom 3)
+20090	Ultymatywny styl walki
+20091	Przy użyciu punktów ultymatywnych możesz zastosować umiejętności ultymatywne.
+20092	Medytacja przed walką
+20093	Twoje ciało zostanie oczyszczone i wzmocnione przez medytację.
+20094	Śmiertelna rana
+20095	Siła ataku, odporności, szybkość poruszania się oraz PŻ ulegają zmniejszeniu.
+20096	Wymiganie się od śmierci
+20097	Twoja wola życia staje się silniejsza, ponieważ udało ci się wymigać od śmierci.
+20098	Silny impuls
+20099	Ten impuls czyni przeciwnika na krótki czas niezdolnym do walki. Kiedy efekt zakończy się, istnieje szansa, że otrzyma efekt [Śmiertelna rana].
+20100	Efekt zadziała, gdy użyjesz jednej ultymatywnej umiejętności.
+20101	Efekt zadziała, gdy użyjesz dwóch ultymatywnych umiejętności.
+20102	Efekt zadziała, gdy użyjesz trzech ultymatywnych umiejętności.
+20103	Bezgraniczna magiczna moc
+20104	Bezgraniczna magiczna moc przepływa przez ciebie i nieprzerwanie regeneruje twoje PM.
+20105	Zachęta
+20106	Gdy dotkniesz ostrogą osiołka-piniatę, to zwiększysz tym samym szybkość poruszania się.
+20107	Błogosławieństwo Tęczy
+20108	Siła ataku PvP jest zwiększona podczas Bitwy Tęczowego Kryształu o 10%. Szybkość poruszania się jest zwiększona podczas Bitwy Tęczowego Kryształu o 2.
+20109	Przeklęte Płomienie (F)
+20110	Przeklęte Płomienie (E)
+20111	Przeklęte Płomienie (D)
+20112	Przeklęte Płomienie (C)
+20113	Przeklęte Płomienie (B)
+20114	Przeklęte Płomienie (A)
+20115	Przeklęte Płomienie (S)
+20116	Rozżarzona Zbroja (F)
+20117	Rozżarzona Zbroja (E)
+20118	Rozżarzona Zbroja (D)
+20119	Rozżarzona Zbroja (C)
+20120	Rozżarzona Zbroja (B)
+20121	Rozżarzona Zbroja (A)
+20122	Rozżarzona Zbroja (S)
+20123	Topniejąca Zbroja (F)
+20124	Topniejąca Zbroja (E)
+20125	Topniejąca Zbroja (D)
+20126	Topniejąca Zbroja (C)
+20127	Topniejąca Zbroja (B)
+20128	Topniejąca Zbroja (A)
+20129	Topniejąca Zbroja (S)
+20130	Płomienna Zbroja (F)
+20131	Płomienna Zbroja (E)
+20132	Płomienna Zbroja (D)
+20133	Płomienna Zbroja (C)
+20134	Płomienna Zbroja (B)
+20135	Płomienna Zbroja (A)
+20136	Płomienna Zbroja (S)
+20137	Towarzystwo Jednoskrzydłej Perti (F)
+20138	Towarzystwo Jednoskrzydłej Perti (E)
+20139	Towarzystwo Jednoskrzydłej Perti (D)
+20140	Towarzystwo Jednoskrzydłej Perti (C)
+20141	Towarzystwo Jednoskrzydłej Perti (B)
+20142	Towarzystwo Jednoskrzydłej Perti (A)
+20143	Towarzystwo Jednoskrzydłej Perti (S)
+20144	Smaczny Tuńczyk
+20145	Skosztuj tego przepysznego tuńczyka wydry, by optymalnie przygotować się do walki.
+20146	Mrożony Tuńczyk
+20147	Twardy jak kamień i zimny jak lód.
+20148	Błogosławieństwo Wydry
+20149	Zwiększa ataki i obrony
+20150	Gotowość do Walki
+20151	Wydra już nie może doczekać się, by stanąć do walki.
+20152	Wzmocnienie na 12. urodziny
+20153	Słabe wysysanie krwi
+20154	Z powodu utraty krwi twoje ciało staje się słabsze.
+20155	Rój nietoperzy
+20156	Przemień się w rój nietoperzy, gdy zagraża ci niebezpieczeństwo.
+20157	Postrach nocy
+20158	Twoja ofiara boi się upiorów, które czają się w mroku.
+20159	Pęta
+20160	Twój przeciwnik zostanie zakuty w łańcuchy.
+20161	Odbicie
+20162	Odpiera ataki przeciwników.
+20163	Antygrawitacja
+20164	Unosisz się w powietrzu. Istnieje możliwość, że ogarnie cię panika.
+20165	Demoniczne moce
+20166	Uzyskujesz moc demona.
+20168	Zawał serca
+20169	Twój przeciwnik nie może atakować.
+20170	Porażenie
+20171	Twój przeciwnik doznaje porażenia prądem.
+20172	Błyskawiczne skrzydła
+20173	Wzmocnie to otrzymasz poprzez błyskawiczne skrzydła.
+20174	Ten wyrok sprawi, że świat się przemieni.
+20175	Ten wyrok sprawi, że świat się przemieni.
+20176	Kudłate Futerko
+20177	Kudłate futerko alpaki chroni cię.
+20178	Trujący Dym
+20179	Dym ten zadymił cały las.
+20180	Zatrucie
+20181	Na niebezpiecznych obszarach można się zatruć.
+20182	Lekkie Zatrucie
+20183	Lekkie zatrucie. Uwaga, można zarazić zatruciem innych! Wzmocnij swój system odpornościowy, by odeprzeć zatrucie.
+20184	Wzmocnij system odpornościowy
+20185	Wzmocnij swój organizm i spraw, by był odporny na truciznę należącą do Karno.
+20186	Śmiertelne Skaleczenie
+20187	Kły i pazury Karno zadają głębokie rany.
+20188	Bomba
+20189	Wybucha po pewnym czasie i zadaje tobie i sprzymierzeńcom znajdującym się w pobliżu 4000 obrażeń.
+20190	Obżarty
+20191	Belial staje się silniejszy dzięki duszom, które pożera.
+20192	Osłabienie Duszy
+20193	Belial osłabia twoją duszę.
+20194	Niespodziewana Zmiana
+20195	Belial odbija twoje ataki i zadaje w ten sposób twoim sprzymierzeńcom obrażenia.
+20196	Kolcze Futro
+20197	Obdarza cię chroniącym buffem.
+20198	Kolcze Futro +1
+20199	Kolcze Futro +2
+20200	Kolcze Futro +3
+20201	Kolcze Futro +4
+20202	Kolcze Futro +5
+20203	Kolcze Futro +6
+20204	Kolcze Futro +7
+20205	Kolcze Futro +8
+20206	Kolcze Futro +9
+20207	Krwawa Zemsta
+20208	Krwawa Zemsta +1
+20209	Krwawa Zemsta +2
+20210	Krwawa Zemsta +3
+20211	Krwawa Zemsta +4
+20212	Krwawa Zemsta +5
+20213	Krwawa Zemsta +6
+20214	Krwawa Zemsta +7
+20215	Krwawa Zemsta +8
+20216	Krwawa Zemsta +9
+20217	Śmiertelny Cios
+20218	Śmiertelny Cios +1
+20219	Śmiertelny Cios +2
+20220	Śmiertelny Cios +3
+20221	Śmiertelny Cios +4
+20222	Śmiertelny Cios +5
+20223	Śmiertelny Cios +6
+20224	Śmiertelny Cios +7
+20225	Śmiertelny Cios +8
+20226	Śmiertelny Cios +9
+20227	Neurotoksyna
+20228	Neurotoksyna +1
+20229	Neurotoksyna +2
+20230	Neurotoksyna +3
+20231	Neurotoksyna +4
+20232	Neurotoksyna +5
+20233	Neurotoksyna +6
+20234	Neurotoksyna +7
+20235	Neurotoksyna +8
+20236	Neurotoksyna +9
+20237	Moc Apokalipsy (poziom 1)
+20238	Moc Apokalipsy (poziom 2)
+20239	Moc Apokalipsy (poziom 3)
+20240	Moc Apokalipsy (poziom 4)
+20241	Moc Apokalipsy (poziom 5)
+20242	Moc Odbicia (poziom 1)
+20243	Moc Odbicia (poziom 2)
+20244	Moc Odbicia (poziom 3)
+20245	Moc Odbicia (poziom 4)
+20246	Moc Odbicia (poziom 5)
+20247	Moc Wilka (poziom 1)
+20248	Moc Wilka (poziom 2)
+20249	Moc Wilka (poziom 3)
+20250	Moc Wilka (poziom 4)
+20251	Moc Wilka (poziom 5)
+20252	Moc Odrzucenia (poziom 1)
+20253	Moc Odrzucenia (poziom 2)
+20254	Moc Odrzucenia (poziom 3)
+20255	Moc Odrzucenia (poziom 4)
+20256	Moc Odrzucenia (poziom 5)
+20257	Moc Wybuchu (poziom 1)
+20258	Moc Wybuchu (poziom 2)
+20259	Moc Wybuchu (poziom 3)
+20260	Moc Wybuchu (poziom 4)
+20261	Moc Wybuchu (poziom 5)
+20262	Moc Dyfuzji (poziom 1)
+20263	Moc Dyfuzji (poziom 2)
+20264	Moc Dyfuzji (poziom 3)
+20265	Moc Dyfuzji (poziom 4)
+20266	Moc Dyfuzji (poziom 5)
+20267	Moc Błyskawicy (poziom 1)
+20268	Moc Błyskawicy (poziom 2)
+20269	Moc Błyskawicy (poziom 3)
+20270	Moc Błyskawicy (poziom 4)
+20271	Moc Błyskawicy (poziom 5)
+20272	Moc Klątwy (poziom 1)
+20273	Moc Klątwy (poziom 2)
+20274	Moc Klątwy (poziom 3)
+20275	Moc Klątwy (poziom 4)
+20276	Moc Klątwy (poziom 5)
+20277	Moc Niedźwiedzia (poziom 1)
+20278	Moc Niedźwiedzia (poziom 2)
+20279	Moc Niedźwiedzia (poziom 3)
+20280	Moc Niedźwiedzia (poziom 4)
+20281	Moc Niedźwiedzia (poziom 5)
+20282	Moc Zimna (poziom 1)
+20283	Moc Zimna (poziom 2)
+20284	Moc Zimna (poziom 3)
+20285	Moc Zimna (poziom 4)
+20286	Moc Zimna (poziom 5)
+20287	Jad Węża Loa jest wyjątkowo silny.
+20288	Klątwa Węża Loa
+20289	Przez klątwę Węża Loa zostaną zwiększone obrażenia.
+20290	Wzmocnione futro Króla Bestii
+20291	Futro Króla Bestii twardnieje.
+20292	Futro Króla Bestii
+20293	Futro Króla Bestii jest nadzwyczajne.
+20294	Klątwa Króla Bestii
+20295	Król Bestii bierze cię na celownik.
+20296	Słaby, zimny przeciąg
+20297	Moc zimna sprawia, że się trzęsiesz z zimna.
+20298	Silny, zimny przeciąg
+20299	Moc zimna sprawia, że marzniesz.
+20300	Klątwa Boga Demonów
+20301	Klątwa Beliala sprawia, że stajesz się ociężałym.
+20302	Przeklęta strzała
+20303	Przeklęta strzała zwiększa obrażenia.
+20304	Trucizna Króla Duchów
+20305	Trucizna Króla Duchów zwiększa magiczne obrażenia.
+20306	Zraniony przez Króla Bestii
+20307	Rany zadane przez Króla Bestii są najczęściej śmiertelne.
+20308	Klątwa rogu
+20309	Róg Króla Bestii rzuca na ciebie klątwę.
+20310	Przeklęte ostrze
+20311	Ostrze Beliala rzuca na ciebie klątwę.
+20312	Osłabienie żywiołów
+20313	Ogień Króla Duchów zmniejsza obronę ataku długodystansowego i wszystkie żywioły.
+20314	Klątwa niedźwiedzia
+20315	Niedźwiedź Loa rzuca na ciebie klątwę.
+20316	Zdrowy mech
+20317	Mchowa kaszka jest zdrowa na wzrok.
+20318	Sprawia, że skóra jest odporniejsza i z futra wyrastają kolce.
+20319	Kucanie
+20320	Wzmacnia obronę na koszt siły ataku.
+20321	Kucanie +1
+20322	Kucanie +2
+20323	Kucanie +3
+20324	Kucanie +4
+20325	Kucanie +5
+20326	Kucanie +6
+20327	Kucanie +7
+20328	Kucanie +8
+20329	Kucanie +9
+20330	Elastyczne futro
+20331	Zbroja dopasowuje się do rodzaju obrażeń.
+20332	Elastyczne futro +1
+20333	Elastyczne futro +2
+20334	Elastyczne futro +3
+20335	Elastyczne futro +4
+20336	Elastyczne futro +5
+20337	Elastyczne futro +6
+20338	Elastyczne futro +7
+20339	Elastyczne futro +8
+20340	Elastyczne futro +9
+20341	Wytrzymałość niedźwiedzia
+20342	Błogosławieństwo Niedźwiedzia Loa obdarza cię większą wytrzymałością.
+20343	Wytrzymałość niedźwiedzia +1
+20344	Wytrzymałość niedźwiedzia +2
+20345	Wytrzymałość niedźwiedzia +3
+20346	Wytrzymałość niedźwiedzia +4
+20347	Wytrzymałość niedźwiedzia +5
+20348	Wytrzymałość niedźwiedzia +6
+20349	Wytrzymałość niedźwiedzia +7
+20350	Wytrzymałość niedźwiedzia +8
+20351	Wytrzymałość niedźwiedzia +9
+20352	Gruba skóra
+20353	Wzmacnia odporność i zbroję.
+20354	Gruba skóra +1
+20355	Gruba skóra +2
+20356	Gruba skóra +3
+20357	Gruba skóra +4
+20358	Gruba skóra +5
+20359	Gruba skóra +6
+20360	Gruba skóra +7
+20361	Gruba skóra +8
+20362	Gruba skóra +9
+20363	Błogosławione futro
+20364	Święte futro Niedźwiedzia Loa chroni cię przed negatywnymi efektami.
+20365	Błogosławione futro +1
+20366	Błogosławione futro +2
+20367	Błogosławione futro +3
+20368	Błogosławione futro +4
+20369	Błogosławione futro +5
+20370	Błogosławione futro +6
+20371	Błogosławione futro +7
+20372	Błogosławione futro +8
+20373	Błogosławione futro +9
+20374	Błyskawiczna obrona
+20375	Błyskawicznie wzmacnia zbroję.
+20376	Błyskawiczna obrona +1
+20377	Błyskawiczna obrona +2
+20378	Błyskawiczna obrona +3
+20379	Błyskawiczna obrona +4
+20380	Błyskawiczna obrona +5
+20381	Błyskawiczna obrona +6
+20382	Błyskawiczna obrona +7
+20383	Błyskawiczna obrona +8
+20384	Błyskawiczna obrona +9
+20385	Niedźwiedzi cios
+20386	Kto potrafi żyć w zgodzie z naturą, może posiąść moc Niedźwiedzia Loa.
+20387	Niedźwiedzi cios +1
+20388	Niedźwiedzi cios +2
+20389	Niedźwiedzi cios +3
+20390	Niedźwiedzi cios +4
+20391	Niedźwiedzi cios +5
+20392	Niedźwiedzi cios +6
+20393	Niedźwiedzi cios +7
+20394	Niedźwiedzi cios +8
+20395	Niedźwiedzi cios +9
+20396	Błogosławieństwo żywiołów
+20397	Zostaną wzmocnione wszystkie żywioły.
+20398	Błogosławieństwo żywiołów +1
+20399	Błogosławieństwo żywiołów +2
+20400	Błogosławieństwo żywiołów +3
+20401	Błogosławieństwo żywiołów +4
+20402	Błogosławieństwo żywiołów +5
+20403	Błogosławieństwo żywiołów +6
+20404	Błogosławieństwo żywiołów +7
+20405	Błogosławieństwo żywiołów +8
+20406	Błogosławieństwo żywiołów +9
+20407	Pozycja do ataku
+20408	Zwiększa siłę ataku na koszt obrony.
+20409	Pozycja do ataku +1
+20410	Pozycja do ataku +2
+20411	Pozycja do ataku +3
+20412	Pozycja do ataku +4
+20413	Pozycja do ataku +5
+20414	Pozycja do ataku +6
+20415	Pozycja do ataku +7
+20416	Pozycja do ataku +8
+20417	Pozycja do ataku +9
+20418	Lwie pazury
+20419	Lwie pazury zadają głębokie rany.
+20420	Lwie pazury +1
+20421	Lwie pazury +2
+20422	Lwie pazury +3
+20423	Lwie pazury +4
+20424	Lwie pazury +5
+20425	Lwie pazury +6
+20426	Lwie pazury +7
+20427	Lwie pazury +8
+20428	Lwie pazury +9
+20429	Wzmocniony atak
+20430	Wzmacnia moc broni.
+20431	Wzmocniony atak +1
+20432	Wzmocniony atak +2
+20433	Wzmocniony atak +3
+20434	Wzmocniony atak +4
+20435	Wzmocniony atak +5
+20436	Wzmocniony atak +6
+20437	Wzmocniony atak +7
+20438	Wzmocniony atak +8
+20439	Wzmocniony atak +9
+20440	Ostre pazury
+20441	Wzmocnione ataki zadają dodatkowe obrażenia.
+20442	Ostre pazury +1
+20443	Ostre pazury +2
+20444	Ostre pazury +3
+20445	Ostre pazury +4
+20446	Ostre pazury +5
+20447	Ostre pazury +6
+20448	Ostre pazury +7
+20449	Ostre pazury +8
+20450	Ostre pazury +9
+20451	Wzmacniające uzdrowienie
+20452	Daje szansę na reset czasu regeneracji umiejętności.
+20453	Wzmacniające uzdrowienie +1
+20454	Wzmacniające uzdrowienie +2
+20455	Wzmacniające uzdrowienie +3
+20456	Wzmacniające uzdrowienie +4
+20457	Wzmacniające uzdrowienie +5
+20458	Wzmacniające uzdrowienie +6
+20459	Wzmacniające uzdrowienie +7
+20460	Wzmacniające uzdrowienie +8
+20461	Wzmacniające uzdrowienie +9
+20462	Wykorzystaj osłabienie
+20463	Przenika przez zbroję przeciwników.
+20464	Wykorzystaj osłabienie +1
+20465	Wykorzystaj osłabienie +2
+20466	Wykorzystaj osłabienie +3
+20467	Wykorzystaj osłabienie +4
+20468	Wykorzystaj osłabienie +5
+20469	Wykorzystaj osłabienie +6
+20470	Wykorzystaj osłabienie +7
+20471	Wykorzystaj osłabienie +8
+20472	Wykorzystaj osłabienie +9
+20473	Lwi cios
+20474	Kto potrafi żyć w zgodzie z naturą, może posiąść moc Lwa Loa.
+20475	Lwi cios +1
+20476	Lwi cios +2
+20477	Lwi cios +3
+20478	Lwi cios +4
+20479	Lwi cios +5
+20480	Lwi cios +6
+20481	Lwi cios +7
+20482	Lwi cios +8
+20483	Lwi cios +9
+20484	Szybki jak błyskawica
+20485	Zwiększa szybkość poruszania się oraz parametry uniku.
+20486	Szybki jak błyskawica +1
+20487	Szybki jak błyskawica +2
+20488	Szybki jak błyskawica +3
+20489	Szybki jak błyskawica +4
+20490	Szybki jak błyskawica +5
+20491	Szybki jak błyskawica +6
+20492	Szybki jak błyskawica +7
+20493	Szybki jak błyskawica +8
+20494	Szybki jak błyskawica +9
+20495	Przeszywające spojrzenie
+20496	Identyfikuje słabe punkty przeciwnika.
+20497	Przeszywające spojrzenie +1
+20498	Przeszywające spojrzenie +2
+20499	Przeszywające spojrzenie +3
+20500	Przeszywające spojrzenie +4
+20501	Przeszywające spojrzenie +5
+20502	Przeszywające spojrzenie +6
+20503	Przeszywające spojrzenie +7
+20504	Przeszywające spojrzenie +8
+20505	Przeszywające spojrzenie +9
+20506	Lot wysokościowy
+20507	Zręcznie ukrywasz swoje słabe punkty.
+20508	Lot wysokościowy +1
+20509	Lot wysokościowy +2
+20510	Lot wysokościowy +3
+20511	Lot wysokościowy +4
+20512	Lot wysokościowy +5
+20513	Lot wysokościowy +6
+20514	Lot wysokościowy +7
+20515	Lot wysokościowy +8
+20516	Lot wysokościowy +9
+20517	Sokole oko
+20518	Zwiększa celność twoich ataków.
+20519	Sokole oko +1
+20520	Sokole oko +2
+20521	Sokole oko +3
+20522	Sokole oko +4
+20523	Sokole oko +5
+20524	Sokole oko +6
+20525	Sokole oko +7
+20526	Sokole oko +8
+20527	Sokole oko +9
+20528	Oko za oko
+20529	Odbija obrażenia na przeciwnika.
+20530	Oko za oko +1
+20531	Oko za oko +2
+20532	Oko za oko +3
+20533	Oko za oko +4
+20534	Oko za oko +5
+20535	Oko za oko +6
+20536	Oko za oko +7
+20537	Oko za oko +8
+20538	Oko za oko +9
+20539	Instynkt przeżycia
+20540	Podczas niebezpieczeństwa zwiększa się twoja zręczność.
+20541	Instynkt przeżycia +1
+20542	Instynkt przeżycia +2
+20543	Instynkt przeżycia +3
+20544	Instynkt przeżycia +4
+20545	Instynkt przeżycia +5
+20546	Instynkt przeżycia +6
+20547	Instynkt przeżycia +7
+20548	Instynkt przeżycia +8
+20549	Instynkt przeżycia +9
+20550	Rosnące doświadczenie
+20551	Z rosnącym doświadczeniem łatwiej ci odkrywać słabe punkty przeciwników.
+20552	Rosnące doświadczenie +1
+20553	Rosnące doświadczenie +2
+20554	Rosnące doświadczenie +3
+20555	Rosnące doświadczenie +4
+20556	Rosnące doświadczenie +5
+20557	Rosnące doświadczenie +6
+20558	Rosnące doświadczenie +7
+20559	Rosnące doświadczenie +8
+20560	Rosnące doświadczenie +9
+20561	Szpony orła
+20562	Kto potrafi żyć w zgodzie z naturą, może posiąść moc Orła Loa.
+20563	Szpony orła +1
+20564	Szpony orła +2
+20565	Szpony orła +3
+20566	Szpony orła +4
+20567	Szpony orła +5
+20568	Szpony orła +6
+20569	Szpony orła +7
+20570	Szpony orła +8
+20571	Szpony orła +9
+20572	Jad węża
+20573	Atak wzmocniony trucizną.
+20574	Jad węża +1
+20575	Jad węża +2
+20576	Jad węża +3
+20577	Jad węża +4
+20578	Jad węża +5
+20579	Jad węża +6
+20580	Jad węża +7
+20581	Jad węża +8
+20582	Jad węża +9
+20583	Magia ataku
+20584	Twoja siła ataku zostanie wzmocniona obroną magiczną.
+20585	Magia ataku +1
+20586	Magia ataku +2
+20587	Magia ataku +3
+20588	Magia ataku +4
+20589	Magia ataku +5
+20590	Magia ataku +6
+20591	Magia ataku +7
+20592	Magia ataku +8
+20593	Magia ataku +9
+20594	Atak to najlepsza obrona
+20595	Jeśli doznasz obrażenia, zostaną one odjęte od twoich PM a nie od PŻ.
+20596	Atak to najlepsza obrona +1
+20597	Atak to najlepsza obrona +2
+20598	Atak to najlepsza obrona +3
+20599	Atak to najlepsza obrona +4
+20600	Atak to najlepsza obrona +5
+20601	Atak to najlepsza obrona +6
+20602	Atak to najlepsza obrona +7
+20603	Atak to najlepsza obrona +8
+20604	Atak to najlepsza obrona +9
+20605	Klątwa
+20606	Obmyślasz zemstę i rzucasz klątwę na przeciwnika.
+20607	Klątwa +1
+20608	Klątwa +2
+20609	Klątwa +3
+20610	Klątwa +4
+20611	Klątwa +5
+20612	Klątwa +6
+20613	Klątwa +7
+20614	Klątwa +8
+20615	Klątwa +9
+20616	Tarcza żywiołu
+20617	Zostaną zmniejszone doznane obrażenia od żywiołu.
+20618	Tarcza żywiołu +1
+20619	Tarcza żywiołu +2
+20620	Tarcza żywiołu +3
+20621	Tarcza żywiołu +4
+20622	Tarcza żywiołu +5
+20623	Tarcza żywiołu +6
+20624	Tarcza żywiołu +7
+20625	Tarcza żywiołu +8
+20626	Tarcza żywiołu +9
+20627	Magiczna zbroja
+20628	Przez cudowną magię zostaną zmniejszone obrażenia.
+20629	Magiczna zbroja +1
+20630	Magiczna zbroja +2
+20631	Magiczna zbroja +3
+20632	Magiczna zbroja +4
+20633	Magiczna zbroja +5
+20634	Magiczna zbroja +6
+20635	Magiczna zbroja +7
+20636	Magiczna zbroja +8
+20637	Magiczna zbroja +9
+20638	Moc klątwy
+20639	Twoje żywioły zostaną wzmocnione, jeśli otrzymasz negatywne efekty.
+20640	Moc klątwy +1
+20641	Moc klątwy +2
+20642	Moc klątwy +3
+20643	Moc klątwy +4
+20644	Moc klątwy +5
+20645	Moc klątwy +6
+20646	Moc klątwy +7
+20647	Moc klątwy +8
+20648	Moc klątwy +9
+20649	Ukąszenie węża
+20650	Kto potrafi żyć w zgodzie z naturą, może posiąść moc Węża Loa.
+20651	Ukąszenie węża +1
+20652	Ukąszenie węża +2
+20653	Ukąszenie węża +3
+20654	Ukąszenie węża +4
+20655	Ukąszenie węża +5
+20656	Ukąszenie węża +6
+20657	Ukąszenie węża +7
+20658	Ukąszenie węża +8
+20659	Ukąszenie węża +9
+20660	Spalasz się przez moc apokalipsy.
+20661	Odbijasz obrażenia za pomocą mocy odbicia.
+20662	Żywioły są osłabiane za pomocą mocy wilka.
+20663	Wzmacnia twoje ataki za pomocą mocy odrzucenia.
+20664	Odporność na ogień jest zmniejszona przez moc wybuchu.
+20665	Moc zwinności (poziom 1)
+20666	Stajesz się sprawniejszy i poruszasz się szybciej dzięki mocy zwinności.
+20667	Moc zwinności (poziom 2)
+20668	Moc zwinności (poziom 3)
+20669	Moc zwinności (poziom 4)
+20670	Moc zwinności (poziom 5)
+20671	Moc błyskawicy zmniejsza przez porażenie prądem odporność na światło.
+20672	Moc klątwy sprawia, że stajesz się ociężałym.
+20673	Obrona jest zmniejszona przez moc niedźwiedzia.
+20674	Zadaje przeciwnikom znajdującym się wokół ciebie obrażenia mocą zimna.
+20675	Energia Bohaterskich Orków
+20676	Posiadasz moc Bohaterskich Orków i zadajesz potworom więcej obrażeń.
+20677	Noworoczne Błogosławieństwo Byka
+20678	Wyczerpany
+20679	Zostałeś trafiony przez dużą kulę. Twoje zmysły są zaćmione.
+20680	Błogosławieństwo Myszki Kici
+20681	Zwiększa ataki i obrony
+20682	Ochrona Bohatera
+20683	Nie tracisz doświadczenie bohatera, gdy giniesz.
+20684	Skorupa Żółwia
+20685	Zawrót
+20686	Przez pewien czas nie możesz się poruszać, ponieważ kręci ci się w głowie po jeździe na żółwiokopterze.
+20687	Fenomenalny Wzrok
+20688	Znakomity wzrok lodowego wilka wypatrzy słabe punkty każdego przeciwnika.
+20689	Otrzymujesz ten buff dzięki Żółwiokopterowi.
+20690	Cierniowa Zbroja
+20691	Aura tej zbroi zadaje obrażenia przeciwnikom.
+20692	Ulepszona Cierniowa Zbroja
+20693	Silna aura tej zbroi zadaje obrażenia przeciwnikom.
+20694	Doskonała Cierniowa Zbroja
+20695	Potężna aura tej zbroi zadaje obrażenia przeciwnikom.
+20696	Ulepszony Pancerz
+20697	Mocny, ale ciężki pancerz.
+20698	Samoleczenie
+20699	Twoje rany zabliźniają się.
+20700	Lawirowanie
+20701	Koncentrujesz się wyłącznie na unikach.
+20702	Rozrzedzona Krew Nieśmiertelnego
+20703	Krew nieśmiertelnego demona daje ci trochę nowej energii.
+20704	Krew Nieśmiertelnego
+20705	Krew nieśmiertelnego demona daje ci nową energię.
+20706	Zagęszczona Krew Nieśmiertelnego
+20707	Krew nieśmiertelnego demona daje ci dużo nowej energii.
+20708	Klątwa Ślepoty
+20709	Złe moce odbierają ci wzrok.
+20710	Klątwa Starości
+20711	Przez klątwę Paimona twoje ciało się starzeje. Twoja siła ataku i wszystkie obrony słabną.
+20712	Łagodne Błogosławieństwo Króla Duchów
+20713	Twoje żywioły i odporności na żywioły zostają wzmocnione.
+20714	Wola Walki Króla Bestii
+20715	Wola walki Króla Bestii wzmacnia twoją siłę ataku i umożliwia ataki długodystansowe.
+20716	Ryk Sowoniedźwiedzia
+20717	Ryk Sowoniedźwiedzia podnosi morale i wzmacnia ataki krótkodystansowe.
+20718	Rozkaz Mrocznego Elfa
+20719	Mroczny Elf wspiera cię i wzmacnia ataki długodystansowe.
+20720	Energia Mchowego Budyniu
+20721	Energia Mchowego Budyniu wzmacnia twoje magiczne ataki i obrony.
+20722	Błogosławieństwo Małej Lancy Śmierci
+20723	Zapieczętowana Szczelina w Niebie
+20724	Paimon przez jakiś czas nie może przywoływać poddanych. Jego siła ataku jednak wzrasta.
+20725	Upiorny Spektakl
+20726	Zwiększa siłę ataku i wszystkie obrony.
+20727	Lodowa Klatka
+20728	Dopóki pozostajesz w klatce, nie możesz się ruszać.
+20729	Protektor
+20730	Twoi NosKumple są chronieni przed obrażeniami.
+20731	Ochrona Duszy
+20732	Nie tracisz PŻ, gdy 'Ochrona Duszy' jest aktywna.
+20733	Serce Bestii
+20734	Serce Bestii zwiększa twoją siłę ataku i wszystkie obrony.
+20735	Błogosławieństwo Krzakogonów
+20737	Kocie Błogosławieństwo
+20739	Błogosławieństwo Światła
+20741	Błogosławieństwo Mroku
+20743	Błogosławieństwo Wody
+20745	Błogosławieństwo Ognia
+20747	Błogosławieństwo Wojowników
+20748	Ataki krótkodystansowe są silniejsze.
+20749	Błogosławieństwo Magów
+20750	Magiczne ataki są silniejsze.
+20751	Błogosławieństwo Strzelców
+20752	Ataki długodystansowe są silniejsze.
+20753	Błogosławieństwo Ninja
+20755	Błogosławieństwo Ewolucji
+20757	Błogosławieństwo Tęczy
+20759	Błogosławieństwo Robotów
+20760	Zwiększa szansę na zadanie ciosu krytycznego.
+20761	Błogosławieństwo Piratów
+20762	Zwiększa obrażenia krytyczne.
+20763	Upiorne Błogosławieństwo
+20765	Lodowate Błogosławieństwo
+20767	Błogosławieństwo Wilków
+20769	Błogosławieństwo Galaretek
+20771	Błogosławieństwo Wieży Nieba
+20773	Błogosławieństwo Bestii
+20775	Błogosławieństwo Duchów
+20778	Błogosławieństwo Króla Duchów
+20780	Błogosławieństwo Króla Bestii
+20782	Energia Mroku Paimona
+20783	Przenika cię mroczna moc Paimona, przywołując elitarnego mrocznego rycerza.
+20784	Energia Mroku Paimona +1
+20785	Energia Mroku Paimona +2
+20786	Energia Mroku Paimona +3
+20787	Energia Mroku Paimona +4
+20788	Energia Mroku Paimona +5
+20789	Energia Mroku Paimona +6
+20790	Energia Mroku Paimona +7
+20791	Energia Mroku Paimona +8
+20792	Energia Mroku Paimona +9
+20793	Moc Apokalipsy (poziom 6)
+20794	Moc Odbicia (poziom 6)
+20795	Moc Wilka (poziom 6)
+20796	Moc Odrzucenia (poziom 6)
+20797	Moc Wybuchu (poziom 6)
+20798	Moc Zwinności (poziom 6)
+20799	Moc Błyskawicy (poziom 6)
+20800	Moc Klątwy (poziom 6)
+20801	Moc Niedźwiedzia (poziom 6)
+20802	Moc Zimna (poziom 6)
+20803	Tajemnicze Uzdrowienie
+20804	Zwiększa maks. PŻ oraz obrony twoich aktualnie aktywnych NosKumpli.
+20805	Zwiększa maks. PM oraz siłę ataku twoich aktualnie aktywnych NosKumpli.
+20806	Zwiększa maks. PŻ oraz obrony, twoje i twoich aktualnie aktywnych NosKumpli.
+20807	Zwiększa maks. PM oraz siłę ataku, twoje i twoich aktualnie aktywnych NosKumpli.
+20808	Gdy zostanie pokonany potwór, twoi NosKumple odzyskują PŻ.
+20809	Twoja siła ataku rośnie dzięki mocy ognia.
+20810	Gdy pokonasz potwora, zadziała na ciebie [Tajemnicze Uzdrowienie].
+20811	Gdy jeden z twoich NosKumpli zostanie pokonany, odzyskasz PŻ.
+20812	Gdy jeden z twoich NosKumpli zostanie pokonany, zarówno ty, jak i wszyscy NosKumple odzyskacie PŻ.
+20813	Gdy pokonasz potwora, zadziała na ciebie [Upiorny Spektakl].
+20814	Gdy ktoś cię pokona, na wszystkich przeciwników zadziała [Lodowa Klatka].
+20815	Gdy twoi NosKumple pokonają potwora, wzrośnie twoja siła ataku.
+20816	Gdy twoi NosKumple pokonają potwora, wzrosną twoje obrony.
+20817	Gdy pokonasz potwora, twoi NosKumple odzyskają PŻ.
+20818	Gdy pokonasz potwora, wzrośnie siła ataku wszystkich NosKumpli.
+20819	Gdy pokonasz potwora, wzmocnią się obrony wszystkich NosKumpli.
+20820	Gdy ktoś cię pokona, na wszystkich pobliskich NosKumpli zadziała [Niezwyciężenie].
+20821	Podczas twojej obrony przywołana zostanie z określonym prawdopodobieństwem iluzja Króla Duchów. Po zakończeniu efektu będzie działać na ciebie [Ochrona Duszy].
+20822	Podczas twojej obrony przywołana zostanie z określonym prawdopodobieństwem iluzja Króla Bestii. Po zakończeniu efektu będzie działać na ciebie [Serce Bestii].
+20823	Zimne Stopy
+20824	Chłód zmniejsza twoją szybkość poruszania się.
+20825	Przywołanie 1. jednostki
+20826	Przywołuje 1. jednostkę w Wieży Nieba.
+20827	Przywołanie 2. jednostki
+20828	Przywołuje 2. jednostkę w Wieży Nieba.
+20829	Przywołanie 3. jednostki
+20830	Przywołuje 3. jednostkę w Wieży Nieba.
+20831	Przywołanie 4. jednostki
+20832	Przywołuje 4. jednostkę w Wieży Nieba.
+20833	Przywołanie 5. jednostki
+20834	Przywołuje 5. jednostkę w Wieży Nieba.
+20835	Zapobiega negatywnym efektom i zwiększa obrażenia zadawane potworom w Krainie Śmierci.
+20836	Uzdrowienie Leśnych Duchów
+20837	Leśne Duchy leczą twoje rany swoją energią.
+20838	Moc błyskawicy zmniejsza przez porażenie prądem żywioł światła. Przez jakiś czas nie możesz atakować.
+20839	Siła i poziom obrony są zmniejszone przez moc niedźwiedzia.
+20840	Przywołaj iluzję Króla Duchów. Po zakończeniu efektu, będzie działać na ciebie [Ochrona Duszy].
+20841	Przywołaj iluzję Króla Bestii. Po zakończeniu efektu, będzie działać na ciebie [Serce Bestii].
+20842	Twoja siła ataku rośnie dzięki mocy ognia.
+20843	Gdy pokonasz potwora, zadziała na ciebie [Tajemnicze Uzdrowienie].
+20844	Gdy pokonasz potwora, zadziała na ciebie [Upiorny Spektakl].
+20845	Nieśmiertelność
+20846	Nie tracisz na krótki czas PŻ.
+20847	Strzałowy
+20848	Przywołaj na ziemi bombę. Przeciwnicy w obrębie 5 pól doznają obrażenia i otrzymują status [Zamroczenie].
+20849	Elektrowstrząs
+20850	Elektryczna energia chroni twoje ciało. Przeciwnik doznają elektrowstrząsu, gdy cię zaatakują.
+20851	Zwinny i odważny
+20852	Redukuje czas regeneracji umiejętności i zwiększa szybkość poruszania się.
+20853	Krew Nieśmiertelnego
+20854	Przez krew nieśmiertelnego nie tracisz na krótki czas PŻ.
+20855	Jesteś niewidzialny i regenerujesz PŻ i PM.
+20856	Gdy pokonasz potwora, będziesz przez pewien czas niewidzialny i regenerujesz PŻ i PM.
+20857	Zwiększono wartość uniku i obrony wszystkich NosKumpli w Wieży Nieba.
+20858	Zwiększono celność i siłę ataku wszystkich NosKumpli w Wieży Nieba.
+20859	Zregenerowano twoje PŻ i PM oraz PŻ i PM twoich NosKumpli w Wieży Nieba i ponadto zwiększono waszą obronę.
+20860	Zwiększono siłę ataku twoich NosKumpli. Za każdym razem, gdy potwór zostanie pokonany, zwiększy się twoja siła ataku.
+20861	Zwiększono siłę ataku twoich NosKumpli. Za każdym razem, gdy potwór zostanie pokonany, zwiększy się twoja obrona.
+20862	Strach w Mroku
+20863	Moc błogosławieństwa mroku sprawi, że potwory będą drżeć ze strachu i zwieją, gdzie pieprz rośnie.
+20864	Błogosławieństwo Awatara Króla Bestii
+20865	Efekt, którym obdarzył cię Awatar Króla Bestii.
+20866	Błogosławieństwo Awatara Króla Duchów
+20867	Efekt, którym obdarzył cię Awatar Króla Duchów.
+20868	Energia Wieży Nieba
+20869	Wieża obdarza twojego NosKumpla wielką siłą.
+20870	Tarcza Mroku
+20871	Energia przywołanego mroku chroni Paimona, jej władcy.
+20872	Wzmocniona Potęga Zła
+20873	Zła energia, który pozostaje przy otwarciu szczeliny w niebie, wzmacnia teraz potwory w wieży.
+20874	Tarcza Życia
+20875	Czyste Cięcie (F)
+20876	Czyste Cięcie (E)
+20877	Czyste Cięcie (D)
+20878	Czyste Cięcie (C)
+20879	Czyste Cięcie (B)
+20880	Czyste Cięcie (A)
+20881	Czyste Cięcie (S)
+20882	Katapulta Zarazy (F)
+20883	Katapulta Zarazy (E)
+20884	Katapulta Zarazy (D)
+20885	Katapulta Zarazy (C)
+20886	Katapulta Zarazy (B)
+20887	Katapulta Zarazy (A)
+20888	Katapulta Zarazy (S)
+20889	Duchowa Zaraza (F)
+20890	Duchowa Zaraza (E)
+20891	Duchowa Zaraza (D)
+20892	Duchowa Zaraza (C)
+20893	Duchowa Zaraza (B)
+20894	Duchowa Zaraza (A)
+20895	Duchowa Zaraza (S)
+20896	Klątwa Faraona (F)
+20897	Klątwa Faraona (E)
+20898	Klątwa Faraona (D)
+20899	Klątwa Faraona (D)
+20900	Klątwa Faraona (B)
+20901	Klątwa Faraona (A)
+20902	Klątwa Faraona (S)
+20903	W Towarzystwie Echnatona (F)
+20904	W Towarzystwie Echnatona (E)
+20905	W Towarzystwie Echnatona (D)
+20906	W Towarzystwie Echnatona (C)
+20907	W Towarzystwie Echnatona (B)
+20908	W Towarzystwie Echnatona (A)
+20909	W Towarzystwie Echnatona (S)
+20910	Cel staje się żywicielem zarazy i zaraża przeciwników znajdujących się w pobliżu.
+20911	Wzmocniona Moc
+20912	Twoi NosKumple zostaną wzmocnieni przez buff pracy zespołowej.
+20913	Cel staje się żywicielem zarazy i z prawdopodobieństwem 50% zaraża przeciwników znajdujących się w pobliżu.
+20915	Skrzydła Mieczy
+20916	Buff ten otrzymasz poprzez skrzydła mieczy.
+20917	Tarcza Ostrzy
+20918	Latające ostrza krążą wokół ciebie i zadają obrażenia atakującym przeciwnikom.
+20919	Wzmocnienie na 13. urodziny
+20920	Błogosławieństwo Złocistego Budyniaczka
+20921	Magiczny Tort
+20922	Ta miła istotka leczy twoje rany i zwiększa twoją obronę.
+20923	Błogosławieństwo Budyniaczka
+20924	Bastion
+20925	Specjalne umiejętności obronne Paladynowego Gekona.
+20926	Błogosławieństwo Paladynowego Gekona.
+20927	Pielęgnacja żyłki wędkarskiej
+20928	Błogosławieństwo ryby Loa
+20929	Łowienie na przynętę
+20930	Wędkować w ukryciu
+20931	Teleportacja do łowiska
+20932	Wędkować
+20933	Czekam, aż ryba weźmie.
+20934	Tym naprawisz swoją żyłkę wędkarską i sprawisz, że będzie wytrzymalsza.
+20935	Błogosławieństwo ryby Loa zwiększy liczbę otrzymanych punktów doświadczenia.
+20936	Jeśli zarzucisz wędkę, przynęta nie zostanie zużyta. Efekt ten kończy się, gdy wędka zostanie zarzucona.
+20937	Możesz wędkować w spokoju, ponieważ jesteś niewidzialny dla agresywnych potworów.
+20938	Zostaniesz teleportowany do wcześniej wybranego przez siebie łowiska.
+20939	Możesz wędkować w spokoju, ponieważ jesteś niewidzialny dla potworów.
+20940	Jeśli zarzucisz wędkę, przynęta nie zostanie zużyta. Czas regeneracji tego efektu nie może zostać skrócony.
+20941	Kryształowe Skrzydła
+20942	Efekt Kryształowych Skrzydeł
+20943	Siła Byka
+20944	Potężne ciało byka zmniejsza doznane obrażenia.
+20945	Yeah!
+20946	Lepiej nie stawać na drodze rozwścieczonemu Bykowi Rodeo.
+20947	Silny Podmuch
+20948	Huraganowy wiatr osłabia twoją obronę.
+20949	Błogosławieństwo Mądrej Sowy
+20950	Mądra Sowa wzmacnia siłę ataku i odporności na żywioły.
+20951	Zatruta Strzała Zjawy Nocy
+20952	Strzała nocnego chomika zmniejsza szybkość poruszania się i PŻ.
+20953	Zatruta Strzała Czarnego Ciernia
+20954	Mocno zatruta strzała gniewu gryzonia zmniejsza obronę oraz PŻ i PM.
+20955	Przygotowania do gotowania
+20956	Przygotowujesz potrawę, którą chcesz ugotować. To pomoże ci w zdobywaniu doświadczenia kulinarnego.
+20957	Tajna przyprawa
+20958	Dodajesz do swojej potrawy tajnej przyprawy. Pomaga ona w przyrządzeniu smakowitych potraw.
+20959	Ostrzenie noża
+20960	Ostrzysz swój nóż kuchenny. Daje ci szansę na przyrządzenie dodatkowych pokrojonych składników lub potraw.
+20961	Naturalny aromat
+20962	Próbujesz ugotować potrawę bez przypraw. Daje ci szansę, że nie zużyjesz żadnych przypraw.
+20963	Mdłości
+20964	Czujesz mdłości, bo zjadłeś nieświeżą potrawę. Teraz już nic nie możesz przełknąć.
+20965	Efekt sytości I
+20966	Buff, który otrzymasz po spożyciu potraw.
+20967	Efekt sytości II
+20968	Mocny buff, który otrzymasz po spożyciu potraw.
+20969	Efekt sytości III
+20970	Bardzo mocny buff, który otrzymasz po spożyciu potraw.
+20971	Składnik odżywczy obrony
+20972	Siła obrony wzrasta dzięki składnikom odżywczym potrawy.
+20973	Składnik odżywczy ataku
+20974	Siła ataku wzrasta dzięki składnikom odżywczym potrawy.
+20975	Energia gigantycznego zębacza
+20976	W tej potrawie tkwi moc olbrzymiego zębacza.
+20977	Składnik odżywczy zręczności
+20978	Wartość uniku wzrasta dzięki składnikom odżywczym potrawy.
+20979	Składnik odżywczy wytrzymałości
+20980	Obrażenia od ciosu krytycznego maleją dzięki składnikom odżywczym potrawy.
+20981	Składnik odżywczy siły życiowej
+20982	Obrażenia od ciosu krytycznego wzrastają dzięki składnikom odżywczym potrawy.
+20983	Energia ośmiornicy
+20984	W tej potrawie tkwi moc ośmiornicy.
+20985	Energia Megalodona
+20986	W tej potrawie tkwi moc Megalodona.
+20987	Składnik odżywczy żywiołów
+20988	Czujesz się silny i syty.
+20989	Składnik odżywczy odporności
+20990	Energia żabnicy
+20991	W tej potrawie tkwi moc żabnicy.
+20992	Energia czarnego aligatora
+20993	W tej potrawie tkwi moc tyrana rzecznego i czarnego aligatora.
+20994	Energia lawy
+20995	W tej potrawie tkwi moc lawowego tyrana.
+20996	Energia rekina liksa
+20997	W tej potrawie tkwi moc rekina liksa.
+20998	Energia frigusa
+20999	W tej potrawie tkwi moc frigusa.
+21000	Słaba energia smoka
+21001	W tej potrawie tkwi odrobina smoczej mocy. Umiesz radzić sobie z ogniem.
+21002	Energia latimerii
+21003	W tej potrawie tkwi moc latimerii.
+21004	Sytość I
+21005	Sytość II
+21006	Czujesz energię sytości.
+21007	Sytość III
+21008	Czujesz silną energię sytości.
+21009	Ostrzysz swój nóż kuchenny. Daje ci szansę na przyrządzenie dodatkowych pokrojonych składników lub potraw.
+21010	Odpoczynek przez sytość (słaby)
+21011	Twój organizm regeneruje się dzięki efektowi dziwnej potrawy.
+21012	Odporność przez sytość
+21013	Z pewnym prawdopodobieństwem będziesz mógł się oprzeć negatywnym efektom dzięki [Odporność przez sytość].
+21014	Składnik odżywczy dla wzroku
+21015	Dzięki swojemu dobremu wzrokowi możesz zobaczyć ukryte postacie.
+21016	Składnik odżywczy dla mózgu
+21017	Jesteś teraz mądrzejszy i dlatego otrzymasz więcej doświadczenia.
+21018	Odpoczynek przez sytość (średni)
+21019	Otrzymujesz moc ośmiornicy. Efekt ten znika po przekroczeniu Wieży Nieba lub Areny Honoru.
+21020	Złagodzenie bólu przez sytość
+21021	Pełny brzuch pomoże ci w złagodzeniu bólu.
+21022	Uzupełnienie protein przez sytość
+21023	Dzięki wielu proteinom zwiększy się twoja siła ataku, jeśli twoje PŻ spadnie poniżej określonej wartości.
+21024	Składnik odżywczy dla mózgu (silny)
+21025	Otrzymujesz moc tyrana rzecznego. Efekt ten znika po przekroczeniu Wieży Nieba lub Areny Honoru.
+21026	Otrzymujesz moc lawowego tyrana. Efekt ten znika po przekroczeniu Wieży Nieba lub Areny Honoru.
+21027	Składnik odżywczy dla wzroku (słaby)
+21028	Odpoczynek przez sytość
+21029	Uzupełnienie protein przez sytość (słabe)
+21030	Środek znieczulający
+21031	Kwieciste Skrzydła
+21032	Ten buff otrzymasz dzięki kwiecistym skrzydłom.
+21033	Kwiecista Trucizna
+21034	Silna trucizna, pochodząca z kwiecistych skrzydeł.
+21035	Słaby Znak Śmierci
+21036	Kto posiada ten znak, dozna dodatkowych obrażeń oraz efekt [Duchowe rozszczepienie].
+21037	Zwolniono
+21038	Eksplozja miny ogniowej spowalnia cię.
+21039	Moc Skoncentrowanych Dusz
+21040	Wzmocnisz swoje siły, absorbując dusze przeciwnika. Znika, gdy użyjesz umiejętności ataku.
+21041	Znieczulający składnik pożywienia, który łagodzi ból.
+21042	Energia Niedźwiedzia Loa
+21043	Dzięki energii Niedźwiedzia Loa zwiększy się twój żywioł ognia i siła ataku.
+21044	Ochronny Płomień
+21045	Chroniony jesteś przez święty płomień.
+21046	Płomienny Korzeń
+21047	Płomienne korzenie wyrastają z ziemi i oplatają stopy.
+21048	Skóra Niedźwiedzia Brunatnego
+21049	Twoja skóra stanie się twarda jak u niedźwiedzia.
+21050	Uzdrawiający Płomień
+21051	Święty płomień uzdrawia cię i chroni przed negatywnymi efektami.
+21052	Płomienisty Pancerz
+21053	Spala przeciwników znajdujących się w pobliżu.
+21054	Zapowiedź Walki przez Niedźwiedzia
+21055	Otrzymujesz obrażenia, które powinni doznać przyjaciele znajdujący się w twoim pobliżu.
+21056	Nerwowość
+21057	Strach przed dużym niedźwiedziem brunatnym sprawia, że cel zaczyna się denerwować.
+21058	Oczyszczający Płomień
+21059	Czysty płomień spala wszystkie twoje negatywne efekty.
+21060	Poważne Oparzenia
+21061	Twoje poważne oparzenia sprawiają, że stajesz się powolniejszy.
+21062	Absorbujący Płomień
+21063	Bardzo gorący płomień, który spala każdy atak.
+21064	Energia Czerwonego Leoparda
+21065	Otrzymujesz energię szybkiego, czerwonego leoparda. Efekt działa tylko, jeśli przybrałeś kształt leoparda.
+21066	Energia Niedźwiedzia Brunatnego
+21067	Otrzymujesz energię niedźwiedzia brunatnego. Efekt działa tylko, jeśli przybrałeś kształt leoparda lub niedźwiedzia.
+21068	Poważne Skaleczenie
+21069	Zadajesz celowi głęboką ranę, używając do tego dużego topora.
+21070	Energia Czystej Wody
+21071	Czysta woda wzmacnia twoją obronę i twój żywioł wody.
+21072	Ochrona Wodospadu
+21073	Energia wodospadu chroni cię przed negatywnymi efektami.
+21074	Energia Wodospadu
+21075	Silna energia wodospadu zwiększa twoją szybkość poruszania się, twoją siłę ataku oraz twój pasek wściekłości.
+21076	Uderzenie Wody
+21077	Cel zostanie trafiony przez wodę, która wydaje się, że spada z dużej wysokości.
+21078	Śmiertelny Cios
+21079	Głęboka rana zadana śmiercionośną bronią.
+21080	Oślepiające Światło
+21081	Zostajesz na chwilę oślepiony jaskrawym światłem słonecznym.
+21082	Nie jesteś w stanie się bronić jak zazwyczaj.
+21083	Naturalne Uzdrowienie
+21084	Natura uzdrawia niezmiennie twoje rany. Po pokonaniu Słonecznego Wilka, zostanie on ożywiony.
+21085	Odzyskana Siła Życiowa
+21086	Po uzdrowieniu, tryskasz energią.
+21087	Raniące Światło
+21088	Światło słoneczne zadaje rany. Zwiększają się obrażenia zadawane przez żywioł światła i Słonecznego Wilka.
+21089	Skutki Eksplozji Plam Słonecznych
+21090	Z powodu eksplozji plam słonecznych zmniejszona została odporność na światło, a obrażenia zadawane przez Słonecznego wilka zwiększone.
+21091	Ochrona Dziczy
+21092	Chroni cię dzika energia runy na włóczni.
+21093	Święta Sieć
+21094	Owija cię sieć ze światła.
+21095	Moc Słońca
+21096	Wzmacnia cię energia słoneczna włóczni.
+21097	Klątwa Jadowitego Węża
+21098	Jad węża rzuca straszliwą klątwę na cel.
+21099	Klątwa Kapłana Voodoo
+21100	Kapłan Voodoo może wzmocnić rzucone klątwy.
+21101	Klątwa Pająka
+21102	Rzuca na cel klątwę Pająka Duszy.
+21103	Transformacja w Duszę
+21104	Świat żyjących nie ma żadnego wpływu na dusze.
+21105	Sztywne Ciało
+21106	Twoje ciało staje się sztywne i nieruchome, ponieważ przyklejona jest do ciebie dusza.
+21107	Dusza Żądna Zemsty
+21108	Chroni cię dusza żądna zemsty.
+21109	Lalka Voodo
+21110	Twoja dusza jest w harmonii z lalką voodo, która zadaje nieprzerwanie ból.
+21111	Gniew Lalki Voodo
+21112	Lalka voodo wpadła w furię.
+21113	Klątwa Wodnika
+21114	Przemienia cel w wodnika. Jeśli dozna obrażeń, przemienia się on z powrotem w swój pierwotny kształt.
+21115	Klątwa Śmierci
+21116	Gigantyczna klątwa, która przywołuje śmierć. Zwiększają się doznane obrażenia od ataku.
+21117	Gniew
+21118	Wpadasz powoli w gniew.
+21119	Jesteś wściekły.
+21120	Wybuch Gniewu
+21121	Jesteś szalenie wściekły.
+21122	Furia
+21123	Nic nie może złagodzić twojego gniewu, tylko czas. Jeśli minie efekt, pasek wściekłości zostanie zresetowany.
+21124	Chroni cię dzika energia runy na włóczni. Ten buff nie daje twojemu NosKumplowi i twojemu Słonecznemu Wilkowi żadnych dodatkowych PŻ.
+21125	Grzmot Wodospadu
+21126	Gniew Wodospadu
+21127	Wściekłość Wodospadu
+21128	Złość Wodospadu
+21129	Pancerz Cienia
+21130	Mroczna energia otacza Paimona i chroni go. Znika, po pokonaniu Ducha Płomiennego Druida.
+21131	Moc nad Cieniem
+21132	Magiczny efekt wzmacniający Paimona. Znika, po pokonaniu Ducha Kapłana Voodoo.
+21133	Potęgę Bohaterskich Orków
+21134	Osłabia go rozpętana przez Paimona energia Bohaterskiego Orka.
+21135	Osłabiona Potęga Zła
+21136	Przywołanie sługusów Paimona trwa dłużej.
+21137	Ryk wzmacnia twoje ciało.
+21138	Opanowanie
+21139	Plusk wodospadu łagodzi gniew wojownika.
+21140	Tarcza Dusz
+21141	Chroni cię dusza żądna zemsty. Zastępuje część obrażeń przez PM.
+21142	Wzmocnisz swoje siły, absorbując dusze przeciwnika. Efekt ten kończy się, gdy użyjesz umiejętności ataku lub udasz się na inny obszar.
+21143	Natura uzdrawia niezmiennie twoje rany. Jeśli Słoneczny Wilk zostanie pokonany, zostanie on ponownie ożywiony. Ten buff jednak nie daje twojemu NosKumplowi i twojemu Słonecznemu Wilkowi żadnych dodatkowych PŻ.
+21144	Zwinny i odważny
+21145	Umiejętnie unikasz wrogich ataków.
+21146	Błogosławieństwo Welo
+21147	Efekt, którym obdarzył cię mały dinozaur o imieniu Welo.
+21148	Błogosławieństwo Łagodnej Królowej Pszczół
+21149	Efekt, którym obdarzyła cię łagodna królowa pszczół.
+21150	Buff 14. Urodzin
+21151	Przytulna Torba Kangurza
+21152	W przytulnej torbie kangurzej jest przytulnie.
+21153	W Górę Pięści!
+21154	Kangur ochrania cię swoimi pięściami.
+21155	Słaba Tarcza Życia
+21156	Tarcza życia z lekko osłabionym efektem.
+21157	Recepta Lekarska
+21158	Proszę zażyć zgodnie z zaleceniem lekarza.
+21159	Smocze Błogosławieństwo
+21160	Otrzymujesz błogosławieństwo smoka.
+21161	Błogosławieństwo Ognistego Smoka
+21162	Otrzymujesz błogosławieństwo ognistego smoka.
+21163	Błogosławieństwo Lodowego Smoka
+21164	Otrzymujesz błogosławieństwo lodowego smoka.
+21165	Błogosławieństwo Smoka Światła Księżyca
+21166	Otrzymujesz błogosławieństwo smoka światła księżyca.
+21167	Błogosławieństwo Niebiańskiego Smoka
+21168	Otrzymujesz błogosławieństwo niebiańskiego smoka.
+21169	Ognisty Oddech
+21170	Płomienie ognistego smoka pożerają cel.
+21171	Lodowy Oddech
+21172	Zimny oddech lodowego smoka zamraża cel.
+21173	Księżycowy Cień
+21174	Cień smoka światła księżyca osłabia cel.
+21175	Niebiańskie Światło
+21176	Światło niebiańskiego smoka oślepia cel.
+21177	Smoczy Cios
+21178	Cierpisz na wskutek działania ciosu, który przebiłby nawet smocze łuski.
+21179	Smocza Strzała
+21180	Ostra strzała wykonana ze smoczych kości sprawia, że zaczynasz krwawić.
+21181	Smocza Klątwa
+21182	Straszna klątwa, zrodzona ze smoczej duszy, nawiedza twoje ciało.
+21183	Odmrożenie
+21184	Zimny ogień paraliżuje twoje ciało.
+21185	Energia Smoczego Kryształu
+21186	Wyczerpuje cię silna energia smoczych kryształów.
+21187	Odłamek Smoczej Kości
+21188	Rana zadana odłamkiem smoczej kości sprawia, że czujesz się osłabiony.
+21189	Mroźne Tchnienie
+21190	Mroźne tchnienie lodowego smoka paraliżuje cię.
+21191	Pancerz Smoczych Łusek
+21192	Twoja zbroja jest wytrzymalsza.
+21193	Lekkim Krokiem
+21194	Energia zbroi sprawia, że stajesz się zwinniejszy.
+21195	Magiczna Moc Lodowego Smoka
+21196	Chroni cię magia lodowego smoka.
+21197	Smocza Zręczność
+21198	Smocza magia zbroi sprawia, że stajesz się zręczniejszy.
+21199	Straszna Obecność
+21200	Ledwo możesz się poruszać z powodu przytłaczającej mocy smoka.
+21201	Słaba Smocza Trucizna
+21202	Trucizna Valehira płynie przez twoje żyły. Użyj eliksiru odporności na truciznę, by pozbyć się efektu. Jeśli któryś z przeciwników Valehira cierpi z powodu tego debuffu, Valehir otrzymuje buff [Moc Rozkładu].
+21203	Tchnienie Zarazy Nieumarłego Smoka
+21204	Potężna trucizna Valehira kradnie twoje zmysły.
+21205	Mgła Strachu
+21206	Gęsta mgła przyprawia cię o dreszcze. Znika ona, gdy użyjesz energii smoka zombie.
+21207	Moc Rozkładu
+21208	Moc rozkładu wzmacnia Valehira, jeśli jedna z jego ofiar cierpi z powodu debuffu [Słaba Smocza Trucizna].
+21209	Mglista Tarcza
+21210	Gęsta mgła sprawia, że Valehir staje się niezwyciężony.
+21211	Mroźny Bastion
+21214	Słabe Mroźne Łańcuchy
+21215	Twoje ciało zostało zakute w lodowe łańcuchy przez magię mrozu Alzanora.
+21216	Przejmujące Zimno
+21217	Moc Alzanora dosłownie zamraża ci krew w żyłach.
+21218	Mokry do Szpiku Kości
+21219	Cała moc znika z twojego ciała, ponieważ lód się topi, a ty niezmiernie marzniesz.
+21220	Bezsilny
+21221	Alzanor zużył całą magię mrozu i dlatego jest słaby i można go zranić.
+21222	Odprowadzalnik Mrozu
+21223	Absorbuje od Alzanora magię mrozu. Zapobiega obrażeniom od ataków Alzanora.
+21225	Cienisty Ogień
+21226	Oddech Azgobasa z ognia i cienia pożera cię.
+21227	Recycling Magii
+21228	Azgobas wzbija się w powietrze i absorbuje tam świeżą magię, by się wzmocnić.
+21229	Pasożytniczy Smoczy Żywiciel
+21230	Tam znajduje się jajo Azgobasa.
+21231	Smoczy Pasożyt
+21232	Alzanor owija swoje ciało lodem i w ten sposób się leczy.
+21233	Ten efekt kończy się, gdy zostaną pokonane wszystkie lodowe golemy Alzanora.
+21234	Z powodu dużej wagi nie możesz się poruszać.
+21235	Klątwa Smoczego Lorda
+21236	Smoczy Lord Azgobas rzucił na ciebie klątwę. Zostanie usunięta, jeśli trafisz gniewem smoczego lorda.
+21237	Słaba Klątwa Smoczego Lorda
+21238	Smoczy Lord Azgobas rzucił na ciebie klątwę.
+21239	Słaba Magia Smoczego Lorda
+21240	Azgobas zostanie wzmocniony swoją magią.
+21241	Magia Smoczego Lorda
+21242	Silna Magia Smoczego Lorda
+21243	Ultymatywna Magia Smoczego Lorda
+21244	Magia Nieumarłego Smoka
+21245	Magia nieumarłego smoka wzmacnia Azgobasa. Efekt ten działa tylko wtedy, gdy w pobliżu znajduje się magiczny nieumarły smok.
+21246	To jest energia ognistego smoka.
+21247	To jest energia lodowego smoka.
+21248	Noworoczne Błogosławieństwo Tygrysa
+21249	Skrzydła Księżyca
+21250	Efekt Skrzydeł Księżyca
+21251	Moc Księżyca
+21252	Uzyskujesz moc księżyca i gwiazd.
+21253	Energia Magicznego Białego Tygrysa Noworocznego
+21254	Uzyskujesz moc magicznego białego tygrysa noworocznego.
+21255	Błogosławieństwo Magicznego Białego Tygrysa Noworocznego
+21256	Efekt, którym obdarzy cię magiczny biały tygrys noworoczny.
+21257	Regeneracja PM Smoczego Lorda
+21258	Smoczy Lord nieustannie regeneruje PM.
+21259	Wzmacniacz Nerwów
+21260	Liście eukaliptusa odprężają cię.
+21261	Trucizna Eukaliptusowa
+21262	Uspokaja nerwy.
+21263	Błogosławieństwo Niedźwiadka Koala
+21264	Gotowy do spania
+21265	Koala używa liści eukaliptusa do uśpienia przeciwników.
+21266	Błogosławieństwo Oswojonej Śnieżki
+21267	Płomienna Klątwa
+21268	Silna Płomienna Klątwa
+21269	Potężna Płomienna Klątwa
+21270	Transfuzja Krwi (poziom 1)
+21271	Transfuzja Krwi (poziom 2)
+21272	Transfuzja Krwi (poziom 3)
+21273	Transfuzja Krwi (poziom 4)
+21274	Transfuzja Krwi (poziom 5)
+21275	Transfuzja Krwi (poziom 6)
+21276	Pochopne Działanie
+21277	Dla przeciwnika jest niemożliwe, by postępował roztropnie.
+21278	Zamieć Śnieżna
+21279	Moc Przemiany (poziom 4)
+21280	Moc Przemiany (poziom 6)
+21281	Moc Nieustępliwości (poziom 1)
+21282	Moc Nieustępliwości (poziom 2)
+21283	Moc Nieustępliwości (poziom 3)
+21284	Moc Nieustępliwości (poziom 4)
+21285	Moc Nieustępliwości (poziom 5)
+21286	Moc Nieustępliwości (poziom 6)
+21287	Moc Instynktu (poziom 1)
+21288	Moc Instynktu (poziom 2)
+21289	Moc Instynktu (poziom 3)
+21290	Moc Instynktu (poziom 4)
+21291	Moc Instynktu (poziom 5)
+21292	Moc Instynktu (poziom 6)
+21293	Moc Leczenia (poziom 1)
+21294	Moc Leczenia (poziom 2)
+21295	Moc Leczenia (poziom 3)
+21296	Moc Leczenia (poziom 4)
+21297	Moc Leczenia (poziom 5)
+21298	Moc Leczenia (poziom 6)
+21299	Moc Oczyszczającej Zbroi (poziom 1)
+21300	Moc Oczyszczającej Zbroi (poziom 2)
+21301	Moc Oczyszczającej Zbroi (poziom 3)
+21302	Moc Oczyszczającej Zbroi (poziom 4)
+21303	Moc Oczyszczającej Zbroi (poziom 5)
+21304	Moc Oczyszczającej Zbroi (poziom 6)
+21305	Moc Regeneracji (poziom 1)
+21306	Moc Regeneracji (poziom 2)
+21307	Moc Regeneracji (poziom 3)
+21308	Moc Regeneracji (poziom 4)
+21309	Moc Regeneracji (poziom 5)
+21310	Moc Regeneracji (poziom 6)
+21311	Moc Płomiennego Kręgu (poziom 1)
+21312	Moc Płomiennego Kręgu (poziom 2)
+21313	Moc Płomiennego Kręgu (poziom 3)
+21314	Moc Płomiennego Kręgu (poziom 4)
+21315	Moc Płomiennego Kręgu (poziom 5)
+21316	Moc Płomiennego Kręgu (poziom 6)
+21317	Moc Czystości (poziom 1)
+21318	Moc Czystości (poziom 2)
+21319	Moc Czystości (poziom 3)
+21320	Moc Czystości (poziom 4)
+21321	Moc Czystości (poziom 5)
+21322	Moc Czystości (poziom 6)
+21323	Moc Odporności na Klątwę (poziom 1)
+21324	Moc Odporności na Klątwę (poziom 2)
+21325	Moc Odporności na Klątwę (poziom 3)
+21326	Moc Odporności na Klątwę (poziom 4)
+21327	Moc Odporności na Klątwę (poziom 5)
+21328	Moc Odporności na Klątwę (poziom 6)
+21329	Moc Klątwy Wampira (poziom 1)
+21330	Moc Klątwy Wampira (poziom 2)
+21331	Moc Klątwy Wampira (poziom 3)
+21332	Moc Klątwy Wampira (poziom 4)
+21333	Moc Klątwy Wampira (poziom 5)
+21334	Moc Klątwy Wampira (poziom 6)
+21335	Moc Przemiany (poziom 1)
+21336	Moc Przemiany (poziom 2)
+21337	Moc Przemiany (poziom 3)
+21338	Moc Przemiany (poziom 5)
+21339	Neurotoksyna (poziom 2)
+21340	Neurotoksyna (poziom 3)
+21341	Neurotoksyna (poziom 4)
+21342	Bohaterska technika walki z Tart Hapendam
+21343	Zwiększa otrzymane doświadczenie bohatera o 75%.
+21344	Mądrość Azgobasa
+21345	Zwiększa otrzymywane PD poziomu bohatera.
+21346	Błogosławieństwo Życia
+21347	Magiczna moc Krainy Żyjących regeneruje PŻ.
+21348	Mądrość Życia
+21349	Istoty Krainy Żyjących mogą cię dużo nauczyć.
+21350	Gniew Życia
+21351	Przepełnia cię gniew dzikich istot Krainy Żyjących.
+21352	Żywioły Życia
+21353	Magiczna moc Krainy Żyjących wzmacnia cztery żywioły.
+21354	Zbroja Zycia
+21355	Magiczna moc Krainy Żyjących chroni ciebie lepiej, niż najtwardsza zbroja.
+21356	Wiedza Życia
+21357	Dezorientacja
+21358	Klątwa ołtarza osłabia cię.
+21359	Ociężałość
+21360	Prawdziwa Forma
+21361	Niezdarność
+21362	Letarg
+21363	Zatrucie
+21364	Ulepszone Doładowanie
+21365	Godność Arystokratów
+21366	Czujesz, że otacza cię aura arystokraty.
+21367	Magiczne Skorupki Jaj
+21368	Magiczna skorupka jaja jest twoim schronieniem.
+21369	Potężna Klątwa Laureny
+21370	Laurena rzuca zaklęcie na postacie bieżące udział w rajdzie. Przez co nie mogą one rozwinąć całego swojego potencjału.
+21371	Adrenalina
+21372	Adrenalina płynie w twoich żyłach i zwiększa szybkość poruszania się.
+21373	Napęd Siły
+21374	Przez krótki czas wzrasta siła ataku.
+21375	Mocny Napęd Siły
+21376	Skrzydła Retro
+21377	Efekt Skrzydeł Retro
+21378	Wstrząs
+21379	Debuff wywołany przez eksplozje.
+21380	Rana Magicznego Strzału
+21381	Rana powstała od magicznego strzału.
+21382	Klątwa Żywiołu
+21383	To leśna klątwa.
+21384	Lodowa Tarcza Many
+21385	Tarcza z zamarzniętej magicznej mocy.
+21392	Energia Mistrza Wędkowania
+21393	Zwiększyła się szansa na złowienie rzadkiej ryby.
+21394	Błogosławieństwo Latającego Szopa
+21395	Efekt, którym obdarzył cię Latający Szop.
+21396	Obrażenia przez bambus
+21397	Spożycie bambusa regeneruje PŻ i PM.
+21398	Błogosławieństwo Małej Pandy
+21399	Efekt, którym obdarzyła cię Mała Panda.
+21400	Zbroja Caligora
+21401	Gruba zbroja Caligora zmniejsza doznane obrażenia.
+21402	Pożywny bambus
+21403	Buff na 15. Rocznicę
+21404	Stłumiony (F)
+21405	Stłumiony (E)
+21406	Stłumiony (D)
+21407	Stłumiony (C)
+21408	Stłumiony (B)
+21409	Stłumiony (A)
+21410	Stłumiony (S)
+21411	Zneutralizowana Zbroja (F)
+21412	Zneutralizowana Zbroja (E)
+21413	Zneutralizowana Zbroja (D)
+21414	Zneutralizowana Zbroja (C)
+21415	Zneutralizowana Zbroja (B)
+21416	Zneutralizowana Zbroja (A)
+21417	Zneutralizowana Zbroja (S)
+21418	Przegrzany (F)
+21419	Przegrzany (E)
+21420	Przegrzany (D)
+21421	Przegrzany (C)
+21422	Przegrzany (B)
+21423	Przegrzany (A)
+21424	Przegrzany (S)
+21425	Lekko przegrzany (F)
+21426	Lekko przegrzany (E)
+21427	Lekko przegrzany (D)
+21428	Lekko przegrzany (C)
+21429	Lekko przegrzany (B)
+21430	Lekko przegrzany (A)
+21431	Lekko przegrzany (S)
+21432	Lekko stłumiony (F)
+21433	Lekko stłumiony (E)
+21434	Lekko stłumiony (D)
+21435	Lekko stłumiony (C)
+21436	Lekko stłumiony (B)
+21437	Lekko stłumiony (A)
+21438	Lekko stłumiony (S)
+21439	Przełamana Zbroja (F)
+21440	Przełamana Zbroja (E)
+21441	Przełamana Zbroja (D)
+21442	Przełamana Zbroja (C)
+21443	Przełamana Zbroja (B)
+21444	Przełamana Zbroja (A)
+21445	Przełamana Zbroja (S)
+21446	Ciśnienie w Kotle (F)
+21447	Ciśnienie w Kotle (E)
+21448	Ciśnienie w Kotle (D)
+21449	Ciśnienie w Kotle (C)
+21450	Ciśnienie w Kotle (B)
+21451	Ciśnienie w Kotle (A)
+21452	Ciśnienie w Kotle (S)
+21453	Jan Parowy (F)
+21454	Jan Parowy (E)
+21455	Jan Parowy (D)
+21456	Jan Parowy (C)
+21457	Jan Parowy (B)
+21458	Jan Parowy (A)
+21459	Jan Parowy (S)
+21460	W Towarzystwie Halitus-15 (F)
+21461	W Towarzystwie Halitus-15 (E)
+21462	W Towarzystwie Halitus-15 (D)
+21463	W Towarzystwie Halitus-15 (C)
+21464	W Towarzystwie Halitus-15 (B)
+21465	W Towarzystwie Halitus-15 (A)
+21466	W Towarzystwie Halitus-15 (S)
+21467	W Towarzystwie Prototypu Halitus (F)
+21468	W Towarzystwie Prototypu Halitus (E)
+21469	W Towarzystwie Prototypu Halitus (D)
+21470	W Towarzystwie Prototypu Halitus (C)
+21471	W Towarzystwie Prototypu Halitus (B)
+21472	W Towarzystwie Prototypu Halitus (A)
+21473	W Towarzystwie Prototypu Halitus (S)
+21474	Złote Skrzydła Orła
+21475	Efekt "Złotych Skrzydeł Orła"
+21476	Błogosławieństwo Złotych Skrzydeł Orła
+21477	Błogosławieństwo Złotych Skrzydeł Orła zwiększa twoją zwinność.
+21478	Lśniąca lanca
+21479	Udało ci się wypolerować lancę na wysoki połysk.
+21480	Ostra lanca
+21481	Twoja lanca ma mocne ostrze.
+21482	Lanca ostra jak igła
+21483	Twoja lanca jest ostra jak nigdy przedtem.
+21484	Podgrzana
+21485	Twoja broń powoli się nagrzewa.
+21486	Gorąca
+21487	Twoja broń jest gorąca.
+21488	Rozżarzona
+21489	Twoja broń jest piekielnie gorąca.
+21490	Przegrzana
+21491	Temperatura twojej broni osiągnęła maksimum. Nie możesz już użyć żadnych umiejętności zwiększających upał.
+21492	Duże pole grawitacyjne
+21493	Twoja sfera grawitacji jest mocno naładowana energią grawitacyjną.
+21494	Duże pole antygrawitacyjne
+21495	Twoja sfera grawitacji jest mocno naładowana energią antygrawitacyjną.
+21496	Równowaga grawitacyjna
+21497	Energia grawitacji i antygrawitacji w twojej sferze grawitacji są w równowadze.
+21498	Przewiercona zbroja
+21499	Twoja zbroja została przewiercona.
+21500	Zbroja przewiercona na wylot
+21501	Twoja zbroja została przewiercona na wylot.
+21502	Poważna rana
+21503	Dosięgło cię trafienie lancą.
+21504	Tarcza Drakonium
+21505	Chroni twoje ciało masywną tarczą.
+21506	Światło Ochronne
+21507	Chroni cię moc światła.
+21508	Oczyszczające światło
+21509	Uzdrowi cię święte światło.
+21510	Doładowanie
+21511	Doładowujesz mocniejsze granaty.
+21512	Tarcza energii Drakonium
+21513	Chroni cię tarcza energii smoczej magii.
+21514	Wyższe ciśnienie
+21515	Ledwo możesz się poruszać z powodu przytłaczającej siły ciążenia.
+21516	Przemiana energii
+21517	Wzmacnia twoje ciało przez przemianę upału w twojej broni.
+21518	Spalony oddechem smoka
+21519	Trafił cię ogień zawierający smoczą magię.
+21520	Zwiększona siła ognia
+21521	Twoja moc ognia jest wzmacniana przez upał.
+21522	Pole grawitacyjne
+21523	Aktywuje silne pole grawitacyjne.
+21524	Skutki grawitacji
+21525	Znajdujesz się wewnątrz pola grawitacji.
+21526	Hipergrawitacja
+21527	Zwiększa moc sfery grawitacji. Może doprowadzić do przeładowania.
+21528	Pole antygrawitacyjne
+21529	Pole antygrawitacyjne zastępujące PM część odniesionych przez cienie obrażeń PŻ.
+21530	Odbicie przez antygrawitację
+21531	Antygrawitacja odbija wszystkie ataki.
+21532	Reaktywne pole antygrawitacyjne
+21533	Pole antygrawitacyjne reaguje automatycznie na nieprzyjacielskie ataki.
+21534	Nieważkość
+21535	Znasz się na skutkach oddziaływania nieważkości.
+21536	Niezdarność
+21537	Poruszasz się niezdarnie, bo nie znasz się na skutkach oddziaływania nieważkości.
+21538	Skutki silnej grawitacji
+21539	Znajdujesz się wewnątrz pola silnej grawitacji.
+21540	Tankowanie
+21541	Przemienia magiczną moc w paliwo ramion robota.
+21542	Doładowanie magii
+21543	Kończy tankowanie i przez pewien czas doładowuje smoczą magię.
+21544	Trzęsienie ziemi
+21545	Blokada frontalna
+21546	Nieprzyjacielskie ataki są blokowane potężnymi ramionami Drakonium.
+21547	Magiczna bariera
+21548	Magiczna energia ramion robota chroni przed nieprzyjacielskimi atakami.
+21549	Zgruchotane ciało
+21550	Twoje kości zostały pogruchotane przez silny cios.
+21551	Wściekły atak
+21552	Cel jest bezustannie atakowany.
+21553	Magiczny szok
+21554	Silna smocza magia sieje spustoszenie w twoim ciele.
+21555	Udoskonalona magiczna bariera
+21556	Nadwyżka paliwa
+21557	Jest wystarczająco dużo paliwa, aby ulepszyć wydajność.
+21558	Udoskonalona nadwyżka paliwa
+21559	Przeładowane pole grawitacyjne
+21560	Masz zbyt dużo energii grawitacji.
+21561	Przeładowane pole antygrawitacyjne
+21562	Masz zbyt dużo energii antygrawitacji.
+21563	Jest wystarczająco dużo paliwa, aby ulepszyć wydajność. Gdy paliwo zostanie zużyte, ten efekt zostanie zastąpiony przez [Nadwyżkę paliwa].
+21564	Ochrona Pradawnego Lodowego Smoka
+21565	Udaj się do niebieskiej strefy.
+21566	Ochrona Pradawnego Ognistego Smoka
+21567	Udaj się do czerwonej strefy.
+21568	Ochrona Pradawnego Słonecznego Smoka
+21569	Udaj się do żółtej strefy.
+21570	Ochrona Pradawnego Księżycowego Smoka
+21571	Udaj się do czarnej strefy.
+21572	Lustrzana Tarcza Drakonium
+21573	Dodatkowa, bardzo silna tarcza drakonium, która utrzymuje się tylko przez krótki czas.
+21574	Tajemnicza Moc Ancelloan
+21575	Przepełnia cię tajemnicza moc Ancelloan.
+21576	Prawie nie możesz się poruszać, bo ziemia się trzęsie.
+21577	Obsypany prezentami
+21578	Ilość prezentów spowalnia cię.
+21579	Styl walki piernikowego ludzika
+21580	Przyjmujesz pozycję bojową piernikowego ludzika.
+21581	Celność piernikowego ludzika
+21582	Posiadasz celność piernikowego ludzika.
+21583	Czarodziejska moc piernikowego ludzika
+21584	Posiadasz magiczną moc piernikowego ludzika.
+21585	Noworoczne Błogosławieństwo Zająca
+21586	Atramentowa Zbroja
+21587	Magiczna zbroja z czarnego atramentu zapewnia ci ochronę.
+21588	Mroczna Rana
+21589	Energia mrocznych cieni powoduje głęboką ranę.
+21590	Błogosławieństwo Zająca Czarnowidza
+21591	Energia Mroku
+21592	Przepełnia cię energia mroku.
+21593	Słodka Czekolada
+21594	Słodka czekolada daje ci zastrzyk energii.
+21595	Nieznana Choroba Grzybicza
+21596	Błogosławieństwo Złotego Grzybka
+21597	Celność i PŻ są zredukowane.
+21598	Święta energia wzmacnia twoje ciało.
+21599	Śmierć już czyha.
+21600	Wyścig ze Śmiercią
+21601	Nikt nie może uciec przed śmiercią.
+21602	Święte Wzmocnienie
+21603	Święta moc przepływa przez twoje ciało.
+21604	Moc Świętego Totemu
+21605	Światło świętego totemu wzmacnia twoją broń.
+21606	Migoczące Światło
+21607	Światło zadaje obrażenia złu.
+21608	Słaba Święta Moc
+21609	Moc świętego światła przybiera na sile.
+21610	Przebudzona Święta Moc
+21611	Uwolniona Święta Moc
+21612	Śpiący
+21613	Dopada cię zmęczenie, dlatego nie możesz się bronić.
+21614	Święty Totem
+21615	Totem w kształcie krzyża.
+21616	Święta Zbroja
+21617	Święta tarcza zapewnia ci ochronę.
+21618	Nieznana choroba grzybicza.
+21619	Ulepszony Oddech Smoka
+21620	Potężny smoczy ogień ulepsza twoją broń.
+21621	Słabe Oświecenie
+21622	Słabe Błogosławieństwo Boga
+21623	Iluzja (PvP)
+21624	Słaby Mroczny Rozkład
+21625	Mroczna energia powoduje rozkład duszy.
+21626	Mroczny Rozkład
+21627	Groźby
+21628	Zwierzak szykuje się do walki.
+21629	Groźby 1
+21630	Groźby 2
+21631	Groźby 3
+21632	Doznajesz zamroczenia i nie możesz nic zrobić.
+21633	Zamroczenie 1
+21634	Zamroczenie 3
+21635	Zamroczenie 5
+21636	Postawa obronna
+21637	Zwierzak przyjmuje postawę defensywną.
+21638	Postawa obronna 1
+21639	Postawa obronna 2
+21640	Postawa obronna 3
+21641	Pierwsza pomoc
+21642	Twoje ciało regeneruje się.
+21643	Groźby 4
+21644	Groźby 5
+21645	Groźby 6
+21646	Postawa obronna 4
+21647	Postawa obronna 5
+21648	Postawa obronna 6
+21649	Pierwsza pomoc 1
+21650	Pierwsza pomoc 2
+21651	Pierwsza pomoc 3
+21652	Pierwsza pomoc 4
+21653	Pierwsza pomoc 5
+21654	Pierwsza pomoc 6
+21655	Ekstrahuj ulepszoną esencję
+21656	Dzięki tej zaawansowanej umiejętności możesz otrzymać więcej niż jedną esencję.
+21657	Trzask bicza
+21658	Trzaskasz biczem.
+21659	Drzewoskrzydła
+21660	Efekt Drzewoskrzydeł
+21661	Gałąź Matki Natury
+21662	Przepełnia cię moc Matki Natury.
+21663	Klątwa Matki Natury
+21664	Matka Natura obłożyła cię klątwą.
+21665	Specjalna Trucizna (F)
+21666	Zostałeś otruty.
+21667	Specjalna Trucizna (E)
+21668	Specjalna Trucizna (D)
+21669	Specjalna Trucizna (C)
+21670	Specjalna Trucizna (B)
+21671	Specjalna Trucizna (A)
+21672	Specjalna Trucizna (S)
+21673	Pętające Pnącza (F)
+21674	Pnącza powodują, że nie możesz się poruszać.
+21675	Pętające Pnącza (E)
+21676	Pętające Pnącza (D)
+21677	Pętające Pnącza (C)
+21678	Pętające Pnącza (B)
+21679	Pętające Pnącza (A)
+21680	Pętające Pnącza (S)
+21681	Dławiące Pnącza (F)
+21682	Pnącza pozbawiają cię tchu.
+21683	Dławiące Pnącza (E)
+21684	Dławiące Pnącza (D)
+21685	Dławiące Pnącza (C)
+21686	Dławiące Pnącza (B)
+21687	Dławiące Pnącza (A)
+21688	Dławiące Pnącza (S)
+21689	Zabójcze Nasiona (F)
+21690	Pasożytnicze nasiona rozprzestrzeniają się w twoim organizmie.
+21691	Zabójcze Nasiona (E)
+21692	Zabójcze Nasiona (D)
+21693	Zabójcze Nasiona (C)
+21694	Zabójcze Nasiona (B)
+21695	Zabójcze Nasiona (A)
+21696	Zabójcze Nasiona (S)
+21697	Wzmacniające Pnącza
+21698	Te pnącza kradną siłę przeciwnikom.
+21699	W Towarzystwie Strzelczyni Leśnych Elfów Forgi (F)
+21700	W Towarzystwie Strzelczyni Leśnych Elfów Forgi (E)
+21701	W Towarzystwie Strzelczyni Leśnych Elfów Forgi (D)
+21702	W Towarzystwie Strzelczyni Leśnych Elfów Forgi (C)
+21703	W Towarzystwie Strzelczyni Leśnych Elfów Forgi (B)
+21704	W Towarzystwie Strzelczyni Leśnych Elfów Forgi (A)
+21705	W Towarzystwie Strzelczyni Leśnych Elfów Forgi (S)
+21706	Poważnie Cię zraniono i krwawisz.
+21707	Błogosławieństwo Oceanicznego Prześladowcy
+21708	Porażenie prądem wywołało u Ciebie paraliż.
+21709	Błogosławieństwo Meduzy
+21710	Absorpcja Fotonów
+21711	Skutki Rozrostu
+21712	Zabrudzona Rana
+21713	Ledwo możesz się poruszać z powodu zabrudzonej rany.
+21714	Zatruta Woda
+21715	Jesteś zatruty zatrutą wodą.
+21716	Owijające Pnącza
+21717	Pnącza Pollutusa owijają się wokół ciebie.
+21718	Więzienie z Zatrutej Wody
+21719	Niepokonane Ciało
+21720	Ulepszenie Broni
+21721	Ulepszenie Płyty na Zbroję
+21722	Ulepszenie Generatora
+21723	Doskonalszy Moduł Tarczy
+21724	Awaryjna Naprawa
+21725	Wzmocnienie Broni
+21726	Wzmocnienie Zbroi
+21727	Szybki Ruch
+21728	Moduł Tarczy
+21729	Awaryjny Odpoczynek
+21730	Rozerwana Rana
+21731	Szkody od Wybuchu
+21732	Cel Namierzony!
+21733	Porażenie Prądem!
+21734	Silne Porażenie Prądem!
+21735	Bomba z Aktywatorem Ruchowym
+21738	Buff 16. Rocznicy
+21739	Miękko i Puszyście
+21740	Błogosławieństwo Czekoladowego Torcika z Okazji 16. Rocznicy
+21741	Błogosławieństwo Tęczowego Torcika z Okazji 16. Rocznicy
+21742	Torcikowa Impreza
+21743	Fan Torcików
+21744	Błogosławieństwo Głowy Bałwanka
+21745	Błogosławieństwo głowy bałwanka.
+21746	Mocny Niszczyciel Chwastów
+21747	Wyjątkowo skuteczny przeciwko pnączom.
+21748	Mocny Niszczyciel Chwastów
+21749	Pęknięcie w zbroi
+21750	Obracające się ostrze rozrywa zbroję.
+21751	Mocne przeszycie
+21752	Szybka strzała przeszywa cel.
+21753	Zaburzenie przemiany materii
+21754	Przemiana materii odbywa się wolno i zachowuje się dziwnie.
+21755	Elektrowstrząsy
+21756	Porażenie silnym prądem.
+21757	Trafienie słabych punktów
+21758	Trafienie precyzyjnym strzałem z kuszy.
+21759	Szok od Pary
+21760	Szok wywołany Ostrzem Pary.
+21761	Szok od Ducha
+21762	Przerwanie przepływu energii w mózgu.
+21763	Hydrauliczny staw
+21764	Pracuje z siłą maszyny hydraulicznej.
+21765	Znoszenie męki
+21766	Bandyci są przyzwyczajeni do bólu.
+21767	Błogosławieństwo pary
+21768	Błogosławieństwo siłą pary.
+21769	Obrona mechaniczna
+21770	Mechanicznie wyglądająca sztuka walki, przypominająca ruch maszyny.
+21771	Skrzydła Steampunk
+21772	Rdza w Przekładni
+21773	Zardzewiała przekładnia działa tylko w ograniczonym zakresie.
+21774	Jak w Zegarku!
+21775	Idzie jak po Maśle!
+21776	Doskonała Tarcza
+21777	Ta mocna tarcza zapobiega wszystkim obrażeniom od ataków. Znika po usunięciu wszystkich modułów.
+21778	Noworoczne Błogosławieństwo Smoka
+21779	Błogosławieństwo Śluzowatej Jaszczurki
+21780	Kwiatowy Cień
+21781	Kwiatowa iluzja, która atakuje przeciwnika.
+21782	Nadzwyczajna Korona
+21783	Wyjątkowa korona.
+21784	Masywna Zbroja
+21785	Bardzo masywna zbroja dla smoczego wojownika Kiciolota.
+21786	Lęk przed Smokami
+21787	Smocza energia zbroi wywołuje lęk.
+21788	Błogosławieństwo Smoczego Wojownika Kiciolota
+21789	Ulepszenie broni
+21790	Kompletny Olbrzym Arma stał się silniejszy.
+21791	Niepowodzenie ulepszenia broni
+21792	Kompletny Olbrzym Arma stał się słabszy.
+21793	Niepowodzenie ulepszenia generatora
+21794	Tarcza Niezwyciężenia
+21795	Wytwarza tarczę z silnego pola elektromagnetycznego.
+21796	Tryb Samonaprawy
+21797	Samoczynnie rozpoczyna samonaprawę.
+21798	Ładunek Dodatni
+21799	Idź do impulsu elektromagnetycznego (pudełko bieguna dodatniego), aby przebić silną tarczę elektromagnetyczną.
+21800	Ładunek Ujemny
+21801	Idź do impulsu elektromagnetycznego (pudełko bieguna ujemnego), aby przebić silną tarczę elektromagnetyczną.
+21802	Wydobyty
+21803	Ta zbroja jest tak samo zużyta jak wydobyty minerał.
+21804	Tryb Iniekcji
+21805	Tę broń można wzmocnić minerałami.
+21806	Rakietowy Ogień
+21807	Płomień rakiety spala wszystko.
+21808	Ochrona Ładunku
+21809	Obrona jest zwiększana podczas ładowania.
+21810	Rana Odłamkowa
+21811	Latające odłamki powodują rany.
+21812	Dopalacz Napędu
+21813	Napęd jest wzmacniany za pomocą minerałów.
+21814	Ulepszony Dopalacz Napędu
+21815	Doskonały Dopalacz Napędu
+21816	Wirująca Obrona
+21817	Odpiera ataki przeciwnika za pomocą wirującego młota.
+21818	Ulepszona Wirująca Obrona
+21819	Szok Wydobycia
+21820	Silny atak wywołuje szok.
+21821	Poruszanie się sprawia trudności.
+21822	Ulepszony Gaz Nerwowy
+21823	Tryb Gazowego Ładunku Wybuchowego
+21824	Broń jest ulepszana gazowym ładunkiem wybuchowym.
+21825	Zatrucie Gazem
+21826	Zatruwa specjalnym gazem.
+21827	Ulepszone Zatrucie Gazem
+21828	Gaz Mgielny
+21829	Gaz tak gęsty jak mgła.
+21830	Mętny Gaz
+21831	Gaz tak nieprzejrzysty jak gęsta mgła.
+21832	Ulepszenie Systemu Nerwowego
+21833	Gaz zwiększa twoją prędkość.
+21834	Obrażenia Narządów
+21835	Przeszywający pocisk powoduje uszkodzenie narządów.
+21836	Trujący Gaz
+21837	Zatruwa zabójczym gazem.
+21838	Olej Napalmowy
+21839	Rozpalony olejem napalmowym ogień bardzo trudno ugasić.
+21840	Płonący Napalm
+21841	Potężne Spalenie
+21842	Zadaje śmiertelne oparzenia.
+21843	Tryb Siły Ognia
+21844	Broń można wzmocnić za pomocą magicznej kuli ognia.
+21845	Erupcja Płomieni
+21846	Płomienie wystrzeliwują ze zbiornika paliwa.
+21847	Potężna Erupcja Płomieni
+21848	Płomienna Bariera
+21849	Tarcza z niesamowicie gorących płomieni może roztopić pobliskich przeciwników.
+21850	Potężna Płomienna Bariera
+21851	Antyzapłon
+21852	Ponownie zajmuje się ogniem.
+21853	Potężny Antyzapłon
+21854	Płomienny Szok
+21855	Wywołuje szok przez olbrzymi ogień.
+21856	Szok Wysokonapięciowy
+21857	Poruszanie się jest utrudnione z powodu elektrycznego szoku wysokonapięciowego.
+21858	Pole Magnetyczne
+21859	Tarcza z pola magnetycznego zmniejsza obrażenia.
+21860	Elektryczne Przebicie
+21861	Silny prąd energetyczny przebija ciało.
+21862	Silne Elektryczne Przebicie
+21863	Elektrobariera
+21864	Tarcza z gorącej elektryczności może blokować ataki przeciwników.
+21865	Ulepszona Elektrobariera
+21866	Wzmacniacz Baterii
+21867	Broń można wzmocnić za pomocą zapasowej baterii.
+21868	Wzmacniacz Ataku
+21869	Broń jest wzmacniana za pomocą zapasowej baterii.
+21870	Mały Bonus Elektryczności
+21871	Z zapasową baterią otrzymujesz więcej elektryczności.
+21872	Bonus Elektryczności
+21873	Duży Bonus Elektryczności
+21874	Szok Przepięciowy
+21875	Szok przez przepięcie.
+21876	Smocze Oko
+21877	Możesz odnieść wrażenie, że wpatruje się w ciebie smok.
+21878	Szok Zęba Piły
+21879	Cel zostaje trafiony zębem piły.
+21880	Płomienne Skrzydła Mecha
+21881	Płomienie Mecha
+21882	Płomienie Mecha spalają cel.
+21883	Przetaktowanie Płomieni
+21884	Wzmacnia ataki poprzez moc Przetaktowania Płomieni.
+21888	Strumień Gorąca
+21889	Ogromne ciepło przenika ciało celu.
+21890	Zamglenie
+21891	Cel ma ograniczoną widoczność z powodu gazu.
+21892	Dopalacz Układu Nerwowego
+21893	Pochłania gaz, aby szybko ci pomóc.
+21894	Ostateczne Ulepszenie Systemu Nerwowego
+21895	Zwęglony
+21896	Cel zostaje zwęglony przez ogień.
+21897	Elektryczność Statyczna
+21898	Cel zostaje porażony prądem elektrycznym.
+21899	Wysysanie Krwi (F)
+21900	Maria staje się silniejsza, gdy wysysa krew.
+21901	Wysysanie Krwi (E)
+21902	Wysysanie Krwi (D)
+21903	Wysysanie Krwi (C)
+21904	Wysysanie Krwi (B)
+21905	Wysysanie Krwi (A)
+21906	Wysysanie Krwi (S)
+21907	Anemia (F)
+21908	Ciało celu zostaje osłabione, bo ma za mało krwi.
+21909	Anemia (E)
+21910	Anemia (D)
+21911	Anemia (C)
+21912	Anemia (B)
+21913	Anemia (A)
+21914	Anemia (S)
+21915	Hemofobia (F)
+21916	Cel nie może się ruszać, ponieważ boi się krwi.
+21917	Hemofobia (E)
+21918	Hemofobia (D)
+21919	Hemofobia (C)
+21920	Hemofobia (B)
+21921	Hemofobia (A)
+21922	Hemofobia (S)
+21923	Hemofilia (F)
+21924	Ta choroba powoduje spontaniczne krwawienie.
+21925	Hemofilia (E)
+21926	Hemofilia (D)
+21927	Hemofilia (C)
+21928	Hemofilia (B)
+21929	Hemofilia (A)
+21930	Hemofilia (S)
+21931	Towarzysz Wampirzycy Marii (F)
+21932	Towarzysz Wampirzycy Marii (E)
+21933	Towarzysz Wampirzycy Marii (D)
+21934	Towarzysz Wampirzycy Marii (C)
+21935	Towarzysz Wampirzycy Marii (B)
+21936	Towarzysz Wampirzycy Marii (A)
+21937	Towarzysz Wampirzycy Marii (S)
+21938	Zabójcza Hemofobia
+21939	Żądza Krwi
+21940	Obrażenia Narządów (PvP)
+21941	Owoce Lata!
+21942	Owoce lata dają nam siłę i świeżość!
+21943	Błogosławieństwo Matki Kostek (Mini)
+21944	Błogosławieństwo Żeń-Szenia (Mini)
+21945	Błogosławieństwo Mrocznego Castry (Mini)
+21946	Błogosławieństwo Gigantycznego Czarnego Pająka (Mini)
+21947	Błogosławieństwo Gigantycznego Slade'a (Mini)
+21948	Błogosławieństwo Ibrahima (Mini)
+21949	Błogosławieństwo Valakusa (Mini)
+21950	Błogosławieństwo Grenigasa (Mini)
+21951	Błogosławieństwo Draco (Mini)
+21952	Błogosławieństwo Glacerusa (Mini)
+21953	Błogosławieństwo Kertosa (Mini)
+21954	Błogosławieństwo Zenasa (Mini)
+21955	Błogosławieństwo Erenii (Mini)
+21956	Błogosławieństwo Kirollasa (Mini)
+21957	Błogosławieństwo Karna (Mini)
+21958	Błogosławieństwo Beliala (Mini)
+21959	Błogosławieństwo Paimona (Mini)
+21960	Błogosławieństwo Odrodzonego Paimona (Mini)
+21961	Błogosławieństwo Valehira (Mini)
+21962	Błogosławieństwo Alzanora (Mini)
+21963	Błogosławieństwo Azgobasa (Mini)
+21964	Buff na 17. Rocznicę
+21965	Piorunujący Sprint
+21966	Motocykl parowy jedzie jeszcze szybciej.
+21967	Wzmacniacz Pary
+21968	Maszyna parowa motocykla pracuje na pełnych obrotach.
+21969	Oprzeć się pokusie
+21970	Masz odporność na klątwę Erenii.
+21971	Godzina Duchów
+21972	Otrzymujesz niewinną energię minizjawy.
+21973	Ultymatywne Błogosławieństwo Boga Lodowców
+21974	Zdobywasz moc boga lodowców, władcy Glacernon.
+21975	Ultymatywna Łaska Boga Lodowców
+21976	Silne Błogosławieństwo Boga Lodowców
+21977	Silna Łaska Boga Lodowców
+21978	Błogosławieństwo Boga Lodowców
+21979	Łaska Boga Lodowców
+21980	Słabe Błogosławieństwo Boga Lodowców
+21981	Słaba Łaska Boga Lodowców
+21982	Choinkowe skrzydła
+21983	Efekt choinkowych skrzydeł
+21984	Rozgrzewająca magia świąt
+21985	Widok choinki sprawia, że robi ci się ciepło na sercu.
+21986	Świąteczne migotanie
+21987	Światełka na choinkowych skrzydłach są tak jaskrawe, że trzeba zamknąć oczy.
+21988	W bożonarodzeniowej misji
+21989	Dostawa prezentów dla grzecznych dzieci.
+21990	Dobrze zapakowane
+21991	Ten renifer pomoże ci przy bezpiecznej dostawie!
+21992	Mnóstwo prezentów
+21993	Paczuszka z prezentami została rozerwana.
+21994	Ktoś był niegrzeczny
+21995	Prezent dla niegrzecznych dzieci.
+21996	Błogosławieństwo Pana Świętego Mruczkołaja
+21997	Efekt, którym obdarza cię Pan Święty Mruczkołaj.
+21998	Noworoczne Błogosławieństwo Niebieskiego Węża
+21999	Zwinność Węża
+22000	Węże poruszają się zwinnie.
+22001	Gruby Pył
+22002	Gęsty pył ogranicza widoczność.
+22003	Błogosławieństwo Niebieskiego Węża
+22004	Efekt, którym obdarza cię niebieski wąż noworoczny.
+22005	Pole Kamuflażu
+22006	Dopóki nie zwracasz na siebie uwagi, możesz czuć się bezpiecznie przed potworami.
+22007	Tarcza Stroboskopowa
+22008	Tarcza stroboskopowa zapewnia ci ochronę i przyciąga uwagę twoich przeciwników!
+22009	Atak powoduje zwiększenie siły ataku.
+22010	Wola Obrońcy
+22011	Zachowujesz silną wolę pomimo wszystkich ataków.
+22012	Zastraszanie
+22013	Twoje groźby zastraszają przeciwników.
+22014	Żelazny Gniew
+22015	Gniew dodaje ci siły.
+22016	Błogosławieństwo Faraona
+22017	Pobłogosławiony przez faraona.
+22018	Skrzydła Oka Nocy
+22019	Efekt skrzydeł oka nocy
+22020	Iluzja i Złudzenie
+22021	Tajemniczy puder ze skrzydeł oka nocy paraliżuje twoich przeciwników.
+22022	Oko Nocy
+22023	Tajemniczy puder ze skrzydeł oka nocy tworzy iluzję.
+22024	Melonowa Pułapka
+22025	Błogosławieństwo Minilonopusa
+22026	Błogosławieństwo Minibananozaura
+22027	Błogosławieństwo Minijabłkoczusia
+22028	Błogosławieństwo Mini-Pitadraya
+22029	Zew Roju (F)
+22030	Poprawia morale.
+22031	Zew Roju (E)
+22032	Zew Roju (D)
+22033	Zew Roju (C)
+22034	Zew Roju (B)
+22035	Zew Roju (A)
+22036	Zew Roju (S)
+22037	Żądło Niespodzianka (F)
+22038	Zszokowany nieoczekiwanym użądleniem.
+22039	Żądło Niespodzianka (E)
+22040	Żądło Niespodzianka (D)
+22041	Żądło Niespodzianka (C)
+22042	Żądło Niespodzianka (B)
+22043	Żądło Niespodzianka (A)
+22044	Żądło Niespodzianka (S)
+22045	Chitynowa Tarcza (F)
+22046	Zapewnia ochronę przed atakami.
+22047	Chitynowa Tarcza (E)
+22048	Chitynowa Tarcza (D)
+22049	Chitynowa Tarcza (C)
+22050	Chitynowa Tarcza (B)
+22051	Chitynowa Tarcza (A)
+22052	Chitynowa Tarcza (S)
+22053	Przerażające Bzyczenie (F)
+22054	Zastraszony bzyczeniem rozgniewanej rycerki os.
+22055	Przerażające Bzyczenie (E)
+22056	Przerażające Bzyczenie (D)
+22057	Przerażające Bzyczenie (C)
+22058	Przerażające Bzyczenie (B)
+22059	Przerażające Bzyczenie (A)
+22060	Przerażające Bzyczenie (S)
+22061	W Towarzystwie Rycerki Os Feraspy (F)
+22062	W Towarzystwie Rycerki Os Feraspy (E)
+22063	W Towarzystwie Rycerki Os Feraspy (D)
+22064	W Towarzystwie Rycerki Os Feraspy (C)
+22065	W Towarzystwie Rycerki Os Feraspy (B)
+22066	W Towarzystwie Rycerki Os Feraspy (A)
+22067	W Towarzystwie Rycerki Os Feraspy (S)
+22068	Moc Melonotha
+22069	Zadaje większe obrażenia Lordowi Melonothowi, Bananozaurowi Rex, Dużemu Jabłoczkowi i Pitadrai.
+22070	Zwiększa szansę na sukces przy zwiększaniu poziomu perfekcji kart specjalisty o 10%.
+22071	Możesz otrzymać jeden specjalny przedmiot na godzinę.
+22072	Zamrożenie Mózgu
+22073	Za dużo zimnych lodów naraz!
+22074	Lodowaty Styl Walki
+22075	Pomimo całej kremowości zalegają przeciwnikom na żołądku.
+22076	Lodowata Celność
+22077	Puszyste i lekkie dla aerodynamiki, kalorie dla przeszywającego efektu, a posypka dla stylu.
+22078	Lodowata Moc Czarów
+22079	Lodowate, przesłodkie i niesamowicie pyszne: magia z ujemnymi temperaturami!
+22080	Większe PD bohaterów rodziny
+22081	Na 1 godzinę zwiększa doświadczenie bohatera o 20% dla członków rodziny i o 10% dla reszty.
+22082	Większa szansa na dodatkowe pudełko rajdu
+22083	Na 1 godzinę zwiększa o 25% szansę na uzyskanie dodatkowego pudełka rajdu we wszystkich rajdach.
+22084	Zwiększa pozyskiwanie złota przez rodzinę
+22085	Na 1 godzinę zwiększa o 10%% pozyskiwanie złota przez członków rodziny.
+22086	Zwiększona szansa na drop przedmiotu
+22087	Jeśli polujesz na potwora i ten upuści przedmiot, istnieje 15%% szansy, że upuści on ten sam przedmiot jeszcze raz.
+22088	Błogosławieństwo Pollutka
+22089	Błogosławieństwo Smoka Półmroku
+22090	Błogosławieństwo Jadeitowego Skrzydła
+22091	Błogosławieństwo Mechanicznego Przyjaciela
+22092	Ulepszone Błogosławieństwo Jadeitowego Skrzydła
+22093	Ulepszone Błogosławieństwo Pollutka
+22094	Ulepszone Błogosławieństwo Smoka Półmroku
+22095	Ulepszone Błogosławieństwo Mechanicznego Przyjaciela
+22096	Nieznana Energia
+22097	Energia z nieznanego źródła zwiększa siłę ataku i obrony NosKumpli.
+22098	Buff na 18. Rocznicę
+22099	Skrzydła Imprezowego Hitu
+22100	Efekt Skrzydeł Imprezowego Hitu
+22101	Skrzydła Imprezowych Iskierek
+22102	Efekt Skrzydeł Imprezowych Iskierek
+22103	Ostrożnie, Gorące!
+22104	Oparzony przez fajerwerki.
+22105	Imprezowy Nastrój
+22106	Fajerwerki to czysta radość!
+22107	Zwodziciel Cienia
+22108	Widzisz cienie? Nie daj się zwieść, ponieważ Miotacz Cieni przebywa w innym wymiarze i nie może zostać zaatakowany.
+22109	Tarcza Wymiarowa
+22110	Ta tarcza, stworzona z mocy wymiarów, wysyła zbliżające się ataki do innego wymiaru.
+22111	Wymiarowe Pchnięcie
+22112	Twoje umiejętności uległy osłabieniu, ponieważ zostały wystawione na działanie zbyt silnej mocy wymiarów.
+22113	Wymiarowe Wygnanie
+22114	Wygnano cię do innego wymiaru. Tylko na krótki czas. Jednak niestety z wygnania nie możesz ingerować w przebieg wydarzeń.
+22115	Wymiarowe Oparzenie
+22116	Doznajesz oparzeń spowodowanych rozżarzoną mocą wymiarów.
+22117	Wymiarowa Czeluść
+22118	Pochłania rozżarzoną moc wymiarów.
+22119	Magiczna Bariera Nezaruna
+22120	Tworzy barierę, która zmniejsza obrażenia doznawane od ataków magicznych.
+22121	Wymiarowa Fala Sztormowa
+22122	Tracisz kontrolę, ponieważ porwał cię burzliwy przypływ wymiarowy.
+22123	Rozżarzone Wymiarowe Pchnięcie
+22124	Wydłużone Wymiarowe Wygnanie
+22125	Opętanie
+22126	Zły duch przejmuje kontrolę nad twoimi przeciwnikami!
+22127	Błogosławieństwo Duchów
+22128	Dobry duch czuwa nad tobą.
+22129	Klątwa Styksu
+22130	Okrutna klątwa z krainy umarłych.
+22131	Kara Morskiego Smoka
+22132	Sprawiedliwy smok mórz, Admirał Yi, karze zło.
+22133	Kroki bliskiej przyszłości
+22134	Prorok Merlin może dostrzec następne ruchy.
+22135	Szok Mroźnego Tchnienia
+22136	Magia w przeszywającym chłodzie razi prądem elektrycznym.
+22137	Woda Styksu
+22138	Woda w krainie umarłych z pewnością nie jest zbyt zdrowa.
+22139	Szpony Morskiego Smoka
+22140	Sprawiedliwe szpony morskiego smoka osłabiają zło.
+22141	Zabójczy Szelest
+22142	Pani Jeziora rzuca klątwę na wszystkich, którzy zanieczyszczają jezioro.
+22143	Błogosławieństwo Styksu
+22144	Rzeka krainy umarłych błogosławi swoich wybrańców.
+22145	Łuski Morskiego Smoka
+22146	Łuski morskiego smoka chronią sprawiedliwych.
+22147	Szepczące Błogosławieństwo
+22148	Pani Jeziora błogosławi wszystkich, którzy z czystym sercem bronią jeziora.
+22149	Ochrona Lodowych Liści
+22150	Przenikliwe zimno Thrudheim chroni przed atakami wroga.
+22151	Gniew Strażnika Zodiaku
+22152	Gniew Strażnika Zodiaku osłabia złe duchy (i innych przeciwników).
+22153	Błogosławieństwo Strażnika Zodiaku
+22154	Moc gwiaździstego nieba przenika cię i wzmacnia.
+22155	Burza Morskiego Smoka
+22156	Ta niepowstrzymana burza jest przywoływana przez Morskiego Smoka.
+22157	Gniew Thora
+22158	Wzbudza strach przed Gromowładnym, gdy rozlega się jego grzmot.
+22159	Rytuał Styksu
+22160	Obdarza mocą świętej rzeki Styks.
+22161	Rytuał Morskiego Smoka
+22162	Obdarza mocą tajemniczego Morskiego Smoka.
+22163	Rytuał Avalonu
+22164	Obdarza mocą tajemniczego Jeziora Szelestu.
+22165	Rytuał Gromowładnego Mroźnego Tchu
+22166	Obdarza mocą lodowatego gromu z Thrudheim.
+22167	Błogosławieństwo Wymiaru
+22168	Błogosławieństwo mocy wymiarów.
+22169	Dar Wymiaru
+22170	Dar mocy wymiarów.
+22171	Przychylność Wymiaru
+22172	Przychylność mocy wymiarów.
+22173	Oczyszczone Zło (F)
+22174	Święte moce wymiarów płyną przez ciebie i oczyszczają cię z wszelkiego zła.
+22175	Oczyszczone Zło (E)
+22176	Oczyszczone Zło (D)
+22177	Oczyszczone Zło (C)
+22178	Oczyszczone Zło (B)
+22179	Oczyszczone Zło (A)
+22180	Oczyszczone Zło (S)
+22181	Wymiarowe Wygnanie (F)
+22182	Tymczasowo wygnany do innego wymiaru.
+22183	Wymiarowe Wygnanie (E)
+22184	Wymiarowe Wygnanie (D)
+22185	Wymiarowe Wygnanie (C)
+22186	Wymiarowe Wygnanie (B)
+22187	Wymiarowe Wygnanie (A)
+22188	Wymiarowe Wygnanie (S)
+22189	Moc Wymiarów (F)
+22190	Święte moce wymiarów umocniły cię duchowo.
+22191	Moc Wymiarów (E)
+22192	Moc Wymiarów (D)
+22193	Moc Wymiarów (C)
+22194	Moc Wymiarów (B)
+22195	Moc Wymiarów (A)
+22196	Moc Wymiarów (S)
+22197	Wymiarowe Pokrzepienie (F)
+22198	Święte moce wymiarów wzmocniły cię fizycznie.
+22199	Wymiarowe Pokrzepienie (E)
+22200	Wymiarowe Pokrzepienie (D)
+22201	Wymiarowe Pokrzepienie (C)
+22202	Wymiarowe Pokrzepienie (B)
+22203	Wymiarowe Pokrzepienie (A)
+22204	Wymiarowe Pokrzepienie (A)
+22205	Aura Dobrotliwego Nezaruna (F)
+22206	Aura Dobrotliwego Nezaruna (E)
+22207	Aura Dobrotliwego Nezaruna (D)
+22208	Aura Dobrotliwego Nezaruna (C)
+22209	Aura Dobrotliwego Nezaruna (B)
+22210	Aura Dobrotliwego Nezaruna (A)
+22211	Aura Dobrotliwego Nezaruna (S)
+22212	Mistrz Wędkowania
+22213	Mam cię!!
+22214	Odrażający Rybi Odór
+22215	Unosi się z najnowszego połowu Lumiego.
+22216	Błogosławieństwo Lumiego
+22217	Efekt, który otrzymujesz od pingwinka Lumiego.
+22218	Wymiarowa Czeluść Troi
+22219	Wymiarowa Czeluść Joseon
+22220	Wymiarowa Czeluść Thrudheim
+22221	Wymiarowa Czeluść Brytanii
+22222	Wysoki Ołtarz Wymiarów
+22223	Unoszą się z niego święte moce wymiarów.
+22224	Chory na wymiary
+22225	Po skoku do innego kanału wymiarowego odczuwasz zawroty głowy.
+22226	Noworoczne Błogosławieństwo Płomiennego Kopyta
+22227	Klątwa Nezaruna
+22228	Zła klątwa Nezaruna.
+22229	Klątwa Nezaruna Profanatora
+22230	Zła i potężna klątwa Profanatora Wymiarów Nezaruna.
+22231	Mur Ochronny Dimensio
+22232	Doktor Dimensio tworzy wokół ciebie mur ochronny i przez krótki czas nie można cię pokonać.
+22233	Najlepszy ze Wszystkich Koni
+22234	Chi Tu, legendarny Czerwony Zając, jest najlepszym ze wszystkich koni!
+22235	Cudowny Galop
+22236	Chi Tu galopuje tak swobodnie przez rzeki i góry, jakby chciał przemierzyć samo niebo.
+22237	Zostało wywołane zamroczenie. W kombinacji z umiejętnością "Egzekucja" przeciwnik otrzymuje 20% dodatkowych obrażeń.
+22238	Spalony przez gwałtowny pożar.
+22239	Broń Duchów
+22240	Wzmacnia broń mrocznego maga.
+22241	Osmalony
+22242	Odbija wszystkie ataki przeciwników.
+22243	Mroczna Modlitwa
+22244	Twoja mroczna modlitwa została wysłuchana i potężne błogosławieństwo dodaje ci sił.
+22245	Runiczne Skrzydła
+22246	Błogosławieństwo Runicznych Skrzydeł
+22247	Runiczna Klątwa
+22248	Runiczne Błogosławieństwo
+22249	Runiczna klątwa zabiera ci siłę.
+22250	Runiczne błogosławieństwo zwiększa twoją prędkość.
+22251	Absorbujesz moc wymiarów, dzięki czemu twoja siła rośnie.
+22252	Wymiarofobia
+22253	Nadmierna ekspozycja na moc wymiarów wywołała u ciebie psychiczne skutki uboczne.
+22254	Spaczone Błogosławieństwo Styksu
+22255	To błogosławieństwo zostało spaczone przez nadmierną moc wymiarów.
+22256	Spaczone Błogosławieństwo Morskiego Smoka
+22257	To błogosławieństwo zostało spaczone przez nadmierną moc wymiarów.
+22258	Spaczone Błogosławieństwo Pani Jeziora
+22259	To błogosławieństwo zostało spaczone przez nadmierną moc wymiarów.
+22260	Spaczone Błogosławieństwo Thora
+22261	To błogosławieństwo zostało spaczone przez nadmierną moc wymiarów.
+22262	Spaczona Klątwa Styksu
+22263	Ta klątwa została spaczona przez nadmierną moc wymiarów.
+22264	Spaczona Klątwa Morskiego Smoka
+22265	Ta klątwa została spaczona przez nadmierną moc wymiarów.
+22266	Spaczona Klątwa Pani Jeziora
+22267	Ta klątwa została spaczona przez nadmierną moc wymiarów.
+22268	Spaczona Klątwa Thora
+22269	Ta klątwa została spaczona przez nadmierną moc wymiarów.
+22270	Ognista Tarcza
+22271	Rozwijasz odporność na żywioły ognia.
+22272	Mroźna tarcza
+22273	Rozwijasz odporność na żywioły wody.
+22274	Świetlista Tarcza
+22275	Rozwijasz odporność na żywioły światła.
+22276	Tarcza Mroku
+22277	Rozwijasz odporność na żywioły mroku.
+22278	Rabunek Mocy Wymiarów
+22279	Niska Synchronizacja Wymiarowa
+22280	Zebrano niewielką ilość mocy wymiarów.
+22281	Zwykła Synchronizacja Wymiarowa
+22282	Zebrano wystarczająco dużo mocy wymiarów, aby nawiązać połączenie z innym wymiarem.
+22283	Wysoka Synchronizacja Wymiarowa
+22284	Moc wymiarów jest wystarczająco napełniona. Połączenie z innym wymiarem zostało ustabilizowane.
+22285	Podstępna Klątwa
+22286	Klątwa Styksu otula powoli twoje ciało.
+22287	Przenikająca Mgła
+22288	Ciało zostaje przepełnione mgłą Styksu.
+22289	Czarna Mgła
+22290	Gęsta, czarna mgła ogranicza widoczność.
+22291	Infekcja
+22292	Jest całkowicie skażony klątwą Styksu.
+22293	Rosnąca Klątwa
+22294	Klątwa Styksu zostaje wzmocniona i zwiększa moc włóczni.
+22295	Otulony Mgłą
+22296	Zostaje ukryty we mgle Styksu.
+22297	Przeklęta Mgła
+22298	Mgła Styksu skrywa ciężką klątwę.
+22299	Mglista Tarcza
+22300	Mgła Styksu blokuje ataki wrogów.
+22301	Toksyczna Mgła
+22302	Mgła Styksu wnika do twojego ciała.
+22303	Przenikająca Mgła Zapomnienia
+22304	Ciało i umysł są przepełnione mgłą Styksu.
+22305	Klątwa Kłębów Mgły
+22306	Potężna klątwa Styksu.
+22307	Śmiertelny Cios
+22308	Odnosi ranę, którą może zadać jedynie ostre ostrze hwando.
+22309	Oparzenie Wodą Morską
+22310	Woda morska pogarsza stan otwartych ran.
+22311	Prąd Morski
+22312	Odpiera ataki przeciwników za pomocą miecza potężnie i szybko niczym smok w prądzie morskim.
+22313	Niezwykle wysokie bałwany spadają na ciebie, mącąc przy tym twoje zmysły.
+22314	Przebudzenie Smoka
+22315	Nadaje moc Morskiego Smoka.
+22316	Smocze Uderzenie
+22317	Otrzymuje potężny cios od Morskiego Smoka i traci równowagę.
+22318	Uderzenie Fal
+22319	Ostre uderzenie fali zadaje ci rany cięte.
+22320	Morska Osłona
+22321	Przywołuje wielkie fale i blokuje ataki przeciwnika.
+22322	Błogosławieństwo Morskiego Smoka
+22323	Morski Smok błogosławi wybranych przez siebie dobrych ludzi.
+22324	Duma Joseon
+22325	Własne szeregi rosną w siłę, gdyż flotylla wojenna Joseon jest dumą całego królestwa Joseon.
+22326	Morskie Pęta
+22327	Silny prąd morski uniemożliwia wszelki ruch.
+22328	Święte Oślepienie
+22329	Jest oślepiony Świętym Światłem.
+22330	Zbawczy Blask Światła
+22331	Przywołuje na krótki czas krąg ze Świętego Światła.
+22332	Światło Ukojenia
+22333	Zło zostaje osłabione przez Święte Światło.
+22334	Pęta Światła
+22335	Pętające promienie światła owijają twoje ciało.
+22336	Przepowiednia
+22337	Może przewidywać działania przeciwników.
+22338	Zmanipulowana Przyszłość
+22339	Przyszłość została przewidziana. Twój następny atak nie ma efektu.
+22340	Kwiatowa Osłona
+22341	Osłona ochronna ze świętych kwiatów. Absorbuje ataki przeciwnika i karmi się nimi.
+22342	Ciepła Energia Kwiatów
+22343	Kojąca moc świętych kwiatów otacza twoje ciało.
+22344	Święta Energia Kwiatów
+22345	Święte kwiaty wzmacniają twoje ciało.
+22346	Święte Zranienie
+22347	Otrzymuje ranę zadaną przez Święte Światło.
+22348	Energia Excalibura
+22349	Magiczna moc Excalibura płynie przez ciało.
+22350	Lodowe Tchnienie
+22351	Lodowate tchnienie przenika ciało.
+22352	Niepewne Oparcie
+22353	Tracisz równowagę.
+22354	Lodowate Porażenie Prądem
+22355	Lodowato zimny i elektryzujący.
+22356	Mroźna tarcza
+22357	Moc lodowatego tchnienia blokuje ataki przeciwnika.
+22358	Poważne Oblodzenie
+22359	Ciało jest pokryte lodem i zamarznięte na kamień.
+22360	Wir Lodowej Błyskawicy
+22361	Lodowaty, rzucający błyskawicami wir szaleje nad pobliskimi przeciwnikami i ich zamraża. Dodatkowo zostają porażeni prądem.
+22362	Wzmacniające Lodowe Tchnienie
+22363	Wzmacniające lodowe tchnienie Thora, jedna z boskich mocy Gromowładnego.
+22364	Wzmacniający Grom
+22365	Wzmacnia boski grom Thora.
+22366	Boskie Lodowate Porażenie Prądem
+22367	Zostaje trafiony lodową błyskawicą Thora i doznaje porażenia prądem.
+22368	Błogosławieństwo Thora
+22369	Błogosławieństwo Gromowładnego dosięga swojego celu również w innych wymiarach.
+22370	Zbawcze Błogosławieństwo Styksu
+22371	Błogosławieństwo spaczonego Styksu zostało oczyszczone, a jego moc znów przynosi ratunek.
+22372	Zbawcze Błogosławieństwo Morskiego Smoka
+22373	Błogosławieństwo spaczonego Morskiego Smoka zostało oczyszczone, a jego moc znów przynosi ratunek.
+22374	Zbawcze Błogosławieństwo Pani Jeziora
+22375	Błogosławieństwo spaczonej Pani Jeziora zostało oczyszczone, a jego moc znów przynosi ratunek.
+22376	Zbawcze Błogosławieństwo Thora
+22377	Błogosławieństwo spaczonego Thora zostało oczyszczone, a jego moc znów przynosi ratunek.
+22378	Zwiększona siła ataku wróżki
+22379	Twój żywioł wróżki jest zwiększony.
+22380	Zwiększona siła ataku w rajdach
+22381	Wszystkie siły ataku w rajdach są zwiększone.
+22382	Deflektor Wymiarowy Dr Dimensio
+22383	Specjalna tarcza wymiarowa uzbrojonej Dr Dimensio. W przypadku otrzymania znacznych obrażeń od meteorytów czas jej trwania ulega wydłużeniu.
+22384	Lekki Deflektor Dr Dimensio
+22385	Specjalna tarcza wymiarowa uzbrojonej Dr Dimensio.
+22386	Zabójcza Mgła
+22387	W tej mgle Styksu unosi się silna trucizna.
+22388	Rzadka Mgła
+22389	Jesteś w pełnej gotowości do ataku.
+22390	Potężny Szum Morza
+22391	Ten dźwięk szumiącego morza zapewnia ci spokój i siłę.
+22392	Białe Promieniowanie
+22393	Doznaje oparzeń od oślepiającego białego światła.
+22394	Zmanipulowana Przyszłość (PvP)
+22395	Wysokie Napięcie
+22396	Jest sparaliżowany przez niebezpiecznie wysokie napięcie elektryczne.
+22397	Cięcie Kwiatów (F)
+22398	Zraniony ostrymi jak brzytwa płatkami kwiatów.
+22399	Cięcie Kwiatów (E)
+22400	Cięcie Kwiatów (D)
+22401	Cięcie Kwiatów (C)
+22402	Cięcie Kwiatów (B)
+22403	Cięcie Kwiatów (A)
+22404	Cięcie Kwiatów (S)
+22405	Oszałamiający Kwiat (F)
+22406	Silny zapach tego kwiatu kryje w sobie toksyczną substancję.
+22407	Oszałamiający Kwiat (E)
+22408	Oszałamiający Kwiat (D)
+22409	Oszałamiający Kwiat (C)
+22410	Oszałamiający Kwiat (B)
+22411	Oszałamiający Kwiat (A)
+22412	Oszałamiający Kwiat (S)
+22413	Ochrona Kwiatu (F)
+22414	Chroni cię pachnąca energia kwiatów.
+22415	Ochrona Kwiatu (E)
+22416	Ochrona Kwiatu (D)
+22417	Ochrona Kwiatu (C)
+22418	Ochrona Kwiatu (B)
+22419	Ochrona Kwiatu (A)
+22420	Ochrona Kwiatu (S)
+22421	Kwitnący Mur (F)
+22422	Chroni twoje ciało tarczą z potężnej, ożywczej energii kwiatów.
+22423	Kwitnący Mur (E)
+22424	Kwitnący Mur (D)
+22425	Kwitnący Mur (C)
+22426	Kwitnący Mur (B)
+22427	Kwitnący Mur (A)
+22428	Kwitnący Mur (S)
+22429	Aura Celine, Wielkiej Mistrzyni Rycerzy Kwiatów (F)
+22430	Aura Celine, Wielkiej Mistrzyni Rycerzy Kwiatów (E)
+22431	Aura Celine, Wielkiej Mistrzyni Rycerzy Kwiatów (D)
+22432	Aura Celine, Wielkiej Mistrzyni Rycerzy Kwiatów (C)
+22433	Aura Celine, Wielkiej Mistrzyni Rycerzy Kwiatów (B)
+22434	Aura Celine, Wielkiej Mistrzyni Rycerzy Kwiatów (A)
+22435	Aura Celine, Wielkiej Mistrzyni Rycerzy Kwiatów (S)
+22436	Energia Kwiatów
+22437	Energia pachnących płatków kwiatów.
+22438	Błogosławieństwo Kwiatów
+22439	Błogosławią cię niebiańskie kwiaty.
+22440	Stracony Rozum
+22441	Kłębiące się odmęty odebrały ci rozum.
+22442	Lodowate Zimno
+22443	Niepowstrzymane lodowate zimno z Uwaga, Góra Lodowa! zostaje dodane do następnego ataku.
+22444	Trująca Tarcza
+22445	Tarcza ochronna z czystej trucizny.
+22446	Słaba Klątwa
+22447	Ta klątwa jest tak słaba, że ledwo da się ją zauważyć.
+22448	Złowroga Gwiazda
+22449	Nad twoim przeznaczeniem wschodzi złowroga gwiazda.
+22450	Fatamorgana
+22451	Fatamorgana jest przepełniona tajemniczą mocą.
+22452	Gwiazda Pustyni
+22453	Jasna gwiazda prowadzi cię przez każdą burzę piaskową.
+22454	Twoja odporność na żywioły światła i mroku zostaje obniżona.
+22455	Niezauważalny Gest
+22456	Słowa Buddy
+22457	Aura Buddy
+22458	Zamrożenie
+22459	Moc Miecza Mroku
+22460	Przenika cię moc magicznego miecza. Możesz używać umiejętności żywiołu mroku.
+22461	Przeciwnik jest oślepiony jaskrawym blaskiem światła.
+22462	Uderzenie Pioruna (PvP)
+22463	Spętany mroczną energią.
+22464	Skrzydła Smoczych Kości
+22465	Błogosławieństwo Skrzydeł Smoczych Kości
+22466	Burza Kości
+22467	Uwalniana jest burza ze smoczych kości.
+22468	Aura Smoka
+22469	Otacza cię moc smoka.
+22470	Błogosławieństwo Pustyni
+22471	Obdarza ciepłym błogosławieństwem pustyni.
+22472	Buff jubileuszowy
+22473	Dopalacz PD wróżki (rodzina)
+22474	Na 1 godzinę zwiększa o 100% liczbę punktów doświadczenia wróżki.
+22475	Dopalacz odznaki rajdu (rodzina)
+22476	Na 1 godzinę zwiększa o 25% szansę na zdobycie dodatkowej odznaki rajdu we wszystkich rajdach.
+22477	Otrzymujesz list!
+22478	Uroczysty list z okazji 19. rocznicy.
+22479	Błogosławieństwo Smoka Wymiaru
+22480	Otrzymujesz Błogosławieństwo Smoka Wymiaru.
+22481	Moc Wymiarów Smoka
+22482	Moc Smoka Wymiaru.
+22483	Moc Katakumb Wieży Nieba
+22484	Twoja siła ataku w obrębie Katakumb Wieży Nieba jest na jakiś czas zwiększona.
+22485	Skrzydła Cienia Wymiarów
+22486	Błogosławieństwo Skrzydeł Cienia Wymiarów
+22487	Wymiarowe Pęknięcie
+22488	Osłabiają cię silne energie ze Szczeliny Wymiarów.
+22489	Wymiarowa Ochrona
+22490	Przenika cię moc wymiarów.
+22491	Klątwa Halloween
+22492	Słyszysz upiorny śmiech za swoimi plecami.
+22493	Błogosławieństwo Dyniowego Wojownika
+22494	Otrzymujesz Błogosławieństwo Dyniowego Wojownika Pepa.
+22495	Błogosławieństwo Dyniowego Łucznika
+22496	Otrzymujesz Błogosławieństwo Dyniowego Łucznika Kukura.
+22497	Błogosławieństwo Dyniowej Czarodziejki
+22498	Otrzymujesz Błogosławieństwo Dyniowej Czarodziejki Bity.
+22499	Błogosławieństwo Dyniowego Partnera
+22500	Efekt, którym obdarza cię twój dyniowy partner.
+22501	Boska Energia
+22502	Otrzymujesz energię z boskiego źródła.
+22503	Śnieżką prosto w nos!
+22504	Po celnym trafieniu całą twarz ma oblepioną śniegiem.
+22505	Otulony od stóp aż po czubek głowy
+22506	Miękki szalik Płateczka otula go przyjemnym ciepłem.
+22507	Błogosławieństwo Płateczka
+22508	Efekt, którym obdarza cię mały yeti Płateczek.

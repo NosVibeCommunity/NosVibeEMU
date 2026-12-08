@@ -1,0 +1,287 @@
+# The placements of map 51: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 6091
+vnum = 22
+x = 9
+y = 59
+
+[[monster]]
+id = 6092
+vnum = 22
+x = 9
+y = 65
+
+[[monster]]
+id = 6093
+vnum = 22
+x = 9
+y = 72
+
+[[monster]]
+id = 6094
+vnum = 22
+x = 14
+y = 59
+
+[[monster]]
+id = 6095
+vnum = 22
+x = 14
+y = 72
+
+[[monster]]
+id = 6096
+vnum = 22
+x = 19
+y = 59
+
+[[monster]]
+id = 6097
+vnum = 22
+x = 19
+y = 72
+
+[[monster]]
+id = 6098
+vnum = 167
+x = 63
+y = 34
+
+[[monster]]
+id = 6099
+vnum = 167
+x = 83
+y = 53
+
+[[monster]]
+id = 6100
+vnum = 167
+x = 67
+y = 69
+
+[[monster]]
+id = 6101
+vnum = 167
+x = 69
+y = 28
+
+[[monster]]
+id = 6102
+vnum = 167
+x = 65
+y = 46
+
+[[monster]]
+id = 6103
+vnum = 167
+x = 87
+y = 57
+
+[[monster]]
+id = 6104
+vnum = 167
+x = 91
+y = 22
+
+[[monster]]
+id = 6105
+vnum = 168
+x = 63
+y = 41
+
+[[monster]]
+id = 6106
+vnum = 168
+x = 66
+y = 66
+
+[[monster]]
+id = 6107
+vnum = 168
+x = 74
+y = 68
+
+[[monster]]
+id = 6108
+vnum = 168
+x = 86
+y = 27
+
+[[monster]]
+id = 6109
+vnum = 168
+x = 87
+y = 64
+
+[[monster]]
+id = 6110
+vnum = 169
+x = 63
+y = 46
+
+[[monster]]
+id = 6111
+vnum = 169
+x = 68
+y = 69
+
+[[monster]]
+id = 6112
+vnum = 169
+x = 77
+y = 27
+
+[[monster]]
+id = 6113
+vnum = 169
+x = 90
+y = 67
+
+[[monster]]
+id = 6114
+vnum = 169
+x = 91
+y = 17
+
+[[monster]]
+id = 6115
+vnum = 170
+x = 63
+y = 59
+
+[[monster]]
+id = 6116
+vnum = 170
+x = 62
+y = 30
+
+[[monster]]
+id = 6117
+vnum = 170
+x = 74
+y = 67
+
+[[monster]]
+id = 6118
+vnum = 170
+x = 86
+y = 60
+
+[[monster]]
+id = 6119
+vnum = 170
+x = 91
+y = 26
+
+[[monster]]
+id = 6120
+vnum = 197
+x = 15
+y = 64
+
+[[monster]]
+id = 6121
+vnum = 199
+x = 76
+y = 84
+
+[[monster]]
+id = 6122
+vnum = 199
+x = 80
+y = 88
+
+[[monster]]
+id = 6123
+vnum = 199
+x = 82
+y = 92
+
+[[monster]]
+id = 6124
+vnum = 199
+x = 83
+y = 85
+
+[[monster]]
+id = 6125
+vnum = 199
+x = 84
+y = 85
+
+[[monster]]
+id = 6126
+vnum = 199
+x = 86
+y = 91
+
+[[monster]]
+id = 6127
+vnum = 199
+x = 86
+y = 91
+
+[[monster]]
+id = 6128
+vnum = 199
+x = 91
+y = 92
+
+[[monster]]
+id = 6129
+vnum = 199
+x = 91
+y = 84
+
+[[monster]]
+id = 6130
+vnum = 199
+x = 95
+y = 89
+
+[[npc]]
+id = 6131
+vnum = 378
+x = 46
+y = 23
+dir = 3
+dialog = 99
+effect_delay = 4750
+
+[[npc]]
+id = 6132
+vnum = 856
+x = 18
+y = 10
+dir = 2
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 6133
+vnum = 856
+x = 90
+y = 9
+dir = 2
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 6134
+vnum = 863
+x = 29
+y = 43
+dir = 2
+dialog = 1
+effect_delay = 4750
+
+[[npc]]
+id = 6135
+vnum = 863
+x = 38
+y = 19
+dir = 2
+dialog = 1
+effect_delay = 4750

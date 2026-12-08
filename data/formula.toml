@@ -1,0 +1,85 @@
+# The damage pipeline's constants and switches (kind `Formula`, read at use; NosVibeEMU docs/spec/content/format.md
+# §2 and docs/spec/combat/damage.md §4, §8). Written by hand from the emulator's evidence (NosVibeEMU task 5.5): the
+# owner's decisions, the community calculator's answers (NosVibeEMU evidence/combat/), else the damage research's most
+# likely option. Ours from then on, edited by hand; the owner's in-game checks (damage.md §8.6) may change it.
+
+[base]
+bonus = 15
+
+[upgrade]
+# +11: the official client's item window (owner, 2026-12-06: +220 %), the calculator agrees; +12, +13: Act 10 patch notes.
+pct = [0, 10, 15, 22, 32, 43, 54, 65, 90, 120, 200, 220, 245, 300]
+
+# The hidden defence (player → monster) and the monster bonus (monster → player): level × factor from each band.
+[[hidden_defence]]
+from = 45
+factor = 1
+
+[[hidden_defence]]
+from = 56
+factor = 2
+
+[[hidden_defence]]
+from = 65
+factor = 5
+
+[[monster_bonus]]
+from = 45
+factor = 1
+
+[[monster_bonus]]
+from = 56
+factor = 2
+
+[[monster_bonus]]
+from = 65
+factor = 5
+
+[element]
+# Rows the attacker, columns the defender: neutral, fire, water, light, shadow.
+matrix = [
+    [100, 100, 100, 100, 100],
+    [130, 100, 200, 100, 150],
+    [130, 200, 100, 150, 100],
+    [130, 150, 100, 100, 300],
+    [130, 100, 150, 300, 100],
+]
+
+[hit]
+slope_per_mille = 15
+offset_per_mille = 2000
+morale_weight = 4
+min_pct = 40
+
+[crit]
+max_chance = 100
+
+[range_penalty]
+# The calculator: ×0.7 at 1 cell, none from 2 (evidence/combat/range/calculator.toml).
+max_distance = 1
+pct = -30
+
+[low_damage]
+threshold = 5
+min = 1
+max = 5
+
+[pvp]
+damage_pct = 50
+taken_cap = 75
+
+[switches]
+plus15 = "after_s_pct"
+s_pct_rounding = "ceil"
+decrease_rounding = "ceil"
+attack_pct_and_soft = "separate"
+crit_midpoint = "after_upgrade"
+crit_received_chance = "add"
+crit_received_damage = "add"
+hidden_defence = "after_crit"
+morale_in_type_b = true
+element_mismatch = "nothing"
+element_taken = "element"
+pct_max_hp = "replace"
+pvp_display = "halved"
+monster_plus15 = true

@@ -1,0 +1,18 @@
+# The placements of map 87: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[npc]]
+id = 7139
+vnum = 327
+x = 18
+y = 3
+dir = 2
+dialog = 99
+
+[[npc]]
+id = 7141
+vnum = 393
+x = 10
+y = 3
+dir = 2
+dialog = 20010

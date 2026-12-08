@@ -1,0 +1,3250 @@
+1	Riposo
+2	Ritira
+3	Apri una Bottega
+4	Dichiara la Battaglia
+5	Circolo del tempo
+6	Non specificato
+7	[Principiante] Corso sulla Forza Fisica
+8	Aumenta di 3 la forza fisica
+9	La forza fisica incrementa per gli attacchi a corto raggio e difesa a corto raggio.
+10	[Intermedio] Attacco rafforzato
+11	L'energia fisica aumenta di 12
+12	[Avanzato] Corso di Forza Fisica
+13	[Maestro] Corso per la Forza Fisica
+14	[Principiante] Corso sulla velocità
+15	Aumenta la velocità fino a 3
+16	L'HitRate, la schivata e la velocità dell'attacco e della difesa a distanza aumentano.
+17	[Intermedio] Corso sulla velocità
+18	Aumenta la velocità di 12
+19	L'HitRate, la schivata e la velocità dell'attacco e della difesa a distanza aumentano.
+20	[Intermedio] Corso sulla velocità
+21	[Maestro] Corso sulla velocità
+22	[Semplice] Forza di spirito
+23	Aumenta l'intelligenza mentale di 4
+24	L'intelligenza mentale aumenta l'attacco e la difesa magica.
+25	[Intermedio] Forza di spirito
+26	L'Intelligenza Mentale aumentata di 15
+29	[Principiante] Tecniche d'allevamento
+30	[Intermedio] Tecniche d'allevamento
+31	[Avanzato] Tecniche d'allevamento
+32	[Esperto] Tecnica d'Allevamento
+33	[Principiante] Estensione della vita
+34	Aumenta gli HP di 50
+35	[Intermedio] Estensione della Vita
+36	Aumenta gli HP di 150
+37	[Avanzato] Estensione della vita
+38	[Maestro] Estensione della Vita
+39	[Principiante] Allenamento Mentale
+40	Aumenta gli MP di 50
+41	[Avanzato] Allenamento Mentale
+42	Aumenta gli MP di 150
+43	[Avanzato] Allenamento Mentale
+44	[Maestro] Allenamento Mentale
+45	[Principiante] Teoria di un attacco efficiente
+46	Aumenta tutti i tipi d'Attacco di 2.
+47	[Intermedio] Teoria di un Attacco Efficiente
+48	Aumenta tutti i tipi d'attacco di 6.
+51	[Principiante] Difesa Personale
+52	Aumenta tutta la difesa di 3.
+53	[Intermedio] Difesa Personale
+54	Aumenta di 8 tutta la Difesa.
+57	[Semplice] Recupero HP
+58	Aumenta il recupero HP di 20
+59	[Intermedio] Recupero HP
+60	Aumenta il recupero HP di 50
+61	[Avanzato] Recupero HP
+62	[Maestro] Recupero HP
+63	[Principiante] Recupero Meditazione
+64	Aumenta il recupero degli MP di 20
+65	[Intermedio] Recupero Meditazione
+66	Aumenta il Recupero degli MP di 50
+67	[Avanzato] Recupero Meditazione
+68	[Maestro] Recupero Meditazione
+70	Recupera lentamentene HP e MP in condizioni normali
+71	[Intermedio] Guarigione Naturale
+72	[Maestro] Guarigione Naturale
+73	[Principiante] Impugnatura delle armi
+74	[Intermedio] Impugnatura delle armi
+75	[Avanzato] Impugnatura delle armi
+76	[Principiante] Studio sugli Attacchi Mortali
+77	[Intermedio] Studio sugli Attacchi Mortali
+78	[Avanzato] Studio sugli Attacchi Mortali
+79	[Principiante] Resistenza a Venom
+80	[Intermedio] Resistenza a Venom
+81	[Avanzato] Resistenza a Venom
+82	[Principiante] Resistenza alla Malattia
+83	[Intermedio] Resistenza alle malattie
+84	[Avanzato] Resistenza alle malattie
+85	[Principiante] Resistenza alla Magia
+86	[Intermedio] Resistenza alla Magia
+87	[Avanzato] Resistenza alla Magia
+88	[Principiante] Resistenza Generale
+89	[Intermedio] Resistenza Generale
+90	[Avanzato] Resistenza Generale
+91	[Principiante] Resistenza robusta
+92	[Intermedio] Resistenza robusta
+93	[Avanzato] Resistenza robusta
+94	[Principiante] Yoga
+95	[Intermedio] Yoga
+96	[Avanzato] Yoga
+97	Ritmo
+98	Abilità d'attacco di base, per lanciare le tue armi
+99	Colpo di fionda
+100	Tiro con la Fionda
+101	Colpo potente
+102	Muove l'arma duramente per causare più danni
+103	Bersaglio da colpire
+104	Esegui tiri più precisi per causare danno maggiore
+105	Colpo rotante
+106	Ruota il corpo per attaccare i nemici vicini.
+107	Colpisci
+108	Attacca in modo avventato il nemico di fronte
+109	Colpo del combattimento
+110	Aumenta l'attacco e la difesa di tutti gli Avventurieri
+111	Colpo della morale
+112	Aumenta il livello del morale di tutti gli Avventurieri
+113	Ricarica Attacco
+114	Raccoglie l`energia per scagliare un attacco devastante al suo nemico.
+115	Cattura
+116	Saetta d'energia
+117	Magia di base disponibile per gli avventurieri
+118	Abilità Ultra Super Morale
+119	Questa è l'abilità del super inganno
+120	Abilità di Imbrogliare dell'amministratore 2
+121	Colpo di base
+122	Abilità di base degli spadaccini per affettare i nemici
+123	Tiro della Balestra
+124	Abilità di base per chi usa la balestra
+125	Colpo furioso
+126	Lancia un colpo molto potente con la possibilità del 2% di diventare "Adirato"
+127	Colpo preciso
+128	Mira il punto debole del nemico
+129	Energia della spada
+130	Usa l'energia della spada per causare danni ai nemici circostanti
+131	Ha di base l'elemento luce
+132	Colpo dell'impugnatura
+133	Attacca con l'impugnatura della spada per colpire i nemici
+134	Terremoto
+135	Colpisce la terra e crea delle onde che attaccano i nemici circostanti.
+136	Ha di base l'elemento Fuoco
+137	Soffio
+138	Maneggia la spada per attaccare tutti i nemici
+139	Attacco Doppio
+140	Maneggia due volte la spada per eseguire un attacco doppio
+141	Sparo dinamico
+142	Maneggia la balestra più velocemente rispetto al solito
+143	Deviatore
+144	Reindirizza l'attenzione del nemico su un'altra persona.
+145	Ricarica potenza
+146	Raccoglie l'energia per un attacco più forte sul prossimo bersaglio
+147	Punizione di Sangue
+148	Usa gli HP per aumentare la potenza d'attacco degli avventurieri per un periodo limitato
+149	Potere del ritorno
+150	Diminuisce lo stato d'animo dei nemici per un breve periodo.
+151	Non è possibile applicarlo ai nemici che hanno più di 3 livelli di te.
+152	Attacco Improvviso
+153	Salta sul bersaglio e per attaccarlo velocemente
+154	Ferma il sanguinamento
+155	Ferma il sanguinamento fino al livello 3
+156	Richiede una benda
+157	Nuove abilità
+158	Arcieri
+159	Abilità di base per gli arcieri
+160	Pugnalata
+161	Abilità di base per chi usa il pugnale
+162	Colpo complicato
+163	Causa danni extra negli attacchi a distanza e aumenta l'HitRate.
+164	Colpo concentrato
+165	Colpisce maggiormente i bersagli lontani
+166	Colpo pungente
+167	Penetra i nemici e causa danni critici
+168	Punta alle gambe
+169	Attacca le gambe dei nemici per rallentarli.
+170	Calcio volante
+171	Attacca mentre salta per causare danno al nemico di fonte senza penalità
+172	Colpo rapido
+173	Spara 3 frecce di seguito verso un obiettivo, per una serie di 3 attacchi
+174	Colpo alto
+175	Lancia una pioggia di frecce verso l'obiettivo
+176	Pugnalata corta
+177	Aggiunge un potere d'attacco extra al pugnale disponibile
+178	Pugnale intossicato
+179	Avvelena i muscoli del nemico per far diminuire la potenza dei colpi ravvicinati.
+180	Richiede l'erba intossicante
+181	Attacco rotante
+182	Usa il pugnale disponibile per fermare il movimento del nemico
+183	Morte caricata
+184	Raccoglie l'energia d'attacco a lunga portata per aggiungerla al prossimo attacco
+185	Furia
+186	Aumenta la velocità per breve tempo
+187	Rituale del Falco
+188	La forza di attacco e l'HitRate del proprio personaggio e degli accompagnatori aumentano.
+189	Metodo disintossicante
+190	Per disintossicare accompagnatori o amici serve l'Erba medica.
+191	Medicina sulla Freccia
+192	Aggiunge una medicina sulla punta della freccia e la usa per un breve periodo.
+193	Saetta d'energia
+194	Magia di base per il mago
+195	Pistola magica
+196	Attacca i nemici lontani utilizzando una pistola magica
+197	Saetta di fuoco
+198	Lancia proiettili infuocati grazie all'uso della magia
+199	Saetta di ghiaccio
+200	Lancia proiettili di ghiaccio utilizzando la magia
+201	Missile magico
+202	Spara missili magici che danneggiano i nemici
+203	Cubo di Pietra
+204	Lancia una pietra gigantesca per stordire i nemici
+205	Colonna di fuoco
+206	Crea una colonna di fuoco per danneggiare i nemici
+207	Vortice
+208	Crea un vortice che danneggia i nemici
+209	Proietti magici potenziati
+210	Proiettili magici potenziati che rendono la pistola magica ancora più forte.
+211	Proiettili magici esplosivi
+212	Spara proiettili esplosivi verso il nemico con la pistola magica
+213	Incantesimo
+214	Raccoglie la forza magica per scagliare un incantesimo.
+215	Scudo favoloso
+216	Crea uno scudo che diminuisce i danni provocati dagli attacchi a lunga portata
+217	Aura guaritrice
+218	Guarisce gli HP dei giocatori circostanti per un breve periodo
+219	Protezione di Luce
+220	Crea una protezione che riduce il danno per tutti i giocatori vicini
+221	Dormi
+222	Addormenta il bersaglio e gli impedisce di attaccare o di muoversi. Si sveglierà quando verrà attaccato
+223	Fogna Rossa
+224	Ruba gli MP del tuo bersaglio
+225	Accecamento
+226	Rende cieco il bersaglio per pochi secondi
+227	Teletrasporto
+228	Teletrasportati in una zona ad una certa distanza
+229	Severità aggiunta
+230	Aggiunge l'elemento di fuoco e rafforza gli attacchi
+231	Colpo potenziato
+232	Aumenta la forza d'attacco e l'HitRate del colpo inferto con l'arma.
+233	Rafforza il tiro della fionda
+234	Aumenta la potenza d'attacco verso più bersagli
+235	Aumenta la potenza d'attacco
+236	Aumenta la forza d'attacco a distanza dei colpi
+237	Aggiunge un colpo truccato alla forza d'attacco
+238	Insanguina l'avversario
+239	Aggiunge l'elemento fuoco al tuo attacco ma causa una leggera perdita di sangue
+240	Aggiungi un attacco magico
+241	Aumenta la forza d'attacco della Saetta d'Energia, aggiunge anche l'elemento Acqua
+242	Potenziamento dei colpi
+243	Aumenta la potenza d'attacco degli attacchi ravvicinati
+244	Potenziamento dei Colpi
+245	Colpo specializzato per le piante di alto livello
+246	Aumenta la potenza degli attacchi ravvicinati per attaccare le piante di alto livello
+247	Potenziamento della Balestra
+248	Aumenta la potenza d'attacco a lungo raggio dei colpi della balestra
+249	Colpo specializzato per i servi del Diavolo
+250	Danno Estremo
+251	Lavora con gli elementi del Fuoco per aumentare la probabilità di causare un danno doppio.
+252	Causa danni enormi combinati con un colpo mortale
+253	Converte il Colpo della Rabbia nell'elemento di fuoco
+254	Potenziamento del Colpo della Rabbia
+255	Incrementa la forza dell'attacco ravvicinato e l'HitRate del Colpo furioso.
+256	Colpo furioso impeccabile
+257	Aumenta la potenza degli attacchi a breve portata
+258	Bersaglio importante
+259	Aumenta la probabilità di sferrare colpi critici del Colpo preciso.
+260	Debolezza dei Kovolt
+261	Elemento dell'acqua aggiunto che si concentra sulla debolezza del Kovolt per causare danni mortali.
+262	Converte il Colpo Preciso nell'elemento d'Acqua
+263	Potenzia l'Energia della Spada.
+264	Rafforza l'Energia della Spada per aumentare la potenza degli attacchi ravvicinati.
+265	Aumenta il raggio d'attacco
+266	Aumenta il raggio d'attacco della spada
+267	Colpo perfetto
+268	Ti concentri per scagliare un attacco per far perdere i sensi al nemico
+269	Potenzia il Terremoto
+270	Aumenta la potenza d'attacco del Terremoto
+271	Terremoto catastrofico
+272	Potenzia il Soffio
+273	Aggiunge l'elemento dell'acqua al Soffio causando la perdita di coscienza
+274	Converte il Soffio nell'elemento dell'acqua
+275	Indebolisci il livello d'attacco dell'avversario
+276	Riduce per un determinato periodo di tempo, la potenza di attacco nemico nel corso di un doppio attacco
+277	Rafforza l'attacco doppio
+278	Aumenta la potenza d'attacco nell'Attacco Doppio
+279	Rafforza il colpo dinamico
+280	Aumenta la potenza d'attacco del Colpo Dinamico
+281	Colpo totale
+282	Colpisce gli obiettivi che usano il Colpo Dinamico
+283	Aumenta Potenza
+284	Aumenta la potenza d'attacco della Potenza Caricata
+285	Rafforza il Patto di Sangue
+286	Aumenta la potenza d'attacco per il Patto di Sangue
+287	Aumento del Raggio del Lancio
+288	Aumenta il raggio del Lancio
+289	Tiro
+290	Prova a spostare l'avversario con il Deviatore
+291	Rafforza gli arcieri
+292	Aumenta la potenza degli attacchi lontani degli arcieri
+293	Rafforza gli arcieri per la seconda volta
+294	Colpi specializzati per le Piante di alto livello
+295	Aumenta la potenza d'attacco per gli attacchi delle piante di alto livello
+296	Rafforza la pugnalata
+297	Aumenta la potenza d'attacco della pugnalata
+298	Pugnalata mortale
+299	Aumenta la probabilità di un colpo critico usando la Pugnalata
+300	Rafforza il Colpo Elaborato
+301	Aggiunge un elemento d'acqua ad un Colpo Elaborato ed aumenta la potenza d'attacco
+302	Converte un Colpo Elaborato in Elemento d'Acqua
+303	Aumenta la probabilità di un colpo critico in un Colpo Elaborato
+304	Hai una probabilità maggiore di causare danni doppi
+305	Rafforza il Danno Pungente
+306	Aumenta il danno mortale lanciando un Colpo Pungente
+307	Attacco Contemporaneo
+308	Dopo aver lanciato un Colpo Volante attacca contemporaneamente i nemici nel bersaglio
+309	Colpo Kovolt
+310	Aumenta la potenza d'attacco durante i combattimenti contro i Kovolt
+311	Potenzia il Colpo Rapido
+312	Aumenta la potenza d'attacco del Colpo rapido
+313	Potenzia il Colpo Alto
+314	Aumenta la potenza d'attacco del Colpo alto
+315	Aumenta il Raggio d'attacco
+316	Aumenta la il raggio d'attacco del Colpo Alto
+317	Una pugnalata corta fa sanguinare l'avversario
+318	Rafforza Pugnalata breve
+319	Aumenta la potenza d'attacco della Pugnalata Corta
+320	Aumento probabilità
+321	Aumenta la probabilità di "Bloccare il Movimento" mentre lanci un Movimento Rotante
+322	Aumenta il potere d'attacco usando la Carica Mortale
+323	Aumento della Velocità
+324	Velocizza la furia
+325	Rafforza il Rituale del Falco
+326	La potenza d'attacco viene aumentata durante il Rituale
+327	Migliora la conoscenza delle erbe medicinali
+328	Aumenta il livello del veleno
+329	Aggiunge veleno che dà le vertigini
+330	Aggiungi il Veleno sul Pugnale
+331	Aggiunge Veleno Mortale
+332	Aggiungi il veleno mortale al pugnale semplice
+333	Spinta
+334	Fai indietreggiare il tuo nemico
+335	Potenzia la Saetta d'Energia
+336	Aumenta l'attacco della Saetta d'Energia
+337	Aumenta il raggio d'azione della Saetta d'Energia
+338	Potenzia la Pistola Magica
+339	Aumenta il potere di attacco della Pistola Magica
+340	Specializzato per le piante di alto livello
+341	Aggiungi esplosione
+342	Causa un'esplosione di fiamme quando la Saetta di Fuoco viene usata
+343	Rafforza la Saetta di Fuoco
+344	Aumenta la potenza d'attacco quando la Saetta di Fuoco viene usata
+345	Aggiungi Gelo
+346	Congela l'avversario quando la Saetta di Ghiaccio viene usata
+347	Rafforza la Saetta di Ghiaccio
+348	Aumenta la potenza d'attacco della Saetta di Ghiaccio
+349	Rafforza i Missili Magici
+350	Aumenta la potenza d'attacco dei Missili Magici
+351	Espandi
+352	Aumenta il raggio d'attacco dei Missili Magici
+353	Rafforza la Colonna di Fuoco
+354	Aumenta la potenza d'attacco della Colonna di Fuoco
+355	Rafforza il Vortice
+356	Aumenta la potenza d'attacco del Vortice
+357	Aumenta il Recupero
+358	Aumenta il Recupero degli HP
+359	Aumenta Furto
+360	Aumenta gli MP rubati dall'Avversario
+361	Caduta
+362	Meteo
+363	Attacco roteante
+364	Attacco Circostante 2
+365	Sputo appiccicoso
+366	Perdita di sensi circostante
+367	Sputo appiccicoso forte
+368	Evoca un Minatore
+369	Evoca Minatore 2
+370	Chiamata per il Minatore 3
+371	Forte colpo tutt'intorno (kenko)
+372	Lancio
+373	Morso
+374	Tempesta di Ghiaccio
+375	Colpo rotatorio di Korrkoaren
+376	Balzo di Akuku Kenne
+377	Attacco roteante di HuruKenko
+378	Attacco roteante della Tartaruga
+379	Maledizione della Strega Oscura
+380	Comando d'attacco della Strega Insanguinata
+381	Comando d'attacco di Madame
+382	Mano di Madame Morta
+383	Assalto di Kennel
+384	Assalto del Leonlupo
+385	Assalto ai Mostri di Basse Livello
+386	Boing inquinato
+387	Tiro del Re Ragno
+388	Attacco Roteante del Re Ragno
+389	Attacco roteante di Kulluk Kin
+390	Starnuto di Kulluk Kin
+391	Sfera di Fuoco di DustDeath
+392	Abilità di Catlotte
+393	Abilità di Catrisha 1
+394	Abilità di Catrisha 2
+395	Attacco Forte NPC
+396	Abilità di Catlotte
+397	Guarigione del Ginseng
+398	Attacco roteante del Ginseng
+399	Illuminazione di Castra
+400	Lancio del Fumo
+401	Ululato di Slade
+402	Lancio della pietra
+403	Lancia una Magia di Base
+404	Attacco del Ragno Nero Gigante
+405	Ragnatela del Ragno Nero Gigante
+406	Attacco di base di Slade
+407	Lancia Teletrasporto
+408	Scatto della Mandra
+409	Attacco del martello di ferro
+410	Frana
+411	Attacco del Ragno
+412	Attacco del Meteorite Nero
+413	Colpo veloce dell'Arciere Teschio
+414	Arciere Teschio - Colpo forte
+415	Attacco del Martello del Teschio
+416	Tempesta di polvere infuocata
+417	Gas della Guardia Zombie
+418	Spettatore della missione
+419	Battaglia coi cuscini
+420	Cadavere giocante
+421	Dormita
+422	Annoiato
+423	Strati Pieni
+424	Esercizio di base
+425	Te-time
+426	Tamburello giocante
+427	Appoggio su di te
+428	Perdonami
+429	Lettura
+430	Attacco dello Spadone
+431	Attacco dal Guerriero
+432	Collisione Tripla
+433	Triplo Colpo
+434	Pelle di Ferro
+435	Migliora per un breve periodo la tua forza di difesa.
+436	Colpo rotante
+437	Attacca facendo roteare la spada
+438	Provocazione
+439	Attira l'attenzione del nemico per farti attaccare.
+440	Colpo Finale
+441	Attacca i nemici in linea così da mettere la tua spada tra i loro colpi.
+442	Grido di Paura
+443	Spaventa i nemici con un forte grido minaccioso.
+444	Il livello dei nemici più elevato, per te è il meno potente.
+445	Spallata
+446	Colpisci i tuoi nemici per danneggiarli con la spalla destra della tua armatura
+447	Urlo
+448	Grido per incoraggiare te stesso gli altri.
+449	Spaccatura
+450	Concentra l'energia della spada sulla terra per attaccare i nemici
+451	Dragone Crescente
+452	Questa è un'abilità potente e distruttiva che usa il potere della tua spada per colpire.
+453	Ha una potenza distruttiva
+454	Taglio
+455	Attacco di base del Samurai
+456	Taglio a Croce
+457	Sfregia la tua spada per danneggiare i nemici.
+458	Lama Energica
+459	La spada è sufficiente per spaccare la terra ed attaccare i nemici distanti
+460	Attacco incatenato
+461	Esegue una serie di tre attacchi, per confondere i nemici.
+462	Protezione del Samurai
+463	Taglia gli attacchi dei nemici aumentando la tua energia
+464	Tempesta di Spade
+465	Una tempesta di Spade si scatena sui nemici
+466	Attacco alla Velocità della Luce
+467	Ti muovi ad una velocità molto elevata per attaccare
+468	Recupera il Fiato
+469	Medita per recuperare il controllo fisico e mentale
+470	Colpo Mortale
+471	Raccoglie tutta l'energia per spaccare una zona con un taglio corto
+472	Bordo Affilato
+473	Crea il tuo bordo affilato.
+474	Spada Danzante
+475	Fai volare la tua spada uccidendo i nemici
+476	Occhio del Falco
+477	Sferri un attacco ad alto tasso di HitRate con la precisione di un falco.
+478	Colpo alla Testa
+479	Fa un danno mortale ai Nemici con un colpo concentrato.
+480	Combattente del vento
+481	Aumenta la tua velocità per un tempo determinato.
+482	Colpo abbagliante
+483	Acceca i nemici colpendoli con un Colpo Abbagliante
+484	Freccia Tripla
+485	Attacca i nemici con una serie di frecce infuocate
+486	Crescita del raggio d'attacco
+487	Può colpire da una lunga distanza.
+488	Saetta roteante
+489	Crea danni ad ogni tocco dei nemici
+490	Protezione di Fuoco
+491	Alcune frecce di fuoco ti proteggono
+492	Rapidità
+493	Riduce il tempo di avvio dell'abilità, per un determinato periodo.
+494	Tempesta di Fulmini
+495	Le frecce piovono sull'area bersagliata.
+496	Pugnalata
+497	Attacco di Base di un Assassino
+498	Colpo critico
+499	Aumenta la probabilità di infliggere colpi critici
+500	Sfregio
+501	Attacco forte e rapido sui nemici.
+502	Smog Dannoso
+503	Produci una nebbia fitta che riduce l'HitRate dei tuoi avversari.
+504	Catena Uncinata
+505	Lancia una Catena Uncinata per attirare il nemico
+506	Salto per evitare l'attacco.
+507	Se eviti l'attacco con successo, l'energia può essere ricaricata
+508	Thoma Hawk
+509	Attacca i nemici facendo volare lance.
+510	Oscurità
+511	Ti nascondi finché non attacchi o non vieni attaccato
+512	Tempesta di Colpi
+513	Giri velocemente su te stesso con i pugnali in mano per attaccare i nemici
+514	Attacco mortale
+515	Effettua un attacco improvviso per causare danni mortali.
+516	Efficiente da usare nell'oscurità
+517	Bomba
+518	Salta indietro e fa esplodere una bomba esplode ai piedi del nemico.
+519	La stessa funzione della caduta
+520	Abilità del Mago Rosso
+521	Scoppio di Fuoco
+522	Causa un piccola esplosione su un determinato bersaglio.
+523	Soffio infuocato
+524	Soffia per bruciare gli altri
+525	Trasfusione della Mana
+526	Brucia un po' della tua vitalità per aumentare la Mana.
+527	Tempesta di Fuoco
+528	Brucia gli altri grazie ad una Tempesta di Fuoco.
+529	Lancia infuocata
+530	Evoca la Lancia infuocata per attaccare i Nemici.
+531	Benedizione del Fuoco
+532	Aumenta l'Elemento di Fuoco e la Resistenza di Fuoco a te e ai personaggi circostanti
+533	Muro di Fuoco
+534	Evoca il Muro di Fuoco per attaccare i Nemici.
+535	Sciame di Meteore
+536	Evoca i meteoriti per farli cadere sui Nemici.
+537	Inferno
+538	Una colonna di fuoco potente esce e la gravità scompare.
+539	Colpo di Meteora
+540	Evoca un enorme meteorite per distruggere il bersaglio e la zona circostante.
+541	Attacco Sacro
+542	La Sfera di Luce sacra vola per attaccare i nemici.
+543	Magia Speciale che non consuma MP
+544	Guarigione
+545	Guarisci il personaggio selezionato
+546	Luce Sacra
+547	Una Luce sacra scende dal cielo per danneggiare i nemici.
+548	Scudo della Mana
+549	Crea uno Scudo intorno a te.
+550	Canzone Divina
+551	I nemici intorno a te perdono la voglia di combattere per un determinato periodo.
+552	Guarigione Totale
+553	Elimina gli effetti negativi degli incantesimi fatti sui tuoi Membri.
+554	Trasforma non morto
+555	Causa danni mortali al non morto dell'oscurità.
+556	Guarigione di Gruppo
+557	I tuoi membri recuperano potenza velocemente.
+558	Arma Sacra
+559	Benedice l'arma attuale con l'elemento di Luce per un periodo limitato.
+560	Benedizione
+562	Martello Sacro
+563	Il Martello Sacro colpisce dal cielo.
+564	Amore (Alt + Q)
+565	Ciao (Alt + W)
+566	Smorfia (Alt + E)
+567	Risata (Alt + R)
+568	Timido (Alt + T)
+569	Hehe (Alt + Y)
+570	Ooops (Alt + U)
+571	Ahhh (Alt + l)
+572	Imbarazzato (Alt + O)
+573	Vittoria (Alt + P)
+574	Cosa? (Alt + A)
+575	Mi prendi in giro?
+576	Esigenza (Alt + D)
+577	Disonore (Alt + F)
+578	Arrabbiato (Alt + G)
+579	La pagherai (Alt + H)
+580	Pesca (Alt + J)
+581	Rifletti (Alt + K)
+582	Lacrime (Alt + L)
+583	Pianto (Alt + Z)
+584	Singhiozzo (Alt + X)
+585	Solitudine (Alt + C)
+586	Ragazzo carino (Alt + V)
+587	Ragazza carina (Alt + B)
+588	Hmmmm (Alt + N)
+589	Bleh (Alt + M)
+590	Mento lungo (Alt +,)
+591	Calcio rotante di Jericoo
+592	Upgrade
+594	Aumenta l'abilità fisica di 30
+595	Aumenta la Destrezza di 30.
+596	[Avanzato] Corso d'intelligenza
+597	Aumenta l'intelligenza di 35
+598	[Corso migliore] Corso d'intelligenza
+599	Aumenta gli HP di 250
+600	Aumenta gli MP di 250
+601	[Avanzato] Attacco effettivo
+602	Aumenta tutti gli Attacchi di 20
+603	[Migliore] Attacco effettivo
+604	[Avanzato] Difesa Personale
+605	Aumenta tutta la difesa di 20
+606	[Top] Difesa Personale
+607	Aumenta il Recupero degli HP di 100
+608	Aumenta il Recupero MP di 120
+609	Guarigione naturale
+610	Con un effetto più elegante.
+611	Potenza dell'abilità - aumenta potenza
+612	Lama brillante
+613	Migliora il Vortice 2
+614	Migliora la potenza dei proiettili magici
+616	Tempesta distruttiva
+617	Rinforza la resistenza contro gli elementi
+618	Attacco improvviso
+619	Stordimento
+620	Colpo esplosivo
+621	Freccia infuocata
+622	Freccia brillante
+623	Attacca i punti deboli
+624	Trivella di ghiaccio
+625	Giudizio della Luce
+626	Zona magmatica
+627	Raggio magico
+628	Soffio del perdente
+629	Salto del Re Pollo
+630	Pianto del Re Pollo
+631	Per un certo periodo di tempo, incrementa la difesa e la resistenza dei compagni presenti nelle vicinanze.
+632	Protegge dai colpi critici
+633	Calcio
+634	Piangere
+635	Salto
+636	Potenzia la Bomba Magica Esplosiva
+637	Mezzo salto del Re Pollo
+638	Salto rapido del Re Pollo
+639	Attacca con un Bastone di Bambù
+640	Trappola del Boss JajaMaru
+641	Attacco Shuriken
+642	Salto Shuriken
+643	Fiamme
+644	Lancio della bomba
+645	Restituzione
+646	Modalità segreta
+647	Evocazione Kamapakun
+648	Creazione
+649	Potenza di un cuore vuoto
+650	Potenzia la Bomba Magica Esplosiva 2
+651	Attacco Shuriken Ninja
+652	Calpesta Namaju
+653	Evocazione di Namaju
+654	Attacco degli ingranaggi
+655	Attacco delle foglie d'acero
+656	Raggio laser
+657	Evocazione degli spiriti
+658	Mani magiche
+659	Nebbia avvelenata
+660	Flip-flop
+661	Attacco degli arcieri fantasma dei Kovolt
+662	Attacco di Base di JajaMaru. Vengono gettati gli Shuriken contro i nemici
+663	Salta e lancia più Shuriken contro i nemici
+664	Attacchi di fuoco per coprire i nemici
+665	Lancia una bomba potente contro il nemico per fare danni
+666	Ti teletrasporta in un determinato punto e lascia pezzi di legno nel posto originale
+667	Nasconde il Personaggio. Verrà visto se attacca o se viene attaccato.
+668	Gira su Kamapakun Re della Polvere Lucente ed attacca i nemici vicini
+669	Evoca l'incarnazione di JajaMaru, attacca i nemici e poi scompare
+670	L'abilità ha effetto solo su Namaju
+671	Ripristina la potenza per un periodo limitato e causa danni a Namaju
+672	Scatto animale
+673	Attacco improvviso del Guerriero Kovolt
+674	Teletrasporto della donna cattiva
+675	Pozione della confusione
+676	Attacco di Base del Diavolo rinato
+677	Acceca il Diavolo rinato
+678	Attacco di base del Teschio del Falco
+679	Attacco di base di Death Lander
+680	Muovi il vento di Death Lander
+681	Silenzio di Death Lander
+682	Teletrasporto fantasma di Death Lander
+683	Attacco di base del Cavaliere Gigante
+684	Scossa della Terra del Cavaliere Gigante
+685	Urlo del Cavaliere Gigante
+686	Scudo stordente del Cavaliere Gigante
+687	Attacco di base del Diavolo infuocato Volante
+688	Stella di Fuoco del Diavolo infuocato Volante
+689	Salto del Triangolo
+690	Urlo del Triangolo
+691	Salto medio della Primavera
+692	Salto veloce della primavera
+693	Attacco di base del Drago
+694	Attacco di base del Teschio del Drago
+695	Colpo di Balestra
+696	Saetta sacra
+697	Tripla Saetta
+698	Modalità d'Assedio
+699	Modalità difesa
+700	Preghiera del Recupero
+701	La Croce Sacra
+702	Scudo ricoperto
+703	Preghiera della Difesa
+704	Preghiera dell'Affronto
+705	Concentrazione
+706	Oscillazione del braccio
+707	Urto
+708	Oltre il Volto
+709	Corsa sonica
+710	Shock d'adrenalina
+711	Attacco d'impeto
+712	Ritmo Grande
+713	Tornado tagliente
+714	Violento
+715	Vita e Morte
+716	Corazza rotta
+717	Fuoco del Fucile da caccia
+718	Colpo Veloce
+719	Tiro ampio fortunato
+720	Amplificatore
+721	Mina antiuomo
+722	Corazza a gas
+723	Sfuriata
+724	Pacco della Salute
+725	Colpo Boom
+726	Mina di Fuoco
+727	Caduta nell'Inferno
+728	Lancio del Boomerang
+729	Corsa del Serpente
+730	Graffio della Bestia
+731	Spirito dell'aquila
+732	Brillantezza dell'elemento
+733	Volo del Circolo
+734	Spirito del Lupo
+735	Elemental Down
+736	Edera
+737	Spirito dell'Orso
+738	Potenza della Foresta
+739	Sfera di Ghiaccio
+740	Frammento di Ghiaccio
+741	Folata gelida
+742	Lancia di Ghiaccio
+743	Catena di Ghiaccio
+744	Scudo gelato
+745	Ghiacciaio
+746	Benedizione dell'acqua
+747	Lancie Grandi
+748	Freddo intenso
+749	Bufera di Neve
+750	Attacco di Bolle di Crisos
+751	Attacco dei piedi di Treekun
+752	Benedizione sacra
+753	Caricamento Triplo
+754	Effetto Brillante
+755	Concentrazione
+756	Amplificatore
+757	Pietra di Ghiaccio
+758	Fuoco della Revolver magica
+759	Colpo combinato
+760	Attacco magico improvviso
+761	Guardia Fantasma
+762	Maledizione dell'attacco improvviso
+763	Forza Oscura
+764	Posseduto
+765	Caricamento Fantasma
+766	Pozione del Cattivo
+767	Requiem
+768	Invasione Fantasma
+769	Attacco del Tronco
+770	Attacco elettrico dei licheni
+771	Richiamo dei Licheni
+772	Modalità Erikiel Javelin
+773	Attacco Mole
+774	Attacco della fossilizzazione del basilisco
+775	Attacco della Polvere di Falena
+776	Rievoca Abilità
+777	Attacco Graylander
+778	Attacco della coda Graylander
+779	Attacco di base di Crisos
+780	Attacco della talpa
+781	Concetrazione
+782	Esplosione della Bomba
+783	Esplosione della Bomba 2
+784	Spinta del tronco
+785	Esplosione Claymore
+786	Attacco di base di Skid
+787	Ghiacciaio di Skid
+788	Attacco di base di Daisy
+789	Corazza gas di Daisy
+790	Attacco di base di Seina
+791	Croce sacra di Seina
+792	Grande Slancio
+793	Oltre il viso
+794	Freno dell'armatura.
+795	E' un attacco di base del Crociato.
+796	I Nemici sono sconfitti dallo Spirito Sacro.
+797	I nemici vengono sconfitti da tre frecce di luce sacre.
+798	I non morti circostanti diventano deboli a causa della potenza della luce sacra.
+799	La compagnia selezionata diventa forte dalla provvidenza sacra della luce.
+800	La compagnia è avvolta da una luce sacra.
+801	La forza fisica è stata recuperata grazie ad un effetto.
+802	Lo spirito della Luce esplode e viene creata un'enorme croce.
+804	Aumenta la tua forza fisica e quella della tua compagnia.
+805	Aumenta la tua potenza d'attacco e quella della tua compagnia.
+806	I nemici vicini vengono sconfitti da una croce sacra evocata.
+807	E' un attacco di base del Distruttore.
+808	Il fuoco spara i nemici per sconfiggerli.
+809	Sconfigge i nemici circostanti.
+810	Come l'amplificatore viene attivato, la velocità aumenta in un momento.
+811	Attacca i nemici e i dintorni facendo esplodere una bomba speciale. La bomba si disinnesca da sola dopo 40 secondi.
+812	Avvelena i nemici e coloro che ci sono intorno con un esplosione di una bomba gas.
+813	La potenza della pistola magica è stata rafforzata.
+814	Cura la condizione anormale
+815	Attacca i nemici e i dintorni lanciando una bomba.
+816	La mina di Fuoco attacca i nemici.
+817	La bomba più forte viene lanciata a caso.
+818	E' un attacco di base del Mago Blu.
+819	Sconfigge i nemici con un pezzo di ghiaccio
+820	Congela i nemici grazie ad una magia
+821	Attacca i nemici con una lancia ghiacciata
+822	Lega i nemici con una catena ghiacciata
+823	Annulla l'attacco nemico con uno scudo ghiacciato
+824	Dei pilastri congelati emergono intorno alla persona che ha lanciato la magia.
+825	Benedizione dell'acqua
+826	Ricevi la Benedizione dell'acqua
+827	Sconfigge i nemici con una grande lancia
+828	Congela i nemici con uno schizzo gelido potente
+829	Sconfigge i nemici con una tempesta gelida
+830	Abilità di Hellduke
+831	Gli HP sono stati recuperati grazie ad un effetto.
+832	Mysticaron
+833	monster skill
+834	monster skill
+835	monster skill
+836	monster skill
+837	Cavaliere Mistico
+838	Massimizza la difesa mediante la creazione di un grande scudo.
+840	Attacco base dell' uomo-neve
+842	Attacco di base di Whitney
+843	Maledizione dell'attacco improvviso di Whitney
+844	Balzo del Cavaliere Mistico
+845	Attacco di base di Coupe
+846	Serpente Coupe
+847	Attacco di base di Justin
+848	Grande slancio di Justin
+849	E' un attacco di base del Violento.
+850	E' un attacco di base del Guardiano Selvatico.
+851	E' un attacco di base del Mago Oscuro
+852	E' un attacco di base del Violento.
+853	Colpisce l'avversario con un'enorme arma.
+854	Colpisce i nemici intorno con un'arma con l'elemento oscuro.
+855	Aumenta la potenza d'attacco raccogliendo le forze, ma
+856	Diminuisce la potenza difensiva.
+857	Assalta violentemente il nemico tirando fuori la rabbia.
+858	Batte nemico a caso sotto follia.
+859	Batte nemico e circostanti a caso sotto follia.
+860	Neutralizza la difesa nemica grazie all'uso di un'enorme arma.
+861	Incrina il campo e un nemico sotto follia
+862	Aumento della potenza d'attacco con la diminuzione della propria vita.
+863	Colpisci tutto ciò che hai intorno trasformandoti sotto l'influsso del potere dell'oscurità e della follia.
+864	E' un attacco di base del Custode Selvatico.
+865	Lancia 2 boomerang al nemico.
+866	Taglia i nemici attraverso il lancio di un Boomerang
+867	Puoi compiere un attacco mirato all'avversario mentre richiami l'anima dell'aquila
+868	Riempe uno con lo spirito della natura dal raccoglimento dello spirito.
+869	Taglia i nemici circostanti lanciando un boomerang con forza
+870	Aumento della velocità di movimento richiamando l'anima del lupo.
+871	Risucchia lo spirito della natura dal nemico.
+872	Fa a pezzi i nemici circostanti lanciando diversi boomerang.
+873	Aumento della potenza difensiva con il richiamo dell'anima dell'orso.
+874	Lancia un enorme boomerang con lo spirito della natura
+875	E' un attacco di base del Mago Oscuro
+876	Spara ripetutamente con la Revolver Magica.
+877	Lancia un esplosivo all'avversario
+878	Difende un messaggero con lo spirito oscuro evocando il demone ingaggiato
+879	Spara un colpo avvelenato all'avversario.
+880	Il demone evocato conferisce al messaggero il potere oscuro.
+881	Il demone ingaggiato maledice l'avversario.
+882	Spara colpi con fantasmi maledetti ripetutamente
+883	Manda lo spirito oscuro per riempire il nemico.
+884	Il Requiem mette in fuga tutti gli avversari nelle tue vicinanze facendogli perdere la vita.
+885	Spara colpi con fantasmi maledetti selvaggiamente.
+886	monster skill
+887	monster skill
+888	monster skill
+889	monster skill
+890	monster skill
+891	monster skill
+892	monster skill
+893	monster skill
+894	monster skill
+895	monster skill
+896	monster skill
+897	monster skill
+898	monster skill
+899	monster skill
+900	monster skill
+901	monster skill
+902	monster skill
+903	monster skill
+904	monster skill
+905	monster skill
+906	monster skill
+907	monster skill
+908	monster skill
+909	monster skill
+910	monster skill
+911	monster skill
+912	monster skill
+913	monster skill
+914	monster skill
+915	monster skill
+916	monster skill
+917	monster skill
+918	monster skill
+919	monster skill
+920	monster skill
+921	monster skill
+922	monster skill
+923	monster skill
+924	monster skill
+925	monster skill
+926	monster skill
+927	monster skill
+928	monster skill
+929	monster skill
+930	monster skill
+931	monster skill
+932	monster skill
+933	monster skill
+934	monster skill
+935	monster skill
+936	monster skill
+937	monster skill
+938	monster skill
+939	monster skill
+940	monster skill
+941	monster skill
+942	monster skill
+943	monster skill
+944	monster skill
+945	monster skill
+946	monster skill
+947	monster skill
+948	monster skill
+949	monster skill
+950	Riposo
+951	(C)
+952	Ritira
+953	(X,`)
+954	Aumenta la forza corporea di 5.
+955	Aumenta la forza corporea di 15.
+956	[Maestro] Attacco rafforzato
+957	Aumenta la forza corporea di 60.
+958	Aumenta la velocità di 5.
+959	Aumenta la velocità di 15.
+960	Aumenta la velocità di 60.
+961	Aumenta la difesa magica di 5.
+962	Aumenta la difesa magica di 30.
+963	Aumenta la difesa magica di 60.
+964	Aumenta HP massimo di 300.
+965	Aumenta HP massimo di 1000.
+966	Aumenta HP massimo di 3000.
+967	Aumenta MP massimo di 300.
+968	Aumenta MP massimo di 1000.
+969	Aumenta MP massimo di 3000.
+970	[Basso] Guarigione naturale.
+971	Specializzato per gli Immortali
+972	Aumenta il potere di attacco ravvicinato verso Immortali con livello basso.
+973	Come catturare
+974	Scegli un mostro e poi verifica se nella finestra del bersaglio c'è il simbolo della cattura.
+975	Attacca il mostro fino a quando il suo HP non scende sotto il 50%.
+976	Per catturare il mostro utilizza l'abilità „cattura“.
+977	Se il tentativo di cattura  fallisce aspetta che l'abilità si ricarichi e poi prova di nuovo.
+978	Aumenta la forza di attacco 1Liv.
+979	Aumenta la forza di attacco ravvicinato del Colpo furioso.
+980	La forza di attacco è aumentata.
+981	Aumenta la forza di attacco ravvicinato in caso di colpo di vendetta e i danni in caso di colpo critico.
+982	Aumenta la forza di attacco ravvicinato in caso di onda terrestre.
+983	Aumenta la forza di attacco ravvicinato in caso di colpo di vento.
+984	Aumenta la forza di attacco ravvicinato in caso di attacco doppio.
+985	Aumenta la forza di attacco a distanza in caso di colpo dinamico.
+986	Segna un colpo importante.
+987	Raggiungi il tuo avversario.
+988	Dopo avere accumulato energia spada girati di scatto per provocare danni agli avversari che ti circondano.
+989	Scaglia una freccia per spingere via l'avversario.
+990	Scaglia una freccia saltando e provoca danni ai nemici che ti circondano senza alcuna penalità.
+991	Con questo attacco a distanza scagli delle frecce che colpiscono l'avversario e l'area intorno a lui (3 campi).
+992	Compi un attacco fatale con un pugnale.
+993	Aggiungi del veleno alla tua arma ausiliaria per avvelenare l'avversario.
+994	Mentre ti giri attacca tutti gli avversari che ti circondano.
+995	In seguito a contrattacco improvvisogli avversari potrebbero non essere in grado di muoversi.
+996	Accumula energia d'attacco per mettere a segno un attacco più forte verso il prossimo bersaglio.
+997	Aumenta l'HitRate e il danno critico inflitto dall'avventuriero.
+998	Punta di freccia avvelenata.
+999	Aumenta la forza di attacco a lunga distanza di un colpo mirato.
+1000	Aumenta la forza d'attacco da lontano del Colpo Intenso.
+1001	Barriera Magica
+1002	Crea uno scudo per ridurre i danni di tutti gli attacchi con una determinata probabilità.
+1003	Protezione della Natura
+1004	Crea una protezione che riduce il danno di tutti gli elementi causati a tutti i membri del gruppo.
+1005	Aumenta la forza di attacco a distanza in caso di un colpo veloce.
+1006	Aumenta la forza di attacco a distanza in caso di Pioggia di Frecce.
+1007	Rafforzamento
+1008	Aumenta la forza d'attacco ravvicinato di Colpo di Tempesta e la possibilità di interrompere il movimento.
+1009	Aumenta la forza di attacco ravvicinato in caso di una Pugnalata Mortale.
+1010	Esplosione
+1011	Aggiunge ai dardi di fuoco un'esplosione di fuoco con una determinata probabilità.
+1012	Gelo
+1013	Congela il tuo avversario con una certa probabilità utilizzando dei dardi di ghiaccio.
+1014	Aumenta la forza di attacco magico del missile magico.
+1015	Rafforzamento 1Liv.
+1016	Aumenta la forza di attacco magico e l'Elemento Acqua del Tornado.
+1017	Rafforzamento 2Liv.
+1018	Aumenta la forza di attacco magico della sassata.
+1019	Aumenta la forza di attacco magico della pallottola magica.
+1020	Aumenta la probabilità di sferrare colpi critici e provoca danni extra.
+1021	Aumenta la forza d'attacco 2Liv.
+1022	Allestimento dell'Elemento Acqua 1Liv.
+1023	Munisci il colpo magico dell'Elemento Acqua.
+1024	Brucia rapidamente l'energia spada di fronte a te.
+1025	Aumenta tutte le resistenze attraverso la tua concentrazione sul tuo corpo.
+1026	Scivola velocemente sul nemico ed attaccalo.
+1027	Provoca all'avversario un blackout in un istante sparando una grossa pallottola.
+1028	Scaglia un esplosivo con una freccia per provocare ingenti danni.
+1029	Specializzazione PvP.
+1030	Aumenta la forza di attacco ravvicinato in caso di PvP.
+1031	Allestimento dell'Elemento Fuoco 1Liv.
+1032	Dotare il colpo d'ira dell'Elemento Fuoco.
+1033	Allestimento dell'Elemento Fuoco 2Liv.
+1034	Allestimento dell'Elemento Ombra 1Liv.
+1035	Dotare il colpo d'ira dell'Elemento Ombra.
+1036	Allestimento dell'Elemento Ombra 2Liv.
+1037	Aumenta la forza d'attacco ravvicinato della lama luccicante.
+1038	Specializzato nei mostri di livello basso
+1039	Aumenta la capacità di attacco ravvicinato verso mostri di livello basso.
+1040	Specializzato in animali
+1041	Aumenta la capacità di attacco ravvicinato verso animali di livello basso.
+1042	Specializzato in piante
+1043	Aumenta la capacità di attacco ravvicinato verso piante di livello basso.
+1044	Aumenta la capacità di attacco a distanza verso mostri di livello basso.
+1045	Aumenta la capacità di attacco a distanza verso animali di livello basso.
+1046	Aumenta la forza d'attacco 3Liv.
+1047	Aumenta la forza d'attacco 4Liv.
+1048	Allestimento dell'Elemento Fuoco
+1049	Cambia il suo Elemento in Fuoco.
+1050	Aumenta la probabilità di un Blackout in caso di attacco stellare.
+1051	Rafforza l'effetto e la durata del patto di sangue.
+1052	Aumenta la forza d'attacco ravvicinato dell'attacco di tempesta e irrigidisce l'avversario.
+1053	Trascina l'avversario davanti a te per distrarlo.
+1054	Aumenta la forza d'attacco a distanza del colpo esplosivo.
+1055	Aumenta la capacità di attacco a distanza verso piante di livello basso.
+1056	Aumenta la capacità di attacco a distanza del colpo saltato.
+1057	Massimizza l'effetto e la durata dell'occhio di falco.
+1058	Rafforza la spina avvelenata 1Liv.
+1059	Munire il pugnale di una spina avvelenata.
+1060	Rafforza la spina avvelenata 2Liv.
+1061	Munisci il colpo esplosivo dell'Elemento Fuoco.
+1062	Aumenta la forza d'attacco a distanza verso Immortali di livello basso.
+1063	Aumenta la forza d'attacco a distanza in PvP.
+1064	Scaglia una freccia di fuoco per bruciare l'avversario.
+1065	Munire i dardi energetici dell'Elemento Acqua.
+1066	Allestimento dell'Elemento Acqua 2Liv.
+1067	Munisci il colpo magico dell'Elemento Fuoco.
+1068	Aumenta la forza d'attacco magico e l'Elemento Fuoco dei dardi di fuoco.
+1069	Aumenta la forza d'attacco magico e l'Elemento Acqua dei dardi di ghiaccio.
+1070	Aumenta la forza d'attacco magico e l'Elemento Fuoco della colonna di fuoco.
+1071	Scaglia in alto una freccia magica per provocare una pioggia di frecce intorna a te.
+1072	Colpisci il punto debole del tuo avversario con un pugnale così da provocargli un danno acuto
+1073	Veleno paralizzante
+1074	Munire la punta della freccia di veleno paralizzante per ridurre la forza dell'avversario.
+1075	Veleno rinforzante
+1076	Munire la punta della freccia di veleno rinforzante per stimolare i nervi dell'avversario.
+1077	Rafforzamento veleno mortale 1Liv.
+1078	Muinre il pugnale di veleno mortale.
+1079	Rafforzamento veleno mortale 2Liv.
+1080	Provoca all'avversario ingenti danni attraverso l'evocazione del trapano del ghiaccio dalla terra.
+1081	Giustizia del cielo
+1082	Attacca l'avversario con la luce del cielo.
+1083	Brucia gli avversari facendo schizzare la lava intorno a te.
+1084	Lancia un incantesimo concentrato con un'arma magica.
+1085	Diffondi l'aura della morte per scoraggiare i toi nemici.
+1086	Crea un trapano del ghiaccio più potente del solito, aumenta la forza dell'attacco magico e la probabilità di provocare gelo.
+1087	Munisci la giustizia del cielo dell'Elemento Acqua.
+1088	Crea lava più bollente del solito, aumenta la forza d'attacco magico e la probabilità di una bruciatura critica.
+1089	Evocazione di Calvinas
+1090	Attacco base di Calvinas
+1091	Blackout 1Liv.
+1092	Munire la lama luccicante di un incantesimo così da cagionare all'avversario maggiori danni e da provocargli un blackout.
+1093	Aumenta la forza di attacco ravvicinato in caso di attacco a punti deboli e provoca all'avversario delle serie perdite di sangue.
+1094	L'effetto di animazione della abilità diventa più luminoso e la sua forza aumenta.
+1095	Munire il colpo di vento dell'Elemento Fuoco.
+1096	Munire il colpo di vento dell'Elemento Ombra.
+1097	Munire il colpo dinamico dell'Elemento Fuoco.
+1098	Munire il colpo dinamico dell'Elemento Ombra.
+1099	Munire il doppio attacco dell'Elemento Fuoco.
+1100	Munire il doppio attacco dell'Elemento Ombra.
+1101	Aumenta il raggio di portata del colpo.
+1102	Aumenta il raggio di portata dell'attacco di tempesta.
+1103	Munire l'onda terrestre dell'Elemento Fuoco.
+1104	Allestimento dell'Elemento Ombra
+1105	Munire l'onda terrestre dell'Elemento Ombra.
+1106	Munire il colpo di vendetta dell'Elemento Fuoco.
+1107	Munire il colpo di vendetta dell'Elemento Ombra.
+1108	Neutralizzare la difesa 1Liv.
+1109	Attacca un punto non protetto del tuo avversario per distruggere le sue armi protettive.
+1110	Neutralizzare la difesa 2Liv.
+1111	Neutralizzare la difesa 3Liv.
+1112	Attacca con l'impugnatura della spada per provocare all'avversario un blackout fatale.
+1113	Trascina l'avversario davanti a te per distrarlo.
+1114	massimizza l'effetto e la durata dell'oppressione.
+1115	Cambia il suo Elemento in Elemento Ombra.
+1116	Migliora l'energia della spada.
+1117	Munisci la lama luccicante dell'Elemento Fuoco.
+1118	Munisci la lama luccicante dell'Elemento Ombra.
+1119	L'effetto di animazione della lama luccicante aumenta e la sua forza viene massimizzata.
+1120	Munisci il colpo esplosivo dell'Elemento Ombra.
+1121	L'effetto di animazione del colpo esplosivo diventa più luminoso e la sua forza viene massimizzata.
+1122	Abilità 1 attacco della volpe
+1123	Abilità 2 attacco della volpe
+1124	Attacco base 3 della volpe
+1125	Attacco caccia 1 del lupo
+1126	Attacco caccia 2 del lupo
+1127	Attacco caccia 3 del lupo
+1128	Allestimento dell'Elemento Acqua
+1129	Munire il colpo mirato dell'Elemento Acqua.
+1130	Allestimento dell'Elemento Luce
+1131	Munire il colpo mirato dell'Elemento Luce.
+1132	Aumenta l'HitRate.
+1133	Aumenta la probabilità di colpire l'avversario con un colpo mirato.
+1134	Aumenta la probabilità di sferrare colpi critici.
+1135	Aumenta la probabilità di sferrare colpi critici in caso di colpo mirato.
+1136	Miglioramento (colpo mortale)
+1137	Massimizza la probabilità di sferrare colpi critici in caso di colpo mirato.
+1138	Rafforza Colpo Intenso con l`Elemento Acqua.
+1139	Rafforza Colpo Intenso con l`Elemento Luce.
+1140	Potenziamento Spinta Lv1
+1141	Scaglia una freccia per allontanare l'avversario.
+1142	Potenziamento Spinta Lv2
+1143	Potenziamento Spinta Lv3
+1144	Massimizza la forza d'attacco a distanza del Colpo Intenso.
+1145	L'animazione del Colpo pungente diventa più luminosa. La probabilità di sferrare colpi critici e la potenza dei colpi stessi vengono massimizzate.
+1146	Rafforza Calcio Volante con l`Elemento Acqua.
+1147	Allestimento dell'Elemento Luce 1Liv.
+1148	Rafforza Calcio Volante con l`Elemento Luce.
+1149	Potenziamento Elemento Luce Lv2
+1150	Massimizza l`attacco a distanza di Colpo Volante.
+1151	Rafforza Colpo Rapido con l'Elemento Luce.
+1152	Rafforza Colpo Rapido con l'Elemento Acqua.
+1153	Massimizza la forza d'attacco del Colpo Rapido.
+1154	Munire la pioggia di frecce dell'Elemento Acqua.
+1155	Munire la pioggia di frecce dell'Elemento Luce.
+1156	Massimizza l'attacco distanza della pioggia di frecce.
+1157	Munire la coltellata mortale dell'Elemento Acqua.
+1158	Munire la coltellata mortale dell'Elemento Luce.
+1159	Sanguinamento
+1160	Provoca ad un tuo avversario una coltellata in un punto critico per farlo sanguinare.
+1161	Blackout
+1162	Provoca ad un tuo avversario una coltellata in un punto critico per causargli un blackout.
+1163	Massimizza la forza di attacco ravvicinato della pugnalata mortale.
+1164	Munire il colpo di tempesta dell'Elemento Acqua.
+1165	Munire il colpo di tempesta dell'Elemento Luce.
+1166	Massimizza la forza dell'attacco ravvicinato del colpo di tempesta e aumenta la probabilità di sferrare colpi critici.
+1167	Blackout 2Liv.
+1168	L'effetto di animazione della freccia luccicante diventa più luminoso e la sua forza viene massimizzata.
+1169	L'animazione di "Attacca punto debole" è attiva. La probabilità di sferrare colpi critici e la potenza dei colpi stessi vengono massimizzate.
+1170	Colpo mirato sulle gambe del nemico, aumenta la forza d'attacco a lunga distanza, così come la probabilità di ferire il tuo nemico alle gambe.
+1171	Massimizza la forza d'attacco a distanza del colpo mirato e aumenta l'HitRate.
+1172	Munire i dardi di fuoco dell'Elemento Fuoco.
+1173	Munire il missile magico dell'Elemento Acqua.
+1174	Munire il missile magico dell'Elemento Fuoco.
+1175	Massimizza la forza d'attacco magico del missile magico.
+1176	Massimizza la forza di attacco magico della sassata per provocare all'avversario un blackout.
+1177	Protezione della Luce
+1178	La Protezione della Natura difende l'energia dell'Elemento Luce.
+1179	Protezione dell'ombra
+1180	La Protezione della Natura difende l'energia dell'Elemento Ombra.
+1181	L'effetto di animazione del trapano del ghiaccio diventa più luminoso e la sua forza viene massimizzata.
+1182	Munire la pallottola magica dell'Elemento Fuoco.
+1183	Munire la pallottola magica dell'Elemento Acqua.
+1184	Massimizza la forza di attacco magico della pallottola magica.
+1185	Aumenta la forza d'attacco durante il recupero della magia.
+1186	Massimizza l'attacco a lunga distanza di un colpo mirato.
+1187	Rafforzamento 3Liv.
+1188	Protezione a distanza 1Liv.
+1189	Protezione a distanza liv. 2
+1190	Protezione a distanza 1Liv.
+1191	Protezione magica 1Liv.
+1192	Protezione magica 2Liv.
+1193	Protezione magica 3Liv.
+1194	Aumenta il margine di recupero 2Liv.
+1195	Rafforza la cecità per accecare intensamente l'avversario.
+1196	Velocità di movimento ridotta
+1197	Riduce l'HitRate.
+1198	Proietta forza magica per fare addormentare il tuo avversario.
+1199	Aggiungi l'Elemento Fuoco al raggio magico.
+1200	Aggiungi l'Elemento Acqua al raggio magico.
+1201	Aumenta la forza d'attacco
+1202	Massimizza la forza d'attacco del raggio magico.
+1203	L'effetto di animazione della zona Magma diventa più luminoso e la sua forza viene massimizzata.
+1204	Terzo attacco forte della Volpe
+1205	Terzo attacco base del Wollie
+1206	Terzo attacco base dell'Imp
+1207	Terzo attacco base del Jelly
+1208	Terzo attacco base del Ratto
+1209	Protezione dell'Acqua
+1210	La Protezione della Natura difende l'energia dell'Elemento Acqua.
+1211	Protezione del Fuoco
+1212	Protezione della Natura difende l'energia dell'Elemento Fuoco.
+1213	L'effetto di animazione della giustizia del cielo diventa più luminoso e la sua forza viene massimizzata.
+1214	Miglioramento (forza d'attacco)
+1215	Massimizza l'attacco a lunga distanza di un colpo mirato.
+1216	Teletrasporto della Donna di Ghiaccio
+1217	Attacco del Guardiano Diavolo
+1218	Attacco del Guardiano Angelo
+1219	Attacco di ghiaccio
+1220	Attacco base della Foca
+1221	Attacco superficiale del Gigante della nebbia.
+1222	Attacco base della Signora del Diavolo
+1223	Evocazione della Regina Talpa
+1224	Riposo di Mysticaron
+1225	SE attacco area circostante 1
+1226	SE attacco area circostante 2
+1227	Attacco base del fantasma Mandra
+1228	Attacco base della bestia dannata
+1229	Dati fagioli
+1230	Diminuisce l'abilità die nemici che non sono elementi-Luce attraverso la Luce Santa.
+1231	Fa sì che tu e il tuo gruppo d'avventura diventiate più forti per mezzo della Luce Santa.
+1232	Amore
+1233	(Alt + Q)
+1234	Ciao
+1235	(Alt + W)
+1236	Smorfia
+1237	(Alt + E)
+1238	Risata
+1239	(Alt + R)
+1240	Timido
+1241	(Alt + T)
+1242	Hehe
+1243	(Alt + Y)
+1244	Ooops
+1245	(Alt + U)
+1246	Ahhh
+1247	(Alt + l)
+1248	Imbarazzato
+1249	(Alt + O)
+1250	Vittoria
+1251	(Alt + P)
+1252	Cosa?
+1253	(Alt + A)
+1254	Mi prendi in giro?
+1255	(ALT+S)
+1256	Esigenza
+1257	(Alt + D)
+1258	Disonore
+1259	(Alt + F)
+1260	Arrabbiato
+1261	(Alt + G)
+1262	La pagherai
+1263	(Alt + H)
+1264	Pesca
+1265	(Alt + J)
+1266	Rifletti
+1267	(Alt + K)
+1268	Lacrime
+1269	(Alt + L)
+1270	Pianto
+1271	(Alt + Z)
+1272	Singhiozzo
+1273	(Alt + X)
+1274	Solitudine
+1275	(Alt + C)
+1276	Ragazzo carino
+1277	(Alt + V)
+1278	Ragazza carina
+1279	(Alt + B)
+1280	Hmmmm
+1281	(Alt + N)
+1282	Bleh
+1283	(Alt + M)
+1284	Mento lungo
+1285	(Alt +,)
+1286	monster skill
+1287	monster skill
+1288	monster skill
+1289	monster skill
+1290	monster skill
+1291	monster skill
+1292	monster skill
+1293	monster skill
+1294	monster skill
+1295	monster skill
+1296	Abilitazione a cucinare per il gruppo
+1297	Aumenta la forza d'attacco dell'energia della spada.
+1298	Aumenta la tua forza d'attacco e quella del tuo gruppo per un certo lasso di tempo, riducendo però i tuoi HP.
+1299	Aumenta la tua forza di difesa.
+1300	Aumenta l'HitRate e la probabilità di sferrare colpi critici (per te e per il tuo gruppo).
+1301	Aumenta la forza di attacco del Proiettile Magico.
+1302	Aumenta la forza di attacco e l'Elemento Fuoco del Proiettile Esplosivo.
+1303	Equipaggiamento dell'Elemento Fuoco liv. 3
+1304	Rafforza l'effetto dell'alleanza di sangue.
+1305	Equipaggiamento dell'Elemento Oscurità liv. 3
+1306	Aumenta la forza di attacco liv. 5
+1307	Massimizza l'effetto dell'Occhio di Falco.
+1308	Crea un trapano del ghiaccio più freddo del solito, aumenta la forza di attacco magico.
+1309	Aggiungi alla Giustizia del cielo l'Elemento Fuoco.
+1310	Crea una Lava più bollente del solito, aumenta la forza di attacco magico.
+1311	Serie di attacchi dell'Eremita Oscuro
+1312	Freccia luccicante munita di un incantesimo che consente di causare all'avversario danni aggiuntivi e di provocargli un blackout.
+1313	L'effetto di animazione della freccia luccicante aumenta e la sua forza viene massimizzata.
+1314	Massimizza la forza di attacco a distanza del Proiettile Magico.
+1315	Irradia l'Aura della Morte, potrai così scoraggiare i tuoi compagni e ridurre la loro velocità di corsa.
+1316	Diffondi l'aura della morte per scoraggiare i tuoi nemici e ridurre il loro HitRate.
+1317	Aumenta la forza di attacco magico del dardo di fuoco.
+1318	Aumenta la forza di attacco magico del dardo di ghiaccio.
+1319	Sarai in grado di attaccare come un uragano con la tua spada.
+1320	L'abilità raccoglie tutta la tua energia per distruggere con un colpo violento l'area che ti circonda.
+1321	Aumenta per un certo lasso di tempo la probabilità di sferrare colpi critici (per te e per il tuo gruppo).
+1322	Aumenta la tua velocità di corsa e quella del tuo gruppo.
+1323	Aumenta per un certo lasso di tempo i danni nel caso in cui tu riesca a mettere a segno un colpo critico.
+1324	Aumenta la tua forza di difesa e allo stesso tempo riduce del 30% il danno subito, consumando una certa quantità del tuo Mana.
+1325	Aumenta, per te e per il tuo gruppo, l'Elemento Fuoco e le Resistenze del Fuoco.
+1326	Riduce la probabilità di subire un colpo critico.
+1327	Il movimento dell'Aura ha degli effetti sull'area circostante.
+1328	Serie di attacchi del Cacciatore Mokan
+1329	Evocazione di Lace
+1330	Esplosione liv.2
+1331	Gelo liv.2
+1332	Aumenta l'effetto della Protezione della Natura.
+1333	Equipaggiamento dell'Elemento Acqua liv.3
+1334	Bleh
+1335	monster skill
+1336	Elenco Raid
+1337	monster skill
+1338	monster skill
+1339	monster skill
+1340	monster skill
+1341	monster skill
+1342	monster skill
+1343	monster skill
+1344	monster skill
+1345	monster skill
+1346	monster skill
+1347	monster skill
+1348	monster skill
+1349	monster skill
+1350	monster skill
+1351	monster skill
+1352	monster skill
+1353	monster skill
+1354	monster skill
+1355	monster skill
+1356	monster skill
+1357	monster skill
+1358	monster skill
+1359	monster skill
+1360	monster skill
+1361	monster skill
+1362	monster skill
+1363	monster skill
+1364	monster skill
+1365	monster skill
+1366	monster skill
+1367	monster skill
+1368	monster skill
+1369	monster skill
+1370	monster skill
+1371	monster skill
+1372	monster skill
+1373	monster skill
+1374	monster skill
+1375	monster skill
+1376	monster skill
+1377	monster skill
+1378	monster skill
+1379	monster skill
+1380	monster skill
+1381	monster skill
+1382	monster skill
+1383	monster skill
+1384	monster skill
+1385	monster skill
+1386	monster skill
+1387	monster skill
+1388	monster skill
+1389	monster skill
+1390	monster skill
+1391	monster skill
+1392	monster skill
+1393	monster skill
+1394	monster skill
+1395	monster skill
+1396	monster skill
+1397	monster skill
+1398	monster skill
+1399	monster skill
+1400	monster skill
+1401	monster skill
+1402	monster skill
+1403	monster skill
+1404	monster skill
+1405	monster skill
+1406	monster skill
+1407	monster skill
+1408	monster skill
+1409	monster skill
+1410	monster skill
+1411	monster skill
+1412	monster skill
+1413	monster skill
+1414	monster skill
+1415	monster skill
+1416	monster skill
+1417	monster skill
+1418	monster skill
+1419	monster skill
+1420	monster skill
+1421	monster skill
+1422	monster skill
+1423	monster skill
+1424	monster skill
+1425	monster skill
+1426	monster skill
+1427	monster skill
+1428	monster skill
+1429	monster skill
+1430	monster skill
+1431	monster skill
+1432	monster skill
+1433	monster skill
+1434	monster skill
+1435	monster skill
+1436	monster skill
+1437	monster skill
+1438	monster skill
+1439	monster skill
+1440	monster skill
+1441	monster skill
+1442	monster skill
+1443	monster skill
+1444	monster skill
+1445	monster skill
+1446	monster skill
+1447	monster skill
+1448	monster skill
+1449	monster skill
+1450	monster skill
+1451	monster skill
+1452	monster skill
+1453	monster skill
+1454	monster skill
+1455	monster skill
+1456	monster skill
+1457	monster skill
+1458	monster skill
+1459	monster skill
+1460	monster skill
+1461	monster skill
+1462	monster skill
+1463	monster skill
+1464	monster skill
+1465	monster skill
+1466	monster skill
+1467	monster skill
+1468	monster skill
+1469	monster skill
+1470	monster skill
+1471	monster skill
+1472	monster skill
+1473	monster skill
+1474	monster skill
+1475	monster skill
+1476	monster skill
+1477	monster skill
+1478	monster skill
+1479	monster skill
+1480	monster skill
+1481	monster skill
+1482	monster skill
+1483	monster skill
+1484	monster skill
+1485	monster skill
+1486	monster skill
+1487	monster skill
+1488	monster skill
+1489	monster skill
+1490	monster skill
+1491	monster skill
+1492	monster skill
+1493	monster skill
+1494	monster skill
+1495	monster skill
+1496	monster skill
+1497	monster skill
+1498	monster skill
+1499	monster skill
+1500	monster skill
+1501	monster skill
+1502	monster skill
+1503	monster skill
+1504	monster skill
+1505	monster skill
+1506	monster skill
+1507	monster skill
+1508	monster skill
+1509	monster skill
+1510	monster skill
+1511	monster skill
+1512	monster skill
+1513	monster skill
+1514	monster skill
+1515	monster skill
+1516	monster skill
+1517	monster skill
+1518	monster skill
+1519	monster skill
+1520	monster skill
+1521	monster skill
+1522	monster skill
+1523	monster skill
+1524	monster skill
+1525	monster skill
+1526	monster skill
+1527	monster skill
+1528	monster skill
+1529	monster skill
+1530	monster skill
+1531	monster skill
+1532	monster skill
+1533	monster skill
+1534	monster skill
+1535	monster skill
+1536	monster skill
+1537	monster skill
+1538	monster skill
+1539	monster skill
+1540	monster skill
+1541	monster skill
+1542	monster skill
+1543	monster skill
+1544	monster skill
+1545	monster skill
+1546	monster skill
+1547	monster skill
+1548	monster skill
+1549	monster skill
+1550	monster skill
+1551	monster skill
+1552	monster skill
+1553	monster skill
+1554	monster skill
+1555	monster skill
+1556	monster skill
+1557	monster skill
+1558	monster skill
+1559	monster skill
+1560	monster skill
+1561	monster skill
+1562	monster skill
+1563	monster skill
+1564	monster skill
+1565	monster skill
+1566	monster skill
+1567	monster skill
+1568	monster skill
+1569	monster skill
+1570	monster skill
+1571	monster skill
+1572	monster skill
+1573	monster skill
+1574	Livello di upgrade 2
+1575	Specializzazione PvP Livello 2
+1576	Il tuo raggio d'azione e il tuo danno critico sono stati aumentati per gli attacchi aerei.
+1577	Espansione del raggio d'azione
+1578	Miglioramento Livello 3
+1579	Il raggio d'azione del Giudice Celestiale viene ampliato.
+1580	monster skill
+1581	monster skill
+1582	monster skill
+1583	monster skill
+1584	monster skill
+1585	monster skill
+1586	monster skill
+1587	monster skill
+1588	Bomba Zucca
+1589	Jack O´Lantern (Salto)
+1590	Jack O´Lantern (Mezzo Salto)
+1591	Jack O´Lantern (Incantesimo)
+1592	Jack O´Lantern (Incantesimo 2)
+1610	Solleva uno spesso velo di nebbia che riduce l'HitRate e l'attenzione dei nemici.
+1611	Utilizza Invisibilità mentre ti sposti. Se subisci un attacco, torni ad essere visibile.
+1615	La Luce santa diminuisce l'abilità di tutti gli avversari.
+1620	I danni ricevuti si riducono del 30%. Il mana viene, però, consumato.
+1622	NosBazar
+1623	Salto del Re Gallo rabbioso
+1624	Salto notevole del Re Gallo rabbioso
+1635	accendi un moschetto
+1636	Attacco di tempesta
+1637	nasconditi nel barile di rum
+1638	Cerca riparo nel barile di rum
+1639	Fuoco di cannoni
+1640	La nave fa fuoco sul tuo nemico per aiutarti.
+1641	Ballo del Pirata
+1643	Bevete del buon rum, yo-ho!
+1645	Benedizione di Kertos
+1646	Fontana di Lava
+1647	Tempesta della Collera
+1649	Attacco Tempestoso
+1650	Rabbia
+1651	Deposita uovo
+1652	Tessi ragnatela
+1653	Eruzione Lavica
+1654	Eruzione Lavica Forte
+1655	Evocazione (Fenice)
+1656	Evocazione (Uovo)
+1657	Espelli
+1658	Teletrasporto in avanti
+1659	Eruzione Lavica Gigante (Boss)
+1660	Scudo del calore splendente
+1673	Attacco base
+1674	L'attacco viene eseguito in modo disordinato.
+1675	Colpo doppio
+1676	Difesa tramite scudo e contrattacco con la spada.
+1677	Colpo lampo
+1678	Veloce attacco trafiggente
+1679	Attacco con lo scudo
+1680	Attacca il tuo avversario con lo scudo e lui riceverà con una probabilità del 90% il debuff del knock down.
+1681	Corno per la caccia
+1682	Assalto all'accampamento nemico con un forte attacco
+1683	Beffa
+1684	Se deridi un nemico che ha avuto un knock down, questo si troverà in un enorme Stato di rabbia. L'obiettivo otterrà in questo modo un debuff.
+1685	Riflessione magica
+1686	Riflette tutti gli attacchi e devia la forza sullo scudo. Grazie allo scudo la difesa sarà coronata da successo e l'avversario subirà il danno tutto in una volta.
+1687	Rotolo di ferro
+1688	Scaraventa i tuoi avversari attraverso lo Scudo rotante. L'obiettivo otterrà con una certa sicurezza un knock- down.
+1689	Ribollire del sangue
+1690	Prepararsi alla battaglia con grida e brama di sangue.
+1691	Dichiarazione di guerra
+1692	Attacco finale al nemico sferrato con fulmini.
+1693	Esecuzione
+1694	Attacco d'effetto contro i nemici che si trovano sulla traiettoria. Quando l'avversario sarà stato sconfitto completamente subentra l'effetto "Tripudio della folla".
+1695	Sparo di cannone
+1696	Attacco base di artiglieria attraverso un bombardamento da grossa distanza. La forza d'attacco aumenta leggermente, se l'esplosione viene rinforzata.
+1697	Sparo ritardato
+1698	La palla di cannone spara a scoppio ritardato ad angolo alto, medio e basso sull'obiettivo e tutte le palle colpiscono in un colpo solo.
+1699	Raffica di colpi di cannone
+1700	Il cannone è diretto contro l'avversario.
+1701	Colpo di cannone
+1702	Un pesante colpo di cannone sull'avversario.
+1703	Sparo con obiettivo
+1704	Può essere colpito da una grossa distanza. La forza d'attacco aumenta rapidamente, se l'esplosione viene rinforzata.
+1705	Granata
+1706	Attacco su tutti i nemici nell'area bersaglio attraverso il lancio di bombe a mano.
+1707	Fuoco infernale
+1708	Viene lanciato un razzo che esplode sulla testa dell'avversario. L'area bersaglio è immersa in un mare di fiamme. La forza d'attacco aumenta rapidamente, se l'esplosione viene rinforzata.
+1709	Bengala
+1710	Un bengala viene collocato sull'avversario e scatena una pioggia di bombe incendiarie, l'area bersaglio è ridotta in cenere. La forza d'attacco aumenta rapidamente, se l'esplosione viene rinforzata.
+1711	Cavalcare il razzo
+1712	Il razzo cavalcabile sorvola il territorio danneggiando tutti i nemici, successivamente si teletrasporta al punto di partenza. La forza d'attacco aumenta rapidamente, se l'esplosione viene rinforzata.
+1713	Maestro delle armi
+1714	Potenzia le prestazioni dell'arma.
+1715	Cannone estremo
+1716	Spaventa l'avversario attraverso uno sparare in aria all'impazzata. La forza d'attacco aumenta rapidamente, se l'esplosione viene rinforzata.
+1717	Palla di magma
+1718	Spara una fiammeggiante palla di magma.
+1719	Eruzione vulcanica
+1720	Il boato del vulcano spacca la terra. Se il mago, inoltre, è influenzato dal potere del vulcano, l'attacco sarà molto efficace.
+1721	Gas vulcanico
+1722	L'avversario subisce un danno attraverso una nube vulcanica altamente velenosa. Se il mago, inoltre, è influenzato dal potere del vulcano, l'attacco sarà molto efficace.
+1723	Corazza di magma
+1724	La corazza viene ricoperta da magma e procura una forza di difesa molto alta.
+1725	Onda di lava
+1726	L'onda di lava avvolge l'avversario e lo pietrifica.
+1727	Potenza del vulcano
+1728	La potenza del vulcano può travolgere l'avversario con una probabilità in rapido aumento.
+1729	Terremoto
+1730	In relazione al boato del vulcano si sviluppa un terremoto. Se il mago, inoltre, è influenzato dal potere del vulcano, l'attacco sarà molto efficace.
+1731	Ruggito del vulcano
+1732	Il boato del vulcano ti teletrasporta al di sopra della testa del tuo avversario permettendoti di sferrare un attacco mirato. Se il mago è influenzato dal potere del vulcano, significa che questo è molto efficace.
+1733	Palude di lava
+1734	Una palude di lava viene creata e riduce sia la forza d'attacco dell'avversario che la sua forza di movimento.
+1735	Spada di magma
+1736	Evoca una spada fatta di lava che attacca l'obiettivo.
+1737	Tempesta di cenere
+1738	La tempesta di cenere è un potente attacco caratterizzato da forte vento e fulmini. Se il mago, inoltre, è influenzato dal potere del vulcano, l'attacco sarà molto efficace.
+1739	Soffio di drago
+1748	Un assalto all'accampamento nemico con un forte attacco all'obiettivo e tutti gli avversari nell'area bersaglio.
+1749	Attacco base del bombardamento a lunga distanza.
+1750	Attacco rabbioso con l'ascia
+1751	Tiro ultrapreciso da vichingo
+1752	Vichingo d'acciaio
+1753	Freccia di sporcizia
+1754	Immortalità
+1755	Cattivo ragazzo
+1756	Frustrazione di Freya
+1757	Annuncio di Freya
+1758	Fuoco di Freya
+1762	Attacco lancia base
+1763	L'Attacco base con la lancia sferra forti colpi all'avversario a destra e a sinistra.
+1764	Divisione mare
+1765	Questa skill consente di dividere il mare e il nemico in due metà.
+1766	Colpo mirato
+1767	Nella lancia si concentra tutta la forza, che si scaglia mirata contro il nemico.
+1768	Tempesta di vortici forte
+1769	Attraverso la Tempesta di vortici il tuo avversario verrà spazzato via.
+1770	Sette colpi
+1771	L'avversario viene attaccato sette volte in maniera molto veloce.
+1772	Ciclone
+1773	Il Ciclone mette il tuo avversario in ginocchio.
+1774	Sacrificio
+1775	Il cerchio magico del Sacrificio racchiude un compagno di gioco a scelta. Ricevi il danno per lui. Se la persona lascia l'area, l'effetto sparisce.
+1776	Meditazione
+1777	Ti dedichi alla meditazione e ti metti a sedere. L'effetto negativo sparisce. Se mediti a lungo lo spirito crea nuovi poteri. Qualora fossi disturbato da qualcosa potresti essere colpito dalla Sindrome di Kundalini che riduce le energie fisiche e mentali.
+1778	Lancia a spirale
+1779	Con la Lancia a spirale raggiungi anche obiettivi molto lontani.
+1780	Le parole di Budda
+1781	Le parole di Budda possono essere evocate attraverso un talismano. Se tu e i tuoi compagni sentite le parole per la prima volta tutti gli effetti negativi spariscono per 5 secondi con una probabilità del 25%. Con un uso prolungato sarà necessario l'MP.
+1782	Nuovo inizio
+1783	Il caos del mondo sarà interrotto attraverso un "Nuovo inizio".
+1784	Arpione di drago
+1785	Questa skill è molto efficace in combinazione con la skill "Sette colpi".
+1786	Lancia di drago
+1787	La Lancia di drago manda il tuo avversario in cielo.
+1788	Tridente del tuono
+1789	Il Tridente del tuono è un attacco base e lancia un fulmine a forma di tridente.
+1790	Mega tempesta
+1791	Tre vortici provenienti da diverse direzioni si uniscono e formano un tifone.
+1792	Il Tridente grande
+1793	Il Tridente grande crea un campo magnetico.
+1794	Benedizione dell'oceano
+1795	La Benedizione dell'oceano dona al tuo compagno un'aura sacra.
+1796	Saetta
+1797	La Saetta brucia il nemico e lo danneggia ulteriormente con un tuono.
+1798	Tempo di pappa
+1799	Lascia libero il tuo squalo, ha fame. Va in direzione dei tuoi avversari, anche di quelli lontani, e morde in modo energico.
+1800	Vortice gigante
+1801	Il Vortice gigante può essere creato in un luogo mirato. Gli avversari vengono catturati dal vortice e per questo rallentati.
+1802	Il Canto delle sirene
+1803	Il Canto delle sirene incanta i nemici a tal punto da farli cadere in un sonno profondo.
+1804	Tsunami
+1805	Gli avversari vengono spazzati via da un'onda mostro.
+1806	Bolla d'acqua
+1807	Con questa abilità puoi produrre una Bolla d'acqua in grado di proteggerti dagli attacchi degli avversari.
+1808	Attenzione, Balena azzurra!
+1809	Una Balena azzurra cade dal cielo sull'avversario.
+1810	Doppio fulmine
+1811	Il Doppio fulmine causa bruciature sull'avversario.
+1812	L'attacco fondamentale è un attacco base con Balestra.
+1813	Falco in volo in picchiata
+1814	Il Falco riceve da te l'ordine di attaccare. Questa skill attiva con una grossa probabilità il livello più alto della freccia roteante.
+1815	Trappola mobile
+1816	Piazzi una Trappola mobile per il tuo avversario.
+1817	Spia
+1818	Il Falco inizia la sua caccia da un obiettivo scelto da te.
+1819	Ritirati
+1820	Attacca il nemico e ritirati velocemente.
+1821	Forza vitale
+1822	Rinforza la tua Forza vitale attraverso l'energia del bosco.
+1823	Nuvola di vapore
+1824	La Nuvola di vapore avvolge il tuo nemico in una nuvola di polvere e limita la sua vista.
+1825	Astuzia del falco
+1826	Attraverso l'Astuzia del falco, viene identificato il nemico più debole e attaccato. Successivamente viene marchiato con un segno.
+1827	Ricarica fulmine
+1828	Con questa skill puoi caricare velocemente una freccia. In questo modo potrai attivare velocemente una combinazione di skill con alta probabilità. La Ricarica fulmine può essere combinata solo cinque volte.
+1829	Appostamento
+1830	Attacchi il tuo obiettivo dall'appostamento.
+1831	Tiratore
+1832	Attacca l'avversario da lunga distanza e causa il danno critico diventando [Tiratore] dall'[appostamento]
+1833	Freccia roteante - livello 1
+1834	Spari con la balestra una Freccia roteante, che penetra tutti i nemici in una linea retta.
+1835	Freccia roteante - livello 2
+1836	Spari con la balestra una Freccia roteante, che penetra tutti i nemici in una linea retta. Dopo aver utilizzato questa skill ricevi un effetto che ti prepara come si deve all'[appostamento].
+1837	Freccia roteante - livello più alto
+1838	La Freccia roteante sul livello più alto è equiparabile a un colpo mortale. L'avversario riceve con un'alta probabilità un danno critico.
+1840	Falco spia
+1841	In combinazione con questa skill [spia] il tuo nemico sarà inseguito dal falco.
+1842	Falco da caccia
+1843	In combinazione con questa skill [spia] il tuo nemico sarà inseguito dal falco e attaccato dall'alto.
+1853	Il Canto delle sirene incanta i nemici a tal punto da farli cadere in un sonno profondo. Nelle battaglie PvP la durata dell'effetto è dimezzata.
+1854	Caccia alla pecora
+1855	Chiama il partecipante n° 2
+1856	Il 2° partecipante sarà chiamato nell'Arena e avrai la possibilità di combattere con lui per 30 secondi.
+1857	Chiama il partecipante n° 3
+1858	Il 3° partecipante sarà chiamato nell'Arena e avrai la possibilità di combattere con lui per 30 secondi.
+1859	Cambia visuale
+1860	Modifica la visuale soggettiva e adotta quella del partecipante che combatte. Dovessi usarla di nuovo, la visuale tornerà alla modalità precedente.
+1861	Chiama il partecipante n° 1
+1862	Il 1° partecipante sarà chiamato nell'Arena e avrai la possibilità di combattere con lui per 30 secondi.
+1866	Tira ghiande
+1867	Disturba
+1868	Puntura di coltello
+1869	Saetta
+1870	Pugnale da lancio
+1871	Danza delle fiamme
+1872	Tempesta lampo
+1873	Corsa dell'oscurità
+1874	Segnato
+1875	Fascino
+1876	Potere dell'oscurità
+1877	Sfera magica
+1878	Spara una sfera magica scura.
+1879	Pandemonio
+1880	Distruggi il cervello dell'avversario che riceverà un danno per un certo lasso di tempo durante la fase del pandemonio.
+1881	Gabbia della morte
+1882	Chiudi il tuo nemico in una buia prigione. L'avversario sentirà la paura e non sarà capace di condurre nessuna azione. Aggiungi il danno una volta che la gabbia è rotta.
+1883	Socchiudi gli occhi
+1884	Teletrasportati velocemente in avanti, verrà utilizzato un breve buff.
+1885	Mani della maledizione
+1886	Aggiunge danno poggiando le Mani della maledizione sul nemico.
+1887	Illusione
+1888	Trasforma l'effetto per il recupero del nemico in debuff, incluse le pozioni per il recupero. Il controllo del personaggio sarà invertito. Diffonde il terrore tra i mostri.
+1889	Estrazione di mana
+1890	Provoca danno e sottrae con una certa probabilità MP all'obiettivo.
+1891	Vortice di pensieri
+1892	Trasforma il successivo danno ricevuto del nemico in HP propri. Gli HP rigenerati spariscono in 10 secondi. Quando gli HP sono esauriti, resta comunque un HP e di conseguenza non è mortale.
+1893	Trasformatore del suono
+1894	Trasforma le Sfere magiche in lame, che possono essere lanciate ininterrottamente.
+1895	Tempo perso
+1896	Aumenta il tempo di ricarica delle abilità del nemico. Se l'abilità riesce, il tuo tempo di ricarica dell'abilità diminuirà.
+1897	Abracadabra super
+1898	L'incantesimo gigante della magia proibita. Sprigiona tutti i super poteri magici.
+1907	Teletrasportati velocemente in avanti. L'abilità potrà essere usata ininterrottamente con una certa probabilità.
+1912	Colpo del diavolo
+1913	Attacca il tuo avversario usando l'Attacco base del cacciatore di demoni.
+1914	Pioggia di proiettili
+1915	Mira al tuo nemico e scarica velocemente il tuo revolver.
+1916	Lama da lancio
+1917	Abilita all'uso di un attacco spinta dopo aver tirato.
+1918	Brivido dello Spirito della vendetta
+1919	Spara lo Spirito della vendetta in cielo. Provoca danni su tutto e tutti nell'area bersaglio.
+1920	Pendolo dello Spirito della vendetta 1
+1921	Anticipa e attacca. Può essere utilizzata fino a un massimo di 3 volte.
+1922	Assalto dello Spirito della vendetta
+1923	Mette le munizioni con spiriti assettati di vendetta e le spara sul nemico. Provoca un grosso danno e colpisce pesantemente l'obiettivo.
+1924	Spirito della rabbia
+1925	Diventa più potente qualora non subisca un danno.
+1926	Evocazione degli spiriti
+1927	Spara munizioni in linea retta, evoca spiriti e attacca il nemico.
+1928	Esplosione dello spirito
+1929	Sprigiona potenti spiriti. Stordisce il nemico per un breve lasso di tempo.
+1930	Posseduto
+1931	Lo spirito del nemico è posseduto. Provoca danno per un breve lasso di tempo. L'effetto si trasferisce al nemico che si trova nelle vicinanze quando l'effetto sarà esaurito.
+1932	Lama delle anime
+1933	Evoca la Lama delle anime e attacca con maggiore Raggio d'attacco. Provoca uno stato di shock nel nemico.
+1934	Pendolo dello Spirito della vendetta
+1935	Pendolo dello Spirito della vendetta 3
+1936	Pendolo dell'ombra della luna
+1937	L'ombra attacca il nemico mentre attraversa la strada.
+1938	Falce del mietitore
+1939	Attacca il nemico con una falce enorme.
+1940	Sventratore
+1941	Taglia a pezzi il nemico con l'affilata lama della falce.
+1942	Succhiatore di sangue
+1943	Tutti quelli che si trovano nelle vicinanze verranno fatti a pezzi e da essi verrà assorbita una certa quantità di HP.
+1944	La morte è vicina
+1945	Si muove verso il nemico e colpisce con breve Raggio d'attacco.
+1946	Predatore di anime
+1947	Spinge via i nemici che si trovano davanti e dietro e li rallenta.
+1948	Corazza ultimativa
+1949	La Corazza ultimativa aumenta la difesa e la probabilità di aiutare a fronteggiare il movimento forzato. Questo effetto sparisce dopo avere subito una certa quantità di danni.
+1950	Acchiappaspiriti
+1951	Trascina i nemici nel Raggio d'attacco dei personaggi. Entra con l'effetto [Assorbimento dello spirito] con una certa probabilità.
+1952	Falce della morte
+1953	Getta la falce sul nemico lasciando un [Segno di morte].
+1954	Oscurità della morte
+1955	Infligge ai nemici l'[Oscurità della morte]in lungo Raggio d'attacco e con una certa probabilità. Provoca ulteriore danno ai nemici con l'effetto [Segno di morte]. Diffonde il terrore tra i mostri.
+1956	Trasformatore del tempo
+1957	Riduce il tempo di ricarica di un'abilità del 20%. Quando viene utilizzato l'[Assorbimento dello spirito] il tempo di ricarica delle abilità si riduce dell'80%. Lo spirito sparirà.
+1958	Scissione dello spirito
+1959	Salta in alto e attacca il nemico dalla posizione raggiunta. Provoca danno solo su un nemico. Provoca ulteriore danno agli avversari attraverso l'effetto [Segno di morte]. Il [Segno di morte] dell'avversario e il tuo effetto [Tempo infinito] spariranno.
+1970	Rinchiude il nemico in una gabbia d'acciaio. Provoca danno quando la gabbia si rompe.
+1971	Provoca danno mettendo le Mani della maledizione sul nemico.
+1972	Rende oste l'obiettivo e diffonde lo spirito tra i nemici che si trovano nei dintorni.
+1973	Riduce il tempo di ricarica di un'abilità del 10%. Se si utilizza l'[Assorbimento dello spirito] il tempo di ricarica dell'abilità si riduce dell'80%. Lo spirito sparirà.
+1979	Dolce e maliziosa
+1980	Nove code!
+1981	Ululato acuto
+1986	Haiya!
+1987	Trottola
+1988	Dominio della tigre
+1989	Cinesi della spada
+1990	Utilizza l'energia ottenuta con la cinesi per l'attacco con la spada.
+1991	Lancio unico
+1992	Attacca il nemico lanciando una spada.
+1993	Esplosivo
+1994	La spada raggiunge il nemico ed esplode.
+1995	Raggio della spada
+1996	Riflette la luce della lama, abbaglia il nemico e infligge un effetto negativo con ulteriori danni.
+1997	Spillo dell'ombra
+1998	L'obiettivo e la sua ombra vengono fissati per impedire loro di muoversi.
+1999	Zona di attacco
+2000	La spada è a terra e attacca continuamente i nemici.
+2001	Rompigambe
+2002	Rallenta l'obiettivo, sparandogli una spada nella gamba.
+2003	Lanciaspada
+2004	Attacco con il lancio di molte spade.
+2005	Lama devastante
+2006	La lama è lanciata verso l'obiettivo, causando una forte esplosione e il sanguinamento del nemico.
+2007	Spada-terremoto
+2008	Evoca una spada gigante che attacca a terra.
+2009	9 lame
+2010	Evoca nove lame che vengono lanciate contro l'obiettivo.
+2024	Piccola danza dei demoni
+2025	Clone del demone
+2026	Cappello del demone
+2027	Giudizio della Luce
+2028	Marchio della Luce
+2029	In nome di Dio
+2030	Pittura con spada
+2031	Attacca l'avversario con tutta l'energia della spada.
+2032	Recisione in volo
+2033	Lancia la spada e infligge dei danni molteplici.
+2034	Affondo esplosivo
+2035	La via della spada è anche la via dell'esplosione.
+2036	Spada direzionale
+2037	La spada sfrutta il potere della luce e infligge dei danni all'avversario.
+2038	Vincolo dell'ombra
+2039	Lega l'avversario sfruttando l'ombra.
+2040	Lama di fulmine
+2041	Infilza la spada al suolo ed infligge dei danni tutt'attorno.
+2042	Recisione in corsa
+2043	Provoca una ferita nella parte inferiore del corpo dell'avversario e ne rallenta così i movimenti.
+2044	Catene d'incanto
+2045	Assorbe la forza della spada.
+2046	Meteora terebrante
+2047	Lancia la spada contro l'avversario e produce una detonazione tramite un esplosione di luce.
+2048	Spada divina
+2049	Evoca una spada gigante che si pianta in terra infliggendo dei danni.
+2050	Trafiggimento fantasma
+2051	Evoca nove lame che provocano dei danni molteplici all'avversario.
+2052	Fiamma
+2053	Energia del fuoco
+2054	Ghiaccio
+2055	Energia dell'acqua
+2056	Bagliore sacro
+2057	Energia della luce
+2058	Tenebra
+2059	Energia dell'ombra
+2060	Senza elementi
+2061	Incantesimo della luce
+2062	Memorizza l'incantesimo per eseguire un attacco ai danni dell'avversario.
+2063	Catalizzatore fotonico
+2064	Diffonde della Polvere di luce producendo un'esplosione. Lascia una segno sul bersaglio.
+2065	Repressione
+2066	Avvolge il corpo dell'avversario, gli infligge dei danni e lo rallenta.
+2067	Prisma sacro
+2068	Si serve di una luce chiara e splendente per eseguire l'attacco.
+2069	Esplosione sacra
+2070	Infligge, con la Luce sacra, dei danni all'avversario. Provoca degli ulteriori danni agli avversari che portano il segno della Polvere di luce.
+2071	Corsia di sorpasso
+2072	Massimizza le abilità.
+2073	Maestro del libro magico
+2074	Permette di utilizzare gli incantesimi in modo estremamente efficiente.
+2075	Nebbia sacrale
+2076	Solo la Santa Croce mostra la via quando la nebbia è spessa.
+2077	Teletrasportatore di massa
+2078	Teletrasporta i membri nel luogo salvato.
+2079	Grandine meteoritica
+2080	Provoca la caduta di meteoriti sull'avversario.
+2081	Illuminazione
+2082	Tutti i membri ricevono una benedizione.
+2083	Colpo della luce
+2084	Cespuglio di spine
+2085	Profumo della maledizione
+2088	Luci e ombre
+2089	Effettua un attacco con il potere della spada sacra e il potere del crepuscolo.
+2090	La spada sacra infligge due rapide stilettate.
+2091	Sentenza della dannazione
+2092	Genera energia in forma d'onda che perfora ogni cosa che incontra lungo il cammino.
+2093	Giustizia
+2094	Evoca la Spada sacra gigante.
+2095	Sventratore doppio
+2096	Si muove in avanti e brandisce la spada.
+2097	Santuario
+2098	Produce una barriera lucente per attaccare l'avversario.
+2099	Accensione
+2100	Massimizza il danno da attacco tramite l'uso dell'energia sacra e dell'energia oscura.
+2101	Lama della croce
+2102	Brandisce rapidamente la spada sacra e squarcia lo spazio.
+2103	Riaccensione
+2104	Massimizza la difesa tramite l'uso dell'energia sacra e dell'energia oscura.
+2105	Pestilenza
+2106	Provoca paura e orrore all'avversario tramite l'Elemento ombra.
+2107	Converti
+2108	L'arma di Dio. Mozza e recide chiunque e qualsiasi cosa con la Spada sacra.
+2112	Dardo incendiario
+2113	Sisma leggendario
+2114	Annuncio di battaglia
+2124	Sfregiatore
+2125	Pugnalatore
+2126	Colpo d'anca
+2129	Big Bang
+2130	Un colpo che fa raggiungere il cielo.
+2131	Fuoco di sostegno
+2132	Preghiera di Ancelloan
+2133	Diventa più forte, anima e corpo, grazie all'energia di Ancelloan.
+2134	Pianura di Ancelloan
+2135	Incalza i nemici con il potere di Ancelloan.
+2136	Apparizione di Ancelloan
+2137	Diventa più forte, corpo e mente, grazie all'energia di Ancelloan. Utilizza un'essenza di Ancelloan.
+2138	Rabbia di Ancelloan
+2139	Incalza i nemici con il potere di Ancelloan. Non ha effetto sui mostri. Si può utilizzare solo dopo l'uso di Apparizione di Ancelloan.
+2143	Punta ghiacciata
+2144	Bolla esplosiva
+2145	Raffreddamento lampo
+2146	Vincolo gelido
+2147	Pioggia algida
+2148	Cortina
+2149	Recisione del vento
+2150	Nave fantasma
+2151	Ancora di tuono
+2152	[Semplice] Boost danni PvP
+2153	Incrementa il danno nel PvP dell'1%.
+2154	[Intermedio] Boost danni PvP
+2155	Incrementa il danno nel PvP del 2%.
+2156	[Avanzato] Boost danni PvP
+2157	Incrementa il danno nel PvP del 3%.
+2158	[Maestro] Boost danni PvP
+2159	Incrementa il danno nel PvP del 5%.
+2160	[Principiante] Boost difesa PvP
+2161	Incrementa la difesa nel PvP del 5%.
+2162	[Intermedio] Boost difesa PvP
+2163	Incrementa la difesa nel PvP del 2%.
+2164	[Avanzato] Boost difesa PvP
+2165	Incrementa la difesa nel PvP del 3%.
+2166	[Maestro] Boost difesa PvP
+2167	Memorial dell'eroe obliato D (1)
+2168	Aumenta l'attacco corpo a corpo di 80.[n]Aumenta la difesa corpo a corpo di 40.
+2169	Memorial dell'eroe obliato S (1)
+2170	Incrementa la forza di attacco a distanza di 80.[n]Aumenta la difesa corpo a corpo di 40.[n]Incrementa l'HitRate di 160.[n]Incrementa la schivata di 80.
+2171	Memorial dell'eroe obliato J (1)
+2172	Incrementa l'attacco magico di 80.[n]Aumenta la difesa magica di 40.
+2173	Memorial dell'eroe obliato M (1)
+2174	Incrementa gli HP max. di 4000.
+2175	Memorial dell'eroe ignoto (1)
+2176	Incrementa gli MP max. di 4000.
+2177	Strategia di difesa di Cavaliere di Lord Cuarry (1)
+2178	Incrementa di 30 tutte le difese.
+2179	Strategia di attacco di Cavaliere di Lord Cuarry (1)
+2180	Incrementa di 30 tutti gli attacchi.
+2181	Amicizia di fata (1)
+2182	Incrementa tutte le resistenze agli elementi di 10.
+2183	Storia ancestrale di Aurelius Roshu (1)
+2184	Incrementa del 5% il guadagno di esperienza.
+2185	Memorial dei Mercanti Akamur (1)
+2186	Incrementa tasso di drop dell'oro del 3%.
+2220	Incrementa la difesa nel PvP dell'1%.
+2221	Colpo dell'orsetto
+2222	Attacco con rincorsa
+2223	Gigantomania
+2224	Circo della morte
+2225	Giochi di prestigio
+2226	Sbalordimento
+2227	Megalampo
+2228	Ferisce l'avversario provocando numerosi lampi violenti.
+2229	Megamandra
+2230	Radicamento
+2231	Cambiaposto
+2232	Fendente ombrello
+2233	Bomba floreale
+2234	Scudo ombrello
+2235	Memorial dell'eroe obliato D (2)
+2236	Aumenta l'attacco corpo a corpo di 100.[n]Aumenta la difesa corpo a corpo di 50.
+2237	Memorial dell'eroe obliato S (2)
+2238	Incrementa la forza di attacco a distanza di 100.[n]Aumenta la difesa corpo a corpo di 50.[n]Incrementa l'HitRate di 200.[n]Incrementa la schivata di 100.
+2239	Memorial dell'eroe obliato J (2)
+2240	Incrementa l'attacco magico di 100.[n]Aumenta la difesa magica di 50.
+2241	Memorial dell'eroe obliato M (2)
+2242	Incrementa gli HP max. di 6000.
+2243	Memorial dell'eroe ignoto (2)
+2244	Incrementa gli MP max. di 6000.
+2245	Strategia di difesa dei Cavalieri di Lord Cuarry (2)
+2246	Incrementa di 50 tutte le difese.
+2247	Strategia di attacco dei Cavalieri di Lord Cuarry (2)
+2269	Incrementa di 50 tutti gli attacchi.
+2270	Urlo del vichingo
+2271	Volontà del guerriero
+2272	Benedizione dell'Angelo vendicatore
+2273	Guardiana delle anime
+2278	L'Urlo del vichingo riduce l'ostilità dei tuoi avversari.
+2279	Ragnar, un famoso vichingo, sottomette i suoi avversari grazie alla sua forza di volontà.
+2280	Chi riceve la Benedizione dell'Angelo vendicatore si trova sotto la protezione divina.
+2281	Il compito dell'Angelo vendicatore è portare le anime dei caduti nel Walhalla.
+2287	Benedizione di Madre Natura
+2288	Trasmette ad altri la benedizione di Madre Natura.
+2289	Incendio mana
+2290	I vichinghi che controllano il proprio mana possono prosciugare il mana avversario.
+2297	Puoi attaccare il mostro avversario. Premi "A" per usarlo.
+2298	Puoi attaccare il giocatore avversario.
+2299	Premi "S" per usarlo. Se il corpo è congelato da un nemico, un giocatore alleato deve scongelarlo entro 10 secondi. Altrimenti, il giocatore muore.
+2300	Trappola
+2301	Poiché Jennifer è una maestra nell'arco, può disporre trappole che sopraffanno i nemici.
+2302	Blocco progressivo
+2303	I Goti dispongono di una resistenza che li protegge dagli effetti negativi.
+2305	Colpo del fantasma
+2306	Diminuzione del buio
+2307	Orgoglio del vichingo
+2322	Parafulmine
+2323	Dopo aver studiato la poderosa forza dei fulmini, fu finalmente in grado di controllarla.
+2324	Incantesimo proibito
+2325	I suoi stessi limiti provocavano frustrazione in Yertirand, che pensava solo a diventare più forte. Fu così che divenne schiavo dell'incantesimo proibito.
+2327	Sprint folle
+2329	Ispirazione
+2330	Sete di sangue
+2331	Evanescimus
+2332	Kuaaa!
+2333	Abbatti i tuoi avversari in fuga con un solo colpo.
+2334	Smash
+2335	Manda al tappeto il tuo avversario con una spallata.
+2336	Biglietto per la Terra dei Sogni
+2337	Un sonno magico cui nessuno riesce ad opporsi.
+2338	Richiama il test
+2339	Richiami il test. In questo modo, la tua velocità di movimento aumenta.
+2340	Sete insopportabile
+2341	Scarica elettrostatica
+2342	Colpo semplice
+2343	Un pugno di base.
+2344	Serie di colpi
+2345	Più colpi uno dietro l'altro.
+2346	Taglio della mano Rondine
+2347	Attacca con un colpo potente.
+2348	Blocco con il taglio della mano
+2349	Riflette gli attacchi degli avversari.
+2350	Calcio laterale
+2351	Un calcio di base delle arti marziali.
+2352	Serie di calci
+2353	Più calci uno dietro l'altro.
+2354	Calcio rotante
+2355	Un potente calcio rotante.
+2356	Calcio alla caviglia
+2357	Un veloce calcio alla parte inferiore del corpo dell'avversario che causa un effetto negativo.
+2358	Onda shock
+2359	Scaglia contro l'avversario un'energia potente.
+2360	Ripristino di energia
+2361	Recupera HP con l'energia risparmiata.
+2362	Corpo possente
+2363	Utilizza l'energia per aumentare la forza di attacco.
+2364	Corpo agile
+2365	Utilizza l'energia per muoversi più velocemente.
+2366	Meditazione
+2367	Utilizza la meditazione per accumulare energia per il prossimo attacco.
+2368	Calci rapidi
+2369	I movimenti veloci di un corpo allenato.
+2370	Agguato
+2371	Può utilizzare 3 volte l'abilità senza tempo di ricarica.
+2372	Guanto rafforzato lv. 1
+2373	Aumenta la forza di attacco ravvicinato dell'attacco di base.
+2374	Specializzato in piante di livello basso
+2375	Aumenta il potere di attacco ravvicinato verso piante di livello basso.
+2376	Colpo esplosivo
+2377	Attacca gli avversari con l'energia del fuoco.
+2378	Braccia potenziate
+2379	Aumenta l'HitRate e la forza dell'attacco ravvicinato della Serie di colpi.
+2380	Serie di colpi migliorata
+2381	Aumenta la forza di attacco ravvicinato della Serie di colpi.
+2382	Scova i punti deboli
+2383	La capacità di scoprire i punti deboli dei nemici aumenta per un certo lasso di tempo la probabilità di sferrare colpi critici.
+2384	Trova i punti deboli
+2385	Aumenta il danno critico sfruttando i punti deboli degli avversari.
+2386	Pelle di ferro
+2387	Rilancia all'avversario il suo attacco.
+2388	Aumenta il potere di attacco ravvicinato verso mostri di livello basso.
+2389	Calcio fantastico
+2390	Confonde gli avversari con un calcio magistrale e causa Blackout.
+2391	Gambe rafforzate lv. 1
+2392	Aumenta l'HitRate e la forza dell'attacco ravvicinato della Serie di calci.
+2393	Serie di calci migliorata
+2394	Aumenta la probabilità di sferrare colpi critici della Serie di calci.
+2395	Aumenta il raggio d'azione del Calcio rotante.
+2396	Aggiunge Blackout all'effetto di Calcio alla caviglia.
+2397	Aggiunge Sanguinamento all'effetto di Calcio alla caviglia.
+2398	Scaglia l'avversario all'indietro.
+2399	Urto invisibile
+2400	Attacco potente con l'energia invisibile.
+2401	Aumenta il raggio d'azione dell'Onda shock.
+2402	Accumula più energia.
+2403	Guanto rafforzato lv. 2
+2404	Taglio della mano rafforzato
+2405	Aumenta la forza d'attacco del taglio della mano Rondine.
+2406	Gambe rafforzate lv. 2
+2407	Calcio rotante con eco
+2408	Diminuisce il tempo di ricarica delle abilità.
+2409	Specializzato nei mostri di livello basso
+2410	Specializzato nei Non morti di livello basso
+2411	Aumenta il potere di attacco ravvicinato verso Non morti di livello basso.
+2412	Colpi critici migliorati lv. 1
+2413	Aumenta la probabilità di sferrare colpi critici dell'Onda shock.
+2414	Colpi critici migliorati lv. 2
+2415	Colpi critici migliorati lv. 3
+2416	Spirito
+2417	Maledizione della sposa
+2418	Urto
+2419	Urto provocato senza alcuna arma.
+2420	Pugno della bestia
+2421	Attacco eseguito con un potente Pugno della bestia.
+2422	Artigliata
+2423	Attacco selvaggio con gli Artigli della bestia.
+2424	Presa
+2425	Attacca l'avversario con il Pugno della bestia.
+2426	Energia di Haetae
+2427	Conferisce l'Energia di Haetae.
+2428	Salto di Haetae
+2429	Movimento rapido all'indietro.
+2430	Attacco potente con il Pugno della bestia.
+2431	Trasformazione
+2432	Passa dallo stile di Haetae allo stile del drago.
+2433	Vampe yo-yo
+2434	Attacco eseguito con delle fiamme in forma di yo-yo.
+2435	Nocche rovinose
+2436	Infligge con le nocche un colpo doloroso all'avversario.
+2437	Fendente fiammeggiante
+2438	Un'oscillazione divampante che sviluppa una fiammata.
+2439	Zampata di fuoco
+2440	Un attacco fiammeggiante.
+2441	Energia del drago
+2442	Conferisce l'Energia del drago.
+2443	Salto del drago
+2444	Movimento rapido in avanti.
+2445	Fuoco incrociato
+2446	Crea una croce e avvolge l'avversario tra le fiamme.
+2447	Ultima vampa
+2448	Colpisce l'avversario con una fiammata.
+2455	Mitragliatrice
+2456	Aumenta la capacità di attacco ravvicinato contro animali di livello basso.
+2457	Cerchio luminoso magico
+2458	Artigli felini
+2459	Bontà d'animo
+2460	Tensho ate (palmo della mano)
+2461	Onda shock
+2462	Un colpo velocissimo all'addome dell'avversario.
+2463	Mille-calci
+2464	Teletrasportati sul tuo avversario e stendilo con una serie di calci.
+2465	Passo elusivo
+2466	Scansa gli attacchi con "Passo elusivo".
+2467	Irradiazione lunare
+2468	Se utilizzi un'abilità buff mentre è attiva "Illuminazione", otterrai un buff aggiuntivo che aumenta del 20% tutti gli attacchi. Inoltre, aumenta di 30 il recupero degli MP.
+2469	Postura del fiore
+2470	Se utilizzi un'abilità buff mentre è attiva "Illuminazione", otterrai un buff aggiuntivo che aumenta del 20% tutte le difese. Inoltre, vi è un 30% di probabilità che il tuo danno subito aumenti del 20%.
+2471	Danza Mezzaluna selvaggia
+2472	Se utilizzi questa abilità mentre è attiva "Possibilità di attacco", otterrai Ombra della mezzaluna con una probabilità del 100%.
+2473	Taglio della mezzaluna
+2474	Se utilizzi questa abilità mentre è attiva "Possibilità di attacco", assorbirai il 20% degli MP dell'avversario per ogni livello posseduto.
+2475	Potere della luce lunare
+2476	Se utilizzi questa abilità mentre è attiva "Possibilità di attacco", verranno disattivati tutti gli effetti negativi fino al livello 4.
+2477	Eclissi lunare
+2478	Se utilizzi questa abilità mentre è attiva "Possibilità di attacco", l'avversario otterrà il "Marchio della luna piena" al posto del "Marchio lunare" (la probabilità è del 100%).
+2479	Salto del fiore di loto
+2480	Se usi questa abilità mentre è attiva "Possibilità di attacco", il tempo di ricarica del "Salto del fiore di loto" verrà azzerato e potrai riutilizzarlo.
+2481	Seme del fiore di loto
+2482	Se utilizzi questa abilità mentre è attiva "Possibilità di attacco", verranno evocati altri due Fiori di loto.
+2483	Trappola Fiore di loto
+2484	Se utilizzi questa abilità mentre è attiva "Possibilità di attacco", i fiori esploderanno non appena scompariranno. I fiori arrecheranno 10 danni extra per ogni livello posseduto.
+2485	Fioritura
+2486	Se utilizzi questa abilità mentre è attiva "Possibilità di attacco", aumenterà la probabilità che l'avversario subisca Maledizione del fiore di loto. La probabilità incrementa del 50%. Tale situazione si verifica solo se l'avversario non sta già subendo gli effetti del debuff. Se la Maledizione del fiore di loto è già attiva, verrà attivato di nuovo Inferno di petali.
+2487	Opposizione
+2488	Se utilizzi "Opposizione" durante un attacco avversario, ottieni l'effetto "Possibilità di attacco".
+2493	Un attacco di base eseguito con il palmo della mano.
+2494	Colpo discendente
+2495	Estasi del Berserker
+2496	Freccia Cuore
+2497	Scaglia una freccia con la punta a forma di cuore.
+2498	Freccia Tripla
+2499	Scaglia tre frecce contemporaneamente.
+2500	Padronanza dell'arco
+2501	Padroneggia l'arco per incrementare la tua forza di attacco.
+2502	Attacco di base
+2503	Lancia il bouquet della sposa
+2504	Chiedi la mano
+2505	Pioggia di coriandoli
+2506	Bacio
+2507	Ballo esaltato
+2508	Lento romantico
+2509	Posa fotografica
+2510	Mani a forma di cuore
+2511	Foto di coppia
+2512	Posa tenera
+2513	Il buff è disponibile solo se l'avversario ha utilizzato la Carta speciale Costume da cerimonia.
+2518	Uovo esplosivo avariato
+2519	Bomba Eggy
+2520	Uovo esplosivo pazzo
+2521	Lancia un enorme Uovo esplosivo pazzo sull'avversario.
+2522	Lancia un enorme Uovo esplosivo avariato sull'avversario.
+2523	Forza di volontà rafforzata
+2524	Conferisce un effetto che rafforza la forza di volontà e i NosMate del giocatore.
+2525	Un pugno potente, seguito da un calcio.
+2526	Calcio basso
+2527	Un calcio basso eseguito in rotazione.
+2528	Calcio in salto
+2529	Fai un salto mortale verso l'avversario e lo colpisci mentre sei in aria.
+2530	Sfera energetica
+2531	Unisci con forza le mani per scagliare verso l'avversario una sfera energetica.
+2532	Diventa una Sfera energetica definitiva se Stile di combattimento definitivo è attivo.
+2533	Richiede 2000 punti definitivi.
+2534	Calcio rotante
+2535	Salti da fermo e ruoti tre volte sferrando calci.
+2536	Diventa Calcio rotante definitivo se Stile di combattimento definitivo è attivo.
+2537	Richiede 1000 punti definitivi.
+2538	Gancio in avanti
+2539	Salti in aria e sferri un gancio in avanti.
+2540	Diventa Gancio in avanti definitivo se Stile di combattimento definitivo è attivo.
+2541	Richiede 3000 punti definitivi.
+2542	Parata
+2543	Ti concentri per bloccare gli attacchi avversari.
+2544	Quando ti attaccano con Parata attiva, ricevi 1000 punti definitivi.
+2545	Urto energetico
+2546	Sprigioni ondate di energia purificante che rafforzano i tuoi alleati.
+2547	Stile di combattimento definitivo
+2548	Con questo stile di combattimento puoi eseguire abilità definitive.
+2549	Sfera energetica, Calcio rotante, Gancio in avanti e Combo triple vengono eseguite nella variante definitiva quando questo stile di combattimento è attivo.
+2550	Volontà del cercatore della verità
+2551	Potenzia il tuo spirito con la meditazione.
+2552	Combo tripla
+2553	Esegui Calcio in salto, Sfera energetica e Gancio in avanti una dietro l'altra.
+2554	Diventa Combo tripla definitiva se Stile di combattimento definitivo è attivo.
+2555	Sfera energetica definitiva
+2556	Calcio rotante definitivo
+2557	Gancio in avanti definitivo
+2558	Combo tripla definitiva
+2559	Attacco infuocato
+2560	Armatura infuocata
+2561	Smiley Arcobaleno (Alt+-)
+2562	Per poter utilizzare questa emoticon, devi comprarla nel Negozio Arcobaleno.
+2563	Sushi party
+2564	Conquista i tuoi avversari con del prelibatissimo sushi.
+2565	Randella-pesci
+2566	Questa abilità si può utilizzare per 10 secondi dopo che si attiva "Sushi party"
+2567	Colpo con artigli
+2568	Un attacco selvaggio con artigli affilati.
+2569	In picchiata
+2570	Ti libri in aria, ti lanci contro il tuo avversario e lo attacchi con gli artigli.
+2571	Nugolo di pipistrelli
+2572	Ti trasformi in un nugolo di pipistrelli e ti muovi più velocemente.
+2573	Tempesta di ombre.
+2574	Esegui delle rotazioni sul posto ed evochi dei pipistrelli che attaccano tutti i nemici intorno a te.
+2575	Fuoco demoniaco
+2576	Spari un raggio rosso dagli occhi.
+2577	Calcio rotante doppio
+2578	Sferri un calcio rotante in aria e uno verso il basso.
+2579	Contrattacco con le ali
+2580	Scansi gli attacchi nemici con le tue ali e rifletti in parte il danno.
+2581	Catene di sangue
+2582	Lanci delle catene di sangue che bloccano i tuoi avversari.
+2583	La morte dall'alto
+2584	Attacchi i nemici dall'alto.
+2585	Poteri demoniaci
+2586	Infondi poteri demoniaci nei tuoi alleati vicini.
+2587	Sentenza di Lucifero
+2588	Ti libri in aria e spari un potente raggio.
+2589	Volo in picchiata del guerriero demoniaco
+2590	Attacco normale di Carno
+2591	Morso
+2592	Ritorno del Re bestia
+2593	Correnti alate
+2594	In trappola
+2595	Respiro letale
+2596	Manto spinoso
+2597	Sfera dell'ombra
+2598	Palla di fuoco dell'ombra
+2599	Attacco boodoo
+2600	Attacco normale di Kirollas
+2601	Eruzione di fiamme
+2602	Fulmine a ciel sereno
+2603	Meteora congelata
+2604	Attacco normale di Belial
+2605	Terremoto del fuoco infernale
+2606	Taglio esplosivo
+2607	Mangia-anime
+2608	Svolta improvvisa
+2609	Richiamo del Dio dei demoni
+2610	Rafforzamento magico
+2611	Manto adattabile
+2612	L'attacco è la miglior difesa
+2613	Manto spesso
+2614	Indistruttibile
+2615	Difesa ultraveloce
+2616	Zampata dell'orso
+2617	Vendetta sanguinaria
+2618	Posizione da attacco
+2619	Artigli del leone
+2620	Attacco potenziato
+2621	Artigli affilati
+2622	Guarigione rinforzante
+2623	Sfruttamento delle debolezze
+2624	Zampata del leone
+2625	Colpo letale
+2626	Lesto e letale
+2627	Intuire le intenzioni dell'avversario
+2628	Troppo piano!
+2629	Scansa e colpisci
+2630	Istinto di sopravvivenza
+2631	Esperienza crescente
+2632	Artigli dell'aquila
+2633	Veleno nervino
+2634	Conoscenza magica
+2635	L'attacco è la miglior difesa
+2636	Maledizione di vendetta
+2637	Protezione magica
+2638	Bomba vivente
+2639	Svolta della maledizione
+2640	Morso di serpente
+2641	Meteora congelata
+2642	Attacco della meteora (tipo I)
+2643	Attacco della meteora (tipo II)
+2644	Esplosione del golem instabile
+2645	Rende la pelle più resistente e fa crescere spine dalla pelliccia.
+2646	Accovacciarsi
+2647	Rafforza la difesa a discapito della forza di attacco.
+2648	L'armatura si adatta al tipo di danno.
+2649	Resistenza dell'orso
+2650	La benedizione del Loa orso ti conferisce più resistenza.
+2651	Potenzia la resistenza e l'armatura.
+2652	Manto benedetto
+2653	Il manto divino del Loa orso ti difende dagli effetti negativi.
+2654	Potenzia l'armatura in un batter d'occhio.
+2655	Chi vive in armonia con la natura può sfruttare il potere del Loa orso.
+2656	Benedizione elementale
+2657	Tutti gli elementi vengono rinforzati.
+2658	Incrementa la forza di attacco a discapito della difesa.
+2659	Gli artigli del leone causano squarci profondi.
+2660	Potenzia le armi.
+2661	Gli attacchi potenziati infliggono danni extra.
+2662	Aumenta la probabilità che i tempi di ricarica delle skill si azzerino.
+2663	Penetra l'armatura degli avversari.
+2664	Chi vive in armonia con la natura può sfruttare il potere del Loa leone.
+2665	Lesto come il vento
+2666	Aumenta la velocità di movimento e il valore dell'elusione.
+2667	Sguardo penetrante
+2668	Identifica i punti deboli dell'avversario.
+2669	Volo alto
+2670	Nascondi efficacemente i tuoi punti deboli.
+2671	Occhi d'aquila
+2672	Incrementa la precisione dei tuoi attacchi.
+2673	Occhio per occhio
+2674	Riflette i danni sull'avversario.
+2675	La tua destrezza aumenta in caso di pericolo.
+2676	Grazie all'esperienza crescente ti risulta più facile riconoscere i punti deboli dell'avversario.
+2677	Chi vive in armonia con la natura può sfruttare il potere del Loa aquila.
+2678	Veleno di serpente
+2679	Un attacco rinforzato dal veleno.
+2680	La tua forza di attacco viene potenziata dalla tua difesa magica.
+2681	Quando subisci dei danni, il loro valore viene sottratto dagli MP invece che dagli HP.
+2682	Maledizione
+2683	Lanci una maledizione sugli avversari per vendicarti.
+2684	Scudo elementale
+2685	I danni elementali subiti si riducono.
+2686	Armatura magica
+2687	Il danno viene ridotto da una magia meravigliosa.
+2688	I tuoi elementi vengono rinforzati quando subisci degli effetti negativi.
+2689	Chi vive in armonia con la natura può sfruttare il potere del Loa serpente
+2690	Libro del Loa orso
+2691	Incrementa gli HP max. di 7000.
+2692	Libro del Loa aquila
+2693	Incrementa la forza di attacco a distanza di 120.[n]Aumenta la difesa a distanza di 60.[n]Incrementa l'HitRate di 240.[n]Incrementa la schivata di 120.
+2694	Libro del Loa serpente
+2695	Incrementa l'attacco magico di 120.[n]Aumenta la difesa magica di 60.
+2696	Libro del Loa leone
+2697	Aumenta l'attacco corpo a corpo di 120.[n]Aumenta la difesa corpo a corpo di 60.
+2698	Libro del Re Spettro
+2699	Incrementa gli MP max. di 7000.
+2717	Sfera di fuoco
+2718	Scaglia contro i nemici una Sfera di fuoco che scatena un incendio indomabile.
+2721	Benedizione debole del Re Spettro
+2722	Il Re Spettro dà la sua benedizione a te e ai NosMate nelle tue vicinanze.
+2723	Energia dell'Ombra di Paimon
+2724	La potenza dell'Ombra di Paimon ti attraversa ed evoca un Cavaliere dell'ombra d'élite.
+2745	Spirito combattivo del Re Bestia
+2746	Lo spirito combattivo del Re Bestia potenzia il tuo morale e quello dei tuoi alleati.
+2747	Ululato dell'Orsogufo
+2748	Comando dell'Elfa oscura
+2749	Energia del Budino di muschio
+2757	Chiama la 1ª unità
+2758	Chiama la 1ª unità nella Torre del Cielo. Se l'unità dispone di un buff per il lavoro di squadra, lo ottieni anche tu.
+2759	Chiama la 2ª unità
+2760	Chiama la 2ª unità nella Torre del Cielo. Se l'unità dispone di un buff per il lavoro di squadra, lo ottieni anche tu.
+2770	Chiama la 3ª unità
+2771	Chiama la 3ª unità nella Torre del Cielo. Se l'unità dispone di un buff per il lavoro di squadra, lo ottieni anche tu.
+2772	Chiama la 4ª unità
+2773	Chiama la 4ª unità nella Torre del Cielo. Se l'unità dispone di un buff per il lavoro di squadra, lo ottieni anche tu.
+2774	Chiama la 5ª unità
+2775	Chiama la 5ª unità nella Torre del Cielo. Se l'unità dispone di un buff per il lavoro di squadra, lo ottieni anche tu.
+2779	Uragano letale
+2780	Respiro mortale
+2781	Flagello spettrale
+2782	Torta magica
+2783	In questa dolce torta si nasconde qualcosa di davvero speciale.
+2784	Colpo di scudo
+2785	Attacca l'avversario con uno scudo munito di corna.
+2786	Getta l'amo
+2787	Riavvolgi la lenza
+2788	Pesci esca
+2789	Teletrasportati al Punto Pesca
+2790	Pesca di nascosto
+2791	Quante arie!
+2792	Preso!
+2793	Danza della pesca
+2794	Ripara la lenza
+2795	Getta l'amo (pro)
+2796	Attacchi con la canna da pesca.
+2797	Getti l'amo.
+2798	Viene utilizzata un'esca.
+2799	Cerchi di estrarre il pesce dall'acqua.
+2800	Utilizzi un'esca di plastica.
+2801	L'effetto termina quando getti l'amo.
+2802	Questo luogo diventerà il Punto Pesca in cui tornerai usando "Teletrasportati al Punto Pesca".
+2803	Se utilizzerai nuovamente questa abilità mentre "Teletrasportati al Punto Pesca" è ancora attivo, ti recherai nel Punto Pesca stabilito in precedenza.
+2804	I mostri non ti possono vedere.
+2805	Ostenta l'enorme pesce che hai pescato.
+2806	L'obiettivo viene verso di te.
+2807	Con questa danza chiedi al Pesce loa di concederti una benedizione.
+2808	Permette di riparare la lenza per renderla ancora più resistente.
+2809	Aumenta la probabilità di catturare pesci più grandi. Probabilità di pescare un pesce più grosso: 50%. La probabilità di catturare un pesce aumenta del seguente valore: 5%.
+2810	Viene utilizzata un'esca.
+2811	Ti riporta in città dopo aver selezionato questo luogo come destinazione.
+2812	Tu e i tuoi NosMate diventerete invisibili ai mostri. Si può usare solo nei Punti Pesca.
+2813	Manuale del Pescatore pro
+2814	Incrementa di 50 tutti gli attacchi.[n]Incrementa di 50 tutte le difese.
+2815	Non è possibile ridurre il tempo di ricarica di quest'abilità.
+2817	Tornado gigante verde
+2818	La Civetta magica evoca un violento tornado.
+2819	Gli avversari nelle vicinanze dell'obiettivo potrebbero subire dei danni e i loro movimenti potrebbero venire limitati.
+2820	Attacca usando il Wok.
+2821	Prepara gli ingredienti
+2822	Prepara gli ingredienti.
+2823	Griglia
+2824	Prepari una pietanza grigliata.
+2825	Smetti di cucinare
+2826	Termina i preparativi. Le tempistiche giuste sono ciò che conta in cucina.
+2827	Cuoci a fuoco lento
+2828	Prepari uno spezzatino.
+2829	Presenta la pietanza
+2830	Presenti con orgoglio il piatto in tavola.
+2831	Preparativi culinari
+2832	Prepari in anticipo ciò che ti servirà per cucinare. Garantisce più esperienza culinaria.
+2833	Spezia segreta
+2834	Insaporisci la ricetta con una Spezia segreta. In questo modo, preparerai piatti di successo.
+2835	Soffriggi
+2836	Cucini un piatto in padella piuttosto complesso.
+2837	Affila il coltello
+2838	Affili il tuo coltello da cucina.
+2839	Così facendo, puoi tagliare altri ingredienti e realizzare nuovi piatti.
+2840	Cibo genuino
+2841	Provi a preparare un piatto senza spezie.
+2842	In questo modo, non consumi alcuna spezia.
+2843	Esercizi di forza per cuochi apprendisti
+2844	Incrementa di 30 tutti gli attacchi.[n]Incrementa di 30 tutte le difese.
+2845	Esercizi di forza per cuochi avanzati
+2846	Esercizi di forza per cuochi esperti
+2847	Incrementa di 100 tutti gli attacchi.[n]Incrementa tutte le difese di 100.
+2848	Sussiste una probabilità, benché minima, di ferirsi con il coltello. In quello caso si subisce l'effetto [Sanguinamento].
+2849	Così facendo, puoi tagliare altri ingredienti e realizzare nuovi piatti.
+2850	Getta la falce sul nemico lasciando un [Segno di morte debole].
+2851	Artigli affilati
+2852	Attacchi due volte con gli artigli.
+2853	Energia Loa orso
+2854	L'energia dell'orso migliora la tua forza di attacco e il tuo elemento fuoco.
+2855	Fiamma protettiva
+2856	Ti conferisce uno scudo protettivo incandescente.
+2857	Radice infuocata
+2858	Evoca una radice infuocata dal terreno che immobilizza i nemici nelle vicinanze.
+2859	Forma: Orso fiammeggiante
+2860	Ti trasformi in un potente orso bruno.
+2861	Forma: Leopardo fiammeggiante
+2862	Ti trasformi in uno scattante leopardo rosso.
+2863	Zampata
+2864	Colpisci due volte con le zampe.
+2865	Sfera rotante
+2866	Ti appallottoli e colpisci violentemente il nemico.
+2867	Corazza infuocata
+2868	Le fiamme che avvolgono il tuo corpo infliggono danni ai nemici nelle vicinanze.
+2869	Fendente fiammeggiante
+2870	Attacchi in diagonale con la zampa posteriore.
+2871	Bramito del Loa orso
+2872	Ti alzi sulle zampe posteriori e urli contro il nemico.
+2873	Calcio paralizzante
+2874	Ti giri e colpisci con le zampe posteriori.
+2875	Fiamma assorbente
+2876	La fiamma ti protegge dagli attacchi avversari e infligge danni al nemico.
+2877	Fenditerra
+2878	L'immensa forza dell'orso spacca il terreno.
+2879	Attacco in salto
+2880	Salti in alto e ti scagli sull'avversario.
+2881	Fiamma purificatrice
+2882	Un'energia del fuoco purifica gli effetti negativi.
+2883	Assalto vorticoso
+2884	Giri vorticosamente sul posto e attacchi l'obiettivo.
+2885	Salto infuocato
+2886	Un'energia di fuoco ti attraversa le zampe permettendoti di saltare molto in alto.
+2887	Gancio Tempesta di fuoco
+2888	Un'energia di fuoco attraversa le tue zampe anteriori, e tu sferri un gancio.
+2889	Forma: Druido
+2890	Ripristini la tua originale forma di Druido.
+2891	Pelle di orso bruno
+2892	La tua armatura diventa resistente come la dura pelle di un orso bruno.
+2893	Fiamma taumaturgica
+2894	La fiamma rivitalizzante ti pervade.
+2895	Tiro d'ascia
+2896	Attacchi due volte con un'ascia a due mani.
+2897	Lancio d'ascia
+2898	Colpisco il nemico con un'ascia che torna indietro come un boomerang.
+2899	Assalto violento
+2900	Ti fiondi verso il nemico e gli dai uno spintone.
+2901	Ascia della collera
+2902	Colpisci 5 volte una parte del corpo provocando una profonda ferita.
+2903	Forza runica dell'acqua
+2904	L'energia marina della runa incisa sulla tua ascia aumenta il tuo elemento acqua e la tua difesa.
+2905	Corrente contraria
+2906	La tua ascia attira il nemico verso di te.
+2907	Scatto d'ira
+2908	Brandisci violentemente l'ascia.
+2909	Protezione Cascata
+2910	Dalla runa incisa sulla tua ascia sgorga dell'acqua magica che ti protegge dagli attacchi avversari per un certo lasso di tempo.
+2911	Turbine della cascata
+2912	Giri vorticosamente su te stesso come un turbine e brandisci la tua ascia.
+2913	Forza della cascata
+2914	La potente energia della cascata migliora la tua condizione fisica.
+2915	Cascata flagellante furiosa
+2916	Salti in alto e attacchi l'obiettivo con un colpo diagonale. L'urto provoca effetti anche sui nemici nelle vicinanze.
+2917	Scatto d'ira del berserker
+2918	In preda alla collera brandisci l'ascia ancora più violentemente.
+2919	Corrente fragorosa
+2920	Brandisci l'ascia con la potenza di un torrente impetuoso.
+2921	Giavellotto
+2922	Lanci un giavellotto.
+2923	Carica!
+2924	Ordini al tuo Lupo solare di attaccare l'obiettivo.
+2925	L'obiettivo potrebbe subire [Blackout].
+2926	Qualora il Lupo solare venga sconfitto, la relativa abilità non sarà dispopnibile.
+2927	Colpo lampo
+2928	Ti avvicini rapidamente all'obiettivo e lo colpisci più volte.
+2929	Lancia solare
+2930	Scagli un'enorme lancia che, grazie alla magia, diventa ancora più grande.
+2931	Guarigione naturale
+2932	Ripristina i tuoi HP e quelli del tuo Lupo solare.
+2933	Se il Lupo solare è già stato sconfitto, verrà rianimato.
+2934	Meteora solare
+2935	Lance luccicanti piovono dal cielo.
+2936	Colpo di zampa
+2937	Il tuo lupo corre verso l'obiettivo e lo respinge colpendolo con le zampe posteriori.
+2938	Lancia bloccante
+2939	Quando la lancia colpisce l'obiettivo, si trasforma in una trappola e lo blocca.
+2940	Eruzione solare
+2941	Il tuo Lupo solare si teletrasporta verso l'obiettivo e lo abbaglia.
+2942	Protezione Luogo selvaggio
+2943	La runa incisa sulla lancia evoca la forza della natura affinché questa ti protegga.
+2944	Rete lucente
+2945	La lancia scagliata si trasforma in una rete di luce che avvolge l'obiettivo.
+2946	Ritirata immediata
+2947	Dopo aver posizionato un Agguatorso ai danni di un nemico nelle vicinanze, batti subito in ritirata.
+2948	Branco di lupi
+2949	Evochi un branco di lupi intorno all'obiettivo e ordini di attaccare.
+2950	Esplosione di macchie solari
+2951	Scagli una lancia che sprigiona una potente energia solare.
+2952	Lupo vorticoso
+2953	Il Lupo solare viene teletrasportato presso l'obiettivo e inizia ad attaccarlo vorticosamente.
+2954	Giudizio del sole
+2955	Un'enorme lancia sacra cade dal cielo.
+2957	Raggio maledetto
+2958	Scagli un raggio oscuro che sprigiona una maledizione.
+2959	Nuvola tossica
+2960	Con l'aiuto dell'anima del Loa serpente evochi una nuvola tossica.
+2961	Ragno spettrale
+2962	Evochi dei ragni blu giganti che, esplodendo, colpiscono gli obiettivi nelle vicinanze.
+2963	Le esplosioni sono in grado di lanciare maledizioni sugli obiettivi.
+2964	Forma: Anima
+2965	Ti trasformi in un'anima per un certo lasso di tempo.
+2966	Non puoi subire alcun danno e diventi inattaccabile.
+2967	Anima appiccicosa
+2968	Evochi un'anima che si appiccica al tuo corpo.
+2969	Dal terreno sbucano braccia di morti che catturano l'obiettivo.
+2970	Sciame di cavallette avide
+2971	Evochi uno sciame di cavallette avide.
+2972	Infligge danni a un obiettivo nelle vicinanze.
+2973	Anima vendicativa
+2974	Evochi un'anima assetata di vendetta.
+2975	Se subisci un attacco, si vendica sul tuo avversario.
+2976	Bambola voodoo
+2977	Maledici l'obiettivo tramite la Bambola voodoo.
+2978	Gli HP dell'obiettivo diminuiscono costantemente. Se la maledizione non viene annullata, l'obiettivo subisce ingenti danni.
+2979	Forma: Acquarius
+2980	Maledici l'obiettivo e lo trasformi in un Acquarius.
+2981	Questa forma lo rende molto più vulnerabile ai danni.
+2982	Assorbimento dell'anima
+2983	Assorbi l'energia dell'anima del tuo obiettivo e ti rafforzi.
+2984	Puoi usufruire del rafforzamento una sola volta.
+2985	Maledizione letale
+2986	Lanci una maledizione mortale su un'enorme area intorno a te.
+2987	Essa agisce solo sui nemici che hanno già dei debuff.
+2988	Il Lupo solare assale l'obiettivo.
+2989	Il Lupo solare colpisce l'obiettivo e lo respinge.
+2990	Il Lupo solare ordina alle anime dei suoi avi di attaccare l'obiettivo.
+2991	Il Lupo solare irradia una luce abbagliante. L'obiettivo subisce un [Blackout].
+2992	Il Lupo solare si gira di scatto e attacca un obiettivo e gli avversari nelle immediate vicinanze di quest'ultimo.
+2994	I tuoi NosMate e il tuo Lupo solare non ricevono alcun HP extra.
+3010	I tuoi NosMate e il tuo Lupo solare non ricevono alcun HP extra.
+3012	Colpo di coda
+3013	Salta sul posto e attacca gli avversari con la sua coda.
+3014	[Facile] Resistenza alle malattie
+3015	Manuale "Vitalità del drago"
+3017	Manuale "Agilità del drago"
+3019	Manuale "Intelletto del drago"
+3020	Manuale "Forza del drago"
+3021	Manuale "Magia del drago"
+3038	Incrementa gli HP max. di 12000.
+3039	Incrementa la forza di attacco a distanza di 150.[n]Aumenta la difesa corpo a corpo di 75.[n]Incrementa l'HitRate di 300.[n]Incrementa la schivata di 150.
+3040	Incrementa l'attacco magico di 150.[n]Aumenta la difesa magica di 75.
+3041	Aumenta l'attacco corpo a corpo di 150.[n]Aumenta la difesa corpo a corpo di 75.
+3042	Incrementa gli MP massimi di 12000.
+3045	Ira del Signore dei Draghi
+3046	Incrementa gli HP max. di 10000.
+3047	Incrementa gli MP max. di 10000.
+3048	Dai, mangiamo insieme!
+3049	Mangia un paio di foglie di eucalipto insieme al koala!
+3050	Sonnolenza del Koala
+3051	Il Koala usa le foglie di eucalipto per far addormentare gli avversari.
+3072	Gli effetti che riducono il tempo di attesa non sono soggetti a modifiche.
+3073	Compi un passo svelto.
+3074	La Corazza ultimativa aumenta la difesa e la probabilità di contrastare il movimento forzato.
+3075	Uragano letale Uccello lavatore
+3076	L'uccello lavatore vortica fulmineo e genera un uragano di piccole dimensioni.
+3077	Rolling panda
+3078	Il Baby panda si chiude a sfera e rotola contro gli avversai veloce come un fulmine!
+3079	Forza del vapore
+3080	Sciogliete i vostri avversari.
+3081	Missili anti-armatura
+3082	Spara i missili posteriori.
+3083	Forza del calore
+3084	Missili anti-corazza
+3085	Pressione Caldaia
+3086	Halitus rilascia l'energia in eccesso.
+3087	Surriscaldamento
+3088	Colpo rapido
+3089	Attacchi un avversario con la lancia.
+3090	Colpo lungo
+3091	usi la lancia per attaccare un avversario che si trova lontano da te.
+3092	Colpo di scudo
+3093	Colpisci l'avversario con lo scudo e lo stordisci.
+3094	Assalto di lancia
+3095	Miri contro una serie di avversari e li colpisci tutti insieme con la lancia.
+3096	Colpo rotante sacro
+3097	Se si fa ondeggiare la lancia, esegui un vortice di luce.
+3098	Tiro di lancia
+3099	Tiri la lancia e infliggi dei danni a diversi nemici quando si trovano in fila.
+3100	Colpo triplo
+3101	Infilzi l'avversario tre volte di seguito velocemente.
+3102	Scudo Draconium
+3103	Questo scudo robusto blocca gli attacchi dell'avversario.
+3104	Distruzione dell'armatura
+3105	Evochi delle piccole lance di luce che colpiscono i punti deboli dell'Armatura dell'avversario.
+3106	Luce della protezione
+3107	L'energia della luce della magia del drago rimuove gli effetti negativi e incrementa la difesa dei compagni che si trovano nelle vicinanze.
+3108	Stoccata del drago
+3109	Nell'attacco concentri la magia del drago in un solo punto.
+3110	Spara granata
+3111	Lanci una granata.
+3112	Granata shock
+3113	Lanci una granata che provoca un'Onda shock.
+3114	Colpo obliquo
+3115	Lanci una granata che seguendo una traiettoria obliqua.
+3116	Granata al napalm
+3117	Lanci una Granata al napalm e ustioni tutti gli avversari presenti nelle vicinanze.
+3118	Ricarica
+3119	Ricarichi delle granate più potenti.
+3120	Scudo energetico Draconium
+3121	Genera uno scudo energetico che protegge il corpo.
+3122	Granata gravitazionale
+3123	Lanci una granata che incrementa la forza di gravità nel punto di impatto e blocca i nemici in quello specifico punto.
+3124	Forza del fuoco incrementata
+3125	La forza del fuoco viene rafforzata dal calore.
+3126	Colpo HEAT
+3127	Lanci una Granata HEAT, un'arma che si distingue per l'elevata forza di sfondamento.
+3128	Conversione energetica
+3129	Migliora la potenza di fuoco della tua arma.
+3130	Lanci un raggio di fiamma contro gli avversari che si trovano in fila indiana. Nel raggio fluiscono dell'energia termica e la magia del drago.
+3131	L'incremento della gittata non sortisce alcun effetto.
+3132	Telecinesi
+3133	Lanci un sasso contro l'avversario utilizzando il controllo gravitazionale.
+3134	Attrazione
+3135	Attrai a te gli avversari usando l'energia gravitazionale.
+3136	Usi l'energia gravitazionale per allontanare gli avversari.
+3137	Schianto
+3138	Fai cadere un masso gigante sul bersaglio.
+3139	Campo antigravitazionale
+3140	Generi un Campo antigravitazionale che protegge il tuo corpo. L'effetto consuma degli MP.
+3141	Fuga rapida
+3142	Infliggi un danno a un avversario e ti allontani da lui.
+3143	Campo gravitazionale
+3144	Generi un Campo antigravitazionale che infligge dei danni contro i tuoi avversari.
+3145	Ipergravità
+3146	Aumenti la forza di attacco ampliando la sfera gravitazionale. Tuttavia comporta anche degli effetti collaterali.
+3147	Riflesso antigravitazionale
+3148	Generi un Campo antigravitazionale che riflette i danni.
+3149	Senza gravità
+3150	Improvvisamente, tutto ciò che hai intorno perderà la propria massa.
+3151	I tuoi avversari, a differenza di te, si troveranno in difficoltà a causa dell'effetto.
+3152	Buco nero
+3153	Crei un buco nero che risucchia qualsiasi cosa.
+3154	Colpo pesante
+3155	Colpisci un avversario con delle pesanti braccia robotiche.
+3156	Rifornimento
+3157	Trasformi l'energia magica in carburante.
+3158	Attacco in salto
+3159	Con un salto ti lanci sul bersaglio.
+3160	Frantumazione
+3161	Attrai gli avversari in un unico punto e gli frantumi con le braccia robotiche.
+3162	Attacco a martello
+3163	Colpisci gli avversari come se usassi un martello.
+3164	Fendente a terra
+3165	Colpisci forte a terra.
+3166	Blocco frontale
+3167	Con le braccia robotiche blocchi gli attacchi avversari.
+3168	Attacco in salto (forte)
+3169	Assalto
+3170	Concentrai il tuo potere magico in un braccio e ti catapulti sul bersaglio.
+3171	Surplus di carburante
+3172	Consumi carburante per potenziare la forza in combattimento.
+3173	Colpo idrodinamico
+3174	Concentri il tuo potere nei pugni e attacchi gli avversari che si trovano in fila in indiana.
+3175	Protocollo di recupero
+3176	Usi il carburante per curarti.
+3177	Attacco detritico
+3178	Attacchi con le mani robotiche incrociate.
+3188	Spinta
+3194	CEL2	1	-9	1	1	-8	1	1	-7	1	1	-6	1	1	-5	1	1	-4	1	1	-3	1	1	-2	1	1	-1	1	0	0	0
+3196	Biscotti e regali
+3197	Spargi regali pesanti e biscotti da tutte le parti.
+3198	Stile di battaglia dell'Omino Panpepato
+3199	Ricevi l'energia dell'Omino Panpepato Par.
+3200	Mira dell'Omino Panpepato
+3201	Ricevi l'energia dell'Omino Panpepato Pur.
+3202	Poteri magici dell'Omino Panpepato
+3203	Ricevi l'energia dell'Omino Panpepato Pir.
+3204	Ombra abissale
+3205	Genera un'Ombra abissale a terra. Questa, poi, attacca gli avversari.
+3206	Pittura d'ombre
+3207	Pennellate precise conferiscono il potere dell'energia dell'ombra.
+3208	Richiede 1000 punti definitivi.
+3209	Richiede 1000 punti definitivi e il 3° effetto definitivo.
+3210	Totem sacro
+3211	Evoca un Totem sacro che potenzia chi lo usa e gli alleati che si trovano nelle vicinanze.
+3212	Per usare questa abilità, la barra "Energia sacra" deve essere piena.
+3213	Non si può utilizzare sui bersagli aventi il 100% degli HP.
+3214	Frustata
+3215	Attacca l'avversario con la Frustata.
+3216	Riduce gli HP, ma può sferrare il colpo letale.
+3217	Addomesticamento
+3218	Con questa potrai addomesticare un pet a 1 stella.
+3219	Devi avere un livello più alto rispetto a quello dell'animale che hai puntato e deve avere meno della metà dei suoi HP.
+3220	Evoca Sparring monster debole
+3221	Questo Sparring monster può portare i tuoi pet al livello di addomesticamento 20.
+3222	È necessaria una Gabbia Sparring monster.
+3223	Estrai essenza
+3224	Estrai l'essenza del pet selezionato.
+3225	L'essenza si può utilizzare solo sui pet che hanno raggiunto il livello di addestramento massimo.
+3226	È il momento della svolta
+3227	Incrementa la stelle del pet selezionato.
+3228	Addomesticamento avanzato
+3229	Con questa potrai addomesticare un pet a 2 stelle.
+3230	Evoca Sparring monster
+3231	Questo Sparring monster può portare i tuoi pet al livello di addomesticamento 40.
+3232	Estrai essenza migliorata
+3233	Se si estrae l'essenza da un pet a 1 o 2 stelle, sussiste una probabilità del 10% di ottenerne una extra.
+3234	Evoca Sparring monster forte
+3235	Questo Sparring monster può portare i tuoi pet al livello di addomesticamento 60.
+3236	Resetta Addomesticamento
+3237	Riporta a 0 il livello di addomesticamento del pet selezionato.
+3238	Frustata leggera
+3239	Tenti di addomesticare un alleato.
+3240	Non sai se sia possibile.
+3241	Minacce
+3242	Il pet si prepara alla lotta e la sua forza di attacco viene incrementata.
+3243	Minacce 1
+3244	Minacce 2
+3245	Minacce 3
+3246	Minacce 4
+3247	Minacce 5
+3248	Minacce 6
+3249	Narcosi di massa
+3250	Rende incosciente gli avversari nelle vicinanze.
+3251	Narcosi di massa 1
+3252	Narcosi di massa 2
+3253	Narcosi di massa 3
+3254	Narcosi di massa 4
+3255	Narcosi di massa 5
+3256	Narcosi di massa 6
+3257	Strappo violento
+3258	Il pet si avventa in modo brusco contro gli avversari.
+3259	Strappo violento 1
+3260	Strappo violento 2
+3261	Strappo violento 3
+3262	Strappo violento 4
+3263	Strappo violento 5
+3264	Strappo violento 6
+3265	Postura di difesa
+3266	Il pet assume una posizione di difesa e la sua difesa viene incrementata.
+3267	Postura di difesa 1
+3268	Postura di difesa 2
+3269	Postura di difesa 3
+3270	Postura di difesa 4
+3271	Postura di difesa 5
+3272	Postura di difesa 6
+3273	Primo soccorso
+3274	Il tuo corpo si rigenera.
+3275	Primo soccorso 1
+3276	Primo soccorso 2
+3277	Primo soccorso 3
+3278	Primo soccorso 4
+3279	Primo soccorso 5
+3280	Primo soccorso 6
+3281	Guida Allenamento Pet 1
+3282	Incrementa tutti gli attacchi di 25.[n]Incrementa tutte le difese di 25.
+3283	Guida Allenamento Pet 2
+3284	Guida Allenamento Pet 3
+3285	Lo Sparring monster resta per 15 minuti.
+3286	Lo Sparring monster resta per 30 minuti.
+3287	Lo Sparring monster resta per 60 minuti.
+3288	Freccia avvelenata
+3289	Lancia una Freccia avvelenata contro il bersaglio.
+3290	L'avversario colpito viene avvelenato.
+3291	Freccia di tralcio
+3292	Scocca una freccia che si crea dal tralcio.
+3293	I tralci accalappiano il bersaglio.
+3294	Semi letali
+3295	Sparge dei semi parassitari nelle vicinanze.
+3311	Colpo tortina
+3312	Attacca un obiettivo con il potere della tortina.
+3313	La ricerca muscolare di Techron
+3314	Incrementa gli HP max. di 14000.
+3315	La ricerca cognitiva di Techron
+3316	Incrementa di 220 la destrezza.
+3317	La ricerca sul cervello di Techron
+3318	Incrementa l'intelligenza di 220.
+3319	La ricerca sulle ossa di Techron
+3320	Incrementa la forza fisica di 220.
+3321	La ricerca sulla magia di Techron
+3322	Incrementa gli MP max. di 14000.
+3323	Amicizia di fata (2)
+3324	Incrementa tutte le resistenze agli elementi di 20.
+3325	Incrementa gli HP max. di 13000.
+3326	Incrementa la forza di attacco a distanza di 200.[n]Aumenta la difesa a distanza di 100.[n]Incrementa l'HitRate di 400.[n]Incrementa la schivata di 200.
+3327	Incrementa l'attacco magico di 220.[n]Aumenta la difesa magica di 110.
+3328	Aumenta l'attacco corpo a corpo di 200.[n]Aumenta la difesa corpo a corpo di 100.
+3329	Incrementa gli MP max. di 13000.
+3331	Girolancio
+3332	L'energia del drago dell'armatura attacca i nemici vicini.
+3335	Degrado
+3336	È così forte che anche i minerali solidi cedono.
+3337	Iniezione di minerali
+3338	Inietta minerali nel martello per renderlo ancora più forte.
+3339	Propulsione a razzo
+3340	Carica verso il nemico con la potenza di un razzo.
+3341	Sputa fuoco
+3342	Lancia palle di fuoco contro l'avversario.
+3343	Martello rotante
+3344	Un martello che ruota rapidamente ferisce i nemici vicini.
+3345	Salto del razzo
+3346	Salta verso il nemico con la potenza di un razzo.
+3347	Attacco di schegge
+3348	Colpisce il terreno con forza, le schegge feriscono i nemici vicini.
+3349	Boost della propulsione a razzo
+3350	Il martello è stato rafforzato usando dei minerali.
+3351	Schivata rotante
+3352	Gli attacchi nemici vengono bloccati da un martello che ruota rapidamente.
+3353	Estrazione mineraria esplosiva
+3354	Crea un'enorme esplosione quando colpisce minerali esplosivi.
+3355	Sparo semplice
+3356	Spara a un bersaglio con un fucile di precisione a gas.
+3357	Inferno di fuoco
+3358	Brucia un bersaglio usando un lanciafiamme.
+3359	Sparo di cannone a mano
+3360	Spara con il cannone shock che hai nella mano sinistra.
+3361	Sbarramento
+3362	Spara continuamente e rapidamente verso un bersaglio.
+3363	Fiala di gas nervino
+3364	Lancia una fiala di gas nervino.
+3365	Fuoco in ritirata
+3366	Ritirati per allontanarti dal nemico.
+3372	Mirare e sparare a un bersaglio a una distanza specifica.
+3373	Condensazione del gas
+3374	Attiva un effetto potenziante con una carica esplosiva di gas.
+3375	Rilascio di gas
+3376	Rilascia gas per permetterti di nasconderti e attaccare i nemici vicini.
+3377	Scoppio del gas
+3378	Rilascia gas in avanti per attaccare i nemici.
+3379	Blocco visivo
+3380	Rilascia gas denso per bloccare la visione del nemico.
+3381	Tiro penetrante
+3382	Spara un potente colpo perforante per perforare i nemici prima dell'arciere.
+3383	Tiro a tutto gas
+3384	Carica molto gas e poi spara un proiettile.
+3385	Inferno di fuoco potenziato
+3386	Aumenta la potenza del lanciafiamme.
+3387	Cerchio di fuoco
+3388	Lancia fiamme in cerchio per attaccare i nemici vicini.
+3389	Lancio della fiala di olio
+3390	Lancia una fiala di olio sull'avversario per incendiarlo.
+3391	Turbine di fiamme
+3392	Aumenta la potenza del lanciafiamme in modo da creare un turbine di fiamme.
+3393	Forza del fuoco potenziata
+3394	Ottiene un effetto di rafforzamento con una palla di fuoco magica.
+3395	Sovraccarica il serbatoio del carburante, provocando periodicamente uno scoppio di fiamme.
+3396	Barriera di fiamme
+3397	Crea uno scudo di fiamme per bloccare gli attacchi nemici.
+3398	Fascio di fiamme
+3399	Aumenta la potenza del lanciafiamme per attaccare più nemici.
+3400	Riaccensione
+3401	Lancia un incantesimo per evitare che il lanciafiamme si sovraccarichi.
+3402	Esplosione infernale
+3403	Crea un'enorme palla di fuoco e la lancia contro il bersaglio.
+3404	Fuoco perenne
+3405	Spara continuamente con il cannone portatile contro un bersaglio.
+3406	Fuoco ravvicinato
+3407	Spara a un bersaglio a distanza ravvicinata.
+3408	Tiro in planata
+3409	Spara rapidamente al nemico durante la carica.
+3410	Sparo ad alta tensione
+3411	Aumenta la tensione del cannone portatile a scarica per creare una grande palla elettrica che attacca i nemici.
+3412	Amplificatore a batteria
+3413	Per migliorare l'effetto del guanto, vi è inserita una batteria.
+3414	Onda elettrica
+3415	Fa fluire l'elettricità sul terreno per scioccare i nemici.
+3416	Elettroshock
+3417	Fornisce una potente scossa elettrica al bersaglio per stordirlo.
+3418	Scudo di elettroni
+3419	Crea uno scudo elettrico per bloccare gli attacchi nemici.
+3420	Amplificatore d'attacco
+3421	La forza attuale viene aumentata per aumentare anche la forza di attacco.
+3422	Sprint di elettricità
+3423	Concentra tutta l'elettricità nel guanto, che si scarica in avanti.
+3424	Si scontra con l'avversario e crea una potente onda d'urto.
+3425	Oscillazione del martello
+3426	Attacca il bersaglio con un martello oscillante.
+3427	Obiettivo mentale
+3428	Sovraccarico di carburante
+3430	Vampirismo
+3431	Succhia il sangue dell'avversario.
+3432	Esplosione di sangue
+3433	Fa esplodere il sangue degli avversari vicini.
+3434	Maledizione dell'emofilia
+3435	L'avversario viene maledetto e di conseguenza soffre di emofilia.
+3438	Guida del collezionista
+3439	Ottieni uno Scrigno del raid extra con il 5% di probabilità.[n]Sussiste una probabilità del 5% di ottenere un Gettone del raid extra (eccetto i Gettoni dei raid Hardcore).
+3440	Manuale della vita
+3441	Incrementa gli HP max. di 3000.[n]Incrementa gli MP massimi di 3000.
+3442	Guida del guerriero
+3449	Un'ondata di regali
+3450	I nemici si radunano perché i regali appaiono ovunque.
+3451	Spazzare il pavimento
+3452	Crea spesse nubi di polvere per oscurare la vista del nemico.
+3453	Se utilizzi questa abilità mentre è attiva "Possibilità di attacco", assorbirai 75 MP dell'avversario per ogni livello posseduto.
+3454	Se utilizzi abilità quando è attiva Possibilità di attacco, il tuo avversario otterrà l'effetto "Blocco del Potere della luna piena".
+3455	Se utilizzi questa abilità mentre è attiva "Possibilità di attacco", i fiori esploderanno non appena scompariranno. I fiori arrecheranno 100 danni extra per ogni livello posseduto.
+3456	Ricerca sulla frutta di livello avanzato
+3457	Meloteor
+3463	Fuoco di meloni!
+3464	A raccolta!
+3465	Feraspa raduna i suoi alleati intorno a sé.
+3466	Finta in volo
+3467	Carica verso gli avversari e cambia direzione all'ultimo momento.
+3468	Ronzio di ali
+3469	Sbatte le ali in modo intimidatorio.
+3471	Party del gelato!
+3472	Stile di combattimento glaciale
+3473	Mira glaciale
+3474	Magia ghiacciata
+3475	Lista delle Catacombe della Torre del Cielo
+3476	Guida Esploratore delle Catacombe
+3477	Benedizione del Drago d'oro
+3478	Benedizione di Pollutus
+3479	Benedizione di Asgobas
+3480	Benedizione di Giga-Arma
+3496	Libro dimensionale dimenticato della forza
+3497	Aumenta gli HP max. di 16800.
+3498	Libro dimensionale dimenticato della destrezza
+3499	Incrementa la forza di attacco a distanza di 264.
+3500	Libro dimensionale dimenticato dell'intelligenza
+3501	Incrementa l'attacco magico di 264.
+3502	Libro dimensionale dimenticato della potenza
+3503	Aumenta l'attacco corpo a corpo di 264.
+3504	Libro dimensionale dimenticato della magia
+3505	Incrementa gli MP max. di 16800.
+3506	Incrementa la forza di attacco a distanza di 276.[n]Aumenta la difesa corpo a corpo di 138.[n]Incrementa l'HitRate di 552.[n]Incrementa la schivata di 276.
+3507	Incrementa l'attacco magico di 276.[n]Aumenta la difesa magica di 138.
+3508	Aumenta l'attacco corpo a corpo di 276.[n]Aumenta la difesa corpo a corpo di 138.
+3509	Libro dimensionale dimenticato della forza della fata
+3510	Incrementa di 5 l'elemento della fata equipaggiata.
+3511	Libro dimensionale dimenticato della forza di attacco
+3512	Il danno dei vari attacchi aumenta del 3%.
+3513	Amicizia di fata (3)
+3514	Incrementa tutte le resistenze agli elementi di 25.
+3515	Libro dimensionale dimenticato dell'esperienza
+3516	Incrementa del 10% l'esperienza ottenuta.
+3521	Forza dimensionale sacra
+3522	Potenti energie positive da un'altra dimensione.
+3523	Enorme sfera della dimensione
+3524	Potenti forze dimensionali mandano il male in un'altra dimensione.
+3525	Impulso dimensionale sacro
+3526	La forza dimensionale positiva rende più forti gli alleati.
+3527	Tornado di pesci di Lumi
+3528	Lumi si lancia nella mischia con un vortice selvaggio, infliggendo danni ai nemici vicini.
+3529	Attacca tutti i nemici nelle vicinanze lanciando una granata a mano.
+3530	Eruzione continua
+3531	Scossa di assestamento
+3532	Ricerca sulla frutta per esperti
+3533	Ricerca sulla frutta per principianti
+3534	Se un mostro viene cacciato e droppa un item, c'è una probabilità del 5%% che droppi di nuovo lo stesso item.
+3553	Lancio del giavellotto
+3554	Attacca l'avversario lanciando un giavellotto.
+3555	Lancia dell'oblio
+3556	La lancia incarna la potenza delle nebbie oscure dello Stige e la utilizza per attaccare il nemico.
+3557	Nebbia che sale
+3558	Una fitta nebbia dello Stige si diffonde, ostacolando la vista dell'avversario.
+3559	Maledizione dell'oblio
+3560	Attacca il nemico con una lancia in cui arde la maledizione dello Stige.
+3561	Gli avversari colpiti vengono indeboliti dalla maledizione.
+3562	Nebbia strisciante
+3563	Una fitta nebbia si insinua verso gli avversari colpiti e li avvolge.
+3564	Maledizione che si espande
+3565	La maledizione dello Stige viene potenziata e aumenta la potenza della lancia.
+3566	Nebbia impenetrabile
+3567	La nebbia è così fitta che ti permette di rimanere nascosto e impedisce al nemico di vederti.
+3568	Scudo di nebbia
+3569	Uno scudo formato da fitte banchi di nebbia rende tutti gli attacchi inefficaci.
+3570	Mare di nebbia
+3571	Evoca un mare di nebbia sopra la testa del nemico.
+3572	Lancia dello Stige
+3573	Evoca una gigantesca lancia di nebbia e la fa roteare per attaccare tutti i nemici vicini.
+3574	Pioggia di lance dello Stige
+3575	Evoca numerose lance di nebbia e le scaglia contro i nemici.
+3576	Le lance esplodono non appena colpiscono un bersaglio, infliggendo ingenti danni ai nemici vicini.
+3577	Infligge ferite da taglio all'avversario.
+3578	Colpo alla caviglia
+3579	Attacca gli avversari alle gambe.
+3580	Può essere combinata con l'abilità "Colpo al torace".
+3581	Forza della corrente marina
+3582	Si avvicina rapidamente a una preda, come una corrente marina, e la colpisce.
+3583	Riflusso e marea
+3584	Attira gli avversari verso di sé con il potere delle maree.
+3585	Tempesta del drago marino
+3586	Evoca una tempesta e attacca su un'ampia area davanti a sé.
+3587	Picchiata del drago marino
+3588	Il drago marino si lancia contro un nemico, infliggendo danni a lui e ai nemici circostanti.
+3589	Colpo d'onda
+3590	Brandisce la spada e, allo stesso tempo, evoca un'onda marina che attacca i nemici vicini.
+3591	Spada delle onde
+3592	Blocca un attacco con la spada.
+3593	Benedizione del drago marino
+3594	La benedizione del drago marino ti ha dato forza.
+3595	Flotta da guerra imponente
+3596	Ti ricordi della missione della fiera flotta da guerra del Regno di Joseon.
+3597	Onde selvagge
+3598	Evoca un'onda potente e infligge ingenti danni ai nemici vicini.
+3599	Colpo al torace
+3600	Attacca gli avversari al busto.
+3601	Può essere combinata con l'abilità "A metà".
+3602	A metà
+3603	Divide l'avversario in due parti.
+3604	Raggio di luce
+3605	Spara un raggio di luce in avanti.
+3606	Lampo di luce
+3607	Una luce esplode proprio davanti agli occhi di un bersaglio, accecandolo.
+3608	Velocità della luce
+3609	Si teletrasporta in avanti alla velocità della luce e scatena un'esplosione di luce che colpisce i nemici vicini.
+3610	Barlume di speranza
+3611	Crea un cerchio di luce sacra che indebolisce i nemici vicini e infligge loro danni.
+3612	Profezia
+3613	È in grado di prevedere le azioni e i movimenti degli avversari vicini.
+3614	Una mossa saggia in anticipo
+3615	La magia della preveggenza impedisce in anticipo i movimenti degli avversari.
+3616	Catene di luce
+3617	Evoca raggi di luce incatenanti che impediscono al bersaglio e ai nemici circostanti di muoversi.
+3618	Ombrello di fiori
+3619	Crea uno scudo fatto di fiori sacri che respinge gli attacchi nemici.
+3620	Luce che unisce
+3621	Emette una luce sacra che raduna i nemici vicini in un unico punto.
+3622	Dono della natura
+3623	Crea un meraviglioso giardino che fiorisce grazie alla benedizione del Lago Sussurrante e rafforza gli alleati.
+3624	Appari, Excalibur!
+3625	Evoca Excalibur per un breve istante da un'altra dimensione e attacca i nemici con essa.
+3626	Pugno di ghiaccio
+3627	Attacca gli avversari con un colpo potentissimo sferrato con un guanto di ghiaccio.
+3628	Crepe ghiacciate
+3629	Una gelata glaciale ricopre il terreno circostante e attacca i nemici.
+3630	Destabilizzazione
+3631	I nemici lontani fanno vacillare il terreno sotto i piedi.
+3632	Lampi gelidi
+3633	Evoca fulmini gelidi ed elettrizzanti che colpiscono i nemici.
+3634	Scudo favoloso
+3635	Avvolge il corpo in un freddo glaciale divino che respinge tutti gli attacchi per un breve periodo.
+3636	Eruzione di ghiaccio
+3637	Un pugno potentissimo scaglia in avanti una potente onda di ghiaccio.
+3638	Vortice gelido
+3639	Crea un vortice gelido che attacca i nemici vicini.
+3640	Protezione dal ghiaccio e dai fulmini
+3641	Genera un vortice di fulmini di ghiaccio che attacca i nemici vicini per un certo periodo di tempo.
+3642	Brezza gelida ghiacciante
+3643	Potenzia le rune del gelo presenti nel guanto e, di conseguenza, anche tutti gli attacchi di gelo.
+3644	Tuono crescente
+3645	Aumenta la potenza del tuono nel tuo guanto.
+3646	Fulmini che si abbattono
+3647	Si lancia contro gli avversari e infligge loro danni. Nel farlo, evoca un enorme fulmine di ghiaccio e attacca i nemici vicini con esso.
+3648	Crea un meraviglioso giardino che fiorisce grazie alla benedizione del Lago Sussurrante e rafforza gli alleati.
+3649	Gli effetti che riducono il tempo di attesa non sono soggetti a modifiche.
+3650	Omicidio floreale
+3651	Divide con grazia una linea dall'alto verso il basso.
+3652	Tempesta di fiori
+3653	Si agita con la spada e attacca tutti i nemici vicini.
+3654	Muro fiorito
+3655	Respinge un attacco nemico con lo scudo e conferisce a se stesso e agli alleati vicini energia floreale benefica.
+3656	Attenzione, iceberg!
+3657	Un freddo gelido e inarrestabile trasforma l'obiettivo in un iceberg.
+3659	Risveglia la tua forza interiore attraverso la meditazione.
+3660	Scegli Forza spirituale, Spirito illuminato o Spirito della moderazione per rafforzare la tua forza interiore.
+3661	Le parole di Budda possono essere evocate attraverso un talismano.
+3662	Spada della luce
+3663	Attacca con il potere sacro della Spada della luce.
+3664	Tribunale della luce
+3665	Genera energia in forma d'onda che perfora ogni cosa che incontra lungo il cammino.
+3666	Accumula il potere sacro della spada per potenziare al massimo il tuo attacco. Per farlo, sfrutta la magia della luce.
+3667	Accumula il potere oscuro della spada per potenziare al massimo il tuo attacco. Per farlo, sfrutta la magia dell'ombra.
+3668	Provoca paura in tutti gli avversari grazie al potere della Spada sacra.
+3669	Ghiaccioli letali
+3670	Intorno all'avversario si formano pericolose strutture di ghiaccio.
+3671	Forza spirituale
+3672	Conferisce grande forza di volontà attraverso la meditazione.
+3673	Spirito illuminato
+3674	Riconosci la verità attraverso la meditazione.
+3675	Spirito della sobrietà
+3676	Potenzia la tua forza di volontà attraverso la meditazione.
+3677	Spada delle ombre
+3678	Attacca con il potere della Spada dell'ombra.
+3679	La Spada dell'ombra sferra due rapidi colpi.
+3680	Patibolo dell'oscurità
+3681	Ombre incorruttibili
+3682	Evoca l'enorme Spada dell'ombra grazie al potere delle ombre.
+3683	Sventratore doppio cupo
+3684	Rifugio delle ombre
+3685	Crea una barriera d'ombra che attacca il nemico.
+3686	Lama della croce delle ombre
+3687	Brandisci la Spada dell'ombra a una velocità incredibile e fendi lo spazio.
+3688	Ombre corrotte
+3689	Inversione delle ombre
+3690	Un'arma magica creata dal Demone supremo, in grado di trafiggere qualsiasi avversario.
+3691	Aumenta la tua velocità di movimento per un certo periodo di tempo.
+3692	Condivide il tempo di attesa con l'abilità Ombre corrotte.
+3693	Condivide il tempo di attesa con l'abilità Inversione delle ombre.
+3694	Condivide il tempo di attesa con l'abilità Pestilenza.
+3695	Condivide il tempo di attesa con l'abilità Converti.
+3696	Guida Esperto delle Catacombe
+3697	Incrementa di 75 tutti gli attacchi.[n]Incrementa di 75 tutte le difese.
+3698	Scarica di forza dimensionale
+3699	Maledizione di Halloween
+3700	Spiriti giocosi maledicono il nemico.
+3701	Benedizione di Pepo
+3702	Il Guerriero zucca Pepo ti impartisce una benedizione.
+3703	Benedizione di Kukur
+3704	L'Arciere zucca Kukur ti impartisce una benedizione.
+3705	Benedizione di Bita
+3706	La Maga zucca Bita ti impartisce una benedizione.
+3707	Palla di neve gigante
+3708	Lancia un'enorme palla di neve contro i nemici distratti.

@@ -1,0 +1,216 @@
+# The placements of map 207: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 11120
+vnum = 1042
+x = 34
+y = 135
+
+[[monster]]
+id = 11121
+vnum = 1042
+x = 48
+y = 58
+
+[[monster]]
+id = 11122
+vnum = 1042
+x = 48
+y = 105
+
+[[monster]]
+id = 11123
+vnum = 1042
+x = 69
+y = 138
+
+[[monster]]
+id = 11124
+vnum = 1042
+x = 70
+y = 62
+
+[[monster]]
+id = 11125
+vnum = 1042
+x = 77
+y = 136
+
+[[monster]]
+id = 11126
+vnum = 1042
+x = 86
+y = 107
+
+[[monster]]
+id = 11127
+vnum = 1042
+x = 91
+y = 108
+
+[[monster]]
+id = 11128
+vnum = 1042
+x = 99
+y = 147
+
+[[monster]]
+id = 11129
+vnum = 1042
+x = 106
+y = 71
+
+[[monster]]
+id = 11130
+vnum = 1042
+x = 103
+y = 78
+
+[[monster]]
+id = 11131
+vnum = 1042
+x = 123
+y = 136
+
+[[monster]]
+id = 11132
+vnum = 1042
+x = 127
+y = 46
+
+[[monster]]
+id = 11133
+vnum = 1042
+x = 145
+y = 80
+
+[[monster]]
+id = 11134
+vnum = 1042
+x = 157
+y = 161
+
+[[monster]]
+id = 11135
+vnum = 1042
+x = 156
+y = 143
+
+[[monster]]
+id = 11136
+vnum = 1042
+x = 164
+y = 161
+
+[[monster]]
+id = 11137
+vnum = 1042
+x = 140
+y = 95
+dir = 3
+
+[[monster]]
+id = 11138
+vnum = 1042
+x = 132
+y = 88
+dir = 5
+
+[[monster]]
+id = 11139
+vnum = 1042
+x = 155
+y = 90
+dir = 6
+
+[[monster]]
+id = 11140
+vnum = 1042
+x = 66
+y = 121
+
+[[monster]]
+id = 11141
+vnum = 1045
+x = 38
+y = 144
+
+[[monster]]
+id = 11142
+vnum = 1045
+x = 51
+y = 121
+
+[[monster]]
+id = 11143
+vnum = 1045
+x = 51
+y = 69
+
+[[monster]]
+id = 11144
+vnum = 1045
+x = 55
+y = 40
+
+[[monster]]
+id = 11145
+vnum = 1045
+x = 65
+y = 50
+
+[[monster]]
+id = 11146
+vnum = 1045
+x = 94
+y = 127
+
+[[monster]]
+id = 11147
+vnum = 1045
+x = 98
+y = 40
+
+[[monster]]
+id = 11148
+vnum = 1045
+x = 110
+y = 36
+
+[[monster]]
+id = 11149
+vnum = 1045
+x = 114
+y = 59
+
+[[monster]]
+id = 11150
+vnum = 1045
+x = 129
+y = 72
+
+[[monster]]
+id = 11151
+vnum = 1045
+x = 137
+y = 56
+
+[[monster]]
+id = 11152
+vnum = 1045
+x = 138
+y = 151
+
+[[monster]]
+id = 11153
+vnum = 1045
+x = 169
+y = 89
+
+[[monster]]
+id = 11154
+vnum = 1906
+x = 98
+y = 132
+dir = 4

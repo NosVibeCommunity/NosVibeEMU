@@ -1,0 +1,3 @@
+# The content format these files follow (NosVibeEMU: docs/spec/content/format.md §1). A server refuses content of
+# another format; a change of the format comes with a pull request here that converts the files and this number.
+format = 6

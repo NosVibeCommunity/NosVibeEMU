@@ -1,0 +1,1398 @@
+1	Spezialangriff
+2	Angriff abbrechen
+3	Der Nahangriff ist unwirksam.
+4	Der Fernangriff ist unwirksam.
+5	Magie ist nicht erlaubt.
+6	Das Zielen ist unwirksam.
+7	Kein Angriff möglich
+8	Nahangriffe sind nicht erlaubt.
+9	Fernangriffe sind nicht erlaubt.
+10	Magische Angriffe sind nicht erlaubt.
+11	Der Angriff geht schief, wenn du dein Ziel verfehlst. (Nicht bei Magieangriffen)
+12	Spezielle Verteidigung
+13	Verteidigung unterbrechen
+14	Die Nahangriffsverteidigung ist unwirksam.
+15	Die Fernangriffsverteidigung ist unwirksam.
+16	Die Magieverteidigung ist unwirksam.
+17	Meiden unterbrechen
+18	Alle Verteidigungen sind außer Kraft gesetzt.
+19	Die Nahangriffsverteidigung ist außer Kraft gesetzt.
+20	Die Fernangriffsverteidigung ist außer Kraft gesetzt.
+21	Die Magieverteidigung ist außer Kraft gesetzt.
+22	Keine Verteidigung möglich
+23	Verändert die Angriffskraft.
+24	Verändert alle Angriffe.
+25	Verändert den Nahangriff.
+26	Verändert den Fernangriff.
+27	Verändert magische Angriffe.
+28	Verändert das Angriffslevel.
+29	Sämtliche Angriffe sind um %s erhöht.
+30	Sämtliche Angriffe sind um %s verringert.
+31	Der Nahangriff ist um %s erhöht.
+32	Nahangriff ist um %s verringert.
+33	Der Fernangriff ist um %s erhöht.
+34	Fernangriff ist um %s verringert.
+35	Die Magieangriffskraft ist um %s erhöht.
+36	Die Magieangriffskraft ist um %s verringert.
+37	Das Angriffslevel ist um %s erhöht.
+38	Das Angriffslevel ist um %s verringert.
+39	Verändert das Ziel.
+40	Verändert alle Ziele.
+41	Verändert das nahe Ziel.
+42	Verändert das ferne Ziel.
+43	Verändert die Konzentration.
+44	Die Hitrate bei allen Angriffen ist um %s erhöht.
+45	Die Hitrate bei allen Angriffen ist um %s verringert.
+46	Die Hitrate bei Nahangriffen ist um %s erhöht.
+47	Die Hitrate bei Nahangriffen ist um %s verringert.
+48	Die Hitrate bei Fernangriffen ist um %s erhöht.
+49	Die Hitrate bei Fernangriffen ist um %s verringert.
+50	Das Konzentrationsniveau ist während des Magieangriffs um %s erhöht.
+51	Das Konzentrationsniveau ist während des Magieangriffs um %s verringert.
+52	Verändert den kritischen Angriff.
+53	Verändert die Wahrscheinlichkeit, einen kritischen Treffer zu verursachen.
+54	Verändert den kritischen Angriffsschaden.
+55	Doppelter Schaden
+56	Verändert die kritische Angriffswahrscheinlichkeit des Gegners.
+57	Verändert den kritischen Angriffsschaden des Gegners.
+58	Die Wahrscheinlichkeit, einen kritischen Treffer zu verursachen, ist um %s%% erhöht.
+59	Die Wahrscheinlichkeit, einen kritischen Treffer zu verursachen, ist um %s%% verringert.
+60	Erhöht den Schaden durch kritische Treffer um %s%%.
+61	Wenn du kritische Treffer verursachst, reduziert sich der Schaden um %s%%.
+62	Erhöht den Schaden mit einer Wahrscheinlichkeit von %s%% um %s%%.
+63	Bei einem Angriff wird mit einer Wahrscheinlichkeit von %s%% der Schaden um %s%% verringert.
+64	Die Wahrscheinlichkeit, einen kritischen Treffer zu erhalten, ist um %s%% erhöht.
+65	Die Wahrscheinlichkeit, einen kritischen Treffer zu erhalten, ist um %s%% verringert.
+66	Der erlittene Schaden durch kritische Treffer ist um %s%% erhöht.
+67	Der Schaden durch kritische Treffer ist um %s%% verringert.
+68	Besonderer kritischer Angriff
+69	Kann auf jeden Fall einen kritischen Angriff ausführen.
+70	Kann keinen sicheren kritischen Angriff ausführen.
+71	Erhält immer kritische Treffer.
+72	Erhält manchmal kritische Treffer.
+73	Reguläre Chance auf kritische Treffer
+74	Richtet immer einen kritischen Treffer an.
+75	Erzielt nie kritische Treffer.
+76	Erhält immer kritische Treffer.
+77	Erhält nie kritische Treffer.
+78	Erzielt kritische Treffer immer mit einer Wahrscheinlichkeit von %s%%.
+79	Erhält einen kritischen Treffer mit einer Wahrscheinlichkeit von %s%%.
+80	Verändert das Element.
+81	Verändert das Feuerelement.
+82	Verändert das Wasserelement.
+83	Verändert das Lichtelement.
+84	Verändert das Schattenelement.
+85	Verändert alle vorkommenden Elemente.
+86	Das Feuerelement ist um %s erhöht.
+87	Das Feuerelement ist um %s verringert.
+88	Das Wasserelement ist um %s erhöht.
+89	Das Wasserelement ist um %s verringert.
+90	Das Lichtelement ist um %s erhöht.
+91	Das Lichtelement ist um %s verringert.
+92	Das Schattenelement ist um %s erhöht.
+93	Das Schattenelement ist um %s verringert.
+94	Jedes Element ist um %s erhöht.
+95	Jedes Element ist um %s verringert.
+96	Vergrößert den Schaden.
+97	Vergrößert die Wahrscheinlichkeit.
+98	Erhöht die Angriffskraft mit einer Wahrscheinlichkeit von %s%% um %s%%.
+99	Reduziert den Schaden mit einer Wahrscheinlichkeit von %s%% um %s%%.
+100	Das Feuerelement ist um %s erhöht.
+101	Das Feuerelement ist um %s verringert.
+102	Das Wasserelement ist um %s erhöht.
+103	Das Wasserelement ist um %s verringert.
+104	Das Lichtelement ist um %s erhöht.
+105	Das Lichtelement ist um %s verringert.
+106	Das Schattenelement ist um %s erhöht.
+107	Das Schattenelement ist um %s verringert.
+108	Verändert die Verteidigungskraft.
+109	Verändert alle Verteidigungskräfte.
+110	Verändert die Nahangriffsverteidigung.
+111	Verändert die Fernangriffsverteidigung.
+112	Verändert die Magieverteidigung.
+113	Verändert das Verteidigungslevel.
+114	Alle Verteidigungen sind um %s erhöht.
+115	Alle Verteidigungen sind um %s verringert.
+116	Die Nahangriffsverteidigung ist um %s erhöht.
+117	Die Nahangriffsverteidigung ist um %s verringert.
+118	Die Fernangriffsverteidigung ist um %s erhöht.
+119	Die Fernangriffsverteidigung ist um %s verringert.
+120	Die Magieverteidigung ist um %s erhöht.
+121	Die Magieverteidigung ist um %s verringert.
+122	Das Verteidigungslevel ist um %s erhöht.
+123	Das Verteidigungslevel ist um %s verringert.
+124	Verändert Meiden und die Verteidigungskraft prozentual.
+125	Verändert jedes Meiden.
+126	Verändert das Meiden von Nahangriffen.
+127	Verändert das Meiden von Fernangriffen.
+128	Verändert die Verteidigungskraft prozentual.
+129	Das Meiden ist um %s erhöht.
+130	Das Meiden ist um %s verringert.
+131	Das Meiden von Nahangriffen ist um %s erhöht.
+132	Das Meiden von Nahangriffen ist um %s verringert.
+133	Das Meiden vor Fernangriffen ist um %s erhöht.
+134	Das Meiden von Fernangriffen ist um %s verringert.
+135	Die Verteidigung ist um %s%% erhöht.
+136	Die Verteidigung ist um %s%% verringert.
+137	Verändert die Verteidigung.
+138	Verändert alle Verteidigungsvarianten.
+139	Verändert die Verteidigung für Nahangriffe.
+140	Verändert die Verteidigung für Fernangriffe.
+141	Verändert die Verteidigung für Magieangriffe.
+142	Der erlittene Schaden von allen Angriffen wird mit einer Wahrscheinlichkeit von %s%% um %s%% erhöht.
+143	Der Schaden aller Angriffe wird mit einer Wahrscheinlichkeit von %s%% um %s%% reduziert.
+144	Der erlittene Schaden durch Nahangriffe ist mit einer Wahrscheinlichkeit von %s%% um %s%% erhöht.
+145	Der Schaden durch Nahangriffe ist mit einer Wahrscheinlichkeit von %s%% um %s%% verringert.
+146	Der erlittene Schaden durch Fernangriffe ist mit einer Wahrscheinlichkeit von %s%% um %s%% erhöht.
+147	Der Schaden durch Fernangriffe ist mit einer Wahrscheinlichkeit von %s%% um %s%% verringert.
+148	Der erlittene Schaden durch magische Angriffe ist mit einer Wahrscheinlichkeit von %s%% um %s%% erhöht.
+149	Der Schaden durch magische Angriffe ist mit einer Wahrscheinlichkeit von %s%% um %s%% verringert.
+150	Verändert die Absorption.
+151	Verändert alle Absorptionen.
+152	Verändert die Nahabsorption.
+153	Verändert die Fernabsorption.
+154	Verändert die magische Absorption.
+155	Alle Angriffe unter Level (+%s) machen %s%% mehr Schaden.
+156	Alle Angriffe unter Level (+%s) machen %s%% weniger Schaden.
+157	Alle Nahangriffe unter Level (+%s) machen %s%% mehr Schaden.
+158	Alle Nahangriffe unter Level (+%s) machen %s%% weniger Schaden.
+159	Alle Fernangriffe unter Level (+%s) machen %s%% mehr Schaden.
+160	Ein Fernangriff unter Level (+%s) macht %s%% weniger Schaden.
+161	Ein magischer Angriff unter Level (+%s) macht %s%% mehr Schaden.
+162	Alle magische Angriffe unter Level (+%s) machen %s%% weniger Schaden.
+163	Verändert die Resistenz des Elements.
+164	Verändert alle Resistenzen.
+165	Verändert die Feuerresistenz.
+166	Verändert die Wasserresistenz.
+167	Verändert die Lichtresistenz.
+168	Verändert die Schattenresistenz.
+169	Die Resistenz gegen jedes Element ist um %s erhöht.
+170	Die Resistenz gegen alle Elemente ist um %s verringert.
+171	Die Feuerresistenz ist um %s erhöht.
+172	Die Feuerresistenz ist um %s verringert.
+173	Die Wasserresistenz ist um %s erhöht.
+174	Die Wasserresistenz ist um %s verringert.
+175	Die Lichtresistenz ist um %s erhöht.
+176	Die Lichtresistenz ist um %s verringert.
+177	Die Schattenresistenz ist um %s erhöht.
+178	Die Schattenresistenz ist um %s verringert.
+179	Verändert die Resistenzen des Gegners.
+180	Verändert alle Resistenzen des Gegners.
+181	Verändert die Feuerresistenz des Gegners.
+182	Verändert die Wasserresistenz des Gegners.
+183	Verändert die Lichtresistenz des Gegners.
+184	Verändert die Schattenresistenz des Gegners.
+185	Erhöht jede Elementresistenz des Gegners um %s.
+186	Verringert jede Elementresistenz des Gegners um %s.
+187	Erhöht die Feuerresistenz des Gegners um %s.
+188	Verringert die Feuerresistenz des Gegners um %s.
+189	Erhöht die Wasserresistenz des Gegners um %s.
+190	Verringert die Wasserresistenz des Gegners um %s.
+191	Erhöht die Lichtresistenz des Gegners um %s.
+192	Verringert die Lichtresistenz des Gegners um %s.
+193	Erhöht die Schattenresistenz des Gegners um %s.
+194	Verringert die Schattenresistenz des Gegners um %s.
+195	Verändert den Schaden.
+196	Verändert alle Schäden.
+197	Verändert den Nahangriffsschaden.
+198	Verändert den Fernangriffsschaden.
+199	Verändert den Zauberschaden.
+200	Der erlittene Schaden durch sämtliche Angriffe ist um %s%% erhöht.
+201	Der erlittene Schaden ist um %s%% verringert.
+202	Der erlittene Schaden durch Nahangriffe ist um %s%% erhöht.
+203	Der Schaden durch Nahangriffe ist um %s%% verringert.
+204	Der erlittene Schaden durch Fernangriffe ist um %s%% erhöht.
+205	Der Schaden durch Fernangriffe ist um %s%% verringert.
+206	Der erlittene Schaden durch magische Angriffe ist um %s%% erhöht.
+207	Der Schaden durch magische Angriffe ist um %s%% verringert.
+208	Verhindert die Veränderung des Fokus und weicht Fernangriffen sicher aus.
+209	Verändert definitiv den Fokus.
+210	Verändert das sichere Meiden prozentual.
+211	Keine Strafe für große Distanzen
+212	Je weiter die Entfernung, desto größer der Schaden.
+213	Mit einer Wahrscheinlichkeit von %s%% ist jede Attacke ein Treffer.
+214	Meidet das Ziel immer mit einer Wahrscheinlichkeit von %s%%.
+215	Keine Strafe bei zu nahem Fernangriff
+216	Die Fernangriffskraft erhöht sich fortwährend, wenn die Entfernung zum Gegner größer wird.
+217	Verändert die Moral.
+218	Verändert den Moralwert.
+219	Verdoppelt den Moralwert.
+220	Keine Auswirkung auf die Moral
+221	Verändert die Abklingzeit.
+222	Ignoriert die Moral.
+223	Der Moralwert ist um %s erhöht.
+224	Der Moralwert ist um %s verringert.
+225	Der Moralwert ist verdoppelt.
+226	Der Moralwert ist halbiert.
+227	Keine Auswirkung auf den Moralwert
+228	Die Abklingzeit des Skills ist um %s%% erhöht.
+229	Verringert die Abklingzeit von Skills um %s%% (max. um 80%%).
+230	Ignoriert während des Angriffs die Moral des Gegners.
+231	Wirken
+232	Verändert die Wirkungsdauer.
+233	Verändert den Manaverbrauch.
+234	Verändert die Angriffsgeschwindigkeit.
+235	Wirken fehlgeschlagen
+236	Wirken unterbrechen
+237	Die Wirkungsdauer ist um %s%% erhöht.
+238	Die Wirkungsdauer ist um %s%% verringert.
+239	Der Manaverbrauch bei Verwendung von Skills ist um %s%% erhöht. (Gilt auch für Magie.)
+240	Der Manaverbrauch bei Verwendung von Skills ist um %s%% verringert. (Gilt auch für Magie.)
+241	Die Angriffsgeschwindigkeit ist um %s%% erhöht.
+242	Die Angriffsgeschwindigkeit ist um %s%% verringert.
+243	Wirken des Skills fehlgeschlagen (Gilt auch für Magie.)
+244	Wirken unterbrechen (Gilt auch für Magie.)
+245	Bewegen
+246	Unterbricht Bewegungen
+247	Verändert die Bewegungsgeschwindigkeit.
+248	Verändert die Bewegungsgeschwindigkeit.
+249	Erhöht/Verringert die Bewegungsgeschwindigkeit.
+250	ist keine Bewegung möglich.
+251	Die Bewegungsgeschwindigkeit ist um %s%% erhöht.
+252	Die Bewegungsgeschwindigkeit ist um %s%% verringert.
+253	Die Bewegungsgeschwindigkeit wird %s.
+254	Die Bewegungsgeschwindigkeit ist um %s erhöht.
+255	Die Bewegungsgeschwindigkeit ist um %s verringert.
+256	Spiegelung
+257	Verändert die HP entsprechend des erhaltenen prozentualen Schadens.
+258	Verändert die MP entsprechend des erhaltenen prozentualen Schadens.
+259	Verändert die HP entsprechend des erhaltenen prozentualen Schadens.
+260	Verändert die MP entsprechend des erhaltenen prozentualen Schadens.
+261	Die HP sind um %s%% des verursachten Schadens erhöht.
+262	Die HP sind um %s%% des verursachten Schadens verringert.
+263	Die MP sind um %s%% des verursachten Schadens erhöht.
+264	Die MP sind um %s%% des verursachten Schadens verringert.
+265	Die HP des Gegners werden um %s%% des von mir erhaltenen Schadens erhöht.
+266	Die HP des Gegners werden um %s%% des von mir erhaltenen Schadens verringert.
+267	Die MP des Gegners werden um %s%% des von mir erhaltenen Schadens erhöht.
+268	Die MP des Gegners werden um %s%% des von mir erhaltenen Schadens verringert.
+269	Entziehen und stehlen
+270	Wandelt MP in HP um.
+271	Wandelt HP in MP um.
+272	Stiehlt HP.
+273	Stiehlt MP.
+274	Stiehlt HP und entzieht MP.
+275	Erhalte %s HP durch den Verbrauch von %s MP.
+276	Erhalte %s MP durch den Verbrauch von %s HP.
+277	Gibt dem Gegner mit einer Wahrscheinlichkeit von %s%% %s HP.
+278	Entzieht dem Gegner mit einer Wahrscheinlichkeit von %s%% %s HP und fügt sie dem eigenen HP-Vorrat hinzu.
+279	Gibt dem Gegner mit einer Wahrscheinlichkeit von %s%% %s MP.
+280	Entzieht dem Gegner mit einer Wahrscheinlichkeit von %s%% %s MP.
+281	Wandelt %s MP des Gegners in HP des Gegners um.
+282	Wandelt %s HP des Gegners in eigene MP um.
+283	Heilen/Brennen und Wirken
+284	HP-Heilung/Brennen
+285	MP-Heilung/Brennen
+286	Verändert die HP während des Wirkens.
+287	Verändert die HP bei einer Störung der Konzentration.
+288	Wandelt so viele HP in MP um, wie zum Wirken gebraucht werden.
+289	Stellt %s HP wieder her.
+290	Die HP werden um %s verringert.
+291	Stellt %s MP wieder her.
+292	Die MP werden um %s verringert.
+293	Während des Wirkens werden %s HP wiederhergestellt.
+294	Während des Wirkens gehen %s HP verloren.
+295	Bei einer Zauberunterbrechung werden %s HP wiederhergestellt.
+296	Bei einer Zauberunterbrechung gehen %s HP verloren.
+297	%s%% der HP werden unter Manaverbrauch wiederhergestellt.
+298	Die HP werden um %s%% der verbrauchten MP verringert.
+299	Verändert die HP/MP.
+300	Verändert die verbleibenden HP.
+301	Verändert die verbleibenden MP.
+302	Verändert die Zeit-HP.
+303	Verändert die Zeit-MP.
+304	Zusätzlich HP/MP erhalten
+305	Stellt %s%% der verlorenen HP wieder her.
+306	Verringert die verbleibenden HP um %s%%.
+307	Stellt %s%% der verlorenen MP wieder her.
+308	Verringert die verbleibenden MP um %s%%.
+309	%s HP werden wiederhergestellt.
+310	Die HP werden um %s verringert.
+311	%s MP werden wiederhergestellt.
+312	Die MP werden um %s verringert.
+313	Du bekommst zusätzlich %s HP. (Kann %s%% deiner maximalen HP nicht überschreiten.)
+314	Du bekommst zusätzlich %s MP. (Kann %s%% deiner maximalen MP nicht überschreiten.)
+315	Besonderes Verfahren
+316	Besonderer Schaden
+317	Wahrscheinlichkeit eines besonders kritischen Angriffs.
+318	Erhöht den Schaden gegen %s um %s.
+319	Wenn %s einen Spieler angreift, ist der Schaden um %s verringert.
+320	Die Chance auf kritische Treffer gegen %s ist um %s erhöht.
+321	Wenn %s einen Spieler angreift, ist die Chance auf kritische Treffer um %s verringert.
+322	Buff
+323	Anwenden/Abbrechen eines Buffs
+324	Immunität gegen bestimmte Buff-Gruppen
+325	Übertragung von einem Buff, um auf ein bestimmtes Level zu erhöhen.
+326	Besondere Immunität
+327	Eine bestimmte Gruppe auflösen
+328	Mit einer Wahrscheinlichkeit von %s%% wird [%s] verursacht.
+329	Mit einer Wahrscheinlichkeit von %s%% wird %s entfernt.
+330	Die Wahrscheinlichkeit ist hoch, einen schlechten Effekt zu verhindern.
+331	Fügt den umliegenden Objekten über Level %s %s hinzu.
+332	Fügt den umliegenden Objekten unter Level %s %s hinzu.
+333	Erzeugt Widerstandskraft gegen einen bestimmten Effekt.
+334	Effekte für eine bestimmte Gruppe aufheben.
+335	Wirkt gegen den Effekt des Giftes für ein bestimmtes Ziel oder eine Gruppe.
+336	Beschwörungen
+337	Todesbeschwörungen
+338	Monsterbeschwörungen
+339	Trainingsattrappen-Beschwörungen
+340	Zeitliche Beschwörungen
+341	Geisterbeschwörungen
+342	Beschwört nach dem Tod %s von %s Monstern.
+343	Beschwört nach dem Tod mit einer Wahrscheinlichkeit von %s%% %s.
+344	Beschwört %s-mal %s.
+345	Mit einer Wahrscheinlichkeit von %s%% wird %s beschworen.
+346	Beschwört %s von %s Monstern. (Trainingspuppe)
+347	Mit einer Wahrscheinlichkeit von %s%% wird %s beschworen. (Trainingspuppe)
+348	Beschwört %s von %s Monstern. (Verschwinden nach einer gewissen Zeit wieder)
+349	Mit einer Wahrscheinlichkeit von %s%% wird %s beschworen. (Verschwindet nach einer gewissen Zeit wieder)
+350	Beschwört einen Geist mit %s MP von %s Monstern.
+351	Beschwört mit einer Wahrscheinlichkeit von %s%% einen Geist mit %s MP.
+352	Besondere Effekte
+353	Schrei
+354	Verändert den nicht bevorzugten Angriff.
+355	Katerstimmung
+356	PvP-Modus
+357	Verlasse den Hintergrund.
+358	Verringert die HP des Gegners, der dich besiegt hat, um %s%%.
+359	Erhöht die HP des Gegners, der dich besiegt hat, um %s%%.
+360	Wechselt mit einer Wahrscheinlichkeit von %s%% zum bevorzugten Angriff.
+361	Wechselt mit einer Wahrscheinlichkeit von %s%% zum nicht bevorzugten Angriff.
+362	wird Kauderwelsch gesprochen.
+363	Möglichkeit, Spieler im PvP-Modus zu bekämpfen
+364	Ein schemenhafter Körper erscheint.
+365	Einfangen
+366	Tiere einfangen
+367	Fange Tiere mit einem niedrigeren Level als deinem eigenen ein, um sie zu deinem Haustier zu machen.
+368	Besonderes Attribut: Schaden und Explosionen
+369	Flammenexplosion
+370	Umgebungsexplosion
+371	Umgebungsangriff
+372	Mit einer Wahrscheinlichkeit von %s%% kommt es zu einer Explosion, die %s Schaden verursacht.
+373	Die Explosion verursacht in einem Umkreis von %s Feldern %s Schaden.
+374	Verursacht mit einer Wahrscheinlichkeit von %s%% einen Schaden in %s umliegenden Feldern.
+375	Besondere Effekte 2
+376	Spott
+377	Teleport
+378	Buff auf Hauptwaffe
+379	Buff auf Zweitwaffe
+380	Falscher Begleiter
+381	Zieht die Aufmerksamkeit des Gegners auf dich.
+382	Befreie dich von der Aufmerksamkeit des Gegners.
+383	Teleportiert dich in einem Umkreis von %s Feldern.
+384	Stellt bei Benutzung der Hauptwaffe mit einer Wahrscheinlichkeit von %s%% %s her.
+385	Stellt bei Benutzung der Zweitwaffe mit einer Wahrscheinlichkeit von %s%% %s her.
+386	Bestimmte Monstergruppen verwechseln dich mit einem Freund.
+387	Level berechnen
+388	Angriffslevel 0
+389	Verteidigungslevel 0
+390	Berechnetes Angriffslevel 0
+391	Berechnetes Verteidigungslevel 0
+392	Wiederherstellung
+393	Verändert die HP-Erholung.
+394	Verändert die MP-Erholung.
+395	Die HP-Erholung ist um %s erhöht.
+396	Die HP-Erholung ist um %s verringert.
+397	Die MP-Erholung ist um %s erhöht.
+398	Die MP-Erholung ist um %s verringert.
+399	Maximale HP/MP
+400	Verändert die maximalen HP.
+401	Verändert die maximalen MP.
+402	Die maximalen HP sind um %s erhöht.
+403	Die maximalen HP sind um %s verringert.
+404	Die maximalen MP sind um %s erhöht.
+405	Die maximalen MP sind um %s verringert.
+406	Vervielfacht die Angriffskraft.
+407	Vervielfacht die gesamte Angriffskraft.
+408	Vervielfacht die Nahangriffskraft.
+409	Vervielfacht die Fernangriffskraft.
+410	Vervielfacht die Magieangriffskraft.
+411	Die Angriffskraft wird um das %s-fache erhöht.
+412	Die gesamte Angriffskraft wird um das %s-fache verringert.
+413	Die Nahangriffskraft wird um das %s-fache erhöht.
+414	Die Nahangriffskraft wird um das %s-fache verringert.
+415	Die Fernangriffskraft wird um das %s-fache erhöht.
+416	Die Fernangriffskraft wird um das %s-fache verringert.
+417	Die Magieangriffskraft wird um das %s-fache erhöht.
+418	Die Magieangriffskraft wird um das %s-fache verringert.
+419	Vervielfacht die Verteidigungskraft.
+420	Vervielfacht alle Verteidigungskräfte.
+421	Vervielfacht die Nahangriffsverteidigung.
+422	Vervielfacht die Fernangriffsverteidigung.
+423	Vervielfacht die Magieverteidigung.
+424	Alle Verteidigungen werden um das %s-fache erhöht.
+425	Alle Verteidigungen werden um das %s-fache verringert.
+426	Die Nahangriffsverteidigung wird um das %s-fache erhöht.
+427	Die Nahangriffsverteidigung wird um das %s-fache verringert.
+428	Die Fernangriffsverteidigung wird um das %s-fache erhöht.
+429	Die Fernangriffsverteidigung wird um das %s-fache verringert.
+430	Die Magieverteidigung wird um das %s-fache erhöht.
+431	Die Magieverteidigung wird um das %s-fache verringert.
+432	Zeitkreisfähigkeiten
+433	Energie sammeln
+434	HP sichern
+435	MP sichern
+436	Alle Buffs abbrechen
+437	Item kann nicht benutzt werden.
+438	Sammle %s Punkte für den nächsten Angriff.
+439	Kein HP-Verbrauch
+440	Keine HP-Wiederherstellung
+441	Kein MP-Verbrauch
+442	Keine MP-Wiederherstellung
+443	Bricht alle Buffs ab.
+444	Das Item kann nicht benutzt werden.
+446	Prozentuale HP-Erholung
+447	Prozentuale MP-Erholung
+448	%s%% der HP werden wiederhergestellt.
+449	Die HP sind um %s%% verringert.
+450	%s%% der MP werden wiederhergestellt.
+451	Die MP sind um %s%% verringert.
+452	Zählen
+453	Beschwöre nach dem Zählen Monster.
+454	Beschwört %s von %s Monstern, sobald die MP auf 0 fallen.
+455	Beschwört mit einer Wahrscheinlichkeit von %s%% %s, sobald die MP auf 0 fallen.
+456	Keine Niederlage und kein Schaden
+457	Kein Sieg und keine Niederlage
+458	Schaden weder erhalten noch verursachen
+459	Beobachtungskraft
+460	Verringert die HP, aber stirbt nicht.
+461	Verringert die HP, aber besiegt nicht.
+462	Erhält nie Schaden.
+463	Verursacht nie Schaden.
+464	Die Angriffskraft des Gegners wird zu deiner Kraft.
+465	Besondere Aktionen
+466	Drängeln
+467	Ziehen
+468	Eile
+469	Wegrennen
+470	Verstecken
+471	Dränge deinen Gegner %s Felder zurück.
+472	Ziehe deine(n) Gegner auf eine Entfernung von %s Feldern an dich heran.
+473	Stürme auf die Gegner im Umkreis von %s Feldern zu.
+474	Renne vor dem Gegner weg.
+475	Heranschleichen
+476	Verstecktes sehen
+477	Modus verändern
+478	Ändert Reichweite
+479	Einziger Effekt
+480	Verändert die Angriffsgeschwindigkeit.
+481	Verändert den Modus.
+482	Springe auf andere Monster.
+483	Reichweite auf %s geändert.
+484	Die Reichweite wird wieder normal.
+485	Wendet den Effekt an, verursacht aber keinen Schaden.
+486	Verursacht direkten Schaden.
+487	Die Angriffszeit ist um %s erhöht.
+488	Die Angriffszeit ist um %s verringert.
+489	Der Modus ändert sich mit einer Wahrscheinlichkeit von %s%%.
+490	Mit einer Wahrscheinlichkeit von %s%% setzt %s ein.
+491	Kein charakteristischer Wert
+492	Kein charakteristischer Wert
+493	Kein Feuer-charakteristischer Wert
+494	Kein Wasser-charakteristischer Wert
+495	Kein Licht-charakteristischer Wert
+496	Kein Schatten-charakteristischer Wert
+497	Alle charakteristischen Kräfte sind außer Kraft gesetzt.
+498	Alle charakteristischen Resistenzen sind außer Kraft gesetzt.
+499	Das Feuerelement ist außer Kraft gesetzt.
+500	Die Feuerresistenz ist außer Kraft gesetzt.
+501	Das Wasserelement ist außer Kraft gesetzt.
+502	Die Wasserresistenz ist außer Kraft gesetzt.
+503	Das Lichtelement ist außer Kraft gesetzt.
+504	Die Lichtresistenz ist außer Kraft gesetzt.
+505	Das Schattenelement ist außer Kraft gesetzt.
+506	Die Schattenresistenz ist außer Kraft gesetzt.
+507	Licht und Schatten
+508	Manaschild
+509	Heilung
+510	Untot werden
+511	Verstecken und Angreifen
+512	Behandelt %s%% des verursachten Schadens durch Verringerung von MP.
+513	Erhöht die MP durch Absorption von %s%% des verursachten Schadens.
+514	Entfernt alle schlechten Effekte bis Level %s.
+515	Entfernt alle guten Effekte bis Level %s.
+516	Fügt Untoten mit niedrigerem Level Schaden zu.
+517	Heilt Untote mit niedrigerem Level.
+518	Angriffe aus dem Hinterhalt verursachen %s zusätzlichen Schaden.
+519	Angriffe auf versteckte Feinde verursachen %s zusätzlichen Schaden.
+520	Item
+521	Erhöht die Erfahrungspunkte.
+522	Erhöht den Angriff.
+523	Fallengelassene Items
+524	Die erhaltenen Erfahrungspunkte werden um %s%% erhöht.
+525	Sämtliche Angriffe sind um %s%% erhöht.
+526	Für %s Runden fallen jedes Mal Items, wenn du angegriffen wirst.
+527	Resistenz gegen Debuff
+528	Abnormale Resistenz gegen schlechte Effekte
+529	Normale Resistenz gegen schlechte Effekte
+530	Abnormale magische Resistenz
+531	Resistenz gegen Gift
+532	Abnormale Resistenz gegen Krankheiten
+533	Unter Level %s ist die Wahrscheinlichkeit, einen schlechten Effekt zu erhalten, um %s%% erhöht.
+534	Bis einschließlich Level %s beträgt die Wahrscheinlichkeit, nie einen schlechten Effekt zu erhalten, %s%%.
+535	Unter Level %s ist die Wahrscheinlichkeit, einen schlechten normalen Effekt zu erhalten, um %s%% erhöht.
+536	Unter Level %s beträgt die Wahrscheinlichkeit, nie einen schlechten normalen Effekt zu erhalten, %s%%.
+537	Unter Level %s ist die Wahrscheinlichkeit, einen schlechten magischen Effekt zu erhalten, um %s%% erhöht.
+538	Unter Level %s beträgt die Wahrscheinlichkeit, nie einen schlechten magischen Effekt zu erhalten, %s%%.
+539	Unter Level %s ist die Wahrscheinlichkeit, einen sehr giftigen Effekt zu erhalten, um %s%% erhöht.
+540	Unter Level %s beträgt die Wahrscheinlichkeit, nie einen sehr giftigen Effekt zu erhalten, %s%%.
+541	Unter Level %s ist die Wahrscheinlichkeit, einen Krankheitseffekt zu erhalten, um %s%% erhöht.
+542	Unter Level %s beträgt die Wahrscheinlichkeit, nie einen Krankheitseffekt zu erhalten, %s%%.
+543	Besonderes Verhalten
+544	Zufälliger Teleport
+545	Springe auf ein Gebiet.
+546	Stecke alle ringsherum an.
+547	Teleportiert dich zu einem zufälligen Ort auf der Karte.
+548	Springe auf jedes Objekt in einer Entfernung von %s Feld(ern).
+549	Verteilt in einer Entfernung von %s Feld(ern) %s an Verbündete.
+550	Verteilt in einer Entfernung von %s Feld(ern) %s an Feinde.
+551	Quest
+552	Questgeber
+553	Beschwört den Regeln entsprechend Monster.
+554	Prozentuale Heilung und prozentualer Schaden
+555	Prozentualer Schaden
+556	Verringert die HP des Gegners um %s%%.
+557	Durch den Schaden sind die HP um %s%% verringert.
+558	Transformiert die Umgebung.
+559	Transformiert %s in %s.
+560	Bezahltes Item
+561	Die Kraft der Schriftrolle wurde gewährt.
+562	Vermehrt das Gold.
+563	Erhöht den Goldgewinn um %s%%.
+564	Verändert die maximalen HP prozentual. (Benutzt nur Buff.)
+565	Verändert die maximalen MP prozentual. (Benutzt nur Buff.)
+566	Erhöht die maximalen HP um %s%%.
+567	Verringert die maximalen HP um %s%%.
+568	Erhöht die maximalen MP um %s%%.
+569	Verringert die maximalen MP um %s%%.
+570	Alle Verteidigungen sind um %s%% erhöht.
+571	Die zweite Spezialistenkarte.
+572	Bombe legen
+573	Bombe zünden
+574	Sprengkörper bei einem Angriff auslegen.
+575	Zerstört die Umgebung.
+576	Beschwört eine Bombe. Bei erneuter Aktivierung wird die Bombe ausgelöst.
+577	Beschwört 3 Feuerminen.
+578	Heiliger Atem
+579	Wirkt einen Buff auf den Angreifer.
+580	Verringert die Fähigkeiten der Feinde, die nicht das Lichtelement benutzen.
+581	Trifft den Angreifer mit einer Wahrscheinlichkeit von %s%% mit %s.
+582	Upgrade der Spezialistenkarte
+583	Niedrige SP-Schutzrolle
+584	Hohe SP-Schutzrolle
+585	Niedrige SP-Schutzrolle benutzen.
+586	Hohe SP-Schutzrolle benutzen.
+587	Großer Schneemann
+588	Kälte 1
+589	Kälte 2
+590	Ein Schneesturm. Alle stehenden Spieler erleiden bis zu 99% Schaden.
+591	Ein Erdbeben. Alle liegenden Spieler erleiden bis zu 99% Schaden.
+592	Entziehen
+593	Entziehen erzielen
+594	HP-Entzug
+595	Wirkt Entziehen auf den Gegner.
+596	Die HP des Gegners werden um %s reduziert und die HP des Spielers um diesen Wert erhöht.
+597	Bossmonster-Skill
+598	Meister Morcos
+599	Fügt dem Spieler, der mehr als %s Felder von dir entfernt ist, %s%% Schaden zu.
+600	Verliert die Reflexion und MP.
+601	Mit einer bestimmten Wahrscheinlichkeit gehen die verbleibenden MP verloren.
+602	Diesen Teil nicht benutzen.
+603	Mit einer Wahrscheinlichkeit von %s%% gehen %s%% der verbleibenden MP verloren.
+604	Spezialisierung und Buff-Resistenz
+605	Buff-Resistenz
+606	PvP-Spezialisierung
+607	Entfernt den Buff unter einem bestimmten Level.
+608	%s%% Resistenz gegen den Effekt: %s und niedriger.
+609	Erhöht den Schaden im PvP um %s.
+610	Verringert den Schaden im PvP um %s.
+611	Entfernt mit einer Wahrscheinlichkeit von %s%% Effekte mit Level %s oder niedriger.
+612	Die Explosion verursacht in einem Umkreis von %s Feldern %s%% Schaden.
+613	Meister Hatus
+614	Drachenkopfangriff
+615	Fügt den Spieler an einem bestimmten Ort %s%% Schaden zu.
+616	Lady Calvinas
+617	Schlange beschwören
+618	SE Spezialist
+619	Schildenergie
+620	Verbreiten des Buffs
+621	Bewegen der Aura
+622	Leben und Tod
+623	Gib die Anzahl der Buffs und den Wert des Schadens ein (1/1000).
+624	Gib die Anzahl der Buffs ein.
+625	Das Bewegen der Aura hat Einfluss auf die Umgebung.
+626	Du musst nichts eingeben.
+627	Je weniger HP du hast, desto stärker wird der Effekt.
+628	4. Glacernon-Familienraid
+629	4. Glacernon-Skill
+630	Fügt allen Gegner in einem Umkreis von %s Feldern %s%% Schaden zu.
+631	Fügt allen Gegner in einem Umkreis von %s Feldern %s%% Schaden zu.
+632	Angriff des beschworenen Monsters
+633	Besiege das beschworene Monster.
+634	Fügt %s %s%% Schaden zu.
+638	Erhöht die maximalen HP um %s%%, allerdings nicht höher als 5000 HP.
+639	Verringert die maximalen HP um %s%%, allerdings nicht mehr als 5000 HP.
+651	Der Speedbooster erhöht deine Geschwindigkeit.
+652	Maximiert kurzzeitig deine Geschwindigkeit.
+657	Im Rumfass verstecken
+663	Ruft 1 %s mit einer Wahrscheinlichkeit von %s%% herbei.
+664	Beschwört 1 %s mit einer Wahrscheinlichkeit von %s%%. (Verschwindet nach einer gewissen Zeit wieder)
+668	Zieht die Aufmerksamkeit von Gegnern in der Nähe auf dich.
+671	Die gesamte Angriffskraft ist um %s%% erhöht.
+672	Die gesamte Angriffskraft ist um %s%% verringert.
+673	Die gesamte Verteidigungskraft ist um %s%% erhöht.
+674	Die gesamte Verteidigungskraft ist um %s%% verringert.
+675	Verändert die maximalen MP. (Geist des Bären)
+676	Erhöht die maximalen MP um %s%%, allerdings nicht höher als 5000 MP.
+677	Verringert die maximalen MP um %s%%, allerdings nicht mehr als 5000 MP.
+678	Vermindert die Fähigkeiten aller Gegner.
+685	Spiegeln des maximal erhaltenen Schadens von %s.
+686	Der Schaden aller Angriffe wird um %s%% mit einer Wahrscheinlichkeit von %s%% erhöht. Wenn die Verteidigung erfolgreich war, wird Energie aufgeladen.
+687	Der Schaden aller Angriffe wird um %s%% mit einer Wahrscheinlichkeit von %s%% verringert. Wenn die Verteidigung erfolgreich war, wird Energie aufgeladen.
+688	Wenn es gelungen ist, den Gegner mit diesem Skill zu besiegen, wird mit einer Wahrscheinlichkeit von %s%% %s eintreten.
+689	Wenn du einen Gegner verhöhnst, der einen Knockdown hat, wird mit einer Wahrscheinlichkeit von %s%% %s eintreten.
+690	Wenn du einen Gegner verhöhnst, der sich in einem Normalzustand befindet, wird mit einer Wahrscheinlichkeit von %s%% %s eintreten.
+691	Spiegelt einen schlechten Effekt des Gegners mit einer gewissen Wahrscheinlichkeit.
+694	Der Angriffsradius ist um %s erhöht.
+695	Der Wirkungsbereich des Feuerkanoniers ist um %s verringert.
+696	Zurückweichen vor %s Blocks des Gegners.
+699	Die feurigen Fähigkeiten von Vulkano werden um %s erhöht.
+700	Die feurigen Fähigkeiten von Vulkano werden um %s verringert.
+704	Verringert die Effizienz der angriffsverstärkenden Buffs des Gegners.
+705	Gelingt es, sich dem Angriff des Gegners zu entziehen, wird der Buff mit einer gewissen Wahrscheinlichkeit erhöht.
+706	Erleidet bei einem Angriff maximal %s kritischen Schaden.
+713	Verringert %s%% des Schadens, den du in der Reichweite deines Mitspielers erhältst. Dafür erhält dein Mitspieler %s%% deines erlittenen Schadens.
+714	Erhöht den vom Mitspieler übertragenen Schaden um %s%%.
+715	Verringert den vom Mitspieler übertragenen Schaden um %s%%.
+716	Die HP-Erholung ist um %s%% erhöht.
+717	Die HP-Erholung ist um %s%% verringert.
+718	Zusätzlich erhaltener Schaden durch Skill-Kombo: %s%%
+728	Mit einer Wahrscheinlichkeit von %s%% bewirkt das Aufopfern %s.
+732	Am festgelegten Standort wird mit einer Wahrscheinlichkeit von %s%% %s erzeugt.
+733	Am festgelegten Standort wird mit einer Wahrscheinlichkeit von %s%% %s entfernt.
+734	Verschwindet kurz ohne jede Spur.
+741	Mit %s%% Wahrscheinlichkeit erleidest du keinen Schaden. Außerdem werden %s%% des Schadens, den du hättest erleiden sollen, zu deinen HP hinzugefügt.
+742	Mit %s%% Wahrscheinlichkeit erleidest du keinen Schaden. Stattdessen werden %s%% des Schadens, den du hättest erleiden sollen, von deinen HP abgezogen.
+745	Der Schaden ist um %s%% erhöht durch Verwendung des Skills %s.
+746	Der Schaden ist um %s%% verringert durch Verwendung des Skills %s.
+747	Die kritische Trefferchance ist um %s%% erhöht durch Verwendung des Skills %s.
+748	Die kritische Trefferchance ist um %s%% verringert durch Verwendung des Skills %s.
+752	Erhöht den Schaden gegen %s um %s%%.
+753	Wenn %s einen Spieler angreift, ist der Schaden um %s%% verringert.
+754	Die Effektivität der Wiederherstellungsitems ist um %s%% erhöht.
+755	Die Effektivität der Wiederherstellungsitems ist um %s%% verringert.
+757	Wenn Leona die Partnerspezialistenkarte trägt, wird mit einer Wahrscheinlichkeit von %s%% %s erzeugt.
+758	Wenn Leona die Partnerspezialistenkarte trägt, wird mit einer Wahrscheinlichkeit von %s%% %s entfernt.
+764	Den Gegner aus dem Hinterhalt gezielt angreifen.
+765	Der Feind wird vom Falken verfolgt, gejagt und kann auch aus der Luft angegriffen werden.
+766	Durch den Scharfsinn des Falken wird der Feind mit der niedrigsten HP identifiziert und angegriffen. Danach wird dieser Spieler mit einem Zeichen markiert und kann intensiv von anderen attackiert werden.
+767	Die Verteidigung im PvP ist erhöht.
+768	Reduziert den erhaltenen Schaden im PvP um %s%% (max. um 75%%).
+769	Die Verteidigung im PvP ist um %s%% verringert.
+776	Stellt %s%% der verbliebenen HP des Gegners wieder her.
+777	Verringert %s%% der verbliebenen HP des Gegners.
+778	Wird es %s Mal verwendet, wird %s erzeugt. Kann aber maximal auf Stufe 2 ansteigen.
+779	Die Angriffsreichweite ist erhöht um %s.
+780	Die Angriffsreichweite ist verringert um %s.
+781	Gegen den Willen des Spielers in eine andere Richtung bewegen für %s Sekunden.
+782	Aus dem Hinterhalt heraus wird mit einer Wahrscheinlichkeit von %s%% %s erzeugt.
+787	Nach einem Heckenschützen-Angriff wird mit einer Wahrscheinlichkeit von %s%% %s erzeugt.
+788	Nach einem Heckenschützen-Angriff wird mit einer Wahrscheinlichkeit von %s%% %s entfernt.
+789	Die Angriffsreichweite aus dem Hinterhalt ist um %s erhöht.
+790	Bei einem Angriff aus dem Hinterhalt wird mit einer Wahrscheinlichkeit von %s%% %s erzeugt.
+793	Jegliche Körperkontrolle verloren. Andere Spieler können dich aus dem ewigen Eis befreien.
+794	Die kurze Meditation bewirkt mit einer Wahrscheinlichkeit von %s%% %s.
+795	Die reguläre Meditation bewirkt mit einer Wahrscheinlichkeit von %s%% %s.
+796	Die langwierige Meditation bewirkt mit einer Wahrscheinlichkeit von %s%% %s.
+799	Du erhältst mit %s%% Wahrscheinlichkeit einen kritischen Treffer durch einen Heckenschützenangriff.
+808	Mit einer Wahrscheinlichkeit von %s%% bewegst du dich %s Feld(er) zurück.
+809	Mit einer Wahrscheinlichkeit von %s%% bewegst du dich %s Feld(er) zurück.
+810	Schiebt den Gegner mit einer Wahrscheinlichkeit von %s%% um %s Feld(er) weg.
+811	Die Wirkungsdauer für einen Nahangriff ist um %s erhöht.
+812	Die Wirkungsdauer für einen Nahangriff ist um %s verringert.
+813	Die Wirkungsdauer für einen Fernangriff ist um %s erhöht.
+814	Die Wirkungsdauer für einen Fernangriff ist um %s verringert.
+815	Die Wirkungsdauer für einen Magieangriff ist um %s erhöht.
+816	Die Wirkungsdauer für einen Magieangriff ist um %s verringert.
+817	Wenn du von einem anderen Spieler getötet wirst, verringern sich seine HP um %s%% seiner fehlenden HP.
+818	Wenn du von einem anderen Spieler getötet wirst, erhöhen sich seine HP um %s%% seiner fehlenden HP.
+819	Erhöht die Angriffskraft im PvP.
+820	Erhöht die Angriffskraft im PvP um %s%%.
+821	Verringert die Angriffskraft im PvP um %s%%.
+823	Teleportiert zum ausgewählten Platz.
+827	Ruft mit einer Wahrscheinlichkeit von %s%% %s herbei.
+828	Stellt %s%% deiner HP wieder her.
+829	Verringert deine HP um %s%%.
+831	Kann Schafe jagen.
+832	Teamarena-Buff
+833	Teamarena-Verteidigungskraft
+834	Teamarena-Angriffskraft
+835	Mit einer Wahrscheinlichkeit von %s%% erhöht sich der erhaltene Schaden in der Teamarena um %s%%.
+836	Mit einer Wahrscheinlichkeit von %s%% verringert sich der erhaltene Schaden in der Teamarena um %s%%.
+837	Mit einer Wahrscheinlichkeit von %s%% erhöht sich die Angriffskraft während einer Attacke in der Teamarena um %s%%.
+838	Mit einer Wahrscheinlichkeit von %s%% verringert sich die Angriffskraft während einer Attacke in der Teamarena um %s%%.
+840	Nr. 1 rufen
+841	Nr. 2 rufen
+842	Nr. 3 rufen
+843	Zuschaueransicht
+844	1. Teilnehmer rufen
+845	2. Teilnehmer rufen
+846	3. Teilnehmer rufen
+847	Von der eigenen Ansicht zum kämpfenden Teilnehmer wechseln.
+849	Du kannst nun versteckte Charaktere in deiner Nähe sehen.
+850	Erhöhung der Erfahrungspunkte deiner Fee
+851	Die Erfahrungspunkte deiner Fee sind um %s%% erhöht.
+853	Wirft die Eichel so hart wie möglich.
+860	Mit einer Erfolgsquote von %s%% werden bis zu %s dunkle Klone beschworen.
+861	Mit einer Erfolgsquote von %s%% werden HP-regenerative Effekte zu Schaden umgekehrt.
+862	Wandelt den Schaden des Feindes um in einen Heilungseffekt mit %s%%-iger Erfolgsquote. Die wiederhergestellten HP und der gesammelte Schaden verschwinden nach %s Sekunden.
+863	Mit einer Erfolgsquote von %s%% wird die Abklingzeit des Gegnerskills um %s%% erhöht. Wenn der Skill gelingt, wird deine eigene Skill-Abklingzeit verringert.
+864	Mit einer Wahrscheinlichkeit von %s%% wird der durch das Schattenelement erhaltene Schaden um %s%% erhöht, sofern dich eine Schattenfee begleitet.
+865	Mit einer Wahrscheinlichkeit von %s%% wird der durch das Schattenelement erhaltene Schaden um %s%% verringert.
+869	Mit einer Wahrscheinlichkeit von %s%% wird %s angewendet, wenn ein absorbierter Geist vorhanden ist.
+870	Mit einer Wahrscheinlichkeit von %s%% wird %s angewendet, wenn kein absorbierter Geist vorhanden ist.
+871	Widersteht der erzwungenen Bewegung mit einer Wahrscheinlichkeit von %s%%.
+873	Die Zeitspanne für die Wiederverwendung von Magieskills ist um %s%% erhöht.
+874	Die Zeitspanne für die Wiederverwendung von Magieskills ist um %s%% verringert (max. um 80%%).
+877	Greift alle Feinde in Sichtweite an. Außer an einem gewissen Standort.
+878	Verringert die HP des Gegners um %s%% mit einer Wahrscheinlichkeit von %s%%.
+879	Die HP sind um %s%% des verursachten Schadens und mit einer Wahrscheinlichkeit von %s%% verringert.
+883	Beschwört einen Dornbusch in Sichtweite.
+884	Verwandelt das Ziel.
+886	Mit einer Wahrscheinlichkeit von %s%% können keine guten Effekte unter Level %s angewendet werden.
+890	Teleportiert schnell um %s Felder vorwärts.
+891	Lässt zehn Meteoriten und zusätzliche %s herabfallen.
+892	Teleportiert dich und %s Mitglieder zum gespeicherten Ort.
+894	Durch die Wut nur in der Lage, einen normalen Angriff auszuführen.
+895	Zieht die Aufmerksamkeit der Gegner innerhalb von 5 Feldern auf dich.
+900	Mit einer Wahrscheinlichkeit von %s%% werden %s%% der Verteidigung des Ziels ignoriert.
+901	Mit einer Wahrscheinlichkeit von %s%% wird der erhaltene kritische Schaden um %s%% verringert.
+904	Transformation zum Helden. Die maximalen MP werden prozentual verändert.
+905	Erscheinung von Ancelloan. Erhöht jeweils die maximalen HP und MP um %s%%.
+906	Erscheinung von Ancelloan. Verringert jeweils die maximalen HP und MP um %s%%.
+908	Während des Angriffs wird mit einer Wahrscheinlichkeit von %s%% ein Schattenklon beschworen, um eine zusätzliche Attacke einzuleiten.
+909	Effektklau
+910	Bei erfolgreichem Angriff wird ein guter Effekt unter Level %s vom Ziel gestohlen. Maximal %s Effekte.
+912	Wenn die Attacke erfolgreich ist, können gute Effekte unter Level %s vom Partner des Ziels gestohlen und auf den eigenen Charakter und sein NosMate übertragen werden. Es können maximal %s Effekte gestohlen werden.
+913	Verwandlungsabbruch
+914	Die Verwandlung wird mit einer Wahrscheinlichkeit von %s%% abgebrochen. Kehrt zum vorherigen Zustand zurück, wenn der Effekt verschwunden ist.
+916	Kann für %s Sekunde nicht angreifen.
+917	Die Verwandlung wird mit einer Wahrscheinlichkeit von %s%% abgebrochen. Wenn der Abbruch erfolgreich ist, kann für %s Sekunde nicht angegriffen werden. Das Ziel kehrt in den vorherigen Zustand zurück.
+919	Platzwechsel
+920	Tauscht die Position mit dem Ziel. Sobald der Effekt endet, kehrt der Charakter zur vorherigen Position zurück.
+923	Wenn du stirbst, wird die Menge der Rufpunkte, die du verlierst, um %s%% erhöht.
+924	Wenn du stirbst, wird die Menge der Rufpunkte, die du verlierst, um %s%% reduziert.
+925	Wenn du stirbst, wird die Menge der Heldenlevel-Erfahrungspunkte, die du verlierst, um %s%% erhöht.
+926	Wenn du stirbst, wird die Menge der Heldenlevel-Erfahrungspunkte, die du verlierst, um %s%% reduziert.
+928	Die Strafe wird vollstreckt, der Tod erwartet euch.
+931	Erhöht Schaden gegen Spieler der Engelsfraktion um %s%%.
+932	Wenn du Engel angreifst, verringert sich dein maximaler Schaden auf %s%%.
+933	Erhöht Schaden gegen Spieler der Dämonenfraktion um %s%%.
+934	Wenn du Dämonen angreifst, verringert sich dein maximaler Schaden auf %s%%.
+937	Mit einer Wahrscheinlichkeit von %s%% wird die Abklingzeit des verwendeten Angriffsskills zurückgesetzt.
+938	Mit einer Wahrscheinlichkeit von %s%% wird %s innerhalb von 5 Feldern auf die Allianz angewendet.
+939	Mit einer Wahrscheinlichkeit von %s%% wird %s innerhalb von 5 Feldern von der Allianz entfernt.
+940	Mit einer Wahrscheinlichkeit von %s%% werden gute Effekte unter Lv.%s entfernt.
+942	Besitzt das Monster das gleiche oder ein höheres Kampflevel als der Charakter, wird der Schaden mit einer Wahrscheinlichkeit von %s%% um %s%% erhöht.
+943	Besitzt das Monster ein höheres Level als der Charakter, wird der Schaden mit einer Wahrscheinlichkeit von %s%% um %s%% reduziert.
+945	Blockt %s schlechte Effekte unter Lv. %s.
+947	Deine Bewegungsgeschwindigkeit ist um %s erhöht, während du verborgen bist.
+948	Deine Bewegungsgeschwindigkeit ist um %s reduziert, während du verborgen bist.
+955	Erhaltener Ruhm ist um %s%% erhöht.
+956	Erhaltener Ruhm ist um %s%% verringert.
+957	Erhaltene Heldenerfahrung ist um %s%% erhöht.
+958	Erhaltene Heldenerfahrung ist um %s%% verringert.
+959	Während du begleitet wirst, kannst du immer nach %s Stunde(n) %s unbekannte(s) Item(s) erhalten.
+960	%s%% Chance, einen Verstärkungsbuff vom Gegner zu entfernen.
+961	Erschafft mit der Magie des Lichs einen Knochendrachen und verleiht dem Anwender "Lebenskraft des Drachen".
+962	Erschafft mit der Magie des Lichs einen Knochendrachen und verleiht dem Anwender "Lebenskraft des starken Drachen".
+970	Angriffe auf versteckte Feinde verursachen %s zusätzlichen Schaden.
+972	Schaden von versteckten Feinden ist um %s%% erhöht.
+973	Schaden von versteckten Feinden ist um %s%% verringert.
+974	Deckt versteckte Feinde auf %s umliegenden Feldern auf.
+977	Kehre ins Miniland zurück und regeneriere %s%% deiner HP. Wenn du maximale HP besitzt, erhältst du %s%% zusätzliche HP.
+980	Kann Skill ohne Abklingzeit %s-mal einsetzen.
+985	Verwandelt sich und nimmt die Drachen-Stellung ein, mit der du flammende Angriffe ausführen kannst.
+986	Verwandelt sich und nimmt die Haetae-Stellung ein, mit der du Angriffe mit der Kraft der Bestie ausführen kannst.
+987	Löst mit einer Wahrscheinlichkeit von %s%% die Abklingzeit von [%s] aus.
+988	Löst mit einer Wahrscheinlichkeit von %s%% die Abklingzeit von [%s] aus.
+991	Erhaltene Kampf- und Joberfahrungspunkte sind um %s%% erhöht.
+993	Mit einer Wahrscheinlichkeit von %s%% feuerst du einen magischen Pfeil ab, wenn du Magie oder Fernangriffskills einsetzt.
+997	Erhöht den Feuer-Angriffsschaden mit %s%%iger Wahrscheinlichkeit um %s%%.
+998	Reduziert den Feuer-Angriffsschaden mit %s%%iger Wahrscheinlichkeit um %s%%.
+999	In Begleitung um %s%% erhöhter Angriff auf Monster in einem versiegelten Gefäß und um %s%% erhöhter Angriff auf Monster im Land der Toten.
+1000	In Begleitung um %s%% reduzierter Angriff auf Monster in einem versiegelten Gefäß und um %s%% reduzierter Angriff auf Monster im Land der Toten.
+1002	Ausfallschritt
+1003	Erleuchtung
+1004	Mondlichtinfusion
+1005	Blütenhaltung
+1006	Mal des Mondes
+1007	Du weichst Angriffen aus und erzeugst mit einer Wahrscheinlichkeit von %s%% %s.
+1008	Wenn du einen Buff-Skill einsetzt, während Erleuchtung aktiv ist, erhältst du zusätzliche Effekte.
+1010	Du kannst Skills des Vollmondes einsetzen.
+1012	Du kannst Skills der Lotusblüte einsetzen.
+1014	Der nächste Schaden, den du einem Gegner mit dem Mal zufügst, wird um %s%% erhöht und verbraucht das Mal des Mondes.
+1015	Der nächste Schaden des Gegners wird um %s%% reduziert und verbraucht das Mal des Mondes.
+1016	Die Angriffskraft wird im Kampf gegen Monster aus Versiegelten Gefäßen um %s%% und im Kampf gegen Monster im Land der Toten um %s%% erhöht.
+1017	Die Angriffskraft wird im Kampf gegen Monster aus Versiegelten Gefäßen um %s%% und im Kampf gegen Monster im Land der Toten um %s%% reduziert.
+1019	Standhalten
+1020	Angriffsmöglichkeit
+1021	Mal des Vollmondes
+1022	Gebunden durch die Macht des Vollmondes
+1023	Wenn du angegriffen wirst, erzeugst du mit %s%% Wahrscheinlichkeit %s.
+1024	Nach Verwendung eines Angriffsskills besteht die Chance, eine zusätzliche Angriffsmöglichkeit zu erhalten.
+1025	Der nächste Schaden, den du einem mit dem Mal markierten Gegner zufügst, wird um %s%% erhöht und verbraucht das Mal des Vollmondes.
+1026	Wenn der Effekt "Gebunden durch die Macht des Mondlichts" auf deinen Gegner wirkt, löst du "Gebunden durch die Macht des Vollmondes" aus.
+1027	Verändert den Prozentwert des Elements.
+1028	Verändert den Prozentwert des Feuerelements.
+1029	Verändert den Prozentwert des Wasserelements.
+1030	Verändert den Prozentwert des Lichtelements.
+1031	Verändert den Prozentwert des Schattenelements.
+1032	Verändert die Prozentwerte aller Elemente.
+1033	Der Feuerelement-Bonusschaden wird um %s%% erhöht.
+1034	Das Feuerelement ist um %s%% reduziert.
+1035	Das Wasserelement ist um %s%% erhöht.
+1036	Das Wasserelement ist um %s%% reduziert.
+1037	Das Lichtelement ist um %s%% erhöht.
+1038	Das Lichtelement ist um %s%% reduziert.
+1039	Das Schattenelement ist um %s%% erhöht.
+1040	Das Schattenelement ist um %s%% reduziert.
+1041	Alle Elemente sind um %s%% erhöht.
+1042	Alle Elemente sind um %s%% reduziert.
+1043	Verändert den Prozentwert der Elementresistenz.
+1044	Verändert die Prozentwerte aller Resistenzen.
+1045	Verändert den Prozentwert der Feuerresistenz.
+1046	Verändert den Prozentwert der Wasserresistenz.
+1047	Verändert den Prozentwert der Lichtresistenz.
+1048	Verändert den Prozentwert der Schattenresistenz.
+1049	Alle Elementresistenzen sind um %s%% erhöht.
+1050	Alle Elementresistenzen sind um %s%% reduziert.
+1051	Die Feuerresistenz ist um %s%% erhöht.
+1052	Die Feuerresistenz ist um %s%% reduziert.
+1053	Die Wasserresistenz ist um %s%% erhöht.
+1054	Die Wasserresistenz ist um %s%% reduziert.
+1055	Die Lichtresistenz ist um %s%% erhöht.
+1056	Die Lichtresistenz ist um %s%% reduziert.
+1057	Die Schattenresistenz ist um %s%% erhöht.
+1058	Die Schattenresistenz ist um %s%% reduziert.
+1060	Ein fallen gelassenes Item wird mit einer gewissen Wahrscheinlichkeit erneut fallen gelassen. Dieser Effekt wirkt nur, wenn das fallen gelassene Item dem Spieler zugewiesen wird, nicht, wenn es in der Gruppe geteilt wird.
+1061	Wenn ein Monster gejagt wird und ein Item fallen lässt, besteht eine %s%%ige Chance, dass es das gleiche Item noch einmal fallen lässt. Dieser Effekt wirkt nur, wenn das fallen gelassene Item dem Spieler zugewiesen wird, nicht, wenn es in der Gruppe geteilt wird.
+1064	Erhöht das Element der ausgerüsteten Fee um %s.
+1065	Das Element einer ausgerüsteten Fee reduziert sich um %s.
+1070	Mit einer Wahrscheinlichkeit von (Momentane HP/Maximale HP*%s)%% erhält der Gegner den Effekt [%s].
+1071	Mit einer Wahrscheinlichkeit von (Verlorene HP/Maximale HP*%s)%% erhält der Gegner den Effekt [%s].
+1072	Wenn der Angriff gelingt, erhältst du %s Ulti-Punkte.
+1073	Wenn du angegriffen wirst, während Abblocken aktiv ist, erhältst du %s Ulti-Punkte.
+1074	Du kannst Ulti-Skills einsetzen.
+1075	Von Gegnern verursachter Schaden beendet diesen Effekt.
+1078	Die PvP-Angriffskraft ist während der Regenbogenschlacht um %s%% erhöht. Die Bewegungsgeschwindigkeit ist während der Regenbogenschlacht um %s erhöht.
+1079	Die PvP-Angriffskraft ist während der Regenbogenschlacht um %s%% reduziert. Die Bewegungsgeschwindigkeit ist während der Regenbogenschlacht um %s reduziert.
+1086	Mit %s%% Wahrscheinlichkeit wird sämtlicher Elementarschaden um %s%% erhöht.
+1087	Mit %s%% Wahrscheinlichkeit wird sämtlicher Elementarschaden um %s%% reduziert.
+1088	Mit %s%% Wahrscheinlichkeit wird der Feuer-Angriffsschaden um %s%% erhöht.
+1089	Mit %s%% Wahrscheinlichkeit wird der Feuer-Angriffsschaden um %s%% reduziert.
+1090	Mit %s%% Wahrscheinlichkeit wird der erlittene Wasser-Angriffsschaden um %s%% erhöht.
+1091	Mit %s%% Wahrscheinlichkeit wird der Wasser-Angriffsschaden um %s%% reduziert.
+1092	Mit %s%% Wahrscheinlichkeit wird der Licht-Angriffsschaden um %s%% erhöht.
+1093	Mit %s%% Wahrscheinlichkeit wird der Licht-Angriffsschaden um %s%% reduziert.
+1094	Mit %s%% Wahrscheinlichkeit wird der Schatten-Angriffsschaden um %s%% erhöht.
+1095	Mit %s%% Wahrscheinlichkeit wird der Schatten-Angriffsschaden um %s%% reduziert.
+1102	Der Schaden gegen Pflanzen mit niedrigem Level ist um %s%% erhöht.
+1103	Der Schaden gegen Pflanzen mit niedrigem Level ist um %s%% reduziert.
+1104	Der Schaden gegen Tiere mit niedrigem Level ist um %s%% erhöht.
+1105	Der Schaden gegen Tiere mit niedrigem Level ist um %s%% reduziert.
+1106	Der Schaden gegen Monster mit niedrigem Level ist um %s%% erhöht.
+1107	Der Schaden gegen Monster mit niedrigem Level ist um %s%% reduziert.
+1108	Der Schaden gegen Kovolts ist um %s%% erhöht.
+1109	Der Schaden gegen Kovolts ist um %s%% reduziert.
+1110	Der Schaden gegen Catsys ist um %s%% erhöht.
+1111	Der Schaden gegen Catsys ist um %s%% reduziert.
+1116	Der Schaden gegen Seelen mit niedrigem Level ist um %s%% reduziert.
+1117	Der Schaden gegen Engel ist um %s%% erhöht.
+1118	Der Schaden gegen Engel ist um %s%% reduziert.
+1119	Der Schaden gegen Dämonen ist um %s%% erhöht.
+1120	Der Schaden gegen Dämonen ist um %s%% reduziert.
+1126	Der Schaden gegen Monster im Land der Toten ist um %s%% reduziert.
+1127	Der Schaden gegen Monster aus Versiegelten Gefäßen ist um %s%% erhöht.
+1128	Der Schaden gegen Monster aus Versiegelten Gefäßen ist um %s%% reduziert.
+1129	Der Erfahrungsgewinn ist um %s%% erhöht.
+1130	Der Erfahrungsgewinn ist um %s%% reduziert.
+1131	Der Job-Erfahrungsgewinn ist um %s%% erhöht.
+1132	Der Job-Erfahrungsgewinn ist um %s%% reduziert.
+1138	Die Angriffs-Skillpunkte deines Spezialisten sind um %s reduziert.
+1139	Die Verteidigungs-Skillpunkte deines Spezialisten sind um %s erhöht.
+1140	Die Verteidigungs-Skillpunkte deines Spezialisten sind um %s reduziert.
+1141	Die Element-Skillpunkte deines Spezialisten sind um %s erhöht.
+1142	Die Element-Skillpunkte deines Spezialisten sind um %s reduziert.
+1143	Die HP/MP-Skillpunkte deines Spezialisten sind um %s erhöht.
+1144	Die HP/MP-Skillpunkte deines Spezialisten sind um %s reduziert.
+1150	Sämtliche Angriffe sind um %s%% erhöht.
+1151	Sämtliche Angriffe sind um %s%% reduziert.
+1152	Nahangriffe sind um %s%% erhöht.
+1153	Nahangriffe sind um %s%% reduziert.
+1154	Fernangriffe sind um %s%% erhöht.
+1155	Fernangriffe sind um %s%% reduziert.
+1156	Magische Angriffe sind um %s%% erhöht.
+1157	Magische Angriffe sind um %s%% reduziert.
+1158	Der Schaden gegen Seelen mit niedrigem Level ist um %s%% erhöht.
+1159	Der Schaden gegen Monster im Land der Toten ist um %s%% erhöht.
+1160	Die Angriffs-Skillpunkte deines Spezialisten sind um %s erhöht.
+1162	Bei einem Angriff wird mit einer Wahrscheinlichkeit von %s%% das Element der ausgerüsteten Fee um %s erhöht.
+1163	Bei einem Angriff wird mit einer Wahrscheinlichkeit von %s%% das Element der ausgerüsteten Fee um %s reduziert.
+1169	Bei einem Angriff erhält der Gegner mit einer Wahrscheinlichkeit von %s%% den Effekt [%s].
+1170	Bei einem Angriff erhältst du mit einer Wahrscheinlichkeit von %s%% den Effekt [%s].
+1171	Wenn du verteidigst, erhält der Gegner mit einer Wahrscheinlichkeit von %s%% den Effekt [%s].
+1172	Wenn du verteidigst, erhältst du mit einer Wahrscheinlichkeit von %s%% den Effekt [%s].
+1176	Wenn du mit einem Schattenelement-Skill angegriffen wirst, wird mit einer Wahrscheinlichkeit von %s%% der Effekt [%s] ausgelöst.
+1177	Wenn Debuffs auf dich wirken, werden Angriffs- und Verteidigungskraft pro Debuff um %s%% erhöht.
+1178	Wenn Buffs auf dich wirken, werden Angriffs- und Verteidigungskraft pro Buff um %s%% erhöht.
+1180	Mit einer Wahrscheinlichkeit von %s%% erhält ein Gegner innerhalb von 2 Feldern %s.
+1181	Entfernt mit einer Wahrscheinlichkeit von %s%% %s von einem Gegner innerhalb von 2 Feldern.
+1190	Wenn du verteidigst, wird mit %s%% Wahrscheinlichkeit ein(e) %s beschworen.
+1191	Wenn du verteidigst, werden mit %s%% Wahrscheinlichkeit zwei %s beschworen.
+1198	Wenn du angreifst, wird mit %s%% Wahrscheinlichkeit "Meteoriteneinschlag" ausgelöst.
+1199	Wenn du verteidigst, wird mit %s%% Wahrscheinlichkeit %s%% Schaden auf den Gegner zurückgeworfen.
+1200	Wenn du angreifst, wird mit %s%% Wahrscheinlichkeit ein Wolfsangriff ausgelöst.
+1201	Wenn du verteidigst, wird der Gegner mit %s%% Wahrscheinlichkeit zurückgestoßen.
+1210	Wenn du angreifst, wird mit %s%% Wahrscheinlichkeit ein Blitz ausgelöst.
+1211	Wenn du angreifst, wird mit %s%% Wahrscheinlichkeit "Macht des Fluches" ausgelöst.
+1212	Wenn du angreifst, wird mit %s%% Wahrscheinlichkeit ein Bärenangriff ausgelöst.
+1213	Wenn du angreifst, wird mit %s%% Wahrscheinlichkeit "Macht der Kälte" ausgelöst.
+1215	Der Schaden gegen Untote mit niedrigem Level ist um %s%% erhöht.
+1216	Der Schaden gegen Untote mit niedrigem Level ist um %s%% reduziert.
+1220	Die Nahangriffsverteidigung ist um %s%% erhöht.
+1221	Die Nahangriffsverteidigung ist um %s%% verringert.
+1222	Die Fernangriffsverteidigung ist um %s%% erhöht.
+1223	Die Fernangriffsverteidigung ist um %s%% verringert.
+1224	Die Magieverteidigung ist um %s%% erhöht.
+1225	Die Magieverteidigung ist um %s%% verringert.
+1227	Die MP-Erholung ist um %s%% erhöht.
+1228	Die MP-Erholung ist um %s%% verringert.
+1231	Der Schaden gegen Monster ist um %s%% erhöht.
+1232	Der Schaden gegen Monster ist um %s%% reduziert.
+1234	Der Produktionspunkte-Verbrauch ist um %s%% verringert.
+1235	Der Produktionspunkte-Verbrauch ist um %s%% erhöht.
+1237	Der Meidenwert ist um %s%% erhöht.
+1238	Das Meiden ist um %s%% verringert.
+1246	Wenn du verteidigst, wird mit %s%% Wahrscheinlichkeit %s%% Schaden auf den Gegner zurückgeworfen.
+1247	Fügt allen Gegnern innerhalb von %s Feld(ern) alle 4 Sekunden %s Schaden zu.
+1248	Die Angriffskraft deines NosMates wird um %s%% erhöht.
+1249	Wirkt auf alle Gegner innerhalb von %s Feld(ern) alle 4 Sekunden %s.
+1250	Wenn du angreifst, erleidet ein Gegner mit %s%% Wahrscheinlichkeit (Wirkungslevel * 18) Schaden durch "Macht der Apokalypse". Außerdem erhält er den zugehörigen Debuff.
+1251	Wenn du angreifst, erhältst du mit %s%% Wahrscheinlichkeit "Macht der Reflexion".
+1252	Wenn du angreifst, erleidet ein Gegner mit %s%% Wahrscheinlichkeit (Wirkungslevel * 15) Schaden durch "Macht des Wolfes". Außerdem erhält er den zugehörigen Debuff.
+1253	Wenn du angreifst, wird der Gegner mit %s%% Wahrscheinlichkeit 4 Felder weit gestoßen.
+1254	Wenn du verteidigst, wird der Gegner mit %s%% Wahrscheinlichkeit 4 Felder weit gestoßen.
+1255	Bei einem Angriff erleidet ein Gegner mit %s%% Wahrscheinlichkeit (Wirkungslevel * 17) Schaden durch "Macht der Explosion". Außerdem erhält er den zugehörigen Debuff.
+1257	Wenn du angreifst, erhältst du mit %s%% Wahrscheinlichkeit "Macht der Flinkheit".
+1258	Wenn du angreifst, erleidet ein Gegner mit %s%% Wahrscheinlichkeit (Wirkungslevel * 18) Schaden durch "Macht des Blitzes". Außerdem erhält er den zugehörigen Debuff.
+1259	Wenn du angreifst, wird beim Gegner mit %s%% Wahrscheinlichkeit "Macht des Fluches" ausgelöst.
+1260	Wenn du angreifst, erleidet ein Gegner mit %s%% Wahrscheinlichkeit (Wirkungslevel * 23) Schaden durch "Macht des Bären". Außerdem erhält er den zugehörigen Debuff.
+1261	Wenn du angreifst, erhältst du mit %s%% Wahrscheinlichkeit "Macht der Kälte".
+1268	Magische Rüstung verhindert %s Schaden.
+1269	Wenn du verteidigst, wird dein Widerstand gegen die Angriffsart des Gegners mit %s%% Wahrscheinlichkeit um %s erhöht.
+1270	Wenn du verteidigst, wird dein Widerstand gegen die Angriffsart des Gegners mit %s%% Wahrscheinlichkeit um %s reduziert.
+1271	Die maximalen zusätzlichen HP erhöhen sich um %s%%.
+1272	Die maximalen zusätzlichen HP verringern sich um %s%%.
+1273	Wenn dein Angriff geblockt wird, ignorierst du mit %s%% Wahrscheinlichkeit den Block.
+1274	Der Meidenwert ist um %s%% erhöht.
+1275	Die Hitrate bei allen Angriffen ist um %s%% erhöht.
+1282	Wenn du einen kritischen Treffer erleidest, wird mit %s%% Wahrscheinlichkeit %s%% des Schadens auf den Gegner zurückgeworfen.
+1283	Mit (verlorene HP / max. HP * 100 / %s%% * %s%%) Wahrscheinlichkeit meidest du den Angriff.
+1284	Der finale Schaden von kritischen Treffern ist pro kritischem Treffer um %s%% erhöht (max. %s Treffer).
+1285	Wenn du verteidigst, wird mit %s%% Wahrscheinlichkeit %s%% des Schadens von den MP abgezogen statt von den HP.
+1286	Die gesamte Angriffskraft ist um %s%% der Magieverteidigung erhöht.
+1293	Bei einem Angriff wird mit %s%% Wahrscheinlichkeit %s%% zusätzlicher Schaden durch den Löwen-Loa zugefügt.
+1294	Bei einem Angriff wird mit %s%% Wahrscheinlichkeit %s%% zusätzlicher Schaden durch den Adler-Loa zugefügt.
+1295	Bei einem Angriff wird mit %s%% Wahrscheinlichkeit %s%% zusätzlicher Schaden durch den Schlangen-Loa zugefügt.
+1296	Bei einem Angriff wird mit %s%% Wahrscheinlichkeit %s%% zusätzlicher Schaden durch den Bären-Loa zugefügt.
+1297	Wenn du einen Debuff erhältst, wird mit %s%% Wahrscheinlichkeit jedes Element um %s%% erhöht.
+1299	Die Hitrate ist um %s%% erhöht.
+1300	Die Hitrate ist um %s%% verringert.
+1302	Konzentration ist um %s%% erhöht.
+1303	Konzentration ist um %s%% verringert.
+1306	Der Bestienkönig hat dich als Ziel für seinen Biss-Angriff auserkoren.
+1307	Immer wenn du ausweichst, werden deine HP um %s erhöht.
+1310	Die maximalen HP sind um %s%% erhöht.
+1311	Die maximalen HP sind um %s%% verringert.
+1312	Die maximalen MP sind um %s%% erhöht.
+1313	Die maximalen MP sind um %s%% verringert.
+1315	Die Angriffskraft wird im Kampf gegen Monster aus Versiegelten Gefäßen um %s%% und im Kampf gegen Monster in Glacernon um %s%% erhöht.
+1316	Die Angriffskraft wird im Kampf gegen Monster aus Versiegelten Gefäßen um %s%% und im Kampf gegen Monster in Glacernon um %s%% reduziert.
+1317	Fügt allen Gegnern innerhalb von %s Feld(ern) jede Sekunde %s Schaden zu.
+1318	Wirkt auf alle Gegner innerhalb von %s Feld(ern) jede Sekunde %s.
+1320	Der Angreifer erhält mit %s%% Wahrscheinlichkeit den Effekt [%s].
+1321	Greift dich ein Gegner an, erleidet er mit %s%% Wahrscheinlichkeit den Effekt [%s].
+1322	Mit einer Wahrscheinlichkeit von %s%% erhält ein Verbündeter innerhalb von 2 Feldern %s.
+1323	Entfernt mit einer Wahrscheinlichkeit von %s%% %s von einem Verbündeten innerhalb von 2 Feldern.
+1325	Belial reflektiert deine Angriffe und fügt deinen Verbündeten so Schaden zu.
+1327	Der finale Schaden durch kritische Treffer wird um %s%% erhöht.
+1328	Der finale Schaden durch kritische Treffer wird um %s%% reduziert.
+1329	Wenn du verteidigst, wird der finale Schaden durch kritische Treffer um %s%% erhöht.
+1330	Wenn du verteidigst, wird der finale Schaden durch kritische Treffer um %s%% reduziert.
+1341	Wenn du ein Monster besiegst, wird mit %s%% Wahrscheinlichkeit [%s] auf dich gewirkt.
+1353	Wenn du besiegt wirst, wird auf alle Gegner innerhalb von %s Feldern [%s] gewirkt.
+1361	Wenn du oder deine NosMates ein Monster besiegen, werden bei den momentan aktiven NosMates %s%% HP wiederhergestellt.
+1362	Wenn du oder deine NosMates ein Monster besiegen, werden bei den momentan aktiven NosMates %s%% HP wiederhergestellt.
+1363	Wenn einer deiner NosMates besiegt wird, werden bei dir %s%% HP wiederhergestellt.
+1364	Wenn einer deiner NosMates besiegt wird, werden bei den momentan aktiven NosMates %s%% HP wiederhergestellt.
+1365	Wenn du ein Monster besiegst, wird mit %s%% Wahrscheinlichkeit [%s] auf deine NosMates gewirkt.
+1366	Wenn du ein Monster besiegst, wird die Angriffskraft deiner NosMates mit %s%% Wahrscheinlichkeit um %s%% erhöht.
+1367	Wenn du ein Monster besiegst, werden alle Verteidigungen deiner NosMates mit %s%% Wahrscheinlichkeit um %s%% erhöht.
+1368	Wenn du ein Monster besiegst, werden mit %s%% Wahrscheinlichkeit bei all deinen NosMates %s%% HP wiederhergestellt.
+1373	Wenn deine NosMates ein Monster besiegen, wird deine Angriffskraft um %s%% erhöht.
+1374	Wenn deine NosMates ein Monster besiegen, werden deine Verteidigungen um %s%% erhöht.
+1375	Wenn du besiegt wirst, wird auf alle deine NosMates innerhalb von %s Feldern [%s] gewirkt.
+1376	Wenn alle deine NosMates besiegt wurden, wird mit %s%% Wahrscheinlichkeit [%s] auf dich gewirkt.
+1377	Wenn du ein Monster besiegst, wird auf deine NosMates innerhalb von %s Feldern [%s] gewirkt.
+1378	Ruft die %s. Einheit herbei.
+1380	Wenn einer deiner NosMates besiegt wird, werden bei den momentan aktiven NosMates %s%% HP wiederhergestellt.
+1383	Die Angriffskraft deiner Einheiten ist erhöht (Ebene x %s).
+1384	Alle Verteidigungen deiner Einheiten sind erhöht (Ebene x %s).
+1386	Die Angriffskraft deiner Einheiten ist erhöht (%s + Ebene x %s).
+1387	Alle Verteidigungen deiner Einheiten sind erhöht (%s + Ebene x %s).
+1389	Erleidet bei einem Angriff maximal %s kritischen Schaden (%s-mal).
+1391	Mit %s%% Wahrscheinlichkeit erhalten deine NosMates [%s].
+1397	Wenn du einen Feuerelement-Angriff erleidest, wird der Schaden mit %s%% Wahrscheinlichkeit um %s%% erhöht.
+1398	Wenn du einen Feuerelement-Angriff erleidest, wird der Schaden mit %s%% Wahrscheinlichkeit um %s%% reduziert.
+1399	Wenn du einen Wasserelement-Angriff erleidest, wird der Schaden mit %s%% Wahrscheinlichkeit um %s%% erhöht.
+1400	Wenn du einen Wasserelement-Angriff erleidest, wird der Schaden mit %s%% Wahrscheinlichkeit um %s%% reduziert.
+1401	Wenn du einen Lichtelement-Angriff erleidest, wird der Schaden mit %s%% Wahrscheinlichkeit um %s%% erhöht.
+1402	Wenn du einen Lichtelement-Angriff erleidest, wird der Schaden mit %s%% Wahrscheinlichkeit um %s%% reduziert.
+1403	Wenn du einen Schattenelement-Angriff erleidest, wird der Schaden mit %s%% Wahrscheinlichkeit um %s%% erhöht.
+1404	Wenn du einen Schattenelement-Angriff erleidest, wird der Schaden mit %s%% Wahrscheinlichkeit um %s%% reduziert.
+1406	Du bist für Monster unsichtbar, sodass du in Ruhe angeln kannst. Andere Spieler können dich jedoch sehen.
+1408	Wenn du "Zur Angelstelle teleportieren" verwendest, wirst du zum von dir festgelegten Ort gebracht.
+1415	Die Wahrscheinlichkeit, einen Fisch zu angeln, ist um %s%% erhöht.
+1416	Die Wahrscheinlichkeit, einen Fisch zu angeln, ist um %s%% reduziert.
+1417	Die Wahrscheinlichkeit, dass die Angelschnur reißt, ist um %s%% erhöht.
+1418	Die Wahrscheinlichkeit, dass die Angelschnur reißt, ist um %s%% reduziert.
+1419	Mit %s%% Wahrscheinlichkeit wird der Köder nicht verbraucht, wenn du die Angel auswirfst.
+1420	Mit einer Wahrscheinlichkeit von %s%% wird die Größe des gefangenen Fisches um %s%% erhöht.
+1421	Mit einer Wahrscheinlichkeit von %s%% wird die Größe des gefangenen Fisches um %s%% reduziert.
+1422	Die erhaltenen Angelerfahrungspunkte sind um %s%% erhöht.
+1423	Die erhaltenen Angelerfahrungspunkte sind um %s%% reduziert.
+1426	Ich liebe das Angeln!
+1429	Monster auf generellen Maps bemerken dich nur, wenn du sie angreifst.
+1433	Der Kochen-Erfahrungsgewinn ist um %s%% erhöht.
+1434	Der Kochen-Erfahrungsgewinn ist um %s%% reduziert.
+1435	Die Chance auf einen großen Erfolg beim Kochen ist um %s%% erhöht.
+1436	Die Chance auf einen großen Erfolg beim Kochen ist um %s%% reduziert.
+1437	Gewährt eine Chance von %s%%, zusätzliche Zutaten zu erhalten.
+1438	Gewährt eine Chance von %s%%, zusätzliche Gerichte zu erhalten.
+1442	Gewährt eine Chance von %s%%, die Gewürze beim Kochen nicht zu verbrauchen.
+1443	Gewährt eine Chance von %s%%, ein zusätzliches Gewürz beim Kochen zu verbrauchen.
+1444	Erhöht den Sättigungseffekt %s um %s Sättigungspunkte.
+1445	Reduziert den Sättigungseffekt %s um %s Sättigungspunkte.
+1446	Du verlierst %s%% der Sättigungspunkte für alle Sättigungseffekte und isst während dieser Zeit keine weiteren Gerichte.
+1447	Der Sättigungspunktegewinn ist um %s%% erhöht.
+1448	Die Sättigungspunkte werden um %s erhöht. Kann nur bei einer Sättigung von unter %s verwendet werden.
+1449	Die Sättigungspunkte werden um %s reduziert. Kann nur bei einer Sättigung von unter %s verwendet werden.
+1450	Die Sättigungspunkte werden entweder um %s erhöht oder um %s reduziert.
+1451	Gewährt eine Chance von %s%%, zusätzlich %s%% Sättigungspunkte zu erhalten.
+1452	Die Sättigungspunkte werden um %s erhöht oder um %s reduziert.
+1457	Stellt HP in Höhe von %s%% des verursachten Schadens wieder her (max. %s pro Angriff).
+1458	Stellt MP in Höhe von %s%% des verursachten Schadens wieder her (max. %s pro Angriff).
+1459	Du kannst verborgene Charaktere innerhalb von %s Feldern um dich sehen.
+1460	Die zusätzlichen HP werden um %s%% erhöht.
+1461	Gewährt eine Chance von %s%%, zusätzliche Zutaten zu erhalten.
+1462	Gewährt eine Chance von %s%%, zusätzliche Gerichte zu erhalten.
+1467	Mit einer Wahrscheinlichkeit von %s%% wird deine Basisattacke zweimal ausgeführt.
+1468	Stellt HP in Höhe von %s%% der maximalen HP wieder her (min. %s).
+1469	Stellt MP in Höhe von %s%% der maximalen MP wieder her (min. %s).
+1470	Wenn die HP unter %s%% fallen, wird der erlittene Schaden um %s%% reduziert.
+1471	Wenn die HP unter %s%% fallen, werden sämtliche Angriffe um %s%% erhöht.
+1473	Die Wahrscheinlichkeit, einen seltenen Fisch zu angeln, wird um %s%% erhöht.
+1474	Die Wahrscheinlichkeit, einen seltenen Fisch zu angeln, wird um %s%% reduziert.
+1476	Die zusätzlichen HP werden um %s%% erhöht, können aber %s%% der maximalen HP nicht übersteigen.
+1477	Wenn du einen Basisangriff durchführst, wird mit %s%% Wahrscheinlichkeit ein weiterer Basisangriff durchgeführt, der %s%% Schaden verursacht.
+1479	Gewährt eine Chance von %s%%, beim Fangen eines Fischs einen zusätzlichen Fisch zu erhalten.
+1485	Wenn du vom Sonnenwolf angegriffen wirst, wird diese Dauer mit einer Wahrscheinlichkeit von %s%% um 2 Sekunden erhöht. (Maximal %s-mal)
+1486	Wenn du vom Sonnenwolf angegriffen wirst, wird diese Dauer mit einer Wahrscheinlichkeit von %s%% um 2 Sekunden verringert. (Maximal %s-mal)
+1487	Wenn du vom Sonnenwolf angegriffen wirst, wird mit %s%% Wahrscheinlichkeit [%s] gewirkt.
+1488	Wenn du vom Sonnenwolf angegriffen wirst, wird der Schaden um %s%% erhöht.
+1494	Du erhältst zusätzliche HP in Höhe von %s%% der HP des Sonnenwolfs. (Kann %s%% der maximalen HP nicht überschreiten.)
+1495	Mit %s%% Wahrscheinlichkeit erhalten der Sonnenwolf und der Wirkende [%s].
+1496	Falls der Sonnenwolf bereits besiegt ist, wird er mit %s%% HP wiederbelebt.
+1497	Falls der Sonnenwolf mehr als %s%% HP hat, erhöht sich die Angriffskraft des Sonnenjägers um %s%%.
+1500	Mit %s%% Wahrscheinlichkeit erhält der Sonnenwolf den Befehl, [%s] auf das Ziel zu wirken.
+1504	Erhöht die HP um %s%% des aktuellen Wutbalkens.
+1505	Wenn du einen Angriffsskill einsetzt, werden die momentanen HP um %s%% verringert.
+1509	Der Schaden des nächsten Angriffsskills wird um den Betrag des gespeicherten Schadens erhöht. (Maximal %s Schaden)
+1510	Wenn das Ziel ein Monster ist, wird der erlittene Schaden durch sämtliche Angriffe um %s%% erhöht. Wenn nicht, wird der Charakter gezwungen, sich in [%s] zu verwandeln.
+1514	Du verwandelst dich in einen starken Braunbären.
+1515	Du verwandelst dich zurück in einen Druiden.
+1516	Wenn du einen Wutausbruch hast oder in Rage bist, erhöht sich der Schaden um %s%% des aktuellen Wutbalkens und dieser sinkt um %s%%.
+1522	Der Wutbalken steigt um %s%%.
+1523	Der Wutbalken sinkt um %s%%.
+1524	Gewährt eine Chance von %s%%, dass die Abklingzeit des verwendeten Skills zurückgesetzt wird.
+1525	Verringert Angriffe um %s%% des aktuellen Wutbalkens.
+1526	Der Wutbalken sinkt um %s%%.
+1532	Erlittener Schaden von anhaltenden Debuffs wird um %s%% erhöht.
+1533	Erlittener Schaden von anhaltenden Debuffs wird um %s%% verringert.
+1534	Gewährt eine Chance von %s%% für die Verwandlung in [%s].
+1535	Wenn du %s-mal Schaden nimmst, verschwindet [%s]. (Schaden über Zeit ausgenommen)
+1536	Der Schaden wird um (Anzahl der Buffs auf dem Ziel x %s) erhöht. (Maximal %s)
+1537	Der Schaden wird um (Anzahl der Debuffs auf dem Ziel x %s) erhöht. (Maximal %s)
+1543	Basierend auf der Distanz wird der Schaden um %s%% erhöht.
+1544	Gewährt eine Chance von (Anzahl deiner Buffs x %s)%%, niemals einen schlechten Effekt bis Level %s zu erhalten. (Maximal 60%%)
+1545	Gewährt eine Chance von (Anzahl deiner Buffs x %s)%%, einen schlechten Effekt bis Level %s zu erhalten. (Maximal 60%%)
+1546	Stellt (Anzahl der Buffs des Wirkenden x %s) HP wieder her. (Maximal %s)
+1547	Reduziert die HP um (Anzahl der Buffs des Wirkenden x %s). (Maximal %s)
+1548	Wirkt nur auf Feinde, die Buffs über Level %s haben.
+1549	Wirkt nur auf Feinde, die Debuffs über Level %s haben.
+1552	Speichert den Schaden um %s%%.
+1553	Wenn du einen Wutausbruch hast oder in Rage bist, erhöht sich der Schaden um %s%%.
+1556	Beschwört %s NPCs [%s]
+1557	Die Angriffskraft wird um %s%% des Wutbalkens erhöht.
+1558	Der Wutbalken steigt um %s%%.
+1561	Bei einem erlittenen Treffer, wird ein schlechter Effekt bis Level %s pro Angriff mit %s%% Wahrscheinlichkeit entfernt.
+1562	Die HP sind um (fehlende HP/%s)%% des verursachten Schadens erhöht.
+1563	Der Schaden des nächsten Skills wird durch den durch Seelenabsorption gespeicherten Schaden erhöht. (Minimal %s, maximal %s)
+1564	Wenn du im Zustand "Ingrimm des Wasserfalls" bist, erhöht sich der Schaden um %s%% des aktuellen Wutbalkens und dieser sinkt um %s%%.
+1565	Erlittener Schaden von anhaltenden Debuffs wird um (Anzahl der Debuffs x %s%%) erhöht. (Maximal %s%%)
+1566	Erlittener Schaden von anhaltenden Debuffs wird um (Anzahl der Debuffs x %s%%) reduziert. (Maximal %s%%)
+1567	Gewährt eine Chance von (Anzahl deiner Buffs x %s)%%, niemals einen schlechten Effekt bis Level %s zu erhalten. (Maximal 30%%)
+1568	Gewährt eine Chance von (Anzahl deiner Buffs x %s)%%, einen schlechten Effekt bis Level %s zu erhalten. (Maximal 30%%)
+1569	Pro getroffenem Gegner wird der Schaden des nächsten Angriffs um %s erhöht.
+1570	Kein HP-Verbrauch
+1571	Keine HP-Wiederherstellung
+1572	Wenn du vom Skill eines anderen Charakters getroffen wirst, wird mit einer Wahrscheinlichkeit von %s%% die Abklingzeit des verwendeten Skills zurückgesetzt.
+1573	Wenn du einen Angriffsskill einsetzt, werden die momentanen HP um %s%% verringert.
+1574	Speichert %s%% des Schadens, der durch diesen Skill verursacht wird (max. %s pro Ziel).
+1577	Im PvP sind alle Elementresistenzen um %s erhöht.
+1578	Im PvP sind alle Elementresistenzen um %s reduziert.
+1579	Du bist unsichtbar. Dieser Zustand wird nicht aufgehoben, wenn du angegriffen wirst.
+1581	Kein HP- und MP-Verbrauch
+1582	Keine HP- und MP-Erholung
+1584	Der Spieler ist unsichtbar, wird aber von Gegnern innerhalb von 5 Feldern gesehen.
+1591	Während du angreifst, wird mit %s%% Wahrscheinlichkeit ein Drache beschworen, der dein Ziel angreift und ihm %s%% des von dir verursachten Schadens erneut zufügt.
+1592	Während du angreifst, wird mit %s%% Wahrscheinlichkeit ein Feuerdrache beschworen, der dein Ziel angreift und ihm %s%% des von dir verursachten Schadens erneut zufügt.
+1593	Während du angreifst, wird mit %s%% Wahrscheinlichkeit ein Eisdrache beschworen, der dein Ziel angreift und ihm %s%% des von dir verursachten Schadens erneut zufügt.
+1594	Während du angreifst, wird mit %s%% Wahrscheinlichkeit ein Mondlichtdrache beschworen, der dein Ziel angreift und ihm %s%% des von dir verursachten Schadens erneut zufügt.
+1597	Während du angreifst, wird mit %s%% Wahrscheinlichkeit ein Lichtdrache beschworen, der dein Ziel angreift und ihm %s%% des von dir verursachten Schadens erneut zufügt.
+1599	Wenn du %s Schaden erleidest, verschwindet %s (Schaden über Zeit zählt hier nicht).
+1601	Die HP werden um %s%% des erlittenen Schadens wiederhergestellt (max. %s pro Angriff).
+1602	Die MP sind um %s%% des erlittenen Schadens erhöht (max. %s pro Angriff).
+1605	Der Schaden gegen niedrigstufige Monster in Himmelsnest ist um %s%% erhöht.
+1606	Der Schaden von niedrigstufigen Monstern in Himmelsnest ist um %s%% reduziert.
+1608	Der Schaden gegen hochstufige Drachen ist um %s%% erhöht.
+1609	Der Schaden gegen hochstufige Drachen ist um %s%% reduziert.
+1610	Die zusätzlichen MP werden um %s%% erhöht, können aber %s%% der maximalen MP nicht übersteigen.
+1614	Der Schaden gegen Monster ist um %s%% erhöht.
+1616	Der Schaden gegen niedrigstufige Monster in Himmelsnest und im Land der Lebenden ist um %s%% erhöht.
+1618	Der Schaden durch erlittene kritische Treffer ist um %s%% pro kritischem Treffer reduziert (max. %s Treffer).
+1620	Absorbiert %s%% deiner maximalen HP als Schaden.
+1622	Pro Debuff ist der Schaden der ausgerüsteten Fee um %s erhöht.
+1624	Der Schaden ist um (prozentualer HP-Verlust/%s)%% reduziert.
+1625	Der Schaden ist um (prozentualer HP-Verlust/%s)%% erhöht.
+1627	Pro Debuff-Stapel ist der Schaden um %s%% reduziert (max. %s%%).
+1628	Pro Debuff-Stapel ist der Schaden um %s%% erhöht (max. %s%%).
+1631	Pro Debuff-Stapel sind die HP um %s%% erhöht (max. %s%%).
+1632	Pro Debuff-Stapel sind die HP um %s%% reduziert (max. %s%%).
+1633	Die HP des Gegners sind um %s reduziert. %s%% dieses Verlusts werden dem Anwender gutgeschrieben.
+1634	Die MP des Gegners sind um (Wirkungslevel * 2) reduziert. %s%% dieses Verlusts werden dem Anwender gutgeschrieben.
+1635	Mit einer Wahrscheinlichkeit von (prozentualer HP-Verlust *%s /100)%% meidest du Angriffe.
+1637	Deine HP erhöhen sich um %s%% deiner fehlenden HP, wenn du Angriffe meidest.
+1644	Bei der Verteidigung wird mit %s%% Wahrscheinlichkeit "Macht der reinigenden Rüstung" ausgelöst.
+1645	Bei der Verteidigung wird mit %s%% Wahrscheinlichkeit "Macht der Regeneration" ausgelöst.
+1646	Bei der Verteidigung wird mit %s%% Wahrscheinlichkeit "Macht des Flammenkreises" ausgelöst.
+1647	Bei der Verteidigung wird mit %s%% Wahrscheinlichkeit "Macht der Reinheit" ausgelöst.
+1648	Bei der Verteidigung wird mit %s%% Wahrscheinlichkeit "Macht des Fluchwiderstands" ausgelöst.
+1655	Bei der Verteidigung wird mit %s%% Wahrscheinlichkeit "Macht des Vampirfluchs" ausgelöst.
+1656	Bei der Verteidigung wird mit %s%% Wahrscheinlichkeit "Macht der Umwandlung" ausgelöst.
+1657	Bei der Verteidigung wird mit %s%% Wahrscheinlichkeit "Macht der Unnachgiebigkeit" ausgelöst.
+1658	Bei der Verteidigung wird mit %s%% Wahrscheinlichkeit "Macht des Instinkts" ausgelöst.
+1659	Bei der Verteidigung wird mit %s%% Wahrscheinlichkeit "Macht der Heilung" ausgelöst.
+1660	Der erlittene Schaden ist um (prozentualer HP-Verlust/%s)%% reduziert.
+1661	Der Schaden ist um (prozentualer HP-Verlust/%s)%% erhöht.
+1663	Sämtliche Angriffe in Himmelsnest und im Land der Lebenden sind um 5% erhöht.
+1665	Erhöht den Schaden gegen alle Monster in Akt 8 (außer Raids) und in Akt 8 Land der Lebenden um %s%%.
+1666	Verringert den Schaden von allen Monstern in Akt 8 (außer Raids) und in Akt 8 Land der Lebenden um %s%%.
+1668	Erhöht die HP um %s%% der maximalen HP pro erlittenem Treffer (max. %s-mal).
+1669	Erhöht die MP um %s%% der maximalen MP pro erlittenem Treffer (max. %s-mal).
+1672	Dies wird nicht durch Effekte beeinflusst, die den Cooldown reduzieren.
+1673	Nach %s Angriffen wird der Effekt [%s] entfernt.
+1678	Du kannst Gegnern nicht mehr als %s Schaden zufügen.
+1679	Der ausgeteilte Schaden ist um (prozentualer HP-Verlust/%s)%% erhöht.
+1681	Es besteht eine Wahrscheinlichkeit von %s%%, dass %s einen kritischen Treffer erzielt.
+1683	Die Bewegungsgeschwindigkeit wird um %s erhöht (max. %s).
+1684	Die Bewegungsgeschwindigkeit wird um %s verringert (max. %s).
+1685	Schiebt den Gegner mit einer Wahrscheinlichkeit von %s%% um %s Feld(er) weg (nur im PvP).
+1687	Die Wahrscheinlichkeit, einen seltenen Fisch zu angeln, wird um %s%% erhöht.
+1688	Wenn du angreifst, wird der Gegner mit %s%% Wahrscheinlichkeit 4 Felder zurückgestoßen (nur im PvP).
+1689	Wenn du verteidigst, wird der Gegner mit %s%% Wahrscheinlichkeit 4 Felder zurückgestoßen (nur im PvP).
+1690	Mit einer Wahrscheinlichkeit von %s%% feuerst du einen magischen Pfeil ab, wenn du Angriffsskills einsetzt.
+1691	Der Radius aller Flächenangriffe wird um %s erhöht.
+1692	Der Radius aller Flächenangriffe wird um %s verringert.
+1695	Deinen Hitzepunkten entsprechend wird die Chance auf einen kritischen Treffer von %s%% auf %s%% erhöht.
+1696	Sämtlicher Treibstoff wird verbraucht. Pro %s verbrauchten Treibstoffpunkten werden %s%% HP wiederhergestellt.
+1697	Nur Basisangriffe sind möglich.
+1699	Verfügbar bei einem Buff von [%s] oder höher.
+1700	Du kannst keine Skills verwenden, die die Hitzepunkte erhöhen.
+1707	Die Rüstung wird durchbohrt. Erhöht den Schaden von Präzisen Stichen.
+1708	Die Rüstung wird gründlich durchbohrt. Erhöht den Schaden von Präzisen Stichen deutlich.
+1709	Zählt als Präziser Stich. Der Schaden gegen Ziele mit durchbohrter Rüstung wird um %s%% erhöht.
+1710	Erhöht den kritischen Schaden um %s%%, wenn [%s] aktiv ist.
+1711	Verringert den kritischen Schaden um %s%%, wenn [%s] aktiv ist.
+1712	Die Wahrscheinlichkeit, einen kritischen Treffer zu verursachen, erhöht sich um %s%%, wenn [%s] aktiv ist.
+1713	Die Wahrscheinlichkeit, einen kritischen Treffer zu verursachen, verringert sich um %s%%, wenn [%s] aktiv ist.
+1714	Wenn du abwehrst und [%s] aktiv ist, erhältst du [%s].
+1715	Wenn du angreifst und [%s] aktiv ist, erhält das Ziel [%s].
+1722	Deinen Hitzepunkten entsprechend wird die Angriffskraft von %s%% auf %s%% erhöht.
+1723	Deinen Hitzepunkten entsprechend wird die Angriffsreichweite von %s auf %s erhöht.
+1724	Deinen Hitzepunkten entsprechend wird der Angriffsradius von %s%% auf %s%% erhöht.
+1725	Ist der Effekt [Überhitzt] aktiv, werden Gegner aus %s Feldern Umkreis um das Ziel an einer Stelle zusammengezogen.
+1726	Zieht Gegner aus %s Feldern Umkreis um das Ziel an einer Stelle zusammen.
+1727	Ist der Effekt [Überhitzt] aktiv, werden die HP des Gegners um %s%% des von dir erlittenen Schadens verringert.
+1734	Sämtliche Hitzepunkte werden verbraucht. Der Schaden steigt um %s%% der verbrauchten Hitzepunkte.
+1735	Du erhältst %s Schärfepunkte.
+1736	Du verlierst %s Schärfepunkte.
+1737	Du erhältst %s Grav-Punkte und verlierst %s Antigrav-Punkte.
+1738	Du erhältst %s Antigrav-Punkte und verlierst %s Grav-Punkte.
+1739	Der Schaden von Gravitationsskills wird um %s%% erhöht.
+1740	Der Schaden von Antigravitationsskills wird um %s%% erhöht.
+1741	Der Schaden wird um (Anzahl der aktuellen Grav- und Antigrav-Punkte) * %s%% erhöht. Alle Grav- und Antigrav-Punkte werden verbraucht.
+1748	Erhöht den Schaden um %s%%, wenn [%s] aktiv ist.
+1749	Der MP-Verbrauch von Skills (einschließlich Magie) ist um %s%% erhöht, wenn [%s] aktiv ist.
+1750	Der MP-Verbrauch von Skills (einschließlich Magie) ist um %s%% verringert, wenn [%s] aktiv ist.
+1751	Das Wasserelement ist um %s%% erhöht, wenn [%s] aktiv ist.
+1752	Alle Elementresistenzen sind um %s%% erhöht, wenn [%s] aktiv ist.
+1753	Du verlierst %s MP und erhältst %s Treibstoffpunkte.
+1754	Du verbrauchst %s Treibstoffpunkte. Dein Schaden steigt um %s%%.
+1761	Du verbrauchst %s Treibstoffpunkte. Dein Schattenelement steigt um %s%%.
+1762	Du verbrauchst %s Treibstoffpunkte und erhältst den Effekt [%s].
+1763	Du verbrauchst %s Treibstoffpunkte. Mit %s%% Wahrscheinlichkeit wird der Cooldown des verwendeten Skills zurückgesetzt.
+1764	Du verbrauchst %s Treibstoffpunkte und ignorierst %s%% der Verteidigung des Gegners.
+1765	Du erhältst %s Hitzepunkte.
+1766	Du verlierst %s Hitzepunkte.
+1770	Nach jedem Basisangriff werden die Grav-Punkte um %s reduziert.
+1771	Nach jedem Basisangriff werden die Antigrav-Punkte um %s reduziert.
+1772	Sämtliche Gravitations-Skills sind nicht verfügbar.
+1773	Sämtliche Antigravitation-Skills sind nicht verfügbar.
+1774	Grav-Punkte werden um %s reduziert.
+1775	Antigrav-Punkte werden um %s reduziert.
+1778	Ist [%s] bereits aktiv, wird [%s] ausgelöst.
+1779	Das Element einer ausgerüsteten Fee erhöht sich um %s, wenn [%s] aktiv ist.
+1780	Du verlierst %s Treibstoffpunkte und verursachst beim Ziel [%s].
+1781	Du verlierst %s%% deiner max. MP und erhältst %s Treibstoffpunkte.
+1782	Ist der Effekt [Glühend] aktiv, werden Gegner aus %s Feldern Umkreis um das Ziel an einer Stelle zusammengezogen.
+1786	Die "Heilige Energie"-Leiste wird um %s%% gefüllt.
+1787	Die "Heilige Energie"-Leiste wird um %s%% geleert.
+1788	Stellt %s%% der max. HP des Anwenders als HP wieder her.
+1789	Stellt %s%% der max. HP des Anwenders als HP wieder her. Dieser Effekt wirkt nicht auf den Anwender selbst.
+1790	Der Schaden von ultimativen Skills wird um %s%% erhöht.
+1792	Besitzt das Ziel weniger als %s%% seiner HP, füllt sich die "Heilige Energie"-Leiste um %s%%.
+1793	Verleiht Verbündeten innerhalb von %s Feld(ern) jede Sekunde den Effekt [%s].
+1794	Gegner innerhalb von %s Feld(ern) erleiden alle 1.5 Sekunden %s Schaden.
+1795	Gegner innerhalb von %s Feld(ern) erleiden alle 1.5 Sekunden %s.
+1796	Verbündete innerhalb von %s Feld(ern) erhalten alle 1.5 Sekunden [%s].
+1797	Besitzt das Ziel weniger als %s%% seiner HP, füllt sich die "Heilige Energie"-Leiste um %s%% (gilt nicht für NosMates).
+1799	Mit 100%% Wahrscheinlichkeit erhalten Monster [%s] und Spieler [%s].
+1801	Sämtliche Skillpunkte deines Spezialisten sind um %s erhöht.
+1804	Die Trainingserfahrung des Haustiers ist um %s%% erhöht.
+1805	Extrahierst du die Essenz von %s-Sterne-Haustieren (oder niedriger), erhältst du mit einer Wahrscheinlichkeit von %s%% eine zusätzliche.
+1807	Der Erfahrungsgewinn des Haustiertrainer-Spezialisten ist um %s%% erhöht.
+1810	Zähmt %s-Sterne-Haustiere mit %s%% Wahrscheinlichkeit.
+1811	Mit %s%% Wahrscheinlichkeit erhältst du eine zusätzliche Essenz, wenn du die Essenz von %s-Sterne-Haustieren extrahierst.
+1816	Dieser Debuff verschwindet, wenn du %s-mal von anderen Spielern getroffen wirst.
+1817	%s%% der HP des Anwenders werden wiederhergestellt.
+1818	Du stirbst, sobald du dich bewegst, angreifst oder einen Skill verwendest.
+1828	Reduziert den Softcrit-Schaden von Gegnern um %s%%.
+1830	Schaden gegen alle Monster in Akt 9 (außer Raids) ist um %s%% erhöht.
+1831	Schaden von allen Monster in Akt 9 (außer Raids) ist um %s%% reduziert.
+1832	Erhöht den Schaden gegen alle Monster in Akt 9 (außer Raids) und in Akt 9 Land der Lebenden um %s%%.
+1833	Verringert den Schaden von allen Monstern in Akt 9 (außer Raids) und in Akt 9 Land der Lebenden um %s%%.
+1840	Kann nur gewirkt werden, wenn du %s Marken hast.
+1841	Gewährt eine Chance von %s%%, %s Marke(n) zu erhalten.
+1842	Verstärkungseffekt durch den Einsatz von Marken ist aktiv.
+1843	Markenleiste wird um %s erhöht.
+1844	Markenleiste wird um %s verringert.
+1845	Wenn du %s Marken ausgibst, besteht eine 100%%ige Wahrscheinlichkeit, [%s] zu erhalten.
+1846	Wenn du %s Marken ausgibst, besteht eine 100%%ige Wahrscheinlichkeit, dem Ziel [%s] zuzufügen.
+1852	Wenn du %s Marke(n) ausgibst, wird die Angriffskraft um %s%% erhöht.
+1853	Wenn du %s Marken ausgibst, wird das ursprüngliche Element deines Spezialisten um %s%% erhöht.
+1854	Wenn du %s Mineralienmarken hast, wird die Angriffskraft um %s%% erhöht.
+1855	Wenn du %s Mineralienmarken hast, wird die Abwehrkraft um %s%% erhöht.
+1856	Wenn du Schaden nimmst, wird die Markenleiste um %s erhöht. (Maximal %s)
+1857	Wenn du %s Sprengladungsmarken hast, wird die Angriffskraft um %s%% erhöht.
+1858	Wenn du %s Sprengladungsmarken hast, wird der Meidewert um %s%% erhöht.
+1862	Wenn du einen Angriffsskill wirkst, wird der zugefügte Schaden um %s%% der Angriffskraft deiner Hauptwaffe erhöht.
+1863	Wenn du einen Angriffsskill wirkst, wird der zugefügte Schaden um %s%% der Angriffskraft deiner Zweitwaffe erhöht.
+1864	Wenn du %s Magischer-Flammenball-Marken hast, wird die Angriffskraft um %s%% erhöht.
+1865	Wenn du %s Magischer-Flammenball-Marken hast, wird das Feuerelement um %s%% erhöht.
+1868	Wenn du %s Ersatzbatteriemarken hast, wird die Angriffskraft um %s%% erhöht.
+1869	Wenn du %s Ersatzbatteriemarken hast, wird die Hitrate um %s%% erhöht.
+1871	Bei einem Angriff wird mit einer Wahrscheinlichkeit von %s%% [%s] beim Gegner ausgelöst.
+1872	Bei einem Angriff wird mit einer Wahrscheinlichkeit von %s%% [%s] ausgelöst.
+1873	Wenn du Schaden nimmst, wird die Markenleiste um %s erhöht. (max. %s-mal)
+1875	Mit einer Wahrscheinlichkeit von %s%% wird %s bei sich und dem Besitzer ausgelöst.
+1876	Mit einer Wahrscheinlichkeit von %s%% wird %s bei sich und dem Besitzer entfernt.
+1879	Mit einer Wahrscheinlichkeit von %s%% erhältst du eine zusätzliche Raidtokens (außer Hardcore-Raidmarken).
+1880	Mit einer Wahrscheinlichkeit von %s%% erhältst du eine zusätzliche Raidbox.
+1882	Im Raid und Hardcore-Raid "%s" sind sämtliche Angriffe um %s%% erhöht.
+1883	Im Raid und Hardcore-Raid "%s" sind sämtliche Verteidigungen um %s%% erhöht.
+1885	Bei allen Hardcore-Raids sind sämtliche Angriffe um %s%% erhöht.
+1886	Bei allen Hardcore-Raids sind sämtliche Verteidigungen um %s%% erhöht.
+1889	Die Angriffskraft wird im Kampf gegen Monster aus Versiegelten Gefäßen um %s%% und im Kampf gegen normale Monster in Glacernon um %s%% erhöht.
+1890	Die Angriffskraft wird im Kampf gegen Monster aus Versiegelten Gefäßen um %s%% und im Kampf gegen normale Monster in Glacernon um %s%% reduziert.
+1891	Erhöht die PvP-Angriffskraft in Glacernon um %s%%.
+1892	Verringert die PvP-Angriffskraft in Glacernon um %s%%.
+1895	Schaden in Glacernon wird um %s%% erhöht.
+1896	Schaden in Glacernon wird um %s%% verringert.
+1897	PvP-Schaden in Glacernon wird um %s%% erhöht.
+1898	Verringert erlittenen PvP-Schaden in Glacernon um %s%%.
+1899	Wenn du vom Sonnenwolf angegriffen wirst, wird diese Dauer mit einer Wahrscheinlichkeit von %s%% um 3 Sekunden erhöht. (Maximal %s-mal)
+1900	Wenn du vom Sonnenwolf angegriffen wirst, wird diese Dauer mit einer Wahrscheinlichkeit von %s%% um 3 Sekunden verringert. (Maximal %s-mal)
+1901	Mit einer Wahrscheinlichkeit von %s%% erhältst du eine zusätzliche Raidmarke (inklusive Hardcore-Raidmarken).
+1903	Alle Angriffe in den Himmelsturmkatakomben erhöht um %s%%.
+1904	Alle Verteidigungen in den Himmelsturmkatakomben erhöht um %s%%.
+1906	Der Schaden gegen Monster mit niedrigem Level in anderen Dimensionen ist um %s%% erhöht.
+1909	Erhöht den Schaden an allen Monstern innerhalb einer anderen Dimension um %s%%.
+1910	Reduziert den Schaden an allen Monstern innerhalb einer anderen Dimension um %s%%.
+1911	ES besteht eine 100%%ige Chance, %s zu erhalten.
+1912	Es besteht eine %s%%ige Chance, einen gegnerischen Angriff auszuweichen (max. %s-mal).
+1913	Es besteht eine %s%%ige Chance, dass dein nächster Angriff genau trifft (max. %s-mal).
+1916	Erhöht das Ausweichen im PvP um %s%%.
+1917	Reduziert das Ausweichen im PvP um %s%%.
+1918	Es besteht eine 100%%ige Chance, %s zu erhalten. Wenn ein Partner über diesen Effekt verfügt, erhält sein Meister den Buff.
+1919	Es besteht eine 100%%ige Chance, %s zu erhalten. Dieser Effekt wird nur verliehen, wenn du (nicht dein Pet) darüber verfügt.
+1922	Erhöht den Schaden an allen Monstern im Nezarun-Raid und Zermalmer Nezarun-Raid um %s%%.
+1923	Erfahrungspunkte jeglicher Art können nicht erhalten werden.
+1926	Verleiht mit einer Wahrscheinlichkeit von %s%% einem Verbündeten %s.
+1927	Die HP des Gegners werden um %s%% des von mir erhaltenen Schadens verringert (bis zu 50%% der max. HP des Spielers mit dem aktiven Buff).
+1928	Wenn du verteidigst, wird mit %s%% Wahrscheinlichkeit %s%% Schaden auf den Gegner zurückgeworfen (bis zu 50%% der max. HP des Spielers mit dem aktiven Buff).
+1929	Die HP werden um %s%% des ausgeteilten Schadens verringert (bis zu 50%% der max. HP des Spielers mit dem aktiven Buff).
+1930	Wenn du Monster jagst, besteht eine %s%% Chance, dass sie keine Beute fallen lassen.
+1932	Sämtliche Angriffe sind um %s%% pro Angriff erhöht (max. %s Stapel).
+1933	Sämtliche Verteidigungen sind um %s%% pro Angriff erhöht (max. %s Stapel).
+1934	Verringert den Schaden um %s%%, wenn [%s] aktiv ist.
+1941	Wenn du einen Angriffsskill nutzt, wird mit %s%% Wahrscheinlichkeit ein Held beschworen, der dein Ziel angreift und ihm %s%% des von dir verursachten Schadens erneut zufügt.
+1942	Erhöht die Chance einen Helden zu beschwören um %s%%.
+1943	Erhöht den Angriff des beschworenen Helden um %s%%.
+1944	Entfernt jedwede Dimensionale Synchronisation. Stattdessen ist der Schaden um %s%% (der Stufe des Buffs) erhöht.
+1945	Wenn du Buffs der Dimensionalen Synchronisation besitzt, sind alle Angriffe um %s%% (der Stufe des Buffs) erhöht.
+1946	Wenn du Buffs der Dimensionalen Synchronisation besitzt, sind alle Verteidigungen um %s%% (der Stufe des Buffs) erhöht.
+1949	Sämtliche Angriffe in Raids sind um %s%% erhöht.
+1950	Mit einer Wahrscheinlichkeit von %s%% bewegst du dich %s Feld(er) zurück (ohne dich umzudrehen).
+1951	Mit einer Wahrscheinlichkeit von %s%% wird der Cooldown des verwendeten Angriffsskills um 80%% zurückgesetzt.
+1953	Pro Synchronisation-Buffstufe ist der finale Schaden um %s%% erhöht.
+1956	Bei ausgelöster Betäubung wird die Dauer um %s Sekunde(n) reduziert.
+1957	Speichert %s%% des Schaden, der während des Debuffs ausgeteilt wurde. Nach Ablauf des Debuffs werden die HP um diesen Wert reduziert (bis zu %s%% der max. HP).
+1958	Der Schaden des nächsten Skills wird durch den durch Achtung, Eisberg! gespeicherten Schaden erhöht. (Minimal %s, maximal %s)
+1959	Mit einer Wahrscheinlichkeit von %s%% wird der Cooldown des verwendeten Angriffsskills zurückgesetzt (max. 80%%).
+1960	Speichert %s%% des Schaden, der während des Debuffs erlitten wurde. Nach Ablauf des Debuffs werden die HP um diesen Wert reduziert (bis zu %s%% der max. HP).
+1961	Durch die Wut nur in der Lage, einen normalen Angriff auszuführen (gilt nicht für Monster).
+1962	Das Wasserelement ist um %s erhöht, wenn [%s] aktiv ist.
+1963	Alle Elementresistenzen sind um %s erhöht, wenn [%s] aktiv ist.
+1965	Du schwingst das Finstere Schattenschwert, das vom Schattenelement durchströmt wird.
+1966	Du schwingst das Heilige Schwert, das vom Lichtelement durchströmt wird.
+1968	Entfernt insgesamt %s schlechte Effekte bis Level %s.
+1971	Schaden gegen Ziele mit weniger als %s%% HP wird um %s%% erhöht.
+1972	Deine HP werden um %s%% des ausgeteilten Schadens erhöht (bis zu 5%% der max. HP des Spielers mit dem aktiven Buff).
+1973	Deine MP werden um %s%% des ausgeteilten Schadens erhöht (bis zu 5%% der max. MP des Spielers mit dem aktiven Buff).
+1974	Deine HP werden um %s%% des ausgeteilten Schadens erhöht (bis zu 5%% der max. HP des Spielers mit dem aktiven Buff pro Angriff).
+1975	Deine MP werden um %s%% des ausgeteilten Schadens erhöht (bis zu 5%% der max. MP des Spielers mit dem aktiven Buff pro Angriff).
+1978	Deine HP werden um %s%% des ausgeteilten Schadens erhöht (bis zu 10%% der max. HP des Spielers mit dem aktiven Buff pro Angriff).
+1979	Deine MP werden um %s%% des ausgeteilten Schadens erhöht (bis zu 10%% der max. MP des Spielers mit dem aktiven Buff pro Angriff).

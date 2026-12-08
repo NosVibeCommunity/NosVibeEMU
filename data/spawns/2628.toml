@@ -1,0 +1,323 @@
+# The placements of map 2628: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[npc]]
+id = 14817
+vnum = 3047
+x = 18
+y = 83
+dir = 1
+effect_delay = 4750
+
+[[npc]]
+id = 14818
+vnum = 3047
+x = 19
+y = 66
+dir = 1
+effect_delay = 4750
+
+[[npc]]
+id = 14819
+vnum = 3047
+x = 85
+y = 92
+effect_delay = 4750
+
+[[npc]]
+id = 14820
+vnum = 3047
+x = 109
+y = 33
+dir = 2
+effect_delay = 4750
+
+[[npc]]
+id = 14821
+vnum = 3047
+x = 135
+y = 85
+dir = 3
+effect_delay = 4750
+
+[[npc]]
+id = 14822
+vnum = 3047
+x = 136
+y = 78
+dir = 3
+effect_delay = 4750
+
+[[npc]]
+id = 14823
+vnum = 3047
+x = 151
+y = 87
+dir = 3
+effect_delay = 4750
+
+[[npc]]
+id = 14824
+vnum = 3047
+x = 152
+y = 81
+dir = 3
+effect_delay = 4750
+
+[[npc]]
+id = 14825
+vnum = 3048
+x = 76
+y = 95
+effect_delay = 4750
+
+[[npc]]
+id = 14826
+vnum = 3048
+x = 116
+y = 35
+dir = 2
+effect_delay = 4750
+
+[[npc]]
+id = 14827
+vnum = 3067
+x = 82
+y = 99
+dialog = 11011
+effect_delay = 4750
+
+[[npc]]
+id = 14828
+vnum = 3073
+x = 33
+y = 89
+dir = 5
+dialog = 11027
+effect_delay = 4750
+
+[[npc]]
+id = 14829
+vnum = 3074
+x = 52
+y = 90
+dialog = 11021
+effect_delay = 4750
+
+[[npc]]
+id = 14830
+vnum = 3080
+x = 123
+y = 46
+dir = 7
+effect_delay = 4750
+
+[[npc]]
+id = 14831
+vnum = 3082
+x = 30
+y = 107
+dir = 1
+effect_delay = 4750
+
+[[npc]]
+id = 14832
+vnum = 3083
+x = 46
+y = 101
+dir = 3
+effect_delay = 4750
+
+[[npc]]
+id = 14833
+vnum = 3087
+x = 120
+y = 120
+dir = 3
+dialog = 11001
+effect_delay = 4750
+
+[[npc]]
+id = 14834
+vnum = 3088
+x = 120
+y = 112
+dir = 3
+effect_delay = 4750
+
+[[npc]]
+id = 14835
+vnum = 3089
+x = 126
+y = 57
+dir = 3
+dialog = 11005
+effect_delay = 4750
+
+[[npc]]
+id = 14836
+vnum = 3090
+x = 126
+y = 55
+dir = 3
+dialog = 11025
+effect_delay = 4750
+
+[[npc]]
+id = 14837
+vnum = 3091
+x = 119
+y = 42
+effect_delay = 4750
+
+[[npc]]
+id = 14838
+vnum = 3092
+x = 117
+y = 40
+effect_delay = 4750
+
+[[npc]]
+id = 14839
+vnum = 3115
+x = 54
+y = 124
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 14840
+vnum = 3115
+x = 53
+y = 130
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 14841
+vnum = 3115
+x = 55
+y = 132
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 14842
+vnum = 3115
+x = 61
+y = 131
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 14843
+vnum = 3115
+x = 61
+y = 128
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 14844
+vnum = 3115
+x = 63
+y = 134
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 14845
+vnum = 3115
+x = 65
+y = 126
+moves = true
+effect_delay = 4750
+
+[[npc]]
+id = 14846
+vnum = 3078
+x = 119
+y = 30
+dir = 7
+dialog = 11002
+effect_delay = 4750
+
+[[npc]]
+id = 14847
+vnum = 3081
+x = 49
+y = 66
+dialog = 11030
+effect_delay = 4750
+
+[[npc]]
+id = 14848
+vnum = 3048
+x = 153
+y = 84
+dir = 3
+dialog = 11028
+effect_delay = 4750
+
+[[npc]]
+id = 14849
+vnum = 3077
+x = 71
+y = 42
+dir = 2
+dialog = 11006
+effect_delay = 4750
+
+[[npc]]
+id = 14850
+vnum = 3084
+x = 46
+y = 49
+dir = 6
+dialog = 11003
+effect_delay = 4750
+
+[[npc]]
+id = 14851
+vnum = 3097
+x = 99
+y = 37
+dir = 7
+dialog = 11020
+effect_delay = 4750
+
+[[npc]]
+id = 14852
+vnum = 3070
+x = 31
+y = 52
+dir = 6
+dialog = 11008
+effect_delay = 4750
+
+[[npc]]
+id = 14853
+vnum = 3079
+x = 76
+y = 43
+dir = 2
+dialog = 11014
+effect_delay = 4750
+
+[[npc]]
+id = 14854
+vnum = 3076
+x = 43
+y = 50
+dir = 6
+dialog = 11009
+effect_delay = 4750
+
+[[npc]]
+id = 14855
+vnum = 3096
+x = 42
+y = 75
+dir = 3
+dialog = 11015
+effect_delay = 4750

@@ -1,0 +1,48 @@
+# The shops of map 177's NPCs: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §18); ours from then on. A price is the item's own unless written.
+
+[[shop]]
+npc = 9821
+name = "Warp Tower"
+
+[[shop]]
+npc = 9822
+name = "Desert Market"
+sign = 35
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 2373, price = 800 },
+    { item = 2374, price = 3000 },
+    { item = 2350, price = 5000 },
+    { item = 2375, price = 1200 },
+    { item = 2376, price = 2400 },
+    { item = 2295, price = 175 },
+    { item = 2385 },
+    { item = 2386 },
+    { item = 2387 },
+    { item = 2388 },
+    { item = 2389 },
+    { item = 2390 },
+    { item = 2391 },
+    { item = 2392 },
+    { item = 2393 },
+]
+
+[[shop]]
+npc = 9823
+name = "Alchemist"
+sign = 37
+
+[[shop.tab]]
+tab = 0
+items = [
+    { item = 2384 },
+    { item = 2071 },
+    { item = 2072, price = 1200 },
+    { item = 2170, price = 50000 },
+    { item = 2156 },
+    { item = 2089, price = 30000 },
+    { item = 2329, price = 30000 },
+]

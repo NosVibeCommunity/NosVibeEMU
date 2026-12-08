@@ -1,0 +1,218 @@
+# The placements of map 245: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 12951
+vnum = 2559
+x = 52
+y = 187
+
+[[monster]]
+id = 12952
+vnum = 2559
+x = 55
+y = 211
+
+[[monster]]
+id = 12953
+vnum = 2559
+x = 72
+y = 220
+
+[[monster]]
+id = 12954
+vnum = 2559
+x = 77
+y = 195
+
+[[monster]]
+id = 12955
+vnum = 2559
+x = 120
+y = 206
+
+[[monster]]
+id = 12956
+vnum = 2559
+x = 138
+y = 96
+
+[[monster]]
+id = 12957
+vnum = 2559
+x = 140
+y = 87
+
+[[monster]]
+id = 12958
+vnum = 2559
+x = 154
+y = 93
+
+[[monster]]
+id = 12959
+vnum = 2559
+x = 163
+y = 215
+
+[[monster]]
+id = 12960
+vnum = 2559
+x = 168
+y = 181
+
+[[monster]]
+id = 12961
+vnum = 2559
+x = 189
+y = 169
+
+[[monster]]
+id = 12962
+vnum = 2559
+x = 202
+y = 190
+
+[[monster]]
+id = 12963
+vnum = 2559
+x = 205
+y = 78
+
+[[monster]]
+id = 12964
+vnum = 2559
+x = 217
+y = 117
+
+[[monster]]
+id = 12965
+vnum = 2560
+x = 74
+y = 186
+
+[[monster]]
+id = 12966
+vnum = 2560
+x = 120
+y = 216
+
+[[monster]]
+id = 12967
+vnum = 2560
+x = 123
+y = 203
+
+[[monster]]
+id = 12968
+vnum = 2560
+x = 151
+y = 73
+
+[[monster]]
+id = 12969
+vnum = 2560
+x = 174
+y = 213
+
+[[monster]]
+id = 12970
+vnum = 2560
+x = 178
+y = 178
+
+[[monster]]
+id = 12971
+vnum = 2560
+x = 186
+y = 97
+
+[[monster]]
+id = 12972
+vnum = 2560
+x = 199
+y = 102
+
+[[monster]]
+id = 12973
+vnum = 2560
+x = 201
+y = 113
+
+[[monster]]
+id = 12974
+vnum = 2560
+x = 200
+y = 61
+
+[[monster]]
+id = 12975
+vnum = 2560
+x = 229
+y = 154
+
+[[monster]]
+id = 12976
+vnum = 2560
+x = 228
+y = 132
+
+[[monster]]
+id = 12977
+vnum = 2564
+x = 56
+y = 198
+
+[[monster]]
+id = 12978
+vnum = 2564
+x = 111
+y = 75
+
+[[monster]]
+id = 12979
+vnum = 2564
+x = 118
+y = 232
+
+[[monster]]
+id = 12980
+vnum = 2564
+x = 164
+y = 199
+
+[[monster]]
+id = 12981
+vnum = 2564
+x = 188
+y = 79
+
+[[monster]]
+id = 12982
+vnum = 2564
+x = 191
+y = 147
+
+[[monster]]
+id = 12983
+vnum = 2564
+x = 221
+y = 149
+
+[[monster]]
+id = 12984
+vnum = 2566
+x = 92
+y = 235
+
+[[monster]]
+id = 12985
+vnum = 2567
+x = 230
+y = 188
+
+[[monster]]
+id = 12986
+vnum = 2570
+x = 224
+y = 169

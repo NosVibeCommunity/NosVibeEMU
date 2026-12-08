@@ -1,0 +1,2867 @@
+1	Dinlenme
+2	Topla
+3	Dükkanı aç
+4	Savaş planla
+5	Zaman Spirali
+6	Belirlenmemiş
+7	[Düşük] Güçlendirilmiş saldırı
+8	Yakın mesafe saldırılarda minimum ve maksimum hasar  değerleri 3 arttı, yakın mesafe savunması ise 2 arttı
+9	Yakın dövüşte saldırıyı ve savunmayı geliştirir
+10	[Orta] Güçlendirilmiş saldırı
+11	Minimum ve maksimal zararların her biri, yakın mesafe saldırılarda 9'a çıkarıldı.
+12	[Yüksek] Güçlendirilmiş saldırı
+13	[Usta] Güçlendirilmiş saldırı
+14	[Düşük] Hız eğitimi
+15	Uzak mesafe saldırılarda minimum ve maksimum zararlar her ikiside 3'e yükseldi, uzak mesafe savunmasi 2'ye yükseldi, yakın mesafe saldırılarda 3'e ve uzak mesafe saldırılarda 6'ya yükseldi, Eğilmek: yakın mesafe saldırılarda 2 ve uzak mesafe saldırılarda 3 geliştirildi.
+16	İsabet oranını ile kaçınmayı artırır, uzak saldırısının hızı ile uzak saldırı savunmasının hızını yükseltir.
+17	[Orta] Hız eğitimi
+18	Uzak mesafe saldırılarda minimum ve maksimum hasarlar 9 yükseltilir, uzak mesafe  savunması 5 yükselir, yakın mesafe saldırılarda hız   9 yükselir ve uzak mesafe saldırılarda hız 18 yükselir, Eğilmek: yakın mesafe saldırılarda 2 ve uzak mesafe saldırılarda 9 geliştirilir.
+19	İsabet oranını ile kaçınmayı artırır, uzak saldırısının hızı ile uzak saldırı savunmasının hızını yükseltir.
+20	[Yüksek] Hız eğitimi
+21	[Usta] Hız eğitimi
+22	[Düşük] Akıl geliştirmesi
+23	Büyü savunmasını 2 arttırır.
+24	Büyülü saldırılarda savunmayı yükseltir
+25	[Orta] Akıl geliştirmesi
+26	Büyülü savunmayı 5 arttırır.
+29	[Acemi] Kuluçka tekniği
+30	[Orta] Kuluçka tekniği
+31	[İleri Düzeyde] Kuluçka tekniği
+32	[Uzman] Kuluçka tekniği
+33	[Düşük] Yaşam süresini uzatma
+34	YP'yi devamlı olarak 50'ye yükseltir
+35	[Orta] Yaşam süresini uzatma
+36	YP'yi kalıcı olarak 100 yükseltir
+37	[Yüksek] Yaşam süresini uzatma
+38	[Usta] Yaşam süresini uzatma
+39	[Düşük] Akıl Eğitimi
+40	BP'yi kalıcı olarak 50 yükseltir
+41	[Orta] Akıl Eğitimi
+42	BP'yi kalıcı olarak 100 yükselt
+43	[Yüksek] Akıl Eğitimi
+44	[Orta] Akıl Eğitimi
+45	[Düşük] Efektif saldırı gücü
+46	Minimal ve maksimum zararların her biri, yakın ve uzak mesafe saldırılarda 2 yükseltildi.
+47	[Orta] Efektif saldırı gücü
+48	Minimal ve maksimum zararların her biri, yakın ve uzak mesafe saldırılarda 4 yükseltilir.
+51	[Düşük] Kendini savunmak
+52	Yakın ve uzak mesafe savaş savunmasını 3 yükseltir.
+53	[Orta] Kendini savunmak
+54	Yakın-,uzak mesafe ve büyü savunması değerlerini 5 yükseltir.
+57	[Düşük] YP dinlenme
+58	YP dinlenmesini 20'ye çıkartır
+59	[Orta] YP dinlenme
+60	YP dinlenmesini 50 yükseltir
+61	[Yüksek] YP dinlenme
+62	[Usta] YP dinlenme
+63	[Düşük] BP dinlenme
+64	BP dinlenmesini 20'ye çıkartır
+65	[Orta] BP dinlenme
+66	BP dinlenmesini 50 yükseltir.
+67	[Yüksek] BP dinlenme
+68	[Usta] BP dinlenme
+70	YP ve BP'yi yavaş yavaş restore eder
+71	[orta] Doğal tedavi
+72	[Usta] Doğal tedavi
+73	[Acemi] Silah bilgileri ve işleyişleri
+74	[Orta] Silah bilgileri ve işleyişleri
+75	[İleri düzeyde] Silah bilgileri ve işleyişleri
+76	[Acemi] kritik saldırıyı öğren
+77	[Orta] Kritik bir saldırı öğren
+78	[İleri düzeyde] kritik saldırıyı öğren
+79	[Acemi] Zehire karşı direnç
+80	[Orta] Zehire karşı direnç
+81	[Orta]Zehir direnci
+82	[Acemi] Hastalığa karşı direnme
+83	[Orta] Hastaliğa karşı direniş
+84	[İleri Düzeyde] Hastalığa karşı direnme
+85	[Acemi] Büyü direnci
+86	[orta] Büyü direnci.
+87	[Gelişmiş]Büyü direnci
+88	[Başlangıç]Genel direnç
+89	[orta]Genel direnç
+90	[Gelişmiş]Genel direnç
+91	[Başlangıç]Sağlık direnci
+92	[orta]Sağlık direnci
+93	[Gelişmiş]Sağlık direnci
+94	[Başlangıç] Yoga
+95	[Orta] Yoga
+96	[Gelişmiş] Yoga
+97	Darbeli silahlar
+98	Maceraperestler için temel eğitim
+99	Mancınık atışı
+100	Maceracılar için temel eğitim.
+101	Sert darbe
+102	Sert bir darbe vurursan vereceğin zarar büyük olur.
+103	Hedef vuruş - taş
+104	Keskin bir vuruş, rakiplerinin daha çok zarar görmesini sağlar.
+105	Dönmeli darbe
+106	Etrafta bulunan rakiplerin tümü şiddetli bir dönme darbesiyle saldırıya uğrarlar.
+107	Birden çok darbe
+108	Rakibe birden çok darbe vurur.
+109	Savaş Çığlığı
+110	Saldırı ve savunmayı yükseltir
+111	Moral çığlığı
+112	Morali yükseltir
+113	Enerjili darbe
+114	Bir sonraki rakibe daha çok saldırabilmek için enerji komple doldurulur.
+115	Yakala
+116	Enerji topu
+117	Maceracılar için büyülü temel eğitim.
+118	Süper ötesi moral yeteneği
+119	Bu süper hile yapmak yeteneğidir.
+120	Adminlerin hile yapma yeteneği 2
+121	Kılıç darbesi
+122	Kılıç Savaşçılar'ın temel egitimi
+123	Arbalet ile ok atmak
+124	Kılıç Savaşçılar'ın temel egitimi
+125	Öfke darbesi
+126	Öfkeye kapılmak için % 2 olasılık.
+127	İntikam darbesi
+128	Rakibin zayıf noktasına saldır.
+129	Kılıç enerjisi
+130	Kılıç enerjisi çevrede bulunan rakiplerin tümüne zarar verir.
+131	Işık temel yeteneği
+132	Yıldızlı saldırı
+133	Kılıcın kabzasıyla yapılan güçlü bir vuruş, rakibi bayıltır.
+134	Yer dalgası
+135	Yere düşen şimşek darbesi, şok dalgası olmasına neden olur ve çevrede bulunan rakiplerin tümüne zarar verir.
+136	Ateş temel eğitimi
+137	Bora
+138	Hızlı bir bora rakiplerinin tümüne zarar verir.
+139	Çifte saldırı
+140	Çifte kılıç saldırısı
+141	Dinamik vuruş
+142	Dinamik arbalet atışı uzak mesafe saldırıyı yükseltir.
+143	Sataşma Atışı
+144	Rakibin dikkatini üzerine çeker.
+145	Enerji yükleme
+146	Enerjiyi bir sonraki saldırıya yükler
+147	Kan kardeşliği
+148	Çıkartılmış YP, bir sonraki saldırıda güçlendirme için kullanılır.
+149	Savunma
+150	Kısa bir zaman rakibin moralini bozar.
+151	Sadece senden 3 seviye yukarıdan fazla olmayan rakiplerde işler .
+152	Fırtınalı saldırı
+153	Rakibe hızlı bir tempoyla hücum eder.
+154	Kanamayı dindir
+155	Seviye 3'e kadar kanamaları tedavi eder
+156	Kullanım için bandaj gerektirir.
+157	Yeni yetenekler
+158	Okçuluk
+159	Okçuluk temel eğitimi.
+160	Hançer darbesi
+161	Okçuluk temel eğitimi.
+162	Hedefe vuran bir vuruş
+163	Uzak saldırılarda ayrıca hasar verir ve isabet oranını yükseltir.
+164	Kuvvetli darbe
+165	Uzak mesafe saldırılarda rakibe yükseltilmiş hasar verir
+166	Delen vuruş
+167	Rakipleri deler ve kritik bir zarara uğramalarına sebep olur.
+168	Hedef alma
+169	Rakibin bacaklarına enerjili bir saldırı; bacaklarını yavaşlatır.
+170	Atlamalı  vuruş
+171	Zıplarken saldırı, bu rakibi büyük zarara uğratır, hiç bir kayıp olmadan
+172	Hızlı vuruş
+173	Rakibi hedefliyerek arka arkaya üç tane hızlı vuruş
+174	Ok yağmuru
+175	Rakibi ok yağmuruna tutar
+176	Öldüren sokma
+177	Ekstra bir hançer yarası rakibe ölümcül hasar ekler.
+178	Zehirli hançer
+179	Rakibin yakın ve uzak mesafe saldırılarını zayıflatman için hançeri kasları felç eden zehirle bir araya getir
+180	Kullanım için Zehirli Bitkiler gerekir.
+181	Fırtınalı darbe
+182	Basit bir hançer kullanarak fırtına gibi bir darbe ile rakibi hareketsiz bırakır.
+183	Öldürücü vuruş
+184	Bir sonraki uzak saldırı icin enerji yükler.
+185	Tempo
+186	Karakteri geçici olarak hızlandırır
+187	Şahin gözü
+188	Kendi karakterin ve yoldaşlarının saldırı gücü ve isabet oranı yükselir.
+189	Zehrini alma ritüeli
+190	Eşlik edenlerin ve arkadaşların zehrini almak için ilaç olarak kullanılan bitkilere ihtiyaç vardır
+191	Zehirli ok
+192	Kısa bir süre için okların ucu zehirlendirilir
+193	Enerji topu
+194	Büyücü temel eğitimi
+195	Büyülü vuruş
+196	Büyücü temel eğitimi
+197	Ateş topu
+198	Büyülü ateş saldırı
+199	Buz matkabı
+200	Büyülü su saldırı
+201	Büyülü füze
+202	Rakibe büyülü füze fırlatarak büyük zarara uğramasına sebep olur
+203	Taş atma
+204	Kocaman bir taşı rakibe isabet ettsin diye yüksekten aşağıya düşürür
+205	Ateş sütunu
+206	Rakiplere saldırmak için ateş sütunu üretir
+207	Tornado
+208	Etrafta bulunan rakipler etkili bir tornado tarafından saldırıya uğrarlar
+209	Büyülü kurşun
+210	Sihirli silahın saldırısını güçlendiren güçlü ve büyülü kurşun
+211	Patlayıcı kurşun
+212	Rakibi patlayıcı bir kurşunla büyük zarara uğratır
+213	Büyü dinlenme
+214	Daha büyük bir zarara sebebiyet vermek için büyülü enerjiyi bir sonraki saldırılar için dinlendirir
+215	Don kalkanı
+216	Uzak mesafe saldırılarının zararını azaltmak için bir kalkan yaratır.
+217	YP yenilenmesi
+218	Bir grup üyesinin YP'sini kısa süre için iyileştirir.
+219	Işık koruma
+220	Bütün grup üyeleri için gölgeli saldırılardan korunmak için barınak üretir
+221	Uyku
+222	Uygunlandığı taktirde rakip uyur ve hareket edemez veya saldıramaz #13#10 Rakip kendisine saldırıldığı an uyanır
+223	YP Emilim
+224	Rakibin YP'sini emer ve kendi BP'sine dönüştürür.
+225	Körlük
+226	Rakibi bir kaç saniye kör eder #13#10 Uzak mesafe saldırıları bu zaman içersinde mümkün değildir
+227	Işınlanma
+228	Seni bir mekanın belirli bir çevresine ışınlar
+229	Sinsi darbe
+230	Ateş elementi ve kendinden geçme ile güçlendirilmiş saldırı
+231	Güçlendirilmiş vuruş
+232	Silah darbesinin saldırı gücünü ve isabet oranını yükseltir.
+233	Güçlendirilmiş taş sapan atışı
+234	Saldırı ve menzili genişletir
+235	Güçlendirilmiş saldırı
+236	Taş sapan uzak mesafe saldırıyı iyileştirir
+237	Muazzam bir dönme darbe rakibe ayrıca bir zarar verir
+238	Kanama
+239	Ateş elementi ekler ve çok sayıda vuruş kullanıldiğı taktirde küçük kanamalara sebep olur
+240	Şiddet dolu enerji topu
+241	Enerji topuna su elementini ekler ve büyülü saldırıyı yükseltir
+242	Güçlendirilmiş kılıç darbesi
+243	Kılıç darbesinin yakın mesafe saldırısını yükseltir
+244	Mükemmel kılıç darbesi
+245	Bitkileri tahrip eden darbe
+246	Yakın mesafe saldırıyı yüksek seviyeli bitkileri karşı iyileştirir
+247	İyileştirilmiş arbalet ok atışı
+248	Arbalet ile ok atışındaki uzak mesafe saldırıyı yükseltir
+249	Şeytan vuruşu
+250	Olağanüstü zarar
+251	Ateş elementinden faydalanılırsa zarar iki katına çıkar
+252	Kritik bir darbeyle birleştiginde büyük zarar vermeye sebep olur
+253	Öfkeli vuruşu bir ateş elementi ile birleştirir
+254	Güçlendirilmiş öfkeli vuruş
+255	Öfke darbesinin yakın saldırı gücünü ve isabet oranını yükseltir.
+256	Mükemmel öfkeli darbe
+257	Yakın mesafede saldırıyı yükseltir
+258	Kusursuz vuruş
+259	İntikam darbesinin kritik isabet şansını yükseltir.
+260	Kovolt'un saldırısı
+261	Saldırı, kovoltlara öldürücü bir zarar vermek için, onların bilhassa zayıf noktalarına konsantre olur
+262	Öç alma vuruşuna bir su elementi ekler
+263	Güçlendirilmiş kılıç enerjisi
+264	Yakın mesafede saldırıyı güçlendirmek için kılıcın enerjisini yükseltir
+265	Menzil genişletilir
+266	Daha çok güç almak için kılıcın menzilini genişletir
+267	Kusursuz isabet
+268	Yıldızlı saldırının kusursuz isabeti ile rakibin baygınlaşma olasılığını yükseltir
+269	Güçlü yer dalgası
+270	Yer dalgasının saldırısını güçlendirir
+271	Vicdansız yer dalgası
+272	Şiddetli rüzgar sarsıntısı
+273	Belirli bir olasilikla rakibi baygınlaştırır
+274	Rüzgar sarsıntısına su elementi ekler
+275	Rakibi zayıflat
+276	Rakibi çift saldırı kullanıldıktan sonra belirli bir süre zayıflatır
+277	İyileştirilmiş çift saldırı
+278	Çift saldırıya saldırı gücü ekler
+279	Fırtınalı vuruş
+280	Dinamik atışın saldırısını güçlendirir
+281	Tam isabet
+282	Dinamik vuruş kullanıldığı taktirde rakip her zaman bir zarar görür.
+283	Güçlendirilmiş enerji yüklenmesi
+284	Enerjinin yüklenmesini yakın mesafe saldırıda iyileştirir
+285	İyileştirilmiş kan birleşimi
+286	Başarılı bir kanamaya yol açma olasılığını yükseltir
+287	Fırtınanın menzili
+288	Fırtına darbesinin menzilini genişletir
+289	Çekici vuruş
+290	Rakibin dikkatini senin üzerine çekmek için alay konulu bir vuruş yapmayı dener
+291	İyileştirilmiş ok atışı
+292	Ok atışında uzun mesafe saldırısını güçlendirir
+293	Mükemmel ok atışı
+294	Bitkileri yok eden darbe
+295	Yüksek seviyeli bitkilere karşı iyileştirilmiş saldırı
+296	Güçlendirilmiş hançer darbesi
+297	Hançer darbesi saldırısını güçlendirir
+298	Öldürücü hançer darbesi
+299	Hançer darbesiyle yapılacak kritik isabetin olasılığını yükseltir.
+300	Güçlendirilmiş hedef darbesi
+301	Su elementini ekleyerek istenilen hedefe ulaşmak için alınan nişanı güçlendirir
+302	Hedefli bir vuruş uzak mesafe saldırıyı güçlendirir
+303	Hedefine keskin bir vuruş kritik bir darbe olma olasılığını yükseltir
+304	Verilen zararı iki katına çıkartma imkani
+305	Delik açan vuruş
+306	Delik açan vuruşu uygulamakla kritik darbeler verilmiş olan zararı fazlalaştırır
+307	Eşzamanlı saldırı
+308	Sıçrayan vuruşu uygulama esnasında iki katına çıkarılmış saldırı
+309	Kovolt vuruşu
+310	Kovoltlar'a karşı saldırı güçlendirildi
+311	İyileştirilmiş hızlı vuruş
+312	Hızlı vuruşun saldırısını güçlendirir
+313	Güçlendirilmiş ok yağmuru
+314	Ok yağmurunun saldırısını güçlendirir
+315	Menzil
+316	Ok yağmurunun menzilini genişletir
+317	Öldürücü sokma rakibin kanamasına neden olur
+318	Güçlendirilmiş öldüren sokma
+319	Öldürücü sokmanın saldırısını güçlendirir
+320	Güçlendirilmiş fırtınalı darbe
+321	İyileştirilmiş fırtınalı bir darbe rakibi etkisiz hale getirme olasılığını yükseltir
+322	Saldırı öldürücü vuruş uygulamakla yükselir
+323	Tempoyu arttırmak
+324	Tempoyu hızlandırır
+325	Daha da netleştirlimiş Şahin Gözü görüntüsü
+326	Şahinin ritüeli sırasında saldırı yükselir
+327	İyiliştirme sanatı bilgisi
+328	Yüksek seviyeli zehirlenmelere iyileşme
+329	Baş dönme zehiri
+330	Baş dönme zehirini basit bir hançer üzerinde uyguluyor
+331	Öldüren zehir
+332	Öldüren bir zehiri basit bir hancere ekliyor
+333	İtekle
+334	Düşmanını geriye doğru itekle
+335	Dinç enerji topu
+336	Enerji topunun sihirli saldırısını güçlendirir
+337	Enerji topunun menzilini genişletir
+338	Sihirli vuruş
+339	Sihirli silahın saldırısını iyileştirir
+340	Bitkileri yok eden büyü
+341	Alev patlaması
+342	Ateş topu kullanmakla alevli bir patlamaya sebep olur.
+343	Kudretli ateş topu
+344	Ateş topunun saldırısını güçlendirir
+345	Don
+346	Rakibi buz topu kullanarak dondurur
+347	Buzdan şimşek
+348	Buz topunun saldırısını güçlendirir
+349	Doğa üstü güce sahip füze
+350	Büyülü füzenin saldırısını güçlendirir
+351	Genişletilmiş hareket alanı
+352	Büyülü füzenin menzilini genişletir
+353	Çok büyük ateş sütunu
+354	Ateş sütunun saldırısını güçlendirir
+355	Muazzam tornado
+356	Muazzam tornadonun saldırısını güçlendirir
+357	Yenilenmeyi güçlendirir
+358	YP yenilenmesini iyileştirir
+359	YP geri alma
+360	YP emilinimin etki seviyesini yükseltir.
+361	Sendeleme
+362	Meteor
+363	Kuşatıcı saldırı
+364	Kuşatıcı saldırı 2
+365	Yapış yapış tükürük bloğu
+366	Kendinden geçme sarması
+367	Kuvvetli ve yapış yapşı bir blok tükür
+368	Maden İşçisi çağırımı
+369	Maden işçisi çağırımı 2
+370	Maden işçisi çağırma 3
+371	Güçlü çevre vuruşu (Kenko)
+372	Kol üstü atışı
+373	Isır
+374	Buz fırtınası
+375	Kuru Koaren'nin dönmeli darbesi
+376	Akuku Kennel'in hızlı koşması
+377	Huru Kenko'nun çember saldırısı
+378	Kaplumbağalar'ın çember saldırısı
+379	Kara Cadı'nın laneti
+380	Kanlı Cadı'nın emir saldırısı
+381	Madamın emir saldırısı
+382	Ölü hanımefendinin eli
+383	Kennels'in saldırısı
+384	Aslan kurdunun saldırısı
+385	Düşük seviyeli canavarların saldırısı
+386	Kirli Boing
+387	Örümcek Kral'ın kendine çekmesi
+388	Örümcek Kral'ın çember saldırısı
+389	Kulluk Kins'in çember saldırısı
+390	Kulluk Kins'in hapşırması
+391	Toz ölümün ateş topu
+392	Catlottes'un kabiliyeti
+393	Catrishas'ın kabiliyeti 1
+394	Catrishas'ın kabiliyeti 2
+395	Güçlü YZK saldırısı
+396	Catlottes'un kabiliyeti
+397	Ginseng'in iyileşmesi
+398	Ginseng'in çember saldırısı
+399	Castra'nın ilhamı
+400	Duman büyüle buraya
+401	Uluyan Slade
+402	Taş Atan Slade
+403	Kullanılan temel büyü
+404	Siyah devasa örümceğin saldırısı
+405	Devasa Siyah Örümceğin örümceği
+406	Slade'in temel saldırısı
+407	Işınlamayı kullan
+408	Atlayan Mandra
+409	Demir çekiç saldırısı
+410	Çığ saldırısı
+411	Örümcek saldırısı
+412	Gök taşlarının saldırıya geçmeleri
+413	Kurukafa okçusunun hızlı ateşi
+414	Kurukafa okçusu - güçlü ateş
+415	Kurukafa çekicin saldırısı
+416	Ölum tozundan oluşan ateş fırtına
+417	Nöbetçi Zombi'nin kullanışlı olmayan sansasyonu
+418	Görev İzleyicisi
+419	Yastık dövüşü
+420	Ölü gövdelerle oyun
+421	Uyu
+422	Canın sıkkın
+423	Yerde uzunlamasına yat
+424	Temel alıştırma
+425	Çay saati
+426	Darbuka çal
+427	Sana yaslanmak
+428	Beni affet
+429	Kitap oku
+430	Çift el kılıç saldırısı
+431	Cesur savaşçının temel saldırısı
+432	Üç misli vuruş
+433	Rakip, yükseltimiş yakın mesafe saldırıda üç misli zarar görür.
+434	Çevik deri
+435	Kısa süreliğine savunma gücünü iyileştirir.
+436	Kasırga
+437	Kılıcının gücüyle şiddetli bir kasırga yaratıyorsun.
+438	Provokasyon
+439	Etrafta bulunan düşmanların dikkatlerini üstüne çekersin.
+440	Kesin vuruş
+441	Sırada bulunan bir çok rakip kılıcınla deşilecek.
+442	Gözünü korkutmak
+443	Düşmanlarını korkutacak bir çıglık atar.
+444	Rakiplerinle aranda ne kadar seviye farkı büyük olursa, o kadar tesiri zayıf olur
+445	Omuz Darbesi
+446	Rakip çaresiz durumdayken omzunun sol zırhı ile üstüne çullan.
+447	İsteklendirmek
+448	Kendine ve grubunda bulunanlara moral vermek için cesaret veren bir cığlık atıyorsun.
+449	Yer şoku
+450	Yeri sarsmak ve rakiplerine büyük zarar vermek için kılıcının enerjisini odaklar.
+451	Uçan Ejderha
+452	Rakibine ödürücü bir zarar vermek için canavarın gücünden ve yeteneğinden istifade ederek kılıcının dönmeli darbesini kullanıyorsun
+453	Bununla etkili ve ykıcı güçlere sahip olacaksın.
+454	Kılıç darbesi
+455	Ninja savaşçıları'nın temel saldırısı
+456	Çarmıh darbesi
+457	Kılıcını sallıyorsun ve rakibine büyük zarar veriyorsun.
+458	Enerjili Kılıç
+459	Yeri ikiye bölmek için yeterli bir kılıç,bu sayede uzaktaki rakiplerinede hasar verirsin.
+460	Zincir saldırı
+461	Üç misli saldırı rakibini sersem eder ve güçsüz hale getirir.
+462	Kılıç kılıfı
+463	Gücünü yükseltmek için rakibinin saldırı gücünü kendi enerjine dönüştürürsün.
+464	Kılıç fırtınası
+465	Rakiplerine karşı kılıçla yapılan fırtına gibi bir saldırı onları ağır ve derin yaralar.
+466	Işık hızı değerinde saldırı
+467	Hızlı bir saldırıyla öne doğru ilerleme
+468	Soluklanma
+469	Yeniden kuvvetlenmek için zihnini ve bedenini derin bir meditasyon ile dinlendiriyorsun.
+470	Öldürücü darbe
+471	Kısa kesiş ile bir bölgeyi yarabilmek için bütün enerjini topla
+472	Keskin kenar
+473	Bakışını keskinleştirir
+474	Dans eden kılıç
+475	Düşmanlarını öldürmek için kılıcını bırak uçsun
+476	Şahin saldırısı
+477	Saldırını bir şahin kadar hassas ve yüksek bir isabet oranıyla gerçekleştirirsin.
+478	Kafa Vuruşu
+479	Kafasına atılan isabetli bir kurşun kritik bir zarara sebep olur.
+480	Rüzgar koşucusu
+481	Bir süre temponu hızlandırır.
+482	Şimşek Patlaması
+483	Parlak bir şimseğin çarpması rakibin gözünü alır ve böylece karşı saldırıya geçemez.
+484	Üç misli ok
+485	Bu yetenek bir çok rakibi bir arada tek bir kurşunla öldürmek ve onlara zarar vermek için kullanılır.
+486	Menzil değerini arttırma
+487	Uzak mesafe saldırılarda menzili yükseltir.
+488	Spiral şimşek
+489	Bu şimşek isabet ettiği her bir rakibe öldürücü bir şekilde zarar verir.
+490	Ani Patlama
+491	Şimşekler tesadüfen bulunduğun bölgede çakıyor.
+492	Çabuk dinlenme
+493	Yeteneğinin tekrar kullanım süresini belirli bir süre azaltır
+494	Fırtına
+495	Belirlenen bölgeye okların yağmur gibi akar.
+496	Hançer Saldırısı
+497	Paralı katilin temel saldırısı
+498	Kritik İsabet
+499	Kritik bir isabet vermenin olasılığını yükseltir.
+500	Kan darbesi
+501	Düşmana karşı kötü niyetli davranış öldürücü kanamalara sebep olur.
+502	Yoğun sis
+503	Rakiplerinin isabet oranını düşürmek için yoğun bir sis meydana getir.
+504	Zincirli halkayı at
+505	Rakibi önünde yere düşürmek için zincirli halkayı at ve onunla bedeni sarılsın.
+506	Saldırıdan kaçınmak için atlama
+507	Bir saldırıdan başarıyla sakınırsan enerjini tekrar yükseltebilirsin.
+508	Tomahawk
+509	Rakibe uçan mızraklar savur
+510	Gölge
+511	Karanlık bir gölgede kendini düşmanlardan saklayarak devam edebilirsin. Rakibe saldırdığın an bu gölge kaybolucak.
+512	Dönmeli darbe
+513	Hançerle yapılan çok hızlı dönmeli darbeler rakibinde derin yaralar açar.
+514	Öldürücü darbe
+515	Öldürücü bir zarar vermek için güçlendirilmiş ek saldırı
+516	Gölge yeteneği sırasında etkin bir şekilde kullanilabilir.
+517	Bomba
+518	Sendeleme sırasında rakibin ayaklarının önünde bomba patlat.
+519	Sendeleme ile aynı fonksiyon
+520	Ateş Büyücüsü'nün yeteneği
+521	Ateşin kızışması
+522	Rakibe zarar vermek için bir patlamaya sebebiyet verir
+523	Ateşin nefesi
+524	Rakip ateşli nefesten yanar
+525	Büyü enerjisi aktarımı
+526	Sana ait YP'nin belirli bir parçasını BP'ye dönüştürür
+527	Ateş fırtınası
+528	Rakibi muazzam bir ateş fırtınasıyla yakar
+529	Ateş mızrağı
+530	Rakibi yok etmek için büyük bir ateş mızrağını büyüler
+531	Ateş kutsaması
+532	Ateş enerjisini iyileştirir ve ateş direnişini yükseltir
+533	Ateş duvarı
+534	Rakibe zarar vermek için ateş duvarını büyüler
+535	Meteor sağanağı
+536	Muazzam bir meteor sağanağı rakibin üzerine yağar
+537	İnferno
+538	Yerçekimi gücünü azaltan muazzam bir ateş sütunu
+539	Meteor düşmesi
+540	Rakibe zarar vermek ve çevrede bulanan her şeyi ziyan etmek için büyük bir meteoriti cağırır
+541	Kutsal saldırı
+542	Düşmanlara saldırmaya yarayan kutsal ışık topu
+543	BP harcamayan oyun sihiri
+544	İyileşme
+545	Seçilen bir karakteri iyileştirir
+546	Kutsal Işık
+547	Kutsal bir ışık gökten yayılır ve rakiplerine zarar verir.
+548	Büyü enerjisi kalkanı
+549	Seni korumak için sihirli bir kalkan oluşturur
+550	Göğün şarkısı
+551	Rakiplerin belirli bir süre savaş isteklerini kaybederler.
+552	Evrensel İyileşme
+553	Yoldaşlarının ve senin üzerinde olan tüm zararlı büyüleri etkisiz kılar.
+554	Ölümsüz temizleme
+555	Ölümsüzlere kritik hasar verme
+556	Grup İyileştirmesi
+557	Üyelerin YP değerlerini restore eder.
+558	Kutsal silah
+559	Silahını belirli bir süre ışık elementiyle kutsa
+560	Kutsama
+562	Kutsal çekiç
+563	Kutsal bir çekiç gökten düşüyor ve rakiplerine büyük zarar veriyor
+564	Sevgi (Alt+ F)
+565	Selam vermek (Alt + W)
+566	Gülümsemek (Alt + E)
+567	Gülmek (Alt + R)
+568	Utangaç (Alt + T)
+569	Hehe (Alt + Y)
+570	Ooops (Alt + U)
+571	Ahhh (Alt + I)
+572	Mahçup (Alt + O)
+573	Galibiyet (Alt + P)
+574	Ne? (Alt + A)
+575	Dalga mı geçiyorsun? (Alt + S)
+576	İhtiyaç (Alt + D)
+577	Utanç duygusu (Alt + F)
+578	Kızgın (Alt + G)
+579	Parayı ödeyeceğim (Alt + H)
+580	Yakaladım seni (Alt + J)
+581	Yansıtmak (Alt + K)
+582	Göz yaşları (Alt + L)
+583	Ağlamak (Alt + Z)
+584	Hıçkırık (Alt + X)
+585	Yanıp kül olmak  (Alt + C)
+586	Heyecanlı oğlan (Alt + V)
+587	Heyecanlı kız (Alt + B)
+588	Hmmmm (Alt + N)
+589	Hmmz (Alt + M)
+590	Uzun yüz (Alt + ,)
+591	Jerico şutu
+592	Geliştirme
+594	Yakın mesafe saldırıda maksimum ve minimum hasar 18 yükseltilir,yakın mesafe savunma ise 9 yükseltilir.
+595	Uzak mesafe saldırılarda maksimum ve minimum hasar 18 yükseltilir,uzak mesafe savunma 9 yükseltilir,yakın mesafe saldırılarda hız 19 ve uzak mesafe saldırılarda hız 36 yükseltilir.Uzak- ve yakın mesafe saldırılarda eğilme 18 iyileştirilir.
+596	[Yüksek] Akıl geliştirme
+597	Büyülü savunmayı 10 arttırır
+598	[Usta] Zeka geliştirme
+599	YP'yi devamlı olarak 250 yükseltir
+600	BP'yi kalıcı olarak 250 yükseltir
+601	[Yüksek] Efektif saldırı gücü
+602	Minimal ve maksimum zararların her biri, yakın ve uzak mesafe saldırılarda 14 yükseltilir.
+603	[Usta] Efektif saldırı gücü
+604	[Yüksek] Kendini savunmak
+605	Yakın-,uzak mesafe ve büyü saldırılarına karşı savunma 12 yükseltilir.
+606	[Usta] Kendini savunma
+607	YP dinlenmesini 100 yükseltir
+608	BP dinlenmesini 100'e çıkartır
+609	Doğal iyileşme
+610	Havalı bir efektle
+611	Yeteneklerin gücü - enerjiyi yükseltir
+612	Parlayan kılıç
+613	Tornado seviyesini yükseltme 2
+614	Kuvvetli ve büyülü kurşunu yükselt
+616	Fırtına kazası
+617	Direnmeyi efekte karşı güçlendirir
+618	Ani saldırı
+619	Uyuşturan kurşun
+620	Patlayan kurşun
+621	Alevlenen ok
+622	Parlayan ok
+623	Zayıf noktalara saldır
+624	Buz duvar
+625	Işığın adeleti
+626	Magma bölgesi
+627	Sihirli ışın
+628	Yenilenin nefesi
+629	Tavuk Kralının atlayışı
+630	Tavuk Kralının çığlığı
+631	Sınırlı bir süre için yakındaki yoldaşların savunma ve direncini artırır.
+632	Kritik isabetlerden korur
+633	Tekmele
+634	Ağla
+635	Atla
+636	Patlayıcı sihirli bombayı güçlendir
+637	Tavuk Kralının orta derece atlaması
+638	Tavuk Kralının hzılı derece atlaması
+639	Bambu kamışınla saldırı
+640	JajaMaru Patron tuzağı
+641	Shuriken saldırısı
+642	Shuriken Atlayışı
+643	Alev ateşi
+644	Bomba savurma
+645	Değiştir
+646	Gizli durum
+647	Kamapakun Çağırımı
+648	Meydana getirme
+649	Boş kalbin enerjisi
+650	Patlayan sihirli bomba 2'nin iyileştirlimesi
+651	Ninja Shuriken Saldırısı
+652	Namaju'nun tepinmesi
+653	Namaja'yı Çağırımı
+654	Techizatların saldırısı
+655	Çınar ağacı yapraklarının saldırısı
+656	Lazer ışınları
+657	Ruhları çağır
+658	Sihirli eller
+659	Zehirli sis
+660	Sandalet
+661	Kovolt hayalet okçusu tarafından saldırı
+662	JajaMaru'nun temel saldırısı. Düşmanların üzerine Shuriken fırlatır
+663	Zıplar ve düşmanların üzerine Shuriken fırlatır
+664	Sırada duran düşmanlara karşı ateş hücumu
+665	Çok enerjili bir bomba fırlatır ve onlara zarar verir
+666	Belirli bir yere ışınlar ve başlangıç noktasında odun parçaları bırakır geride
+667	Karakteri saklar. Bir dahaki senin saldırına veya karşı tarafın saldırısına kadar dayanır.
+668	Üzerinde Toz Kral Kamapakuni'yi bindirmiş vaziyette gider ve etrafta bulunan rakiplere saldırır
+669	JajaMaru'nun kehanetini çağırır, saldırır ve düşmanı ortadan yok eder
+670	Bu yetenek sadece Namaju için efektiftir
+671	Kısa bir süre için enerjiyi eski haline getirir ve Namaju'ya zarar verir
+672	Canavar hamlesi
+673	Kovolt Savaşçısının hızlı saldırısı
+674	Kötü Kadının Işıncısı
+675	Zehirli sis
+676	Yeninden dirilmiş Şeytan'ın temel hücumu
+677	Yeninden dirilmiş Şeytan'ın gözünü almak
+678	Kurukafa Şahinin temel hücumu
+679	Ölüm Savaşçısı'nın Temel Hücumu
+680	Ölüm Savaşçısı Kasırgası
+681	Ölüm Savaşçısı Sessizliği
+682	Ölüm Savaşçısı Hayalet Işınlanması
+683	Dev Şövalyenin temel hücumu
+684	Dev Şövalyenin yer şoku
+685	Dev Şövalyenin çığlığı
+686	Dev Şövalyenin uyuşturan kalkanı
+687	Kara boynuzun temel hücumu
+688	Kara boynuzun ateş yıldızı
+689	Bahar atlaması
+690	Bahar kükremesi
+691	Orta bahar atlayışı
+692	Hızlı bahar atlayışı
+693	Ateş ejderhanın temel saldırısı
+694	Kemik canavarının temel saldırısı
+695	Elementer saldırı
+696	Kutsal ok
+697	Üç misli  saldırı
+698	Kuşatma durumu
+699	Savunma durumu
+700	Eski haline getirme duası
+701	Kutsal haç
+702	Büyüyen kalkan
+703	Savunma duası
+704	Saldırı duası
+705	Konsantre madde
+706	Çubuk kolunu salla
+707	Darbe
+708	Yüzün üstünde
+709	Ses dalgalarının saldırısı
+710	Adrenalin yükselmesi
+711	Çılgın hücum
+712	Büyük darbe
+713	Yarıcı Tornado
+714	Berserker
+715	Yaşam ve ölüm
+716	Zırh kırıcı
+717	Filinta'ya ateş et
+718	Hızlı atış
+719	Uzak atış
+720	Tempo yükselticisi
+721	Bomba yerleştirici
+722	Zehirli gaz bombası
+723	Patlayıcı vuruş
+724	Sağlık çantası
+725	Boom vuruşu
+726	Ateş mayını
+727	Cehennem yıkılışı
+728	Bumerangı at
+729	Yılan atağı
+730	Hayvan pençesi
+731	Kartal hayaleti
+732	Elemental ışıldama
+733	Bumerang atma
+734	Kurt hayaleti
+735	Elementer iniş
+736	Sarmaşık
+737	Ayı Ruhu
+738	Orman gücü
+739	Buz topu
+740	Buz parçası
+741	Buz ışını
+742	Buz mızrağı
+743	Buz zinciri
+744	Buz kalkanı
+745	Buzul
+746	Suyun kutsanması
+747	Şiddetli dolu
+748	Soğuk
+749	Kar fırtınası
+750	Crisos'un üfürük saldırısı
+751	Treekun'un ayak saldırısı
+752	Kutsal nefes
+753	Kutsal element
+754	Işıldayan efekt
+755	Konsantre etmek
+756	Yükseltici açık
+757	Buzlanmış zincir
+758	Sihirli silahı ateşle
+759	Kombinasyonlu ateş
+760	Büyülü Şimşek
+761	Ruhani bekçi
+762	Lanetlenmiş ateş
+763	Karanlık beddua
+764	Saplantı
+765	Cin yükleme
+766	Kötülük İksiri
+767	Ölüler kudas ayini
+768	Cinler istilası
+769	Kütük hücumu
+770	Özel elektrik hücumu
+771	Bitkilerin iptali
+772	Erikiel mızrak tarzı
+773	Köstebek hücumu
+774	Basilisk'in taş etme saldırısı
+775	Naftalin tozu saldırısı
+776	Geri atlama yetenek saldırısı
+777	Gri Lander saldırısı
+778	Gri Lander yıldız yeteneği
+779	Crison'un temel saldırısı
+780	Köstebek cırcırböceği saldırısı
+781	Balta Darbesi
+782	Bomba patlaması
+783	Bomba patlaması 2
+784	Agresif saldırı
+785	Mayın patlaması
+786	Kufen'in temel saldırısı
+787	Kızak buzulu
+788	Papatyaların temel hücumu
+789	Papatya gaz cevi
+790	Seina'nın temel saldırısı
+791	Seina kutsal haç
+792	Büyük hamle
+793	Yüzün üstünde
+794	Zırh durdurucu
+795	Adaletin koruyucusu'nun temel saldırısı
+796	Rakiblere kutsal bir ok isabet edecek ve ağır şekilde yaralanacaklar.
+797	Rakibe normal verdiğinin üç misli hasar ver.
+798	Işığın gücü kutsal nefesle çevrede bulunan mahlukların güçleri azalacak.
+799	Kısa bir zaman bütün saldırı güçlerini yükseltir
+800	Grubunu kutsal bir ışık sarar
+801	Yaşam puanları eski haline getiriliyor
+802	Bir patlamayla ısığın ruhanisinden oluşan büyük bir haç ortaya çıkar
+804	Bedenini ve savunma gücünü yükseltir, aynı zamanda grubunda bulananlarında.
+805	Saldırı gücünü ve moralini yükseltir, aynı zamanda grubunda bulananlarınlarınkinide.
+806	Çevrede bulunan rakipleri konsantreli gücü çağırmayla yener ve amacına ulaşırsın.
+807	Muhribin temel saldırısı
+808	Rakiplere hızlı bir kurşun sıkma onları o dererce zarara sokar ki, bayılırlar
+809	Filintayı, çevrede bulunan bütün rakibleri yok edecek öldürücü bir silah haline getirir.
+810	Güçlü biri yükseltici kullanmakla, hareketlerin hızlanır.
+811	Özel bir bomba patlatarak, çevrede bulunan rakiplere saldırır. 40 saniye sonra bomba kendiliğinden patlar.
+812	Çevrede bulunan rakibleri zehirli gaz bombasıyla zehirler.
+813	Filintanın gücü kuvvetlendirilmiştir.
+814	Rakibler tarafından verilen zararlı efektler, iyileşiyor.
+815	Çevrede bulunan rakiblere bomba atarak saldırır.
+816	Ateş mayınları rakiblere saldırıyor
+817	En güçlü bomba rasgele patlatılacak
+818	Mavi büyü için temel saldırı
+819	Rakiblere donmuş buz parcalarınla saldırıyor.
+820	Düşmanı güçlü bir buz büyüsü ile dondurur
+821	Buz mızrağı tarafından düşman hasar alır
+822	Rakibe zarar vermek için donmuş bir zincire bağlıyor.
+823	Koruyucu bir buz kalkanı sayesinde düşmanın saldırısını azaltır
+824	Sihiri uygulayan karakterin çevresinde buz sütunları oluşuyor.
+825	Kutsanmış su
+826	Su elementlerine karşı direnci arttırır
+827	Dolu tanecikleri yağması sebebiyle, rakibler zarar görüyor.
+828	Serin hava cereyanı nedeniyle, rakip buz kesilir.
+829	Kar fırtınası ve dondurucu soğuk, rakiblere büyük zarar verir
+830	Hellduke'un yeteneği
+831	YP etkileşim nedeniyle eski haline getirilir.
+832	Gizemli Aron
+837	Mistik Şövalye
+838	Muazzam bir kalkan yaratarak, savunma gücünün değerini maksimize eder.
+840	Kardan adamın temel saldırısı
+842	Whitney'in temel saldırısı
+843	Whitney'in  lanet şimşeği
+844	Mistik şövalye vuruşu
+845	Coupe'un temel saldırısı
+846	Coupe Yılan
+847	Justin'in temel saldırısı
+848	Justin'in büyük hamlesi
+849	Berserker'in temel saldırısıdır
+850	Doğa koruyucunun temel saldırısı
+851	Kara Kanonier'in temel saldırısı
+852	Berserkerlerin temel saldırısıdır
+853	Kocaman bir silahla rakibi vur.
+854	Rakibi ve cevreyi karanlık elementler dahilindeki bir silahla alt et.
+855	Kötülüğü akıldan çıkararak, saldırı gücünü yükseltir
+856	Savunma gücünü azaltır
+857	Kuvvetli bir şekilde rakibi devir, böyleyken kötülük onun aklından çıkar.
+858	Çıldırmış bir vaziyette rakibe kuralsızca vur.
+859	Düşmanlara ve çevreye tesadüfen kötülükle vur.
+860	Devasa bir silah kullanarak rakibin defansını etkisizleştir.
+861	Düşmanı ve yeri kötülükle parçala.
+862	Kendi yaşam gücünü kısaltarak, saldırısı gücünü yükselt.
+863	Kötülüğü ve karaklık güçleri kullanırken, çevreyi tesadüfen yerle bir eder.
+864	Doğa koruyucunun standart saldırısıdır.
+865	Rakibine iki boomerang at.
+866	Bir boomerang atmakla düşmanların yolunu kesersin.
+867	Kartal ruhanisini geriye çağırırsan, rakibine karşı hedefli bir hücum yapabilirsin
+868	Doganin ruhunla doldurur seni.
+869	Bumerang'ı daha sık atarak, rakiçlerinin yolunu kes
+870	Kurtların ruhunu çağırarak yürüme hızını yükseltir
+871	Düşmandan doğanın ruhunu em
+872	Bir kaç bumerangı etrafını sarmış düşmanlara karşı onlara hasar vermek için fırlat
+873	Ayı ruhunu çağırarak savunma gücünü yükseltir.
+874	Doğanın ruhu ile birlikte devasa bir bumerangı fırlat
+875	Kara Kanonier'in temel saldırısı
+876	Sihirli silahı tekrar tekrar ateşler
+877	Düşmana sihirli bir yıldırım tarafından oluşturulan patlama ile hasar verir
+878	Ruhani bir koruyucu karakteri saldırılardan korumak için ortaya çıkar
+879	Hedefin üstüne lanetlenmiş bir atış yapar
+880	Karakteri  kara lanet ile büyüler bu sayede kara büyülerin gücü arttırılır
+881	Güçlü bir iblis düşmanı lanetler
+882	Arka arkaya lanetlenmiş ruhlar  ile atışlar yap
+883	Karanlık ruhları yolla ve düşmanı bunlarla doldur.
+884	Ölülerin ruhu için ettiği duayla mesgul olan İblis yüzünden, korkudan kaçıyorlar çevrede bulunan tüm düşmanlar ve hayatları sönecek.
+885	Lanetlenmiş ruhların vahşi ateş atışları.
+954	Fiziksel kuvveti 5 arttırıyor.
+955	Fiziksel kuvveti 15 arttırıyor.
+956	[Usta] Güçlendirilmiş saldırı.
+957	Fiziksel kuvveti 60 arttırıyor.
+958	Tempoyu 5 yükseltir.
+959	Tempoyu 15 yükseltir.
+960	Tempoyu 60 yükseltir.
+961	Büyü savunmasını 5 arttırır.
+962	Büyü savunmasını 30 arttırır.
+963	Büyü savunmasını 60 arttırır.
+964	Maksimum Yp'ını 300 arttırır.
+965	Maksimum YP'ını 1000 arttırır.
+966	Maksimum Yp'ını 3000 artırır.
+967	Maksimum BP'ını 300 arttırır.
+968	Maksimum Bp'ını 1000 arttırır.
+969	Maksimum Bp'ını 3000 arttırır.
+970	[Düşük] Natürel tedavi
+971	Ölümsüzler üzerine uzmanlaşmış.
+972	Düşük seviyeli ölümsüzler karşısında yakın dövüş gücünü arttırır.
+973	Nasıl başlanır
+974	1. Bir yaratık seç ve esaret sembolüne sahip oldup olmadığını kontrol et.
+975	2. Yaratığa YP %50 nin altına düşene kadar saldır.
+976	3. Yaratığı yakalamak için, yakalama becerisini kullan.
+977	4. Eğer yakalama başarısız olursa,  beceri yüklenene kadar bekle ve tekrar dene.
+978	Saldırı gücünü 1 seviye arttırır.
+979	Yakın saldırı gücünü öfkeli vuruş ile arttırır.
+980	Saldırı gücü arttı.
+981	Yakın saldırı gücünü intikam vuruşu ve kritik isabet ile arttırır.
+982	Yakın saldırı gücünü yer dalgası ile arttırır.
+983	Yakın saldırı gücünü rüzgar vuruşu ile arttırır.
+984	Yakın saldırı gücünü çifte saldırı ile arttırır.
+985	Uzak saldırı gücünü dinamik atış ile yükseltir.
+986	Önemli bir isabet elde ediyor.
+987	Önündeki rakibi yakala.
+988	Kılıç enerjisini topladıktan sonra, çevrende bulunan düşmanlara zarar vermek için, güçlüce dön.
+989	Rakibini düşürmek için bir ok at.
+990	Çevrede bulunan rakiblere cezasızca zarar vermek için, bir keresinde atlarken ok fırlat
+991	Uzaktan atış, hedefin 3 hücresine ok gönderir.
+992	Hançerin ile kritik zarar ver.
+993	Rakibi zehirlemek için ilave silahına zehir sür.
+994	Etrafında dönerken , çevrendeki düşmanlara hançerinle saldır.
+995	Şaşırtıcı bir saldırı nedeni ile rakibin haraketi engellendi.
+996	Bir sonraki hedefe daha güçlü bir saldırı gerçekleştirmek için , enerji topla.
+997	İsabet oranını ve Maceracının verdiği kritik hasarı yükseltir.
+998	Zehirli ok ucu
+999	Hedef atışın uzak saldırı gücünü yükseltir.
+1000	Şiddetli vuruşun uzak mesafe saldırı gücünü yükseltir.
+1001	Büyü bariyeri
+1002	Belirli olasılık ile bütün saldırıların hasarını azaltmak için bir kalkan yaratır.
+1003	Doğayı koruma
+1004	Bir koruyucu yaratarak, grup üyelerinin gördükleri element hasarları azaltır.
+1005	Hızlı vuruşta, uzak mesafe saldırı gücünü yükseltir.
+1006	Ok yağmurunda, uzak mesafe saldırı gücünü yükseltir.
+1007	Güçlendirme
+1008	Fırtınalı darbe de, yakın mesafe saldırı gücünü ve haraketi durdurma olasılığını yükseltir.
+1009	Öldürücü saplamada yakın mesafe saldırı gücünü yükseltir.
+1010	Patlama
+1011	Alev patlamasını belirli bir olasılığa kadar ateş topuna ekler.
+1012	Donma
+1013	Buz matkabını kullanarak, rakibini belirli bir olasiliğa kadar dondur.
+1014	Büyülü füzenin saldırı gücünü yükseltir.
+1015	Güçlendirme 1Svy.
+1016	Büyülü saldırı gücünü ve tornadonun su elementini yükseltir.
+1017	Güçlendirme 2Svy.
+1018	Taş atışının büyülü saldırı gücünü yükseltir.
+1019	Sihirli kurşunun, büyülü saldırı gücünü yükseltir.
+1020	Kritik isabet şansını yükseltir ve ekstra hasar verir.
+1021	Saldırı gücünü yükseltir 2Svy.
+1022	Su gücü elementinin donatımı 1Svy.
+1023	Sihirli vuruşu su elementinle kuşat.
+1024	Çabukça senden önce kiliç enerjisi ateş eder.
+1025	Bedenine konsantre olarak bütün dirençleri yükseltir.
+1026	Birdenbire düşmanının karşısına çık ve ona bir darbe vur.
+1027	İri bir kurşunu düşmanına isabet ettirerek, kendinden geçmesini sağla.
+1028	Büyük zarar vermek için oku patlayıcı maddeyle at.
+1029	PvP uzmanlaşma
+1030	PvP'de yakın mesafe saldırıyı yükseltir.
+1031	Ateş elementinin donatımı 1svy
+1032	Öfkeli darbeyle ateş elementini donat.
+1033	Ateş elementinin donatımı 2svy
+1034	Gölge elementinin donatımı 1svy
+1035	Öfkeli darbeyle gölge elementini donat.
+1036	Gölge elementinin donatımı 2svy
+1037	Parlayan kılıcın yakın mesafe saldırı gücünü yükseltir.
+1038	Düşük seviyeli canavarlar için uzmanlık
+1039	Düşük seviyeli canavarlara hücüm ederken yakın mesafe saldırı gücünü yükseltir.
+1040	Hayvanlar üzerine uzmanlaşmış
+1041	Düşük seviyeli hayvanlara hücüm ederken yakın mesafe saldırı gücünü yükseltir.
+1042	Bitkiler üzerinde uzmanlaşmış
+1043	Düşük seviyeli bitkilere hücüm ederken yakın mesafe saldırı gücünü yükseltir.
+1044	Düşük seviyeli canavarlara hücüm ederken uzak mesafe saldırı gücünü yükseltir.
+1045	Düşük seviyeli hayvanlara hücüm ederken uzak mesafe saldırı gücünü yükseltir.
+1046	Saldırı gücünü yükseltir 3svy
+1047	Saldırı gücünü yükseltir 4svy
+1048	Ateş elementinin donatımı
+1049	Elementini, ateş elementine dönüştürür.
+1050	Yıldızlı saldırıda, kendinden geçme olasılığını yükseltir.
+1051	Kan birleşimi'nin efekt ve süresini kuvvetlendirir.
+1052	Hamleli darbe de, yakın mesafe saldırı gücünü yükseltir ve rakibi put keser.
+1053	Rakibi oyalamak için birdenbire kendine çek.
+1054	Patlayıcı vuruşun, uzak mesafe saldırı gücünü yükseltir.
+1055	Düşük seviyeli bitkilere hücüm ederken, uzak mesafe saldırı gücünü yükseltir.
+1056	Atlamalı vuruş, uzak mesafe saldırı gücünü yükseltir.
+1057	Şahin gözü'nün efekt ve süresini arttırır.
+1058	Zehirli Diken'i güçlendirir 1svy
+1059	Hançeri zehirli diken ile donat.
+1060	Zehirli Diken'i güçlendirir 2svy
+1061	Patlamalı vuruşa ateş elementini ekle.
+1062	Düşük seviyeli ölümsüzlere hücum ederken, uzak mesafe saldırı gücünü yükseltir.
+1063	PvP'de uzak mesafe saldırı gücünü yükseltir.
+1064	Rakibini yakmak için ateşli ok fırlat.
+1065	Enerji topunu su elementinle donat.
+1066	Su elementinin donatımı 2svy
+1067	Büyülü vuruşu ateş elementinle donat.
+1068	Büyülü saldırı gücünü ve ateş topunun su elementini yükseltir.
+1069	Büyülü saldırı gücünü ve buz matkabın su elementini yükseltir.
+1070	Büyülü saldırı gücünü ve ateş sütunun ateş elementini yükseltir.
+1071	Çevrende ok yağmuru oluşturmak için üzerinden büyülü oklar fırlat.
+1072	Ağır bir zarar vermek için rakibinin zayıf noktasına hançer sapla.
+1073	Felce uğratan zehir
+1074	Rakibin gücünü azaltmak için okun ucuna felce uğratan zehirden sür.
+1075	Güçlendiren zehir
+1076	Rakibin sinirlerini uyarmak için okun ucuna felce uğratan zehirden sür.
+1077	Güçlendirme ölüm zehiri 1svy
+1078	Hançere öldüren zehirden sür.
+1079	Güçlendirme öldüren zehir 2svy
+1080	Rakibine ağır zarar vermek için buz matkabına çağrı yap ve yerden çıkmasını sağla.
+1081	Gökyüzünün hükmü
+1082	Rakibe gökyüzünün ışığı ile hücüm et.
+1083	Etrafına lav saçarak, rakibi yak.
+1084	Sihirli silahınla yoğunlaştırılmış  bir büyü ateşle.
+1085	Rakiplerinin cesaretini kırmak için ölümün çevresindeki ışık halkasını sal.
+1086	Normalden daha soğuk bir buz matkabı yaratarak, büyü saldırı gücünü ve don tutmasına sebebiyet verme olasılığını yükseltir.
+1087	Gökyüzünün hükmüne su elementini ekle.
+1088	Her zamankinden daha çok sıcak lava yaratır, saldırı gücünü ve kritik yanma olasılığını yükseltir.
+1089	Calvina'nın çağırılması
+1090	Calvina'nın temel saldırısı
+1091	Kendinden geçme 1svy
+1092	Rakibine daha ağır zarar vermek için parlayan oku büyüle ve kendinden geçmesini sağla.
+1093	Hassas noktalara saldırılarda yakın mesafe saldırı gücünü yükseltir ve rakibin ciddiye alınacak şekilde kanamasına sebep olur.
+1094	Yetenek animasyon efekti daha da parlayacak ve gücü artacak.
+1095	Borayı ateş elementinle donat.
+1096	Borayı ateş elementinle donat.
+1097	Dinamik vuruşu ateş elementinle donat.
+1098	Dinamik vuruşu ateş elementinle donat.
+1099	Çifte vuruşu ateş elementinle donat.
+1100	Çifte saldırıyı ateş elementinle donat.
+1101	Vuruş menzilini yükseltir
+1102	Fırtına darbesinde vuruş menzilini genişletir
+1103	Yer dalgasını ateş elementinle donat.
+1104	Gölge elementinin donatımı
+1105	Yer dalgasını gölge elementinle donat.
+1106	İntikam darbesini ateş elementinle donat.
+1107	İntikam darbesini gölge elementinle donat.
+1108	Savunmayı yok et 1svy
+1109	Rakibin savunma silahını yok etmek için hassas bir noktasına saldırır.
+1110	Savunmayı yok et 2svy
+1111	Savunmayı yok et 3svy
+1112	Rakibin öldürücü şekilde kendinden geçmesine sebep olmak için kılıcın kabzasıyla saldırır.
+1113	Rakibi oyalamak için birdenbire kendine çek.
+1114	Eziyet etmenin etki ve süresini maksimize eder.
+1115	Elementini karanlık enerji elementine dönüştürür.
+1116	Kılıç enerjisini yükseltir.
+1117	Parlayan kılıca ateş elementini ekle.
+1118	Parlayan kılıca karanlık enerji elementini ekle.
+1119	Parlayan kılıcın animasyon efekti daha da parlayacak ve gücü maksimize edilecek.
+1120	Patlama vuruşuna karanlık enerji elementini ekle.
+1121	Patlama vuruşunun animasyon efekti daha da parlayacak ve gücü maksimize edilecek.
+1122	1'ci yetenek: tilkinin saldırması
+1123	2'ci yetenek: tilkinin saldırması
+1124	Tilkinin 3'cü temel saldırması
+1125	Kurdun 1'ci saldırması
+1126	Kurdun 2'ci saldırması
+1127	Kurdun 3'cü saldırması
+1128	Su elementinin donatımı
+1129	Hedef vuruşu su elementinle donat.
+1130	Işık elementinin donatımı.
+1131	Hedef vuruşu ışık elementinle donat.
+1132	İsabet oranını artırır.
+1133	Rakibe hedef vuruşunla darbe vurmanın olasılığını yükseltir.
+1134	Kritik isabet şansını yükseltir.
+1135	Hedef atışının kritik isabet şansını yükseltir.
+1136	Yükselt (Öldürücü darbe)
+1137	Hedef atışının kritik isabet şansını maksimuma yükseltir.
+1138	Kuvvetli darbeyi su elementinle donat.
+1139	Kuvvetli darbeyi ışık elementinle donat.
+1140	Güçlendirilmiş çarpma 1svy
+1141	Rakibi uzağa savurmak için ok fırlatır.
+1142	Güçlendirilmiş çarpma 2svy
+1143	Güçlendirilmiş çarpma 3svy
+1144	Kuvvetli darbenin, uzak mesafe saldırı gücünü maksimize eder.
+1145	Delen vuruşun animasyon efekti aktif. Kritik isabet şansını ve gücü maksimuma yükseltir.
+1146	Sıçrayan vuruşu su elementinle donat.
+1147	Işık elementinin donatımı. 1svy
+1148	Sıçrayan vuruşa ışık elementi ekle.
+1149	Işık elementinin donatımı 2svy
+1150	Sıçrayan vuruşun, uzak mesafe saldırı gücünü maksimize eder.
+1151	Hızlı vuruşu ışık elementinle donat.
+1152	Hızlı vuruşu su elementinle donat.
+1153	Hızlı vuruşun, uzak mesafe saldırı gücünü maksimize eder.
+1154	Ok yağmuruna su elementi ekle
+1155	Ok yağmuruna ışık elementi ekle.
+1156	Ok yağmurunun, uzak mesafe saldırı gücünü maksimize eder.
+1157	Öldürücü bıçak darbesine su elementini ekle.
+1158	Öldürücü bıçak darbesine ışık elementini ekle.
+1159	Kanama
+1160	Rakibin kanaması için hassas bir noktasını sokarak yarala.
+1161	Baygınlık
+1162	Rakibinin kendinden geçmesini sağlamak için hassas bir noktasını sokarak yarala.
+1163	Öldürücü sokma, yakın mesafe gücünü maksimize eder.
+1164	Fırtanalı darbeye su elementi ekle.
+1165	Fırtınalı darbeye ışık elementi ekle.
+1166	Fırtınalı darbenin yakın saldırı gücünü maksimuma yükseltir ve kritik isabet şansını artırır.
+1167	Kendinden geçme 2svy
+1168	Parlayan okun animasyon efekti daha da parlayacak ve gücü maksimize edilecek.
+1169	Zayıf noktaya saldır animasyon efekti aktif. Kritik isabet şansını ve gücü maksimuma yükseltir.
+1170	Rakibin bacaklarına hedef darbe, uzak mesafe saldırı gücünü ve rakibin bacaklarından yaralanmasıi olasılığını yükseltir.
+1171	Hedef almanın uzak saldırı gücünü yükseltir ve isabet oranını yükseltir.
+1172	Enerji topunu ateş elementi ekle.
+1173	Büyülü füzeye su elementi ekle.
+1174	Büyülü füzeye ateş elementi ekle.
+1175	Büyülü füzenin saldırı gücünü maksimize eder.
+1176	Rakibin kendinden geçmesine sebep olmak için, taş atışının büyülü saldırı gücünü maksimize eder.
+1177	Işık koruma
+1178	Doğayı koruma ışık elementinin enejisini muhafaza eder.
+1179	Gölge koruma
+1180	Doğayı koruma gölge elementinin enejisini muhafaza eder.
+1181	Parlayan buz matkabının animasyon efekti daha da parlayacak ve gücü maksimize edilecek.
+1182	Büyülü kurşuna ateş elementini ekle.
+1183	Büyülü kurşuna su elementini ekle.
+1184	Büyülü kurşunun büyü saldırı gücünü maksimize eder.
+1185	Büyü dinlenirken, saldırı gücünü yükseltir.
+1186	Büyülü bariyerin efektini maksimize eder. Süresini ve dayanıklığını yükseltir.
+1187	Güçlendirme 3svy
+1188	Uzak koruma 1svy
+1189	Uzak koruma 2svy
+1190	Uzak koruma 3svy
+1191	Büyülü koruma 1svy
+1192	Büyülü koruma 2svy
+1193	Büyülü koruma 3svy
+1194	Dinlenme kapsamını yükseltir 2svy
+1195	Rakibi kör etmek için körlüğü güçlendirir.
+1196	Hareket hızını azaltır
+1197	Düşük isabet oranı
+1198	Rakibinin uykuya dalması için büyülü gücü odaklaştırır.
+1199	Büyülü ışına ateş elementini ekle.
+1200	Büyülü ışına su elementini ekle.
+1201	Saldırı gücünü yükseltir
+1202	Büyülü ışının saldırı gücünü maksimize eder.
+1203	Magma bölgesinin animasyon efekti daha da parlayacak ve gücü maksimize edilecek.
+1204	Tilkinin 3'cü kuvvetli saldırması
+1205	Kuzucuk'un 3'cü temel saldırması
+1206	Küçük şeytan'ın  3. temel saldırısı
+1207	Jelly'in 3'cü temel saldırması
+1208	Sıçan'ın 3'cü temel saldırması
+1209	Suyu koruma
+1210	Doğayı koruma su elementinin enejisini muhafaza eder.
+1211	Ateşi koruma
+1212	Doğayı koruma ateş elementinin enejisini muhafaza eder.
+1213	Dürüstlük animasyon efekti daha da parlayacak ve gücü maksimize edilecek.
+1214	İyileştirme (saldırı gücü)
+1215	Hedef darbenin uzak saldırı gücünü maksimize eder.
+1216	Buz Kadın'ın Işınlanmış Taşı
+1217	Şeytanlar Koruyucusu'nun saldırısı
+1218	Melekler Koruyucusu'nun saldırısı
+1219	Buz saldırısı
+1220	Fok'un temel saldırısı
+1221	Sis Dev'in bölgesel saldırısı
+1222	Şeytan Bayan'ın temel saldırısı
+1223	Köstebek Kralice'nin çağırılması
+1224	Aron'un esrarengiz iyileşmesi
+1225	SE çevreye saldırı
+1226	SE çevreye saldırı 2
+1227	Mandra Ruhu'nun temel saldırısı
+1228	Sinsi Mahluk'un temel saldırısı
+1229	Fasulye veri
+1230	Kutsal ışıkla, ışıksız elementli rakiplerin yeteneklerini azaltır.
+1231	Kutsal ışıkla, senin macera grubunu ve seni güçlendirir.
+1296	Grup için yemek pişirme vasfı
+1297	Kılıç enerjisi saldırı gücünü arttırır.
+1298	Belli bir süre için senin ve grubun saldırı gücünü arttırır ancak yaşam puanı azalır.
+1299	Savunma gücünü arttırır.
+1300	İsabet oranını ve kritik isabet şansını senin ve grubun için yükseltir.
+1301	Büyü ile vuruş saldırı gücünü arttırır.
+1302	Patlayıcı mermilerin, ateş öğesini ve saldırı gücünü arttırır.
+1303	Ateş öğesini 3 seviye arttırır.
+1304	Kan ittifakının etkisini arttırır.
+1305	Gölge öğesinin seviyesini 3 seviye arttırır.
+1306	Saldırı gücünü 5 seviye arttırır.
+1307	Şahin gözü etkisini maksimuma çıkarır.
+1308	Alışılmıştan daha soğuk bir buz delici yaratır ve büyü saldırı gücünü arttırır.
+1309	Gökyüzünün adaletine ateş öğesini ekler.
+1310	Alışılmıştan daha sıcak bir lava yaratır ve büyü saldırı gücünü arttırır.
+1311	Karanlık keşişin saldırısı
+1312	Düşmana daha çok zarar vermek için ve sersemletmek için bir büyü ile donatılmış ışıldayan ok.
+1313	Işıldayan okun animasyon etkisi daha parlak olur ve gücü maksimuma artar.
+1314	Büyü mermisinin uzak mesafeden saldırı gücünü maksimuma arttırır.
+1315	Düşmanların cesaretini kırmak ve onların hızını kesmek için ölüm ruhunu ışıldat.
+1316	Rakiplerinin cesaretini kırmak ve isabet oranını düşürmek için ölümün aurasını saç.
+1317	Ateş topunun büyü saldırı gücünü arttırır.
+1318	Buz topunun büyü saldırı gücünü arttırır.
+1319	Bunun ile kılıcını bir kasırga gibi kullanıcaksın.
+1320	Bu özellik senin bütün enerjini toplar ve çevrendeki herşeyi kısa sürede yok eder.
+1321	İsabet oranını ve kritik isabet şansını belli bir süre boyunca senin ve grubun için yükseltir.
+1322	Senin ve grubunun haraket gücünü arttırır.
+1323	Kritik bir isabet kaydetmen halinde verdiğin hasarı bir süre arttırır.
+1324	Savunma gücünü arttırır ve aynı anda aldığın hasarı %30 azaltır, ancak büyü puanın harcanır.
+1325	Senin ve grubunun ateş öğesini ve ateş direnç gücünü arttırır.
+1326	Senin kritik bir isabet kaydetme şansını arttırır.
+1327	Ruhun haraketi halinde çevrede bu etkiyi yaratır.
+1328	Mokan avcısının saldırısı
+1329	Lace çağırışı
+1330	Patlama lv2
+1331	Buz lv2
+1332	Doğa direnci etkisini arttırır.
+1333	Su öğesi lv3 kullanımı
+1336	Akın listesi
+1574	Geliştirme basamağı 2
+1575	Pvp uzmanlığı seviye 2
+1576	Hava saldırıları için mesafen ve kritik hasarların yükselir.
+1577	Mesafenin büyütülmesi
+1578	Saldırı gücü yükselimi seviye 3
+1579	Cennetin yargıcının mesafesi arttırılır.
+1588	Balkabağı bombası
+1589	Jack O´Lantern (Atlayış)
+1590	Jack O´Lantern (orta boy atlayış)
+1591	Jack O´Lantern (Büyücülük)
+1592	Jack O´Lantern (Büyücülük 2)
+1610	Düşmanın isabet oranını ve dikkatini azaltmak için etrafı yoğun sis sarar.
+1611	Hareket ederken saklan. Sana saldırı isabet ettiğinde görünür olursun.
+1615	Kutsal ışık tüm rakiplerin becerilerini kısıtlar.
+1620	Alınan hasar %30 azalır, bu sırada manan tüketilir.
+1622	NosPazar
+1623	Öfkeli Tavuk Kralı'nın Atlayışı
+1624	Öfkeli Tavuk Kralı'nın Şiddetli Atlayışı
+1635	Fitilli tüfeği ateşle
+1636	Şiddetli saldırı
+1637	Rom fıçısına saklan
+1638	Rom fıçısına saklanarak korun
+1639	Top ateşi
+1640	Gemi sana yardım etmek için düşmanına ateş ediyor.
+1641	Korsan dansı
+1643	Rom için, şerefe!
+1645	Kertosun Kutsaması
+1646	Lav Fıskiyesi
+1647	Öfke Fırtınası
+1649	Fırtına Saldırısı
+1650	Öfke
+1651	Yumurtla
+1652	Örümcek ağı ör
+1653	Lav Patlaması
+1654	Büyük Lav Patlaması
+1655	Çağırma (Feniks)
+1656	Çağırma (Yumurta)
+1657	Dışarı itme
+1658	İleri ışınlanma
+1659	Şiddetli Lav Patlaması (Patron)
+1660	Dağlayan Sıcaklık Kalkanı
+1673	Temel saldırı
+1674	Saldırı sağa sola ilerliyor.
+1675	Çift darbe
+1676	Kalkanla savunma ve kılıçla karşı saldırı.
+1677	Yıldırım darbesi
+1678	Hızlı iğneleme saldırısı
+1679	Kalkan saldırısı
+1680	Rakibe kalkanla saldırınca %90 ihtimalle yere serilme debuffı alır.
+1681	Av Boynuzu
+1682	Düşman depoya güçlü saldırı hücumu
+1683	Dalga geç
+1684	Yere serilen bir düşmanınla dalga geçersen aşırı gergin bir duruma girer. Hedef böylece bir debuff alır.
+1685	Büyülü Düşünce
+1686	Tüm saldırıları geri yansıtır ve kalkandaki gücü aktarır. Kalkanla başarılı bir savunnma yapılığında rakip tüm hasarı birden alır.
+1687	Demir Rulo
+1688	Rakipleri dönen kalkan etrafında döndürür. Hedef bir ihtimalle yere serilir.
+1689	Kan basıncı
+1690	Kendini çığlık ve kan arzusuyla savaşa hazırla.
+1691	Savaş İlanı
+1692	Rakibe gök gürültülü son bir saldırıda bulun.
+1693	Uygula
+1694	Hedef sınırları içinde bulunan düşmanlara karşı etkin saldırı. Rakibe başarılı şekilde uygulandığında "kitle sevinci" etkisi devreye girer.
+1695	Top vuruşu
+1696	Uzak menzilden vuran ağır silahların temel saldırısı. Patlama güçlendiğinde saldırı gücü de hafifçe artar.
+1697	Zamanı kaydırılmış vuruş
+1698	Top mermilerini art arda yüksek, orta ve küçük açılardan hedefe ateş eder ve tüm mermiler birden isabet eder.
+1699	Top çarkı
+1700	Top rakibe çark eder.
+1701	Top vuruşu
+1702	Düşmana güçlü bir top vuruşu
+1703	Nişanlı ateşli silah
+1704	Uzak mesafeden vurulabilir. Eğer patlama güçlenirse saldırı gücü de hızla artar.
+1705	El bombası
+1706	El bombası atarak hedef bölgedeki düşmanlara saldır.
+1707	Cehennem ateşi
+1708	Bir taşıyıcı roket vurulur ve rakibin başının üstünde patlar. Hedef alanı alevli bir denize batar. Eğer patlama güçlenirse, saldırı gücü de hızla artar.
+1709	İşaret fişeği
+1710	İşaret fişeği rakibin üzerine yerleştirilir ve bomba yağdırır. Böylece hedef bölge küle çevrilir. Eğer patlama güçlenirse saldırı gücü de hızla artar.
+1711	Uçan Fişek
+1712	Uçan fişek yerden yükselir, tüm düşmanlara hasar verir ve sonra seni bulunduğun yere geri ışınlar. Patlama güçlenirse, saldırı gücü de hızla artar.
+1713	Silah Ustası
+1714	Silahın performansını maksimum duruma getirir.
+1715	Son Topçu
+1716	Havaya rastgele açtığın ateşle rakibini korku ve paniğe sevk et. Patlamanın şiddetlenirse, saldırı gücü de hızla artar.
+1717	Magma Mermisi
+1718	Kaynayan bir magma mermisi atar.
+1719	Volkan Patlaması
+1720	Volkanın sesi yeri çatlatır. Büyücü volkanın gücünden etkilenmişse daha da güçlenir.
+1721	Volkan Gazı
+1722	Rakip çok zehirli bir volkan gaz bulutuyla hasar alır. Büyücü volkanın gücünden etkilenmişse daha da güçlenir.
+1723	Magma Panzeri
+1724	Zırh bir magma panzeriyle kaplanır ve çok yüksek bir savunma gücü verir.
+1725	Lav Dalgası
+1726	Lav dalgası rakibe vurur ve hızla donmasını sağlar.
+1727	Volkanın gücü
+1728	Volkanın gücü rakibi hızla yükselen bir ihtimalle yere serer.
+1729	Deprem
+1730	Volkanın sesiyle etrafında bir deprem meydana gelir. Büyücü volkanın sesinden etkilenmişse daha da güçlenir.
+1731	Volkanın sesi
+1732	Volkanın sesi seni iyi bir vuruş yapabilmen için rakibin başına ışınlar. Büyücü volkanın gücünden etkilenmişse, daha da güçlenir.
+1733	Lav Bataklığı
+1734	Lavdan bir bataklık meydana gelir ve rakibin saldırı gücünü ve hareket hızını düşürür.
+1735	Magma Kılıcı
+1736	Hedefe saldırıan, lavdan dövülmüş bir kılıç çağırır.
+1737	Kül Fırtınası
+1738	Kül fırtınası güçlü rüzgar ve yıldırımlara sahip güçlü bir saldırıdır. Büyücü volkanın gücünden etkilenmişse, daha da güçlenir.
+1739	Ejderha nefesi
+1748	Düşman depodaki hedefe ve hedefte bulunan tüm rakiplere güçlü bir saldırı hücumu.
+1749	Bombardımanın uzak menzilden temel saldırısı.
+1750	Sert balta saldırısı
+1751	Çok isabetli Vikingli vuruşu
+1752	Çelik Vikingli
+1753	Kirli Ok
+1754	Ölümsüzlük
+1755	Kötü Çocuk
+1756	Freya'nın üzüntüsü
+1757	Freya'nın ilanı
+1758	Freya'nın ateşi
+1762	Temel Mızrak Saldırısı
+1763	Mızrakla yapılan temel saldırıyla rakibe bir sağdan bir de soldan ağır darbeler indirilir.
+1764	Bölük Deniz
+1765	Bu yetenekle hem deniz hem rakip ortadan ikiye ayrılır.
+1766	İsabetli Saplama
+1767	Mızrakta yoğunlaşan güç doğrudan rakibin üstüne yığılıyor.
+1768	Şiddetli Kasırga
+1769	Kasırga rakibi tam anlamıyla süpürüp götürür.
+1770	Yedi Darbe
+1771	Rakibe hızlıca yedi kere saldırılır.
+1772	Siklon
+1773	Siklon rakibi dize getirir.
+1774	Feda Olma
+1775	Seçilen bir oyuncu arkadaşı feda olma sihrine bürür. Onun yerine sen hasar alırsın. Karşındaki kişi o alanı terk edince etki kaybolur.
+1776	Meditasyon
+1777	Meditasyon yapmak için oturuyorsun. Kötü etkiler kayboluyor. Uzunca meditasyon yaptığında gücün tazeleniyor. Bu sırada rahatsiz edilirsen Kundalini sendromüne yakalanırsın ki bu da bedensel ve ruhsal enerjini epey azaltır.
+1778	Spiral Mızrak
+1779	Bu spiral mızrakla daha uzaktaki bir hedefe de ulaşılır.
+1780	Buddha'nın Sözleri
+1781	Buddha'nın sözlerini meydana getiren bir talisman. Sen ve grup üyelerin bu sözleri ilk duyduğunda tüm kötü efektler 5 saniyeliğine %25'lik bir olasılıkla kaybolur. Uzun süre kullanıldığında BP harcanır.
+1782	Yeni Başlangıç
+1783	Dünya kargaşası "Yeni Başlangıç" sayesinde son bulur.
+1784	Ejderha Zıpkını
+1785	Bu yetenek özellikle "Yedi Darbe"yle çok güzel kombine edilebilir.
+1786	Ejderha Mızrağı
+1787	Ejderha mızrağı rakibi cennete gönderir.
+1788	Şimşeğin üç çatallı kargısı
+1789	Şimşeğin üç çatallı kargısı bir temel saldırı olmakla birlikte üç çatallı bir şimşek fırlatır.
+1790	Mega Fırtına
+1791	Farklı istikametlerden gelen üç hortum birleşip tayfun olur.
+1792	Büyük üç çatallı kargı
+1793	Büyük üç çatallı kargı manyetik bir alan oluşturur.
+1794	Okyanus Kutsaması
+1795	Okyanus kutsaması, oyuncu arkadaşlara kutsal bir aura verir.
+1796	Yıldırım Çarpması
+1797	Yıldırm çarpması düşmanını yakar ve ayrıyeten şimşek hasarı da verir.
+1798	Yemleme Zamanı
+1799	Hadi, kurt gibi açıkmış köpek balığını sal. Uzakta da olsa rakibine doğru yüzer ve onu ağız tadıyla ısırır.
+1800	Dev Girdap
+1801	Dev girdap belli bir yerde oluşturulabilir. Rakipler hırpalandıkları için yavaşlar.
+1802	Sirenlerin Şarkısı
+1803	Sirenlerin şarkısının verdiği cezbedici etkiyle düşmanlar derin bir uykuya dalar.
+1804	Tsunami
+1805	Dev bir dalga düşmanları alıp götürür.
+1806	Su Kabarcığı
+1807	Bu yetenek sayesinde oluşturabildiğin su kabarcığı, seni rakiplerin saldırılarından korur.
+1808	Dikkat gök balina!
+1809	Gök balina gökten rakibin üstüne düşüyor.
+1810	Çifte Şimşek
+1811	Çifte şimşek rakipte yanmalara yol açar.
+1812	Bu temel arbalet saldırısı, bir elementer saldırı.
+1813	Kartalın Pike Uçuşu
+1814	Kartal senden saldırı emri alır. Bu yetenekle belli bir olasılıkla dönen okun en yüksek seviyesi etkinleştirilir.
+1815	Mobil Tuzak
+1816	Rakiplerine mobil tuzak hazırlarsın.
+1817	Takipte
+1818	Kartal, seçtiğin hedefi takibe alır.
+1819	Geri çekilme
+1820	Düşmana saldırıp hemen geri çekil.
+1821	Hayati Güç
+1822	Ormanın enerjisiyle hayati gücüne güç kat.
+1823	Sis Oku
+1824	Düşmanın sis içinde kalmasını ve görüş alanının kapanmasını sağlayan bir sis oku.
+1825	Kartalın Keskin Zekası
+1826	Kartalın keskin zekasıyla ortaya çıkarılan en güçsüz rakibe saldırılır. Ardından işaretlenir.
+1827	Hızlı Donanma
+1828	Bu yetenek sayesinde arbaletine inanılmaz bir hızla ok takarsın. Bir kombine yeteneği de hızlıca etkinleştirme olasılığı bu şekilde yükselir. Hızlı donanma sadece beş kere kombine edilebilir.
+1829	Pusu
+1830	Hedefe pusudan saldırıyorsun.
+1831	Pusucu
+1832	Rakibe uzaktan saldır ve [Pusucu] olarak [pusudan]saldırarak kritik hasar ver.
+1833	Dönen Ok - Seviye 1
+1834	Arbaletle attığın dönen ok, aynı hizadaki tüm düşmanları delip geçer.
+1835	Dönen Ok - Seviye 2
+1836	Arbaletle attığın dönen ok, aynı hizadaki tüm düşmanları delip geçer. Bu yetenekten sonra sana verilen efektle [Pusu]'ya iyice hazırlanabileceksin.
+1837	Dönen Ok - En yüksek seviye
+1838	En yüksek seviyedeki dönen ok, bir ölüm darbesiyle eşittir. Rakibin kritik hasar alma olasılığı yüksek.
+1840	Ajan Kartal
+1841	[Takipte] yeteneğiyle kombine edilince kartal, düşmanı takibe alır.
+1842	Av Kartalı
+1843	[Takipte] yeteneğiyle kombine edilince kartal, düşmanı takibe alır ve havadan saldırıya uğrar.
+1853	Sirenlerin şarkısıyla cezbedilen düşmanlar derin bir uykuya dalar. PvP durumunda efektin süresi yarı yarıya.
+1854	Koyun Avı
+1855	2. Katılımcıyı çağır
+1856	2. Katılımcı arenaya çağrılıyor ve sen 30 saniyeliğine onunla savaşabilirsin.
+1857	3. Katılımcıyı çağır
+1858	3. Katılımcı arenaya çağrılıyor ve sen 30 saniyeliğine onunla savaşabilirsin.
+1859	Görüşü değiştir
+1860	Kendi görüşünü savaşan katılımcının görüşüne dönüştürür. Tekrar kullanılırsa açı geri değişir.
+1861	1. Katılımcıyı çağır
+1862	1. Katılımcı arenaya çağrılıyor ve sen 30 saniyeliğine onunla savaşabilirsin.
+1866	Palamut Atmak
+1867	Rahatsız Etmek
+1868	Bıçak Kesiği
+1869	Yıldırım Kaması
+1870	Atış Hançeri
+1871	Alev Dansı
+1872	Şimşek Fırtınası
+1873	Karanlığın Yürüyüşü
+1874	Çizilmiş
+1875	Büyülenme
+1876	Karanlığın Gücü
+1877	Sihirli Küre
+1878	Kara bir sihirli küreye ateş edip vurur.
+1879	Kargaşa
+1880	Rakibin zihnini bozar ve kargaşa süresince belli bir süre zarara uğratır.
+1881	Ölüm Kafesi
+1882	Düşmanı karanlık bir hapse sokar. Düşman korku duyar ve hiçir şey yapamaz. Kafes kırılıp açıldığında rakip zarara uğrar.
+1883	Göz Kırpma
+1884	Hızla ileri ışınlar. Kısa bir buff uygulanır.
+1885	Lanetin Elleri
+1886	Lanetin elleri düşmana dokunarak zarara uğratır.
+1887	İllüzyon
+1888	Düşmanın şifa efektini debuffa dönüştürür. Buna şifa iksirleri de dahil. Karakterin komuta edilmesini tersine çevirir. Canavarları korku ve dehşete düşürür.
+1889	Büyü Enerjisi Ekstraksiyonu
+1890	Zarara uğratır ve belli bir olasılıkla hedefin BP'sini çalar.
+1891	Düşünce Emilimi
+1892	Düşmanın bir sonraki uğradığı zararı YP'ye dönüştürür. Yenilenen YP 10 saniye sonra kaybolur. Tüm YP harcanmış bile olsa, sonunda elde yine 1 YP kalır ve ölünmez.
+1893	Namlu Dönüştürücü
+1894	Sihirli küreleri arka arkaya fırlatılan namlulara dönüştürür.
+1895	Zaman Kaybı
+1896	Rakip becerisinin soğuma süresi artırır. Beceri başarı geçerse, kendi becerinin soğuma süresi azalır.
+1897	Süper Abrakadabra
+1898	Yasak büyünün inanılmaz sihri. Ne kadar büyü gücü varsa, hepsini salar.
+1907	Hızla ileri ışınlar. Beceri belli bir olasılıkla arka arkaya kullanılabilir.
+1912	Şeytani Atış
+1913	İblis Avcısı'nın temel saldırısıyla rakibe saldırır.
+1914	Kurşun Yağmuru
+1915	Düşmanı hedef alır ve tabancayla hızla ateş eder.
+1916	Ninja Yıldızı
+1917	Atılınca saplanmaya imkân verir.
+1918	İntikam Ruhları Yağmuru
+1919	İntikam Ruhları'nı gökyüzüne uçurur. Hedef bölgedeki her şeyi ve herkesi zarara uğratır.
+1920	İntikam Ruhlarının Sarkacı 1
+1921	İleri fırlayıp saldırır. En fazla üç kere kullanılır.
+1922	İntikam Ruhları Hücumu
+1923	İntikama susamış ruhları kurşun yerine kullanıp düşmanın üzerine yağdırır. Büyük zarar uğratır ve hedefi ağır yaralar.
+1924	Hiddetin Ruhu
+1925	Zarara uğratırsa, güçlenir.
+1926	Ruh Çağırma
+1927	Düz çizgide kurşun fırlatır, ruh çağırır ve düşmana saldırır.
+1928	Ruh Patlaması
+1929	Zaptedilemeyn ruhları salar. Rakibi kısa süreliğine bayıltır.
+1930	Saplantı
+1931	Düşmanın ruhu saplantılı. Belli bir süre zarar uğratır. Efekt bitince yakınlardaki diğer düşmana geçer.
+1932	Ruh Kesici
+1933	Ruh kesiciyi çağırır ve uzak mesafeden saldırır. Düşmanın şok olup donup kalmasını sağlar.
+1934	İntikam Ruhlarının Sarkacı 2
+1935	İntikam Ruhlarının Sarkacı 3
+1936	Ay Gölgesi Sarkacı
+1937	Gölge, düşmanın yolunu keserek saldırır.
+1938	Ölüm Meleğinin Tırpanı
+1939	Kocaman bir tırpanla düşmana saldırır.
+1940	Yarıcı
+1941	Keskin bıçakla düşmanı parçalar.
+1942	Kan Emici
+1943	En yakında bulunanları keser ve belli oranda YP emilir.
+1944	Ölüm yaklaştı
+1945	Düşmana doğru ilerler ve kısa mesafeden saldırır.
+1946	Ruh İnciten
+1947	Arka ve önde bulunan düşmanları uzaklaştırır ve yavaşlatır.
+1948	Mutlak Zırh
+1949	Mutlak zırh savunmayı ve istem dışı harekete karşı koyma şansını artırır. Bu etki belirli bir hasar miktarından sonra kaybolur.
+1950	Ruh Avcısı
+1951	Kısa mesafedeki düşmanları karakterin önüne çekip getirir. Belli olasılıkla [Ruh Emilimi] efektiyle uygulanır.
+1952	Ölüm Tırpanı
+1953	Tırpanı düşmanın üzerine atar ve [ölüm işareti] bırakır.
+1954	Ölümün Gölgesi
+1955	Uzak mesafedeki düşmanlara belli bir olasılıkla [Ölüm Gölgesi] uygular. [Ölüm İşareti] efektiyle düşmanlari ek hzarara uğratır. Canavarları korku ve dehşete düşürür.
+1956	Süre Değiştirici
+1957	Becerinin soğuma süresini %80 azaltır. [Ruh Emilimi] kullanılırsa, becerilerin soğuma süreleri %80 azalır. Ruh kaybolur.
+1958	Ruh Ayrılması
+1959	Yukarı zıplar ve bulunduğu yerdeki düşmanın tepesine biner. Sadece bir düşmanı zarara uğratır. [Ölüm İşareti] taşıyan rakipler ek zarara uğrar. Rakibin [Ölüm İşareti] efekti ve senin [Süre Değiştirici] efektin kaybolur.
+1970	Düşmanı bir çelik kafese sokar. Kafes kırılıp açılırsa düşmanı zarara uğratır.
+1971	Lanetin elleri düşmana dokunarak zarar verir.
+1972	Hedefi konakçıya dönüştürür ve ruhunu yakındaki rakibe musallat eder.
+1973	Bir becerinin soğuma süresini %10 azaltır. [Ruh emilimi] kullanıldığında becerinin soğuma süresi %80 azalır. Ruh kaybolur.
+1979	Şirin & Çekici
+1980	Dokuz kuyruk!
+1981	Şiddetli uğultu
+1986	Haiya
+1987	Çıldırma
+1988	Kaplan'ın Egemenliği
+1989	Kılıç Kinesisi
+1990	Kinesisle elde edilen enerjiyi kullanarak kılıçla saldırır.
+1991	Tek Atış
+1992	Rakibe kılıç atarak saldırır.
+1993	Patlayıcı
+1994	Kılıç rakibe fırlatılır ve patlar.
+1995	Kılıç Işını
+1996	Kılıcın ışınını yansıtır ve rakibin gözlerini kamaştırarak ek hasarla birlikte olumsuz bir etki yaratır.
+1997	Gölgebatıran
+1998	Hareket etmelerini engellemek için hedefle birlikte hedefin gölgesi sabitlenir.
+1999	Vuruş Alanı
+2000	Kılıç yerde durur ve ara vermeden rakibe saldırır.
+2001	Bacakkıran
+2002	Hedefin bacağına kılıç atarak hedefi yavaşlatır.
+2003	Kılıçatan
+2004	Birçok kılıç atılarak saldırılır.
+2005	Kılıçfırlatan
+2006	Kılıç hedefe doğru atılarak büyük bir patlamaya ve rakibin kanamasına yol açılır.
+2007	Kılıçinleten
+2008	Yerde durup saldıran bir dev kılıç çağırır.
+2009	9 namlulu
+2010	Dokuz kılıç çağrılır ve hedefe fırlatılır.
+2024	Şeytancık Dansı
+2025	Şeytancığın Klonu
+2026	Şeytancığın Şapkası
+2027	Parlayan Karar
+2028	Işık İşareti
+2029	Tanrı Adına
+2030	Kılıç Boyama
+2031	Kılıcın tüm enerjisiyle rakibe saldırır.
+2032	Uçan Kılıç
+2033	Kılıcı fırlatıp birçok defa hasara uğratır.
+2034	Patlayıcı Saplama
+2035	Kılıcın yolu patlamadan geçer.
+2036	Doğrayan Kılıç
+2037	Kılıç, ışığın gücünü kullanarak rakibe hasar verir.
+2038	Gölgeyle Bağlanan
+2039	Gölgeyi kullanarak rakibi bağlar.
+2040	Şimşek Kılıç
+2041	Kılıcı yere saplayıp etrafına hasar verir.
+2042	Hız Kesici
+2043	Hareketini azaltmak için rakibin alt bölgesini yaralar.
+2044	Büyülü Kelepçe
+2045	Kılıcın gücünü emer.
+2046	Göktaşı Darbesi
+2047	Kılıcı rakibe fırlatıp ışık patlamasına yol açar.
+2048	Tanrı Kılıcı
+2049	Yere saplanıp hasar veren devasa bir kılıç çağırır.
+2050	Ruh Şişi
+2051	Rakibe birçok defa zarar vermek için dokuz kılıç çağırır.
+2052	Alev
+2053	Ateşin Enerjisi
+2054	Buz
+2055	Suyun Enerjisi
+2056	Ayla
+2057	Işığın Enerjisi
+2058	Karanlık
+2059	Gölgenin Enerjisi
+2060	Elementsiz
+2061	Işık Sihri
+2062	Rakibe saldırmak için sihirli sözü hafızasında tutar.
+2063	Işık Katalizatörü
+2064	Parlayan toz etrafa saçıp patlamaya yol açar. Bu şekilde hedefe işaret bırakır.
+2065	Baskı
+2066	Rakibe zarar vermek ve onu yavaşlatmak için bedenini sarar.
+2067	Kutsal Prizma
+2068	Saldırmak için kamaştırıcı bir ışık kullanır.
+2069	Kutsal Patlama
+2070	Kutsal ışıkla rakibe saldırır. Parlayan tozla işaretli rakiplere ek hasar verir.
+2071	Sollama Şeridi
+2072	Yetenekleri maksimuma çıkarır.
+2073	Büyü Kitabı Ustası
+2074	Büyünün en etkin kullanımını sağlar.
+2075	Kutsal Sis
+2076	Kutsal çaprazla yoğun siste yolunu bulursun.
+2077	Kitle Işınlayıcı
+2078	Üyeleri kayıtlı yere ışınlar.
+2079	Göktaşı Yağmuru
+2080	Rakibin üzerine çok sayıda göktaşı yağdırır.
+2081	Aydınlanma
+2082	Tüm üyeler kutsama elde der.
+2083	Işık Darbesi
+2084	Dikenli Çalı
+2085	Kokunun Laneti
+2088	Işık & Gölge
+2089	Kutsal kılıcın ve alacakaranlığın gücüyle saldırır.
+2090	Kutsal kılıç iki kere saplanır.
+2091	Azabın Hükmü
+2092	Her şeyi delip geçen bir dalgalı enerji üretir.
+2093	Adalet
+2094	Devasa kutsal kılıcı çağırır.
+2095	Çift Çizik
+2096	İleri doğru gider ve kılıcı sağa sola sallar.
+2097	Kutsal Emanet
+2098	Rakibe saldırmak için ışıldayan bir bariyer oluşturur.
+2099	Patlama
+2100	Kutsal ve karanlık enerjiyi kullanarak saldırı hasarını maksimuma çıkarır.
+2101	Çapraz Kılıç
+2102	Kutsal kılıç hızla kesip geçer.
+2103	Geri Tepme
+2104	Kutsal ve karanlık enerjiyi kullanarak savunmayı maksimuma çıkarır.
+2105	Yıkım
+2106	Gölge elementiyle rakibe korkulu ve dehşetli anlar yaşatır.
+2107	Dönme
+2108	Tanrının silahı. Herkesi ve her şeyi kutsal kılıçla kesip geçer.
+2112	Yangın Oku
+2113	Efsanevi Sarsıntı
+2114	Savaş İlanı
+2124	Yarıcı
+2125	Oyucu
+2126	Kıvır
+2129	Büyük Patlama
+2130	Gökyüzüne gönderen bir atış.
+2131	Destek Ateşi
+2132	Ancelloanın Duası
+2133	Ancelloan'ın enerjisi sayesinde fiziksel ve zihinsel olarak daha güçlüyüz.
+2134	Ancelloan Düzlüğü
+2135	Ancelloan'ın gücü sayesinde düşmanları zora düşürür.
+2136	Ancelloanın Ortaya Çıkışı
+2137	Ancelloan'ın enerjisi sayesinde fiziksel ve zihinsel olarak daha güçlü olur. Bir Ancelloan esansı harcar.
+2138	Ancelloanın Öfkesi
+2139	Ancelloan'ın gücü sayesinde düşmanları zora düşürür. Canavarları etkilemez. Sadece Ancelloan'ın ortaya çıkışından sonra kullanılabilir.
+2143	Dondurucu iğne
+2144	Atış Balonu
+2145	Şimşek soğutma
+2146	Buz Bağı
+2147	Buz Yağmuru
+2148	Buz örtüsü!
+2149	Rüzgarkesen
+2150	Hayalet Gemi
+2151	Şimşek Çapası
+2152	[Kolay] PvP Hasar Artışı
+2153	PvP hasarını %1 artırır.
+2154	[Orta] PvP Hasar Artışı
+2155	PvP hasarını %2 artırır.
+2156	[İleri düzeyde] PvP Hasar Artışı
+2157	PvP hasarını %3 artırır.
+2158	[Olağanüstü] PvP Hasar Artışı
+2159	PvP hasarını %5 artırır.
+2160	[Kolay] PvP Savunma Artışı
+2161	PvP savunmasını %5 artırır.
+2162	[Orta] PvP Savunma Artışı
+2163	PvP savunmasını %2 artırır.
+2164	[İleri düzeyde] PvP Savunma Artışı
+2165	PvP savunmasını %3 artırır.
+2166	[Olağanüstü] PvP Savunma Artışı
+2167	Unutulan kahramanın günlüğü D (1)
+2168	Yakın dövüş saldırısını 80 artırır.[n]Yakın saldırı savunmasını 40 artırır.
+2169	Unutulan kahramanın günlüğü S (1)
+2170	Uzak saldırı gücünü 80 artırır.[n]Uzak saldırı savunmasını 40 artırır.[n]İsabet oranını 160 artırır.[n]Kaçınmayı 80 artırır.
+2171	Unutulan kahramanların günlüğü J (1)
+2172	Büyü saldırı gücünü 80 artırır.[n]Büyü savunmasını 40 artırır.
+2173	Unutulan kahramanların günlüğü M (1)
+2174	Maksimum YP'yi 4000 artırır.
+2175	Unutulan kahramanların günlüğü (1)
+2176	Maksimum BP'yi 4000 artırır.
+2177	Lort Cuarry Şövalyeleri'nin savunma stratejisi (1)
+2178	Tüm savunmaları 30 artırır.
+2179	Lort Cuarry Şövalyeleri'nin saldırı stratejisi (1)
+2180	Tüm saldırı güçlerini 30 arttırır.
+2181	Peri Dostluğu (1)
+2182	Tüm element dirençlerini 10 artırır.
+2183	Aurelius Roshu'nun Asıl Hikayesi (1)
+2184	Tecrübe kazanımını %5 artırır.
+2185	Akamur Tüccarları'nın Günlüğü (1)
+2186	Altın kazancını %3 artırır.
+2220	PvP savunmasını %1 artırır.
+2221	Pelüş Vuruşu
+2222	Hücumlu Saldırı
+2223	Gigantizm
+2224	Ölüm Sirki
+2225	Sihir numaraları
+2226	Şaşırtmaca
+2227	Megaşimşek
+2228	Çok sayıda şiddetli şimşekler etkinleştirerek rakibe zarar verir.
+2229	Megamandra
+2230	Kelepçele
+2231	Yer değişikliği
+2232	Şemsiye Yırtıcı
+2233	Çiçek Bombası
+2234	Şemsiye Kalkan
+2235	Unutulmuş Kahraman Anıtı D (2)
+2236	Yakın dövüş saldırısını 100 artırır.[n]Yakın saldırı savunmasını 50 artırır.
+2237	Unutulmuş Kahraman Anıtı S (2)
+2238	Uzak saldırı gücünü 100 artırır.[n]Uzak saldırı savunmasını 50 artırır.[n]İsabet oranını 200 artırır.[n]Kaçınmayı 100 artırır.
+2239	Unutulmuş Kahraman Anıtı J (2)
+2240	Büyü saldırı gücünü 100 artırır.[n]Büyü savunmasını 50 artırır.
+2241	Unutulmuş Kahraman Anıtı M (2)
+2242	Maksimum YP'yi 6000 puan artırır.
+2243	İsimsiz Kahraman Anıtı (2)
+2244	Maksimum BP'yi 6000 puan artırır.
+2245	Lord Cuarry'nin Şövalyelerinin Savunma Stratejisi (2)
+2246	Tüm savunmaları 50 artırır.
+2247	Lord Cuarry'nin Şövalyelerinin Saldırı Stratejisi (2)
+2269	Tüm saldırı güçlerini 50 arttırır.
+2270	Vikingli'nin Çağrısı
+2271	Savaşçı'nın İradesi
+2272	İntikam Meleği'nin Kutsaması
+2273	Ruh Bekçisi
+2278	Vikingli'nin çağrısı rakiplerinin düşmanlığını azaltır.
+2279	Ünlü bir Vikingli olan Ragnar, düşmanlarını iradesinin gücünü kullanarak yener.
+2280	İntikam Meleği'nin kutsamasını alanlar tanrıların korumasını alır.
+2281	Ölenlerin ruhunu temizlemek ve Walhalla'ya taşımak İntikam Meleği'nin görevidir.
+2287	Tabiat Ana'nın kutsaması
+2288	Tabiatın kutsamasını başkalarına aktarır.
+2289	Büyü enerjisi yangını
+2290	Kendi büyü enerjisini kontrol edebilen Vikingliler rakiplerinin büyü enerjisini tüketebilir.
+2297	Rakip canavara saldırabilirsin. Bunu kullanmak için "A" tuşuna bas.
+2298	Rakip oyuncuya saldırabilirsin.
+2299	Bunu kullanmak için "S" tuşuna bas. Bir vücut bir rakip tarafından dondurulduğunda, müttefik bir oyuncu vücudu 10 saniye içinde eritmek zorundadır. Aksi halde oyuncu ölür.
+2300	Tuzak
+2301	Jennifer usta bir nişancı olduğu için rakipleri alt eden tuzaklar kurabiliyor.
+2302	Gelişmiş Engelleme
+2303	Gotlar, kendilerini kötü efektlerden koruyan bir dirence sahip.
+2305	Hayaletin Darbesi
+2306	Karanlık Azaltma
+2307	Viking Gururu
+2322	Paratoner
+2323	Şimşeklerin devasa gücünü araştırdıktan sonra sonunda onlara hakim olabildi.
+2324	Yasak Sihir
+2325	Kendi sınırları Yertirand'ı hayal kırıklığına uğrattı, çünkü daha güçlü olmak istiyordu. Böylece yasak sihrin bağımlısı oldu.
+2327	Çılgın koşu
+2329	Esin
+2330	Kana susamış
+2331	Kaybolopokus
+2332	Kuaaa!
+2333	Kaçan düşmanları bir darbeyle deviriyorsun.
+2334	Parçala
+2335	Rakibini bir omuz darbesiyle yere indir!
+2336	Hayaller ülkesine bilet
+2337	Kimsenin karşı koyamayacağı büyülü bir uyku.
+2338	Kobay çağır
+2339	Çağırdığın kobay sayesinde hareket hızın artıyor.
+2340	Dayanılmaz susuzluk
+2341	Elektrostatik deşarj
+2342	Basit darbe
+2343	Elle gerçekleştirilen basit bir dövüş sanatı temel saldırısı.
+2344	Darbe serisi
+2345	Arka arkaya hızlı darbeler
+2346	Ters el kırlangıç darbesi
+2347	Güçlü bir darbeyle saldırır.
+2348	Ters el engellemesi
+2349	Rakip saldırıları geri yansıtır.
+2350	Yan tekme
+2351	Ayakla gerçekleştirilen basit bir dövüş sanatı temel saldırısı.
+2352	Tekme dizisi
+2353	Arka arkaya hızlı tekmeler.
+2354	Yarım ay tekmesi
+2355	Güçlü bir döner tekme.
+2356	Ayak bileği tekmesi
+2357	Rakibin alt bedenine doğru kötü bir efekt meydana getiren hızlı bir tekme.
+2358	Şok dalgası
+2359	Rakibe güçlü enerji fırlatır.
+2360	Enerji yenilemesi
+2361	Biriktirilen enerjiyle YP yeniler.
+2362	Güçlü vücut
+2363	Saldırı gücünü enerji kullanımıyla yükseltir.
+2364	Çevik vücut
+2365	Enerji kullanımıyla daha hızlı hareket eder.
+2366	Meditasyon
+2367	Meditasyonla bir sonraki saldırıya enerji toplar.
+2368	Hızlı adımlar
+2369	Bedensel idmanla daha hızlı hareketler.
+2370	Pusu pozisyonu
+2371	Beceriyi soğuma süresiz 3 kez kullanabilir.
+2372	Güçlendirilmiş eldiven seviye 1
+2373	Temel saldırının yakın saldırı gücünü artırır.
+2374	Düşük seviyeli bitkilerde uzman
+2375	Düşük seviyeli bitkiler karşısında yakın saldırı gücünü arttırır.
+2376	Patlayıcı darbe
+2377	Rakiplere ateşin enerjisiyle saldırır.
+2378	Güçlendirilmiş kollar
+2379	Darbe serisinin isabet oranını ve yakın saldırı gücünü artırır.
+2380	Gelişmiş darbe serisi
+2381	Darbe serisinin yakın saldırı gücünü artırır.
+2382	Zayıf nokta bul
+2383	Rakibin zayıf noktalarının bulunması belli bir süre kritik isabet şansını yükseltir.
+2384	Zayıf noktayı vur
+2385	Rakiplerin zayıf noktalarını vurmak kritik hasarı yükseltir.
+2386	Çelik deri
+2387	Tüm saldırıyı rakibe geri yansıtır.
+2388	Düşük seviyeli canavarlar karşısında yakın saldırı gücünü arttırır.
+2389	Mükemmel tekme
+2390	Rakipleri harika bir tekmeyle şaşırtır ve baygınlık yaratır.
+2391	Güçlendirilmiş bacaklar seviye 1
+2392	Tekme serisinin isabet oranını ve yakın saldırı gücünü artırır.
+2393	Güçlendirilmiş tekme serisi
+2394	Tekme dizisinin kritik isabet şansını yükseltir.
+2395	Yarım ay tekmesi menzilini genişletir.
+2396	Ayak bileği tekmesi efektine baygınlık ekler.
+2397	Ayak bileği tekmesi efektine kanama ekler.
+2398	Rakipleri geri püskürtür.
+2399	Görünmez püskürtme
+2400	Görünmez bir enerjiyle sert bir saldırı.
+2401	Şok dalgasının menzilini genişletir.
+2402	Daha fazla enerji depolar.
+2403	Güçlendirilmiş eldiven seviye 2
+2404	Güçlendirilmiş ters el
+2405	Ters el kırlangıç darbesinin saldırı gücünü artırır.
+2406	Güçlendirilmiş bacaklar seviye 2
+2407	Yankılanan yarım ay tekmesi
+2408	Becerinin soğuma süresini kısaltır.
+2409	Düşük seviyeli canavarda uzman
+2410	Düşük seviyeli ölümsüzlerde uzman
+2411	Düşük seviyeli ölümsüzler karşısında yakın saldırı gücünü arttırır.
+2412	Geliştirilmiş kritik isabet seviye 1
+2413	Şok dalgasının kritik isabet şansını yükseltir.
+2414	Geliştirilmiş kritik isabet seviye 2
+2415	Geliştirilmiş kritik isabet seviye 3
+2416	Hayalet
+2417	Gelinin laneti
+2418	Püskürtme
+2419	Silahsız püskürtme.
+2420	Canavar yumruğu
+2421	Büyük bir canavar yumruğuyla saldırı.
+2422	Tırnak
+2423	Canavar yumruğu pençeleriyle vahşi saldırı.
+2424	Tutuş
+2425	Rakibi canavar yumruğuyla tutar.
+2426	Haetae enerjisi
+2427	Haetae enerjisi verir.
+2428	Haetae atlayışı
+2429	Arkaya doğru hızla atlanır.
+2430	Canavar yumruğuyla sert bir saldırı.
+2431	Dönüşüm
+2432	Haetae tarzı ile ejderha tarzı arasında hızlı değiştirme yapılabilir.
+2433	Alevli yoyo
+2434	Bir yoyo şeklinde alevli saldırı.
+2435	Kemik darbesi
+2436	Rakibe parmak kemiğiyle acılı bir darbe vurur.
+2437	Alevlenen darbe
+2438	Darbenin savuruşuyla bir alev harlar.
+2439	Ateş pençesi
+2440	Ateşli saldırı.
+2441	Ejderha enerjisi
+2442	Ejderha enerjisi sağlar.
+2443	Ejderha atlayışı
+2444	Öne doğru hızla atlanır.
+2445	Çapraz ateş
+2446	Bir çapraz çizer ve rakibi ateş çemberine alır.
+2447	Son alev
+2448	Rakibi bir alevle alt eder.
+2455	Makineli tüfek
+2456	Düşük seviyeli hayvanlara hücüm ederken yakın mesafe saldırı gücünü yükseltir.
+2457	Büyülü ışık çemberi
+2458	Kedi pençesi
+2459	Candan
+2460	Tokat
+2461	Şok dalgası
+2462	Rakibin alt bedenine vurulan hızlı bir darbe.
+2463	Bin tekme
+2464	Rakibin üzerinden ışınlan ve onu yerle bir et.
+2465	Sıyrılma adımı
+2466	Saldırılardan sıyrılma adımıyla kurtul.
+2467	Ay ışığı serumu
+2468	Aydınlanma etkinken bir güçlendirici becerisi kullandığında tüm saldırıları %20 yükselten ekstra bir güçlendirici alırsın. BP dinlenmesi 30 artar.
+2469	Çiçek duruşu
+2470	Aydınlanma etkinken bir güçlendirici becerisi kullandığında tüm savunmaları %20 yükselten ekstra bir güçlendirici alırsın. Ayrıca %30 olasılıkla hasarın %20 artar.
+2471	Vahşi hilal dansı
+2472	Saldırı imkanı etkinken bu beceriyi kullandığında %100 olasılıkla hilal gölgesi elde edersin.
+2473	Hilal kesintisi
+2474	Saldırı imkanı etkinken bu beceriyi kullandığında rakipten sahip olduğun seviye başına %20 BP çalarsın.
+2475	Ay ışığı gücü
+2476	Saldırı imkanı etkinken bu beceriyi kullandığında seviye 4'e kadar olan tüm kötü efektler silinir.
+2477	Ay tutulması
+2478	Saldırı imkanı etkinken bu beceriyi kullandığında rakibin %100 olasılıkla ayın izleri yerine dolunayın izlerini elde edecek.
+2479	Lotus çiçeği atlayışı
+2480	Saldırı imkanı etkinken bu beceriyi kullandığında lotus çiçeği atlayışının soğuma süresi sıfırlanır, böylece onu yeniden kullanabilirsin.
+2481	Lotus tohumu
+2482	Saldırı imkanı etkinken bu beceriyi kullandığında iki lotus çiçeği daha çağırılır.
+2483	Lotus tuzağı
+2484	Saldırı imkanı etkinken bu beceriyi kullandığında çiçekler kaybolma sırasında patlar ve rakiplere bulunulan seviye başına 10 ekstra hasar verir.
+2485	Açmış çiçekler
+2486	Saldırı imkanı etkinken bu beceriyi kullandığında rakibin lotus çiçeği laneti alması olasılığı %50 yükselir. Bu sadece rakip bu debuffa henüz maruz değilse geçerlidir. Lotus çiçeği laneti zaten etkinse çiçek mayınları tekrar etkinleştirilir.
+2487	Direniş
+2488	Rakip bir saldırı sırasında direnişi kullanırsan saldırı imkanı efektini alırsın.
+2493	Elle gerçekleştirilen temel bir saldırı.
+2494	İnen darbe
+2495	Berserker coşkusu
+2496	Kalp oku
+2497	Kalp uçlu bir ok fırlatır.
+2498	Üç misli ok
+2499	Üç oku aynı anda fırlatır.
+2500	Okçuluk Şampiyonası
+2501	Saldırı gücünü artırmak için yayını geliştir.
+2502	Temel saldırı
+2503	Çiçek buketi at
+2504	Evlilik teklifi et
+2505	Konfeti yağmuru
+2506	Öp
+2507	Heyecanlı dans
+2508	Çiftlerin dansı
+2509	Fotoğraf pozu
+2510	Elle gösterilen kalp işareti
+2511	Çift pozu
+2512	Güzel poz
+2513	Güçlendirici sadece rakip düğün kostümü uzman kartını kullandığında mevcut olur.
+2518	Çürük yumurta bombası
+2519	Yumurtacık bombası
+2520	Çılgın yumurta bombası
+2521	Rakibe dev, çılgın bir yumurta bombası fırlatır.
+2522	Rakibe dev, çürük bir yumurta bombası fırlatır.
+2523	Artırılmış irade gücü
+2524	Oyuncunun ve NosMate'nin irade gücünü artıran bir efekt sağlar.
+2525	Sert bir darbe, ardından tekme.
+2526	Derin tekme
+2527	Dönüşlü derin tekme.
+2528	Atlayışlı tekme
+2529	Rakibine doğru bir parende atıyorsun ve onu havada tekmeliyorsun.
+2530	Enerji topu
+2531	Ellerini çırpıyorsun ve rakibine bir enerji topu atıyorsun.
+2532	[Mutlak dövüş stili] etkinken [mutlak enerji topuna] dönüşür.
+2533	2000 Mut puanı gerekir.
+2534	Dönüşlü tekme
+2535	Yerde dururken havaya atlıyorsun, üç kez dönüyorsun ve bu sırada tekme atıyorsun.
+2536	[Mutlak dövüş stili] etkinken [mutlak dönüşlü tekmeye] dönüşür.
+2537	1000 Mut puanı gerekir.
+2538	Aparkat
+2539	Havaya atlayıp bu sırada bir aparkat gerçekleştirirsin.
+2540	[Mutlak dövüş stili] etkinken [mutlak aparkata] dönüşür.
+2541	3000 Mut puanı gerekir.
+2542	Blokla
+2543	Rakip saldırıları bloklamaya odaklanıyorsun.
+2544	[Blokla] etkinken saldırıya uğradığında 1000 Mut puan alırsın.
+2545	Enerji dışa vurumu
+2546	Müttefiklerini güçlendiren arındırıcı enerji dalgaları yayar.
+2547	Mutlak dövüş tarzı
+2548	Bu dövüş tarzıyla Mut becerileri gerçekleştirebilirsin.
+2549	Bu dövüş tarzı etkinse [enerji topu], [dönüşlü tekme], [aparkat] ve [üçlü kombo] Mut şekilde gerçekleştirilir.
+2550	Gerçeği arayanın iradesi
+2551	Ruhunu meditasyonla güçlendirir.
+2552	Üçlü kombo
+2553	Arka arkaya [atlayışlı tekme], [enerji topu] ve [aparkat] gerçekleştirirsin.
+2554	[Mutlak dövüş stili] etkinken [mutlak üçlü komboya] dönüşür.
+2555	Mutlak enerji topu
+2556	Mutlak dönüşlü tekme
+2557	Mutlak aparkat
+2558	Mutlak üçlü kombo
+2559	Alevli saldırı
+2560	Alevli zırh
+2561	Gökkuşağı gülen suratı (alt+-)
+2562	Bu simgeyi kullanabilmen için Gökkuşağı Dükkanı'ndan alman gerekir.
+2563	Suşi partisi
+2564	Düşmanları lezzetli suşilerle kendine çek.
+2565	Balık avcısı
+2566	Bu beceri "suşi partisi" kullanımından sonra 10 saniye boyunca kullanılabilir.
+2567	Pençe darbesi
+2568	Keskin pençelerinle vahşi bir saldırı.
+2569	Pike uçuşu
+2570	Göklere yükselip rakibe doğru atılıyorsun ve ona pençelerinle saldırıyorsun.
+2571	Yarasa sürüsü
+2572	Bir yarasa sürüsüne dönüşüp bu şekilde daha hızlı hareket edebiliyorsun.
+2573	Gölge fırtınası
+2574	Bir çember şeklinde dönüp etrafındaki tüm rakiplere saldıran yarasalar çağırıyorsun.
+2575	İblis ateşi
+2576	Gözlerinden kırmızı bir ışın saçıyorsun.
+2577	Çifte döner tekme
+2578	Arka arkaya bir döner tekme bir de alçak tekme atıyorsun.
+2579	Kanat atağı
+2580	Rakip saldırıları kanatlarınla püskürtüp hasarı kısmen geri yansıtıyorsun.
+2581	Kan zincirleri
+2582	Rakiplerini sarmalayan kan zincirleri fırlatırsın.
+2583	Gökten gelen ölüm
+2584	Yerdeki rakiplere havadan saldırırsın.
+2585	Şeytani güçler
+2586	Yakındaki müttefiklerini şeytani güçle doldurursun.
+2587	Lucifer'in kararı
+2588	Havaya yükselip güçlü bir ışın fırlatırsın.
+2589	Savaşçı İblis'in pike uçuşu
+2590	Carno'nun normal saldırısı
+2591	Isırık
+2592	Canavar kralın geri dönüşü
+2593	Kanat fırtınası
+2594	Tuzakta
+2595	Ölümün nefesi
+2596	Dikenli post
+2597	Gölge küre
+2598	Gölge ateş topu
+2599	Boodoo saldırısı
+2600	Kirolla'nın normal saldırısı
+2601	Alev püskürtme
+2602	Gaipten düşen yıldırım
+2603	Buzlanmış gök taşı
+2604	Belial'in normal saldırısı
+2605	Cehennem ateşi sarsıntısı
+2606	Patlayıcı kesik
+2607	Ruh yutucu
+2608	Sürpriz dönüş
+2609	İblis tanrısının çağrısı
+2610	Büyülü katılaşma
+2611	Uyumlu post
+2612	Saldırı en iyi savunmadır
+2613	Kalın post
+2614	Yedi canlı
+2615	Hızlı savunma
+2616	Ayı darbesi
+2617	Kanlı intikam
+2618	Saldırı konumu
+2619	Aslan pençesi
+2620	Güçlendirilmiş saldırı
+2621	Keskin pençeler
+2622	Güçlendiren şifa
+2623	Zayıflıktan faydalan
+2624	Aslan darbesi
+2625	Öldürücü isabet
+2626	Çevik ve öldürücü
+2627	Rakibin amacını öğren
+2628	Çok yavaş!
+2629	Sıyrıl ve vur
+2630	Hayatta kalma içgüdüsü
+2631	Büyüyen tecrübe
+2632	Kartal pençesi
+2633	Sinir zehri
+2634	Büyülü bilgi
+2635	Saldırı en iyi savunmadır
+2636	İntikam laneti
+2637	Büyülü koruma
+2638	Yaşayan bomba
+2639	Lanet dönüşümü
+2640	Yılan ısırığı
+2641	Buzlanmış gök taşı
+2642	Gök taşı saldırısı (cins 1)
+2643	Gök taşı saldırısı (cins 2)
+2644	Dengesiz Golem patlaması
+2645	Deriyi daha dayanıklı hale getirir ve tüylerin arasında dikenler çıkarır.
+2646	Çökmek
+2647	Saldırı gücünü düşürerek savunmayı güçlendirir.
+2648	Zırh hasar türüne uyum sağlar.
+2649	Ayının dayanıklılığı
+2650	Ayı Loa'nın kutsaması sana daha fazla dayanıklılık sağlar.
+2651	Direnci ve zırhı artırır.
+2652	Kutsanmış post
+2653	Ayı Loa'nın kutsal postu seni kötü efektlerden korur.
+2654	Zırhı hızla güçlendirir.
+2655	Doğayla uyumlu şekilde yaşamayı bilenler Ayı Loa'nın gücünü kazanmasını bilir.
+2656	Elementlerin kutsaması
+2657	Tüm elementler güçlenir.
+2658	Savunma gücünü düşürerek saldırı gücünü artırır.
+2659	Aslan pençeleri derin yaralar açar.
+2660	Silahların gücünü artırır.
+2661	Güçlendirilmiş saldırılar ekstra hasar verir.
+2662	Becerilerin soğuma süresinin sıfırlanması şansını verir.
+2663	Rakiplerin zırhını deler.
+2664	Doğayla uyumlu şekilde yaşamayı bilenler Aslan Loa'nın gücünü kazanmasını bilir.
+2665	Rüzgar gibi atik
+2666	Hareket hızını ve kaçınma değerini yükseltir.
+2667	Delici bakışlar
+2668	Rakibin zayıf yönlerini tespit eder.
+2669	Yüksek uçuş
+2670	Zayıf noktalarını ustaca gizlersin.
+2671	Kartal gözler
+2672	Saldırılarının isabetini artırır.
+2673	Göze göz
+2674	Hasarı rakibe yansıtır.
+2675	Tehlike durumunda hünerlerin yükselir.
+2676	Artan tecrübeyle rakibin zayıf noktalarını fark etmek sana daha kolay gelecek.
+2677	Doğayla uyumlu şekilde yaşamayı bilenler Kartal Loa'nın gücünü kazanmasını bilir.
+2678	Yılan zehri
+2679	Zehirle güçlenen bir saldırı.
+2680	Saldırı gücün büyü savunmasıyla artar.
+2681	Aldığın hasar YP'nden değil BP'nden kesilir.
+2682	Lanet
+2683	İntikam yemini edip rakibi lanetliyorsun.
+2684	Elementer kalkanı
+2685	Alınan element hasarı düşer.
+2686	Büyülü zırh
+2687	Hasar mucizevi büyüyle düşer.
+2688	Kötü efektlere maruz kaldığında elementlerin güçlendirilir.
+2689	Doğayla uyumlu şekilde yaşamayı bilenler Yılan Loa'nın gücünü kazanmasını bilir.
+2690	Ayı Loa'nın Kitabı
+2691	Maksimum YP'yi 7000 artırır.
+2692	Kartal Loa'nın Kitabı
+2693	Uzak saldırı gücünü 120 artırır.[n]Uzak saldırı savunmasını 60 artırır.[n]İsabet oranı 240 artırır.[n]Kaçınmayı 120 artırır.
+2694	Yılan Loa'nın Kitabı
+2695	Büyü saldırı gücünü 120 artırır.[n]Büyü savunmasını 60 artırır.
+2696	Aslan Loa'nın Kitabı
+2697	Yakın dövüş saldırısını 120 artırır.[n]Yakın saldırı savunmasını 60 artırır.
+2698	Hayaletler Kralı'nın Kitabı
+2699	Maksimum BP'yi 7000 artırır.
+2717	Ateş mermisi
+2718	Yakındaki düşmanlara bir ateş mermisi atar ve alevler meydana getirir.
+2721	Hayaletler Kralı'nın zayıf kutsaması
+2722	Hayaletler Kralı sana ve yakınındaki NosMatelere kutsamasını verir.
+2723	Paimon'un gölge enerjisi
+2724	Paimon'un gölgesinin gücü seni deler ve seçkin bir gölge şövalyesi çağırır.
+2745	Canavarlar Kralı'nın savaşçı ruhu
+2746	Canavarlar Kralı'nın savaşçı ruhu müttefiklerinin moralini güçlendirir.
+2747	Baykuş Ayısı ağlaması
+2748	Karanlık Elfin emri
+2749	Yosun muhallebisi enerjisi
+2757	1. birliği çağır
+2758	Gök Kulesi'nde 1. birliği çağırır. Birlik bir ekip çalışması güçlendiricisine sahipse, bunu sen de alırsın.
+2759	2. birliği çağır
+2760	Gök Kulesi'nde 2. birliği çağırır. Birlik bir ekip çalışması güçlendiricisine sahipse, bunu sen de alırsın.
+2770	3. birliği çağır
+2771	Gök Kulesi'nde 3. birliği çağırır. Birlik bir ekip çalışması güçlendiricisine sahipse, bunu sen de alırsın.
+2772	4. birliği çağır
+2773	Gök Kulesi'nde 4. birliği çağırır. Birlik bir ekip çalışması güçlendiricisine sahipse, bunu sen de alırsın.
+2774	5. birliği çağır
+2775	Gök Kulesi'nde 5. birliği çağırır. Birlik bir ekip çalışması güçlendiricisine sahipse, bunu sen de alırsın.
+2779	Öldürücü kasırga
+2780	Ölümün nefesi
+2781	Hayaletler salgını
+2782	Büyülü pasta
+2783	Bu tatlı pastada çok özel bir şey saklı.
+2784	Kalkan darbesi
+2785	Rakibe boynuzlu bir kalkanla saldırır.
+2786	Oltayı at
+2787	Misinayı çek
+2788	Yemle avlama
+2789	Balık tutma yerine ışınlanma
+2790	Gizli yerde balık tutma
+2791	Övün
+2792	Oltanın ucunda
+2793	Balık tutma dansı
+2794	Misina bakımı
+2795	Oltayı at (profesyonel)
+2796	Oltayla saldırıyorsun.
+2797	Oltayı atıyorsun.
+2798	Bu sırada bir yem harcanır.
+2799	Balığı sudan çekmeye çalışıyorsun.
+2800	Bir plastik yem kullanıyorsun.
+2801	Bu efekt olta atıldıktan sonra sona erer.
+2802	Bu balık tutma yerini "balık tutma yerine ışınlan" için hedef konum olarak belirliyorsun.
+2803	Bu beceriyi "balık tutma yerine ışınlan"ın etki süresi devam ederken tekrar kullandığında önceden belirlediğin balık tutma yerine ışınlanırsın.
+2804	Canavarlar için görünmez olursun.
+2805	Tuttuğun büyük balıkla övün.
+2806	Hedefi sana doğru çeker.
+2807	Bu dansla Balık Loa'dan kutsamasını istersin.
+2808	Bununla misinanı tamir edip onu daha dayanıklı hale getirebilirsin.
+2809	Daha büyük balık tutma olasılığını artırır. Tutulan balığın boyutu 50% olasılıkla büyür. Bir balık tutma olasılığı 5% yükselir.
+2810	Bu sırada bir yem harcanır.
+2811	Şehri hedef olarak belirlediğinde seni şehre geri götürür.
+2812	Seni ve NosMate'ini canavarlar için görünmez hale getirir. Sadece balık tutma yerlerinde kullanılabilir.
+2813	Profesyonel balıkçının el kitabı
+2814	Tüm saldırı güçlerini 50 arttırır.[n]Tüm savunmaları 50 artırır.
+2815	Bu becerinin soğuma süresi kısaltılamaz.
+2817	Yeşil Dev Kasırga
+2818	Büyülü Baykuş kuvvetli bir kasırga çağırıyor.
+2819	Rakiplerin hedefin etrafında hasar görme ve hareketlerinin kısıtlanması olasılığı var.
+2820	Bir wok tavasıyla işe başla.
+2821	Malzemeleri hazırla
+2822	Malzemeleri hazır et.
+2823	Kızart
+2824	Bir ızgara tabağı hazırlıyorsun.
+2825	Pişirmeyi bitir
+2826	Pişirmeyi sonlandırıyorsun. Mutfakta zamanlama her şeydir!
+2827	Kaynat
+2828	Bir tencere yemeği hazırlıyorsun.
+2829	Sun
+2830	Yemeğini gururla sunuyorsun.
+2831	Yemek Hazırlığı
+2832	Yemek için ihtiyaç duyduğun her şeyi hazırlıyorsun. Daha fazla aşçılık tecrübesi kazan.
+2833	Gizli Baharat
+2834	Yemeğe gizli baharatını ekliyorsun. Lezzetli yemekler hazırlamana yardım eder.
+2835	Hafifçe kızart
+2836	İddialı bir tava yemeği yapıyorsun.
+2837	Bıçağı bile
+2838	Şef bıçağını keskinleştiriyorsun.
+2839	Ek kesilmiş malzemeler veya yemekler elde etme şansı verir.
+2840	Sağlıklı Yemek
+2841	Baharat olmadan bir yemek pişirmeye çalışıyorsun.
+2842	Baharat kullanmaya ihtiyaç duymama şansı verir.
+2843	Aşçılar için temel kuvvet eğitimi
+2844	Tüm saldırı güçlerini 30 arttırır.[n]Tüm savunmaları 30 artırır.
+2845	Aşçılar için ileri kuvvet eğitimi
+2846	Aşçılar için uzman kuvvet eğitimi
+2847	Tüm saldırı güçlerini 100 arttırır.[n]Tüm savunmaları 100 artırır.
+2848	Küçük bir olasılıkla keskin bir bıçak seni yaralayabilir ve bu nedenle [kanama] etkisini yaşayabilirsin.
+2849	Ek kesilmiş malzeme veya yemek elde etme şansı verir.
+2850	Tırpanı düşmanın üzerine atar ve [Zayıf Ölüm İşareti] bırakır.
+2851	Keskin Pençeler
+2852	Pençelerinle iki kez saldırırsın.
+2853	Ayı Loa'nın Enerjisi
+2854	Ayının enerjisi, senin saldırı gücünü ve ateş elementini iyileştirir.
+2855	Koruyucu Alev
+2856	Sana koruyucu bir alev kalkanı sağlar.
+2857	Alev Kökü
+2858	Çevrendeki düşmanları bağlaması için yerden bir Alev Kökü çağırır.
+2859	Alev Ayı Hali
+2860	Kuvvetli bir kahverengi ayıya dönüşürsün.
+2861	Alev Leopar Hali
+2862	Süratli kırmızı bir leopara dönüşürsün.
+2863	Pençe Saldırısı
+2864	Pençelerinle iki kere vurursun.
+2865	Saldırı Kıvrılması
+2866	Kıvrılırsın ve düşmana doğru koşarsın.
+2867	Alev Zırhı
+2868	Etrafındaki alevler yakındaki düşmanlara hasar verir.
+2869	Alevlenen Darbe
+2870	Ön pençe ile çaprazlamasına saldırırsın.
+2871	Ayı Loa'nın Kükremesi
+2872	Arka ayaklarının üzerinde yükselirsin ve düşmana kükrersin.
+2873	Felç Eden Tekme
+2874	Dönersin ve arka pençelerinle tekme atarsın.
+2875	Emici Alev
+2876	Alev seni düşman saldırılarından korur ve rakiplerine hasar verir.
+2877	Yer Yaran
+2878	Ayı halinin muazzam kuvveti yeri yarar.
+2879	Sıçrama Saldırısı
+2880	Havaya sıçrarsın ve hızlıca rakiplerinin üstüne inersin.
+2881	Arındırıcı Alev
+2882	Saf alev enerjisi, kötü efektleri arıtır.
+2883	Dönen Hücum
+2884	Derhal dönersin ve hedefe hücum edersin.
+2885	Ateş Sıçraması
+2886	Yükseğe sıçrayabilmen için ateş enerjisi bacaklarında dolaşır.
+2887	Ateş Fırtınası Aparkat Vuruşu
+2888	Alev enerjisi ön bacaklarına dolar ve bir aparkat vurursun.
+2889	Druid Hali
+2890	Yine kendi Druid halini alırsın.
+2891	Kahverengi Ayı Postu
+2892	Zırhını, bir kahverengi ayının kalın postu gibi dayanıklı yapar.
+2893	İyileştirici Alev
+2894	Hayat bahşeden alev seni kaplar.
+2895	Balta Darbesi
+2896	İki elli baltayla iki kez saldırırsın.
+2897	Balta Fırlatma
+2898	Bumerang gibi geri gelen baltayı düşmana fırlatırsın.
+2899	Yoğun Şiddetli Saldırı
+2900	Rakibe hücum edip onu itersin.
+2901	Öfkenin Baltası
+2902	Derin yara açabilmek için vücudun bir bölgesine 5 kere arka arkaya saldırırsın.
+2903	Suyun Runik Gücü
+2904	Baltandaki runiğin su enerjisi, senin su elementini ve savunmanı yükseltir.
+2905	Zıt Akım
+2906	Baltanın yardımıyla düşmanını kendine doğru çekersin.
+2907	Öfke Patlaması
+2908	Baltanı hiddetle sallarsın.
+2909	Şelale Koruması
+2910	Baltandaki runiğin sihirli suyu düşman saldırılarını bir süreliğine geri püskürtür.
+2911	Şelale Kasırgası
+2912	Bir kasırga gibi kendi etrafında hızlıca dönersin ve baltanı fırlatırsın.
+2913	Şelalenin Gücü
+2914	Şelalelin kuvvetli enerjisi, fiziksel durumunu iyileştirir.
+2915	Kızgın Şelale Vuruşu
+2916	Havaya zıplarsın ve hedefine çaprazlama vurursun. İndirdiğin darbe yakındaki düşmanları da etkiler.
+2917	Berserker'in Öfke Patlaması
+2918	Öfkeden gözün dönmüşçesine baltanı çok daha büyük bir kuvvetle sallarsın.
+2919	Çağlayan Akıntı
+2920	Baltanı, düşen suyun muazzam gücüyle sallarsın.
+2921	Mızrak Fırlatma
+2922	Mızrağını fırlatırsın.
+2923	Şiddetli Saldırı Emri
+2924	Güneş Kurduna hedefe saldırmasını emredersin.
+2925	Hedefin [baygınlık] geçirme olasılığı var.
+2926	Güneş Kurdu yenilirse, ilgili beceri kullanılamaz.
+2927	Yıldırım Darbesi
+2928	Hızlıca hedefine yaklaşırsın ve ona defalarca saplarsın.
+2929	Güneş Mızrağı
+2930	Büyüyle daha da büyüyen devasa bir mızrak fırlatırsın.
+2931	Doğal İyileşme
+2932	Senin ve Kurt Güneş Kurdunun YP'sini yeniler.
+2933	Güneş Kurdun yenilmişse, tekrar canlanır.
+2934	Güneş Meteoru
+2935	Gökten bir sürü kayan mızrak düşer.
+2936	Pençe Vuruşu
+2937	Kurdun hedefe koşar ve onu arka ayaklarıyla tekmeleyip geri püskürtür.
+2938	Ayak Bağı
+2939	Mızrak isabet ettiğinde tuzağa dönüşür ve hedefi bağlar.
+2940	Güneş Patlaması
+2941	Parlak ışıldayan Güneş Kurdunu hedefe ışınlar ve hedefin gözleri körelir.
+2942	Vahşi Doğa Koruması
+2943	Mızraktaki runik, seni korumak için doğanın gücünü çağırır.
+2944	Işık Ağı
+2945	Fırlatılan mızrak, hedefi saran bir ışık ağına dönüşür.
+2946	Anında Geri Çekilme
+2947	Yakındaki bir düşmana doğru hareket eden bir ayı tuzağı yerleştirdikten sonra anında geri çekilirsin.
+2948	Kurt Sürüsü
+2949	Hedefte bir kurt sürüsü çağırırsın ve saldırı emri verirsin.
+2950	Güneş Lekesi Patlaması
+2951	İçinde kuvvetli güneş enerjisi barındıran bir mızrak fırlatırsın.
+2952	Dönen Kurt
+2953	Dönerken saldıran Güneş Kurdunu hedefe ışınlarsın.
+2954	Güneşin Hükmü
+2955	Devasa kutsal bir mızrak gökten düşer.
+2957	Lanet Işını
+2958	İçinde lanet barındıran koyu bir ışın saçarsın.
+2959	Zehir Bulutu
+2960	Yılan Loa'nın ruhu sayesinde çok zehirli bir bulut çağırırsın.
+2961	Ruh Örümceği
+2962	Patlayarak yakındaki hedeflere saldırı gerçekleştiren devasa mavi örümcekler çağırırsın.
+2963	Patlamalar hedefleri lanetleyebilir.
+2964	Ruh Hali
+2965	Bir süreliğine bir ruha dönüşürsün.
+2966	Sana hasar verilemez ve saldırılamaz.
+2967	Yapışkan Ruh
+2968	Hedefe zamk gibi yapışan bir ruh çağırırsın.
+2969	Ölülerin kolları yerden çıkar ve hedefi yakalar.
+2970	Açgözlü Çekirge Sürüsü
+2971	Açgözlü bir çekirge sürüsü çağırırsın.
+2972	O da yakındaki bir hedefe hasar verir.
+2973	Kinci Ruh
+2974	İntikam peşinde koşan bir ruh çağırırsın.
+2975	Saldırıya uğrarsan, rakibinden senin intikamını alır.
+2976	Vudu Bebeği
+2977	Vudu bebeği ile hedefi lanetlersin.
+2978	Hedefin YP'si sürekli azalır. Lanet kaldırılmazsa, hedefe büyük hasar verir.
+2979	Su Adam Hali
+2980	Hedefini lanetlersin ve onu bir su adama dönüştürürsün.
+2981	Bu haldeyken hasara karşı çok hassas olur.
+2982	Ruh Emilimi
+2983	Hedefinin ruh enerjisini emerek senin gücüne güç katar.
+2984	Artırılmış güç sadece bir kere kullanılabilir.
+2985	Ölüm Laneti
+2986	Kendi etrafındaki büyük bir alana ölüm laneti yerleştirirsin.
+2987	Bu, sadece iyileştirme almış düşmanları etkiler.
+2988	Güneş Kurdu hedefe saldırır.
+2989	Güneş Kurdu hedefi tekmeler ve geri püskürtür.
+2990	Güneş Kurdu, hedefe saldırmaları için atalarının ruhuna emreder.
+2991	Güneş Kurdu, hedefe [baygınlık] yaşatan kör edici bir ışık saçar.
+2992	Güneş Kurdu hızlıca dönerek bir hedefe ve onun çevresindeki rakiplere saldırır.
+2994	Ancak NosMate'n ve Güneş Kurdu'n ek YP almaz.
+3010	Ancak NosMate'n ve Güneş Kurdu'n ek YP almaz.
+3012	Kuyruk Sıçraması
+3013	Bulunduğu yerde sıçrar ve kuyruğuyla düşmanlara saldırır.
+3014	[Basit] Hastalık Direnci
+3015	"Ejderha Canlılığı" Ders Kitabı
+3017	"Ejderha Çevikliği" Ders Kitabı
+3019	"Ejderha Zekası" Ders Kitabı
+3020	"Ejderha Gücü" Ders Kitabı
+3021	"Ejderha Büyüsü" Ders Kitabı
+3038	Maksimum YP'yi 12000 artırır.
+3039	Uzak saldırı gücünü 150 artırır.[n]Uzak saldırı savunmasını 75 artırır.[n]İsabet oranını 300 yükseltir.[n]Kaçınmayı 150 yükseltir.
+3040	Büyü saldırı gücünü 150 artırır.[n]Büyü savunmasını 75 artırır.
+3041	Yakın dövüş saldırısını 150 artırır.[n]Yakın saldırı savunmasını 75 artırır.
+3042	Maksimum BP'yi 12000 yükseltir.
+3045	Ejderha Lordunun Öfkesi
+3046	Maksimum YP'yi 10000 yükseltir.
+3047	Maksimum BP'yi 10000 yükseltir.
+3048	Gel birlikte yiyelim!
+3049	Koala ile birlikte birkaç okaliptüs yaprağı ye.
+3050	Koalanın uykusu
+3051	Koala rakiplerini uyutmak için okaliptüs yaprakları kullanır.
+3072	Soğuma süresini düşüren efekti kapsamaz.
+3073	Hızlı adım atıyorsun.
+3074	Mutlak zırh savunmayı ve zoraki harekete karşı koyma şansını artırır.
+3075	Rakun kuşu kasırgası
+3076	Rakun kuşu kendi etrafında hızlıca döner ve böylece küçük bir kasırga meydana getirir.
+3077	Panda rulosu
+3078	Yavru Panda yuvarlanır... ve hızla rakiplerine doğru ilerler!
+3079	Buhar çıkışı
+3080	Rakiplerini kendi sularında buğular.
+3081	Zırh karşıtı füze
+3082	Sırtına bağlı füzeleri ateşler.
+3083	Isı çıkışı
+3084	Kabuk karşıtı füze
+3085	Kazan üzerindeki basınç
+3086	Soluk, fazla enerjisini serbest bırakıyor.
+3087	Aşırı ısınmış
+3088	Hızlı darbe
+3089	Bir rakibe mızrakla saldırıyorsun.
+3090	Uzun darbe
+3091	Uzaktaki bir rakibe mızrakla saldırıyorsun.
+3092	Kalkan vuruşu
+3093	Rakibe kalkanla vurup onu sersemletiyorsun.
+3094	Mızrak hücumu
+3095	Mızrağı bir dizi düşmana doğrultuyorsun ve hepsini tek hamlede vuruyorsun.
+3096	Kutsal kasırga
+3097	Mızrağı sallayarak ışıktan bir kasırga yaratabilirsin.
+3098	Mızrak atma
+3099	Mızrağını atıyorsun ve arka arkaya duran birçok rakibe hasar veriyorsun.
+3100	Üçlü darbe
+3101	Rakibine arka arkaya üç kez mızrak saplıyorsun.
+3102	Drakonium kalkanı
+3103	Kalın kalkan, rakibin saldırılarını engeller.
+3104	Zırh imhası
+3105	Rakibin zırhındaki zayıf noktaları vuran küçük ışık mızrakları çağırıyorsun.
+3106	Koruyucu ışık
+3107	Ejderha büyüsünün ışık enerjisini kullanarak kötü efektleri ortadan kaldırır ve yakındaki müttefiklerin savunmasını artırır.
+3108	Ejderha dikeni
+3109	Saldırı sırasında ejderha enerjisini bir noktaya odaklıyorsun.
+3110	El bombalarını ateşle
+3111	El bombalarını ateşliyorsun.
+3112	Şok el bombası
+3113	Bir şok dalgasını tetikleyen el bombalarını ateşliyorsun.
+3114	Dikey atış
+3115	Bir el bombasını dik bir açıyla ateşliyorsun.
+3116	Napalm bombası
+3117	Hedef alanındaki tüm rakipleri yakan bir Napalm bombası ateşliyorsun.
+3118	Yeniden yükle
+3119	Daha kuvvetli el bombalarını yeniden yüklüyorsun.
+3120	Drakonium enerji kalkanı
+3121	Senin vücudunu koruyan bir enerji kalkanı oluşturuyor.
+3122	Yer çekimi el bombası
+3123	Etki noktasında yerçekimini artıran ve düşmanları oraya bağlayan bir el bombasını ateşliyorsun.
+3124	Artırılmış ateş gücü
+3125	Ateş gücü ısıyla kuvvetleniyor.
+3126	HEAT atışı
+3127	Olağanüstü deliş gücüne sahip bir HEAT el bombasını ateşliyorsun.
+3128	Enerji dönüşümü
+3129	Silahının ateşleme gücünü iyileştirir.
+3130	Isı enerjisi ve ejderha büyüsü içeren bir alev ışınını arka arkaya duran rakiplerine fırlatıyorsun.
+3131	Saldırı menzilinin yükseltilmesi bir etkiye sahip değil.
+3132	Telekinezi
+3133	Yer çekimi kontrolüyle rakibe bir taş atıyorsun.
+3134	Kendine çekme
+3135	Yer çekimi enerjisi sayesinde rakipleri kendine çekiyorsun.
+3136	Yer çekimi karşıtı enerjisi sayesinde rakipleri kendinden uzaklaştırıyorsun.
+3137	Ezme
+3138	Koskocaman bir taşı hedefin üstüne düşürüyorsun.
+3139	Yer çekimi karşıtı alanı
+3140	Vücudunu koruyan bir yer çekimi karşıtı alanı yaratıyorsun. Etki BP harcar.
+3141	Hızlı kaçış
+3142	Rakibe hasar veriyorsun ve ardından kaçmak için ondan uzaklaşıyorsun.
+3143	Yer çekimi alanı
+3144	Yakındaki rakiplere hasar veren bir yer çekimi alanı yaratıyorsun.
+3145	Aşırı yer çekimi
+3146	Yer çekimi küresinin genişlemesiyle saldırı gücünü artırıyorsun. Ne var ki yan etkileri mevcut.
+3147	Yer çekimi karşıtından dolayı yansıma
+3148	Hasarı yansıtan bir yer çekimi karşıtı alanı yaratıyorsun.
+3149	Ağırlıksızlık
+3150	Etrafındaki her şeyin ağırlıksız olmasını sağlıyorsun.
+3151	Rakiplerin zorlanıyor ama sen bu etkiye alışıksın.
+3152	Kara delik
+3153	Her şeyi içine çeken bir kara delik yaratıyorsun.
+3154	Ağır darbe
+3155	Bir rakibe ağır robotik kollarla ağır bir darbe indiriyorsun.
+3156	Depoyu doldur
+3157	Büyülü gücü yakıta dönüştürüyorsun.
+3158	Sıçrama saldırısı
+3159	Bir sıçramayla hedefinin üstüne atlıyorsun.
+3160	Buruşturma
+3161	Rakiplerini tek bir yerde topluyorsun ve onları robot ellerin arasında buruşturuyorsun.
+3162	Çekiç saldırısı
+3163	Rakiplerine çekiç gibi vuruyorsun.
+3164	Zemin kaydırma
+3165	Yere kuvvetli şekilde darbe indiriyorsun.
+3166	Ön engelleme
+3167	Robotik kollar sayesinde rakip saldırıları engelliyorsun.
+3168	Güçlü sıçrama saldırısı
+3169	Hücum saldırısı
+3170	Büyü gücünü tek bir kolda odaklıyorsun ve hedefe hücum ediyorsun.
+3171	Yakıt fazlası
+3172	Dövüş gücünü kuvvetlendirmek için yakıt tüketiyorsun.
+3173	Drako darbesi
+3174	Tüm gücünü yumruklarında topluyorsun ve düz bir hat üzerinde arka arkaya duran rakiplere saldırıyorsun.
+3175	İyileşme anlaşması
+3176	Kendini iyileştirmek için yakıt tüketiyorsun.
+3177	Enkaz saldırısı
+3178	Çapraz robot elleriyle saldırıyorsun.
+3188	İttirme
+3194	CEL2	1	-9	1	1	-8	1	1	-7	1	1	-6	1	1	-5	1	1	-4	1	1	-3	1	1	-2	1	1	-1	1	0	0	0
+3196	Bisküvi ve hediyeler
+3197	Ağır hediye ve bisküvileri etrafa dağıtıyorsun.
+3198	Zencefilli kurabiye adamının dövüş tarzı
+3199	Zencefilli kurabiye adamı Par'ın enerjisini edinirsin.
+3200	Zencefilli kurabiye adamının nişancılığı
+3201	Zencefilli kurabiye adamı Pur'ın enerjisini edinirsin.
+3202	Zencefilli kurabiye adamının sihir gücü
+3203	Zencefilli kurabiye adamı Pir'in enerjisini edinirsin.
+3204	Derin gölge
+3205	Yere rakiplere saldıran derin bir gölge çizer.
+3206	Gölge boyama
+3207	Hassas fırça darbeleriyle sana gölge enerjisinin gücünü verir.
+3208	1000 Mut puanı gerekir.
+3209	1000 Mut puanı ve 3. Mut efekti gerekir.
+3210	Kutsal Totem
+3211	Kullanıcıyı ve çevredeki müttefikleri güçlendiren bir kutsal totem çağırır.
+3212	Bu beceri için "Kutsal Enerji" çubuğunun tamamen dolması gerekir.
+3213	%100 YP'si olan hedeflerde kullanılamaz.
+3214	Kırbaç darbesi
+3215	Rakibe kırbaçla saldırır.
+3216	YP'yi azaltır ama öldürücü bir darbe indiremez.
+3217	Ehlileştir
+3218	Bununla 1 yıldızlı bir evcil hayvanı ehlileştirebilirsin.
+3219	Hedeflenen hayvandan daha yüksek seviyede olmalısın ve o kendi YP'sinin yarısından daha azına sahip olmalı.
+3220	Zayıf eğitim canavarını çağır
+3221	Bu eğitim canavarı, evcil hayvanları eğitim seviyesi 20'ye kadar geliştirebilir.
+3222	Bir eğitim canavarı kafesi gerekli.
+3223	Esansı çıkar
+3224	Seçilmiş evcil hayvanın esansını çıkarıyorsun.
+3225	Sadece en yüksek eğitim seviyesine ulaşmış evcil hayvanlarda kullanılabilir.
+3226	Atılım yapmayı hedefle
+3227	Seçilmiş evcil hayvanın yıldız derecelendirmesini yükseltir.
+3228	İleri seviyede ehlileştirme
+3229	Bununla 2 yıldızlı bir evcil hayvanı ehlileştirebilirsin.
+3230	Eğitim canavarını çağır
+3231	Bu eğitim canavarı, evcil hayvanları eğitim seviyesi 40'a kadar geliştirebilir.
+3232	Geliştirilmiş esans çıkar
+3233	1 veya 2 yıldızlı evcil hayvanların esansını çıkarırsan, %10 olasılıkla bir tane daha alırsın.
+3234	Güçlü eğitim canavarını çağır
+3235	Bu eğitim canavarı, evcil hayvanları eğitim seviyesi 60'a kadar geliştirebilir.
+3236	Eğitimi sıfırla
+3237	Seçilmiş evcil hayvanın eğitim seviyesini 0'a geri döndürür.
+3238	Hafif kırbaç darbesi
+3239	Bir müttefiki ehlileştirmeye çalışıyorsun.
+3240	Bunun mümkün olup olmadığını bilmiyorsun.
+3241	Tehditkar hareketler
+3242	Evcil hayvan dövüşmeye hazırlanıyor ve saldırı gücünü artırıyor.
+3243	Tehditkar hareketler 1
+3244	Tehditkar hareketler 2
+3245	Tehditkar hareketler 3
+3246	Tehditkar hareketler 4
+3247	Tehditkar hareketler 5
+3248	Tehditkar hareketler 6
+3249	Toplu bayılma
+3250	Yakındaki düşmanların bilinçlerini kaybettirir.
+3251	Toplu bayılma 1
+3252	Toplu bayılma 2
+3253	Toplu bayılma 3
+3254	Toplu bayılma 4
+3255	Toplu bayılma 5
+3256	Toplu bayılma 6
+3257	Açgözlü ısırma
+3258	Evcil hayvan açgözlülükle rakipleri ısırır.
+3259	Açgözlü ısırma 1
+3260	Açgözlü ısırma 2
+3261	Açgözlü ısırma 3
+3262	Açgözlü ısırma 4
+3263	Açgözlü ısırma 5
+3264	Açgözlü ısırma 6
+3265	Savunuculuk
+3266	Evcil hayvan bir savunma pozisyonu alır ve savunmayı artırır.
+3267	Savunuculuk 1
+3268	Savunuculuk 2
+3269	Savunuculuk 3
+3270	Savunuculuk 4
+3271	Savunuculuk 5
+3272	Savunuculuk 6
+3273	İlk Yardım
+3274	Vücudun yenileniyor.
+3275	İlk Yardım 1
+3276	İlk Yardım 2
+3277	İlk Yardım 3
+3278	İlk Yardım 4
+3279	İlk Yardım 5
+3280	İlk Yardım 6
+3281	Evcil hayvan eğitmeni kullanımı 1
+3282	Tüm saldırı güçlerini 25 arttırır.[n]Bütün savunmaları 25 artırır.
+3283	Evcil hayvan eğitmeni kullanımı 2
+3284	Evcil hayvan eğitmeni kullanımı 3
+3285	Eğitim canavarı 15 dakika kalır.
+3286	Eğitim canavarı 30 dakika kalır.
+3287	Eğitim canavarı 60 dakika kalır.
+3288	Zehirli ok
+3289	Hedefe zehirli bir ok atar.
+3290	Vurulan rakip zehirlenir.
+3291	Sarmaşık oku
+3292	İçinden sarmaşık çıkan bir ok atar.
+3293	Sarmaşıklar hedefi sarar.
+3294	Ölümcül tohumlar
+3295	Etrafa asalak tohumlar yayar.
+3311	Küçük pasta darbesi
+3312	Küçük pastanın gücüyle hedefe saldırır.
+3313	Techron'un Kas Araştırması
+3314	Maksimum YP'yi 14000 artırır.
+3315	Techron'un Bilişsel Araştırması
+3316	Hüneri 220 artırır.
+3317	Techron'un Beyin Araştırması
+3318	Zihin gücünü 220 artırır.
+3319	Techron'un Kemik Araştırması
+3320	Bedensel gücü 220 artırır.
+3321	Techron'un Büyü Araştırması
+3322	Maksimum BP'yi 14000 artırır.
+3323	Peri Dostluğu (2)
+3324	Tüm element dirençlerini 20 artırır.
+3325	Maksimum YP'yi 13000 artırır.
+3326	Uzak saldırı gücünü 200 artırır.[n]Uzak saldırı savunmasını 100 artırır.[n]İsabet oranını 400 artırır.[n]Kaçınmayı 200 artırır.
+3327	Büyü saldırı gücünü 220 artırır.[n]Büyü savunmasını 110 artırır.
+3328	Yakın dövüş saldırısını 200 artırır.[n]Yakın saldırı savunmasını 100 artırır.
+3329	Maksimum BP'yi 13000 artırır.
+3331	Jiroskop
+3332	Zırhın ejderha enerjisi yakındaki düşmanlara saldırır.
+3335	Bozulma
+3336	Öyle güçlü ki katı mineraller bile dayanamaz.
+3337	Mineral enjeksiyonu
+3338	Onu daha güçlü yapmak için çekice mineral enjekte eder.
+3339	Roket sürücü
+3340	Bir roketin gücüyle düşmana hücum eder.
+3341	Ateş püskürtme
+3342	Rakibe ateş topları atar.
+3343	Döner çekiç
+3344	Hızlı dönen bir çekiç yakında duran düşmanları yaralar.
+3345	Roket atlama
+3346	Bir roketin gücüyle düşmanın üzerine atlar.
+3347	Ayırıcı saldırısı
+3348	Yere güçlü bir şekilde çarptığında ayırıcılar yakındaki düşmanları yaralar.
+3349	Roket sürücü güçlendirme
+3350	Mineraller sayesinde çekiç daha güçlenir.
+3351	Döner savunma
+3352	Düşman saldırıları hızlı dönen bir çekiçle engellenir.
+3353	Patlayıcı çıkarma
+3354	Patlayıcı minerallere çarptığında büyük bir patlama yaratır.
+3355	Basit atış
+3356	Gazlı keskin nişancı tüfeğiyle hedefe ateş eder.
+3357	Ateş cehennemi
+3358	Alev fırlatıcıyla hedefi yakar.
+3359	El topu atışı
+3360	Sol eldeki şok topuyla ateş eder.
+3361	Baraj ateşi
+3362	Sürekli ve hızlı şekilde hedefe ateş eder.
+3363	Sinir gazı şişesi
+3364	Bir sinir gazı şişesi fırlatır.
+3365	Geri çekilme ateşi
+3366	Düşmanla aradaki mesafeyi korumak için geri çekilme.
+3372	Belirli bir mesafedeki hedefe nişan alır ve ateş eder.
+3373	Gaz yoğunlaşması
+3374	Gaz patlayıcı şarjıyla bir güçlendirme etkisini tetikler.
+3375	Gaz salınımı
+3376	Saklanabilmen ve yakındaki rakiplere saldırabilmen için gaz salar.
+3377	Gaz püskürtme
+3378	Rakiplere saldırmak için gazı ileri doğru salar.
+3379	Görüş engeli
+3380	Rakibin görüşünü engellemek için yoğun gaz salar.
+3381	Delici atış
+3382	Okçudan önce rakipleri delmek için güçlü bir zırh delici mermi ateşler.
+3383	Tam gaz atışı
+3384	Çok gaz yükler ve sonra bir mermi ateşler.
+3385	Güçlendirilmiş ateş cehennemi
+3386	Alev fırlatıcının performansını güçlendirir.
+3387	Ateş çemberi
+3388	Yakındaki düşmanlara saldırmak için alevleri çember şeklinde fırlatır.
+3389	Yağ şişesi atımı
+3390	Hızla ateşe vermek için hedefe bir yağ şişesi fırlatır.
+3391	Alev girdabı
+3392	Alev fırlatıcının performansını güçlendirerek alev girdabı yaratmasına sebep olur.
+3393	Ateş gücü güçlendirici
+3394	Büyülü bir ateş topu sayesinde bir güçlendirme etkisi yaratır.
+3395	Yakıt deposunu aşırı yükleyerek alevlerin düzenli patlamasına neden olur.
+3396	Alev bariyeri
+3397	Düşman saldırılarını savuşturmak için bir alev kalkanı oluşturur.
+3398	Alev ışını
+3399	Birçok düşmana saldırmak için alev fırlatıcının performansını güçlendirir.
+3400	Geri tepme
+3401	Alev fırlatıcısının aşırı yüklenmesini engellemek için bir büyü yapar.
+3402	Cehennem patlaması
+3403	Devasa bir ateş topu yaratır ve onu hedefe fırlatır.
+3404	Daimi ateş
+3405	Şok el topuyla sürekli olarak hedefe ateş eder.
+3406	Yakın ateş
+3407	Yakın mesafeden hedefi vurur.
+3408	Süzülme atışı
+3409	Şarj olurken rakibe hızlı olarak ateş eder.
+3410	Yüksek gerilim atışı
+3411	Düşmana saldıran büyük bir elektrik küresi oluşturmak için şok el topundaki gerilimi artırır.
+3412	Batarya güçlendirici
+3413	Eldivenin etkisini güçlendirmek için bir batarya takılıdır.
+3414	Elektrik dalgası
+3415	Rakipleri şok etmek için elektriği yere akıtır.
+3416	Elektroşok
+3417	Hedefi sersemletmek için ona güçlü bir elektrik darbesi vurur.
+3418	Elektron kalkanı
+3419	Düşman saldırılarını savuşturmak için bir elektrik kalkanı oluşturur.
+3420	Saldırı güçlendirici
+3421	Saldırı gücünü artırmak için elektrik akımını yükseltir.
+3422	Elektrik sürati
+3423	Kendini ileriye doğru boşaltan eldivende tüm elektriği toplar.
+3424	Rakiple çarpışır ve kuvvetli bir şok dalgası yaratır.
+3425	Çekiç sallama
+3426	Hedefe sallanan bir çekiçle saldırır.
+3427	Zihinsel hedef
+3428	Yakıt aşırı yüklenmesi
+3430	Kan emme
+3431	Rakibin kanını emer.
+3432	Kan patlaması
+3433	Yakındaki rakiplerin kanını patlatır.
+3434	Hemofili laneti
+3435	Rakip lanetlenir ve bunun sonucunda hemofili hastası olur.
+3438	Koleksiyoncu El Kitabı
+3439	%5 olasılıkla ek bir akın kutusu alırsın.[n]%5 olasılıkla ek bir akın jetonu alırsın (Hardcore akın markaları hariç).
+3440	Yaşam El Kitabı
+3441	Maksimum YP'yi 3000 artırır.[n]Maksimum BP'yi 3000 artırır.
+3442	Savaşçı El Kitabı
+3449	Hediye seli
+3450	Hediyeler her yerde ortaya çıktığı için düşmanlar toplanıyor.
+3451	Yeri süpür
+3452	Rakibin görüşünü engellemek için kalın toz bulutları oluşturur.
+3453	Saldırı imkanı etkinken bu beceriyi kullanırsan rakipten kendin seviyen başına 75 BP çalarsın.
+3454	Saldırı imkanı etkinken bu beceriyi kullanırsan rakibin "Dolunay gücüyle bağlı" efektini alır.
+3455	Saldırı imkanı etkinken bu beceriyi kullandığında çiçekler kaybolma sırasında patlar ve rakiplere bulunulan seviye başına 100 ekstra hasar verir.
+3456	İleri Seviyedekiler için Meyve Araştırmaları
+3457	Kavunator
+3463	Kavun Ateşi
+3464	Toplan!
+3465	Feraspa müttefiklerini etrafına topluyor.
+3466	Uçuş manevrası
+3467	Rakiplerin üzerine saldırır ve son anda yönünü değiştirir.
+3468	Kanat vızıltısı
+3469	Kanatlarını korkutucu şekilde vızıldatır.
+3471	Dondurma partisi!
+3472	Buz gibi soğuk dövüş tarzı
+3473	Buz gibi soğuk isabet
+3474	Buz gibi soğuk sihir gücü
+3475	Gök Kulesi Katakompları Listesi
+3476	Katakomp Kaşifi Rehberi
+3477	Altın Ejderha'nın Kutsaması
+3478	Kirlitus'un Kutsaması
+3479	Asgobas'ın Kutsaması
+3480	Devasa Arma'nın Kutsaması
+3496	Unutulmuş Boyutsal Güç Kitabı
+3497	Maksimum YP'yi 16800 artırır.
+3498	Unutulmuş Boyutsal Hüner Kitabı
+3499	Uzak saldırı gücünü 264 artırır.
+3500	Unutulmuş Boyutsal Bilgelik Kitabı
+3501	Büyü saldırı gücünü 264 artırır.
+3502	Unutulmuş Boyutsal Kuvvet Kitabı
+3503	Yakın dövüş saldırısını 264 artırır.
+3504	Unutulmuş Boyutsal Büyü Kitabı
+3505	Maksimum BP'yi 16800 artırır.
+3506	Uzak saldırı gücünü 276 artırır.[n]Uzak saldırı savunmasını 138 artırır.[n]İsabet oranını 552 artırır.[n]Kaçınmayı 276 artırır.
+3507	Büyü saldırı gücünü 276 artırır.[n]Büyü savunmasını 138 artırır.
+3508	Yakın dövüş saldırısını 276 artırır.[n]Yakın saldırı savunmasını 138 artırır.
+3509	Unutulmuş Boyutsal Peri Gücü Kitabı
+3510	Kuşanılmış perinin elementini 5 yükseltir.
+3511	Unutulmuş Boyutsal Saldırı Gücü Kitabı
+3512	Tüm saldırıları %3 artırır.
+3513	Peri Dostluğu (3)
+3514	Tüm element dirençlerini 25 artırır.
+3515	Unutulmuş Boyutsal Tecrübe Kitabı
+3516	Edinilen tecrübeyi %10 artırır.
+3521	Kutsal Boyutsal Güç
+3522	Başka bir boyuttan gelen güçlü pozitif enerjiler.
+3523	Boyutun Engin Küresi
+3524	Kuvvetli boyutsal güçler kötülüğü başka bir boyuta sürgün eder.
+3525	Kutsal Boyutsal Nabız
+3526	Pozitif boyutsal güç müttefikleri kuvvetlendirir.
+3527	Lumi'nin Balık Hortumu
+3528	Lumi çılgınlar gibi dönerek savaşa dalar ve yakındaki rakiplere hasar verir.
+3529	El bombası atarak yakındaki tüm düşmanlara saldır.
+3530	Sürekli Patlama
+3531	Artçı Sarsıntı
+3532	Uzmanlar için Meyve Araştırması
+3533	Yeni Başlayanlar için Meyve Toplama Araştırması
+3534	Avlanan bir canavar bir eşya düşürdüğünde, %%5 olasılıkla aynı eşyayı tekrar düşürür.
+3553	Mızrak Fırlatma
+3554	Fırlatılan bir mızrakla düşmana saldırır.
+3555	Unutmanın Mızrağı
+3556	Mızrak, Styx'in karanlık sisinin gücünü taşır ve bu güçle düşmana saldırır.
+3557	Yükselen Sis
+3558	Styx'in yoğun sis yayılır ve düşmanın görüşünü engeller.
+3559	Unutmanın Laneti
+3560	İçinde Styx'in laneti kaynayan bir mızrakla düşmana saldırır.
+3561	İsabet alan düşmanlar lanet tarafından zayıflatılır.
+3562	Sürünen Sis
+3563	Yoğun sis, isabet alan düşmanların üzerine doğru sürünerek yükselir ve onları sarar.
+3564	Büyüyen Lanet
+3565	Styx'in laneti güçlenir ve mızrağın kuvvetini artırır.
+3566	Aşılmaz Sis
+3567	Sis o kadar yoğundur ki içinde saklı kalırsın ve düşmanın görüşü engellenir.
+3568	Sis Kalkanı
+3569	Yoğun sis parçalarından oluşan bir kalkan tüm saldırıları etkisiz hale getirir.
+3570	Sis Denizi
+3571	Düşmanın başının üstüne bir sis denizi çağırır.
+3572	Styx'in Mızrağı
+3573	Devasa bir sis mızrağı çağırır ve onu döndürerek yakındaki tüm düşmanlara saldırır.
+3574	Styx'in Mızrak Yağmuru
+3575	Çok sayıda sis mızrağı çağırır ve onları düşmanlara fırlatır.
+3576	Mızraklar hedefe isabet ettikleri anda patlar ve yakındaki düşmanlara büyük hasar verir.
+3577	Düşmanda kesik yaraları açar.
+3578	Ayak Bileği Darbesi
+3579	Düşmanın bacaklarına saldırır.
+3580	'Gövde Darbesi' becerisiyle zincirleme kullanılabilir.
+3581	Deniz Akıntısı Darbesi
+3582	Deniz akıntısı gibi hedefe hızla yaklaşır ve darbeyi indirir.
+3583	Gelgit
+3584	Gelgitlerin gücüyle düşmanı kendine doğru çeker.
+3585	Deniz Ejderhası'nın Fırtınası
+3586	Bir fırtına çağırır ve önündeki geniş bir alana saldırır.
+3587	Deniz Ejderhası'nın Dalışı
+3588	Deniz Ejderhası bir düşmanın üzerine dalarak ona ve çevresindeki düşmanlara hasar verir.
+3589	Dalga Darbesi
+3590	Kılıcını savurur ve aynı zamanda yakındaki düşmanlara saldıran bir deniz dalgası çağırır.
+3591	Dalga Kılıcı
+3592	Kılıçla bir saldırıyı engeller.
+3593	Deniz Ejderhası'nın Kutsaması
+3594	Deniz Ejderhası'nın kutsaması seni güçlendirdi.
+3595	Gururlu Savaş Filosu
+3596	Joseon Krallığı'nın gururlu savaş filosunun görevini hatırlarsın.
+3597	Vahşi Dalgalar
+3598	Kuvvetli bir dalga çağırır ve yakındaki düşmanlara büyük hasar verir.
+3599	Gövde Darbesi
+3600	Düşmanın gövdesine saldır.
+3601	'İkiye Yar' becerisiyle zincirleme kullanılabilir.
+3602	İkiye Yar
+3603	Düşmanı ikiye yarar.
+3604	Işık Işını
+3605	Öne doğru bir ışık ışını ateşler.
+3606	Işık Patlaması
+3607	Hedefin gözünün önünde patlayan ışık onu kör eder.
+3608	Işık Hızı
+3609	Şimşek hızında öne doğru ışınlanır ve yakındaki düşmanlara isabet eden bir ışık patlaması yaratır.
+3610	Kurtarıcı Işık Parıltısı
+3611	Yakındaki düşmanları zayıflatan ve onlara hasar veren, Kutsal Işık'tan bir çember oluşturur.
+3612	Kehânet
+3613	Yakındaki düşmanların eylemlerini ve hareketlerini önceden tahmin edebilir.
+3614	Bilgece Bir Adım Önde
+3615	Kehanetin büyüsü düşmanların hareketlerini daha gerçekleşmeden engeller.
+3616	Işık Bağı
+3617	Hedefin ve çevresindeki düşmanların hareket etmesini engelleyen, bağlayıcı ışık ışınları çağırır.
+3618	Çiçek Şemsiyesi
+3619	Düşman saldırılarını engelleyen, kutsal çiçeklerden oluşan bir kalkan oluşturur.
+3620	Birleştiren Işık
+3621	Yakındaki düşmanları bir yerde toplayan kutsal ışık yayar.
+3622	Doğanın Armağanı
+3623	Hışıltı Gölü'nün kutsamasıyla çiçek açan ve müttefiklere güç katan muhteşem bir bahçe yaratır.
+3624	Belir, Excalibur!
+3625	Excalibur'u kısa süreliğine başka bir boyuttan çağırır ve onunla düşmanlara saldırır.
+3626	Buzlu Yumruk
+3627	Buz nefesi eldiveninin şiddetli darbesiyle düşmana saldırır.
+3628	Buzlu Çatlaklar
+3629	Buzlu don çevredeki zemini kaplar ve düşmana saldırır.
+3630	Denge Bozma
+3631	Uzaktaki düşmanlar dengelerini kaybeder.
+3632	Buzlu Şimşek
+3633	Düşmanlara saldıran, buz gibi soğuk ve elektrik yüklü şimşekler çağırır.
+3634	Don kalkanı
+3635	Kısa süreliğine tüm saldırıları engelleyen tanrısal bir buz soğuğuyla vücudu sarar.
+3636	Buz Nefesi Patlaması
+3637	Şiddetli bir yumruk darbesi öne doğru kuvvetli bir buz nefesi dalgası fırlatır.
+3638	Buzlu Kasırga
+3639	Yakındaki düşmanlara saldıran buzlu bir kasırga oluşturur.
+3640	Buz & Şimşek Koruması
+3641	Belli bir süre boyunca yakındaki düşmanlara saldıran, buz şimşeklerinden oluşan bir kasırga yaratır.
+3642	Dondurucu Buz Nefesi
+3643	Eldivendeki buz rünlerini ve dolayısıyla tüm don saldırılarını güçlendirir.
+3644	Büyüyen Gök Gürültüsü
+3645	Eldivenindeki gök gürültüsünün gücüne güç katar.
+3646	Düşen Şimşek
+3647	Düşmanların üzerine atılarak onlara hasar verir. Bu sırada devasa bir buz şimşeği çağırır ve onunla yakındaki düşmanlara saldırır.
+3648	Hışıltı Gölü'nün kutsamasıyla çiçek açan ve müttefiklere güç katan muhteşem bir bahçe yaratır.
+3649	Soğuma süresini düşüren efekti kapsamaz.
+3650	Çiçek Kıyımı
+3651	Bir hedefi yukarıdan aşağıya doğru zarifçe ikiye böler.
+3652	Çiçek Fırtınası
+3653	Kılıcıyla etrafında dönerek yakındaki tüm rakiplere saldırır.
+3654	Çiçeklenen Duvar
+3655	Düşman saldırısını kalkanla savuşturur ve kendisine ve yakındaki müttefiklere rahatlatıcı çiçek enerjisi sağlar.
+3656	Dikkat Buz Dağı!
+3657	Durdurulamaz buzul soğuğu hedefi bir buz dağına dönüştürür.
+3659	Meditasyonla içsel gücünü uyandırır.
+3660	İçsel gücünü kuvvetlendirmek için Zihinsel Güç, Aydınlanmış Ruh veya Özdenetim Ruhu'nu seç.
+3661	Buddha'nın Sözleri bir tılsımla çağrılır.
+3662	Işık Kılıcı
+3663	Işık Kılıcı'nın kutsal gücüyle saldırır.
+3664	Işık Mahkemesi
+3665	Her şeyi delip geçen bir dalgalı enerji üretir.
+3666	Saldırını en yüksek seviyeye çıkarmak için kutsal Kılıç Gücü toplar. Bunun için ışığın büyüsünü kullanır.
+3667	Saldırını en yüksek seviyeye çıkarmak için karanlık kılıç gücünü toplar. Bunun için gölgelerin büyüsünü kullanır.
+3668	Kutsal Kılıç'ın gücüyle tüm düşmanlara korku salar.
+3669	Ölümcül Sarkıtlar
+3670	Düşmanın etrafında tehlikeli buz oluşumları var.
+3671	Zihinsel Güç
+3672	Meditasyonla büyük bir irade gücü sağlar.
+3673	Aydınlanmış Ruh
+3674	Meditasyonla gerçeği görürsün.
+3675	Ölçülülüğün Ruhu
+3676	İrade gücünü meditasyonla kuvvetlendirir.
+3677	Gölge Kılıcı
+3678	Gölge Kılıcı'nın gücüyle saldırır.
+3679	Gölge Kılıcı hızlıca iki kere saplanır.
+3680	Karanlığın İdam Sehpası
+3681	Yozlaşmaz Gölgeler
+3682	Gölgelerin gücüyle dev Gölge Kılıcı'nı çağırır.
+3683	Karanlık Çift Çizik
+3684	Gölgelerin Sığınağı
+3685	Düşmana saldıran bir gölge bariyeri oluşturur.
+3686	Gölgelerin Çapraz Kılıcı
+3687	Gölge Kılıcı'nı muazzam bir hızla savurarak uzayı yarıp geçer.
+3688	Yozlaşmış Gölgeler
+3689	Gölgelerin Tersine Dönüşü
+3690	Baş İblis tarafından yaratılmış, tüm düşmanları kesen büyülü bir silah.
+3691	Belirli bir süreliğine hareket hızın artar.
+3692	Bekleme süresini Yozlaşmış Gölgeler becerisiyle paylaşır.
+3693	Bekleme süresini Gölgelerin Tersine Dönüşü becerisiyle paylaşır.
+3694	Bekleme süresini Yıkım becerisiyle paylaşır.
+3695	Bekleme süresini Dönme becerisiyle paylaşır.
+3696	Katakomp Uzmanı Rehberi
+3697	Tüm saldırı güçlerini 75 artırır.[n]Tüm savunmaları 75 artırır.
+3698	Boyutsal Güç Deşarjı
+3699	Cadılar Bayramı Laneti
+3700	Yaramaz hayaletler düşmanı lanetler.
+3701	Pepo'nun Kutsaması
+3702	Bal Kabağı Savaşçısı Pepo sana bir kutsama verir.
+3703	Kukur'un Kutsaması
+3704	Bal Kabağı Okçusu Kukur sana bir kutsama verir.
+3705	Bita'nın Kutsaması
+3706	Bal Kabağı Büyücüsü Bita sana bir kutsama verir.
+3707	Dev Kar Topu
+3708	Dikkatsiz rakiplere dev bir kar topu fırlatır.

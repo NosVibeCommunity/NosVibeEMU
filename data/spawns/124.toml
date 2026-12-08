@@ -1,0 +1,68 @@
+# The placements of map 124: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 8167
+vnum = 477
+x = 4
+y = 17
+
+[[monster]]
+id = 8168
+vnum = 477
+x = 10
+y = 26
+
+[[monster]]
+id = 8169
+vnum = 477
+x = 15
+y = 19
+
+[[monster]]
+id = 8170
+vnum = 477
+x = 14
+y = 10
+
+[[monster]]
+id = 8171
+vnum = 477
+x = 19
+y = 32
+
+[[monster]]
+id = 8172
+vnum = 477
+x = 20
+y = 18
+
+[[monster]]
+id = 8173
+vnum = 477
+x = 25
+y = 22
+
+[[monster]]
+id = 8174
+vnum = 477
+x = 26
+y = 10
+
+[[monster]]
+id = 40285
+vnum = 477
+x = 18
+y = 25
+
+[[monster]]
+id = 40286
+vnum = 477
+x = 9
+y = 16
+
+[[monster]]
+id = 40287
+vnum = 477
+x = 5
+y = 23

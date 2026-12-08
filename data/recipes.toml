@@ -1,0 +1,62 @@
+# The recipes: converted once from the reference data (importer reference-data, docs/spec/content/import.md
+# §18); ours from then on. Numbered in the reference files' order.
+
+[[recipe]]
+id = 1
+item = 6
+producer_item = 1035
+materials = [{ item = 1027, amount = 10 }, { item = 2038, amount = 8 }, { item = 1035, amount = 1 }]
+
+[[recipe]]
+id = 2
+item = 16
+producer_item = 1035
+materials = [{ item = 1027, amount = 8 }, { item = 2042, amount = 6 }, { item = 1035, amount = 1 }]
+
+[[recipe]]
+id = 3
+item = 204
+producer_item = 1035
+materials = [{ item = 1027, amount = 15 }, { item = 2042, amount = 10 }, { item = 1035, amount = 1 }]
+
+[[recipe]]
+id = 4
+item = 206
+producer_item = 1035
+materials = [{ item = 1027, amount = 8 }, { item = 2046, amount = 7 }, { item = 1035, amount = 1 }]
+
+[[recipe]]
+id = 5
+item = 501
+producer_item = 1035
+materials = [{ item = 500, amount = 1 }, { item = 1027, amount = 14 }, { item = 1035, amount = 1 }]
+
+[[recipe]]
+id = 6
+item = 413
+npc = 1892
+materials = [{ item = 316, amount = 1 }, { item = 383, amount = 1 }, { item = 2278, amount = 10 }]
+
+[[recipe]]
+id = 7
+item = 415
+npc = 1892
+materials = [{ item = 322, amount = 1 }, { item = 388, amount = 1 }, { item = 2221, amount = 10 }]
+
+[[recipe]]
+id = 8
+item = 412
+npc = 1892
+materials = [{ item = 317, amount = 1 }, { item = 381, amount = 1 }, { item = 2268, amount = 10 }]
+
+[[recipe]]
+id = 9
+item = 414
+npc = 1892
+materials = [{ item = 319, amount = 1 }, { item = 390, amount = 1 }, { item = 2264, amount = 10 }]
+
+[[recipe]]
+id = 10
+item = 709
+npc = 1892
+materials = [{ item = 62, amount = 1 }, { item = 1033, amount = 10 }, { item = 2207, amount = 1 }, { item = 2052, amount = 3 }]

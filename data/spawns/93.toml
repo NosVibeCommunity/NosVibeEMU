@@ -1,0 +1,86 @@
+# The placements of map 93: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 7143
+vnum = 398
+x = 32
+y = 21
+
+[[monster]]
+id = 7144
+vnum = 398
+x = 9
+y = 28
+
+[[monster]]
+id = 7145
+vnum = 398
+x = 10
+y = 19
+
+[[monster]]
+id = 7146
+vnum = 398
+x = 14
+y = 2
+
+[[monster]]
+id = 7147
+vnum = 398
+x = 12
+y = 33
+
+[[monster]]
+id = 7148
+vnum = 398
+x = 14
+y = 12
+
+[[monster]]
+id = 7149
+vnum = 398
+x = 18
+y = 6
+
+[[monster]]
+id = 7150
+vnum = 398
+x = 17
+y = 28
+
+[[monster]]
+id = 7151
+vnum = 398
+x = 21
+y = 10
+
+[[monster]]
+id = 7152
+vnum = 398
+x = 21
+y = 33
+
+[[monster]]
+id = 7153
+vnum = 398
+x = 23
+y = 23
+
+[[monster]]
+id = 7154
+vnum = 398
+x = 26
+y = 12
+
+[[monster]]
+id = 7155
+vnum = 398
+x = 25
+y = 28
+
+[[monster]]
+id = 7156
+vnum = 398
+x = 28
+y = 3

@@ -1,0 +1,218 @@
+# The placements of map 66: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 6334
+vnum = 62
+x = 32
+y = 14
+
+[[monster]]
+id = 6335
+vnum = 62
+x = 45
+y = 24
+
+[[monster]]
+id = 6336
+vnum = 62
+x = 43
+y = 28
+
+[[monster]]
+id = 6337
+vnum = 62
+x = 45
+y = 15
+
+[[monster]]
+id = 6338
+vnum = 62
+x = 47
+y = 41
+
+[[monster]]
+id = 6339
+vnum = 68
+x = 4
+y = 33
+
+[[monster]]
+id = 6340
+vnum = 68
+x = 7
+y = 43
+
+[[monster]]
+id = 6341
+vnum = 68
+x = 8
+y = 53
+
+[[monster]]
+id = 6342
+vnum = 68
+x = 9
+y = 34
+
+[[monster]]
+id = 6343
+vnum = 68
+x = 12
+y = 30
+
+[[monster]]
+id = 6344
+vnum = 68
+x = 12
+y = 38
+
+[[monster]]
+id = 6345
+vnum = 68
+x = 13
+y = 52
+
+[[monster]]
+id = 6346
+vnum = 68
+x = 13
+y = 54
+
+[[monster]]
+id = 6347
+vnum = 68
+x = 14
+y = 58
+
+[[monster]]
+id = 6348
+vnum = 68
+x = 21
+y = 57
+
+[[monster]]
+id = 6349
+vnum = 68
+x = 19
+y = 55
+
+[[monster]]
+id = 6350
+vnum = 75
+x = 54
+y = 41
+
+[[monster]]
+id = 6351
+vnum = 75
+x = 62
+y = 38
+
+[[monster]]
+id = 6352
+vnum = 75
+x = 62
+y = 43
+
+[[monster]]
+id = 6353
+vnum = 75
+x = 60
+y = 32
+
+[[monster]]
+id = 6354
+vnum = 75
+x = 68
+y = 33
+
+[[monster]]
+id = 6355
+vnum = 75
+x = 74
+y = 35
+
+[[monster]]
+id = 6356
+vnum = 147
+x = 28
+y = 42
+
+[[monster]]
+id = 6357
+vnum = 147
+x = 30
+y = 51
+
+[[monster]]
+id = 6358
+vnum = 147
+x = 29
+y = 33
+
+[[monster]]
+id = 6359
+vnum = 147
+x = 14
+y = 36
+
+[[monster]]
+id = 6360
+vnum = 147
+x = 33
+y = 31
+
+[[monster]]
+id = 6361
+vnum = 147
+x = 32
+y = 41
+
+[[monster]]
+id = 6362
+vnum = 147
+x = 32
+y = 44
+
+[[monster]]
+id = 6363
+vnum = 147
+x = 30
+y = 50
+
+[[monster]]
+id = 6364
+vnum = 150
+x = 7
+y = 13
+
+[[monster]]
+id = 6365
+vnum = 150
+x = 8
+y = 15
+
+[[monster]]
+id = 6366
+vnum = 150
+x = 8
+y = 16
+
+[[monster]]
+id = 6367
+vnum = 150
+x = 6
+y = 15
+
+[[monster]]
+id = 6368
+vnum = 150
+x = 10
+y = 17
+
+[[monster]]
+id = 6369
+vnum = 150
+x = 14
+y = 15

@@ -1,0 +1,10 @@
+# The placements of map 98: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[npc]]
+id = 7208
+vnum = 916
+x = 30
+y = 41
+dir = 2
+dialog = 99

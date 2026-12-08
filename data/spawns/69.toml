@@ -1,0 +1,77 @@
+# The placements of map 69: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 6386
+vnum = 364
+x = 30
+y = 37
+dir = 3
+
+[[monster]]
+id = 6387
+vnum = 364
+x = 20
+y = 15
+dir = 1
+
+[[monster]]
+id = 6388
+vnum = 364
+x = 29
+y = 35
+dir = 6
+
+[[monster]]
+id = 6389
+vnum = 364
+x = 22
+y = 29
+dir = 1
+
+[[monster]]
+id = 6390
+vnum = 364
+x = 14
+y = 40
+dir = 1
+
+[[monster]]
+id = 6391
+vnum = 364
+x = 32
+y = 22
+dir = 4
+
+[[monster]]
+id = 6392
+vnum = 364
+x = 29
+y = 33
+dir = 5
+
+[[monster]]
+id = 6393
+vnum = 364
+x = 27
+y = 38
+dir = 6
+
+[[monster]]
+id = 6394
+vnum = 364
+x = 19
+y = 35
+dir = 1
+
+[[monster]]
+id = 6395
+vnum = 364
+x = 25
+y = 23
+
+[[monster]]
+id = 6396
+vnum = 391
+x = 22
+y = 28

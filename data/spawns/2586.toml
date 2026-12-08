@@ -1,0 +1,226 @@
+# The placements of map 2586: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[npc]]
+id = 11459
+vnum = 300
+x = 40
+y = 26
+effect_delay = 4750
+
+[[npc]]
+id = 11460
+vnum = 301
+x = 29
+y = 25
+effect_delay = 4750
+
+[[npc]]
+id = 11461
+vnum = 302
+x = 24
+y = 25
+dir = 1
+effect_delay = 4750
+
+[[npc]]
+id = 11462
+vnum = 303
+x = 28
+y = 20
+dir = 5
+effect_delay = 4750
+
+[[npc]]
+id = 11463
+vnum = 304
+x = 25
+y = 26
+effect_delay = 4750
+
+[[npc]]
+id = 11464
+vnum = 305
+x = 29
+y = 21
+dir = 5
+effect_delay = 4750
+
+[[npc]]
+id = 11465
+vnum = 320
+x = 32
+y = 34
+dir = 1
+effect_delay = 4750
+
+[[npc]]
+id = 11466
+vnum = 320
+x = 32
+y = 37
+dir = 1
+effect_delay = 4750
+
+[[npc]]
+id = 11467
+vnum = 320
+x = 32
+y = 40
+dir = 1
+effect_delay = 4750
+
+[[npc]]
+id = 11468
+vnum = 320
+x = 32
+y = 43
+dir = 1
+effect_delay = 4750
+
+[[npc]]
+id = 11469
+vnum = 320
+x = 37
+y = 34
+dir = 3
+effect_delay = 4750
+
+[[npc]]
+id = 11470
+vnum = 320
+x = 37
+y = 37
+dir = 3
+effect_delay = 4750
+
+[[npc]]
+id = 11471
+vnum = 320
+x = 37
+y = 40
+dir = 3
+effect_delay = 4750
+
+[[npc]]
+id = 11472
+vnum = 320
+x = 37
+y = 43
+dir = 3
+effect_delay = 4750
+
+[[npc]]
+id = 11473
+vnum = 328
+x = 14
+y = 27
+dir = 5
+effect_delay = 4750
+
+[[npc]]
+id = 11474
+vnum = 350
+x = 23
+y = 30
+effect_delay = 4750
+
+[[npc]]
+id = 11475
+vnum = 351
+x = 24
+y = 30
+effect_delay = 4750
+
+[[npc]]
+id = 11476
+vnum = 356
+x = 46
+y = 33
+dir = 4
+effect_delay = 4750
+
+[[npc]]
+id = 11477
+vnum = 357
+x = 45
+y = 35
+dir = 4
+effect_delay = 4750
+
+[[npc]]
+id = 11478
+vnum = 379
+x = 24
+y = 34
+dir = 5
+effect_delay = 4750
+
+[[npc]]
+id = 11479
+vnum = 521
+x = 18
+y = 25
+dir = 5
+effect_delay = 4750
+
+[[npc]]
+id = 11480
+vnum = 522
+x = 19
+y = 26
+dir = 5
+effect_delay = 4750
+
+[[npc]]
+id = 11481
+vnum = 523
+x = 40
+y = 33
+effect_delay = 4750
+
+[[npc]]
+id = 11482
+vnum = 524
+x = 42
+y = 23
+dir = 4
+effect_delay = 4750
+
+[[npc]]
+id = 11483
+vnum = 525
+x = 40
+y = 23
+effect_delay = 4750
+
+[[npc]]
+id = 11484
+vnum = 526
+x = 51
+y = 32
+dir = 4
+effect_delay = 4750
+
+[[npc]]
+id = 11485
+vnum = 527
+x = 51
+y = 29
+dir = 3
+effect_delay = 4750
+
+[[npc]]
+id = 11486
+vnum = 528
+x = 29
+y = 31
+effect_delay = 4750
+
+[[npc]]
+id = 11487
+vnum = 613
+x = 19
+y = 30
+dir = 5
+effect_delay = 4750

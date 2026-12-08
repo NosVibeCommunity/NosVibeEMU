@@ -1,0 +1,8 @@
+# The placements of map 62: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 6268
+vnum = 903
+x = 19
+y = 8

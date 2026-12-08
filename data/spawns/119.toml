@@ -1,0 +1,134 @@
+# The placements of map 119: converted once from the reference data (importer reference-data,
+# docs/spec/content/import.md §15); ours from then on. Respawn times are the monsters' own unless written.
+
+[[monster]]
+id = 7882
+vnum = 278
+x = 10
+y = 43
+
+[[monster]]
+id = 7883
+vnum = 278
+x = 10
+y = 17
+
+[[monster]]
+id = 7884
+vnum = 278
+x = 12
+y = 53
+
+[[monster]]
+id = 7885
+vnum = 278
+x = 13
+y = 28
+
+[[monster]]
+id = 7886
+vnum = 278
+x = 16
+y = 71
+
+[[monster]]
+id = 7887
+vnum = 278
+x = 20
+y = 12
+
+[[monster]]
+id = 7888
+vnum = 278
+x = 22
+y = 61
+
+[[monster]]
+id = 7889
+vnum = 278
+x = 27
+y = 21
+
+[[monster]]
+id = 7890
+vnum = 278
+x = 27
+y = 70
+
+[[monster]]
+id = 7891
+vnum = 278
+x = 34
+y = 8
+
+[[monster]]
+id = 7892
+vnum = 278
+x = 32
+y = 74
+
+[[monster]]
+id = 7893
+vnum = 278
+x = 38
+y = 73
+
+[[monster]]
+id = 7894
+vnum = 278
+x = 50
+y = 7
+
+[[monster]]
+id = 7895
+vnum = 278
+x = 52
+y = 75
+
+[[monster]]
+id = 7896
+vnum = 278
+x = 57
+y = 15
+
+[[monster]]
+id = 7897
+vnum = 278
+x = 65
+y = 11
+
+[[monster]]
+id = 7898
+vnum = 278
+x = 67
+y = 75
+
+[[monster]]
+id = 7899
+vnum = 278
+x = 74
+y = 61
+
+[[monster]]
+id = 7900
+vnum = 278
+x = 77
+y = 22
+
+[[monster]]
+id = 7901
+vnum = 278
+x = 76
+y = 40
+
+[[monster]]
+id = 7902
+vnum = 278
+x = 79
+y = 68
+
+[[monster]]
+id = 7903
+vnum = 278
+x = 81
+y = 34
