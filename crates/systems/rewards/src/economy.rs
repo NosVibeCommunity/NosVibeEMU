@@ -67,7 +67,7 @@ pub const GOLD: CommandSpec = CommandSpec {
     },
     access: GM,
     reach: Reach::Find,
-    chat: ChatForm::Generic,
+    chat: ChatForm::Template("{player}'s gold: {gold:n} ({delta:+n})."),
     handler: set_gold,
 };
 
@@ -87,7 +87,9 @@ fn set_gold(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandE
     let source = source(ctx, GOLD.name, call.caller);
     let after = ctx.change_gold(player, delta, &source, None).map_err(refusal)?;
     send_gold(ctx, player);
-    Ok(format!("{{\"gold\":{after},\"delta\":{delta}}}"))
+    // Names hold only letters, digits, `_`, `*` and `-` (`persistence`), nothing JSON escapes.
+    let name = ctx.player(player).map_or("", |p| &*p.name);
+    Ok(format!("{{\"player\":\"{name}\",\"gold\":{after},\"delta\":{delta}}}"))
 }
 
 const FORCE_USAGE: &str =

@@ -2,5 +2,6 @@
 
 mod api;
 mod schema;
+mod speed;
 mod support;
 mod window;

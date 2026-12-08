@@ -7,7 +7,6 @@
 //! shows no element, rate or look.
 
 use crate::Reads;
-use crate::character::DEFAULT_SIZE;
 use crate::visibility::is_seen;
 use content::View;
 use game_api::items::Inventory;
@@ -58,12 +57,12 @@ pub fn form(player: &Player) -> Form {
     }
 }
 
-/// `c_mode` of a player: the form it is drawn as.
+/// `c_mode` of a player: the form it is drawn as, at `size` ([`crate::character::shown_size`]).
 ///
-/// Source: reference server, `c_mode` generation (the size and the wings costume's morph are not kept yet: 100 and
-/// 0).
+/// Source: reference server, `c_mode` generation (the player entity's size; the wings costume's morph is not kept
+/// yet: 0).
 #[must_use]
-pub fn mode(player: &Player) -> CharacterMode {
+pub fn mode(player: &Player, size: u8) -> CharacterMode {
     let form = form(player);
     CharacterMode {
         entity: EntityRef::player(player.character()),
@@ -71,7 +70,7 @@ pub fn mode(player: &Player) -> CharacterMode {
         morph_upgrade: form.upgrade,
         morph_upgrade_2: form.wings,
         arena_winner: 0,
-        size: DEFAULT_SIZE,
+        size,
         wings_morph: 0,
     }
 }
@@ -91,7 +90,7 @@ pub fn show_form(ctx: &mut Ctx<'_>, event: &Event) {
         Some(instance) if is_seen(p) => Audience::Map(instance),
         _ => Audience::Player(player),
     };
-    let packet = mode(p);
+    let packet = mode(p, crate::character::shown_size(ctx.world(), player));
     ctx.broadcast(audience, &packet);
 }
 
@@ -111,7 +110,7 @@ pub fn show_card_change(ctx: &mut Ctx<'_>, event: &Event) {
         Some(at) if is_seen(p) => Audience::Map(at),
         _ => Audience::Player(player),
     };
-    let packet = mode(p);
+    let packet = mode(p, crate::character::shown_size(ctx.world(), player));
     ctx.broadcast(audience, &packet);
 }
 

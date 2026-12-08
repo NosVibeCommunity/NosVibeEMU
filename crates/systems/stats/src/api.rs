@@ -86,7 +86,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: false,
         },
         reach: Reach::Find,
-        chat: ChatForm::Generic,
+        chat: ChatForm::Lines,
         handler: show,
     });
     r.command(CommandSpec {

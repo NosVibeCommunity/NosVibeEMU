@@ -145,7 +145,7 @@ fn touches<I: Ord + Copy>(changes: &Changes<I>, id: I) -> bool {
 }
 
 /// The checker of the sheets: every player standing on a map has the sheet a rebuild from the version the shard runs
-/// on gives, its speed is that sheet's, and its client was last shown that sheet's window. A player between two maps
+/// on gives, its speed is that sheet's (or its game master override, D175), and its client was last shown that sheet's window. A player between two maps
 /// is not checked (its next join rebuilds it).
 pub fn check(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
     let view = ctx.view::<Reads>();
@@ -167,10 +167,12 @@ pub fn check(ctx: &Ctx<'_>, violations: &mut Vec<String>) {
                 "character {character}'s stat sheet is not the one the version gives"
             ));
         }
-        if player.speed != expected.speed {
+        // A game master's speed (`player.speed`, D175) stands for the sheet's while set.
+        let speed = ctx.world().gm_overrides().speed(key).unwrap_or(expected.speed);
+        if player.speed != speed {
             violations.push(format!(
-                "character {character} has speed {}, its sheet gives {}",
-                player.speed, expected.speed
+                "character {character} has speed {}, its sheet (or its game master override) gives {speed}",
+                player.speed
             ));
         }
         if player.stats.shown != Some(expected) {

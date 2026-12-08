@@ -5,6 +5,7 @@ mod support;
 
 mod emote;
 mod entry;
+mod gm_look;
 mod options;
 mod placement;
 mod visibility;

@@ -23,7 +23,8 @@ enum Send {
     Changes,
 }
 
-/// Rebuilds a player's sheet from the version the step runs on and makes its speed the sheet's. Once its client was
+/// Rebuilds a player's sheet from the version the step runs on and makes its speed the sheet's, or the game master's
+/// override while one is set (`player.speed`, D175). Once its client was
 /// shown a window (not at the world entry's join), the current HP and MP are cut to the new maxima. With
 /// [`Send::Changes`], a player standing on a map is sent the packets of the window that changed, and `stat` when a cut
 /// lowered the current HP or MP (PR #12 P1: else the client keeps the values above the maxima). A player between two
@@ -39,11 +40,12 @@ fn rebuild(ctx: &mut Ctx<'_>, player: PlayerKey, send: Send) -> Option<Window> {
         .social()
         .cache(player)
         .map_or(0, game_api::social::SocialCache::family_percent);
+    let speed_override = ctx.world().gm_overrides().speed(player);
     let p = ctx.player_mut(player)?;
     let held = condition_states(p.stats.sheet.states());
     let window = p.rebuild_stats(&view, family);
     let held_changed = condition_states(p.stats.sheet.states()) != held;
-    p.speed = window.speed;
+    p.speed = speed_override.unwrap_or(window.speed);
     let before = (p.hp, p.mp);
     if p.stats.shown.is_some() {
         let cut = |current: &mut u32, most: i32| {
@@ -154,7 +156,7 @@ fn send_vitals_packet(ctx: &mut Ctx<'_>, player: PlayerKey) {
     ctx.send(player, &packet);
 }
 
-/// `cond`: the character may move and attack, at the sheet's speed.
+/// `cond`: the character may move and attack, at its speed (the sheet's, or a game master's override).
 ///
 /// Source: reference server, `cond` generation.
 pub fn send_condition(ctx: &mut Ctx<'_>, player: PlayerKey) {
