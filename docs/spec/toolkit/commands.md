@@ -163,7 +163,7 @@ JSON-RPC 2.0 over the Streamable HTTP transport, JSON answers only (no event str
   response; council G13, G21, J10.*
 - `tools/list`: per command its tool name, its dotted name as `title`, its summary as `description`, an `inputSchema`
   (JSON Schema, an object with the parameters, `additionalProperties: false`) and `annotations.readOnlyHint`. One
-  page; no `listChanged`. A player parameter that a `$` line may leave out (it then means the caller) is required
+  page; no `listChanged`. An optional player parameter (a `$` line leaving it out means the caller) is required
   here and from `server control`: off the game there is no caller to stand for it. *MCP, tools; here, PR #6 review.*
 
 `server control [<command> [<json>]] [--config <file>]` is an MCP client of the running server: it reads the endpoint
@@ -184,8 +184,9 @@ JSON (a fixture with its password). *Here (council J5, L2).*
   what a capture keeps (§8). *Reference server: the channel session routes such lines to its command handler; here
   (council J4): a reading for the routing and another for the log let ` $fixture.apply ...` past both.*
 - Words are placed on the parameters by position: each word goes to the next parameter whose kind takes it, skipping
-  optional parameters that do not (`$tp 1 3 1` is map 1, x 3, y 1); `name=value` names one. A `Player` parameter left
-  out is the caller (`$tp 1 3 1` moves the caller). `^` stands for a space in `Text`. *Reference server: its teleport
+  optional parameters that do not (`$tp 1 3 1` is map 1, x 3, y 1); `name=value` names one. An optional `Player`
+  parameter left out is the caller (`$tp 1 3 1` moves the caller); a required one (`$kick <player>`, `$ban`) names
+  someone else and, left out, is a usage error, never the caller (council R1-7: `$kick` alone kicked the game master). `^` stands for a space in `Text`. *Reference server: its teleport
   module's `$tp <map>`, `$tp <x> <y>` and `$tp <map> <x> <y>` move the caller; here: positional placement for the same
   lines (`$tp 3 1` places 3 on `map` and 1 on `x`, which the teleport reads as `<x> <y>`, §7).*
 - The command's name is found without regard to case (§2, D173).

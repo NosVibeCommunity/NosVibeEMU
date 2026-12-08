@@ -113,13 +113,31 @@ fn a_game_line_places_words_by_kind_and_leaves_the_caller_as_the_player() {
 fn a_game_line_gives_free_text_the_rest_of_the_line_as_typed() {
     let keyed = from_line(INJECT_PARAMS, "Alice in say  hi x=1", Some("Gm")).unwrap();
     assert_eq!(keyed, "player=Alice direction=in\nline=say  hi x=1");
-    let keyed = from_line(INJECT_PARAMS, "direction=out line=say a b", Some("Gm")).unwrap();
+    let keyed = from_line(INJECT_PARAMS, "Gm direction=out line=say a b", Some("Gm")).unwrap();
     assert_eq!(keyed, "player=Gm direction=out\nline=say a b");
     // A choice that is not one.
     assert_eq!(
         from_line(INJECT_PARAMS, "Alice sideways x", None),
         Err(ArgError::Invalid("direction", "one of its choices"))
     );
+}
+
+/// Council R1-7: only an optional player stands for the caller left out; a required one (`$kick <player>`) names
+/// someone else, and left out it is missing, never the caller (`$kick` alone kicked the game master).
+#[test]
+fn a_required_player_left_out_is_missing_not_the_caller() {
+    let kick = [Param::required("player", ParamKind::Player, "who")];
+    assert_eq!(from_line(&kick, "", Some("Gm")), Err(ArgError::Missing("player")));
+    assert_eq!(from_line(&kick, "Alice", Some("Gm")).as_deref(), Ok("player=Alice"));
+    assert_eq!(
+        from_line(INJECT_PARAMS, "direction=out line=say a b", Some("Gm")),
+        Err(ArgError::Missing("player"))
+    );
+    let speed = [
+        Param::required("speed", ParamKind::Integer, "how fast"),
+        Param::optional("player", ParamKind::Player, "who (in game: yourself)"),
+    ];
+    assert_eq!(from_line(&speed, "40", Some("Gm")).as_deref(), Ok("speed=40 player=Gm"));
 }
 
 #[test]

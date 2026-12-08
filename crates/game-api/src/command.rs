@@ -110,7 +110,7 @@ pub enum ParamKind {
     Word,
     /// One of these words.
     Choice(&'static [&'static str]),
-    /// A character's name. In game, left out, it is the caller's own.
+    /// A character's name. In game, an optional one left out is the caller's own; a required one must be given.
     Player,
     /// Free text, the rest of the line (the last parameter only).
     Text,
@@ -133,7 +133,7 @@ pub struct Param {
     pub name: &'static str,
     /// What it takes.
     pub kind: ParamKind,
-    /// Whether it must be given (in game, a [`ParamKind::Player`] left out is the caller's own).
+    /// Whether it must be given (in game, an optional [`ParamKind::Player`] left out is the caller's own).
     pub required: bool,
     /// One line on what it is.
     pub summary: &'static str,
