@@ -997,6 +997,7 @@ fn shops(capture: &Capture, rules: &Rules, names: &Names, known: &dyn Known, pla
     }
     let mut by_map: BTreeMap<u16, Vec<ShopDoc>> = BTreeMap::new();
     let mut names_used = BTreeSet::new();
+    let mut listings_used = BTreeSet::new();
     for ((map, npc), found) in gathered {
         let (captured, sign) = (found.captured, found.sign);
         let name = match shop_name(captured, sign, rules, names) {
@@ -1044,6 +1045,11 @@ fn shops(capture: &Capture, rules: &Rules, names: &Names, known: &dyn Known, pla
             has_skills |= !doc.skills.is_empty();
             shop.tab.push(doc);
         }
+        if let Some(hand) = rules.shop_listings.get(&captured) {
+            listings_used.insert(captured);
+            hand_listing(hand, &mut shop, (map, captured), known, built);
+            has_items |= shop.tab.iter().any(|tab| !tab.items.is_empty());
+        }
         if has_items && has_skills {
             built.refused.push(Refusal {
                 kind: "shop",
@@ -1067,12 +1073,65 @@ fn shops(capture: &Capture, rules: &Rules, names: &Names, known: &dyn Known, pla
             built.unused.push(format!("shops.toml: npc {npc}"));
         }
     }
+    for npc in rules.shop_listings.keys() {
+        if !listings_used.contains(npc) {
+            built.unused.push(format!("shops.toml: the listing of npc {npc}"));
+        }
+    }
     for (map, shops) in by_map {
         built.files.insert(
             content::shops_path(MapId::new(map)),
             shops_document(&shops).into_bytes(),
         );
     }
+}
+
+/// Lays a hand-written listing over a shop (`capture.md` §7): its menu, and each tab, items at their own price, in
+/// place of the capture's tab of that number. An item the content lacks is refused, not written.
+fn hand_listing(
+    hand: &rules::HandShop,
+    shop: &mut ShopDoc,
+    (map, captured): (u16, u32),
+    known: &dyn Known,
+    built: &mut Built,
+) {
+    if let Some(menu) = hand.menu {
+        shop.menu = menu;
+    }
+    for (number, items) in &hand.tabs {
+        let mut rows = Vec::new();
+        for &item in items {
+            if known.item_price(item).is_some() {
+                rows.push(ShopItemDoc {
+                    item,
+                    rarity: 0,
+                    upgrade: 0,
+                    design: 0,
+                    price: None,
+                });
+            } else {
+                built.refused.push(Refusal {
+                    kind: "shop",
+                    reason: "item not in the content".to_owned(),
+                    row: format!("shops.toml: npc {captured}, tab {number}, item {item}"),
+                });
+            }
+        }
+        shop.tab.retain(|tab| tab.tab != *number);
+        if !rows.is_empty() {
+            shop.tab.push(ShopTabDoc {
+                tab: *number,
+                items: rows,
+                ..ShopTabDoc::default()
+            });
+        }
+    }
+    shop.tab.sort_by_key(|tab| tab.tab);
+    built.overrides.push(format!(
+        "shops.toml: map {map}, npc {captured} listing (menu {}, {} tabs)",
+        shop.menu,
+        hand.tabs.len()
+    ));
 }
 
 /// `shops/<map>.toml`.

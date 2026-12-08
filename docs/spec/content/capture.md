@@ -120,6 +120,13 @@ or add one the capture lacks (`vnum`, `x`, `y` required); `[[remove]]` (`kind`, 
   English (`uk`) text of the key whose French text equals the captured name (a lost character matches any one), in the
   client's `npctalk` and `monster` tables; else the shop is refused. No captured text is written. *The client's
   language files; hand-written.*
+- **Listings by hand** (`shops.toml` `[[shop]]`, by the capture's NPC ID: `npc`, optional `menu`, `tab = [{ tab,
+  items = [<vnum>, …] }]`): for a shop whose sign the capture shows but never its listing. Its `menu` replaces the
+  sign's, each tab replaces the capture's tab of that number, items at their own price; an item the content lacks is
+  refused; a listing whose NPC has no shop is listed as unused. Today: Salim, the family manager (1904 on map 1, 10556
+  on map 189), sells the family upgrades 9679–9697 in the family shop's menu 5 (`../shops/shops.md` §10): the capture
+  shows his sign, the server's family shop and `n_run 1602..1605` need the rows. *Hand-written; the client's items
+  (`family_upgrade`).*
 
 ## 6. Recipes
 
@@ -140,7 +147,7 @@ or add one the capture lacks (`vnum`, `x`, `y` required); `[[remove]]` (`kind`, 
 | `exclude.toml` | `from`, `maps`: §2 |
 | `portals.toml` | `[[portal]]` `map x y to_map` and `to_x to_y` and/or `cell`: §3 (26 destinations, 1 cell) |
 | `spawns.toml` | `[defaults] effect_delay = 4750` (the value of every NPC effect delay so far; the capture has none), fixes: §4.4 |
-| `shops.toml` | `[names]`: English names the language files lack (70) |
+| `shops.toml` | `[names]`: English names the language files lack (70); `[[shop]]`: listings the capture lacks (2, §5) |
 | `recipes.toml` | item-producer recipes: the 5 of item 1035 |
 
 Any other file, key or value is refused with every problem. An override that finds nothing to apply to is listed.
@@ -151,7 +158,7 @@ Any other file, key or value is refused with every problem. An override that fin
 rows of excluded maps per map, the strays, every refused row with its reason, every override used and unused.
 `importer build` on `data/` (2026-12-08; the content checked against is the one generated from `data/client/` in the
 same run): 494 portals on 238 maps (460 by the return portal, 8 by an arrival, 26 by hand), 11,478 monsters and 1,206
-NPCs on 216 maps, 14 strays left out, 104 shops (41 with tabs, 651 item rows, 170 skill rows), 260 recipes (5 by hand);
+NPCs on 216 maps, 14 strays left out, 104 shops (43 with tabs, 689 item rows, 170 skill rows), 260 recipes (5 by hand);
 excluded: 1,504 monster, 46 NPC and 60 portal rows; refused: 42 placements on blocked cells (13 monsters, 29 NPCs), a
 portal on a blocked cell and one whose destination is blocked, 10 portals without a destination, 3 shops whose NPC is
 not placed.
@@ -171,3 +178,6 @@ not placed.
 7. **Portals without a destination** (10: maps 21, 154, 228, 233, 236, 262, 2604) and the pair 243 (65, 246) ↔ 248
    (35, 34) on blocked cells.
 8. **Strays**: the 1,000 gap and the vnum test are read from this capture only.
+9. **Shops the capture never opened**: the old content's Forestore (7389, map 108) listed three items; the capture
+   shows the NPC but no sign or listing, so no shop is written. A source for it (a capture of its window) would add it
+   (§5, listings by hand).

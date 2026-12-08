@@ -14,7 +14,7 @@ pub const EXCLUDE: &str = "exclude.toml";
 pub const PORTALS: &str = "portals.toml";
 /// Placement defaults and fixes.
 pub const SPAWNS: &str = "spawns.toml";
-/// Shop names.
+/// Shop names, and shop listings the capture does not show.
 pub const SHOPS: &str = "shops.toml";
 /// Recipes the capture does not show.
 pub const RECIPES: &str = "recipes.toml";
@@ -53,6 +53,16 @@ pub struct PortalFix {
     pub cell: Option<(u16, u16)>,
 }
 
+/// A shop listing written by hand (`shops.toml` `[[shop]]`): the menu and the item tabs of a shop whose listing the
+/// capture never shows (its NPC's `n_inv` is not in it).
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct HandShop {
+    /// The menu, over the captured sign's.
+    pub menu: Option<u8>,
+    /// Each tab's number and items (at their own price), over the capture's tab of that number.
+    pub tabs: Vec<(u8, Vec<u32>)>,
+}
+
 /// A recipe written by hand (`[[recipe]]` without `id`: numbered after the capture's).
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct HandRecipe {
@@ -87,6 +97,8 @@ pub struct Rules {
     pub removed: BTreeSet<PlacementKey>,
     /// Shop names, per NPC.
     pub shop_names: BTreeMap<u32, String>,
+    /// Shop listings by hand, per NPC.
+    pub shop_listings: BTreeMap<u32, HandShop>,
     /// Recipes by hand.
     pub recipes: Vec<HandRecipe>,
 }
@@ -278,7 +290,45 @@ impl Rules {
     }
 
     fn read_shops(&mut self, table: &Table, file: &mut File<'_>) {
-        file.keys("", table, &["names"]);
+        file.keys("", table, &["names", "shop"]);
+        for (index, entry) in file.tables(table, "", "shop").into_iter().enumerate() {
+            let at = format!("shop {}", index + 1);
+            file.keys(&at, entry, &["npc", "menu", "tab"]);
+            let npc = file.int::<u32>(entry, &at, "npc", true);
+            let mut shop = HandShop {
+                menu: file.int(entry, &at, "menu", false),
+                tabs: Vec::new(),
+            };
+            for (number, tab) in file.tables(entry, &at, "tab").into_iter().enumerate() {
+                let at = format!("{at}, tab {}", number + 1);
+                file.keys(&at, tab, &["tab", "items"]);
+                let Some(tab_number) = file.int::<u8>(tab, &at, "tab", true) else {
+                    continue;
+                };
+                let mut items = Vec::new();
+                for item in file.array(tab, &at, "items") {
+                    match item.as_integer().and_then(|item| u32::try_from(item).ok()) {
+                        Some(item) => items.push(item),
+                        None => file.error(&at, "`items` holds a value that is not an item number".to_owned()),
+                    }
+                }
+                if items.is_empty() {
+                    file.error(&at, "no items".to_owned());
+                }
+                if shop.tabs.iter().any(|(other, _)| *other == tab_number) {
+                    file.error(&at, format!("tab {tab_number} twice"));
+                }
+                shop.tabs.push((tab_number, items));
+            }
+            if shop.tabs.is_empty() {
+                file.error(&at, "no tab".to_owned());
+            }
+            if let Some(npc) = npc
+                && self.shop_listings.insert(npc, shop).is_some()
+            {
+                file.error(&at, format!("npc {npc} twice"));
+            }
+        }
         let Some(names) = table.get("names") else {
             return;
         };

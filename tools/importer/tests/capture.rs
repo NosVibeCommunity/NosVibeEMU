@@ -286,6 +286,49 @@ fn a_shop_tab_is_the_one_the_client_asked_for() {
     );
 }
 
+/// `capture.md` §5, listings by hand: a sign the capture shows without its listing takes the hand-written menu and
+/// tabs; an item the content lacks is refused; a listing whose NPC has no shop is unused; a bad listing is refused.
+#[test]
+fn a_listing_by_hand_fills_a_shop_the_capture_shows_only_the_sign_of() {
+    let capture = [
+        "at 1 1 5 5 2 0 0 1 -1".to_owned(),
+        "c_map 0 1 1".to_owned(),
+        seen(2, 2, 200, 20, 20, 0, 0),
+        "shop 2 200 1 0 48 Gestion".to_owned(),
+    ]
+    .join("\n");
+    let fixes = rules(&[(
+        "shops.toml",
+        "[names]\n200 = \"Family Manager\"\n\n\
+         [[shop]]\nnpc = 200\nmenu = 5\ntab = [{ tab = 0, items = [3, 4, 99] }]\n\n\
+         [[shop]]\nnpc = 900\ntab = [{ tab = 0, items = [1] }]\n",
+    )]);
+    let built = run(&capture, &fixes);
+    let shops = file(&built, "shops/1.toml");
+    assert!(
+        shops.contains("npc = 200\nname = \"Family Manager\"\nmenu = 5\nsign = 48\n"),
+        "{shops}"
+    );
+    assert!(
+        shops.contains("tab = 0\nitems = [\n    { item = 3 },\n    { item = 4 },\n]"),
+        "{shops}"
+    );
+    assert!(reasons(&built).contains(&("shop", "item not in the content")));
+    assert!(
+        built.unused.iter().any(|line| line.contains("listing of npc 900")),
+        "{:?}",
+        built.unused
+    );
+    for bad in [
+        "[[shop]]\nnpc = 1\n",
+        "[[shop]]\nnpc = 1\ntab = [{ tab = 0, items = [] }]\n",
+        "[[shop]]\nnpc = 1\ntab = [{ tab = 0, items = [1] }, { tab = 0, items = [2] }]\n",
+        "[[shop]]\nnpc = 1\nprice = 2\ntab = [{ tab = 0, items = [1] }]\n",
+    ] {
+        assert!(Rules::parse(&[("shops.toml", bad)]).is_err(), "{bad}");
+    }
+}
+
 #[test]
 fn a_shop_name_is_english_never_a_captured_one() {
     let capture = [
