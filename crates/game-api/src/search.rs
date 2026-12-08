@@ -21,10 +21,17 @@ pub const MAX_LIMIT: usize = 100;
 
 /// The parameters of every search: `[page] [limit] <text>`; the text last, the rest of the line (a name may hold
 /// spaces). A trailing ` page=<n>` in the text is read as the page (the chat's foot tells the player to add it).
+/// The text is declared optional (a free text comes after the optional parameters) and checked by [`Query::of`].
 pub const PARAMS: &[Param] = &[
     Param::optional("page", ParamKind::Integer, "the page, from 1 (default 1)"),
     Param::optional("limit", ParamKind::Integer, "matches per page, 1 to 100 (default 18)"),
-    Param::required("text", ParamKind::Text, "a part of the name, or a number"),
+    // Optional only for the order of the parameters (a free text comes last, after the optional ones): the search
+    // refuses a call without it. A number alone is a page in game: `text=<number>` searches a number.
+    Param::optional(
+        "text",
+        ParamKind::Text,
+        "a part of the name, or a number (`text=<n>`); required",
+    ),
 ];
 
 /// The chat form of every search: a head, `[<vnum>] <name>` per match, the next page's hint.
@@ -99,7 +106,11 @@ impl Query {
         let more = count - end;
         let mut out = String::from("{\"text\":");
         quote(&mut out, &self.text);
-        let _ = write!(out, ",\"count\":{count},\"page\":{},\"pages\":{pages},\"next_page\":", self.page);
+        let _ = write!(
+            out,
+            ",\"count\":{count},\"page\":{},\"pages\":{pages},\"next_page\":",
+            self.page
+        );
         if more > 0 {
             let _ = write!(out, "{}", self.page + 1);
         } else {

@@ -114,7 +114,10 @@ macro_rules! data_accessors {
         {
             listed!(ItemAttributes, $pinned);
             self.note(ContentPart::ItemAttributes);
-            self.content.items().iter().map(|def| (def.id(), def.attributes()))
+            self.content
+                .items()
+                .iter()
+                .map(|def| (def.id(), def.attributes()))
         }
 
         /// Every buff card, by number ([`ContentPart::Cards`]): for a command that lists them, never for the game
