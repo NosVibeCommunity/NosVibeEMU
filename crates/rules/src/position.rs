@@ -95,6 +95,91 @@ pub const fn walk_duration_ms(from: CellPos, to: CellPos, speed: u8, cell_ms_at_
     (length / walk_speed(speed) as u128) as u64
 }
 
+/// How much faster than its speed a player may walk for as long as it likes, in percent: the walk budget charges
+/// each walk `100 / (100 + this)` of its length in time ([`WalkBudget`]).
+///
+/// Source: here (`docs/spec/world/movement.md` §2.7). Insurance against a client that walks a little faster than the
+/// reference server's `2.5 s per cell at speed 1`; to confirm in the owner's play test (open question 7).
+pub const WALK_RATE_SLACK_PERCENT: u64 = 20;
+
+/// How far ahead of the clock the walk budget may run beyond two tolerance lengths, in milliseconds: walks bunched by
+/// the network (a stall, then several at once) and a client that sends its next walk before the last one ends.
+///
+/// Source: here (`docs/spec/world/movement.md` §2.7; open question 7).
+pub const WALK_BURST_MS: u64 = 1000;
+
+/// The movement budget of a walker: how far ahead of the clock its accepted walks may run.
+///
+/// Every accepted walk is charged its length in time ([`walk_duration_ms`], made shorter by
+/// [`WALK_RATE_SLACK_PERCENT`]), back to back from the first since the budget last started: the time they end
+/// together is what the player owes. A walk is accepted while that end stays at most the allowance after the time
+/// it arrives: two walks of the tolerance's length (the one the client is still on, the one it sends) plus
+/// [`WALK_BURST_MS`]. Short walks in a row gain nothing: what they cover together is what the speed allows in the
+/// time they took, plus the allowance, once.
+///
+/// Source: here (`docs/spec/world/movement.md` §2.7); the length of a walk in time is the reference server's.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WalkBudget {
+    allowance_ms: u64,
+}
+
+impl WalkBudget {
+    /// The budget of a player at `speed` ([`walk_speed`]) whose walks are allowed `tolerance`, a cell lasting
+    /// `cell_ms_at_speed_1` at speed 1.
+    #[must_use]
+    pub const fn new(tolerance: WalkTolerance, speed: u8, cell_ms_at_speed_1: u32) -> Self {
+        // Two tolerance lengths in time: tenths × cell ms / (10 × speed), rounded down.
+        let tolerance_ms = tolerance.tenths * cell_ms_at_speed_1 as u64 / (10 * walk_speed(speed));
+        Self {
+            allowance_ms: 2 * tolerance_ms + WALK_BURST_MS,
+        }
+    }
+
+    /// How far ahead of the clock the walks may run, in milliseconds.
+    #[must_use]
+    pub const fn allowance_ms(self) -> u64 {
+        self.allowance_ms
+    }
+
+    /// What a walk lasting `walk_ms` at the player's speed is charged: shorter by [`WALK_RATE_SLACK_PERCENT`],
+    /// rounded down.
+    #[must_use]
+    pub const fn charge_ms(walk_ms: u64) -> u64 {
+        walk_ms * 100 / (100 + WALK_RATE_SLACK_PERCENT)
+    }
+
+    /// The new end of what the player owes when a walk lasting `walk_ms` arrives at `now_ms`, the walks before it
+    /// owing until `owed_until_ms` (`now_ms` or earlier for a budget just started): the walk is charged from that
+    /// end, or from now when it is past. `None` when that end lies more than the allowance after now: the walk is
+    /// refused, and nothing is charged.
+    #[must_use]
+    pub const fn charge(self, now_ms: u64, owed_until_ms: u64, walk_ms: u64) -> Option<u64> {
+        let start = if owed_until_ms > now_ms { owed_until_ms } else { now_ms };
+        let end = start.saturating_add(Self::charge_ms(walk_ms));
+        if end - now_ms <= self.allowance_ms {
+            Some(end)
+        } else {
+            None
+        }
+    }
+}
+
+/// The longest way, in the path search's costs (10 a straight step, 14 a diagonal: tenths of a cell), a walk may
+/// take from where the distance is measured to its target: √2 × the tolerance, rounded up to 3 / 2. Any target
+/// within the tolerance that one corner hides is reached by an L-shaped way at most that long (the two legs of a
+/// right triangle add up to at most √2 × its long side).
+///
+/// Source: here (`docs/spec/world/movement.md` §2.8).
+#[must_use]
+pub const fn walk_path_limit(tolerance: WalkTolerance) -> u32 {
+    let limit = tolerance.tenths * 3 / 2;
+    if limit > u32::MAX as u64 {
+        u32::MAX
+    } else {
+        limit as u32
+    }
+}
+
 /// Where the client is expected `elapsed_ms` into a walk of `duration_ms` from `from` to `to`: on each axis
 /// `from + (to - from) × elapsed / duration`, rounded to the nearest cell, a half to the even one. On `to` once the
 /// walk is over, and for a walk that takes no time.

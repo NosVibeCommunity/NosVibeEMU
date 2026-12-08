@@ -128,7 +128,9 @@ pub fn check(name: &str, value: f64) -> Result<(), String> {
 }
 
 /// A `walk` of a [`StepBench`] player from (12, 6) one cell east, at a swordsman's speed (14), with the client's check
-/// value: movement accepts it and shows it to the rest of the map.
+/// value: movement accepts it and shows it to the rest of the map. One cell lasts 178 ms at 14, so a player walks at
+/// most one in 149 ms for long (the walk budget, `docs/spec/world/movement.md` §2.7): ten players taking turns wait
+/// 10 ms more after each [`StepBench::send`] ([`StepBench::wait`]).
 pub const WALK_EAST: &str = "walk 13 6 1 14";
 /// The way back of [`WALK_EAST`].
 pub const WALK_BACK: &str = "walk 12 6 0 14";
@@ -647,6 +649,12 @@ impl StepBench {
         self.shard
             .handle(Inbound::Packets { session }, self.now, &mut self.queue);
         self.finish_step();
+    }
+
+    /// Lets `ms` pass without a step: what is due runs at the next one. For walkers that would otherwise walk faster
+    /// than their speed allows (`docs/spec/world/movement.md` §2.7): one `send` is 10 ms.
+    pub fn wait(&mut self, ms: u64) {
+        self.now = self.now.plus_millis(ms);
     }
 
     /// One map tick 100 ms later: what is due runs first (reconciles, timers), then the ticks of the active maps, timed
