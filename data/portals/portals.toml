@@ -2817,7 +2817,7 @@ x = 135
 y = 171
 to_map = 134
 to_x = 140
-to_y = 11
+to_y = 4
 type = -1
 
 [[portal]]
@@ -4302,6 +4302,26 @@ type = -1
 
 [[portal]]
 id = 431
+map = 2006
+x = 37
+y = 15
+to_map = 1
+to_x = 52
+to_y = 63
+type = -1
+
+[[portal]]
+id = 432
+map = 2106
+x = 38
+y = 2
+to_map = 1
+to_x = 52
+to_y = 63
+type = -1
+
+[[portal]]
+id = 433
 map = 2107
 x = 11
 y = 5
@@ -4311,7 +4331,7 @@ to_y = 111
 type = -1
 
 [[portal]]
-id = 432
+id = 434
 map = 2500
 x = 24
 y = 43
@@ -4321,7 +4341,7 @@ to_y = 60
 type = -1
 
 [[portal]]
-id = 433
+id = 435
 map = 2510
 x = 20
 y = 50
@@ -4331,7 +4351,7 @@ to_y = 53
 type = -1
 
 [[portal]]
-id = 434
+id = 436
 map = 2520
 x = 24
 y = 47
@@ -4341,7 +4361,7 @@ to_y = 14
 type = -1
 
 [[portal]]
-id = 435
+id = 437
 map = 2530
 x = 25
 y = 52
@@ -4351,7 +4371,17 @@ to_y = 24
 type = -1
 
 [[portal]]
-id = 436
+id = 438
+map = 2536
+x = 26
+y = 25
+to_map = 1
+to_x = 52
+to_y = 63
+type = 8
+
+[[portal]]
+id = 439
 map = 2536
 x = 26
 y = 56
@@ -4361,7 +4391,7 @@ to_y = 32
 type = -1
 
 [[portal]]
-id = 437
+id = 440
 map = 2540
 x = 27
 y = 39
@@ -4371,7 +4401,7 @@ to_y = 62
 type = -1
 
 [[portal]]
-id = 438
+id = 441
 map = 2544
 x = 25
 y = 47
@@ -4381,7 +4411,7 @@ to_y = 55
 type = -1
 
 [[portal]]
-id = 439
+id = 442
 map = 2550
 x = 20
 y = 38
@@ -4391,7 +4421,17 @@ to_y = 6
 type = -1
 
 [[portal]]
-id = 440
+id = 443
+map = 2553
+x = 16
+y = 1
+to_map = 1
+to_x = 52
+to_y = 63
+type = 8
+
+[[portal]]
+id = 444
 map = 2553
 x = 16
 y = 37
@@ -4401,7 +4441,17 @@ to_y = 126
 type = -1
 
 [[portal]]
-id = 441
+id = 445
+map = 2556
+x = 16
+y = 1
+to_map = 1
+to_x = 52
+to_y = 63
+type = 8
+
+[[portal]]
+id = 446
 map = 2556
 x = 16
 y = 37
@@ -4411,7 +4461,7 @@ to_y = 194
 type = -1
 
 [[portal]]
-id = 442
+id = 447
 map = 2560
 x = 2
 y = 23
@@ -4421,7 +4471,7 @@ to_y = 93
 type = -1
 
 [[portal]]
-id = 443
+id = 448
 map = 2586
 x = 34
 y = 54
@@ -4431,7 +4481,17 @@ to_y = 165
 type = -1
 
 [[portal]]
-id = 444
+id = 449
+map = 2587
+x = 12
+y = 43
+to_map = 1
+to_x = 52
+to_y = 63
+type = 8
+
+[[portal]]
+id = 450
 map = 2587
 x = 42
 y = 3
@@ -4441,7 +4501,7 @@ to_y = 156
 type = -1
 
 [[portal]]
-id = 445
+id = 451
 map = 2590
 x = 15
 y = 14
@@ -4451,7 +4511,17 @@ to_y = 31
 type = -1
 
 [[portal]]
-id = 446
+id = 452
+map = 2590
+x = 15
+y = 43
+to_map = 1
+to_x = 52
+to_y = 63
+type = 8
+
+[[portal]]
+id = 453
 map = 2600
 x = 36
 y = 156
@@ -4461,7 +4531,7 @@ to_y = 209
 type = -1
 
 [[portal]]
-id = 447
+id = 454
 map = 2600
 x = 218
 y = 208
@@ -4471,7 +4541,7 @@ to_y = 162
 type = -1
 
 [[portal]]
-id = 448
+id = 455
 map = 2601
 x = 38
 y = 162
@@ -4481,7 +4551,7 @@ to_y = 208
 type = -1
 
 [[portal]]
-id = 449
+id = 456
 map = 2601
 x = 217
 y = 175
@@ -4491,7 +4561,7 @@ to_y = 132
 type = -1
 
 [[portal]]
-id = 450
+id = 457
 map = 2601
 x = 218
 y = 211
@@ -4501,7 +4571,7 @@ to_y = 272
 type = -1
 
 [[portal]]
-id = 451
+id = 458
 map = 2603
 x = 49
 y = 205
@@ -4511,7 +4581,7 @@ to_y = 159
 type = -1
 
 [[portal]]
-id = 452
+id = 459
 map = 2603
 x = 224
 y = 109
@@ -4521,7 +4591,7 @@ to_y = 199
 type = -1
 
 [[portal]]
-id = 453
+id = 460
 map = 2604
 x = 53
 y = 217
@@ -4531,7 +4601,7 @@ to_y = 274
 type = -1
 
 [[portal]]
-id = 454
+id = 461
 map = 2604
 x = 65
 y = 177
@@ -4541,7 +4611,7 @@ to_y = 202
 type = -1
 
 [[portal]]
-id = 455
+id = 462
 map = 2604
 x = 230
 y = 159
@@ -4551,7 +4621,7 @@ to_y = 205
 type = -1
 
 [[portal]]
-id = 456
+id = 463
 map = 2613
 x = 8
 y = 22
@@ -4561,7 +4631,7 @@ to_y = 73
 type = -1
 
 [[portal]]
-id = 457
+id = 464
 map = 2614
 x = 22
 y = 9
@@ -4571,7 +4641,7 @@ to_y = 128
 type = -1
 
 [[portal]]
-id = 458
+id = 465
 map = 2614
 x = 42
 y = 18
@@ -4581,7 +4651,7 @@ to_y = 153
 type = -1
 
 [[portal]]
-id = 459
+id = 466
 map = 2615
 x = 100
 y = 128
@@ -4591,7 +4661,7 @@ to_y = 9
 type = -1
 
 [[portal]]
-id = 460
+id = 467
 map = 2615
 x = 101
 y = 14
@@ -4601,7 +4671,7 @@ to_y = 128
 type = -1
 
 [[portal]]
-id = 461
+id = 468
 map = 2616
 x = 100
 y = 128
@@ -4611,7 +4681,7 @@ to_y = 14
 type = -1
 
 [[portal]]
-id = 462
+id = 469
 map = 2616
 x = 101
 y = 14
@@ -4621,7 +4691,7 @@ to_y = 128
 type = -1
 
 [[portal]]
-id = 463
+id = 470
 map = 2617
 x = 100
 y = 128
@@ -4631,7 +4701,7 @@ to_y = 14
 type = -1
 
 [[portal]]
-id = 464
+id = 471
 map = 2617
 x = 101
 y = 14
@@ -4641,7 +4711,7 @@ to_y = 128
 type = -1
 
 [[portal]]
-id = 465
+id = 472
 map = 2618
 x = 100
 y = 128
@@ -4651,7 +4721,7 @@ to_y = 14
 type = -1
 
 [[portal]]
-id = 466
+id = 473
 map = 2618
 x = 101
 y = 14
@@ -4661,7 +4731,7 @@ to_y = 128
 type = -1
 
 [[portal]]
-id = 467
+id = 474
 map = 2619
 x = 100
 y = 128
@@ -4671,7 +4741,7 @@ to_y = 14
 type = -1
 
 [[portal]]
-id = 468
+id = 475
 map = 2619
 x = 101
 y = 14
@@ -4681,7 +4751,7 @@ to_y = 189
 type = -1
 
 [[portal]]
-id = 469
+id = 476
 map = 2620
 x = 37
 y = 73
@@ -4691,7 +4761,7 @@ to_y = 22
 type = -1
 
 [[portal]]
-id = 470
+id = 477
 map = 2620
 x = 50
 y = 189
@@ -4701,7 +4771,7 @@ to_y = 14
 type = -1
 
 [[portal]]
-id = 471
+id = 478
 map = 2628
 x = 7
 y = 76
@@ -4711,7 +4781,7 @@ to_y = 58
 type = -1
 
 [[portal]]
-id = 472
+id = 479
 map = 2628
 x = 111
 y = 126
@@ -4721,7 +4791,7 @@ to_y = 1
 type = -1
 
 [[portal]]
-id = 473
+id = 480
 map = 2628
 x = 116
 y = 18
@@ -4731,7 +4801,7 @@ to_y = 176
 type = -1
 
 [[portal]]
-id = 474
+id = 481
 map = 2630
 x = 12
 y = 117
@@ -4741,7 +4811,7 @@ to_y = 2
 type = -1
 
 [[portal]]
-id = 475
+id = 482
 map = 2631
 x = 27
 y = 2
@@ -4751,7 +4821,7 @@ to_y = 117
 type = -1
 
 [[portal]]
-id = 476
+id = 483
 map = 2631
 x = 28
 y = 127
@@ -4761,7 +4831,7 @@ to_y = 2
 type = -1
 
 [[portal]]
-id = 477
+id = 484
 map = 2631
 x = 97
 y = 43
@@ -4771,7 +4841,7 @@ to_y = 40
 type = -1
 
 [[portal]]
-id = 478
+id = 485
 map = 2632
 x = 6
 y = 2
@@ -4781,7 +4851,7 @@ to_y = 127
 type = -1
 
 [[portal]]
-id = 479
+id = 486
 map = 2633
 x = 1
 y = 40
@@ -4791,7 +4861,7 @@ to_y = 43
 type = -1
 
 [[portal]]
-id = 480
+id = 487
 map = 2633
 x = 67
 y = 97
@@ -4801,7 +4871,7 @@ to_y = 2
 type = -1
 
 [[portal]]
-id = 481
+id = 488
 map = 2633
 x = 120
 y = 2
@@ -4811,7 +4881,7 @@ to_y = 168
 type = -1
 
 [[portal]]
-id = 482
+id = 489
 map = 2633
 x = 177
 y = 58
@@ -4821,7 +4891,7 @@ to_y = 76
 type = -1
 
 [[portal]]
-id = 483
+id = 490
 map = 2634
 x = 79
 y = 168
@@ -4831,7 +4901,7 @@ to_y = 2
 type = -1
 
 [[portal]]
-id = 484
+id = 491
 map = 2635
 x = 2
 y = 7
@@ -4841,7 +4911,7 @@ to_y = 81
 type = -1
 
 [[portal]]
-id = 485
+id = 492
 map = 2635
 x = 130
 y = 2
@@ -4851,7 +4921,7 @@ to_y = 97
 type = -1
 
 [[portal]]
-id = 486
+id = 493
 map = 2635
 x = 145
 y = 70
@@ -4861,7 +4931,7 @@ to_y = 100
 type = -1
 
 [[portal]]
-id = 487
+id = 494
 map = 2636
 x = 147
 y = 81
@@ -4871,7 +4941,7 @@ to_y = 7
 type = -1
 
 [[portal]]
-id = 488
+id = 495
 map = 2637
 x = 15
 y = 100
@@ -4881,7 +4951,7 @@ to_y = 70
 type = -1
 
 [[portal]]
-id = 489
+id = 496
 map = 2637
 x = 110
 y = 1
@@ -4891,7 +4961,7 @@ to_y = 126
 type = -1
 
 [[portal]]
-id = 490
+id = 497
 map = 2637
 x = 197
 y = 38
@@ -4901,7 +4971,7 @@ to_y = 51
 type = -1
 
 [[portal]]
-id = 491
+id = 498
 map = 2638
 x = 1
 y = 51
@@ -4911,7 +4981,7 @@ to_y = 38
 type = -1
 
 [[portal]]
-id = 492
+id = 499
 map = 2640
 x = 24
 y = 2
@@ -4921,7 +4991,7 @@ to_y = 176
 type = -1
 
 [[portal]]
-id = 493
+id = 500
 map = 2640
 x = 75
 y = 176
@@ -4931,7 +5001,7 @@ to_y = 18
 type = -1
 
 [[portal]]
-id = 494
+id = 501
 map = 2641
 x = 31
 y = 176

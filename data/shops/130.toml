@@ -8,20 +8,20 @@ sign = 23
 [[shop.tab]]
 tab = 0
 items = [
-    { item = 2072, price = 600 },
-    { item = 2156, price = 135000 },
-    { item = 2311, price = 4500 },
-    { item = 1446, price = 150000 },
-    { item = 1447, price = 150000 },
-    { item = 1379, price = 3000 },
-    { item = 1386, price = 3000 },
-    { item = 1390, price = 3000 },
-    { item = 1391, price = 3000 },
-    { item = 1392, price = 3000 },
-    { item = 1389, price = 3000 },
-    { item = 1393, price = 3000 },
-    { item = 1394, price = 3000 },
-    { item = 1398, price = 7500 },
+    { item = 2072 },
+    { item = 2156 },
+    { item = 2311 },
+    { item = 1446 },
+    { item = 1447 },
+    { item = 1379 },
+    { item = 1386 },
+    { item = 1390 },
+    { item = 1391 },
+    { item = 1392 },
+    { item = 1389 },
+    { item = 1393 },
+    { item = 1394 },
+    { item = 1398 },
 ]
 
 [[shop]]
@@ -32,20 +32,20 @@ sign = 24
 [[shop.tab]]
 tab = 0
 items = [
-    { item = 2301, price = 375 },
-    { item = 2302, price = 480 },
-    { item = 2306, price = 1275 },
-    { item = 1437, price = 15000 },
-    { item = 2294, price = 300 },
-    { item = 2082, price = 450 },
-    { item = 2083, price = 180 },
-    { item = 2084, price = 750 },
-    { item = 2085, price = 345 },
-    { item = 2086, price = 1020 },
-    { item = 2171, price = 142500 },
-    { item = 2077, price = 450 },
-    { item = 2078, price = 1500 },
-    { item = 2088, price = 7500 },
+    { item = 2301 },
+    { item = 2302 },
+    { item = 2306 },
+    { item = 1437 },
+    { item = 2294 },
+    { item = 2082 },
+    { item = 2083 },
+    { item = 2084 },
+    { item = 2085 },
+    { item = 2086 },
+    { item = 2171 },
+    { item = 2077 },
+    { item = 2078 },
+    { item = 2088 },
 ]
 
 [[shop]]
