@@ -39,6 +39,10 @@ pub enum Caller {
 pub struct CommandCall<'a> {
     /// Who runs it.
     pub caller: Caller,
+    /// The role of the player who called it from the `$` line, on its own shard and on every other one (where the
+    /// caller is [`Caller::Operator`]); `None` for the operator. For the commands that act on another player only up
+    /// to the caller's role (`session.kick`: nobody acts on an equal or higher role, council R1-2).
+    pub role: Option<Role>,
     /// Its keyed arguments (see the module documentation); read them with [`Args`].
     pub args: &'a str,
 }

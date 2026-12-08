@@ -9,6 +9,7 @@ fn query(line: &str) -> Query {
     Query::of(
         &CommandCall {
             caller: Caller::Operator,
+            role: None,
             args: line,
         },
         USAGE,
@@ -63,6 +64,7 @@ fn refuses_an_empty_text_page_zero_and_a_limit_out_of_range() {
     for line in ["\ntext=  ", "page=0\ntext=a", "limit=0\ntext=a", "limit=101\ntext=a"] {
         let call = CommandCall {
             caller: Caller::Operator,
+            role: None,
             args: line,
         };
         assert!(Query::of(&call, USAGE).is_err(), "{line}");

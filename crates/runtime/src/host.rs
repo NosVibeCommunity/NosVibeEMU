@@ -1162,7 +1162,7 @@ impl ShardHost {
                 self.replies.insert(id, reply);
                 self.running_line = match caller {
                     CommandCaller::Session(session) => line.map(|line| (session, line)),
-                    CommandCaller::Operator => None,
+                    CommandCaller::Operator | CommandCaller::OnBehalf(_) => None,
                 };
                 self.handle(Inbound::Command { id, name, args, caller }, now);
                 self.running_line = None;

@@ -1355,6 +1355,7 @@ fn write_message(out: &mut String, message: &Inbound, lines: &[Box<str>]) -> fmt
         Inbound::Command { id, name, args, caller } => {
             let caller = match caller {
                 CommandCaller::Operator => "operator".to_owned(),
+                CommandCaller::OnBehalf(role) => format!("on_behalf:{}", role_name(*role)),
                 CommandCaller::Session(session) => format!("session:{}", session.get()),
             };
             write!(out, "command id={} caller={caller} name=", id.0)?;
@@ -3043,6 +3044,9 @@ fn read_event(lines: &mut Lines<'_>, n: usize, line: &str) -> Result<Event, Form
             args: f.text("args")?.into_boxed_str(),
             caller: f.mapped("caller", |v| match v {
                 "operator" => Some(CommandCaller::Operator),
+                other if other.starts_with("on_behalf:") => {
+                    other.strip_prefix("on_behalf:").and_then(role_of).map(CommandCaller::OnBehalf)
+                }
                 other => Some(CommandCaller::Session(SessionId::new(
                     other.strip_prefix("session:")?.parse().ok()?,
                 ))),

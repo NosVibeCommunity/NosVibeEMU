@@ -599,8 +599,9 @@ impl Shard {
         let spec = *spec;
         // A command has no map instance (runtime.md §6, "Faults"): a panic loses its effect and nothing else, so one
         // player's failed command never drops the map everyone around it stands on.
-        let caller = match caller {
-            CommandCaller::Operator => Caller::Operator,
+        let (caller, role) = match caller {
+            CommandCaller::Operator => (Caller::Operator, None),
+            CommandCaller::OnBehalf(role) => (Caller::Operator, Some(role)),
             CommandCaller::Session(session) => {
                 let player = self
                     .state
@@ -611,7 +612,7 @@ impl Shard {
                 if found.role() < spec.access.role {
                     return Err(CommandError::Forbidden);
                 }
-                Caller::Player(player)
+                (Caller::Player(player), Some(found.role()))
             }
         };
         let scope = crate::dispatch::Scope {
@@ -622,7 +623,7 @@ impl Shard {
         const FAILED: CommandError = CommandError::Refused("the command failed; the fault is logged");
         self.state.settled = None;
         let answer = self
-            .call(scope, |ctx| (spec.handler)(ctx, CommandCall { caller, args }))
+            .call(scope, |ctx| (spec.handler)(ctx, CommandCall { caller, role, args }))
             .unwrap_or(Err(FAILED));
         // A handler that asked to finish its answer once its requests ran: they run now (with the events they raise),
         // then the answer reads the world as they left it (`docs/spec/world/runtime.md` §4).

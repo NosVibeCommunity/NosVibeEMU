@@ -102,11 +102,16 @@ impl Dispatch for SimDispatch {
                     Caller::Player(player) => sim.shard_index(player.channel).map(|shard| (shard, player.session)),
                     Caller::Operator => None,
                 };
+                // As the runtime: every other shard runs it on the player's behalf, with its role.
+                let others = match caller {
+                    Caller::Player(player) => CommandCaller::OnBehalf(player.role),
+                    Caller::Operator => CommandCaller::Operator,
+                };
                 (0..sim.shard_count())
                     .map(|shard| {
                         let caller = match own {
                             Some((own, session)) if own == shard => CommandCaller::Session(session),
-                            _ => CommandCaller::Operator,
+                            _ => others,
                         };
                         sim.command_on(shard, name, args, caller)
                             .map_err(|_| DispatchError::Gone)

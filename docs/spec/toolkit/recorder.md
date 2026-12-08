@@ -296,7 +296,7 @@ end truncated=0
   items), `item_ids` (`runs=…`, a grant of item numbers), `item_block` (`generation=<n> vnums=…`: the items blocked
   before a removing commit's last count; version 7), `item_lift` (`generation=<n>`: that reload's block lifted, it was
   refused or abandoned; version 7), `packets`
-  (with `lines=<n>` lines after it), `exit`, `command` (`caller=operator` or `session:<n>`), `save_done`
+  (with `lines=<n>` lines after it), `exit`, `command` (`caller=operator`, `session:<n>`, or `on_behalf:<role>`: a player of another shard by its role, council R1-2, additive in format 14), `save_done`
   (`session=<n>`, `result=stored:<version>`, `superseded` or `failed`: format 13), `realm` (the realm's answer: `deliver
   to=<all|except:<character>|channel:<n>|characters:<a>,<b>…> text=<escaped>`, `reserved character=<n> op_id=<n>
   <operation>`, `refused character=<n> kind=<kind> why=<busy|taken|failed|absent>`: format 14), `shutdown`. A commit is `content` (`version`, `digest`, `files=<k>` lines

@@ -59,6 +59,9 @@ pub enum CommandCaller {
     Session(SessionId),
     /// The operator or an agent (MCP, the CLI).
     Operator,
+    /// A player of another shard, by its role: the front end checked the role against the command's, so it runs for
+    /// the operator here, with that role for a command that acts on someone only below it (`session.kick`).
+    OnBehalf(Role),
 }
 
 /// A content version to switch to, and what changed from the one the shard runs on ([`Inbound::Commit`]).
