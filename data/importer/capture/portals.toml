@@ -1,6 +1,7 @@
 # Portals the capture cannot complete (docs/spec/content/capture.md §3): where a portal leads when its target map has
 # no single portal back and the player was never seen crossing it, or the cell it stands on when the capture's is not
-# walkable. A portal is named as the capture shows it: map, x, y, to_map.
+# walkable. A portal is named as the capture shows it: map, x, y, to_map. `leads_to` gives the map it leads to when the
+# capture's target is no map of the client (4995-4998, docs/spec/content/capture.md §9).
 
 [[portal]]
 map = 20
@@ -216,3 +217,70 @@ x = 202
 y = 126
 to_map = 183
 cell = [200, 126]
+
+# The exits of the arenas and the raid lobbies lead to maps 4996 and 4998, no maps of the client (the server sends the
+# player back where it came from: capture.md §9). Their only exit: NosVille, on the cell the capture shows the player
+# arriving on from both arenas.
+
+[[portal]]
+map = 2006
+x = 37
+y = 15
+to_map = 4998
+leads_to = 1
+to_x = 52
+to_y = 63
+
+[[portal]]
+map = 2106
+x = 38
+y = 2
+to_map = 4998
+leads_to = 1
+to_x = 52
+to_y = 63
+
+[[portal]]
+map = 2536
+x = 26
+y = 25
+to_map = 4996
+leads_to = 1
+to_x = 52
+to_y = 63
+
+[[portal]]
+map = 2553
+x = 16
+y = 1
+to_map = 4996
+leads_to = 1
+to_x = 52
+to_y = 63
+
+[[portal]]
+map = 2556
+x = 16
+y = 1
+to_map = 4996
+leads_to = 1
+to_x = 52
+to_y = 63
+
+[[portal]]
+map = 2587
+x = 12
+y = 43
+to_map = 4996
+leads_to = 1
+to_x = 52
+to_y = 63
+
+[[portal]]
+map = 2590
+x = 15
+y = 43
+to_map = 4996
+leads_to = 1
+to_x = 52
+to_y = 63

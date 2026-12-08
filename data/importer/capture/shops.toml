@@ -72,9 +72,10 @@
 14758 = "Alchemy Shop"
 14759 = "Rune Forge"
 
-# The family shops: Salim (the family manager, sign 48) sells the family upgrades, the client's items 9679-9697
-# (`family_upgrade`, docs/spec/content/import.md §19) at their own price, in the family shop's menu 5
-# (docs/spec/shops/shops.md §10). The capture shows his sign but never his listing.
+# The family shops: the family managers (sign 48: Salim in NosVille, 1904, and on map 189, 10556; Olorun Village's,
+# 14760 on map 2628) sell the family upgrades, the client's items 9679-9697 (`family_upgrade`,
+# docs/spec/content/import.md §19) at their own price, in the family shop's menu 5 (docs/spec/shops/shops.md §10). The
+# capture shows their signs but never their listings.
 [[shop]]
 npc = 1904
 menu = 5
@@ -82,5 +83,10 @@ tab = [{ tab = 0, items = [9679, 9680, 9681, 9682, 9683, 9684, 9685, 9686, 9687,
 
 [[shop]]
 npc = 10556
+menu = 5
+tab = [{ tab = 0, items = [9679, 9680, 9681, 9682, 9683, 9684, 9685, 9686, 9687, 9688, 9689, 9690, 9691, 9692, 9693, 9694, 9695, 9696, 9697] }]
+
+[[shop]]
+npc = 14760
 menu = 5
 tab = [{ tab = 0, items = [9679, 9680, 9681, 9682, 9683, 9684, 9685, 9686, 9687, 9688, 9689, 9690, 9691, 9692, 9693, 9694, 9695, 9696, 9697] }]
