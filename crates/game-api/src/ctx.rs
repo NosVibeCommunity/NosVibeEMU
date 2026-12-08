@@ -11,11 +11,11 @@ use crate::timer::{Scheduled, SystemTimer, TimerEdits};
 use content::{CellPos, Content, Declared, DialogDef, MapAttributesRef, PinnedView, ReadLog, ReadsNow, View, parts};
 use core::any::TypeId;
 use core::fmt;
-use ids::{MonsterVnum, SpawnId};
+use ids::{MapId, MonsterVnum, SpawnId};
 use proto::Packet;
 use std::collections::VecDeque;
 use std::sync::Arc;
-use world::path::Search;
+use world::path::{self, Search};
 use world::{
     Attacker, Audience, Entity, EntityKinds, ForcedOutcome, GameTime, GoldRefused, GroundItem, GroundKey,
     MapInstanceId, Mate, MateKey, Monster, MonsterKey, MonsterSheet, NewGroundItem, NewMate, NewMonster, NewNpc, Npc,
@@ -902,6 +902,23 @@ impl<'s> Ctx<'s> {
             return Search::NotFound;
         };
         self.world.search_path(grid, self.now, from, to)
+    }
+
+    /// Whether a walker can go from `from` to `to` on the grid of `map` by a way costing at most `max_cost` (10 a
+    /// straight step, 14 a diagonal): the walk check's wall test (`docs/spec/world/movement.md` §2.8,
+    /// [`world::path::PathFinder::walkable_within`]). Not counted in the tick's searches: one per walk, bounded by its
+    /// length. `R` declares `MapGrid`. [`path::Reach::Unreachable`] when the map has no grid.
+    ///
+    /// # Panics
+    /// As [`Ctx::view`].
+    pub fn walkable_within<R>(&mut self, map: MapId, from: CellPos, to: CellPos, max_cost: u32) -> path::Reach
+    where
+        R: Declared + ReadsNow<parts::MapGrid>,
+    {
+        let Some(grid) = self.view::<R>().grid(map) else {
+            return path::Reach::Unreachable;
+        };
+        self.world.walkable_within(grid, from, to, max_cost)
     }
 
     /// Lists a placement's respawn on `instance`, due at `due` (the monsters system's map tick takes it, D82).

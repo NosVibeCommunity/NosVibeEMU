@@ -267,7 +267,9 @@ end truncated=0
   the same wall-clock time; absent in a recording made before it, and read as `0`.
 - `-` is "none" (`next_tick`, `warm_since`, `last_walk`, `rested_at`, `cell`, an empty free list). A table slot is
   `<slot>#<generation>`; the free lists are in free-list order (the next arrival takes the last). `last_walk` is
-  `from_x,from_y,to_x,to_y,at,until`; `save` is `version,sent,answered,confirmed,dirty`, `saved_at` the place the newest snapshot holds
+  `from_x,from_y,to_x,to_y,at,until,owed_ms` (`owed_ms`: how long after `at` the player owes walking time, the
+  movement budget of `../world/movement.md` §2.7; a recording made before it has six numbers, read as owing until
+  `until`); `save` is `version,sent,answered,confirmed,dirty`, `saved_at` the place the newest snapshot holds
   (`map,x,y`, `-` before entry). Roles: `player`, `moderator`,
   `trial-gm`, `gm`, `admin`. Codepages by number; regions by their wire number.
 - Items (version 6): `item_ids` on the `snapshot` line is the runs the shard holds, `<first>+<count>` each, comma

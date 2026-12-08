@@ -233,6 +233,17 @@ impl Default for Route {
     }
 }
 
+/// What [`PathFinder::walkable_within`] answered.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Reach {
+    /// A way exists within the cost.
+    Reached,
+    /// None does (or the target is not walkable, or `from` lies off the grid).
+    Unreachable,
+    /// [`MAX_NODES`] cells expanded without an answer: only a cost far above any player's tolerance gets here.
+    GaveUp,
+}
+
 /// What [`PathFinder::search`] answered.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Search {
@@ -565,6 +576,108 @@ impl PathFinder {
             );
         }
         Some(Route::of(self.back.iter().rev().copied(), to))
+    }
+
+    /// Whether a walker can go from `from` to `to` on `grid` by a way costing at most `max_cost` (10 a straight
+    /// step, 14 a diagonal), expanding at most [`MAX_NODES`] cells: the walk check's wall test
+    /// (`docs/spec/world/movement.md` §2.8). Outside the tick's budget (one per accepted-looking walk, bounded by its
+    /// length) and the AI's statistics.
+    ///
+    /// The steps are the path's, but for corners: a diagonal step needs its cell walkable and *one* of the two cells
+    /// beside it, not both, so a walker may cut a corner (what a client drawing a straight line between two points
+    /// does) but not slip between two blocked cells that touch at a corner. `from` itself need not be walkable (where
+    /// the server expects the client may be rounded onto a wall's edge).
+    pub fn walkable_within(&mut self, grid: &Grid, from: CellPos, to: CellPos, max_cost: u32) -> Reach {
+        let (width, height) = (grid.width(), grid.height());
+        if !grid.is_walkable(to) || from.x >= width || from.y >= height {
+            return Reach::Unreachable;
+        }
+        if from == to {
+            return Reach::Reached;
+        }
+        if octile_cost(from, to) > max_cost {
+            return Reach::Unreachable;
+        }
+        let wu = usize::from(width);
+        let cells = wu * usize::from(height);
+        if cells > (1usize << H_SHIFT) {
+            return Reach::Unreachable;
+        }
+        if self.nodes.len() < cells {
+            self.nodes.resize(cells, Node::default());
+        }
+        self.next_stamp();
+        let stamp = self.stamp;
+        // Costs stay below `max_cost + 14`, and `g` is a `u16`.
+        let max_cost = max_cost.min(u32::from(u16::MAX) - DIAGONAL);
+        let nodes = &mut self.nodes[..cells];
+        let open = &mut self.open;
+        open.clear();
+        let index = |cell: CellPos| usize::from(cell.y) * wu + usize::from(cell.x);
+        nodes[index(from)] = Node {
+            g: 0,
+            stamp,
+            parent: NO_PARENT,
+        };
+        let estimate = octile_cost(from, to);
+        open.push(pack_key(estimate, estimate, index(from)));
+        let mut expanded = 0u32;
+        while let Some(key) = open.pop() {
+            let at_index = (key & INDEX_MASK) as usize;
+            let node = nodes[at_index];
+            if node.parent & CLOSED != 0 {
+                continue;
+            }
+            // The estimate never overstates: once the cheapest open cell costs more than allowed, all do.
+            if (key >> F_SHIFT) as u32 > max_cost {
+                return Reach::Unreachable;
+            }
+            if at_index == index(to) {
+                return Reach::Reached;
+            }
+            if expanded >= MAX_NODES {
+                return Reach::GaveUp;
+            }
+            expanded += 1;
+            nodes[at_index].parent = node.parent | CLOSED;
+            let at = CellPos::new((at_index % wu) as u16, (at_index / wu) as u16);
+            for dir in 0..DIRECTIONS.len() {
+                let Some(next) = neighbour(at, dir, width, height) else {
+                    continue;
+                };
+                if !grid.is_walkable(next) {
+                    continue;
+                }
+                let cost = if dir >= 4 {
+                    // A diagonal: one of the straight cells beside it is enough.
+                    let beside_x = grid.is_walkable(CellPos::new(next.x, at.y));
+                    let beside_y = grid.is_walkable(CellPos::new(at.x, next.y));
+                    if !beside_x && !beside_y {
+                        continue;
+                    }
+                    DIAGONAL
+                } else {
+                    STRAIGHT
+                };
+                let g = u32::from(node.g) + cost;
+                let h = octile_cost(next, to);
+                if g + h > max_cost {
+                    continue;
+                }
+                let g16 = g as u16;
+                let next_index = index(next);
+                let seen = nodes[next_index];
+                if seen.stamp != stamp || (seen.parent & CLOSED == 0 && seen.g > g16) {
+                    nodes[next_index] = Node {
+                        g: g16,
+                        stamp,
+                        parent: dir as u8,
+                    };
+                    open.push(pack_key(g + h, h, next_index));
+                }
+            }
+        }
+        Reach::Unreachable
     }
 
     /// A stamp no cell holds yet; the cells are cleared when the stamps wrap around.
