@@ -226,6 +226,11 @@ impl Outbox {
     fn abort_with(&self, reason: OutputEnd) {
         let mut state = self.state();
         if matches!(state.status, Status::Open | Status::Closing) {
+            if matches!(reason, OutputEnd::Overflow) {
+                // The one close the server makes on its own besides the timeouts: say so, once per connection.
+                tracing::warn!(peer = %self.shared.peer, limit = self.shared.limit, queued = state.pending.len() + state.in_flight,
+                    "output queue overflow: the client does not read fast enough; disconnecting");
+            }
             state.status = Status::Aborting(reason);
         }
         let wake = !state.notified;
