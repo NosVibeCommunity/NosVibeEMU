@@ -70,3 +70,7 @@ a:received()
 a:send("psl 0")
 assert_eq(a:expect("psd").line, "psd 30", "the cooldown")
 a:received()
+
+-- The monster spawned above is killed: left wandering, it would walk into another script's town on a live server
+-- (council R1-15: its `mv` came between two packets `combat/revive` orders).
+assert_eq(#world.command("monster.kill", { radius = 10, player = "Ada" }).killed, 1, "the spawned monster killed")
