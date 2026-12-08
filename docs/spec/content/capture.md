@@ -1,0 +1,171 @@
+# Content from the capture: portals, placements, shops, recipes
+
+The world data the client's files do not hold comes from `data/client/packet.txt`, a capture of the packets of a session
+on the official server (French server, about 2016; "the capture" below). The importer's `capture` module
+(`tools/importer/src/capture/`) reads it once and writes, in the content format of [`format.md`](format.md):
+`portals/portals.toml`, `spawns/<map>.toml`, `shops/<map>.toml` and `recipes.toml`, each starting with the generated
+header. Hand-written inputs live in `data/importer/capture/` (§7); the server never reads them. A row the content would
+refuse (a map it lacks, a blocked cell, an unknown monster, item or skill) is listed in the report, never written. The
+same inputs give the same bytes.
+
+Sources: **the capture** (a rule read from its packets), **hand-written** (a file of `data/importer/capture/`),
+**ours** (a choice of this importer where neither settles it; each one is listed in §8).
+
+## 1. The capture's format
+
+- UTF-8 with a byte-order mark; one packet per line, each followed by an empty line; no timestamps, no direction marks.
+  Both directions are interleaved: a packet's direction is known by its header (`walk`, `shopping`, `n_run`, `pdtse`
+  are the client's). *The capture.*
+- Lines starting with `//` are notes of whoever made the capture ("// Act7", "//MORCOS"): the excerpts are joined
+  there, so nothing carries over a note line (map, cell, open list). *The capture; ours.*
+- About 2,000 lines lost their non-ASCII characters (U+FFFD, or `?` in a few): names only, never numbers. No captured
+  text reaches the content (§5). *The capture.*
+- Several sessions on several server versions: in-game IDs are not stable across them (§4.3). *The capture.*
+
+| Packet | Fields read | Used for |
+|---|---|---|
+| `at <char> <map> <x> <y> …` | map, cell | the map context; the player's arrival after a crossing |
+| `c_map 0 <map> 1` (`0`: leaves) | map | the map context: rows after it belong to it |
+| `walk <x> <y> …` (client) | cell | the player's last cell before a crossing |
+| `gp <x> <y> <to map> <type> <n> <disabled>` | all | portals (§3) |
+| `in 3 <vnum> <id> <x> <y> <dir> <hp> <mp> 0 0 0 <owner> …` | vnum, id, cell, dir, owner | monster placements (§4) |
+| `in 2 <vnum> <id> <x> <y> <dir> <hp> <mp> <dialog> 0 0 <owner> …` | the same and dialog | NPC placements (§4) |
+| `mv <2\|3> <id> <x> <y> <speed>` | id | NPCs that walk |
+| `eff 2 <id> <effect>` | id, effect | an NPC's effect |
+| `shop 2 <npc> 1 <menu> <sign> <name…>` | all | shop signs (§5) |
+| `shopping <tab> 0 2 <npc>` (client) → `n_inv 2 <npc> 0 <percent> <rows…>` | tab, rows | shop tabs (§5) |
+| `n_run 14 <n> 2 <npc>` (client) → `m_list 2 <items…> -100` | npc, items | an NPC's production list (§6) |
+| `pdtse 1 <item>` (client) → `m_list 3 <amount> (<material> <count>)… -1` | all | a recipe (§6) |
+| `raidmbf`, `rboss`, `dg` | map | the report lists maps showing them that are not excluded |
+
+## 2. Maps and exclusion
+
+- Rows belong to the map of the last `c_map 0 <map> 1`, or of the last `at` before it. *The capture.* 24 entries name
+  another map in `c_map` than in the `at` before them (`at 2107` / `c_map 2108`–`2112`, `148`/`155`, `2644`/`2645`–
+  `2648`, minilands `137`/`20034`): the client is drawn on the `at` map's grid while the server's map is the `c_map`
+  one. The `c_map` map is used. *The capture.*
+- Every row of an excluded map is left out and counted in the report; a portal leading to an excluded map too.
+  `data/importer/capture/exclude.toml`: `from` (every map from it on) and `maps`. *Hand-written*, from the capture:
+  - minilands: every map from 20000 on;
+  - raid and dungeon instances, the maps where the raid packets arrive (`dg`: 135–142; `raidmbf`/`rboss`: 213, 220,
+    2511, 2512, 2514, 2521, 2522, 2537, 2538, 2588, 2589, 2602); maps 2520, 2553 and 2587 show only `raid`/`rdlst`
+    (the lobbies) and are kept;
+  - the Celestial Spire's floors 2644–2648 (an instance: `at 2644` while `c_map` names the floor);
+  - 4995–4998: portal targets that are no map of the client (no grid, no `MapIDData` row);
+  - maps without a grid in `data/client/maps`: 155, 2108–2112, 2515, 2567.
+
+## 3. Portals
+
+- One portal per (map, cell, target map), first sighting; `type` and `disabled` from `gp`. Numbered from 1 in that key
+  order. *The capture; ours (numbering).*
+- **Destination**, in order: *hand-written* (`portals.toml`); else the cell of the one portal of the target map that
+  leads back (several or none: no rule); else the player's arrival: the `at` after leaving the map, when the player's
+  last walked cell was within 4 cells (both axes summed) of the portal, the portal nearest to it among those to that
+  map; the most frequent arrival cell, the lowest of equals. A crossing where the player did not walk since arriving
+  (its last cell is only the one `at` gave) is not used: in the capture such crossings are where client packets are
+  missing, and pairing them gave swapped destinations. A portal still without a destination is refused. *The capture
+  (on today's content the return rule agreed 430 of 431 times); ours (the reach, the walk condition).*
+- `portals.toml` may also give `cell = [x, y]`: the portal stands there instead (the capture's cell is not walkable);
+  the return rule then uses that cell. *Hand-written.*
+- Both cells must be walkable cells of maps the content has. *Content rules.*
+
+## 4. Monster and NPC placements
+
+### 4.1 One placement per sighting
+- One placement per (kind, map, in-game ID), at its **first sighting**: vnum, cell and direction of the first `in`; a
+  monster's later cells are where it wandered to. *Owner decision (2026-12-08); the capture.*
+- `in` rows with an owner (field 12 not `-1`) are players' pets and partners: not placements. *The capture.*
+- NPC: `dialog` from `in 2` (0: none); `moves = true` when it was seen on another cell or in an `mv`; `effect` the
+  effect `eff 2` showed on it most often (the lowest of equals); `effect_delay` then the default of §7. *The capture;
+  ours (most often).*
+- Monster: `moves` stays the format's default (true) and `respawn` absent (the monster's own `ai.respawn_time` from
+  `monster.dat`); the capture shows neither. Overrides may set both. *Ours.*
+
+### 4.2 Strays: monsters that are not placements
+The server numbers a map's monsters in one batch when it loads the map; event monsters, bosses and summons get numbers
+later. Per map, monster IDs are split where two neighbours differ by more than 1,000 (`STRAY_GAP`); the largest batch
+is the map's, and a smaller batch none of whose monsters is one of the largest batch's is left out as strays. In the
+capture: 14 (map 99/101's cursed colossus and devil lady, map 260's bushi and bushtails, map 263's lightning, map
+2615's mini-inferno…). A batch of the map's own monsters seen in another session is kept (map 206). *The capture;
+ours (the rule and the gap).* NPCs are not filtered this way (owner filter only).
+
+### 4.3 Numbers
+A placement's number is its in-game ID (the shops' and recipes' NPC references stay the client's). The capture's
+sessions reuse IDs on other maps (maps 401–413 against 2615–2617, 246 against 260): the placement seen first keeps the
+ID, a later one gets the next number after the highest of its kind; the report lists them (132). *The capture; ours.*
+
+### 4.4 Fixes by hand
+`spawns.toml`: `[defaults] effect_delay`; `[[monster]]`/`[[npc]]` (`map`, `id` of the capture, and any of `vnum`, `x`,
+`y`, `dir`, `moves`, `respawn` for monsters, `dialog`, `effect`, `effect_delay` for NPCs) set fields of that placement,
+or add one the capture lacks (`vnum`, `x`, `y` required); `[[remove]]` (`kind`, `map`, `id`) leaves one out.
+*Hand-written.*
+
+## 5. Shops
+
+- A shop is an NPC with a sign (`shop 2`) or a listing (`n_inv 2`), on the placement of that map and ID, else the only
+  placement of that ID (a window opened just after a map change). *The capture.*
+- `menu` and `sign` from the sign. A shop without a tab is a sign only. *The capture.*
+- **Tab**: the `<tab>` of the client's last `shopping` for that NPC before the listing. A listing without one: the same
+  rows as a paired listing are that tab again; an NPC never asked for a tab gets tab 0 (the window's first, which every
+  single-tab shop of the capture asks for); otherwise the listing is reported. *The capture; ours (tab 0).*
+- **Item rows** `<inventory>.<slot>.<vnum>.<rarity>.<upgrade>.<price>` (equipment) or `<inventory>.<slot>.<vnum>.-1.<price>`;
+  rows in listing order (the content numbers its own slots). Per tab the listing at percent 100 is kept, else the
+  lowest percent; others are noted. A row's `price` is written only when it differs from the item's own. *The capture.*
+- **The fourth field** of `n_inv` is 100 in most item listings, 110 or 150 in others, and every price there is that
+  percent of the price at 100 (item 2072: 400 at 100, 600 at 150; 8897's rows at 100 and 110). For skill listings it is
+  the class tab. *The capture.* (Open question 1.)
+- **Skill tabs** list the skills of the asking character's class: a tab is every listing's skills, in order of first
+  sighting. *The capture.*
+- **Name**: English. *Owner decision.* The hand-written name (`shops.toml` `[names]`, by the capture's NPC ID); else the
+  English (`uk`) text of the key whose French text equals the captured name (a lost character matches any one), in the
+  client's `npctalk` and `monster` tables; else the shop is refused. No captured text is written. *The client's
+  language files; hand-written.*
+
+## 6. Recipes
+
+- A production list is the `m_list 2` answering an `n_run 14 … 2 <npc>`; an NPC's list is every item its lists showed.
+  A recipe is the `m_list 3` answering a `pdtse 1 <item>`: amount and materials. *The capture.*
+- For each item of an NPC's list: the recipe shown at that NPC's list, else the one recipe shown for that item
+  anywhere (shared lists show their recipes once), else it is not written (counted). *The capture; ours.*
+- Lists opened by using an item (no `n_run 14` before them: 21) are not written; their recipes cannot be tied to the
+  producer item, so `producer_item` recipes are hand-written (`recipes.toml`: `item`, `amount`, exactly one of `npc`,
+  `npc_vnum`, `producer_item`, `materials`), numbered after the capture's. *Hand-written.*
+- `m_list 3` without a `pdtse` before it (172, where the capture lacks the client's lines) are not used. *The capture.*
+- Numbered from 1: NPCs by map and ID, items in list order, then the hand-written ones. *Ours.*
+
+## 7. `data/importer/capture/`
+
+| File | Holds |
+|---|---|
+| `exclude.toml` | `from`, `maps`: §2 |
+| `portals.toml` | `[[portal]]` `map x y to_map` and `to_x to_y` and/or `cell`: §3 (26 destinations, 1 cell) |
+| `spawns.toml` | `[defaults] effect_delay = 4750` (the value of every NPC effect delay so far; the capture has none), fixes: §4.4 |
+| `shops.toml` | `[names]`: English names the language files lack (70) |
+| `recipes.toml` | item-producer recipes: the 5 of item 1035 |
+
+Any other file, key or value is refused with every problem. An override that finds nothing to apply to is listed.
+
+## 8. The report
+
+`importer capture` (and `importer build`) prints: what the capture holds and its conflicts, the counts per kind, the
+rows of excluded maps per map, the strays, every refused row with its reason, every override used and unused.
+On the official capture against today's grids: 494 portals on 238 maps (460 by the return portal, 8 by an arrival, 26
+by hand), 11,463 monsters and 1,202 NPCs on 216 maps, 104 shops (41 with tabs, 651 item rows, 170 skill rows), 260
+recipes (5 by hand); refused: 61 placements on blocked cells, 2 portals on blocked cells (maps 243/248), 10 portals
+without a destination, 3 shops whose NPC is not placed.
+
+## 9. Open questions
+
+1. **Prices with a percent**: are the 110 and 150 listings a modifier of the shop (the shops of maps 130 and 131 are
+   always at 150) or of the player (reputation, dignity, a tax)? Today the shown price is written when it differs from
+   the item's; a shop-wide percent would need a format field.
+2. **The fourth field** of an item `n_inv`: confirmed as a price percent only by the rows above.
+3. **Item-started recipes**: the capture never shows which item opened a list; the 21 lists so opened (arena
+   accessories, 5934…) are lost; the producer-item recipes are hand-written.
+4. **Respawn times** and monsters that never move: not in the capture; the monster's own values apply.
+5. **Effect delays**: `eff 2` gives the effect, not its period.
+6. **Maps drawn on another grid** (`at` ≠ `c_map`, §2): 2108–2112 (drawn as 2107), 155 (148), 2110 (2104), 2515
+   (2550), 2567 (2553), 2645–2648 (2644). They could become content maps with `client_map`, keeping their rows.
+7. **Portals without a destination** (10: maps 21, 154, 228, 233, 236, 262, 2604) and the pair 243 (65, 246) ↔ 248
+   (35, 34) on blocked cells.
+8. **Strays**: the 1,000 gap and the vnum test are read from this capture only.

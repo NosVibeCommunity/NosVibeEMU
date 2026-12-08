@@ -4,6 +4,7 @@
 
 pub mod archive;
 pub mod build;
+pub mod capture;
 pub mod cli;
 pub mod dat;
 pub mod economy;

@@ -1,0 +1,17 @@
+# The maps whose capture rows (portals, placements, shops) are not imported: docs/spec/content/capture.md §2.
+
+# Minilands: every map from 20000 on is a player's own.
+from = 20000
+
+maps = [
+    # Act 4 raid dungeons (the raid packets `dg` on entry; their monsters are a raid's, numbered from 50000).
+    135, 136, 137, 138, 139, 140, 141, 142,
+    # Raid and time-space instances (the raid packets `raidmbf` and `rboss` on entry).
+    213, 220, 2511, 2512, 2514, 2521, 2522, 2537, 2538, 2588, 2589, 2602,
+    # The Celestial Spire's floors (an instance: the client is put on floor 1's map, 2644, while c_map names the floor).
+    2644, 2645, 2646, 2647, 2648,
+    # Not maps of the client (no grid, no MapIDData row): portal targets of types 3, 8 and -1 in lobbies and exits.
+    4995, 4996, 4997, 4998,
+    # Maps without a grid in data/client/maps.
+    155, 2108, 2109, 2110, 2111, 2112, 2515, 2567,
+]

@@ -1,0 +1,27 @@
+# Recipes the capture does not show: lists opened by using an item (`producer_item`) never appear with their item in
+# the capture (docs/spec/content/capture.md §6). Numbered after the capture's.
+
+[[recipe]]
+item = 6
+producer_item = 1035
+materials = [{ item = 1027, amount = 10 }, { item = 2038, amount = 8 }, { item = 1035, amount = 1 }]
+
+[[recipe]]
+item = 16
+producer_item = 1035
+materials = [{ item = 1027, amount = 8 }, { item = 2042, amount = 6 }, { item = 1035, amount = 1 }]
+
+[[recipe]]
+item = 204
+producer_item = 1035
+materials = [{ item = 1027, amount = 15 }, { item = 2042, amount = 10 }, { item = 1035, amount = 1 }]
+
+[[recipe]]
+item = 206
+producer_item = 1035
+materials = [{ item = 1027, amount = 8 }, { item = 2046, amount = 7 }, { item = 1035, amount = 1 }]
+
+[[recipe]]
+item = 501
+producer_item = 1035
+materials = [{ item = 500, amount = 1 }, { item = 1027, amount = 14 }, { item = 1035, amount = 1 }]

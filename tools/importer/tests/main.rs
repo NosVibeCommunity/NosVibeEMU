@@ -3,6 +3,7 @@
 
 mod archive;
 mod build;
+mod capture;
 mod cli;
 mod gamedata;
 mod portals;
