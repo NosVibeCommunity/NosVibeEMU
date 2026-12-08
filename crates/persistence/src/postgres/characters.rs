@@ -152,7 +152,8 @@ async fn write_core(
         "saved AS (UPDATE characters SET level = $2, level_xp = $3, job_level = $4, job_level_xp = $5, ",
         "hero_level = $6, hero_xp = $7, hp = $8, mp = $9, gold = $10, reputation = $11, map_id = $12, ",
         "map_x = $13, map_y = $14, extra = $15::jsonb, extra_version = $16, save_version = $17, ",
-        "class = COALESCE($18, characters.class), hair_style = COALESCE($19, characters.hair_style) ",
+        "class = COALESCE($18, characters.class), hair_style = COALESCE($19, characters.hair_style), ",
+        "gender = COALESCE($20, characters.gender), hair_color = COALESCE($21, characters.hair_color) ",
         "FROM target WHERE characters.id = target.id AND target.live AND target.newer ",
         "RETURNING characters.id) ",
         "SELECT EXISTS (SELECT 1 FROM saved) AS saved, ",
@@ -189,6 +190,8 @@ async fn write_core(
         .bind(version)
         .bind(snapshot.looks.map(|looks| i16::from(looks.class.code())))
         .bind(snapshot.looks.map(|looks| i16::from(looks.hair_style.code())))
+        .bind(snapshot.looks.map(|looks| i16::from(looks.gender.code())))
+        .bind(snapshot.looks.map(|looks| i16::from(looks.hair_color.code())))
         .fetch_one(&mut *tx)
         .await
         .map_err(database("saving a character"))?;

@@ -1377,7 +1377,9 @@ impl ShardHost {
             stored.stats = newer.snapshot.stats;
             if let Some(looks) = newer.snapshot.looks {
                 stored.class = looks.class;
+                stored.gender = looks.gender;
                 stored.hair_style = looks.hair_style;
+                stored.hair_color = looks.hair_color;
             }
             // The world's snapshots carry every item (`docs/spec/world/saves.md` §4): the state handed over is whole.
             if let Some(items) = newer.snapshot.items {

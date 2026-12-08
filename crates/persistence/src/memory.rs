@@ -275,7 +275,9 @@ impl State {
             stored.save_version = version;
             if let Some(looks) = looks {
                 stored.class = looks.class;
+                stored.gender = looks.gender;
                 stored.hair_style = looks.hair_style;
+                stored.hair_color = looks.hair_color;
             }
         }
         if let Some(items) = items {

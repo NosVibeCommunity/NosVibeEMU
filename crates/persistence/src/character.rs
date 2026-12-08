@@ -573,18 +573,23 @@ pub struct CharacterSnapshot {
     pub gold_events: Vec<NewGoldEvent>,
     /// Every companion it owns, when the save writes them: its `mates` rows become these. `None` leaves them.
     pub mates: Option<Vec<StoredMate>>,
-    /// Its class and hair style, when the save writes them (a game master's class change: `player.class`). `None`
-    /// leaves them.
+    /// Its class, gender and hair, when the save writes them (a game master's `player.class`, `player.gender`,
+    /// `player.hair_style`, `player.hair_color`). `None` leaves them.
     pub looks: Option<SavedLooks>,
 }
 
-/// The looks a save may change: the class, and the hair style a change to adventurer resets.
+/// The looks a save may change: the class, the gender and the hair (a game master's commands; a change to adventurer
+/// resets the hair style).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SavedLooks {
     /// Its class.
     pub class: Class,
+    /// Its gender.
+    pub gender: Gender,
     /// Its hair style.
     pub hair_style: HairStyle,
+    /// Its hair colour.
+    pub hair_color: HairColor,
 }
 
 impl CharacterSnapshot {

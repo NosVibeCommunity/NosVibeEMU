@@ -1,12 +1,12 @@
 //! The repository suite: every backend gives these results (`docs/spec/characters/data.md`).
 
 use crate::support::{both_backends, hasher};
-use ids::{AccountId, CharacterId, CharacterSlot, Gender, HairColor, HairStyle, MapId};
+use ids::{AccountId, CharacterId, CharacterSlot, Class, Gender, HairColor, HairStyle, MapId};
 use persistence::{
     Account, AccountStatus, BAN_HISTORY, Ban, BanRecord, Character, CharacterAccount, CharacterName, CharacterSnapshot,
     ClientPasswordDigest, CreateAccountError, CreateCharacterError, LoginName, NewAccount, NewCharacter, Position,
-    ReplaceAccount, ReplaceCharactersError, RepoError, Repositories, Role, SaveCharacterError, StartingValues,
-    Timestamp,
+    ReplaceAccount, ReplaceCharactersError, RepoError, Repositories, Role, SaveCharacterError, SavedLooks,
+    StartingValues, Timestamp,
 };
 use std::time::Duration;
 
@@ -31,6 +31,7 @@ both_backends!(
     concurrent_creations_in_one_slot_let_exactly_one_win,
     values_beyond_the_columns_are_refused,
     a_save_writes_what_changes_in_play_and_nothing_else,
+    a_save_with_looks_writes_the_class_gender_and_hair,
     a_save_must_carry_a_version_above_the_stored_one,
     a_save_of_a_missing_or_deleted_character_is_refused,
     a_save_refuses_values_beyond_the_columns,
@@ -748,6 +749,45 @@ async fn a_save_writes_what_changes_in_play_and_nothing_else(repos: Repositories
     );
     // Another character of the account is untouched.
     assert_eq!(stored(&repos, &neighbour).await, neighbour);
+}
+
+/// A game master's `player.class`, `player.gender`, `player.hair_style` and `player.hair_color` reach the store
+/// with the save's looks (`docs/spec/world/visibility.md` §5); a save without looks leaves them.
+async fn a_save_with_looks_writes_the_class_gender_and_hair(repos: Repositories) {
+    let owner = account(&repos, "owner").await;
+    let created = repos
+        .characters
+        .create_character(new_character(owner.id, 1, "Looker"))
+        .await
+        .unwrap();
+    let looks = SavedLooks {
+        class: Class::Mage,
+        gender: match created.gender {
+            Gender::Male => Gender::Female,
+            Gender::Female => Gender::Male,
+        },
+        hair_style: HairStyle::new(13),
+        hair_color: HairColor::new(127),
+    };
+    let mut snapshot = moved(&created, 3);
+    snapshot.looks = Some(looks);
+    repos.characters.save_character(snapshot, 1).await.unwrap();
+    let read = stored(&repos, &created).await;
+    assert_eq!(
+        SavedLooks {
+            class: read.class,
+            gender: read.gender,
+            hair_style: read.hair_style,
+            hair_color: read.hair_color
+        },
+        looks
+    );
+    repos.characters.save_character(moved(&created, 4), 2).await.unwrap();
+    let again = stored(&repos, &created).await;
+    assert_eq!(
+        (again.class, again.gender, again.hair_color),
+        (read.class, read.gender, read.hair_color)
+    );
 }
 
 async fn a_save_must_carry_a_version_above_the_stored_one(repos: Repositories) {
