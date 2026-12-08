@@ -8,7 +8,7 @@ local function answer()
     local text = first.message
     for _, packet in s:received() do
         if packet.header == "say" then
-            text = text .. packet.message
+            text = text .. ", " .. packet.message
         end
     end
     return first.color, text
@@ -38,13 +38,13 @@ ok("$item 12", "the armour")
 
 -- Shells: drawn from the content's table, set by hand, cleared.
 local drawn = ok("$shell main random", "a random C line")
-assert_eq(string.find(drawn, '"level":1,"lines":[{"grade":"c",', 1, true) ~= nil, true, drawn)
+assert_eq(string.find(drawn, "shell.level: 1, shell.lines (1):, - grade: c,", 1, true) ~= nil, true, drawn)
 ok("$shell main set c 100 enhanced_damage:15", "enhanced damage 15 at level 100")
 assert_eq(s:items().items[2].shell.lines, { { "c", 1, 15 } }, "the line kept (the armour in the pocket first, then the worn sword)")
 -- Each line keeps its own grade (council Y4): without a grade, each line takes the lowest grade holding its value.
 local mixed = ok("$shell main set level=100 lines=enhanced_damage:15,9:8", "a C line and a B line")
-assert_eq(string.find(mixed, '{"grade":"c","option":1,', 1, true) ~= nil, true, mixed)
-assert_eq(string.find(mixed, '{"grade":"b","option":9,', 1, true) ~= nil, true, mixed)
+assert_eq(string.find(mixed, "- grade: c, name: enhanced_damage, option: 1,", 1, true) ~= nil, true, mixed)
+assert_eq(string.find(mixed, "- grade: b, name: vs_plant, option: 9,", 1, true) ~= nil, true, mixed)
 -- A grade with no option of the side draws nothing: refused before anything changes, the shell kept.
 refused("$shell main random pvp", "no weapon option has a PvP range")
 assert_eq(s:items().items[2].shell.lines, { { "c", 1, 15 }, { "b", 9, 8 } }, "the shell kept")
@@ -58,7 +58,7 @@ refused("$shell hat random", "nothing worn there")
 
 -- Runes: a carving level and its lines; random; cleared; a level above the table's refused.
 local carved = ok("$runes main 3", "carved to 3")
-assert_eq(string.find(carved, '"level":3', 1, true) ~= nil, true, carved)
+assert_eq(string.find(carved, "runes.level: 3", 1, true) ~= nil, true, carved)
 ok("$runes main random", "a random level")
 ok("$runes main clear", "cleared")
 refused("$runes main 4", "above the highest carving level")
@@ -76,7 +76,7 @@ refused("$cellon main 0 80", "not a jewel")
 ok("$tattoo 700 3", "design 900 at level 3")
 ok("$tattoo 702 9", "design 901")
 local replaced = ok("$tattoo 701 5", "701 replaces 700 (the same design)")
-assert_eq(string.find(replaced, '"tattoos":[{"skill":701,"level":5},{"skill":702,"level":9}]', 1, true) ~= nil, true, replaced)
+assert_eq(string.find(replaced, "tattoos (2):, - level: 5, skill: 701, - level: 9, skill: 702", 1, true) ~= nil, true, replaced)
 refused("$tattoo 1 1", "not a tattoo skill")
 refused("$tattoo 700 10", "a level above 9")
 ok("$tattoo clear 702", "one cleared")

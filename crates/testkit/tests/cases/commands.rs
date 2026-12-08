@@ -567,11 +567,8 @@ async fn a_game_master_runs_commands_in_game_and_a_player_gets_nothing_case(repo
     gm.send("$players").await.unwrap();
     let (color, text) = answer_of(&gm.wait_for("say", CLOSE_WAIT).await.unwrap());
     assert_eq!(color, GREEN);
-    // The first chat line of the answer (120 characters).
-    assert!(
-        text.starts_with(r#"[{"account":1,"#) && text.contains("gmHero"),
-        "{text}"
-    );
+    // The first chat line of the answer: the list's head (D171).
+    assert_eq!(text, "2 online:");
 
     // Words by position; the player left out is the caller (`$tp <x> <y>`, reference server: teleport).
     gm.send("$tp 3 1").await.unwrap();
@@ -595,14 +592,17 @@ async fn a_game_master_runs_commands_in_game_and_a_player_gets_nothing_case(repo
     gm.send("$tp 1 0 0").await.unwrap();
     let (color, text) = answer_of(&gm.wait_for("say", CLOSE_WAIT).await.unwrap());
     assert_eq!(color, RED);
-    assert!(text.starts_with("player.teleport: "), "{text}");
+    assert!(text.starts_with("tp: "), "{text}");
 
     // A player below the command's role gets nothing; an unknown command gets a red line (reference server: command
     // handler).
     bob.send("$players").await.unwrap();
     bob.send("$nosuch").await.unwrap();
     let (color, text) = answer_of(&bob.wait_for("say", CLOSE_WAIT).await.unwrap());
-    assert_eq!((color, text.as_str()), (RED, "nosuch: no such command"));
+    assert_eq!(
+        (color, text.as_str()),
+        (RED, "Unknown command $nosuch. $help lists yours.")
+    );
     world.stop().await;
 }
 
@@ -623,7 +623,10 @@ async fn a_sessions_burst_of_lines_takes_only_its_own_places_case(repos: Reposit
     // Another session's line is not refused.
     bob.send("$nosuch").await.unwrap();
     let (color, text) = answer_of(&bob.wait_for("say", CLOSE_WAIT).await.unwrap());
-    assert_eq!((color, text.as_str()), (RED, "nosuch: no such command"));
+    assert_eq!(
+        (color, text.as_str()),
+        (RED, "Unknown command $nosuch. $help lists yours.")
+    );
     // The waits answer, and the administrator's places are free again.
     for _ in 0..2 {
         let (color, text) = answer_of(&admin.wait_for("say", CLOSE_WAIT).await.unwrap());
@@ -631,7 +634,10 @@ async fn a_sessions_burst_of_lines_takes_only_its_own_places_case(repos: Reposit
     }
     admin.send("$nosuch").await.unwrap();
     let (color, text) = answer_of(&admin.wait_for("say", CLOSE_WAIT).await.unwrap());
-    assert_eq!((color, text.as_str()), (RED, "nosuch: no such command"));
+    assert_eq!(
+        (color, text.as_str()),
+        (RED, "Unknown command $nosuch. $help lists yours.")
+    );
 
     // Council L6: a burst of lines beyond the session's places, in one write, is refused once per step, not once per
     // line: the rest is dropped before a refusal is encoded for it.
@@ -766,8 +772,8 @@ async fn packets_are_captured_injected_and_waited_for_case(repos: Repositories) 
     assert_eq!(
         answers,
         [
-            (RED, "fixture.apply: no such command".to_owned()),
-            (RED, "nosuch: no such command".to_owned())
+            (RED, "Unknown command $fixture.apply. $help lists yours.".to_owned()),
+            (RED, "Unknown command $nosuch. $help lists yours.".to_owned())
         ]
     );
     let read = world
@@ -1111,7 +1117,7 @@ async fn a_game_masters_own_move_is_answered_in_the_chat_before_mz_case(repos: R
     assert_eq!(headers, ["say", "mz", "it"], "{lines:?}");
     let (color, text) = answer_of(&lines[answer]);
     assert_eq!(color, GREEN);
-    assert!(text.ends_with(r#""channel":2}"#), "{text}");
+    assert_eq!(text, "Moving gmHero to channel 2.");
     world.stop().await;
 }
 
@@ -1140,7 +1146,7 @@ async fn own_move_ends(client: &mut ChannelClient, channel: u8) {
     assert_eq!(headers, ["say", "mz", "it"], "{lines:?}");
     let (color, text) = answer_of(&lines[answer]);
     assert_eq!(color, GREEN, "{text}");
-    assert!(text.ends_with(&format!(r#""channel":{channel}}}"#)), "{text}");
+    assert!(text.ends_with(&format!(" to channel {channel}.")), "{text}");
 }
 
 /// Waits until each of `players` is captured: its `$wait.packet` runs on the front end, in one of its slots.

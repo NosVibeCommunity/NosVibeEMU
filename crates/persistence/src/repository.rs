@@ -5,7 +5,7 @@
 //! allocation per call is nothing next to a database round trip, and these calls are not on a per-packet hot path
 //! (login, the character screen, saves). The `async-trait` crate is not used (`AGENTS.md` §6).
 
-use crate::account::{Account, Ban, LoginName, NewAccount, NewBan};
+use crate::account::{Account, Ban, BanRecord, LoginName, NewAccount, NewBan, Role};
 use crate::bazaar::LoadedListing;
 use crate::character::{Character, CharacterSnapshot, NewCharacter};
 use crate::error::{
@@ -22,6 +22,19 @@ use ids::{AccountId, CharacterId, CharacterSlot, ItemInstanceId, ItemVnum, MapId
 use std::future::Future;
 use std::pin::Pin;
 use std::sync::Arc;
+
+/// The account of a character, found by the character's name ([`AccountRepository::account_of_character`]).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CharacterAccount {
+    /// The account.
+    pub account: AccountId,
+    /// Its role now.
+    pub role: Role,
+    /// The character.
+    pub character: CharacterId,
+    /// The character's name as stored.
+    pub name: String,
+}
 
 /// The future a repository method returns: `Send`, so it can run on any runtime thread.
 pub type RepoFuture<'a, T, E = RepoError> = Pin<Box<dyn Future<Output = Result<T, E>> + Send + 'a>>;
@@ -49,6 +62,18 @@ pub trait AccountRepository: Send + Sync {
     /// Lifts every ban of the account in force at `now` or starting later, recording `reason`. Returns how many it
     /// lifted.
     fn lift_bans<'a>(&'a self, account: AccountId, reason: &'a str, now: Timestamp) -> RepoFuture<'a, u64>;
+
+    /// The account's bans, lifted ones included, newest first (by start, then by the order they were added): at most
+    /// [`crate::BAN_HISTORY`] (`account.bans`, decision D176).
+    fn bans(&self, account: AccountId) -> RepoFuture<'_, Vec<BanRecord>>;
+
+    /// Sets the account's role (`account.role`, D176): it applies from its next login. Fails with
+    /// [`RepoError::UnknownAccount`] when the account does not exist.
+    fn set_role(&self, account: AccountId, role: Role) -> RepoFuture<'_, ()>;
+
+    /// The account of the live (not deleted) character named `name` without case, with the character and its name as
+    /// stored, and the account's role (`account.ban`, D176: a game master names the player, not the account).
+    fn account_of_character<'a>(&'a self, name: &'a str) -> RepoFuture<'a, Option<CharacterAccount>>;
 
     /// Stores a launcher token, and removes the account's tokens that can no longer sign in at its issue time.
     /// Fails with [`RepoError::UnknownAccount`] when the account does not exist.

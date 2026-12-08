@@ -3,9 +3,10 @@
 use crate::support::{both_backends, hasher};
 use ids::{AccountId, CharacterId, CharacterSlot, Gender, HairColor, HairStyle, MapId};
 use persistence::{
-    Account, AccountStatus, Ban, Character, CharacterName, CharacterSnapshot, ClientPasswordDigest, CreateAccountError,
-    CreateCharacterError, LoginName, NewAccount, NewCharacter, Position, ReplaceAccount, ReplaceCharactersError,
-    RepoError, Repositories, Role, SaveCharacterError, StartingValues, Timestamp,
+    Account, AccountStatus, BAN_HISTORY, Ban, BanRecord, Character, CharacterAccount, CharacterName, CharacterSnapshot,
+    ClientPasswordDigest, CreateAccountError, CreateCharacterError, LoginName, NewAccount, NewCharacter, Position,
+    ReplaceAccount, ReplaceCharactersError, RepoError, Repositories, Role, SaveCharacterError, StartingValues,
+    Timestamp,
 };
 use std::time::Duration;
 
@@ -38,6 +39,9 @@ both_backends!(
     a_replacement_deletes_the_listed_slots_and_frees_their_names,
     a_refused_replacement_changes_nothing,
     characters_are_counted_per_map_without_the_deleted,
+    the_ban_history_is_newest_first_with_its_lifts,
+    a_role_is_set_on_an_existing_account,
+    a_character_names_its_account,
 );
 
 const HOUR: Duration = Duration::from_secs(3600);
@@ -1096,4 +1100,84 @@ async fn characters_are_counted_per_map_without_the_deleted(repos: Repositories)
         repos.characters.count_on_maps(&[MapId::new(20)]).await.unwrap(),
         [(MapId::new(20), 1)]
     );
+}
+
+/// `account.bans` (D176): every ban of the account, lifted ones with when and why, newest first, at most
+/// [`BAN_HISTORY`].
+async fn the_ban_history_is_newest_first_with_its_lifts(repos: Repositories) {
+    let lena = account(&repos, "lena").await;
+    let other = account(&repos, "mira").await;
+    assert_eq!(repos.accounts.bans(lena.id).await.unwrap(), Vec::<BanRecord>::new());
+    let old = ban(lena.id, t0(), Some(t0().saturating_add(HOUR)), "old");
+    let new = ban(lena.id, t0().saturating_add(HOUR * 2), None, "new");
+    repos.accounts.add_ban(old.clone()).await.unwrap();
+    repos.accounts.add_ban(new.clone()).await.unwrap();
+    repos
+        .accounts
+        .add_ban(ban(other.id, t0(), None, "not hers"))
+        .await
+        .unwrap();
+    let lifted_at = t0().saturating_add(HOUR * 3);
+    assert_eq!(repos.accounts.lift_bans(lena.id, "appeal", lifted_at).await.unwrap(), 1);
+    assert_eq!(
+        repos.accounts.bans(lena.id).await.unwrap(),
+        [
+            BanRecord {
+                ban: new,
+                lifted: Some((lifted_at, "appeal".to_owned()))
+            },
+            BanRecord { ban: old, lifted: None },
+        ]
+    );
+    // At most the newest BAN_HISTORY; two with one start: the later added first.
+    for n in 0..BAN_HISTORY {
+        let start = t0().saturating_add(HOUR * (10 + u32::try_from(n / 2).unwrap()));
+        repos
+            .accounts
+            .add_ban(ban(other.id, start, None, &format!("ban {n}")))
+            .await
+            .unwrap();
+    }
+    let history = repos.accounts.bans(other.id).await.unwrap();
+    assert_eq!(history.len(), BAN_HISTORY);
+    assert_eq!(history[0].ban.reason, format!("ban {}", BAN_HISTORY - 1));
+    assert_eq!(history[1].ban.reason, format!("ban {}", BAN_HISTORY - 2));
+    assert!(history.iter().all(|record| record.ban.reason != "not hers"));
+}
+
+/// `account.role` (D176): the role is stored; an account that does not exist is refused.
+async fn a_role_is_set_on_an_existing_account(repos: Repositories) {
+    let nina = account(&repos, "nina").await;
+    repos.accounts.set_role(nina.id, Role::GameMaster).await.unwrap();
+    assert_eq!(
+        repos.accounts.find_by_id(nina.id).await.unwrap().unwrap().role,
+        Role::GameMaster
+    );
+    assert!(matches!(
+        repos.accounts.set_role(AccountId::new(9_999), Role::Player).await,
+        Err(RepoError::UnknownAccount)
+    ));
+}
+
+/// `account.ban <player>` (D176): the live character named so, without case, gives its account and role; a deleted one
+/// gives nothing.
+async fn a_character_names_its_account(repos: Repositories) {
+    let olga = account(&repos, "olga").await;
+    let created = repos
+        .characters
+        .create_character(new_character(olga.id, 0, "Olgaria"))
+        .await
+        .unwrap();
+    assert_eq!(
+        repos.accounts.account_of_character("OLGARIA").await.unwrap(),
+        Some(CharacterAccount {
+            account: olga.id,
+            role: Role::Player,
+            character: created.id,
+            name: "Olgaria".to_owned(),
+        })
+    );
+    assert_eq!(repos.accounts.account_of_character("Nobody").await.unwrap(), None);
+    repos.characters.delete_character(olga.id, slot(0), t0()).await.unwrap();
+    assert_eq!(repos.accounts.account_of_character("Olgaria").await.unwrap(), None);
 }

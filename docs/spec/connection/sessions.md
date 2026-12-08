@@ -228,6 +228,23 @@ A recording not written by then is lost and logged as an error (`Stopped::record
 recording is asked for to keep what happened; a stop must not drop it silently.* Source: ours (plan 2.5: stop accepting, end connections, save everyone, stop shards,
 close the database).
 
+## 7a. Kicks and bans
+
+- **Kick** (`$kick <player>`, `session.kick`, decision D176): the player's shard asks for its disconnect
+  (`DisconnectReason::Kicked`); its connection closes after the step's flush and the character leaves the world as
+  on any disconnect, with its final save (§1). The game master's answer leaves with that flush. A player on any
+  channel: the command runs on every shard and the one holding the player answers. *ref: `kick` disconnects the
+  session, on any channel; here: through the normal leave, so nothing is lost.*
+- **Ban** (`$ban <player> <duration> <reason>`, `account.ban`): the ban is written first ([`../characters/data.md`](../characters/data.md)
+  "Ban"), then the player is kicked when online; its next login is refused (`failc 7`, [`login.md`](login.md)) and so
+  is a channel entry (§3). A game master bans for 30 minutes to 7 days, an administrator any length or `perm`;
+  nobody bans an account of its own role or higher; the operator (MCP, `server control`) may do all. `$unban`
+  lifts every ban in force or to come, with the reason and the lifter's name; `$bans` lists the history. *ref: `ban`
+  takes at most 168 hours (a game master), saves the penalty and kicks; owner question 3 of `docs/plan/commands.md`
+  for the lengths and roles.*
+- **Role** (`$setrank <player> <role>`, `account.role`, administrators): a role below the caller's own, on an account
+  below it; it applies from the account's next login (a `$kick` applies it at once). *ref: `setrank`; D176.*
+
 ## 8. Configuration
 
 `server run --config <file>` (default `server.toml`) reads TOML (decision 0004, point 5).
@@ -342,3 +359,6 @@ list, and that the entry sequence draws the character and the map ([`../world/en
     a cross-channel line (as in the reference server). Login names cannot hold spaces or `^`, so this needs a client
     that sends extra words after the account name (open question 2).
 13. *Settled:* `DAC` is defined in `packets` and listed in [`packets.md`](packets.md) §2.
+14. **Kicking a higher role.** `$kick` takes any player, whatever its role (the reference's `kick` checks none); a game
+    master may kick an administrator. Whether a kick should follow the ban's rule (nobody below the target's role) is
+    the owner's to say.

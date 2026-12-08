@@ -1,0 +1,151 @@
+# commands/help: the simulator's transcript (`cargo run -p scenario -- run --bless` rewrites it)
+[    0.000] #1 < ski 0 200 201
+[    0.000] #1 < exts 0 48 48 48 0
+[    0.000] #1 < sc_p_stc 0 0
+[    0.000] #1 < inv 0
+[    0.000] #1 < inv 1
+[    0.000] #1 < inv 2
+[    0.000] #1 < inv 3
+[    0.000] #1 < inv 6
+[    0.000] #1 < inv 7
+[    0.000] #1 < gold 0 0
+[    0.000] #1 < sp 0 5000 1000 1000
+[    0.000] #1 < qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #1 < qslot 1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #1 < c_info Ada - -1 -1 - 1 0 0 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #1 < c_mode 1 1 0 0 0 0 100 0
+[    0.000] #1 < equip 0 0
+[    0.000] #1 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
+[    0.000] #1 < stat 221 221 221 60 0 66816
+[    0.000] #1 < at 1 1 12 6 2 0 1 -1
+[    0.000] #1 < cond 1 1 0 0 14
+[    0.000] #1 < eq 1 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #1 < c_map 0 1001 1
+[    0.000] #1 < sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0
+[    0.000] #1 < pairy 1 1 0 0 0 0
+[    0.000] #1 < gp 22 6 2 -1 1 0
+[    0.000] #1 < gp 1 6 3 -1 2 0
+[    0.000] #1 < in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #1 < shop 2 1 1 0 1 Synthetic Goods
+[    0.000] #1 < finit
+[    0.000] #1 < blinit
+[    0.000] #2 < ski 0 200 201
+[    0.000] #2 < exts 0 48 48 48 0
+[    0.000] #2 < sc_p_stc 0 0
+[    0.000] #2 < inv 0
+[    0.000] #2 < inv 1
+[    0.000] #2 < inv 2
+[    0.000] #2 < inv 3
+[    0.000] #2 < inv 6
+[    0.000] #2 < inv 7
+[    0.000] #2 < gold 0 0
+[    0.000] #2 < sp 0 5000 1000 1000
+[    0.000] #2 < qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #2 < qslot 1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #2 < c_info Keeper - -1 -1 - 2 3 0 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #2 < c_mode 1 2 0 0 0 0 100 0
+[    0.000] #2 < equip 0 0
+[    0.000] #2 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
+[    0.000] #2 < stat 221 221 221 60 0 66816
+[    0.000] #2 < at 2 1 10 6 2 2 1 -1
+[    0.000] #2 < cond 1 2 0 0 14
+[    0.000] #2 < eq 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #2 < c_map 0 1001 1
+[    0.000] #2 < sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0
+[    0.000] #2 < pairy 1 2 0 0 0 0
+[    0.000] #2 < gp 22 6 2 -1 1 0
+[    0.000] #2 < gp 1 6 3 -1 2 0
+[    0.000] #2 < in 1 Ada - 1 12 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #2 < in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #2 < shop 2 1 1 0 1 Synthetic Goods
+[    0.000] #1 < in 1 Keeper - 2 10 6 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #2 < finit
+[    0.000] #2 < blinit
+[    0.000] #3 < ski 0 200 201
+[    0.000] #3 < exts 0 48 48 48 0
+[    0.000] #3 < sc_p_stc 0 0
+[    0.000] #3 < inv 0
+[    0.000] #3 < inv 1
+[    0.000] #3 < inv 2
+[    0.000] #3 < inv 3
+[    0.000] #3 < inv 6
+[    0.000] #3 < inv 7
+[    0.000] #3 < gold 0 0
+[    0.000] #3 < sp 0 5000 1000 1000
+[    0.000] #3 < qslot 0 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #3 < qslot 1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1 0.-1.-1
+[    0.000] #3 < c_info Root - -1 -1 - 3 3 0 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #3 < c_mode 1 3 0 0 0 0 100 0
+[    0.000] #3 < equip 0 0
+[    0.000] #3 < lev 1 0 1 0 100 40 0 2 0 0 10000 0
+[    0.000] #3 < stat 221 221 221 60 0 66816
+[    0.000] #3 < at 3 1 14 6 2 2 1 -1
+[    0.000] #3 < cond 1 3 0 0 14
+[    0.000] #3 < eq 3 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 00 00
+[    0.000] #3 < c_map 0 1001 1
+[    0.000] #3 < sc 0 0 10 10 10 0 0 1 0 10 10 20 0 0 0 5 10 5 10 5 0 0 0 0
+[    0.000] #3 < pairy 1 3 0 0 0 0
+[    0.000] #3 < gp 22 6 2 -1 1 0
+[    0.000] #3 < gp 1 6 3 -1 2 0
+[    0.000] #3 < in 1 Ada - 1 12 6 2 0 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #3 < in 1 Keeper - 2 10 6 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 0 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #3 < in 2 2 1 20 2 6 100 100 100 0 0 -1 1 0 -1 @ 0 -1 0 0 0 0 0 0 0 0 0 0 0
+[    0.000] #3 < shop 2 1 1 0 1 Synthetic Goods
+[    0.000] #1 < in 1 Root - 3 14 6 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #2 < in 1 Root - 3 14 6 2 2 0 0 0 0 -1.-1.-1.-1.-1.-1.-1.-1.-1.-1.-1 100 100 0 -1 0 0 0 0 1 0 0 0 -1 - 0 0 0 0 0 1 0 0|0|0 0 0 100 0 0
+[    0.000] #3 < finit
+[    0.000] #3 < blinit
+[    0.000] #1 > $help
+[    0.000] #1 < say 1 1 12 Your commands (2); $help <command> or <topic> for more:
+[    0.000] #1 < say 1 1 12 World: unstuck
+[    0.000] #1 < say 1 1 12 Server: help
+[    0.000] #2 > $help
+[    0.000] #2 < say 1 2 12 Your commands (56); $help <command> or <topic> for more:
+[    0.000] #2 < say 1 2 12 World: changechannel, goto, kick, maps, players, pos, summon, teleport, unstuck
+[    0.000] #2 < say 1 2 12 Character: class, die, gold, heal, inspect, invisible, items, level, player.dignity, rep, tattoo, xp
+[    0.000] #2 < say 1 2 12 Items: cellon, give, item, runes, shell
+[    0.000] #2 < say 1 2 12 Combat: buff, combat.explain, kill, mob, monster.inspect, skill, trace
+[    0.000] #2 < say 1 2 12 Companions: mate, mate.kill, mate.level, mate.list, mate.remove, sp, sppoints
+[    0.000] #2 < say 1 2 12 Social: family, fxp, groups, medal, mute, npc.inspect, parcel, sharing, shout, unmute
+[    0.000] #2 < say 1 2 12 Server: content.check, content.status, help, stats, stats.get, stats.schema
+[    0.000] #3 > $help
+[    0.000] #3 < say 1 3 12 Your commands (63); $help <command> or <topic> for more:
+[    0.000] #3 < say 1 3 12 World: changechannel, goto, kick, maps, players, pos, summon, teleport, unstuck
+[    0.000] #3 < say 1 3 12 Character: class, die, gold, heal, inspect, invisible, items, level, player.dignity, rep, tattoo, xp
+[    0.000] #3 < say 1 3 12 Items: cellon, give, item, runes, shell
+[    0.000] #3 < say 1 3 12 Combat: buff, combat.explain, kill, mob, monster.inspect, skill, trace
+[    0.000] #3 < say 1 3 12 Companions: mate, mate.kill, mate.level, mate.list, mate.remove, sp, sppoints
+[    0.000] #3 < say 1 3 12 Social: family, fxp, groups, medal, mute, npc.inspect, parcel, sharing, shout, unmute
+[    0.000] #3 < say 1 3 12 Server: content.check, content.overlay, content.plan, content.rollback, content.status, economy.attempt, help,
+[    0.000] #3 < say 1 3 12 realm.probe, reload, stats, stats.get, stats.schema, upgrade.force
+[    0.000] #2 > $help TP
+[    0.000] #2 < say 1 2 12 $tp [map] [x] [y] [player]
+[    0.000] #2 < say 1 2 12 Moves a player: `<map>` to a random cell of the map, `<map> <x> <y>` to that cell (both with the map change, even to its
+[    0.000] #2 < say 1 2 12 own map), `<x> <y>` to a cell of its own map (with `tp`; its team mates follow). `map` and `x` without `y` are read as
+[    0.000] #2 < say 1 2 12 `<x> <y>`.
+[    0.000] #2 < say 1 2 12 Also: teleport, go, player.teleport. Role: gm.
+[    0.000] #2 < say 1 2 12 map: the map (a map change); without it, the player's own map
+[    0.000] #2 < say 1 2 12 x: the cell's column (with y)
+[    0.000] #2 < say 1 2 12 y: the cell's row (with x)
+[    0.000] #2 < say 1 2 12 player: the character's name (in game: yourself)
+[    0.000] #2 > $help unstuck
+[    0.000] #2 < say 1 2 12 $unstuck
+[    0.000] #2 < say 1 2 12 Loads your map again where you stand (30 s after a map change; not while trading).
+[    0.000] #2 < say 1 2 12 Also: player.unstuck. Role: player.
+[    0.000] #2 > $help world
+[    0.000] #2 < say 1 2 12 World (9):
+[    0.000] #2 < say 1 2 12 $changechannel <channel> [player] - Moves a player to another channel after saving it: the client reconnects there (m...
+[    0.000] #2 < say 1 2 12 $goto <player> - Takes you to a player's map and cell, on your channel (another channel: $changechannel first).
+[    0.000] #2 < say 1 2 12 $kick <player> - Ends a player's connection: it leaves the world with its final save.
+[    0.000] #2 < say 1 2 12 $maps [map] - The open map instances (a map nobody visits has none): map, channel, players, active or warm.
+[    0.000] #2 < say 1 2 12 $players - Every player in the world: character, name, account, session, channel, map and cell, level, class, role.
+[    0.000] #2 < say 1 2 12 $pos [player] - Where a player stands: map, cell, the direction it faces, channel.
+[    0.000] #2 < say 1 2 12 $summon <player> - Brings a player of your channel to your map and cell.
+[    0.000] #2 < say 1 2 12 $teleport [map] [x] [y] [player] - Moves a player: `<map>` to a random cell of the map, `<map> <x> <y>` to that cell ...
+[    0.000] #2 < say 1 2 12 $unstuck - Loads your map again where you stand (30 s after a map change; not while trading).
+[    0.000] #1 > $help tp
+[    0.000] #1 < say 1 1 11 help: no command tp
+[    0.000] #1 > $help nosuch
+[    0.000] #1 < say 1 1 11 help: no command nosuch
+[    0.000] #1 > $help accounts
+[    0.000] #1 < say 1 1 11 help: no command accounts

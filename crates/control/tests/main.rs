@@ -2,6 +2,8 @@
 //! `$` line.
 
 mod args;
+mod chat;
+mod help;
 mod http;
 mod mcp;
 mod service;

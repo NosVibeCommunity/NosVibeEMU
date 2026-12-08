@@ -22,7 +22,7 @@ const MOVE_USAGE: &str = "channel.move <channel> [<player>]";
 /// Source: reference server, the channel change event; game masters (owner, 2026-12-04: `channels.md` §5).
 pub const MOVE_CHANNEL: CommandSpec = CommandSpec {
     name: "channel.move",
-    aliases: &[],
+    aliases: &["changechannel"],
     summary: "Moves a player to another channel after saving it: the client reconnects there (mz, it).",
     params: const {
         &[
@@ -35,7 +35,7 @@ pub const MOVE_CHANNEL: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
-    chat: ChatForm::Generic,
+    chat: ChatForm::Template("Moving {player} to channel {channel}."),
     handler: move_channel,
 };
 

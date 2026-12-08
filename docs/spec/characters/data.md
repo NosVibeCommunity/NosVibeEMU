@@ -72,6 +72,18 @@ character deletion handler*):
   *ours; tests: `timestamps_beyond_double_precision_are_exact`, `the_earliest_timestamps_are_stored_by_both_backends`.*
 - At login, a ban in force refuses with "banned"; the channel entry closes the connection. *ref: login handler,
   channel entry handler.*
+- **History** (`AccountRepository::bans`, the game masters' `account.bans`, decision D176): every ban of the account,
+  lifted ones with when and why, newest first by `starts_at`, then the later added; at most `BAN_HISTORY` (20).
+  *ref: `penaltyinfo` lists an account's penalties; here: the number, a chat answer's 20 lines.*
+- **The account of a character** (`AccountRepository::account_of_character`, for `account.ban`, `unban`, `bans`,
+  `role`): the live character with that name without case (as `character_by_name`), its account and the account's
+  role now; a deleted character names nothing. *Here: a game master names the player, not the account; the role
+  lets the command refuse an account of the caller's role or higher in one query.*
+- **Role** (`AccountRepository::set_role`, `account.role`): written at once, read at the account's next login (the
+  session keeps the role it signed in with). An account that does not exist: `UnknownAccount`. *ref: `setrank`; D176.*
+  No migration: `accounts.role` and the ban columns exist since migration 0001. *Tests: the repository suite,
+  `the_ban_history_is_newest_first_with_its_lifts`, `a_role_is_set_on_an_existing_account`,
+  `a_character_names_its_account`, both backends.*
 
 ## Character
 

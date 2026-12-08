@@ -65,7 +65,14 @@ others. *Plan 2.10.*
   `{sum.<field>}` over an array, `[optional segments]`, doubled brackets for literal ones) is documented on
   `game_api::ChatForm`. *Plan `docs/plan/commands.md`, D171; here (task C.0): `ChatList` adds `of` (the array's field
   in an object answer, for the searches' `{"matches": [...]}`) and `foot` (a line after the elements, for "the next
-  page"), and literal brackets are doubled because the searches' item `[<vnum>] <name>` writes them.*
+  page"), and literal brackets are doubled because the searches' item `[<vnum>] <name>` writes them.* Each command's
+  form has a unit test rendering a recorded answer with `control::chat::lines`, the strict rendering (a form that
+  does not fit is the test's failure; in game it falls back, §6). A system's form is tested where `control` is
+  reachable (`server`'s or `testkit`'s tests: a system may not depend on `control`). *Here (task C.1).*
+- **Names and aliases** are lowercase in declarations; the `$` line finds them without regard to case (`$Speed`,
+  `$TP`; decision D173, reference server: its command names are matched without case). A reference name worth
+  keeping is an alias of our dotted command (`go`, `online`, `kick`); `-` is not taken. MCP and `server control` keep
+  exact tool names. *Plan D173.*
 
 Arguments reach a handler in one keyed form, whatever the front end: `name=value` words separated by one space, then,
 for a `Text` or `Json` parameter, a line break and `name=value` with the rest (`game_api::Args`). Every answer is one
@@ -175,17 +182,41 @@ JSON (a fixture with its password). *Here (council J5, L2).*
   out is the caller (`$tp 1 3 1` moves the caller). `^` stands for a space in `Text`. *Reference server: its teleport
   module's `$tp <map>`, `$tp <x> <y>` and `$tp <map> <x> <y>` move the caller; here: positional placement for the same
   lines (`$tp 3 1` places 3 on `map` and 1 on `x`, which the teleport reads as `<x> <y>`, §7).*
-- A player below the command's role gets **nothing**; an unknown command gets a red line. *Reference server: the
+- The command's name is found without regard to case (§2, D173).
+- A player below the command's role gets **nothing**, whatever it typed (decision D180). *Reference server: the
   command handler's failed role check sends nothing, so a player does not learn which commands exist.*
 - The answer comes back as `say 1 <character> <colour> <text>` lines to the caller only: colour 12 (green) for an
-  answer, 11 (red) for an error, `<command>: ` before the error. `control` writes the lines (`GameAnswer::Done` and
-  `Failed` carry them; `control::chat::render` renders the command's chat form, §2) and `runtime` wraps each in a
-  `say`; until the renderer lands (task C.1) every form reads as the JSON below. Long answers are cut into lines of 120 characters, at
-  most 20 lines, the last saying how much was left out. An answer that is a JSON array of strings is shown one string
-  per line (each cut at 120 characters, 20 lines in all, counted after the cut; when lines are left out the last line
-  is the array's own notice when it ends with one, `...`, else `... (<n> more lines)`: council P4B, Y16): a command that answers short lines this way (`stats.show`)
-  serves both front ends, MCP getting the array (*task 4.7, `docs/spec/stats/api.md` §4*). *Reference server: the command handler answers in the chat,
-  green for success, red for failure; here: the line width and count.*
+  answer, 11 (red) for an error. No `[COMMAND] ` prefix (the reference server writes one): the colour marks an answer
+  and the line is short (*owner question 4, `docs/plan/commands.md`*). `control` writes the lines (`GameAnswer::Done`
+  and `Failed` carry them) and `runtime` wraps each in a `say`. MCP and `server control` answer the command's JSON,
+  unchanged; the `$` line reads it in the command's **chat form** (§2, decision D171), rendered by
+  `control::chat::render` once the shards' answers are joined:
+  - `Generic` (tools): an object as `key: value` pairs joined by `, ` (nested objects flattened as `a.b`, `null` left
+    out, an array of scalars comma-joined, an empty one `none`), packed into lines of 120 characters between two
+    pairs; an array of objects or arrays inside it as a line `<path> (<n>):` and one `- ` line per element; an
+    answer that is an array, one line per element (`None.` when empty); a string, its lines. Never raw JSON. An
+    answer with nothing to show (`{}`, `null`) reads `Done.`.
+  - `Template`, `List`, `Field`, `Lines` as `game_api::ChatForm` documents them; a list's foot stays its last line
+    when the list is cut. `Field` over an answer that is itself an array of strings reads as `Lines` (a command that
+    answers either, `combat.trace`).
+  - A form that does not fit its answer (a field missing outside an optional segment, a template that does not parse,
+    a value its format does not take) renders the generic form, and the command is logged once (a warning): a bug,
+    not a crash.
+  - The cut: a line longer than 120 characters wraps at its last space within the width (cut there when it has
+    none); at most 20 lines, the last saying `... (<n> more lines)`. `Lines` keeps its own rule: each line cut at 120
+    characters, 20 lines counted after the cut, the last the array's own notice when it ends with one (`...`), else
+    `... (<n> more lines)` (council P4B, Y16; *task 4.7, `docs/spec/stats/api.md` §4*). *Reference server: the
+    command handler answers in the chat, green for success, red for failure; here: the line width and count, to be
+    checked in the client (open question 4).*
+- **Errors** (decision D180), red, `<typed>` being the name as the player typed it:
+  - an unknown command (a development command in production too, §4): `Unknown command $<typed>. $help lists
+    yours.`;
+  - arguments that do not fit: `<typed>: <reason>`, then `Usage: $<typed> <parameters>` (`<required> [optional]`);
+    a handler's own usage error: `<typed>: wrong arguments`, then its usage with `$<typed>` for the command's name;
+  - the command's error: `<typed>: <message>` (`tp: player not found`);
+  - a shard busy or gone: `<typed>: busy, try again`.
+  *Reference server: a parse failure answers red and then the command's help; here: one usage line, the brackets
+  the common way round (`<required> [optional]`; the reference's are reversed).*
 - At most 64 `$` lines wait for the front end and 16 run at once; beyond, "try again". One session has at most 2
   lines with the front end (waiting or running) until their answers come back; its further lines are not run, and are
   answered "too many commands at once" at once, once per session and shard step (the rest of a burst is dropped
@@ -195,7 +226,38 @@ JSON (a fixture with its password). *Here (council J5, L2).*
 - The runtime's stop lets the queue go, so the front end's task ends, and so does a runtime dropped without its stop
   (an embedder whose tokio runtime stays up); a server whose start fails after the task began (MCP or the lobby
   cannot start) ends it too. *Here (council G22, J8): the task holds the commands, which hold the runtime.*
-- `%` (the reference server's second prefix) is not taken yet: open question 2.
+- `%` (the reference server's second prefix) is not a command prefix: `%` lines are the families' (Phase 8, D159;
+  open question 2, settled by D173).
+
+## 6a. `$help`
+
+`help` is built into `control` (decision D172): it knows the whole set and the caller's role. Role `player`;
+`[topic]` optional (a topic or a command); read-only. *Reference server: `$help` lists the commands the caller passes
+the checks of; here: by topic, and every command, grouped ones included (its `$help` hides them).*
+
+- **Topics** come from the name's first segment, fixed in `control::help::topic`: *World* (`player.teleport`,
+  `player.goto`, `player.summon`, `player.position`, `player.unstuck`; `channel`, `map`, `maps`, `session`,
+  `sessions`, `players`), *Character* (the other `player.*`), *Items* (`item`, `ground`), *Combat* (`combat`,
+  `skill`, `buff`, `monster`, `effect`), *Companions* (`mate`, `sp`), *Social* (`chat`, `mail`, `group`, `friend`,
+  `family`, `bazaar`, `npc`), *Accounts* (`account`, `audit`), *Server* (everything else). A test lists every command
+  in *Server* (`server`'s `help_lists_each_roles_commands_by_topic_within_the_chat`), so a new prefix is placed on
+  purpose.
+- `$help`: `Your commands (<n>); $help <command> or <topic> for more:`, then a line per topic holding one of the
+  caller's commands: `World: changechannel, goto, kick, ...`, each command by its first alias (else its name),
+  sorted; a topic longer than 120 characters goes on over the next line. Past 20 lines, the last says `... $help
+  <topic> for the rest`.
+- `$help <topic>` (without case; a topic wins over a command of the same name, `$help items`): `<Topic> (<n>):`, then
+  one line per command of the topic the caller may run, `$<alias> <usage> - <summary's first sentence>`, cut at 120
+  characters with `...`.
+- `$help <command>` (its name or any alias, without case): `$<typed> <usage>`, the summary, `Also: <the other
+  aliases and the dotted name>. Role: <role>.`, then a line per parameter `<name>: <summary>` (a choice's words in
+  brackets).
+- A command above the caller's role, a development command in production, a word that is neither, and a topic without
+  one of the caller's commands all answer the same red `help: no command <word>`: a player learns nothing of the
+  higher commands.
+- Over MCP and `server control`: JSON for the operator, every command of the mode (or one topic's, or one command):
+  `{"commands": [{"name", "aliases", "role", "usage", "summary", "topic"}]}`; a word that names nothing: the
+  command's error `command not found`.
 
 ## 7. The commands
 
@@ -203,19 +265,19 @@ Role: least role. **W**: changes state. **Dev**: development only.
 
 | Command (aliases) | Parameters | Role | W | Dev | Answer |
 |---|---|---|---|---|---|
-| `sessions.list` (`sessions`) | | gm | | | the sessions the world holds, by shard: session, shard, account, character, name, channel, role, `in_world` or `leaving` (with the final save it waits for), the save state, bytes queued for the client, whether captured. A leaving session's player is out of the world: its name and save state (the highest version sent and confirmed; nothing dirty) are the host's record of the session, kept until the final save is answered (*here, council G14*) |
-| `players.list` (`players`) | | gm | | | every player: character, name, account, session, channel, map, x, y, level, class, role |
-| `player.inspect` (`inspect`) | `player` | gm | | | one player: the above, points, experience and gold (`level_xp`, `job_xp`, `hero_xp`, `gold`), speed, direction, flags, the last walk, when it changed map, the save state |
-| `player.teleport` (`teleport`, `tp`) | [`map`] [`x` `y`] [`player`] | gm | W | | where it ends up: map, x, y, whether it changed map. Three forms, after the reference server's teleport module: `<map>`: the map change (`entry.md`) to a random open cell of the map; `<map> <x> <y>`: the map change to that cell, **even on its own map** (*reference server: `tp` with a map and a cell changes map*); `<x> <y>`: on its own map, it stands on the cell at once, its last walk forgotten, and the map sees `tp` (*reference server: teleport on a map broadcasts `tp`*), or only the player when it is an invisible game master (`visibility.md` §4, council G20). `map` and `x` without `y` are the `<x> <y>` form (the `$` line places `$tp 3 1` so). The destination is settled before the map change is asked for (a random cell drawn by the command, council G7), and the answer is written once the change ran in that step (`Ctx::answer_when_settled`, `runtime.md` §4): where the player stands then. A player that is not where it was sent (a fault while it joins the map moved it to the safe place, `runtime.md` §6; the change did not happen) makes the answer an error (*here, council J7*): map, cell **and instance**, the map's base instance on the player's channel, since recovery puts it on a staging instance of the safe map at the safe cell, which is where a teleport to the safe place asks to go (*council L3*). The cell must be walkable (else refused); a map that does not exist is refused (`no such map`); any other mix of arguments is a usage error |
+| `sessions.list` (`sessions`) | | gm | | | the sessions the world holds, by shard: session, shard, account, character, name, channel, role, `in_world` or `leaving` (with the final save it waits for), the save state, bytes queued for the client, whether captured. A leaving session's player is out of the world: its name and save state (the highest version sent and confirmed; nothing dirty) are the host's record of the session, kept until the final save is answered (*here, council G14*). Chat: `#{session} {name} (account {account}) ch {channel}, {state}, save v{save.version}[ (confirmed v{save.confirmed})][, dirty: {save.dirty:yesno}]` per session (`No session.`) |
+| `players.list` (`players`, `online`) | | gm | | | every player: character, name, account, session, channel, map, x, y, level, class (its code, and `class_name`), role. Chat: `<n> online:`, then `{name} lv {level} {class_name}, ch {channel}, map {map} ({x}, {y})` per player (`Nobody online.`) |
+| `player.inspect` (`inspect`, `info`, `charinfo`) | `player` | gm | | | one player: the above, points, experience and gold (`level_xp`, `job_xp`, `hero_xp`, `gold`), speed, direction, flags, the last walk, when it changed map, the save state. Chat: generic (a dump) |
+| `player.teleport` (`teleport`, `tp`, `go`) | [`map`] [`x` `y`] [`player`] | gm | W | | where it ends up: map, x, y, whether it changed map. Three forms, after the reference server's teleport module: `<map>`: the map change (`entry.md`) to a random open cell of the map; `<map> <x> <y>`: the map change to that cell, **even on its own map** (*reference server: `tp` with a map and a cell changes map*); `<x> <y>`: on its own map, it stands on the cell at once, its last walk forgotten, and the map sees `tp` (*reference server: teleport on a map broadcasts `tp`*), or only the player when it is an invisible game master (`visibility.md` §4, council G20); its living team mates on the map stand on the cell too, a `tp` each, after the player's (a fallen one waiting for its saver stays) (*reference server: a teleport on a map takes the team mates along; `docs/plan/commands.md` mismatch 6*). `map` and `x` without `y` are the `<x> <y>` form (the `$` line places `$tp 3 1` so). The destination is settled before the map change is asked for (a random cell drawn by the command, council G7), and the answer is written once the change ran in that step (`Ctx::answer_when_settled`, `runtime.md` §4): where the player stands then. A player that is not where it was sent (a fault while it joins the map moved it to the safe place, `runtime.md` §6; the change did not happen) makes the answer an error (*here, council J7*): map, cell **and instance**, the map's base instance on the player's channel, since recovery puts it on a staging instance of the safe map at the safe cell, which is where a teleport to the safe place asks to go (*council L3*). The cell must be walkable (else refused); a map that does not exist is refused (`no such map`); any other mix of arguments is a usage error. Chat: `Teleported {player} to map {map} ({x}, {y}).` |
 | `player.invisible` (`invisible`) | [`state`: `on`, `off`] [`player`] | gm | W | | the game master and whether it is invisible now (`visibility.md` §4); without `state`, the other; a player who is not a game master is refused. Registered by `presence` Chat: Field `text` (`Keeper is now invisible.`, `Keeper is visible again.`; the answer gains `text`). |
 | `player.class` (`class`, `changeclass`) | `class` [`player`] | gm | W | | `$class <0\|1\|2\|3\|4> [<player>]`: the game's class codes, **the number is the main form** (*owner, 2026-12-06*): 0 adventurer, 1 swordsman, 2 archer, 3 mage, 4 martial artist; the name (`swordsman`, `martial_artist`, …) is accepted too. Answers the player, `class` (its name), `code`, `from` (the class before) and `job`. After the reference server's game master class command and the class change it runs (no starting items, no faction, the job level kept; *reference server*): the job experience 0; to adventurer, a job level above 20 becomes 20 and a hair style above 1 becomes 0; `ClassChanged`: the sheet rebuilt (`stat`), `lev`, the learned skills reset (`../combat/skills.md` §1: `ski`, the quick bar of its own form emptied, `qslot`); full HP and MP after the new maxima; `eq` to the player, effect 8 (job level up) to its map, `msg 0 Your class has been changed.`, effect 196 (transform), `c_mode` to the map, its `in` to the others of its map, effects 6 and 198 (level up) to the map (to the player alone when an invisible game master), then the other systems' `stat`, `lev`, `ski`, `qslot` (they answer `ClassChanged` after the command: the reference sends `stat` and `lev` before `eq`, the skills last); **never `c_info`**: the client reads it as a map entry, puts its view at cell 1×1 and drops the map's portals and monsters (*owner's play test 6, 2026-12-06*; the reference's class change sends none); the class and hair style saved (`../world/saves.md` §4). A martial artist follows the same rules (its own three skills; *reference server: the command allows it*). Refused while transformed (`turn back first`; *here*: the reference server refuses nothing, but the card's skills and form are the card's, D111). Items its new class cannot wear stay worn (*reference server: its command checks none*). Not sent: `cond`, the title broadcast (`tit`), the mate window refresh (`npinfo 0`, `p_clear`: the companions system's), the cooldowns reset (open question 5). Registered by `presence` Chat: `{player}'s class: {class} (was {from}).` |
 | `chat.shout` (`shout`) | `message` | gm | | | `[{"reached": n}]` per shard: every player on every channel gets `msg 2 <message>` and `say 1 <own id> 10 (Administrator): <message>` once (the command runs on every shard, each shows its own players: [`../chat/chat.md`](../chat/chat.md) §6). Registered by `chat` Chat: `Shout sent to {sum.reached:n} players.` |
 | `chat.mute` (`mute`) | `player` `minutes` [`reason`] | moderator | W | | the player and `muted_until` (microseconds since the Unix epoch): no player-authored line until then, saved with the character ([`../chat/chat.md`](../chat/chat.md) §7). Registered by `chat` `reason`, when given, is repeated in the answer, not stored (`../chat/chat.md` §7); a new mute replaces a running one. Moderators (owner question 2 of `docs/plan/commands.md`). Chat: `{player} is muted until {muted_until:utc}[ ({reason})].` |
 | `chat.unmute` (`unmute`) | `player` [`reason`] | moderator | W | | the player and `muted_until: null`. Registered by `chat` Chat: `{player} may chat again[ ({reason})].` |
 | `mail.parcel` (`parcel`, `gift`) | `player` `vnum` [`amount`] | gm | W | | `{"requested": {"to", "vnum", "amount"}}`: in game only (`$parcel <player> <vnum> [<amount>]`; the item's `created` and `sent` events are the game master's, so an operator's call answers "game master in game not found"). The item must exist and the amount fit its stack (1 for wearables). The realm finds the receiver by name without case, online on any channel or in the store; nobody: `info User not found!`. The new item (rarity 0, its definition's upgrade) is written in escrow with the game master's save (`MailParcelCreate`, one transaction); the game master's "Parcel has been sent to <name>." is held until stored; the receiver, when online, gets `parcel 1` and "You got a parcel." once stored ([`../mail/parcels.md`](../mail/parcels.md) §4). Registered by `mail` The request gains the item's `name`. Chat: `Parcel of {requested.amount} × {requested.name} ({requested.vnum}) on its way to {requested.to}.` |
-| `channel.move` | `channel` [`player`] | gm | W | | the player, its character and the target channel, once the move is asked for: the engine saves the player, then the host grants the cross-channel ticket, sends `mz` and `it` and ends the connection ([`channels.md`](../world/channels.md) §3). Registered by `portals`. Game masters (*owner, 2026-12-04*) |
-| `maps.list` (`maps`) | [`map`] | gm | | | the open map instances: map, channel, instance, players, active or warm (and since when) |
-| `map.inspect` | `map` | gm | | | the content's map (client map, name ID, music, base flag, size, walkable cells, portals with destination and type code) and its open instances |
+| `channel.move` (`changechannel`) | `channel` [`player`] | gm | W | | the player, its character and the target channel, once the move is asked for: the engine saves the player, then the host grants the cross-channel ticket, sends `mz` and `it` and ends the connection ([`channels.md`](../world/channels.md) §3). Registered by `portals`. Game masters (*owner, 2026-12-04*). Chat: `Moving {player} to channel {channel}.` |
+| `maps.list` (`maps`) | [`map`] | gm | | | the open map instances: map, channel, instance, players, active or warm (and since when). Chat: `map {map} ch {channel} #{instance}: {players} players, {state}` per instance (`No open map.`) |
+| `map.inspect` (`mapinfo`) | `map` | gm | | | the content's map (client map, name ID, music, base flag, size, walkable cells, portals with destination and type code) and its open instances. Chat: generic |
 | `packets.capture` (`capture`) | `player` [`action`: `start`, `read`, `stop`] [`after`] | admin | | | §8 |
 | `packets.inject` (`inject`) | `player` `direction` (`in`, `out`) `line` | admin | W | Dev | `in`: handled as if the client sent it, after its queued lines (a `$` line included); `out`: sent to the client as is. Answered after the flush of the step it ran in, so its effect is in the client's queue and in a capture before the answer (*here, council J12*). An `in` `$` line (read as the session's queue reads it, §6) runs later on the command front end: the answer then waits until that command was answered, after the flush of the step that wrote its answer (or its refusal) in the chat, so its effect and its chat answer are in the client's queue and in a capture before it; `answered` says so, `false` when it never was (the player left, the line was dropped, or more than 65 s went by) (*here, council L4*) |
 | `packets.mark_joins` | `player` [`state`: `on`, `off`] | admin | W | Dev | for the scenario runner: from the character's next entry into the world on (it need not be in the world), the host writes `scenario_join_end` right after the output of each step that joined it to a map, read back from that output (`c_info`), never captured; `off` stops it at once ([`scenarios.md`](scenarios.md) §2, *here, council B S2*) |
@@ -253,7 +315,7 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `npc.inspect` | `npc` | gm | | | what an NPC placement offers, from the shard where one of its NPCs stands: its instance, client ID, cell, dialog and its buttons, shop, recipes ([`../npcs/dialogs.md`](../npcs/dialogs.md) §5). Registered by `npcs` Chat: Generic (a dump) |
 | `player.reputation` (`rep`, `reput`) | `value` [`player`] | gm | W | | the reputation set; `fd` to the player ([`../shops/shops.md`](../shops/shops.md) §7). Registered by `shops`, as the next Chat: `{player}'s reputation: {reputation:n}.` (the answer gains `player`). |
 | `player.dignity` (`dignity`) | `value` (−1000 to 200) [`player`] | gm | W | | the dignity set and its icon; `fd` to the player; the shop tax follows it ([`../shops/shops.md`](../shops/shops.md) §7) Chat: `{player}'s dignity: {dignity:n} (icon {icon}).` (the answer gains `player`). |
-| `audit.check` (`audit`) | [`player`] | gm | | | the audit of the stored character ([`../economy/audit.md`](../economy/audit.md) §2). Registered by `runtime` (a store query) |
+| `audit.check` (`audit`) | [`player`] | gm | | | the audit of the stored character ([`../economy/audit.md`](../economy/audit.md) §2). Registered by `runtime` (a store query). Chat: `Audit of {name}: clean {clean:yesno}; {gold:n} gold, {items} items, {gold_events} gold events, {item_events} item events[; first mismatch: {mismatch.kind}][, item …][, event …][, expected …][, balance …][, gold …].` |
 | `saves.fail` | `count` (0 to 100) | admin | W | Dev | the save worker answers the next `count` saves failed without writing (`durability.md` §4). Registered by `runtime` |
 | `player.level` (`level`, `lvl`) | `level` [`job`] [`player`] | gm | W | | the levels set (each from 1 to its highest), the experience towards the next 0; `LevelChanged`, full HP and MP, `lev` ([`../rewards/experience.md`](../rewards/experience.md) §5). Registered by `rewards`, as the next Chat: `{player} is level {level}, job {job}.` (the answer gains `player`). |
 | `player.xp` (`xp`, `addxp`) | `amount` [`kind`: `level`, `job`, `hero`, `card`] [`player`] | gm | W | | experience of one kind given without rate, penalty or multiplier, levelling up as a kill does; the levels and experience after (§5 there) Chat: `{player} got {amount:n} {kind} XP: level {level}, job {job}, hero {hero}.` (the answer gains `player`, `amount`, `kind`). |
@@ -304,6 +366,17 @@ Role: least role. **W**: changes state. **Dev**: development only.
 | `friend.block` (`bl`) | `name` | player | W | | in game only, as `friend.add`, through `blins`'s path. Chat: Field `text` |
 | `group.invite` (`pinv`) | `name` | player | W | | in game only, as `friend.add`, through `pjoin 0`'s path ([`../social/groups.md`](../social/groups.md) §8). Registered by `groups`. Chat: Field `text` |
 | `family.cooldown` (`familycooldown`) | `player` | admin | W | | the player and `had_cooldown`: the rejoin cooldown ended, in the save and the realm ([`../families/families.md`](../families/families.md) §8). Registered by `families`. Chat: `{player} may join a family now.` |
+| `item.transfer` (`give`) | `player` `to` `pocket` `slot` | gm | W | | the item moved, its transfer number, the taker's slot, its `vnum`, `amount` and the taker's name `to` (*here, task C.1: the last three added for the chat*). Registered by `runtime`. Chat: `Gave {amount} × item {vnum} to {to}.` |
+| `player.position` (`pos`, `position`) | [`player`] | gm | | | where the player stands: `player`, `map`, `x`, `y`, `direction` (0 to 7), `channel`, `instance`. *Reference server: `position`, "MapId \| X \| Y \| Dir".* Chat: `{player}: map {map} ({x}, {y}), facing {direction}, channel {channel}.` |
+| `player.goto` (`goto`) | `player` | trial-gm | W | | the caller to the player's map and cell: a `tp` (with its team mates) on the same instance, else the map change, answered once it ran as `player.teleport`'s. The caller must be in game on the player's channel: another channel, or an operator's call, is refused ("on another channel than yours: $changechannel first"). *Reference server: `goto` (a controlled game master's, D174).* Chat: `Went to {player} on map {map} ({x}, {y}).` |
+| `player.summon` (`summon`) | `player` | gm | W | | the player to the caller's map and cell, the same way; same channel only. *Reference server: `summon`.* Chat: `Summoned {player} to map {map} ({x}, {y}).` |
+| `player.unstuck` (`unstuck`) | | player | W | | the caller joins its map again (the map change to its own map), on its cell or the nearest walkable one (`world::landing_cell`); the client loads the map again. Refused within 30 s of its last map change (an unstuck is one, so 30 s between two), while trading, while dead, and for an operator (nobody to move). *Reference server: `unstuck` changes map to the player's own map and cell; owner question 5 for the cooldown and the trade; here: the base instance of the map on the player's channel (the reference re-joins the same instance; ours differ only for a staging instance after a fault), dead players refused.* Chat: `Map reloaded.` |
+| `session.kick` (`kick`) | `player` | gm | W | | the player's connection ends and it leaves the world with its final save ([`../connection/sessions.md`](../connection/sessions.md) §7a); `player`, `character`, `channel`; answered once the connection is closing. A shard command (`Request::Disconnect`, `DisconnectReason::Kicked`). *Reference server: `kick`; here: a shard command rather than the plan's host command: the shard ends the session through the normal leave, the same way.* Chat: `Kicked {player} (channel {channel}).` |
+| `account.ban` (`ban`) | `player` `duration` (`30m`, `12h`, `7d`, `perm`) `reason` (text) | gm | W | | the ban written on the player's account (`issued_by`: the game master's character, or `operator`), then the player kicked when online: `player`, `account`, `length` (`for 7 days`, `for good`), `until` (microseconds, `null` for good), `reason`, `kicked` (§7a there). A game master bans for at most 7 days, an administrator any length; nobody bans an account of its own role or higher; at most 3650 days timed. Registered by `server` (D176). *Reference server: `ban <name> <hours ≤ 168> <reason>`; owner question 3.* Chat: `{player}'s account is banned {length}[ (until {until:utc})]: {reason}.` |
+| `account.unban` (`unban`) | `player` `reason` (text) | gm | W | | every ban of the account in force or to come lifted, the reason recorded with the lifter's name (`<reason> (by <name>)`): `player`, `account`, `lifted` (how many). Not on an account of the caller's role or higher (*here: the ban's rule*). *Reference server: `unban`.* Chat: `{player}'s account is unbanned ({lifted} bans lifted).` |
+| `account.bans` (`bans`, `penaltyinfo`) | `player` | gm | | | the account's bans, newest first, at most 20 ([`../characters/data.md`](../characters/data.md) "Ban"): `starts`, `ends` (microseconds; `null`), `permanent` (`"for good"` or `null`), `reason`, `issued_by`, `lifted_at`, `lift_reason`. *Reference server: `penaltyinfo`.* Chat: `{player}'s bans:`, then `{starts:utc}[ to {ends:utc}][ {permanent}]: {reason} (by {issued_by})[, lifted {lifted_at:utc}: {lift_reason}]` per ban (`No bans.`) |
+| `account.role` (`setrank`) | `player` `role` (`player`, `moderator`, `trial-gm`, `gm`, `admin`) | admin | W | | the account's role set, from its next login: `player`, `account`, `role`. Only a role below the caller's own, on an account below it (the operator: any). *Reference server: `setrank`.* Chat: `{player}'s account is now {role} (from the next login).` |
+| `help` | [`topic`] | player | | | §6a. Built into `control` |
 
 **Content.** The world's commands declare what they read like any system (`runtime::WorldCommandReads`:
 `player.teleport` reads `MapGrid`, under its own policy, `ReadAtUse`) and read through `ctx.view`. The host's commands
@@ -416,14 +489,17 @@ token); `server run` and `server control` print the error to standard error. The
 
 1. *Settled (owner, D32, 2026-12-04):* **MCP may run in production**, with every command but the development-only
    ones; off unless configured, loopback only, with a token (§4).
-2. The reference server also routes lines starting with `%` to its command handler. What the client sends with `%`,
-   and whether players' lines with it must stay chat, is not settled; only `$` is taken.
+2. *Settled (D173, `docs/plan/commands.md`):* `%` is not a command prefix: `%` lines are the families' (Phase 8, D159),
+   though the reference server also routes them to its command handler (§6).
 3. *Settled (owner, 2026-12-04):* **the roles of each command** (§7) stay as they are; the owner adjusts them later.
-4. The `$` answer's colours are the reference server's; the chat line width (120) and count (20) are ours, to be
-   checked with the real client.
+4. *Settled in part (D171, D180, owner question 4 of `docs/plan/commands.md`):* the `$` answer's colours are the
+   reference server's, without its `[COMMAND] ` prefix; answers read as text in each command's chat form (§6). The
+   chat line width (120) and count (20) are ours and stay to be checked with the real client.
 5. `player.class` leaves out what the reference server's class change also sends: `cond`, the title broadcast, the
    mate window refresh (`npinfo 0`, `p_clear`) and the reset of every skill cooldown (`sr` per skill). The new class's
    skills are other skills (their own cooldowns), so nothing waits on an old one; whether the client needs the rest
    after a class change is to be checked in play.
+6. `$kick` takes a player of any role (the reference's `kick` checks none): whether a game master may kick an
+   administrator is open ([`../connection/sessions.md`](../connection/sessions.md) open question 14).
 
 [`Commands`]: ../../../crates/control/src/command.rs

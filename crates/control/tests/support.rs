@@ -87,7 +87,7 @@ pub fn registry() -> game_api::Registry {
                 changes_state: true,
             },
             reach: Reach::Find,
-            chat: ChatForm::Generic,
+            chat: ChatForm::Template("Teleported {player} to map {map} ({x}, {y})."),
             handler: unreachable,
         });
     });
