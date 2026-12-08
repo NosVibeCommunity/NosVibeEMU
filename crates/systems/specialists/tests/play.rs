@@ -606,3 +606,33 @@ fn a_reload_of_the_card_redraws_the_look_or_turns_back() {
     assert_eq!(with(&lines, "c_mode"), ["c_mode 1 1 0 0 0 0 100 0"]);
     assert_eq!(lines.last().map(String::as_str), Some("sd 10"));
 }
+
+/// Council R1-11: while transformed, `item.remove` takes no worn item, not only the card (the card's form reads the
+/// whole worn set; `item.clear` refuses the worn items the same way). Turned back, it does.
+#[test]
+fn transformed_no_worn_item_is_removed_by_command() {
+    let mut sim = game();
+    let (one, _) = enter(&mut sim, hero(1, Some(FIRE_CARD), Some(FIRE_FAIRY), TOWN, (5, 5)));
+    transform(&mut sim, one);
+    assert!(player(&sim, 1).specialist.is_some());
+    let caller = testkit::sim::CommandCaller::Operator;
+    for args in [
+        "pocket=worn slot=fairy player=Hero1",
+        "pocket=worn slot=specialist player=Hero1",
+    ] {
+        let answer = sim.command(crate::support::CH1, "item.remove", args, caller).unwrap();
+        assert_eq!(
+            answer,
+            Err(game_api::CommandError::Refused(
+                "the player is transformed: turn back first"
+            )),
+            "{args}"
+        );
+    }
+    let answer = sim
+        .command(crate::support::CH1, "item.clear", "pocket=main player=Hero1", caller)
+        .unwrap();
+    assert!(answer.is_err(), "item.clear with the worn items: {answer:?}");
+    send(&mut sim, one, &["sl 0"]);
+    command(&mut sim, "item.remove", "pocket=worn slot=fairy player=Hero1");
+}

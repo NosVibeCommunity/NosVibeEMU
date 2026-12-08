@@ -132,7 +132,7 @@ inspection.
 | Administrators only | reference server: game administrator commands (D174) |
 | `item.clear [pocket] [worn] [player]`: every item of the pocket (`equipment`, `main`, `etc`, `miniland`, `specialist`, `costume`; default `all`) and, unless `worn=no`, every worn item, destroyed: a `destroyed` item event each (source `command item.clear by <character>`), the emptied slots' `ivn`, `equip` and `TakenOff` for each worn slot (the sheet and the look follow); the player saved. A partner's equipment stays. Answer: the player and `items`, how many | reference server: `clearinv` (takes off and deletes everything; the caller only): the pocket, the worn choice and the target are ours |
 | `item.remove <pocket> <slot> [amount] [player]`: a pocket slot's item, or a worn one (`worn` and the slot's name or code), whole (`destroyed`) or `amount` of it (`changed`, detail `{"removed", "amount"}`, as a use); `ivn`, or `equip` and `TakenOff`; saved. Answer: the player, place, vnum, name, `removed`, `left` | reference server: `removeitem <target> <slot> <type> [amount]` and `removeitem-equipped` (one command here) |
-| Both refuse while the player trades or an earlier answer of its waits for its save, and take no worn item while it is transformed (its card is worn: turn back first) | ours (the audit and the trade's escrow stay whole) |
+| Both refuse while the player trades or an earlier answer of its waits for its save, and take no worn item while it is transformed (its card is worn: turn back first), whatever the slot (council R1-11: `item.remove` guarded the card only) | ours (the audit and the trade's escrow stay whole) |
 
 ## 9. `item.fairy` (`$fairylevel`, `$flvl`, `$flevel`)
 

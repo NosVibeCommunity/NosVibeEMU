@@ -1170,8 +1170,8 @@ const REMOVE_USAGE: &str = "item.remove <pocket|worn> <slot> [amount] [player=<n
 /// `item.remove <pocket> <slot> [amount] [player]`: destroys an item of a pocket slot, or a worn one (`worn` and the
 /// slot's name or code), whole or `amount` of its stack: `destroyed` (whole) or `changed` (part, detail
 /// `{"removed", "amount"}`), the slot's `ivn` (`equip` and [`Event::TakenOff`] for a worn one); saved. Refused while
-/// the player trades or its answer waits for a save, for an amount above the stack, and for the worn specialist
-/// card while transformed.
+/// the player trades or its answer waits for a save, for an amount above the stack, and for any worn item while
+/// transformed.
 ///
 /// Source: reference server, its `removeitem <target> <slot> <type> [amount]` and `removeitem-equipped` (one command
 /// here, the pocket first as the client names a slot; a game administrator's).
@@ -1217,7 +1217,9 @@ fn remove(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
     };
     free_to_change(ctx, player)?;
     let p = ctx.player(player).ok_or(CommandError::NotFound("player"))?;
-    if place == ItemPlace::Worn(EquipSlot::Specialist) && p.specialist.is_some() {
+    // No worn item while transformed, as `item.clear` (`docs/spec/items/commands.md`; council R1-11): the card's
+    // form reads the whole worn set.
+    if matches!(place, ItemPlace::Worn(_)) && p.specialist.is_some() {
         return Err(CommandError::Refused("the player is transformed: turn back first"));
     }
     let item = p.items().get(place).ok_or(CommandError::Refused("no item there"))?;
