@@ -55,7 +55,7 @@ leave (`Request::Disconnect`, `DisconnectReason::Kicked`), the same way, whereve
   rest of the line; only last). A required parameter after an optional one is refused at registration. *Here: the `$`
   line places words by position; these two rules keep that unambiguous.* An optional parameter before a player takes
   a kind narrower than `Word`, so a name passes on to the player (`$speed Alice` resets Alice's speed, `$xp 100 Alice`
-  gives Alice level XP); over MCP `NumberOr` is `anyOf` an integer or the words, `Pairs` a string with its pattern.
+  gives Alice level XP); over MCP `NumberOr` is `anyOf` an integer, a string of digits or the words, `Pairs` a string with its pattern.
   *Here: PR #23 review (`$speed Alice` read `Alice` as the speed).*
 - **Access**: the least role (`player`, `moderator`, `trial-gm`, `gm`, `admin`) and whether the command
   changes state. **Availability** (host commands): always, or development only (§4).

@@ -216,7 +216,16 @@ fn a_number_or_word_and_pairs_pass_a_name_on_to_the_player() {
     let schema = input_schema(SPEED);
     assert_eq!(
         schema["properties"]["speed"]["anyOf"],
-        json!([{ "type": "integer" }, { "type": "string", "enum": ["off"] }])
+        json!([
+            { "type": "integer" },
+            { "type": "string", "pattern": "^-?[0-9]+$" },
+            { "type": "string", "enum": ["off"] },
+        ])
+    );
+    // A number as a string, as the parser takes it (and the schema says).
+    assert_eq!(
+        from_json(SPEED, &object(json!({ "speed": "25", "player": "A" }))).as_deref(),
+        Ok("speed=25 player=A")
     );
     assert_eq!(
         from_json(SPEED, &object(json!({ "speed": 20, "player": "A" }))).as_deref(),

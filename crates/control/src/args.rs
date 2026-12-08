@@ -260,7 +260,11 @@ pub fn input_schema(params: &[Param]) -> Value {
             ParamKind::Word | ParamKind::Player | ParamKind::Text => json!({ "type": "string" }),
             ParamKind::Choice(choices) => json!({ "type": "string", "enum": choices }),
             ParamKind::NumberOr(words) => {
-                json!({ "anyOf": [{ "type": "integer" }, { "type": "string", "enum": words }] })
+                json!({ "anyOf": [
+                    { "type": "integer" },
+                    { "type": "string", "pattern": "^-?[0-9]+$" },
+                    { "type": "string", "enum": words },
+                ] })
             }
             ParamKind::Pairs => {
                 json!({ "type": "string", "pattern": "^[^,:=^\\s]+:[^,=^\\s]+(,[^,:=^\\s]+:[^,=^\\s]+)*$" })
