@@ -75,7 +75,6 @@ crates: about 13 s from clean, 5.5 s with sccache).
 | `cargo xtask check --affected [--base <ref>]` | the same, with clippy and tests only for the crates changed since the merge base with `<ref>` (default `origin/dev`) and their dependents |
 | `cargo xtask deps-check` | the crate graph and lint policy of `docs/architecture/crate-graph.md` |
 | `cargo xtask verify` | the full ladder; prints the evidence block and writes it to `target/evidence.md` |
-| `cargo xtask council prepare [<branch>]` | the reviewer packet for the council (`docs/process/council.md`) |
 | `cargo xtask buildtime [--check] [--compare-jobs]` | build times of the committed `HEAD`, measured in two temporary worktrees, into `target/buildtime.json`, plus sccache hits across the two; `--check` enforces `xtask/budgets.json` and the hits; `--compare-jobs` adds a clean build at 3 jobs |
 | `cargo run -p scenario -- run [<scripts or folders>] [--bless]` | the Luau scenarios (default `scenarios/`) twice each in the simulator, the transcripts equal and equal to the golden files; `--bless` rewrites the golden files (review the diff) (`docs/spec/toolkit/scenarios.md`) |
 | `cargo run -p scenario -- run [<scripts or folders>] --live <login addr> --mcp <addr>` | the same scenarios once against a running dev server (development mode, token in `NOSVIBE_CONTROL_TOKEN`); `--scratch <server binary>` starts a scratch dev server for them instead |
