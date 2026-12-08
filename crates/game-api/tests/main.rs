@@ -1,5 +1,6 @@
 //! The tests of `game-api`: registration and its checks, slot order, decoding a channel line, views and pins.
 
+mod search;
 mod views;
 
 use content::reload::{ContentPart, ReloadPolicy};

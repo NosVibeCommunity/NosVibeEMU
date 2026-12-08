@@ -50,6 +50,7 @@ mod timer;
 
 pub mod listing;
 pub mod party;
+pub mod search;
 pub mod skills;
 pub mod stash;
 
