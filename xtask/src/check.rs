@@ -93,7 +93,12 @@ pub fn run(root: &Path, scope: Option<&Scope>) -> Report {
     type Action<'a> = Box<dyn Fn() -> crate::Result<()> + 'a>;
     // The damage lab on the recorded evidence (phase 5 D92): a `game` observation the formula does not explain fails.
     let lab = ["run", "--quiet", "-p", "damage-lab", "--", "check", "--quiet"];
-    let plan: [(&'static str, bool, Action); 7] = [
+    // The game data (docs/spec/content/import.md §0): every generated file of data/ is what `importer build` writes
+    // from data/client/ and data/importer/ (about 3 s in a debug build).
+    let data = root.join("data");
+    let data = data.to_string_lossy();
+    let game_data = ["run", "--quiet", "-p", "importer", "--", "build", "--check", &data];
+    let plan: [(&'static str, bool, Action); 8] = [
         ("fmt", true, Box::new(|| cargo(&["fmt", "--all", "--check"]))),
         ("clippy", selection.is_some(), Box::new(|| cargo(&clippy))),
         ("deps-check", true, Box::new(|| crate::deps_check::run(root))),
@@ -101,6 +106,7 @@ pub fn run(root: &Path, scope: Option<&Scope>) -> Report {
         ("hakari", true, Box::new(|| cargo(&["hakari", "verify"]))),
         ("nextest", selection.is_some(), Box::new(|| cargo(&nextest))),
         ("damage-lab", true, Box::new(|| cargo(&lab))),
+        ("game-data", true, Box::new(|| cargo(&game_data))),
     ];
     for (name, wanted, action) in plan {
         let step_start = Instant::now();
