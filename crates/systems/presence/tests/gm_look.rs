@@ -34,3 +34,23 @@ fn hair_styles_by_class() {
     assert!(!hair_style_allowed(Class::Mage, 16));
     assert_eq!(HAIR_STYLES.len(), 11);
 }
+
+/// Council R1-12: `player.gender` tells the realm's directory (as a level change does), so what a family reads of
+/// its members (their records at entry, a new member's, the head's shown gender) is the new gender.
+#[test]
+fn a_gender_change_reaches_the_realms_directory() {
+    let mut sim = crate::support::game(1);
+    let session = sim.enter(crate::support::login(1)).unwrap();
+    sim.received(session).unwrap();
+    let id = ids::CharacterId::new(1);
+    assert_eq!(sim.realm().directory().get(id).unwrap().profile.gender, Gender::Male);
+    sim.command(
+        crate::support::CH1,
+        "player.gender",
+        "gender=female player=Hero1",
+        testkit::sim::CommandCaller::Operator,
+    )
+    .unwrap()
+    .unwrap();
+    assert_eq!(sim.realm().directory().get(id).unwrap().profile.gender, Gender::Female);
+}

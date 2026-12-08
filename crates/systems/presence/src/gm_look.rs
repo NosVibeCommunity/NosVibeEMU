@@ -245,7 +245,7 @@ fn name_of<'c>(ctx: &'c Ctx<'_>, player: PlayerKey) -> &'c str {
 /// Source: reference server, its `sex` command (toggles only: taking the gender is ours; `msg 0`, `eq`, `p_sex`, `in`
 /// to the others, `gidx`, `c_mode`, effect 196 in range). Not sent: `gidx` (the family's name tag does not show the
 /// gender). Its `c_mode` always sends morph 200 (a defect): ours draws the player's form. Refused while transformed
-/// (ours, as `player.class`: the form is the card's, D111).
+/// (ours, as `player.class`: the form is the card's, D111). The realm's directory is told (as a level change is).
 fn gender(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
     let key = target(ctx, &call, GENDER_USAGE)?;
     let wanted = match call.args().get("gender") {
@@ -263,6 +263,9 @@ fn gender(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErr
     p.appearance.gender = now;
     // Saved with the snapshot's looks (`saves.md`): a progress change sends the next save.
     p.progress_mut();
+    // The realm's directory keeps the gender (D154): what a family reads of its members (their records at their next
+    // entry, a new member's, the head's shown gender) is the new one (council R1-12).
+    ctx.presence_changed(key);
     show_gender(ctx, key);
     Ok(format!(
         "{{\"player\":\"{}\",\"gender\":\"{}\"}}",
