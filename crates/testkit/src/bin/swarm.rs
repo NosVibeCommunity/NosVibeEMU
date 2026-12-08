@@ -52,6 +52,8 @@ usage: swarm --token-file <server config> [options]
   --server-pid <pid>      the server process (default: the one listening on the login port)
   --channel <n>           the channel the bots enter (default 1)
   --wave <n>              bots per wave (default 50)
+  --per-boss <n>          bots a boss gets before the next boss gets the next ones (default: --wave)
+  --mcp-parallel <n>      MCP calls at once (default 4; the server takes [control] max_connections, default 8)
   --every <duration>      time between waves (default 60s)
   --max <n>               bots in all (default: no limit; waves until Ctrl-C)
   --duration <duration>   stop after this long (default: until Ctrl-C)
@@ -95,6 +97,10 @@ struct Args {
     server_pid: Option<u32>,
     channel: u8,
     wave: usize,
+    /// Bots per boss before the next boss gets the next ones (default: the wave).
+    per_boss: Option<usize>,
+    /// MCP calls the swarm runs at once.
+    mcp_parallel: usize,
     every: Duration,
     max: Option<usize>,
     duration: Option<Duration>,
@@ -172,6 +178,7 @@ fn parse() -> Result<Args, String> {
     let (mut workers, mut targets, mut channels, mut content) = (4, Vec::new(), Vec::new(), None);
     let (mut seed, mut hero, mut sp_level, mut stroll) = (1, 60, 99, Duration::from_secs(2));
     let mut spawner = "swarmspawn".to_owned();
+    let (mut per_boss, mut mcp_parallel) = (None, 4);
     let mut sp_upgrade_given = false;
     while let Some(flag) = args.next() {
         let mut value = || args.next().ok_or_else(|| format!("{flag} needs a value"));
@@ -184,6 +191,8 @@ fn parse() -> Result<Args, String> {
             "--server-pid" => server_pid = Some(u32::try_from(number(value()?)?).map_err(|e| e.to_string())?),
             "--channel" => channel = u8::try_from(number(value()?)?).map_err(|e| e.to_string())?,
             "--wave" => wave = usize::try_from(number(value()?)?).map_err(|e| e.to_string())?,
+            "--per-boss" => per_boss = Some(usize::try_from(number(value()?)?).map_err(|e| e.to_string())?),
+            "--mcp-parallel" => mcp_parallel = usize::try_from(number(value()?)?).map_err(|e| e.to_string())?.max(1),
             "--every" => every = duration(&value()?)?,
             "--max" => max = Some(usize::try_from(number(value()?)?).map_err(|e| e.to_string())?),
             "--duration" => run_for = Some(duration(&value()?)?),
@@ -285,6 +294,8 @@ fn parse() -> Result<Args, String> {
         server_pid,
         channel,
         wave,
+        per_boss,
+        mcp_parallel,
         every,
         max,
         duration: run_for,
@@ -1800,7 +1811,7 @@ async fn run(args: Args) -> Result<(), String> {
     let shared = Arc::new(Shared {
         args: args.clone(),
         mcp,
-        mcp_gate: Semaphore::new(4),
+        mcp_gate: Semaphore::new(args.mcp_parallel),
         bosses,
         deaths: deaths_tx,
         spawners: Mutex::new(Vec::new()),
@@ -1854,7 +1865,11 @@ async fn run(args: Args) -> Result<(), String> {
                     println!("# wave {wave_number}: {} bot(s) from bot{next:04}", names.len());
                     for (offset, account) in names.into_iter().enumerate() {
                         let number = next + offset;
-                        let boss = fight::target_of(number - args.first, args.wave, shared.bosses.len());
+                        let boss = fight::target_of(
+                            number - args.first,
+                            args.per_boss.unwrap_or(args.wave),
+                            shared.bosses.len(),
+                        );
                         shared.bosses[boss].wanted.store(true, Ordering::Relaxed);
                         bots.push(tokio::spawn(run_bot(Arc::clone(&shared), number, account, boss)));
                         tokio::time::sleep(args.ramp).await;
