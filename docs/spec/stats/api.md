@@ -437,7 +437,8 @@ all the live rebuild reads (items, tattoos, learned passive skills, running buff
 `player.speed [<1-59>|off] [<player>]` (`$speed`, role trial-gm; `../toolkit/commands.md` §7) sets a game master
 override (D175, `world::GmOverrides`): not saved, kept across map changes, gone when the player leaves the world.
 While set, the rebuild (§1) makes the player's speed the override instead of the sheet's, so `cond` (sent at once by
-the command, and at every join), the walk check (a `walk` announcing another speed is refused) and the `mv` the others
+the command, and at every join), the walk check (a `walk` announcing another speed is answered with `cond` and still checked, and shown, at the
+override: [`../world/movement.md`](../world/movement.md) §2.2 step 1; council R1-14) and the `mv` the others
 see all carry it; the sheet and the window shown (`sc`, `stat`) are unchanged. The checker (§7) expects the override
 while set. Without a value, or `off`, the override goes and the sheet's speed comes back, with `cond`. Answers the
 player, its `speed` and, while overridden, its sheet's (`own`; `null` otherwise). *Reference server: its two `speed`
