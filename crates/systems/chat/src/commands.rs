@@ -10,8 +10,8 @@ use packets::chat::{ChatColor, ChatText, MessageKind, ScreenMessage, Speech};
 use packets::entity::EntityRef;
 
 const SHOUT_USAGE: &str = "chat.shout <message>";
-const MUTE_USAGE: &str = "chat.mute <player> <minutes>";
-const UNMUTE_USAGE: &str = "chat.unmute <player>";
+const MUTE_USAGE: &str = "chat.mute <player> <minutes> [reason]";
+const UNMUTE_USAGE: &str = "chat.unmute <player> [reason]";
 
 /// The longest mute, in minutes: a year.
 pub const MAX_MUTE_MINUTES: i64 = 366 * 24 * 60;
@@ -29,7 +29,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: false,
         },
         reach: Reach::Every,
-        chat: ChatForm::Generic,
+        chat: ChatForm::Template("Shout sent to {sum.reached:n} players."),
         handler: shout,
     });
     r.command(CommandSpec {
@@ -41,27 +41,33 @@ pub fn register(r: &mut Registrar<'_>) {
             &[
                 Param::required("player", ParamKind::Player, "who"),
                 Param::required("minutes", ParamKind::Integer, "for how many minutes (1 to a year)"),
+                Param::optional("reason", ParamKind::Text, "why (repeated in the answer, not stored)"),
             ]
         },
         access: Access {
-            role: Role::GameMaster,
+            role: Role::Moderator,
             changes_state: true,
         },
         reach: Reach::Find,
-        chat: ChatForm::Generic,
+        chat: ChatForm::Template("{player} is muted until {muted_until:utc}[ ({reason})]."),
         handler: mute,
     });
     r.command(CommandSpec {
         name: "chat.unmute",
         aliases: &["unmute"],
         summary: "Lifts a player's mute.",
-        params: const { &[Param::required("player", ParamKind::Player, "who")] },
+        params: const {
+            &[
+                Param::required("player", ParamKind::Player, "who"),
+                Param::optional("reason", ParamKind::Text, "why (repeated in the answer, not stored)"),
+            ]
+        },
         access: Access {
-            role: Role::GameMaster,
+            role: Role::Moderator,
             changes_state: true,
         },
         reach: Reach::Find,
-        chat: ChatForm::Generic,
+        chat: ChatForm::Template("{player} may chat again[ ({reason})]."),
         handler: unmute,
     });
 }
@@ -107,10 +113,14 @@ fn shout(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
 }
 
 /// `chat.mute`: the player's mute ends `minutes` from now (wall-clock time, saved with it: `characters.extra`); the
-/// realm's directory hears of it; the player is told and saved.
+/// realm's directory hears of it; the player is told and saved. A new mute replaces a running one (a game master
+/// shortens or lengthens it). The `reason` is repeated in the answer, not stored (open question 3 of
+/// `../chat/chat.md`).
 ///
 /// Source: reference servers, the mute (`MuteRemainingTime`, checked on map chat and speakers there; D160: on every
-/// player-authored channel here).
+/// player-authored channel here); reference server, its `mute <target> <minutes> <reason>` (a moderator's role is
+/// ours: `docs/plan/commands.md` owner question 2; it refuses an already muted player: ours replaces the mute,
+/// mismatch 8 there).
 fn mute(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
     let args = call.args();
     let name = args.required("player").map_err(|_| CommandError::Usage(MUTE_USAGE))?;
@@ -125,19 +135,24 @@ fn mute(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError
     set_mute(ctx, key, Some(until));
     messages::middle(ctx, key, messages::YOU_ARE_MUTED);
     let name = ctx.player(key).map_or("", |p| &*p.name);
-    Ok(format!("{{\"player\":\"{name}\",\"muted_until\":{}}}", until.0))
+    let mut answer = format!("{{\"player\":\"{name}\",\"muted_until\":{}", until.0);
+    with_reason(&mut answer, args.get("reason"));
+    Ok(answer)
 }
 
-/// `chat.unmute`: the player's mute lifted, saved, the realm told.
+/// `chat.unmute`: the player's mute lifted, saved, the realm told; the `reason` repeated in the answer.
+///
+/// Source: reference server, its `unmute <target> <reason>` (it refuses a player who is not muted: ours answers the
+/// same either way).
 fn unmute(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
-    let name = call
-        .args()
-        .required("player")
-        .map_err(|_| CommandError::Usage(UNMUTE_USAGE))?;
+    let args = call.args();
+    let name = args.required("player").map_err(|_| CommandError::Usage(UNMUTE_USAGE))?;
     let key = find_player(ctx, name).ok_or(CommandError::NotFound("player"))?;
     set_mute(ctx, key, None);
     let name = ctx.player(key).map_or("", |p| &*p.name);
-    Ok(format!("{{\"player\":\"{name}\",\"muted_until\":null}}"))
+    let mut answer = format!("{{\"player\":\"{name}\",\"muted_until\":null");
+    with_reason(&mut answer, args.get("reason"));
+    Ok(answer)
 }
 
 /// Sets a player's mute, saves it and tells the realm's directory.
@@ -157,4 +172,13 @@ fn find_player(ctx: &Ctx<'_>, name: &str) -> Option<PlayerKey> {
         .players()
         .find(|(_, player)| player.name.eq_ignore_ascii_case(name))
         .map(|(key, _)| key)
+}
+
+/// Ends an answer (without its closing brace) with the reason given, if any (`"reason":"…"`), and the brace.
+fn with_reason(answer: &mut String, reason: Option<&str>) {
+    if let Some(reason) = reason.map(str::trim).filter(|reason| !reason.is_empty()) {
+        answer.push_str(",\"reason\":");
+        game_api::search::quote(answer, reason);
+    }
+    answer.push('}');
 }

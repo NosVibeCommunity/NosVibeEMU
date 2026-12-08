@@ -64,23 +64,24 @@
 [    0.000] #1 > $item 1
 [    0.000] #1 < ivn 0 0.1.0.0.0.0
 [    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"instance":1,"vnum":1,"amount":1,"pocket":"equipment","slot":0,"stacked":false,"values":
-[    0.000] #1 < say 1 1 12 {"rarity":0,"upgrade":0,"bonus":{}}}
+[    0.000] #1 < say 1 1 12 {"rarity":0,"upgrade":0,"bonus":{}},"added":1,"name":"Practice Sword","upgrade":null,"rarity":null}
 [    0.000] #1 > $item 1002 10
 [    0.000] #1 < ivn 2 0.1002.10.0
 [    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"instance":2,"vnum":1002,"amount":10,"pocket":"etc","slot":0,"stacked":false,"values":{"
-[    0.000] #1 < say 1 1 12 rarity":0,"upgrade":0,"bonus":{}}}
+[    0.000] #1 < say 1 1 12 rarity":0,"upgrade":0,"bonus":{}},"added":10,"name":"River Pebble","upgrade":null,"rarity":null}
 [    0.000] #1 > $item 1002 5
 [    0.000] #1 < ivn 2 0.1002.15.0
 [    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"instance":2,"vnum":1002,"amount":15,"pocket":"etc","slot":0,"stacked":true,"values":{"r
-[    0.000] #1 < say 1 1 12 arity":0,"upgrade":0,"bonus":{}}}
+[    0.000] #1 < say 1 1 12 arity":0,"upgrade":0,"bonus":{}},"added":5,"name":"River Pebble","upgrade":null,"rarity":null}
 [    0.000] #1 > $item 1 1 7 13
 [    0.000] #1 < ivn 0 1.1.7.13.0.0
 [    0.000] #1 < say 1 1 12 {"player":"Smith","character":1,"instance":4,"vnum":1,"amount":1,"pocket":"equipment","slot":1,"stacked":false,"values":
-[    0.000] #1 < say 1 1 12 {"rarity":7,"upgrade":13,"bonus":{"min_damage":9,"max_damage":9,"hit_rate":1}}}
+[    0.000] #1 < say 1 1 12 {"rarity":7,"upgrade":13,"bonus":{"min_damage":9,"max_damage":9,"hit_rate":1}},"added":1,"name":"Practice Sword","upgrad
+[    0.000] #1 < say 1 1 12 e":13,"rarity":7}
 [    0.000] #1 > $item 8 player=Ada
 [    0.000] #2 < ivn 0 0.8.0.0.0.0
 [    0.000] #1 < say 1 1 12 {"player":"Ada","character":2,"instance":5,"vnum":8,"amount":1,"pocket":"equipment","slot":0,"stacked":false,"values":{"
-[    0.000] #1 < say 1 1 12 rarity":0,"upgrade":0,"bonus":{}}}
+[    0.000] #1 < say 1 1 12 rarity":0,"upgrade":0,"bonus":{}},"added":1,"name":"Practice Bow","upgrade":null,"rarity":null}
 [    0.000] #1 > $item 99999
 [    0.000] #1 < say 1 1 11 item.create: no item has that number
 [    0.000] #1 > $item 1 2

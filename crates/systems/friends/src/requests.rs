@@ -37,11 +37,10 @@ pub fn invite_or_answer(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Res
     }
     let max_friends = ctx.view::<Reads>().social_rules().friends().max_friends;
     let request = match packet.kind {
-        FriendRequestKind::Invite => FriendsRequest::Invite {
-            from: me,
-            to: packet.character,
-            max_friends,
-        },
+        FriendRequestKind::Invite => {
+            invite(ctx, player, packet.character)?;
+            return Ok(());
+        }
         FriendRequestKind::Accept | FriendRequestKind::Refuse => {
             let now = ctx.now();
             if !ctx
@@ -60,6 +59,21 @@ pub fn invite_or_answer(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Res
         }
     };
     ctx.realm(RealmRequest::Friends(request));
+    Ok(())
+}
+
+/// A friend invitation from `player` to `to` (`fins 1`, `$fl`): to the realm, which checks both sides; oneself is
+/// dropped.
+///
+/// # Errors
+/// [`PacketError::NotNow`] without a player.
+pub fn invite(ctx: &mut Ctx<'_>, player: PlayerKey, to: CharacterId) -> Result<(), PacketError> {
+    let from = character(ctx, player)?;
+    if to == from {
+        return Ok(());
+    }
+    let max_friends = ctx.view::<Reads>().social_rules().friends().max_friends;
+    ctx.realm(RealmRequest::Friends(FriendsRequest::Invite { from, to, max_friends }));
     Ok(())
 }
 
@@ -84,11 +98,19 @@ pub fn delete(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), Pa
 /// As [`invite_or_answer`].
 pub fn block(ctx: &mut Ctx<'_>, player: PlayerKey, line: &str) -> Result<(), PacketError> {
     let packet: BlacklistInsert = game_api::decode(line)?;
+    block_character(ctx, player, packet.character)
+}
+
+/// `player` blacklists `target` (`blins`, `$bl`): to the realm, within `[friends] max_blacklist`.
+///
+/// # Errors
+/// [`PacketError::NotNow`] without a player.
+pub fn block_character(ctx: &mut Ctx<'_>, player: PlayerKey, target: CharacterId) -> Result<(), PacketError> {
     let from = character(ctx, player)?;
     let max_blacklist = ctx.view::<Reads>().social_rules().friends().max_blacklist;
     ctx.realm(RealmRequest::Friends(FriendsRequest::Block {
         from,
-        target: packet.character,
+        target,
         max_blacklist,
     }));
     Ok(())

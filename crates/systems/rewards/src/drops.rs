@@ -1,12 +1,16 @@
 //! A kill's rewards (`docs/spec/rewards/drops.md` §1–§2, `experience.md` §1): on a monster's `Died` killed by a
 //! player, the experience to the killer and the owner, then gold and items rolled and laid on the ground for the
-//! owner.
+//! owner. And the game masters' ground commands (§5 there): `item.drop` (`$drop`) and `ground.clear`
+//! (`$cleardrops`).
 
 use crate::experience::{self, Experience, ExperienceSplit};
 use crate::{Reads, ground};
-use content::{CellPos, Drop, Progression};
-use game_api::{Ctx, Entity, Event, MapInstanceId, NewGroundItem, PlayerKey};
-use ids::{ItemVnum, MapId, MonsterVnum};
+use content::{CellPos, Drop, Lang, Progression};
+use game_api::{
+    Access, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Entity, Event, MapInstanceId, NewGroundItem, Param,
+    ParamKind, PlayerKey, Reach, Role, search,
+};
+use ids::{ItemVnum, MapId, MonsterVnum, TextKey, TextTable};
 
 /// The monster's numbers the rewards read, copied out of its definition.
 #[derive(Clone, Copy, Debug)]
@@ -319,4 +323,168 @@ fn near(ctx: &mut Ctx<'_>, cell: CellPos, walkable: impl Fn(CellPos) -> bool) ->
         (Some(x), Some(y)) if walkable(CellPos::new(x, y)) => CellPos::new(x, y),
         _ => cell,
     }
+}
+
+const GM: Access = Access {
+    role: Role::GameMaster,
+    changes_state: true,
+};
+
+const DROP_USAGE: &str = "item.drop <vnum> [amount] [<player>]";
+
+/// `item.drop <vnum> [amount] [<player>]`: lays an item on the ground at the player's feet, for anyone to pick up
+/// (no owner, no monster): `drop` to the instance, as a kill's drop (§3); `amount` default 1, at most the item's stack
+/// (1 for wearables; the gold item any amount). Picking it up makes the item (`created`, the inventory's pickup).
+///
+/// Source: reference server, its `drop <vnum> <amount>` (a game administrator's: the drop event at the caller's
+/// cell; it checks nothing). The target, the default amount and the stack check are ours; its role a game master's
+/// (D174: `docs/plan/commands.md`).
+pub const DROP: CommandSpec = CommandSpec {
+    name: "item.drop",
+    aliases: &["drop"],
+    summary: "Drops an item on the ground at a player's feet, for anyone to pick up.",
+    params: const {
+        &[
+            Param::required("vnum", ParamKind::Integer, "the item's number"),
+            Param::optional("amount", ParamKind::Integer, "how many (default 1, at most its stack)"),
+            Param::optional("player", ParamKind::Player, "at whose feet (in game: yours)"),
+        ]
+    },
+    access: GM,
+    reach: Reach::Find,
+    chat: ChatForm::Template("Dropped {amount} × {name} ({vnum}) at {player}'s feet."),
+    handler: drop_command,
+};
+
+fn drop_command(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
+    let usage = |_| CommandError::Usage(DROP_USAGE);
+    let args = call.args();
+    let player = target_player(ctx, args.required("player").map_err(usage)?)?;
+    let vnum = ItemVnum::new(args.required_number::<u32>("vnum").map_err(usage)?);
+    let amount = args.number::<u32>("amount").map_err(usage)?.unwrap_or(1);
+    let view = ctx.view::<Reads>();
+    let (stats, attributes) = view
+        .item(vnum)
+        .zip(view.item_attributes(vnum))
+        .ok_or(CommandError::Refused("no item has that number"))?;
+    let gold = vnum.get() == view.progression().gold().item;
+    let most = if gold {
+        u32::MAX
+    } else if stats.kind.is_wearable() {
+        1
+    } else {
+        u32::from(attributes.stack.max(1))
+    };
+    if amount == 0 || amount > most {
+        return Err(CommandError::Refused(
+            "the amount is 0 or above the item's stack (1 for wearables)",
+        ));
+    }
+    let at = ctx
+        .player(player)
+        .and_then(game_api::Player::location)
+        .ok_or(CommandError::Refused("the player stands on no map"))?;
+    ground::drop(
+        ctx,
+        at.instance,
+        NewGroundItem {
+            vnum,
+            amount,
+            cell: at.cell,
+            owner: None,
+            dropped_by: None,
+        },
+    );
+    let name = view
+        .text(Lang::Uk, TextKey::new(TextTable::Item, attributes.name))
+        .unwrap_or("");
+    let mut answer = format!(
+        "{{\"player\":\"{}\",\"vnum\":{},\"amount\":{amount},\"x\":{},\"y\":{},\"name\":",
+        name_of(ctx, player),
+        vnum.get(),
+        at.cell.x,
+        at.cell.y
+    );
+    search::quote(&mut answer, name);
+    answer.push('}');
+    Ok(answer)
+}
+
+const CLEAR_USAGE: &str = "ground.clear [radius] [<player>]";
+
+/// The widest `ground.clear` radius, in cells.
+pub const MAX_CLEAR_RADIUS: u16 = 30;
+
+/// `ground.clear [radius] [<player>]`: takes every item off the ground of the player's map instance, or those within
+/// `radius` cells of it on each axis (1 to [`MAX_CLEAR_RADIUS`]), each with its `out 9` to the instance; nobody gets them.
+///
+/// Source: reference server, its `cleardrops [range]` (range 0, the default: the whole map; else those in range;
+/// `out` for each).
+pub const CLEAR: CommandSpec = CommandSpec {
+    name: "ground.clear",
+    aliases: &["cleardrops"],
+    summary: "Takes the items off the ground of a player's map, or within a radius of it.",
+    params: const {
+        &[
+            Param::optional(
+                "radius",
+                ParamKind::Integer,
+                "how far, 1 to 30 (default: the whole map)",
+            ),
+            Param::optional("player", ParamKind::Player, "around whom (in game: yourself)"),
+        ]
+    },
+    access: GM,
+    reach: Reach::Find,
+    chat: ChatForm::Template("Removed {removed} items from the ground around {player}."),
+    handler: clear_ground,
+};
+
+fn clear_ground(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
+    let usage = |_| CommandError::Usage(CLEAR_USAGE);
+    let args = call.args();
+    let player = target_player(ctx, args.required("player").map_err(usage)?)?;
+    let radius = args.number::<u16>("radius").map_err(usage)?;
+    if radius.is_some_and(|radius| !(1..=MAX_CLEAR_RADIUS).contains(&radius)) {
+        return Err(CommandError::Usage(CLEAR_USAGE));
+    }
+    let at = ctx
+        .player(player)
+        .and_then(game_api::Player::location)
+        .ok_or(CommandError::Refused("the player stands on no map"))?;
+    let keys: Vec<game_api::GroundKey> = ctx
+        .world()
+        .ground_items(at.instance)
+        .filter(|(_, item)| radius.is_none_or(|radius| within(at.cell, item.cell(), radius)))
+        .map(|(key, _)| key)
+        .collect();
+    let mut removed = 0_u32;
+    for key in keys {
+        if ground::remove(ctx, key).is_some() {
+            removed += 1;
+        }
+    }
+    Ok(format!(
+        "{{\"player\":\"{}\",\"removed\":{removed}}}",
+        name_of(ctx, player)
+    ))
+}
+
+/// The player of the shard named `name`, without case.
+fn target_player(ctx: &Ctx<'_>, name: &str) -> Result<PlayerKey, CommandError> {
+    ctx.world()
+        .players()
+        .find(|(_, player)| player.name.eq_ignore_ascii_case(name))
+        .map(|(key, _)| key)
+        .ok_or(CommandError::NotFound("player"))
+}
+
+/// The player's name, for an answer (names need no JSON escaping).
+fn name_of<'c>(ctx: &'c Ctx<'_>, player: PlayerKey) -> &'c str {
+    ctx.player(player).map_or("", |p| &*p.name)
+}
+
+/// Whether `cell` is within `radius` cells of `at` on each axis.
+fn within(at: CellPos, cell: CellPos, radius: u16) -> bool {
+    at.x.abs_diff(cell.x) <= radius && at.y.abs_diff(cell.y) <= radius
 }

@@ -1,5 +1,6 @@
 //! The families' commands (`docs/spec/toolkit/commands.md`): `family.xp` (`$fxp`) gives a member's family
-//! experience; `family.inspect` (`$family`) shows what a player's shard caches of its family.
+//! experience; `family.inspect` (`$family`) shows what a player's shard caches of its family; `family.cooldown`
+//! (`$familycooldown`) ends a player's rejoin cooldown.
 
 use crate::Reads;
 use crate::founding::wall;
@@ -8,11 +9,12 @@ use crate::summary::{self, family};
 use game_api::realm::families::FamiliesRequest;
 use game_api::{
     Access, Caller, ChatForm, CommandCall, CommandError, CommandSpec, Ctx, Param, ParamKind, PlayerKey, Reach,
-    Registrar, Role,
+    Registrar, Request, Role,
 };
 
 const XP_USAGE: &str = "family.xp <player> <amount>";
 const INSPECT_USAGE: &str = "family.inspect <player>";
+const COOLDOWN_USAGE: &str = "family.cooldown <player>";
 
 /// The most family experience one command gives (the last official level's least, twice).
 pub const MAX_XP: u64 = 200_000_000;
@@ -35,7 +37,7 @@ pub fn register(r: &mut Registrar<'_>) {
             changes_state: true,
         },
         reach: Reach::Find,
-        chat: ChatForm::Generic,
+        chat: ChatForm::Template("{amount:n} FXP for family {family}."),
         handler: xp,
     });
     r.command(CommandSpec {
@@ -52,6 +54,45 @@ pub fn register(r: &mut Registrar<'_>) {
         chat: ChatForm::Generic,
         handler: inspect,
     });
+    r.command(CommandSpec {
+        name: "family.cooldown",
+        aliases: &["familycooldown"],
+        summary: "Ends a player's family rejoin cooldown: it may join or found a family at once.",
+        params: const { &[Param::required("player", ParamKind::Player, "who")] },
+        access: Access {
+            role: Role::Administrator,
+            changes_state: true,
+        },
+        reach: Reach::Find,
+        chat: ChatForm::Template("{player} may join a family now."),
+        handler: cooldown,
+    });
+}
+
+/// `family.cooldown`: the rejoin cooldown ends: the leave the player's save carries is forgotten (saved), and the realm
+/// forgets the one it remembers ([`FamiliesRequest::ClearCooldown`]). `had_cooldown`: whether the save carried one
+/// (the realm's own is not known here).
+///
+/// Source: reference server, its `family-cooldown <target>` (a game administrator's: the join cooldown removed, or
+/// "Player didn't had family any cooldown." when there was none: ours answers both alike, since the realm's memory is
+/// asked, not read).
+fn cooldown(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
+    let name = call
+        .args()
+        .required("player")
+        .map_err(|_| CommandError::Usage(COOLDOWN_USAGE))?;
+    let key = find_player(ctx, name).ok_or(CommandError::NotFound("player"))?;
+    let p = ctx.player_mut(key).ok_or(CommandError::NotFound("player"))?;
+    let character = p.character();
+    let mut social = p.progress().social();
+    let had = social.family_left_at.take().is_some();
+    if had {
+        p.progress_mut().set_social(social);
+        ctx.request(Request::Save { player: key });
+    }
+    ask(ctx, FamiliesRequest::ClearCooldown { character });
+    let name = ctx.player(key).map_or("", |p| &*p.name);
+    Ok(format!("{{\"player\":\"{name}\",\"had_cooldown\":{had}}}"))
 }
 
 fn find_player(ctx: &Ctx<'_>, name: &str) -> Option<PlayerKey> {

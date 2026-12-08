@@ -418,7 +418,7 @@ impl Taken {
 }
 
 /// The damage path, first half: `amount` HP off a living player, monster or companion (at most what it has; a
-/// companion's HP is its record's). A monster's attacker record keeps the damage of a player who dealt it, or of the
+/// companion's HP is its record's; nothing off a player in god mode, `player.godmode`). A monster's attacker record keeps the damage of a player who dealt it, or of the
 /// owner of a companion who did (`hits.md` §5, D120); `Damaged` is raised when someone dealt it. `None` for an entity
 /// gone or already dead. [`after_damage`] finishes it.
 ///
@@ -429,13 +429,21 @@ pub fn take_hp(ctx: &mut Ctx<'_>, target: Entity, attacker: Option<Entity>, amou
     let taken = match target {
         Entity::Player(key) => {
             let hp_max = hp_max_of_player(ctx, key);
+            let god_mode = ctx.world().gm_overrides().god_mode(key);
             let p = ctx.player_mut(key)?;
             if p.fight.is_dead() || p.location().is_none() {
                 return None;
             }
-            let lost = amount.min(most_lost(p.hp, p.stats.sheet.states()));
+            // A game master's god mode (`player.godmode`, D175): nothing is taken, and the regeneration goes on.
+            let lost = if god_mode {
+                0
+            } else {
+                amount.min(most_lost(p.hp, p.stats.sheet.states()))
+            };
             p.hp -= lost;
-            p.fight.last_damage = Some(now);
+            if !god_mode {
+                p.fight.last_damage = Some(now);
+            }
             Taken {
                 lost,
                 hp: p.hp,

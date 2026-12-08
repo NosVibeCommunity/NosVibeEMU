@@ -144,7 +144,7 @@ fn a_killed_monster_dies_and_leaves() {
     let mut sim = game();
     let hero = fighter(&mut sim);
     let answer = command(&mut sim, "monster.kill", "radius=1 player=Hero1");
-    assert_eq!(answer, "{\"killed\":[1]}");
+    assert_eq!(answer, "{\"player\":\"Hero1\",\"killed\":[1]}");
     let lines = sim.received(hero).unwrap();
     assert_eq!(with(&lines, "die "), ["die 3 1 1 1"], "{lines:?}");
     assert_eq!(with(&lines, "out 3 1"), ["out 3 1"], "{lines:?}");
@@ -621,7 +621,7 @@ fn cannot_die_stops_the_damage_at_one_hp() {
     command(&mut sim, "buff.apply", "card=20 monster=1 player=Hero1");
     assert_eq!(
         command(&mut sim, "monster.kill", "radius=1 player=Hero1"),
-        "{\"killed\":[]}"
+        "{\"player\":\"Hero1\",\"killed\":[]}"
     );
     let world = sim.shard(0).expect("one shard").world();
     let hp = world

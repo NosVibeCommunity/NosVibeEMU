@@ -93,7 +93,7 @@ pub fn on_transformed(ctx: &mut Ctx<'_>, event: &Event) {
     crate::cast::cancel(ctx, player, crate::cast::Refusal::SpecialistChange);
     crate::skills::send_skill_list(ctx, player);
     crate::skills::send_quick_bars(ctx, player);
-    reset_cooldowns(ctx, player);
+    let _ = reset_cooldowns(ctx, player);
 }
 
 /// On [`Event::TurnedBack`] (every path: `sl 0`, empty pools, the card taken off by a game master or a reload, the
@@ -109,20 +109,22 @@ pub fn on_turned_back(ctx: &mut Ctx<'_>, event: &Event) {
     crate::cast::cancel(ctx, player, crate::cast::Refusal::SpecialistChange);
     crate::skills::send_skill_list(ctx, player);
     crate::skills::send_quick_bars(ctx, player);
-    reset_cooldowns(ctx, player);
+    let _ = reset_cooldowns(ctx, player);
 }
 
-/// Every running cooldown forgotten, each with its `sr` so the client unlocks its slot; no allocation.
+/// Every running cooldown forgotten, each with its `sr` so the client unlocks its slot; no allocation. How many.
 ///
 /// Source: reference server, every skill cooldown reset (the cooldowns cleared, `sr <cast>` for each skill).
-fn reset_cooldowns(ctx: &mut Ctx<'_>, player: PlayerKey) {
+pub fn reset_cooldowns(ctx: &mut Ctx<'_>, player: PlayerKey) -> usize {
+    let mut reset = 0;
     loop {
         let Some(p) = ctx.player_mut(player) else {
-            return;
+            return reset;
         };
         if p.fight.cooldowns.is_empty() {
-            return;
+            return reset;
         }
+        reset += 1;
         let cooldown = p.fight.cooldowns.remove(0);
         ctx.send(
             player,
@@ -184,7 +186,7 @@ pub fn refresh(ctx: &mut Ctx<'_>, player: PlayerKey) -> bool {
     }
     crate::skills::send_skill_list(ctx, player);
     crate::skills::send_quick_bars_of(ctx, player, morph);
-    reset_cooldowns(ctx, player);
+    let _ = reset_cooldowns(ctx, player);
     if grew {
         ctx.send(
             player,

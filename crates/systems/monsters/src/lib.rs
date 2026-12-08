@@ -45,6 +45,7 @@ content::declare_reads!(
         Progression: ReadAtUse, // the AI's timings and distances (`[ai]`)
         Skills: ReadAtUse,      // a monster skill's range
         Shops: Reconcile,       // an NPC's shop sign, sent with its `in` (D135): a changed shop is drawn again
+        Texts: ReadAtUse,       // a monster's name in `monster.spawn`'s and `monster.search`'s answers
     }
 );
 
@@ -80,4 +81,5 @@ pub fn register(r: &mut Registrar<'_>) {
     r.map_join(MapJoinSlot::Npcs, listing::send_npcs);
 
     r.command(commands::SPAWN);
+    r.command(commands::SEARCH);
 }

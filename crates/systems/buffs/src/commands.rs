@@ -1,16 +1,20 @@
-//! The buffs system's command (`docs/spec/toolkit/commands.md`; plan, "GM commands"): `buff.apply` (`$buff`).
+//! The buffs system's commands (`docs/spec/toolkit/commands.md`; plan, "GM commands"): `buff.apply` (`$buff`) and
+//! `buff.search` (`$searchbuff`).
 
+use crate::Reads;
 use crate::apply::land;
 use crate::end::{Why, end};
+use content::Lang;
 use game_api::{
     Access, ChatForm, ClientId, CommandCall, CommandError, CommandSpec, Ctx, Entity, EntityKind, Param, ParamKind,
-    PlayerKey, Reach, Registrar, Role,
+    PlayerKey, Reach, Registrar, Role, search,
 };
-use ids::CardId;
+use ids::{CardId, TextKey, TextTable};
 
-/// Registers the command.
+/// Registers the commands.
 pub fn register(r: &mut Registrar<'_>) {
     r.command(APPLY);
+    r.command(SEARCH);
 }
 
 const USAGE: &str = "buff.apply <card>|clear [<level>] [<monster>|<mate>] [<player>]";
@@ -18,7 +22,7 @@ const USAGE: &str = "buff.apply <card>|clear [<level>] [<monster>|<mate>] [<play
 /// `buff.apply <card> [<level>] [<monster>] [<player>]`: puts a card on a player as if it cast it on itself (its
 /// level, or the one given), or with `monster` on that monster of its map (its client ID), or with `mate` on its team
 /// member of that kind standing on its map, cast by the player; `buff.apply clear` ends every buff of the player (or
-/// the monster, or the mate). Answers what became of it.
+/// the monster, or the mate). Answers what became of it, and `text`, the chat's line (the card's name, on whom).
 ///
 /// Source: plan (`docs/plan/phase-5.md`, "GM commands").
 pub const APPLY: CommandSpec = CommandSpec {
@@ -51,7 +55,7 @@ pub const APPLY: CommandSpec = CommandSpec {
         changes_state: true,
     },
     reach: Reach::Find,
-    chat: ChatForm::Generic,
+    chat: ChatForm::Field("text"),
     handler: apply,
 };
 
@@ -92,7 +96,11 @@ fn apply(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
                 end(ctx, holder, card, Why::Removed);
                 cleared += 1;
             }
-            Ok(format!("{{\"cleared\":{cleared}}}"))
+            let text = format!("Cleared {cleared} buffs of {}.", holder_name(ctx, holder));
+            let mut answer = format!("{{\"cleared\":{cleared},\"text\":");
+            search::quote(&mut answer, &text);
+            answer.push('}');
+            Ok(answer)
         }
         number => {
             let card = CardId::new(number.parse::<u16>().map_err(|_| CommandError::Usage(USAGE))?);
@@ -102,11 +110,23 @@ fn apply(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandErro
                 None => own,
             };
             let landing = land(ctx, holder, card, Some(Entity::Player(player)), level);
-            Ok(format!(
-                "{{\"card\":{},\"landing\":\"{}\"}}",
+            let view = ctx.view::<Reads>();
+            let name = view
+                .card(card)
+                .and_then(|def| view.text(Lang::Uk, TextKey::new(TextTable::Card, def.name)))
+                .unwrap_or("");
+            let text = format!(
+                "{name} ({}) on {}: {}.",
                 card.get(),
+                holder_name(ctx, holder),
                 landing.name()
-            ))
+            );
+            let mut answer = format!("{{\"card\":{},\"name\":", card.get());
+            search::quote(&mut answer, name);
+            answer.push_str(&format!(",\"landing\":\"{}\",\"text\":", landing.name()));
+            search::quote(&mut answer, &text);
+            answer.push('}');
+            Ok(answer)
         }
     }
 }
@@ -117,4 +137,56 @@ fn by_name(ctx: &Ctx<'_>, name: &str) -> Option<PlayerKey> {
         .players()
         .find(|(_, player)| player.name.eq_ignore_ascii_case(name))
         .map(|(key, _)| key)
+}
+
+/// Who holds a buff, for the chat: a player's name, `monster <client ID>`, or `<owner>'s pet` / `partner`.
+fn holder_name(ctx: &Ctx<'_>, holder: Entity) -> String {
+    match holder {
+        Entity::Player(key) => ctx.player(key).map_or_else(String::new, |p| p.name.to_string()),
+        Entity::Monster(key) => ctx.monster(key).map_or_else(
+            || "a monster".to_owned(),
+            |m| format!("monster {}", m.client_id().get()),
+        ),
+        Entity::Mate(key) => ctx.mate(key).map_or_else(
+            || "a companion".to_owned(),
+            |m| format!("companion {}", m.client_id().get()),
+        ),
+        Entity::Npc(_) | Entity::Ground(_) => String::new(),
+    }
+}
+
+const SEARCH_USAGE: &str = "buff.search [page] [limit] <text>";
+
+/// `buff.search [page] [limit] <text>`: the buff cards whose English name holds the text (without case), or whose
+/// number it is, by number, a page at a time (`game_api::search`, D177).
+///
+/// Source: reference server, its `searchBuff`/`findBuff`.
+pub const SEARCH: CommandSpec = CommandSpec {
+    name: "buff.search",
+    aliases: &["searchbuff", "findbuff"],
+    summary: "Finds buff cards by a part of their name, or their number.",
+    params: search::PARAMS,
+    access: Access {
+        role: Role::GameMaster,
+        changes_state: false,
+    },
+    reach: Reach::Find,
+    chat: search::CHAT,
+    handler: buff_search,
+};
+
+fn buff_search(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, CommandError> {
+    let query = search::Query::of(&call, SEARCH_USAGE)?;
+    let view = ctx.view::<Reads>();
+    let matches = view
+        .all_cards()
+        .filter_map(|def| {
+            let name = view
+                .text(Lang::Uk, TextKey::new(TextTable::Card, def.name))
+                .unwrap_or("");
+            let number = u64::from(def.id.get());
+            query.matches(number, name).then_some((number, name))
+        })
+        .collect();
+    Ok(query.answer(matches))
 }

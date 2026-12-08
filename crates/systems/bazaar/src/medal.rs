@@ -102,7 +102,7 @@ pub fn command() -> CommandSpec {
             changes_state: true,
         },
         reach: Reach::Find,
-        chat: ChatForm::Generic,
+        chat: ChatForm::Template("{player}'s NosMerchant Medal: {state}[ until {medal_until:utc}]."),
         handler: medal_command,
     }
 }
@@ -132,7 +132,8 @@ fn medal_command(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Com
     ctx.request(Request::Save { player });
     let name = ctx.player(player).map_or("", |p| &*p.name);
     Ok(format!(
-        "{{\"player\":\"{name}\",\"medal_until\":{}}}",
-        until.map_or_else(|| "null".to_owned(), |until| until.0.to_string())
+        "{{\"player\":\"{name}\",\"medal_until\":{},\"state\":\"{}\"}}",
+        until.map_or_else(|| "null".to_owned(), |until| until.0.to_string()),
+        if until.is_some() { "gold" } else { "none" }
     ))
 }
