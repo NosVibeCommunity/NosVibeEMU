@@ -435,9 +435,12 @@ fn sp_set_changes_the_worn_cards_progress() {
     let mut sim = game();
     let (one, _) = enter(&mut sim, hero(1, Some(CARD), None, TOWN, (5, 5)));
     let answer = command(&mut sim, "sp.set", "what=wings value=4 player=Hero1");
-    assert_eq!(answer, "{\"level\":1,\"xp\":0,\"points\":[0,0,0,0],\"wings\":4}");
+    assert_eq!(
+        answer,
+        "{\"player\":\"Hero1\",\"level\":1,\"xp\":0,\"points\":[0,0,0,0],\"wings\":4}"
+    );
     let answer = command(&mut sim, "sp.set", "what=level value=45 player=Hero1");
-    assert!(answer.starts_with("{\"level\":45"), "{answer}");
+    assert!(answer.starts_with("{\"player\":\"Hero1\",\"level\":45"), "{answer}");
     sim.received(one).unwrap();
     transform(&mut sim, one);
     // The wings' design shows in the look.
