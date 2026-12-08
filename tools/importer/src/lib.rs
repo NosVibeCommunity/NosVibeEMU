@@ -1,8 +1,9 @@
-//! Importer: reads a user's own client files, and the reference server's data where the owner allows it, into the
-//! content format of `crates/content` (`docs/spec/content/format.md`, "Importer"). Nothing it reads is in this
-//! repository; its tests build small synthetic inputs.
+//! Importer: turns the client's files (`data/client/`) and its own hand-written inputs (`data/importer/`) into the
+//! generated part of the game data (`data/`), in the content format of `crates/content`
+//! (`docs/spec/content/import.md`); unpacks the client's archives. Its tests build small synthetic inputs.
 
 pub mod archive;
+pub mod build;
 pub mod cli;
 pub mod dat;
 pub mod economy;
@@ -15,4 +16,5 @@ pub mod shops;
 pub mod social;
 pub mod tables;
 pub mod text_archive;
+pub mod unpack;
 pub mod upgrades;

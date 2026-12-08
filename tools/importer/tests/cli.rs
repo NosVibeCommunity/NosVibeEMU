@@ -1,6 +1,6 @@
 //! The commands end to end, on scratch folders: what they write is content the server loads.
 
-use crate::support::{Entry, Scratch, archive, grid};
+use crate::support::{Entry, Scratch, archive, grid, text_archive};
 use importer::cli::{read_at_most, run};
 use std::ffi::OsString;
 use std::fs;
@@ -15,36 +15,45 @@ fn synthetic() -> &'static Path {
     Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../synthetic-content"))
 }
 
+/// `importer unpack` writes each record of a text archive by its name with the prefix, its rows ended by `\r`.
 #[test]
-fn maps_writes_each_grid_of_the_archive() {
-    let scratch = Scratch::new("maps");
-    let room = grid("###\n#.#\n###");
+fn unpack_writes_each_record_of_a_text_archive() {
+    let scratch = Scratch::new("unpack");
     scratch.write(
-        "client/NStcData.NOS",
-        archive(&[
-            Entry {
-                id: 7,
-                payload: &room,
-                packed: true,
-            },
-            Entry {
-                id: 8,
-                payload: b"not a grid",
-                packed: false,
-            },
-        ]),
+        "NScliData_UK.NOS",
+        text_archive(&[("conststring.dat", b"0\x0BHello\n1\x0BBye\n")]),
     );
-    let content = scratch.path("content");
+    let out = scratch.path("lang");
     assert_eq!(
-        command(&[&"maps", &scratch.path("client/NStcData.NOS"), &content]),
+        command(&[&"unpack", &scratch.path("NScliData_UK.NOS"), &out, &"uk_"]),
         ExitCode::SUCCESS
     );
-    assert_eq!(fs::read(content.join("grids/7.bin")).unwrap(), room);
-    assert!(!content.join("grids/8.bin").exists());
     assert_eq!(
-        command(&[&"maps", &scratch.path("missing.NOS"), &content]),
+        fs::read(out.join("uk_conststring.dat")).unwrap(),
+        b"0\x0BHello\r1\x0BBye\r"
+    );
+    let room = grid("###\n#.#\n###");
+    scratch.write(
+        "NStcData.NOS",
+        archive(&[Entry {
+            id: 7,
+            payload: &room,
+            packed: true,
+        }]),
+    );
+    assert_eq!(
+        command(&[&"unpack", &scratch.path("NStcData.NOS"), &scratch.path("maps")]),
+        ExitCode::SUCCESS
+    );
+    assert_eq!(fs::read(scratch.path("maps/7")).unwrap(), room);
+    assert_eq!(
+        command(&[&"unpack", &scratch.path("missing.NOS"), &out]),
         ExitCode::FAILURE
     );
+    // A record whose name is a path is refused.
+    scratch.write("bad.NOS", text_archive(&[("../escape", b"x\n")]));
+    assert_eq!(command(&[&"unpack", &scratch.path("bad.NOS"), &out]), ExitCode::FAILURE);
+    assert!(!scratch.path("escape").exists());
 }
 
 /// D21: the converter is tested on a sample in the reference server's format; what it writes loads with the
@@ -131,7 +140,8 @@ fn check_fails_on_refused_content_and_usage_errors_are_code_2() {
         Some("gaps: 0 texts uk lacks (0 names), 0 definitions effect slots name (0 slots)")
     );
     assert_eq!(command(&[]), ExitCode::from(2));
-    assert_eq!(command(&[&"maps", &"only-one-argument"]), ExitCode::from(2));
+    assert_eq!(command(&[&"unpack", &"only-one-argument"]), ExitCode::from(2));
+    assert_eq!(command(&[&"build", &"--check", &"a", &"b"]), ExitCode::from(2));
     assert_eq!(command(&[&"help"]), ExitCode::SUCCESS);
 }
 

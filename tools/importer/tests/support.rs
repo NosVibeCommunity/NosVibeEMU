@@ -138,3 +138,15 @@ pub fn changed(before: &BTreeMap<String, Vec<u8>>, after: &BTreeMap<String, Vec<
         .collect();
     paths.into_iter().cloned().collect()
 }
+
+/// The client's data files (`client/dat/<name>`) of `(name, rows)`, each row ended by a carriage return as the
+/// client's unpacked files are.
+pub fn data_files(scratch: &Scratch, files: &[(&str, &[u8])]) {
+    for (name, rows) in files {
+        let bytes: Vec<u8> = rows
+            .iter()
+            .map(|&byte| if byte == b'\n' { b'\r' } else { byte })
+            .collect();
+        scratch.write(&format!("client/dat/{name}"), bytes);
+    }
+}

@@ -1,145 +1,134 @@
-//! `importer maps`: the grids of the user's `NStcData.NOS`, one file per client map, into a content directory.
+//! The maps of the content (`maps/maps.toml`): one per grid of the client (`data/client/maps/`), named from the
+//! client's `MapIDData.dat`, with the importer's overrides (`data/importer/maps.toml`) merged over them.
 
-use crate::archive::{Archive, ArchiveError, EntryError};
-use content::{GRID_EXTENSION, GRIDS_FOLDER, Grid, GridError};
-use core::fmt;
-use std::path::{Path, PathBuf};
+/// The client's file of map names (`data/client/dat/`).
+pub const MAP_IDS_FILE: &str = "MapIDData.dat";
 
-/// Why an entry of the archive was not written.
+/// The map document `importer build` writes.
+pub const MAPS_FILE: &str = "maps/maps.toml";
+
+/// The keys of a map in the order they are written.
+const MAP_KEYS: &[&str] = &["id", "client_map", "name_id", "music", "flags", "linked"];
+
+/// A row of `MapIDData.dat`: the maps `from..=to`, its fourth column, its name text (`zts<n>e`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Skip {
-    /// Its ID is not a map number (`0..=65535`).
-    NotAMapNumber,
-    /// Its record cannot be read.
-    Entry(EntryError),
-    /// Its payload is not a grid.
-    Grid(GridError),
+pub struct MapIdRow {
+    /// The first map of the range.
+    pub from: u32,
+    /// The last map of the range.
+    pub to: u32,
+    /// The fourth column: -1 on the rows whose maps the content names with text 0.
+    pub fourth: i64,
+    /// The text number of its name.
+    pub text: u32,
 }
 
-impl fmt::Display for Skip {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::NotAMapNumber => f.write_str("its ID is not a map number (0 to 65535)"),
-            Self::Entry(error) => error.fmt(f),
-            Self::Grid(error) => error.fmt(f),
-        }
-    }
-}
-
-/// What an import did: how many grids it wrote, and the entries it skipped with their reason.
-#[derive(Debug, Default, PartialEq, Eq)]
-pub struct Report {
-    /// The grids handed to the writer.
-    pub written: usize,
-    /// `(entry ID, why)`, in table order.
-    pub skipped: Vec<(i32, Skip)>,
-}
-
-/// Why an import stopped.
-#[derive(Debug, PartialEq, Eq)]
-pub enum ImportError<E> {
-    /// The file is not an archive at all.
-    Archive(ArchiveError),
-    /// Unpacking the entries reads and writes more than `most` bytes in all: no client's map archive costs that much
-    /// (many rows can share one record, small and highly compressible, or large and unpacking to little). What came
-    /// before was written.
-    TooLarge {
-        /// The bound.
-        most: usize,
-    },
-    /// The writer failed; what came before was written.
-    Write(E),
-}
-
-impl<E: fmt::Display> fmt::Display for ImportError<E> {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Archive(error) => error.fmt(f),
-            Self::TooLarge { most } => write!(
-                f,
-                "unpacking its entries reads and writes more than {most} bytes in all"
-            ),
-            Self::Write(error) => error.fmt(f),
-        }
-    }
-}
-
-impl<E: fmt::Debug + fmt::Display> std::error::Error for ImportError<E> {}
-
-/// The most bytes unpacking the entries of an archive may read and write in all, each entry charged every time it is
-/// unpacked ([`Record::cost`](crate::archive::Record::cost): its stored bytes and its header's size, before unpacking,
-/// whether that succeeds or not): several times the client's whole map archive.
-pub const MAX_TOTAL_UNPACKING: usize = 1 << 30;
-
-/// Reads every grid of an `NStcData.NOS` archive and hands each to `write` as it is unpacked, in table order, so at
-/// most one entry's bytes are held at a time. An entry that is not a valid grid is skipped, not fatal: the user's
-/// client decides what it holds.
-///
-/// # Errors
-///
-/// [`ImportError`] when the file is not an archive, unpacking it costs more than [`MAX_TOTAL_UNPACKING`], or `write`
-/// fails.
-pub fn import<E>(archive: &[u8], write: impl FnMut(u16, &[u8]) -> Result<(), E>) -> Result<Report, ImportError<E>> {
-    import_within(archive, MAX_TOTAL_UNPACKING, write)
-}
-
-/// [`import`] with another bound than [`MAX_TOTAL_UNPACKING`] on the bytes unpacking reads and writes in all.
-///
-/// # Errors
-///
-/// As [`import`], with `most` as the bound.
-pub fn import_within<E>(
-    archive: &[u8],
-    most: usize,
-    mut write: impl FnMut(u16, &[u8]) -> Result<(), E>,
-) -> Result<Report, ImportError<E>> {
-    let archive = Archive::parse(archive).map_err(ImportError::Archive)?;
-    let mut report = Report::default();
-    let mut spent: usize = 0;
-    for entry in archive.entries() {
-        let id = entry.id();
-        // Filtered before anything is read: an entry that is no map is never unpacked.
-        let Ok(map) = u16::try_from(id) else {
-            report.skipped.push((id, Skip::NotAMapNumber));
-            continue;
-        };
-        let record = match entry.record() {
-            Ok(record) => record,
-            Err(error) => {
-                report.skipped.push((id, Skip::Entry(error)));
-                continue;
-            }
-        };
-        // Charged before it is unpacked, whether unpacking then succeeds or not, for the bytes it reads as well as
-        // those it writes: many rows sharing one record that unpacks past its header's size, or one large stream that
-        // unpacks to little, cost their share every time. One record costs at most twice `MAX_PAYLOAD`, so the work
-        // past the bound is bounded too.
-        spent = spent.saturating_add(record.cost());
-        if spent > most {
-            return Err(ImportError::TooLarge { most });
-        }
-        let bytes = match record.unpack() {
-            Ok(bytes) => bytes,
-            Err(error) => {
-                report.skipped.push((id, Skip::Entry(error)));
-                continue;
-            }
-        };
-        match Grid::parse(&bytes) {
-            Ok(_) => {
-                write(map, &bytes).map_err(ImportError::Write)?;
-                report.written += 1;
-            }
-            Err(error) => report.skipped.push((id, Skip::Grid(error))),
-        }
-    }
-    Ok(report)
-}
-
-/// Where the grid of a client map goes in a content directory.
+/// The rows of `MapIDData.dat` (its rows, each ending in `\n`): `<from> <to> <third> <fourth> zts<n>e`; comments (`#`),
+/// `DATA` rows and blank rows are skipped.
 #[must_use]
-pub fn grid_path(content: &Path, client_map: u16) -> PathBuf {
-    content
-        .join(GRIDS_FOLDER)
-        .join(format!("{client_map}.{GRID_EXTENSION}"))
+pub fn map_id_rows(rows: &str) -> Vec<MapIdRow> {
+    rows.lines()
+        .filter_map(|line| {
+            let fields: Vec<&str> = line.split_whitespace().collect();
+            let [from, to, _, fourth, text] = fields.as_slice() else {
+                return None;
+            };
+            Some(MapIdRow {
+                from: from.parse().ok()?,
+                to: to.parse().ok()?,
+                fourth: fourth.parse().ok()?,
+                text: crate::dat::text_key(text)?,
+            })
+        })
+        .collect()
+}
+
+/// The name text of a map: that of the first row whose range holds it, 0 when its fourth column is -1 or no row holds
+/// it. Checked on today's content: the rule gives every one of its 779 maps' `name_id`.
+#[must_use]
+pub fn name_id(rows: &[MapIdRow], map: u16) -> u32 {
+    rows.iter()
+        .find(|row| (row.from..=row.to).contains(&u32::from(map)))
+        .filter(|row| row.fourth != -1)
+        .map_or(0, |row| row.text)
+}
+
+/// `maps/maps.toml`: one map per grid of the client (`maps`, in number order), named from `MapIDData.dat`, music 0,
+/// flag `base`; the rows of `overrides` (`data/importer/maps.toml`: `[[map]]` tables with an `id`) merged over them by
+/// ID, key by key (a row of a map without a grid is added).
+///
+/// # Errors
+///
+/// Every problem: an override that is not a `[[map]]` table with an `id`, an ID twice, a map that is not a map
+/// document after the merge.
+pub fn maps_document(
+    header: &str,
+    grids: &[u16],
+    map_ids: &[MapIdRow],
+    overrides: Option<&str>,
+) -> Result<String, Vec<String>> {
+    use toml::{Table, Value};
+    let mut problems = Vec::new();
+    let mut maps: std::collections::BTreeMap<u16, Table> = grids
+        .iter()
+        .map(|&map| {
+            let mut table = Table::new();
+            table.insert("id".into(), Value::Integer(i64::from(map)));
+            table.insert("name_id".into(), Value::Integer(i64::from(name_id(map_ids, map))));
+            table.insert("music".into(), Value::Integer(0));
+            table.insert("flags".into(), Value::Array(vec![Value::String("base".into())]));
+            (map, table)
+        })
+        .collect();
+    if let Some(text) = overrides {
+        match toml::from_str::<Table>(text) {
+            Ok(mut document) => {
+                let rows = match document.remove("map") {
+                    Some(Value::Array(rows)) => rows,
+                    None => Vec::new(),
+                    Some(_) => {
+                        problems.push("map: not a list of [[map]] tables".to_owned());
+                        Vec::new()
+                    }
+                };
+                for key in document.keys() {
+                    problems.push(format!("{key}: not a key of the overrides (only [[map]])"));
+                }
+                let mut seen = std::collections::BTreeSet::new();
+                for row in rows {
+                    let Value::Table(row) = row else {
+                        problems.push("map: a row that is not a table".to_owned());
+                        continue;
+                    };
+                    let Some(id) = row
+                        .get("id")
+                        .and_then(Value::as_integer)
+                        .and_then(|id| u16::try_from(id).ok())
+                    else {
+                        problems.push("map: a row without a map number (id)".to_owned());
+                        continue;
+                    };
+                    if !seen.insert(id) {
+                        problems.push(format!("map {id}: twice"));
+                        continue;
+                    }
+                    let merged = maps.entry(id).or_default();
+                    for (key, value) in row {
+                        merged.insert(key, value);
+                    }
+                }
+            }
+            Err(error) => problems.push(error.to_string()),
+        }
+    }
+    for (id, table) in &maps {
+        if let Err(error) = Value::Table(table.clone()).try_into::<content::MapDoc>() {
+            problems.push(format!("map {id}: {error}"));
+        }
+    }
+    if !problems.is_empty() {
+        return Err(problems);
+    }
+    let tables: Vec<Table> = maps.into_values().collect();
+    Ok(crate::gamedata::write::tables("map", header, &tables, MAP_KEYS))
 }

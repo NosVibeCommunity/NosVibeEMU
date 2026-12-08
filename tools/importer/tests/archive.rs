@@ -1,11 +1,22 @@
-//! The client's `NT Data` archives and the grids of `NStcData.NOS` (`docs/spec/world/maps.md` §2), on archives built
-//! here.
+//! The client's `NT Data` archives (`NStcData.NOS`: `docs/spec/world/maps.md` §2) and `importer unpack` of them, on
+//! archives built here.
 
 use crate::support::{Entry, archive, first_record, grid};
-use content::GridError;
 use importer::archive::{Archive, ArchiveError, EntryError, MAX_ENTRIES};
-use importer::maps::{self, Skip};
-use std::convert::Infallible;
+use importer::unpack::{unpack, unpack_within};
+
+/// Files written, by name.
+type Files = Vec<(String, Vec<u8>)>;
+
+/// Every file `unpack_within` writes, by name, and its result.
+fn unpacked(bytes: &[u8], most: usize) -> (Files, Result<usize, String>) {
+    let mut files = Vec::new();
+    let result = unpack_within(bytes, "", most, |name, bytes| {
+        files.push((name.to_owned(), bytes.to_vec()));
+        Ok(())
+    });
+    (files, result)
+}
 
 fn entries(bytes: &[u8]) -> Vec<(i32, Result<Vec<u8>, EntryError>)> {
     Archive::parse(bytes)
@@ -166,12 +177,11 @@ fn a_packed_entry_must_unpack_to_its_recorded_size() {
     assert_eq!(entries(&broken), [(1, Err(EntryError::Inflate))]);
 }
 
-/// Each grid of `NStcData.NOS` is written as is; an entry that is not a grid, or not numbered as a map, is skipped
-/// and listed.
+/// `importer unpack` of an `NT Data` archive: each entry unpacked, named by its number, with the prefix, in table
+/// order; an entry that cannot be read stops it, after what came before.
 #[test]
-fn the_grids_of_an_archive_are_its_valid_map_entries() {
+fn unpack_writes_each_entry_by_its_number() {
     let room = grid("###\n#.#\n###");
-    let field = grid("....\n.##.");
     let bytes = archive(&[
         Entry {
             id: 1,
@@ -179,53 +189,30 @@ fn the_grids_of_an_archive_are_its_valid_map_entries() {
             packed: true,
         },
         Entry {
-            id: 2,
-            payload: b"\x02\x00\x02\x00\x00",
-            packed: false,
-        },
-        Entry {
             id: -3,
-            payload: &room,
-            packed: false,
-        },
-        Entry {
-            id: 65_536,
-            payload: &room,
-            packed: false,
-        },
-        Entry {
-            id: 65_535,
-            payload: &field,
+            payload: b"not a grid",
             packed: false,
         },
     ]);
-    let mut grids = Vec::new();
-    let found = maps::import(&bytes, |map, grid| {
-        grids.push((map, grid.to_vec()));
-        Ok::<_, Infallible>(())
+    let mut files = Vec::new();
+    let count = unpack(&bytes, "m", |name, bytes| {
+        files.push((name.to_owned(), bytes.to_vec()));
+        Ok(())
     })
     .unwrap();
-    assert_eq!(grids, [(1, room), (65_535, field)]);
-    assert_eq!(found.written, 2);
+    assert_eq!(count, 2);
     assert_eq!(
-        found.skipped,
-        [
-            (
-                2,
-                Skip::Grid(GridError::WrongLength {
-                    width: 2,
-                    height: 2,
-                    cells: 1
-                })
-            ),
-            (-3, Skip::NotAMapNumber),
-            (65_536, Skip::NotAMapNumber),
-        ]
+        files,
+        [("m1".to_owned(), room), ("m-3".to_owned(), b"not a grid".to_vec())]
     );
-    assert_eq!(
-        maps::import(b"not an archive", |_, _| Ok::<_, Infallible>(())).unwrap_err(),
-        maps::ImportError::Archive(ArchiveError::NotAnArchive)
-    );
+    let mut broken = archive(&[Entry {
+        id: 1,
+        payload: b"x",
+        packed: false,
+    }]);
+    broken[0x19..0x1D].copy_from_slice(&(-1_i32).to_le_bytes());
+    assert!(unpacked(&broken, usize::MAX).1.unwrap_err().contains("entry 1"));
+    assert!(unpack(b"not an archive", "", |_, _| Ok(())).is_err());
 }
 
 /// The format gives record offsets as `i32 LE`: a negative one is outside the file.
@@ -286,11 +273,11 @@ fn shared_stream_of(ids: &[i32], stored: &[u8], declared: usize) -> Vec<u8> {
     bytes
 }
 
-/// Council round 1 of Phase 2: every grid was unpacked and kept before anything was written, so many rows sharing
-/// one highly compressible record made a few-KiB archive allocate without bound. Each grid is handed to the writer as
-/// it is unpacked, and what unpacking the archive costs is bounded in all.
+/// Council round 1 of Phase 2: every entry was unpacked and kept before anything was written, so many rows sharing
+/// one highly compressible record made a few-KiB archive allocate without bound. Each entry is handed to the writer
+/// as it is unpacked, and what unpacking the archive costs is bounded in all.
 #[test]
-fn grids_are_written_as_they_are_unpacked_within_a_total() {
+fn entries_are_written_as_they_are_unpacked_within_a_total() {
     let room = grid(&format!("{}\n", ".".repeat(1000)).repeat(4));
     let bytes = shared_record(100, &room);
     assert!(bytes.len() < 2_000, "{}", bytes.len());
@@ -298,80 +285,43 @@ fn grids_are_written_as_they_are_unpacked_within_a_total() {
     assert!(cost > room.len(), "{cost}");
 
     // Within the total: each written once, in table order, as it is unpacked.
-    let mut written = Vec::new();
-    let report = maps::import_within(&bytes, 100 * cost, |map, grid| {
-        assert_eq!(grid, room.as_slice());
-        written.push(map);
-        Ok::<_, Infallible>(())
-    })
-    .unwrap();
-    assert_eq!(written, (0..100).collect::<Vec<u16>>());
-    assert_eq!(report.written, 100);
-    assert!(report.skipped.is_empty());
+    let (files, result) = unpacked(&bytes, 100 * cost);
+    assert_eq!(result, Ok(100));
+    let names: Vec<String> = (0..100).map(|id: u16| id.to_string()).collect();
+    assert_eq!(files.iter().map(|(name, _)| name.clone()).collect::<Vec<_>>(), names);
+    assert!(files.iter().all(|(_, bytes)| *bytes == room));
 
-    // Past the total: the import stops there, after writing what came before.
-    let mut written = 0;
-    let stopped = maps::import_within(&bytes, 10 * cost + 1, |_, _| {
-        written += 1;
-        Ok::<_, Infallible>(())
-    });
-    assert_eq!(
-        stopped.unwrap_err(),
-        maps::ImportError::TooLarge { most: 10 * cost + 1 }
-    );
-    assert_eq!(written, 10);
+    // Past the total: it stops there, after writing what came before.
+    let (files, result) = unpacked(&bytes, 10 * cost + 1);
+    assert!(result.unwrap_err().contains("more than"));
+    assert_eq!(files.len(), 10);
 }
 
-/// Council round 2 of Phase 2: every record was unpacked before its ID was checked, and an entry that failed to unpack
-/// (one that unpacks past its header's size is unpacked up to 64 MiB and one byte first) was not counted against the
-/// total, so rows that are no map, or rows sharing one record that unpacks too far, unpacked without bound. An entry
-/// that is no map is never unpacked, and every unpacking is charged before it starts, whatever its outcome.
+/// Council round 2 of Phase 2: an entry that failed to unpack (one that unpacks past its header's size is unpacked up
+/// to 64 MiB and one byte first) was not counted against the total, so rows sharing one record that unpacks too far
+/// unpacked without bound. Every unpacking is charged before it starts, whatever its outcome.
 #[test]
-fn rows_that_are_no_map_or_unpack_too_far_stop_at_the_total() {
+fn rows_that_unpack_too_far_stop_at_the_total() {
     const MIB: usize = 1 << 20;
     // Unpacks to 2 MiB; its header says 1 MiB.
     let zeros = vec![0; 2 * MIB];
-
-    // Rows that are no map number are skipped without being unpacked: no total, however small, is reached.
-    let not_maps: Vec<i32> = (1..=2_000).map(|id| -id).collect();
-    let bytes = shared_record_of(&not_maps, &zeros, MIB);
-    let started = std::time::Instant::now();
-    let report = maps::import_within(&bytes, 0, |_, _| Ok::<_, Infallible>(())).unwrap();
-    assert_eq!(report.written, 0);
-    assert_eq!(report.skipped.len(), 2_000);
-    assert!(report.skipped.iter().all(|(_, why)| *why == Skip::NotAMapNumber));
-    assert!(
-        started.elapsed() < std::time::Duration::from_secs(5),
-        "{:?}",
-        started.elapsed()
-    );
-
-    // Map rows whose record unpacks past its header: each fails, and each is charged all the same, so the import
-    // stops at the total instead of unpacking 1 MiB per row for every row.
-    let ids: Vec<i32> = not_maps.iter().copied().chain(0..2_000).collect();
+    let ids: Vec<i32> = (0..2_000).collect();
     let bytes = shared_record_of(&ids, &zeros, MIB);
     let started = std::time::Instant::now();
-    let stopped = maps::import_within(&bytes, 10 * MIB, |_, _| Ok::<_, Infallible>(()));
-    assert_eq!(stopped.unwrap_err(), maps::ImportError::TooLarge { most: 10 * MIB });
+    let (files, result) = unpacked(&bytes, MIB);
+    assert!(result.unwrap_err().contains("more than"));
+    assert!(files.is_empty());
     assert!(
         started.elapsed() < std::time::Duration::from_secs(5),
         "{:?}",
         started.elapsed()
     );
 
-    // The same rows within a total that covers them: each is skipped with its size mismatch.
+    // Within a total that covers it: the size mismatch stops it.
     let bytes = shared_record_of(&[1, 2], &zeros, MIB);
-    let report = maps::import_within(&bytes, 2 * record_cost(&bytes), |_, _| Ok::<_, Infallible>(())).unwrap();
-    assert_eq!(
-        report.skipped,
-        [1, 2].map(|id| (
-            id,
-            Skip::Entry(EntryError::SizeMismatch {
-                expected: MIB,
-                found: MIB + 1
-            })
-        ))
-    );
+    let (_, result) = unpacked(&bytes, 2 * record_cost(&bytes));
+    let error = result.unwrap_err();
+    assert!(error.contains("entry 1") && error.contains("unpacks to"), "{error}");
 }
 
 /// A zlib stream of `empty` empty stored blocks, then one final stored block holding `payload` (at most 64 KiB): it
@@ -411,16 +361,17 @@ fn rows_sharing_a_large_record_that_unpacks_to_little_stop_at_the_total() {
     assert_eq!(cost, stream.len() + 1);
 
     let started = std::time::Instant::now();
-    let stopped = maps::import_within(&bytes, 16 * MIB, |_, _| Ok::<_, Infallible>(()));
-    assert_eq!(stopped.unwrap_err(), maps::ImportError::TooLarge { most: 16 * MIB });
+    let (files, result) = unpacked(&bytes, 16 * MIB);
+    assert!(result.unwrap_err().contains("more than"));
+    assert!(files.len() < 10, "{}", files.len());
     assert!(
         started.elapsed() < std::time::Duration::from_secs(5),
         "{:?}",
         started.elapsed()
     );
 
-    // Within a total that covers every row, each is read and skipped (one byte is no grid).
-    let report = maps::import_within(&bytes, ids.len() * cost, |_, _| Ok::<_, Infallible>(())).unwrap();
-    assert_eq!(report.skipped.len(), ids.len());
-    assert!(report.skipped.iter().all(|(_, why)| matches!(why, Skip::Grid(_))));
+    // Within a total that covers every row, each is written.
+    let (files, result) = unpacked(&bytes, ids.len() * cost);
+    assert_eq!(result, Ok(ids.len()));
+    assert!(files.iter().all(|(_, bytes)| bytes == b"x"));
 }

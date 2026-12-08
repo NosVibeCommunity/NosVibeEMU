@@ -1,7 +1,7 @@
 //! The command line: `importer <command> <arguments>`.
 
+use crate::build;
 use crate::gamedata;
-use crate::maps::{self, grid_path};
 use crate::portals::{self, SourceFile};
 use crate::publish;
 use crate::reference;
@@ -18,12 +18,26 @@ pub const USAGE: &str = "\
 usage: importer <command> <arguments>
 
 commands:
-  game-data <NostaleData-dir> <content-dir>
+  build [--check] [<data-dir>]
+      Regenerates every generated file of the game data folder (default data/, from the repository's root) from
+      the client's files (<data-dir>/client/: dat/, lang/, maps/, packet.txt) and the importer's hand-written
+      inputs (<data-dir>/importer/): items/, cards/, skills/, monsters/, drops/monsters/, bcards.toml,
+      dialogs.toml, texts/, grids/, maps/, and (from the capture) portals/, spawns/, shops/, recipes.toml, each
+      replaced whole. The same inputs give the same bytes. Nothing is written if any row is refused or the content
+      refuses the result. With --check nothing is written: it lists every generated file that differs, is missing
+      or is extra, and fails when there is one.
+  unpack <archive.NOS> <dir> [<prefix>]
+      Writes the files of one of the client's packed archives into <dir>, as the client unpacks them: each record
+      of a text archive (NSgtdData.NOS, NSlangData_<LANG>.NOS, NScliData_<LANG>.NOS) by its name, its rows ended
+      by CR; each entry of an NT Data archive (NStcData.NOS: the grids) by its number. <prefix> goes before each
+      name (uk_ for NScliData_UK.NOS's conststring.dat).
+  game-data <client-dir> <content-dir>
       Imports the client's items, buff cards, skills, monsters, BCard templates, NPC dialogs and the texts
-      of every language (NSgtdData.NOS, NSlangData_<LANG>.NOS, NScliData_<LANG>.NOS) into <content-dir>:
-      items/, cards/, skills/, monsters/, the monsters' drop lists (drops/monsters/), bcards.toml and
-      dialogs.toml are replaced whole, each text file it writes over the content's. Nothing is replaced if any row is refused or the
-      content refuses the result; a write that fails part-way undoes the others. Prints what was imported and what was kept in `unknown`.
+      of every language (<client-dir>/dat/, <client-dir>/lang/) into <content-dir>: items/, cards/, skills/,
+      monsters/, the monsters' drop lists (drops/monsters/), bcards.toml and dialogs.toml are replaced whole,
+      each text file it writes over the content's. Nothing is replaced if any row is refused or the content
+      refuses the result; a write that fails part-way undoes the others. Prints what was imported and what was
+      kept in `unknown`.
   upgrades <reference-systems-dir> <content-dir>
       Converts the reference server's shell, carved rune, cellon and tattoo configuration (its systems/
       folder) into <content-dir>/upgrades/: shells.toml, runes.toml, cellons.toml, tattoos.toml (decision
@@ -51,9 +65,6 @@ commands:
       without a medal. The rest is the destination file's, or the official values when it has none. Nothing is
       written if a file or key is missing or the content refuses the result. Prints what was converted and what
       was not.
-  maps <NStcData.NOS> <content-dir>
-      Writes the grid of every map in the client's NStcData.NOS to <content-dir>/grids/<map>.bin.
-      Entries that are not grids are skipped and listed.
   portals <map_portals-dir> <content-dir>
       Converts the reference server's portal files (every .yaml and .yml file under <map_portals-dir>)
       to <content-dir>/portals/imported.toml. Nothing is written if any file is refused.
@@ -67,8 +78,8 @@ commands:
   help
       Prints this text.";
 
-/// The largest client archive `importer maps` reads (the client's own is a few MiB): a larger file is refused before
-/// it is read into memory.
+/// The largest client file or archive the importer reads (the client's largest is a few MiB): a larger file is
+/// refused before it is read into memory.
 pub const MAX_ARCHIVE: u64 = 256 << 20;
 
 /// The largest text file (portal file, drawing) the importer reads.
@@ -106,12 +117,23 @@ pub fn run(args: &[OsString]) -> ExitCode {
     let args: Vec<&Path> = args.iter().map(Path::new).collect();
     let command = args.first().and_then(|command| command.to_str());
     let result = match (command, args.get(1..).unwrap_or_default()) {
+        (Some("build"), rest) if rest.len() <= 2 => match build_args(rest) {
+            Some((check, data)) => build_data(&data, check),
+            None => {
+                eprintln!("{USAGE}");
+                return ExitCode::from(2);
+            }
+        },
+        (Some("unpack"), [archive, dir]) => unpack(archive, dir, ""),
+        (Some("unpack"), [archive, dir, prefix]) => match prefix.to_str() {
+            Some(prefix) => unpack(archive, dir, prefix),
+            None => Err("the prefix is not UTF-8".to_owned()),
+        },
         (Some("game-data"), [client, content]) => import_game_data(client, content),
         (Some("upgrades"), [systems, content]) => import_upgrades(systems, content),
         (Some("reference-data"), [reference, content]) => import_reference(reference, content, None),
         (Some("reference-data"), [reference, content, second]) => import_reference(reference, content, Some(second)),
         (Some("social-data"), [reference, content]) => import_social(reference, content),
-        (Some("maps"), [archive, content]) => import_maps(archive, content),
         (Some("portals"), [folder, content]) => import_portals(folder, content),
         (Some("grid-from-text"), [drawing, grid]) => grid_from_text(drawing, grid),
         (Some("check"), [content]) => check(content),
@@ -134,54 +156,94 @@ pub fn run(args: &[OsString]) -> ExitCode {
     }
 }
 
-fn import_maps(archive: &Path, content: &Path) -> Result<(), String> {
-    let bytes = read_at_most(archive, MAX_ARCHIVE).map_err(|error| format!("{}: {error}", archive.display()))?;
-    let folder = grid_path(content, 0);
-    if let Some(folder) = folder.parent() {
-        fs::create_dir_all(folder).map_err(|error| format!("{}: {error}", folder.display()))?;
+/// The data folder `importer build` uses without one: `data/` of the repository (the importer's own crate is in
+/// `tools/importer/`), else `data` in the working folder.
+#[must_use]
+pub fn default_data() -> PathBuf {
+    let repository = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data");
+    match repository.canonicalize() {
+        Ok(repository) if repository.is_dir() => repository,
+        _ => PathBuf::from("data"),
     }
-    // Each grid is written as it is unpacked: the archive's grids are never all in memory at once.
-    let found = maps::import(&bytes, |map, grid| {
-        let path = grid_path(content, map);
-        fs::write(&path, grid).map_err(|error| format!("{}: {error}", path.display()))
-    })
-    .map_err(|error| match error {
-        maps::ImportError::Write(message) => message,
-        other => format!("{}: {other}", archive.display()),
+}
+
+/// `build`'s arguments: `--check`, and the data folder (the default one when absent); `None` on a usage error.
+fn build_args(args: &[&Path]) -> Option<(bool, PathBuf)> {
+    let mut check = false;
+    let mut data = None;
+    for arg in args {
+        if arg.as_os_str() == "--check" && !check {
+            check = true;
+        } else if data.is_none() && !arg.to_string_lossy().starts_with("--") {
+            data = Some(arg.to_path_buf());
+        } else {
+            return None;
+        }
+    }
+    Some((check, data.unwrap_or_else(default_data)))
+}
+
+fn build_data(data: &Path, check: bool) -> Result<(), String> {
+    let built = build::generate(data).map_err(|problems| {
+        let mut message = format!("{} problems, nothing written:", problems.len());
+        for problem in &problems {
+            message.push_str("\n  ");
+            message.push_str(problem);
+        }
+        message
     })?;
-    for (id, skip) in &found.skipped {
-        eprintln!("skipped entry {id}: {skip}");
+    let differences = build::differences(&built, data)?;
+    if check {
+        if differences.is_empty() {
+            println!(
+                "{}: the {} generated files are up to date",
+                data.display(),
+                built.files.len()
+            );
+            return Ok(());
+        }
+        for (path, difference) in &differences {
+            println!("{} {path}", difference.word());
+        }
+        return Err(format!(
+            "{}: {} generated files are not what `importer build` writes: run it and commit the result",
+            data.display(),
+            differences.len()
+        ));
     }
+    print!("{}", built.report);
+    if differences.is_empty() {
+        println!(
+            "{}: the {} generated files are up to date",
+            data.display(),
+            built.files.len()
+        );
+        return Ok(());
+    }
+    publish::replace(data, &built.files, &build::OWNED)?;
     println!(
-        "{} grids written to {}, {} entries skipped",
-        found.written,
-        content.display(),
-        found.skipped.len()
+        "{} generated files written to {} ({} changed)",
+        built.files.len(),
+        data.display(),
+        differences.len()
     );
     Ok(())
 }
 
-/// The client's `NostaleData` folder: files found by name without ASCII case.
-struct ClientFolder<'a>(&'a Path);
-
-impl gamedata::Files for ClientFolder<'_> {
-    fn read(&self, name: &str) -> Result<Option<Vec<u8>>, String> {
-        let entries = fs::read_dir(self.0).map_err(|error| format!("{}: {error}", self.0.display()))?;
-        for entry in entries {
-            let entry = entry.map_err(|error| format!("{}: {error}", self.0.display()))?;
-            if entry.file_name().to_string_lossy().eq_ignore_ascii_case(name) {
-                let path = entry.path();
-                return read_at_most(&path, MAX_ARCHIVE)
-                    .map(Some)
-                    .map_err(|error| format!("{}: {error}", path.display()));
-            }
-        }
-        Ok(None)
-    }
+fn unpack(archive: &Path, dir: &Path, prefix: &str) -> Result<(), String> {
+    let bytes = read_at_most(archive, MAX_ARCHIVE).map_err(|error| format!("{}: {error}", archive.display()))?;
+    fs::create_dir_all(dir).map_err(|error| format!("{}: {error}", dir.display()))?;
+    let count = crate::unpack::unpack(&bytes, prefix, |name, bytes| {
+        let path = dir.join(name);
+        fs::write(&path, bytes).map_err(|error| format!("{}: {error}", path.display()))
+    })
+    .map_err(|error| format!("{}: {error}", archive.display()))?;
+    println!("{count} files written to {}", dir.display());
+    Ok(())
 }
 
 fn import_game_data(client: &Path, content: &Path) -> Result<(), String> {
-    let imported = gamedata::import(&ClientFolder(client)).map_err(|problems| {
+    let imported = gamedata::import(&build::ClientFolder(client)).map_err(|problems| {
         let mut message = format!("{} problems, nothing written:", problems.len());
         for problem in &problems {
             message.push_str("\n  ");

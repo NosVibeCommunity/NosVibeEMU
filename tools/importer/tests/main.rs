@@ -2,6 +2,7 @@
 //! reference server data is in this repository.
 
 mod archive;
+mod build;
 mod cli;
 mod gamedata;
 mod portals;
