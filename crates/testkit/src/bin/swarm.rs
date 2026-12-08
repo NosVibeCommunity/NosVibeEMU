@@ -569,6 +569,10 @@ struct Bot {
     walked_at: Option<(Instant, (u16, u16))>,
     /// What its setup gave it (the benchmark), printed once it fights.
     note: String,
+    /// Its form (`c_mode 1 <its id> <morph> …`): above 0 while transformed.
+    morph: u32,
+    /// The last `msg` it was sent (why a transformation was refused).
+    last_msg: String,
     /// Its own draws (buffs, tattoo, walks).
     draws: Draws,
 }
@@ -645,6 +649,8 @@ async fn enter(shared: &Shared, number: usize, account: &str, channel: u8, name:
         ski_changed: false,
         walked_at: None,
         note: String::new(),
+        morph: 0,
+        last_msg: String::new(),
         draws: Draws::for_bot(args.seed, number),
     })
 }
@@ -869,6 +875,13 @@ async fn setup_bench(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> 
     step(shared, bot, "sp.points", pools).await;
     if let Err(e) = transform(shared, bot).await {
         warn(shared, &name, &e);
+    } else if bot.morph == 0 {
+        let why = if bot.last_msg.is_empty() {
+            "no answer"
+        } else {
+            &bot.last_msg
+        };
+        warn(shared, &name, &format!("not transformed ({why})"));
     }
     let buffs = fight::draw_buffs(&mut bot.draws, &args.buffs);
     for card in &buffs {
@@ -994,6 +1007,17 @@ fn observe(shared: &Shared, bot: &mut Bot, line: &str) {
             return;
         }
         // `cond 1 <id> 0 0 <speed>`: its speed now (a class, a card, a buff).
+        "c_mode" => {
+            let words: Vec<&str> = line.split(' ').collect();
+            if words.get(2).and_then(|w| w.parse::<u64>().ok()) == Some(bot.character) {
+                bot.morph = words.get(3).and_then(|w| w.parse().ok()).unwrap_or(0);
+            }
+            return;
+        }
+        "msg" => {
+            bot.last_msg = line.to_owned();
+            return;
+        }
         "cond" => {
             let words: Vec<&str> = line.split(' ').collect();
             if words.get(2).and_then(|w| w.parse::<u64>().ok()) == Some(bot.character)
