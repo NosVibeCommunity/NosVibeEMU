@@ -1,13 +1,11 @@
 //! The capture import (`docs/spec/content/capture.md`): each rule on a hand-written capture snippet, checked against a
 //! small made-up world; then the command on the synthetic content.
 
-use crate::support::Scratch;
 use importer::capture::names::Names;
 use importer::capture::parse::{self, Kind};
 use importer::capture::rules::Rules;
 use importer::capture::{self, Built, Cell, Known};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
 
 /// A made-up world: maps 1–3 and 20001 of 50 by 50 cells, walkable but for (0, 0); monsters 1–9; items 1–9 priced
 /// 100 each; skills 1–9.
@@ -60,7 +58,7 @@ fn reasons(built: &Built) -> Vec<(&str, &str)> {
 }
 
 /// `in` of a monster (3) or NPC (2): vnum, ID, cell, direction, dialog; no owner.
-fn seen(kind: u8, vnum: u32, id: u32, x: u16, y: u16, dir: u8, dialog: u32) -> String {
+pub fn seen(kind: u8, vnum: u32, id: u32, x: u16, y: u16, dir: u8, dialog: u32) -> String {
     format!("in {kind} {vnum} {id} {x} {y} {dir} 100 100 {dialog} 0 0 -1 1 0 -1 - 0 -1 0 0 0 0 0 0 0 0")
 }
 
@@ -422,54 +420,4 @@ fn spawn_rules_fix_remove_and_add_placements() {
     assert!(spawns.contains("[[npc]]\nid = 250\nvnum = 3\nx = 30\ny = 30\ndialog = 9\n"));
     assert!(!spawns.contains("id = 200"));
     assert_eq!(built.overrides.len(), 3);
-}
-
-/// The command on the synthetic content: the files it writes load.
-#[test]
-fn the_command_writes_content_the_server_loads() {
-    let scratch = Scratch::new("capture-command");
-    scratch.copy(
-        Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../synthetic-content")),
-        "content",
-    );
-    // The town (map 1) and the field (map 2): a portal each way, a monster, an NPC with a shop and a recipe.
-    let capture = [
-        "at 1 1 5 5 2 0 0 1 -1".to_owned(),
-        "c_map 0 1 1".to_owned(),
-        "gp 22 6 2 -1 0 0".to_owned(),
-        seen(3, 1, 10, 5, 5, 2, 0),
-        seen(2, 2, 20, 6, 6, 0, 100),
-        "shop 2 20 1 0 3 Shop".to_owned(),
-        "shopping 0 0 2 20".to_owned(),
-        "n_inv 2 20 0 100 1.0.1001.-1.25 1.1.1002.-1.7".to_owned(),
-        "n_run 14 17 2 20".to_owned(),
-        "m_list 2 1003 -100".to_owned(),
-        "pdtse 1 1003".to_owned(),
-        "m_list 3 1 1001 2 -1".to_owned(),
-        "at 1 2 3 10 2 0 0 1 -1".to_owned(),
-        "c_map 0 2 1".to_owned(),
-        "gp 2 10 1 -1 0 0".to_owned(),
-    ]
-    .join("\n");
-    scratch.write("client/packet.txt", capture);
-    for (lang, text) in [("fr", "zts1e\tBoutique\r\n"), ("uk", "zts1e\tShop\r\n")] {
-        for table in capture::names::TABLES {
-            scratch.write(&format!("client/lang/{}", capture::names::file(lang, table)), text);
-        }
-    }
-    scratch.write("importer/capture/shops.toml", "[names]\n20 = \"Town Shop\"\n");
-    let args: Vec<std::ffi::OsString> = vec![
-        "capture".into(),
-        scratch.path("client/packet.txt").into(),
-        scratch.path("importer").into(),
-        scratch.path("content").into(),
-    ];
-    assert_eq!(importer::cli::run(&args), std::process::ExitCode::SUCCESS);
-    let loaded = content::load(&scratch.path("content")).unwrap_or_else(|refused| panic!("{refused}"));
-    assert_eq!(loaded.portals().len(), 2);
-    assert_eq!(loaded.recipes().all().len(), 1);
-    let shops = std::fs::read_to_string(scratch.path("content/shops/1.toml")).unwrap();
-    assert!(shops.contains("name = \"Town Shop\""), "{shops}");
-    assert!(shops.contains("{ item = 1002, price = 7 }"));
-    assert!(!scratch.path("content/shops/2.toml").exists());
 }

@@ -10,9 +10,10 @@
 //! The same inputs give the same bytes on every run. `--check` writes nothing and lists every generated file that
 //! differs from, is missing in or is extra in the folder.
 
+use crate::capture;
 use crate::gamedata::{self, GENERATED};
 use crate::maps::{self, MAP_IDS_FILE, MAPS_FILE};
-use content::{GRID_EXTENSION, GRIDS_FOLDER, Grid, TEXTS_FOLDER};
+use content::{ChangeSet, GRID_EXTENSION, GRIDS_FOLDER, Grid, TEXTS_FOLDER};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
@@ -28,34 +29,38 @@ pub const IMPORTER_FOLDER: &str = "importer";
 /// The client's grids in its folder: one file per map, named by its number.
 pub const CLIENT_MAPS_FOLDER: &str = "maps";
 
+/// The capture in the client's folder.
+pub const CAPTURE_FILE: &str = "packet.txt";
+
 /// The overrides of `maps/maps.toml` in the importer's folder.
 pub const MAP_OVERRIDES: &str = "maps.toml";
 
-/// The files of the capture (`data/client/packet.txt`): portals, monster and NPC placements, shops, recipes.
-pub const CAPTURE_OWNED: [&str; 4] = [
-    content::PORTALS_FOLDER,
-    content::SPAWNS_FOLDER,
-    content::SHOPS_FOLDER,
-    content::RECIPES_FILE,
-];
+/// Every folder and file of the data folder `importer build` writes, each whole: nothing else is in them. The client's
+/// files give the game data's ([`gamedata::OWNED`]), the texts, the grids and the maps; the capture its own
+/// ([`capture::OWNED`]).
+pub const OWNED: [&str; 14] = concat(
+    concat::<7, 3, 10>(gamedata::OWNED, [TEXTS_FOLDER, GRIDS_FOLDER, content::MAPS_FOLDER]),
+    capture::OWNED,
+);
 
-/// Every folder and file of the data folder `importer build` writes, each whole: nothing else is in them.
-pub const OWNED: [&str; 14] = [
-    content::ITEMS_FOLDER,
-    content::CARDS_FOLDER,
-    content::SKILLS_FOLDER,
-    content::MONSTERS_FOLDER,
-    content::MONSTER_DROPS_FOLDER,
-    content::TEMPLATES_FILE,
-    content::DIALOGS_FILE,
-    TEXTS_FOLDER,
-    GRIDS_FOLDER,
-    content::MAPS_FOLDER,
-    CAPTURE_OWNED[0],
-    CAPTURE_OWNED[1],
-    CAPTURE_OWNED[2],
-    CAPTURE_OWNED[3],
-];
+/// Two lists in one, in order.
+const fn concat<const A: usize, const B: usize, const C: usize>(
+    first: [&'static str; A],
+    second: [&'static str; B],
+) -> [&'static str; C] {
+    assert!(A + B == C, "the lengths do not add up");
+    let mut out = [""; C];
+    let mut i = 0;
+    while i < A {
+        out[i] = first[i];
+        i += 1;
+    }
+    while i < C {
+        out[i] = second[i - A];
+        i += 1;
+    }
+    out
+}
 
 /// What a build made: every generated file (path in the data folder, bytes) and its report.
 #[derive(Debug, Default)]
@@ -193,17 +198,59 @@ pub fn generate(data: &Path) -> Result<Built, Vec<String>> {
             .insert(format!("{GRIDS_FOLDER}/{map}.{GRID_EXTENSION}"), bytes);
     }
 
-    // capture: portals/, spawns/, shops/, recipes.toml (from data/client/packet.txt). Until the capture is read, the
-    // data folder's own files are carried over as they are.
-    match carried_over(data, &CAPTURE_OWNED) {
-        Ok(files) => {
-            let _ = writeln!(built.report, "capture files carried over: {}", files.len());
-            built.files.extend(files);
-        }
-        Err(error) => problems.push(error),
+    if !problems.is_empty() {
+        return Err(problems);
     }
 
-    if problems.is_empty() { Ok(built) } else { Err(problems) }
+    // The content as it will be without the capture's files: the folder's hand-written files with everything generated
+    // so far. The capture's rows are checked against it (its maps and grids, monsters, items, skills).
+    let hand_written = hand_written(data).map_err(|refused| vec![refused])?;
+    let mut files = hand_written.clone();
+    for (path, bytes) in &built.files {
+        files.write(path.as_str(), bytes.clone());
+    }
+    let generated = content::load_files(files).map_err(|refused| {
+        vec![format!(
+            "the content generated from the client's files is refused: {refused}"
+        )]
+    })?;
+
+    // The portals, placements, shops and recipes of the capture (`docs/spec/content/capture.md`).
+    let captured = capture::from_folders(
+        &client.join(CAPTURE_FILE),
+        &importer,
+        &client.join(gamedata::LANG_FOLDER),
+        &generated,
+    )
+    .map_err(|problem| vec![problem])?;
+    drop(generated);
+    let _ = write!(built.report, "{captured}");
+    built.files.extend(captured.files);
+
+    // The whole result, as the server will load it: nothing is written (and `--check` does not pass) unless it loads.
+    let mut files = hand_written;
+    for (path, bytes) in &built.files {
+        files.write(path.as_str(), bytes.clone());
+    }
+    content::load_files(files).map_err(|refused| vec![format!("the generated content is refused: {refused}")])?;
+    Ok(built)
+}
+
+/// The data folder's files `importer build` does not write (the hand-written content), as the server reads them.
+fn hand_written(data: &Path) -> Result<ChangeSet, String> {
+    let folder = content::read_folder(data).map_err(|refused| format!("{}: {refused}", data.display()))?;
+    let mut files = ChangeSet::new();
+    for (path, bytes) in folder.iter() {
+        if let Some(bytes) = bytes
+            && !OWNED.iter().any(|owned| {
+                path.strip_prefix(owned)
+                    .is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+            })
+        {
+            files.write(path, std::sync::Arc::clone(bytes));
+        }
+    }
+    Ok(files)
 }
 
 impl ClientFolder<'_> {
@@ -255,19 +302,6 @@ fn client_grids(folder: &Path) -> Result<(Grids, Vec<(String, String)>), String>
     }
     skipped.sort();
     Ok((grids, skipped))
-}
-
-/// The files of `owned` (folders and files of the data folder) as they are.
-fn carried_over(data: &Path, owned: &[&str]) -> Result<BTreeMap<String, Vec<u8>>, String> {
-    let mut files = BTreeMap::new();
-    for path in owned {
-        for relative in present(data, path).map_err(|error| format!("{}: {error}", data.join(path).display()))? {
-            let full = data.join(&relative);
-            let bytes = fs::read(&full).map_err(|error| format!("{}: {error}", full.display()))?;
-            files.insert(relative, bytes);
-        }
-    }
-    Ok(files)
 }
 
 /// The files at `path` in the data folder: the file itself, or every file under the folder (hidden ones skipped), by
