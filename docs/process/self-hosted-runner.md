@@ -1,6 +1,7 @@
 # The self-hosted runner
 
-One GitHub Actions runner on the agent machine (WSL2, plan §12). It runs the nightly workflow (`nightly.yml`): the full
+One GitHub Actions runner on the agent VPS (`nosvibe-dev`, Ubuntu 26.04, 16 cores, 30 GB; owner, 2026-12-08: it
+replaced the runner on the owner's WSL2 PC, which is stopped). It runs the nightly workflow (`nightly.yml`): the full
 `xtask check` and the build-time budgets, later the heavy suites. Workflows select it with
 `runs-on: [self-hosted, nosvibe-heavy]`.
 
@@ -11,13 +12,13 @@ The pull request gate (`ci.yml`) no longer runs here: since task 1.2 it runs on 
 
 | Item | Value |
 |---|---|
-| Runner | `nosvibe-wsl`, labels `self-hosted, Linux, X64, nosvibe-heavy`, registered on `NosVibeCommunity/NosVibeEMU` only |
+| Runner | `nosvibe-vps` (the stopped WSL one: `nosvibe-wsl`), labels `self-hosted, Linux, X64, nosvibe-heavy`, registered on `NosVibeCommunity/NosVibeEMU` only |
 | Linux user | `nosvibe-runner`, no sudo, no access to the owner's keys |
 | Directory | `/home/nosvibe-runner/actions-runner` |
-| Service | systemd `actions.runner.NosVibeCommunity-NosVibeEMU.nosvibe-wsl.service`, installed with `svc.sh` |
-| `PATH` | from `actions-runner/.path`, with `/home/nosvibe-runner/.cargo/bin` first |
+| Service | systemd `actions.runner.NosVibeCommunity-NosVibeEMU.nosvibe-vps.service`, installed with `svc.sh` |
+| `PATH` | from `actions-runner/.path`: `/home/nosvibe-runner/.cargo/bin:/usr/local/bin:/usr/bin:/bin` |
 | Rust | the user's own rustup with Rust 1.100.1, rustfmt and clippy |
-| Shared tools | `/usr/local/bin`: `sccache`, `cargo-nextest`, `cargo-deny`, `cargo-hakari` (also `clang`, `mold` from apt) |
+| Shared tools | `/usr/local/bin`: `sccache`, `cargo-nextest`, `cargo-deny`, `cargo-hakari` (also `clang`, `mold`, `valgrind` from apt) |
 | sccache | `build.rustc-wrapper` in `~/.cargo/config.toml`; 30 GiB cache set in `~/.config/sccache/config` |
 | PostgreSQL | 18 on port 5433; role `nosvibe-runner` (`LOGIN CREATEDB`), peer authentication over the Unix socket |
 | Build slots | `/var/lib/nosvibe/build-slots/{0,1}`, shared with the agents; `xtask` takes one before building, and the nightly fuzz build and the budgets run's install of `iai-callgrind-runner` take one with `flock` |
@@ -40,7 +41,7 @@ it was removed on GitHub):
 2. As root: `cd /home/nosvibe-runner/actions-runner && ./svc.sh stop`.
 3. As `nosvibe-runner`, in the same directory (a newer release can be unpacked over it first):
    ```
-   ./config.sh --url https://github.com/NosVibeCommunity/NosVibeEMU --token <token> --name nosvibe-wsl \
+   ./config.sh --url https://github.com/NosVibeCommunity/NosVibeEMU --token <token> --name nosvibe-vps \
      --labels nosvibe-heavy --unattended --replace
    ```
    `self-hosted`, `Linux` and `X64` are added automatically.
