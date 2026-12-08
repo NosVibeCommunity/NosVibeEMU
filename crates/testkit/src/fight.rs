@@ -1,7 +1,9 @@
 //! The pure parts of the fight swarm (`src/bin/swarm.rs`, `docs/spec/toolkit/swarm.md`): the bots' skill rotation,
 //! the lines they read, their source addresses, the server's configuration values and its process figures from
-//! `/proc`.
+//! `/proc`; for the boss benchmark (§5 of the spec), the targets, the bots' assignment to them, the seeded draws
+//! and the walks' pacing.
 
+use content::CellPos;
 use std::net::{IpAddr, Ipv4Addr};
 use std::path::Path;
 use std::time::Duration;
@@ -17,6 +19,8 @@ pub struct FightSkill {
     pub cooldown: u32,
     /// Its cast time in tenths of a second (the content's `cast_time`).
     pub cast_time: u32,
+    /// Aimed at its caster (`u_s <cast> 1 <its character>`: a buff, or an area around it) rather than the target.
+    pub on_self: bool,
 }
 
 impl FightSkill {
@@ -42,6 +46,7 @@ impl FightSkill {
             cast,
             cooldown,
             cast_time,
+            on_self: false,
         })
     }
 
@@ -107,6 +112,12 @@ impl Rotation {
                 *ready = (*ready).min(now);
             }
         }
+    }
+
+    /// Whether a cast is still landing at `now` (no use, and no walk, before it ends).
+    #[must_use]
+    pub fn casting(&self, now: Duration) -> bool {
+        now < self.free
     }
 
     /// The next time anything may be ready (to sleep until then).
@@ -296,6 +307,23 @@ pub fn status_resident(status: &str) -> Option<u64> {
     Some(kib * 1024)
 }
 
+/// The machine's busy and total clock ticks over every core, from a `/proc/stat` text (its `cpu` line: user, nice,
+/// system, idle, iowait, irq, softirq, steal; idle and iowait are not busy).
+#[must_use]
+pub fn machine_ticks(stat: &str) -> Option<(u64, u64)> {
+    let line = stat.lines().find(|line| line.starts_with("cpu "))?;
+    let values: Vec<u64> = line
+        .split_whitespace()
+        .skip(1)
+        .take(8)
+        .map(str::parse)
+        .collect::<Result<_, _>>()
+        .ok()?;
+    let total: u64 = values.iter().sum();
+    let idle = values.get(3)? + values.get(4).copied().unwrap_or(0);
+    Some((total - idle, total))
+}
+
 /// Reads a process's [`ProcSample`]; `None` when it is gone.
 #[must_use]
 pub fn sample(pid: u32) -> Option<ProcSample> {
@@ -358,4 +386,239 @@ fn holds_socket(fds: &Path, wanted: &[String]) -> bool {
             .and_then(|target| target.to_str().map(|t| wanted.iter().any(|w| w == t)))
             .unwrap_or(false)
     })
+}
+
+/// A boss's place: a map and a cell (`--targets`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Place {
+    /// The map.
+    pub map: u16,
+    /// Column.
+    pub x: u16,
+    /// Row.
+    pub y: u16,
+}
+
+/// Reads `<map>:<x>,<y>` places separated by `;` or line ends (a `--targets` value, or a file's text); `#` starts a
+/// comment to the line's end, blank entries are skipped.
+///
+/// # Errors
+/// A message naming the entry that does not read, or no place at all.
+pub fn parse_places(text: &str) -> Result<Vec<Place>, String> {
+    let mut places = Vec::new();
+    for line in text.lines() {
+        let line = line.split('#').next().unwrap_or("");
+        for entry in line.split(';').map(str::trim).filter(|entry| !entry.is_empty()) {
+            let bad = |what: &str| format!("`{entry}`: {what} (map:x,y)");
+            let (map, cell) = entry.split_once(':').ok_or_else(|| bad("no map"))?;
+            let (x, y) = cell.split_once(',').ok_or_else(|| bad("no cell"))?;
+            let number = |text: &str, what: &str| text.trim().parse::<u16>().map_err(|e| bad(&format!("{what}: {e}")));
+            places.push(Place {
+                map: number(map, "map")?,
+                x: number(x, "x")?,
+                y: number(y, "y")?,
+            });
+        }
+    }
+    if places.is_empty() {
+        return Err("no target place".into());
+    }
+    Ok(places)
+}
+
+/// The target of the bot `index` places into the run (from 0): `per_target` bots each, the first block on the first
+/// target, the next on the second, round the targets again after the last (with a wave of `per_target` bots: wave 1
+/// on target 1, …, wave `targets + 1` on target 1 again).
+#[must_use]
+pub fn target_of(index: usize, per_target: usize, targets: usize) -> usize {
+    (index / per_target.max(1)) % targets.max(1)
+}
+
+/// A small seeded generator (SplitMix64): the swarm's draws are the same for a seed, whatever the order the bots
+/// run in (each bot has its own, [`Draws::for_bot`]).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Draws(u64);
+
+impl Draws {
+    /// A generator seeded with `seed`.
+    #[must_use]
+    pub const fn new(seed: u64) -> Self {
+        Self(seed)
+    }
+
+    /// Bot `number`'s generator of the run seeded with `seed`.
+    #[must_use]
+    pub fn for_bot(seed: u64, number: usize) -> Self {
+        let mut mixer = Self(seed ^ (number as u64).wrapping_mul(0xD1B5_4A32_D192_ED03));
+        Self(mixer.next_u64())
+    }
+
+    /// The next 64 bits.
+    pub fn next_u64(&mut self) -> u64 {
+        self.0 = self.0.wrapping_add(0x9E37_79B9_7F4A_7C15);
+        let mut z = self.0;
+        z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
+        z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
+        z ^ (z >> 31)
+    }
+
+    /// A number in `0..n` (0 when `n` is 0).
+    pub fn below(&mut self, n: u64) -> u64 {
+        if n == 0 {
+            return 0;
+        }
+        // The multiply-shift reduction: unbiased enough for draws of a few dozen values.
+        ((u128::from(self.next_u64()) * u128::from(n)) >> 64) as u64
+    }
+
+    /// A number in `low..=high`.
+    pub fn between(&mut self, low: u64, high: u64) -> u64 {
+        low + self.below(high.saturating_sub(low) + 1)
+    }
+
+    /// One of `items`, `None` when empty.
+    pub fn pick<'a, T>(&mut self, items: &'a [T]) -> Option<&'a T> {
+        items.get(usize::try_from(self.below(items.len() as u64)).ok()?)
+    }
+}
+
+/// A random number of distinct cards of `cards`, 1 to all of them, in the order drawn (none when `cards` is empty).
+pub fn draw_buffs(draws: &mut Draws, cards: &[u32]) -> Vec<u32> {
+    let mut pool = cards.to_vec();
+    pool.dedup();
+    if pool.is_empty() {
+        return pool;
+    }
+    let count = usize::try_from(draws.between(1, pool.len() as u64)).unwrap_or(1);
+    // A partial Fisher–Yates shuffle: the first `count` places.
+    for at in 0..count {
+        let rest = (pool.len() - at) as u64;
+        let pick = at + usize::try_from(draws.below(rest)).unwrap_or(0);
+        pool.swap(at, pick);
+    }
+    pool.truncate(count);
+    pool
+}
+
+/// The skills of a `ski` line (`ski 0 <base> <base 2> [<tattoo>|<level> …] [<skill> …]`): every number after the
+/// leading `0`, in order, each once; the tattoos (`<skill>|<level>`) left out.
+#[must_use]
+pub fn ski_skills(line: &str) -> Vec<u32> {
+    let mut skills: Vec<u32> = Vec::new();
+    for word in line.split(' ').skip(2) {
+        if let Ok(skill) = word.parse::<u32>()
+            && !skills.contains(&skill)
+        {
+            skills.push(skill);
+        }
+    }
+    skills
+}
+
+/// What the swarm needs of a skill's definition to use it in a fight.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SkillUse {
+    /// Its cast ID.
+    pub cast: u16,
+    /// Its cooldown in tenths of a second.
+    pub cooldown: u32,
+    /// Its cast time in tenths of a second.
+    pub cast_time: u32,
+    /// How it is aimed.
+    pub aim: Aim,
+}
+
+/// How a skill is aimed, for the swarm.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Aim {
+    /// At the target (an entity).
+    Target,
+    /// At its caster (a buff, an area around it).
+    Caster,
+    /// Not usable by the swarm: passive, aimed at a cell, or not a player's.
+    No,
+}
+
+/// The rotation of the skills `ski` lists (`known`), each looked up with `lookup`: the one of cast ID 0 (the basic
+/// attack) first, the other usable ones after it by cast ID. Empty when no basic attack is among them.
+pub fn rotation_of(known: &[u32], lookup: impl Fn(u32) -> Option<SkillUse>) -> Vec<FightSkill> {
+    let mut usable: Vec<FightSkill> = known
+        .iter()
+        .filter_map(|&vnum| {
+            let skill = lookup(vnum)?;
+            (skill.aim != Aim::No).then_some(FightSkill {
+                vnum,
+                cast: skill.cast,
+                cooldown: skill.cooldown,
+                cast_time: skill.cast_time,
+                on_self: skill.aim == Aim::Caster,
+            })
+        })
+        .collect();
+    usable.sort_by_key(|skill| (skill.cast, skill.vnum));
+    // One skill per cast ID: the client names a skill by it.
+    usable.dedup_by_key(|skill| skill.cast);
+    match usable.first() {
+        Some(first) if first.cast == 0 && !first.on_self => usable,
+        _ => Vec::new(),
+    }
+}
+
+/// A cell to walk to next around the target at `boss`: within `radius` of it on each axis (never its own cell),
+/// not the walker's cell `from`, at most `step` cells from it (octile), walkable; `None` after a dozen draws found
+/// none.
+pub fn stroll_cell(
+    draws: &mut Draws,
+    boss: (u16, u16),
+    from: (u16, u16),
+    radius: u16,
+    step: u32,
+    walkable: impl Fn(u16, u16) -> bool,
+) -> Option<(u16, u16)> {
+    let side = u64::from(radius) * 2 + 1;
+    for _ in 0..12 {
+        let dx = u16::try_from(draws.below(side)).unwrap_or(0);
+        let dy = u16::try_from(draws.below(side)).unwrap_or(0);
+        let x = (boss.0 + dx).checked_sub(radius)?;
+        let y = (boss.1 + dy).checked_sub(radius)?;
+        let cell = (x, y);
+        if cell == boss || cell == from || octile(from, cell) > step || !walkable(x, y) {
+            continue;
+        }
+        return Some(cell);
+    }
+    None
+}
+
+/// How long a walk from `from` to `to` lasts at `speed`, in milliseconds: the server's own measure
+/// (`rules::position::walk_duration_ms`, `docs/spec/world/movement.md` §2.5).
+#[must_use]
+pub fn walk_ms(from: (u16, u16), to: (u16, u16), speed: u8, cell_ms_at_speed_1: u32) -> u64 {
+    rules::position::walk_duration_ms(
+        CellPos::new(from.0, from.1),
+        CellPos::new(to.0, to.1),
+        speed,
+        cell_ms_at_speed_1,
+    )
+}
+
+/// When a bot may walk again: never before its last walk ended, plus a pause. A walk that starts only once the one
+/// before it ended owes the server nothing from before, so the movement budget (`movement.md` §2.7) never refuses
+/// it, whatever the pauses.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct WalkPacer {
+    next: Duration,
+}
+
+impl WalkPacer {
+    /// Whether a walk may start at `now`.
+    #[must_use]
+    pub fn ready(self, now: Duration) -> bool {
+        now >= self.next
+    }
+
+    /// A walk lasting `walk_ms` started at `now`; the next waits for its end and `pause` more.
+    pub fn walked(&mut self, now: Duration, walk_ms: u64, pause: Duration) {
+        self.next = now + Duration::from_millis(walk_ms) + pause;
+    }
 }

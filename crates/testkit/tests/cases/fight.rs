@@ -3,8 +3,9 @@
 use std::collections::BTreeSet;
 use std::time::Duration;
 use testkit::fight::{
-    FightSkill, Rotation, Seen, around, config_value, listening_inodes, octile, read_line, source_ip, stat_ticks,
-    status_resident,
+    Aim, Draws, FightSkill, Place, Rotation, Seen, SkillUse, WalkPacer, around, config_value, draw_buffs,
+    listening_inodes, machine_ticks, octile, parse_places, read_line, rotation_of, ski_skills, source_ip, stat_ticks,
+    status_resident, stroll_cell, target_of, walk_ms,
 };
 
 fn ms(value: u64) -> Duration {
@@ -19,7 +20,8 @@ fn a_skill_reads_with_and_without_its_cast_time() {
             vnum: 202,
             cast: 2,
             cooldown: 100,
-            cast_time: 4
+            cast_time: 4,
+            on_self: false,
         })
     );
     assert_eq!(FightSkill::parse("200:0:5").map(|s| s.cast_time), Ok(0));
@@ -171,4 +173,192 @@ fn proc_figures_are_read() {
     assert_eq!(listening_inodes(tcp, 4000), vec![777]);
     assert_eq!(listening_inodes(tcp, 4001), vec![999]);
     assert!(listening_inodes(tcp, 4002).is_empty());
+}
+
+// The boss benchmark's pure parts (`docs/spec/toolkit/swarm.md` §5).
+
+#[test]
+fn target_places_read_from_a_flag_or_a_file() {
+    let places = parse_places("1:35,62;1:46,56; 1:48,99 ;").unwrap();
+    assert_eq!(
+        places,
+        vec![
+            Place { map: 1, x: 35, y: 62 },
+            Place { map: 1, x: 46, y: 56 },
+            Place { map: 1, x: 48, y: 99 },
+        ]
+    );
+    let file = "# the bosses\n1:79,114\n\n2:60,149 # a comment\n1:95,141;1:71,66\n";
+    assert_eq!(parse_places(file).unwrap().len(), 4);
+    assert_eq!(parse_places(file).unwrap()[1], Place { map: 2, x: 60, y: 149 });
+    assert!(parse_places("").is_err());
+    assert!(parse_places("# nothing").is_err());
+    assert!(parse_places("1:35").is_err());
+    assert!(parse_places("35,62").is_err());
+    assert!(parse_places("1:35,x").is_err());
+    assert!(parse_places("1:70000,1").is_err());
+}
+
+#[test]
+fn waves_fill_the_bosses_one_each_then_round_robin() {
+    // Waves of 50 over 9 bosses: wave 1 on boss 0, wave 9 on boss 8, wave 10 on boss 0 again.
+    assert_eq!(target_of(0, 50, 9), 0);
+    assert_eq!(target_of(49, 50, 9), 0);
+    assert_eq!(target_of(50, 50, 9), 1);
+    assert_eq!(target_of(8 * 50 + 49, 50, 9), 8);
+    assert_eq!(target_of(9 * 50, 50, 9), 0);
+    assert_eq!(target_of(10 * 50 + 3, 50, 9), 1);
+    // A wave of 10 bots on 2 bosses (the smoke run): all on the first.
+    assert!((0..10).all(|n| target_of(n, 10, 2) == 0));
+    // Degenerate inputs do not divide by zero.
+    assert_eq!(target_of(5, 0, 3), 2);
+    assert_eq!(target_of(5, 10, 0), 0);
+}
+
+#[test]
+fn draws_are_the_same_for_a_seed_and_differ_by_bot() {
+    let first: Vec<u64> = (0..5)
+        .map({
+            let mut d = Draws::for_bot(7, 3);
+            move |_| d.next_u64()
+        })
+        .collect();
+    let again: Vec<u64> = (0..5)
+        .map({
+            let mut d = Draws::for_bot(7, 3);
+            move |_| d.next_u64()
+        })
+        .collect();
+    assert_eq!(first, again);
+    assert_ne!(Draws::for_bot(7, 4).next_u64(), first[0]);
+    assert_ne!(Draws::for_bot(8, 3).next_u64(), first[0]);
+    let mut d = Draws::new(1);
+    for _ in 0..1000 {
+        assert!(d.below(6) < 6);
+        let v = d.between(3, 5);
+        assert!((3..=5).contains(&v));
+    }
+    assert_eq!(d.below(0), 0);
+    assert_eq!(d.pick::<u8>(&[]), None);
+}
+
+#[test]
+fn buff_draws_take_one_to_all_distinct_cards() {
+    let pool = [72, 138, 139, 155, 153, 67, 91, 89, 134, 157];
+    let mut sizes = BTreeSet::new();
+    for bot in 0..400 {
+        let mut draws = Draws::for_bot(1, bot);
+        let drawn = draw_buffs(&mut draws, &pool);
+        assert!((1..=pool.len()).contains(&drawn.len()));
+        let distinct: BTreeSet<u32> = drawn.iter().copied().collect();
+        assert_eq!(distinct.len(), drawn.len(), "no card twice: {drawn:?}");
+        assert!(drawn.iter().all(|card| pool.contains(card)));
+        sizes.insert(drawn.len());
+    }
+    // Over 400 bots every count from 1 to all appears.
+    assert_eq!(sizes.len(), pool.len());
+    assert!(draw_buffs(&mut Draws::new(1), &[]).is_empty());
+    assert_eq!(draw_buffs(&mut Draws::new(1), &[72]), vec![72]);
+}
+
+#[test]
+fn the_skill_list_reads_without_its_tattoos() {
+    assert_eq!(
+        ski_skills("ski 0 1056 1056 1110|9 1056 1057 1058 1062 220 221"),
+        vec![1056, 1057, 1058, 1062, 220, 221]
+    );
+    assert_eq!(ski_skills("ski 0 220 221"), vec![220, 221]);
+}
+
+#[test]
+fn the_rotation_starts_with_the_basic_attack_and_skips_what_cannot_be_aimed() {
+    let lookup = |vnum: u32| -> Option<SkillUse> {
+        let (cast, aim) = match vnum {
+            1056 => (0, Aim::Target),
+            1057 => (1, Aim::Target),
+            1062 => (6, Aim::Caster),
+            1063 => (7, Aim::No),
+            // A second skill of cast 1: the first by number is kept.
+            1099 => (1, Aim::Target),
+            _ => return None,
+        };
+        Some(SkillUse {
+            cast,
+            cooldown: 60,
+            cast_time: 2,
+            aim,
+        })
+    };
+    let rotation = rotation_of(&[1062, 1099, 1057, 1063, 1056, 5000], lookup);
+    let casts: Vec<(u16, u32, bool)> = rotation.iter().map(|s| (s.cast, s.vnum, s.on_self)).collect();
+    assert_eq!(casts, vec![(0, 1056, false), (1, 1057, false), (6, 1062, true)]);
+    // No basic attack: no rotation.
+    assert!(rotation_of(&[1057, 1062], lookup).is_empty());
+}
+
+#[test]
+fn strolls_stay_around_the_boss_within_a_step_on_walkable_cells() {
+    let boss = (50, 50);
+    let mut draws = Draws::new(9);
+    let mut from = (51, 50);
+    for _ in 0..500 {
+        let cell = stroll_cell(&mut draws, boss, from, 2, 3, |x, _| x != 48).expect("a cell");
+        assert_ne!(cell, boss);
+        assert_ne!(cell, from);
+        assert!(cell.0.abs_diff(50) <= 2 && cell.1.abs_diff(50) <= 2, "{cell:?}");
+        assert!(octile(from, cell) <= 3);
+        assert_ne!(cell.0, 48, "not walkable");
+        from = cell;
+    }
+    // Nothing walkable: none.
+    assert_eq!(stroll_cell(&mut draws, boss, from, 2, 3, |_, _| false), None);
+    // At the map's edge no cell wraps below 0.
+    let edge = stroll_cell(&mut Draws::new(2), (0, 0), (1, 1), 2, 3, |_, _| true);
+    assert!(edge.is_none_or(|(x, y)| x <= 2 && y <= 2));
+}
+
+#[test]
+fn walks_are_paced_past_their_end_so_the_budget_never_refuses() {
+    // 2 cells straight at speed 14 (2500 ms a cell at speed 1): ⌊2 × 2500 / 14⌋ = 357 ms, the server's measure.
+    assert_eq!(walk_ms((10, 10), (12, 10), 14, 2500), 357);
+    assert_eq!(walk_ms((10, 10), (10, 10), 14, 2500), 0);
+    let mut pacer = WalkPacer::default();
+    assert!(pacer.ready(ms(0)));
+    pacer.walked(ms(1_000), 357, ms(2_000));
+    assert!(!pacer.ready(ms(3_356)));
+    assert!(pacer.ready(ms(3_357)));
+    // Against the server's budget (`rules::position::WalkBudget`): a walk that starts after the last one ended owes
+    // nothing from before, so a long run of paced walks stays at one walk's charge.
+    let budget = rules::position::WalkBudget::new(
+        rules::position::WalkTolerance::new(
+            content::WalkRules {
+                base_distance: 5,
+                distance_per_10_speed: 4,
+                vehicle_margin: 3,
+                cell_ms_at_speed_1: 2500,
+            },
+            14,
+            false,
+        ),
+        14,
+        2500,
+    );
+    let (mut now, mut owed, mut pacer) = (0u64, 0u64, WalkPacer::default());
+    let mut draws = Draws::new(3);
+    for _ in 0..1000 {
+        while !pacer.ready(ms(now)) {
+            now += 10;
+        }
+        let walk = walk_ms((0, 0), (3, 3), 14, 2500);
+        owed = budget.charge(now, owed, walk).expect("a paced walk is never refused");
+        pacer.walked(ms(now), walk, ms(draws.between(0, 50)));
+    }
+}
+
+#[test]
+fn the_machine_busy_time_leaves_out_idle_and_iowait() {
+    let stat = "cpu  100 5 50 800 40 3 2 0 0 0\ncpu0 50 2 25 400 20 1 1 0 0 0\nintr 1\n";
+    // Busy: user + nice + system + irq + softirq + steal; total adds idle and iowait.
+    assert_eq!(machine_ticks(stat), Some((160, 1000)));
+    assert_eq!(machine_ticks("intr 1\n"), None);
 }
