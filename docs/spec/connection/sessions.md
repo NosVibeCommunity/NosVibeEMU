@@ -247,11 +247,11 @@ close the database).
   Its next login is refused (`failc 7`, [`login.md`](login.md)), and so is a channel entry (§3) and a selection on
   the character screen (`select` checks the ban before `OK`: a session claimed between the handshake's check and the
   ban). *Here: the reference's `ban` kicks the named character's session; an account playing another character, or on
-  the character screen, would stay.* A game master bans for 30 minutes to 7 days, an administrator any length or `perm`;
-  nobody bans an account of its own role or higher; the operator (MCP, `server control`) may do all. `$unban`
-  lifts every ban in force or to come, with the reason and the lifter's name; `$bans` lists the history. *ref: `ban`
-  takes at most 168 hours (a game master), saves the penalty and kicks; owner question 3 of `docs/plan/commands.md`
-  for the lengths and roles.*
+  the character screen, would stay.* A game master bans for at most 7 days (any length above zero), an administrator
+  any length or `perm`; nobody bans an account of its own role or higher; the operator (MCP, `server control`) may do
+  all. `$unban` lifts every ban in force or to come, with the reason and the lifter's name; `$bans` lists the history.
+  *ref: `ban` takes at most 168 hours (a game master) and sets no minimum (council R1-13), saves the penalty and kicks;
+  owner question 3 of `docs/plan/commands.md` for the lengths and roles.*
 - **Role** (`$setrank <player> <role>`, `account.role`, administrators): a role below the caller's own, on an account
   below it; it applies from the account's next login (a `$kick` applies it at once). *ref: `setrank`; D176.*
 
