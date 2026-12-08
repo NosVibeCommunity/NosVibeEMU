@@ -50,6 +50,14 @@ measures `incremental_system`: a one-line change in the first system crate, or i
   slots (`MapJoinSlot::Mates`, after `players`), leave with it (`LeftMap`), and `World::remove_player` takes any
   left.
   *Plan (phase 5, D81, D82, D84).*
+- **Game master overrides** (D175, `docs/plan/commands.md`; `world::gm`): a speed, a size, a camera zoom and god
+  mode that a game master's command puts on a player, in a side table of the world keyed by `PlayerKey`
+  (`World::gm_overrides`), set and cleared per kind (`set_gm_override`, which refuses a key not in the world, and
+  `clear_gm_override`); the entry goes with its last override. Never saved; kept across map changes on the shard;
+  `World::remove_player` drops them, so a logout or a channel move (the player leaves this shard's world) ends them.
+  The table only holds values: the systems that own each meaning read them (tasks C.2, C.3). The player row carries
+  nothing (`player_entity_bytes`); `gm_override_bytes` reports one entry (`../toolkit/budgets.md`). *Plan D175;
+  here (task C.0): a channel move ends them like a logout, see §8.*
 - **Timers** are a binary heap ordered by `(deadline, sequence)`: equal deadlines run in scheduling order. Cancelling
   is lazy; the heap is rebuilt when stale entries outnumber live ones by more than 64. *Here: determinism needs a
   total order.*
@@ -311,3 +319,8 @@ in each instance's fault scope; the dry run's impact, the checkers and the pin t
    except `telemetry`, which joins when that crate exists.
 10. *Settled:* **Identity fields through `player_mut`.** The engine's fields of `Player` are private with getters
     (§4), so a handler cannot change them.
+11. **Game master overrides across a channel move** (D175): the plan keeps them across map changes and ends them
+    when the character leaves the world; a channel move takes the player out of one shard's world into another's,
+    so today it ends them. Whether a game master expects a `$speed` to survive `$changechannel` (the reference server
+    keeps its custom speed on the player until `$speed` alone, its channel change being a reconnect) is open; carrying
+    them would need the move's hand-over to take them along.
