@@ -233,8 +233,11 @@ close the database).
 - **Kick** (`$kick <player>`, `session.kick`, decision D176): the player's shard asks for its disconnect
   (`DisconnectReason::Kicked`); its connection closes after the step's flush and the character leaves the world as
   on any disconnect, with its final save (§1). The game master's answer leaves with that flush. A player on any
-  channel: the command runs on every shard and the one holding the player answers. *ref: `kick` disconnects the
-  session, on any channel; here: through the normal leave, so nothing is lost.*
+  channel: the command runs on every shard and the one holding the player answers. Nobody kicks a player of its own
+  role or higher (its role in the world, checked on the player's shard with the caller's role, which every shard is
+  given); the operator (MCP, `server control`) kicks anyone. *ref: `kick` disconnects the session, on any channel,
+  whatever the role; here: through the normal leave, so nothing is lost; the roles as the ban's (owner default,
+  council R1-2).*
 - **Ban** (`$ban <player> <duration> <reason>`, `account.ban`): the ban is written first ([`../characters/data.md`](../characters/data.md)
   "Ban"), then the player is kicked when online; its next login is refused (`failc 7`, [`login.md`](login.md)) and so
   is a channel entry (§3). A game master bans for 30 minutes to 7 days, an administrator any length or `perm`;
@@ -359,6 +362,6 @@ list, and that the entry sequence draws the character and the map ([`../world/en
     a cross-channel line (as in the reference server). Login names cannot hold spaces or `^`, so this needs a client
     that sends extra words after the account name (open question 2).
 13. *Settled:* `DAC` is defined in `packets` and listed in [`packets.md`](packets.md) §2.
-14. **Kicking a higher role.** `$kick` takes any player, whatever its role (the reference's `kick` checks none); a game
-    master may kick an administrator. Whether a kick should follow the ban's rule (nobody below the target's role) is
-    the owner's to say.
+14. *Settled:* **Kicking a higher role.** The reference's `kick` checks no role; ours follows the ban's rule: nobody
+    kicks a player of its own role or higher, on any shard; the operator kicks anyone (§7a; owner default of
+    `docs/plan/commands.md` question 3, council R1-2).

@@ -573,6 +573,13 @@ fn session_kick(ctx: &mut Ctx<'_>, call: CommandCall<'_>) -> Result<String, Comm
         .map_err(|_| CommandError::Usage("session.kick <player>"))?;
     let key = find_player(ctx, name).ok_or(CommandError::NotFound("player"))?;
     let player = ctx.player(key).ok_or(CommandError::NotFound("player"))?;
+    // Nobody acts on an equal or higher role (owner, `docs/plan/commands.md` question 3; the role the player has in the
+    // world); the operator may kick anyone, as it may ban anyone (council R1-2).
+    if call.role.is_some_and(|own| player.role() >= own) {
+        return Err(CommandError::Refused(
+            "you may not kick a player of your role or higher",
+        ));
+    }
     let answer = json!({
         "player": &*player.name,
         "character": player.character().get(),
