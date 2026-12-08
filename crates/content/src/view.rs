@@ -106,6 +106,39 @@ macro_rules! data_accessors {
             self.content.skills().iter()
         }
 
+        /// Every item's attributes, by number ([`ContentPart::ItemAttributes`]): for a command that lists them (a
+        /// game master's search), never for the game path.
+        pub fn all_item_attributes(&self) -> impl Iterator<Item = (ItemVnum, &'c ItemAttributes)> + 'c
+        where
+            R: $reads<parts::ItemAttributes>,
+        {
+            listed!(ItemAttributes, $pinned);
+            self.note(ContentPart::ItemAttributes);
+            self.content.items().iter().map(|def| (def.id(), def.attributes()))
+        }
+
+        /// Every buff card, by number ([`ContentPart::Cards`]): for a command that lists them, never for the game
+        /// path.
+        pub fn all_cards(&self) -> impl Iterator<Item = &'c CardDef> + 'c
+        where
+            R: $reads<parts::Cards>,
+        {
+            listed!(Cards, $pinned);
+            self.note(ContentPart::Cards);
+            self.content.cards().iter()
+        }
+
+        /// Every monster and NPC, by number ([`ContentPart::Monsters`]): for a command that lists them, never for
+        /// the game path.
+        pub fn all_monsters(&self) -> impl Iterator<Item = &'c MonsterDef> + 'c
+        where
+            R: $reads<parts::Monsters>,
+        {
+            listed!(Monsters, $pinned);
+            self.note(ContentPart::Monsters);
+            self.content.monsters().iter()
+        }
+
         /// A monster or NPC ([`ContentPart::Monsters`]).
         #[must_use]
         pub fn monster(&self, monster: MonsterVnum) -> Option<&'c MonsterDef>
