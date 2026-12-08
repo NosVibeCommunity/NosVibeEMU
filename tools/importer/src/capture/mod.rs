@@ -680,15 +680,19 @@ fn destinations(capture: &Capture, rules: &Rules, notes: &mut Vec<String>) -> BT
             .collect();
         let key = (map, x, y, to);
         if let Some(cell) = most_frequent(&requested, &key) {
-            if let [only] = back.as_slice()
-                && *only != cell
-            {
-                contradicted.push(format!(
-                    "map {map} at {x}, {y} to map {to}: arrived on {}, {} (the return portal stands on {}, {})",
-                    cell.0, cell.1, only.0, only.1
-                ));
+            // Counted as the return portal's where both agree.
+            let mut source = 1;
+            if let [only] = back.as_slice() {
+                if *only == cell {
+                    source = 0;
+                } else {
+                    contradicted.push(format!(
+                        "map {map} at {x}, {y} to map {to}: arrived on {}, {} (the return portal stands on {}, {})",
+                        cell.0, cell.1, only.0, only.1
+                    ));
+                }
             }
-            out.insert(key, (cell, 1));
+            out.insert(key, (cell, source));
         } else if let [only] = back.as_slice() {
             out.insert(key, (*only, 0));
         } else if let Some(cell) = most_frequent(&arrivals, &key) {

@@ -300,12 +300,17 @@ fn at(fields: &[&str], capture: &mut Capture, state: &mut State) -> bool {
 }
 
 /// `c_map 0 <map> 1`: the client enters a map (`0` at the end: leaves it). The map it names wins over the `at` before
-/// it; a disagreement is counted and no crossing is inferred.
+/// it; a disagreement is counted and no crossing is inferred, nor when the map left is not the one the player was on.
 fn c_map(fields: &[&str], line: usize, state: &mut State, capture: &mut Capture) -> bool {
     let (Some(map), Some(entering)) = (num::<u16>(fields, 2), num::<u8>(fields, 3)) else {
         return false;
     };
     if entering != 1 {
+        // Leaving a map the player is not on: packets are missing before it, so no crossing is inferred.
+        if state.map != Some(map) {
+            state.cell = None;
+            state.requested = false;
+        }
         return true;
     }
     capture.entries += 1;

@@ -726,3 +726,18 @@ fn a_portal_to_an_excluded_target_leads_where_written_by_hand() {
         "a map without a cell"
     );
 }
+
+/// `capture.md` §3: a crossing whose leave packet (`c_map 0 <map> 0`) names another map than the one the player
+/// walked on is a gap in the capture: not used.
+#[test]
+fn a_crossing_that_left_another_map_is_not_used() {
+    let capture = "at 1 1 5 5 2 0 0 1 -1\nc_map 0 1 1\ngp 10 10 2 -1 0 0\nwalk 10 10 0 12\npreq\nc_map 0 3 0\n\
+                   at 1 2 30 30 2 0 0 1 -1\nc_map 0 2 1\ngp 20 21 1 -1 0 0\n";
+    let built = run(capture, &Rules::default());
+    let portals = file(&built, capture::PORTALS_FILE);
+    assert!(
+        portals.contains("map = 1\nx = 10\ny = 10\nto_map = 2\nto_x = 20\nto_y = 21\n"),
+        "{portals}"
+    );
+    assert_eq!(built.counts.destinations, [2, 0, 0]);
+}
