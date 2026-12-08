@@ -106,6 +106,8 @@ pub enum Run {
     Shard(Reach),
     /// A host command.
     Host(HostHandler),
+    /// `help`, built into `control` (decision D172): it reads the commands themselves ([`crate::help`]).
+    Help,
 }
 
 impl fmt::Debug for Run {
@@ -113,6 +115,7 @@ impl fmt::Debug for Run {
         match self {
             Self::Shard(reach) => f.debug_tuple("Shard").field(reach).finish(),
             Self::Host(_) => f.write_str("Host"),
+            Self::Help => f.write_str("Help"),
         }
     }
 }
@@ -279,11 +282,12 @@ impl CommandsBuilder {
         self.commands.push(command);
     }
 
-    /// The commands, sorted by name, or every registration refused.
+    /// The commands, sorted by name, with `help` (decision D172), or every registration refused.
     ///
     /// # Errors
     /// The [`CommandsError`]s, in the order made.
-    pub fn build(self) -> Result<Commands, Vec<CommandsError>> {
+    pub fn build(mut self) -> Result<Commands, Vec<CommandsError>> {
+        self.add(crate::help::command());
         if !self.errors.is_empty() {
             return Err(self.errors);
         }
@@ -297,9 +301,10 @@ impl CommandsBuilder {
 }
 
 impl Command {
-    /// Whether `name` is its name or one of its aliases.
+    /// Whether `name` is its name or one of its aliases, without regard to case (names are lowercase; decision D173:
+    /// `$Speed` is `$speed`).
     fn answers_to(&self, name: &str) -> bool {
-        self.name == name || self.aliases.contains(&name)
+        self.name.eq_ignore_ascii_case(name) || self.aliases.iter().any(|alias| alias.eq_ignore_ascii_case(name))
     }
 }
 
@@ -322,7 +327,7 @@ impl Commands {
         self.commands.iter()
     }
 
-    /// The command with this name or alias.
+    /// The command with this name or alias, without regard to case (decision D173).
     #[must_use]
     pub fn get(&self, name: &str) -> Option<&Command> {
         self.commands.iter().find(|c| c.answers_to(name))

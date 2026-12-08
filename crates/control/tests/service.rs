@@ -156,7 +156,7 @@ fn a_player_below_the_role_gets_nothing_and_an_unknown_command_an_error() {
     );
     assert_eq!(
         block_on(control.game_line(player(Role::Player), "$nothing")),
-        GameAnswer::Failed(vec!["nothing: no such command".into()])
+        GameAnswer::Failed(vec!["Unknown command $nothing. $help lists yours.".into()])
     );
     assert!(shards.calls.lock().unwrap().is_empty());
     // A command for players, here a host one, by its alias; the rest of the line is its text.
@@ -167,7 +167,8 @@ fn a_player_below_the_role_gets_nothing_and_an_unknown_command_an_error() {
     assert_eq!(
         block_on(control.game_line(player(Role::GameMaster), "$teleport")),
         GameAnswer::Failed(vec![
-            "player.teleport: `map` is missing; usage: player.teleport <map> [x] [y] [player]".into()
+            "teleport: `map` is missing".into(),
+            "Usage: $teleport <map> [x] [y] [player]".into()
         ])
     );
 }
@@ -178,7 +179,7 @@ fn a_command_error_names_the_command() {
     let (control, _) = control(Mode::Development, vec![refused]);
     assert_eq!(
         block_on(control.game_line(player(Role::Administrator), "$teleport 1 Nobody")),
-        GameAnswer::Failed(vec!["player.teleport: player not found".into()])
+        GameAnswer::Failed(vec!["teleport: player not found".into()])
     );
 }
 

@@ -125,12 +125,13 @@ fn tools_are_listed_with_underscores_and_production_lists_all_but_the_developmen
         [
             "echo",
             "fixture_apply",
+            "help",
             "packets_inject",
             "player_teleport",
             "players_list"
         ]
     );
-    let teleport = &answer["result"]["tools"][3];
+    let teleport = &answer["result"]["tools"][4];
     assert_eq!(teleport["title"], "player.teleport");
     assert_eq!(teleport["description"], "moves a player");
     // A player left out in game is the caller; off the game there is none, so MCP must name it (PR #6 review).
@@ -139,7 +140,7 @@ fn tools_are_listed_with_underscores_and_production_lists_all_but_the_developmen
     let answer = handle(&mcp(Mode::Production), &request("tools/list", json!({}))).unwrap();
     assert_eq!(
         tool_names(&answer),
-        ["echo", "packets_inject", "player_teleport", "players_list"]
+        ["echo", "help", "packets_inject", "player_teleport", "players_list"]
     );
 }
 
