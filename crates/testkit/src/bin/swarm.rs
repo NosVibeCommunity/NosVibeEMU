@@ -58,7 +58,7 @@ usage: swarm --token-file <server config> [options]
   --first <n>             the first bot's number (default 1: bot0001)
   --password <text>       the bots' password (default swarmbot)
   --anchor <name>         the player the target is spawned at (default Admin)
-  --monster <vnum>        the target (default 2305)
+  --monster <vnum>        the target (default 2305; the benchmark's 282, Mother Cuby)
   --level <n> --job <n>   the bots' levels (default 99 and 20)
   --weapon <vnum> --secondary <vnum> --armor <vnum>   gear (default 66, 67, 133; 0 for none)
   --rarity <n> --upgrade <n>                          gear rarity and upgrade (default 7 and 10)
@@ -158,7 +158,7 @@ fn parse() -> Result<Args, String> {
     let (mut mcp, mut token_file, mut database_url, mut server_pid) = (None, None, None, None);
     let (mut channel, mut wave, mut every, mut max, mut run_for) = (1, 50, Duration::from_secs(60), None, None);
     let (mut first, mut password, mut anchor) = (1, "swarmbot".to_owned(), "Admin".to_owned());
-    let (mut monster, mut level, mut job) = (2305, 99, 20);
+    let (mut monster, mut level, mut job) = (None, 99, 20);
     let mut gear = Gear {
         weapon: 66,
         secondary: 67,
@@ -190,7 +190,7 @@ fn parse() -> Result<Args, String> {
             "--first" => first = usize::try_from(number(value()?)?).map_err(|e| e.to_string())?,
             "--password" => password = value()?,
             "--anchor" => anchor = value()?,
-            "--monster" => monster = u32::try_from(number(value()?)?).map_err(|e| e.to_string())?,
+            "--monster" => monster = Some(u32::try_from(number(value()?)?).map_err(|e| e.to_string())?),
             "--level" => level = u32::try_from(number(value()?)?).map_err(|e| e.to_string())?,
             "--job" => job = u32::try_from(number(value()?)?).map_err(|e| e.to_string())?,
             "--weapon" => gear.weapon = u32::try_from(number(value()?)?).map_err(|e| e.to_string())?,
@@ -242,6 +242,8 @@ fn parse() -> Result<Args, String> {
     if bench && content.is_none() {
         return Err("--targets needs --content (the skills, the cells, the tattoos)".into());
     }
+    // Caligor at the anchor; Mother Cuby for the benchmark (owner, 2026-12-08).
+    let monster = monster.unwrap_or(if bench { 282 } else { 2305 });
     if bench && !sp_upgrade_given {
         sp_upgrade = 15;
     }
@@ -573,6 +575,8 @@ struct Bot {
     morph: u32,
     /// The last `msg` it was sent (why a transformation was refused).
     last_msg: String,
+    /// The `sl 1` it sent before its form showed.
+    sl_sent: u32,
     /// Its own draws (buffs, tattoo, walks).
     draws: Draws,
 }
@@ -651,6 +655,7 @@ async fn enter(shared: &Shared, number: usize, account: &str, channel: u8, name:
         note: String::new(),
         morph: 0,
         last_msg: String::new(),
+        sl_sent: 0,
         draws: Draws::for_bot(args.seed, number),
     })
 }
@@ -900,10 +905,11 @@ async fn setup_bench(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> 
         step(shared, bot, "player.tattoo", call).await;
     }
     bot.note = format!(
-        "{}, card {} +{upgrade} level {}, buffs {buffs:?}, tattoo {}",
+        "{}, card {} +{upgrade} level {} ({} × sl 1), buffs {buffs:?}, tattoo {}",
         kit.class,
         kit.card,
         args.sp_level,
+        bot.sl_sent,
         tattoo.map_or_else(|| "none".to_owned(), |skill| format!("{skill} lv 9"))
     );
     drain(shared, bot).await.map_err(|e| e.to_string())
@@ -939,6 +945,7 @@ async fn transform(shared: &Arc<Shared>, bot: &mut Bot) -> Result<(), String> {
     // `sl 1` too early for the server's clock is dropped silently and the bar goes on (`transformation.md` §2, row
     // 10): again until the form shows (`c_mode`), at most 4 times.
     for _ in 0..4 {
+        bot.sl_sent += 1;
         bot.client.send("sl 1").await.map_err(|e| format!("sl 1: {e}"))?;
         // The transformation's packets (`c_mode`, `ski` among them) come in the next step.
         tokio::time::sleep(Duration::from_millis(400)).await;
