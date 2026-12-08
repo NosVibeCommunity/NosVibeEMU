@@ -186,8 +186,8 @@ pub fn generate(data: &Path) -> Result<Built, Vec<String>> {
             let numbers: Vec<u16> = grids.keys().copied().collect();
             let header = format!(
                 "{GENERATED}\nEvery map of the client: one per grid of data/client/maps/, its name_id from \
-                 data/client/dat/MapIDData.dat, its music from the capture's `at`,\nno flag `base` on an instance \
-                 (data/importer/capture/exclude.toml); the rows of data/importer/maps.toml merged over them by id."
+                 data/client/dat/MapIDData.dat,\nits music from the capture's `at`, no flag `base` on an instance \
+                 (data/importer/capture/exclude.toml);\nthe rows of data/importer/maps.toml merged over them by id."
             );
             let instance = |map: u16| rules.excluded(map);
             let captured = maps::FromCapture {
